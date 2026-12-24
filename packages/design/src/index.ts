@@ -302,14 +302,6 @@ export {
   type ConfirmationModalVariant,
 } from './ui/ConfirmationModal';
 export {
-  DiscardChangesDialog,
-  useConfirmOnClose,
-  type ConfirmOnCloseModalProps,
-  type DiscardChangesDialogProps,
-  type UseConfirmOnCloseOptions,
-  type UseConfirmOnCloseResult,
-} from './ui/useConfirmOnClose';
-export {
   ExpandingTextArea,
   resizeTextArea,
   type ExpandingTextAreaProps,

@@ -39,6 +39,37 @@ export declare function buildAddonRegistry(entries: readonly AddonRegistryEntry[
 };
 //# sourceMappingURL=addon.d.ts.map
 
+// --- components/ConfirmDialog.d.ts ---
+import { type ReactNode, type RefObject } from 'react';
+import { type AdmonitionType } from '@linearbits/design/ui/Admonition';
+/**
+ * A centred confirmation. `tone` draws the confirm button as `danger` (the
+ * default) or `primary` for a step that destroys nothing. `cancelLabel`,
+ * `busyLabel`, and `dir` localise it.
+ */
+export declare function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, busyLabel, tone, alert, dir, busy, restoreFocusTo, onConfirm, onClose, }: {
+    readonly open: boolean;
+    readonly title: string;
+    readonly body: string;
+    readonly confirmLabel: string;
+    readonly cancelLabel?: string | undefined;
+    readonly busyLabel?: string | undefined;
+    readonly tone?: 'danger' | 'primary' | undefined;
+    /** Optional edge-to-edge Admonition band below the dialog header. */
+    readonly alert?: {
+        readonly type?: AdmonitionType | undefined;
+        readonly title?: ReactNode;
+        readonly description?: ReactNode;
+    } | undefined;
+    readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
+    readonly busy?: boolean;
+    /** Focus lands here on close when the trigger is gone or disabled. */
+    readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
+    readonly onConfirm: () => void;
+    readonly onClose: () => void;
+}): import("react").JSX.Element;
+//# sourceMappingURL=ConfirmDialog.d.ts.map
+
 // --- components/DataTable.d.ts ---
 import { type ReactNode } from 'react';
 import { type SpotIllustrationName } from '@linearbits/design/ui/feedback';
@@ -200,7 +231,7 @@ export interface EntityTablePageProps<R extends EntityRecord = EntityRecord> {
     readonly onNotify?: ((message: string, tone?: NotifyTone) => void) | undefined;
     /** Initial rows per page (default 15). */
     readonly pageSize?: number | undefined;
-    /** Optional extra buttons rendered alongside Export and New in the page header. */
+    /** Optional extra buttons rendered alongside Export in the page header. */
     readonly headerActions?: ReactNode;
     /** Override row click behavior instead of opening the built-in detail sheet. */
     readonly onOpenRecord?: ((record: R) => void) | undefined;
@@ -216,6 +247,28 @@ export interface EntityTablePageProps<R extends EntityRecord = EntityRecord> {
  */
 export declare function EntityTablePage<R extends EntityRecord = EntityRecord>({ surface, api, can, onNotify, pageSize, headerActions, onOpenRecord, onCreateRecord, actionContext, }: EntityTablePageProps<R>): import("react").JSX.Element;
 //# sourceMappingURL=EntityTablePage.d.ts.map
+
+// --- components/Overlay.d.ts ---
+import { type ReactNode, type RefObject } from 'react';
+/**
+ * Right-hand side sheet (record detail, create / edit forms) and the centred
+ * confirm dialog. Both trap focus, close on Escape, and restore focus to the
+ * trigger — Learn's dialog behaviour, drawn in ERP proportions. When the
+ * trigger is removed or disabled by what the dialog did, focus goes to
+ * `restoreFocusTo` instead of the page body.
+ */
+export declare function Overlay({ open, onClose, labelledBy, describedBy, className, role, dir, restoreFocusTo, children, }: {
+    readonly open: boolean;
+    readonly onClose: () => void;
+    readonly labelledBy: string;
+    readonly describedBy?: string | undefined;
+    readonly className: string;
+    readonly role?: 'dialog' | 'alertdialog';
+    readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
+    readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
+    readonly children: ReactNode;
+}): import("react").ReactPortal | null;
+//# sourceMappingURL=Overlay.d.ts.map
 
 // --- components/RecordReview.d.ts ---
 import { type KeyboardEvent, type ReactNode, type RefObject } from 'react';
@@ -234,8 +287,24 @@ export declare function RecordInspector({ docked, trigger, record, title, subtit
 
 // --- components/Sheet.d.ts ---
 import { type ReactNode, type RefObject } from 'react';
-import { type AdmonitionType } from '@linearbits/design/ui/Admonition';
-export declare function Sheet({ open, onClose, title, subtitle, footer, loading, restoreFocusTo, children, }: {
+import { type BtnSize } from '@linearbits/design/ui/formControls';
+export { ConfirmDialog } from './ConfirmDialog';
+/**
+ * The Cancel button of a `Sheet`: it closes the way Escape does, so a `dirty`
+ * sheet asks first and a `busy` one stays open. `onLeave` runs in place of
+ * closing, for a Back button that drops the form but keeps the sheet.
+ */
+export declare function SheetCancel({ size, onLeave, children, }: {
+    readonly size?: BtnSize | undefined;
+    readonly onLeave?: (() => void) | undefined;
+    readonly children?: ReactNode;
+}): import("react").JSX.Element;
+/**
+ * A side panel. Give it `dirty` when it holds a form: Escape, the backdrop, the
+ * close icon and `SheetCancel` then ask before the edits are dropped. `busy`
+ * keeps it open while a save runs.
+ */
+export declare function Sheet({ open, onClose, title, subtitle, footer, loading, dirty, discardBody, busy, restoreFocusTo, children, }: {
     readonly open: boolean;
     readonly onClose: () => void;
     readonly title: string;
@@ -243,35 +312,15 @@ export declare function Sheet({ open, onClose, title, subtitle, footer, loading,
     readonly footer?: ReactNode;
     /** Subtle top-edge progress bar while saving or refreshing panel content. */
     readonly loading?: boolean | undefined;
+    /** The form inside has edits that are not saved. */
+    readonly dirty?: boolean | undefined;
+    /** What the "Discard changes?" question says is lost. */
+    readonly discardBody?: string | undefined;
+    /** A save is running: closing waits for it. */
+    readonly busy?: boolean | undefined;
     /** Focus lands here on close when the trigger is gone or disabled. */
     readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
     readonly children: ReactNode;
-}): import("react").JSX.Element;
-/**
- * A centred confirmation. `tone` draws the confirm button as `danger` (the
- * default) or `primary` for a step that destroys nothing. `cancelLabel`,
- * `busyLabel`, and `dir` localise it.
- */
-export declare function ConfirmDialog({ open, title, body, confirmLabel, cancelLabel, busyLabel, tone, alert, dir, busy, restoreFocusTo, onConfirm, onClose, }: {
-    readonly open: boolean;
-    readonly title: string;
-    readonly body: string;
-    readonly confirmLabel: string;
-    readonly cancelLabel?: string | undefined;
-    readonly busyLabel?: string | undefined;
-    readonly tone?: 'danger' | 'primary' | undefined;
-    /** Optional edge-to-edge Admonition band below the dialog header. */
-    readonly alert?: {
-        readonly type?: AdmonitionType | undefined;
-        readonly title?: ReactNode;
-        readonly description?: ReactNode;
-    } | undefined;
-    readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
-    readonly busy?: boolean;
-    /** Focus lands here on close when the trigger is gone or disabled. */
-    readonly restoreFocusTo?: RefObject<HTMLElement | null> | undefined;
-    readonly onConfirm: () => void;
-    readonly onClose: () => void;
 }): import("react").JSX.Element;
 //# sourceMappingURL=Sheet.d.ts.map
 
@@ -899,7 +948,8 @@ interface UnsavedChangesOptions {
     readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
 }
 /**
- * Protects unsaved edits in a long form or sheet. While `dirty`, closing or
+ * Protects unsaved edits in a long form (a `Sheet` does this itself through its
+ * `dirty` prop). While `dirty`, closing or
  * reloading the tab asks first (the browser's own prompt), and `guard(leave)`
  * asks "Discard changes?" before running `leave`; when clean it runs `leave`
  * at once. Render `prompt` once beside the form. In-app links and the back
@@ -4227,7 +4277,7 @@ export { useBodyScrollLock } from '@linearbits/design/ui/useBodyScrollLock';
 export { announce } from '@linearbits/design/ui/announce';
 export { FOCUSABLE_SELECTOR } from '@linearbits/design/ui/focusable';
 export { DataTable, type DataTableColumn, type DataTableSelection, type SortValue, } from './components/DataTable';
-export { ConfirmDialog, Sheet } from './components/Sheet';
+export { ConfirmDialog, Sheet, SheetCancel } from './components/Sheet';
 export { ModuleScreenScope, useModuleScreen, type ModuleScreenInfo, } from './components/screen';
 export { Badge, Callout, Card, Select, StatCard, Tabs, type BadgeProps, type CalloutProps, type CardProps, type SelectOption, type SelectProps, type StatCardProps, type TabItem, type TabsProps, } from './components/primitives';
 export { tabPanelProps } from './components/primitives';
@@ -4274,7 +4324,6 @@ export { SteppedFlow, SteppedFlowHeader, type SteppedFlowFinalAction, type Stepp
 export { buildTraceRows, formatTraceDuration, TraceWaterfall, type FlattenedTraceRow, type TraceSpan, type TraceSpanStatus, type TraceWaterfallProps, } from '@linearbits/design/ui/TraceWaterfall';
 export { AuditDiffViewer, computeSimpleLineDiff, formatDiffValue, type AuditDiffLine, type AuditDiffViewerProps, type DiffFieldEntry, } from '@linearbits/design/ui/AuditDiffViewer';
 export { ConfirmationModal, type ConfirmationModalAlert, type ConfirmationModalProps, type ConfirmationModalVariant, } from '@linearbits/design/ui/ConfirmationModal';
-export { DiscardChangesDialog, useConfirmOnClose, type ConfirmOnCloseModalProps, type DiscardChangesDialogProps, type UseConfirmOnCloseOptions, type UseConfirmOnCloseResult, } from '@linearbits/design/ui/useConfirmOnClose';
 export { ExpandingTextArea, resizeTextArea, type ExpandingTextAreaProps, } from '@linearbits/design/ui/ExpandingTextArea';
 export { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, type InputGroupAddonAlign, type InputGroupAddonProps, type InputGroupButtonProps, type InputGroupInputProps, type InputGroupProps, } from '@linearbits/design/ui/InputGroup';
 export { InputOTP, OTP_PATTERN_DIGITS, OTP_PATTERN_DIGITS_AND_CHARS, sanitizeOtp, type InputOTPHandle, type InputOTPProps, } from '@linearbits/design/ui/InputOTP';

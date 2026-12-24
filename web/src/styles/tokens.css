@@ -128,7 +128,7 @@
   --border-strong: #1f6a56;
   --text: #241e18;
   --text-2: #55493c;
-  --text-3: #6b5f50;
+  --text-3: #645b50;
   --accent: #1f6a56;
   --accent-bg: color-mix(in srgb, #1f6a56 16%, transparent);
   --accent-contrast: #fdfbf5;
@@ -405,7 +405,7 @@
   --border-strong: #5ec29f;
   --text: #f2ece1;
   --text-2: #c6baa6;
-  --text-3: #a39580;
+  --text-3: #9c9282;
   --accent: #5ec29f;
   --accent-bg: color-mix(in srgb, #5ec29f 16%, transparent);
   --accent-contrast: #0f241c;

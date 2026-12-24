@@ -122,6 +122,7 @@ export function ResourceExplorerDialogs({
           title={`Delete this ${singularLabel(meta.label).toLowerCase()}?`}
           description={`${rowKey(meta, confirmRow)} from ${meta.name}. Anything referencing this row through a cascading foreign key goes with it, and a row another table still references is refused outright. This cannot be undone.`}
           confirmLabel="Delete"
+          confirmText="delete"
           destructive
           onConfirm={async () => {
             const deletedKey = rowKey(meta, confirmRow);
@@ -134,6 +135,7 @@ export function ResourceExplorerDialogs({
 
       {meta && confirmBulk ? (
         <ConfirmDialog
+          key={[...selectedIds].join()}
           open={confirmBulk}
           onClose={onCloseConfirmBulk}
           // `meta.label` is already plural ("Users"), so a single row read
@@ -144,6 +146,7 @@ export function ResourceExplorerDialogs({
           ).toLowerCase()}?`}
           description={`${countLabel(selectedIds.size, 'row')} from ${meta.name}. All or nothing — one row blocked by a foreign key cancels the whole delete, and nothing is removed. This cannot be undone.`}
           confirmLabel={`Delete ${selectedIds.size}`}
+          confirmText={`delete ${selectedIds.size}`}
           destructive
           onConfirm={async () => {
             const res = await bulkDeleteResource(meta.name, Array.from(selectedIds));

@@ -1,4 +1,5 @@
 import { LayersIcon, Loader2Icon, RefreshCwIcon, SendIcon, ShieldCheckIcon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { cn } from '@admin/lib/cn';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import { consoleChrome } from '@admin/shell/console';
@@ -89,7 +90,10 @@ export function TemplatesWorkbench() {
           </button>
         }
       />
-      <div className="admin-workbench-shell__body mx-auto flex w-full max-w-[100rem] flex-col gap-3 p-3">
+      <PageContainer
+        size="large"
+        className="admin-workbench-shell__body flex flex-col gap-3 p-3 sm:px-3"
+      >
         {firstLoad ? (
           <div className="grid min-h-60 place-items-center rounded-xl border border-edge bg-panel p-3">
             <LoadingLine>Loading the template registry…</LoadingLine>
@@ -186,7 +190,7 @@ export function TemplatesWorkbench() {
             </div>
           </>
         )}
-      </div>
+      </PageContainer>
     </div>
   );
 }

@@ -34,7 +34,7 @@ const TABS = [
   { id: 'articles', label: 'Articles', icon: <FileTextIcon /> },
   { id: 'resources', label: 'Shared resources', icon: <Link2Icon /> },
 ];
-type LeaveGuard = () => boolean;
+type LeaveGuard = () => Promise<boolean>;
 
 function ArticlesLoading() {
   return (
@@ -74,8 +74,8 @@ function AdminArticlesContent() {
   const registerResourceLeaveGuard = useCallback((guard: LeaveGuard | null) => {
     leaveGuards.current.resources = guard;
   }, []);
-  const chooseTab = (next: StudioTab) => {
-    if (next !== tab && !(leaveGuards.current[tab]?.() ?? true)) return;
+  const chooseTab = async (next: StudioTab) => {
+    if (next !== tab && !((await leaveGuards.current[tab]?.()) ?? true)) return;
     setTab(next);
     setCopilot(null);
     const url = new URL(window.location.href);
@@ -138,7 +138,7 @@ function AdminArticlesContent() {
         title="Articles admin"
         tabs={TABS}
         activeTab={tab}
-        onTabChange={(id) => chooseTab(id as StudioTab)}
+        onTabChange={(id) => void chooseTab(id as StudioTab)}
         tabsLabel="Admin publishing tools"
       />
       {tab === 'resources' ? (

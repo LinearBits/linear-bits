@@ -559,6 +559,9 @@ describe('FeedbackWorkbench', () => {
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete FB-7K2QMX?' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+    expect(deleteAdminFeedback).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'FB-7K2QMX' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
 
     await waitFor(() => expect(deleteAdminFeedback).toHaveBeenCalledWith('fb-1'));
     // A shrunken page is refilled rather than left with a hole under a full header.
@@ -585,6 +588,9 @@ describe('FeedbackWorkbench', () => {
     fireEvent.click(await within(inbox).findByText('Run button spins forever'));
     fireEvent.click(within(screen.getByTestId('panel-report')).getByText('Delete report'));
     const dialog = await screen.findByRole('dialog', { name: 'Delete FB-7K2QMX?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+    expect(deleteAdminFeedback).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'FB-7K2QMX' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
 
     expect(await within(inbox).findByText('First page row')).toBeTruthy();

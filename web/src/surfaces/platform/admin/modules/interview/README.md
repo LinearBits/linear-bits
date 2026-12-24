@@ -13,7 +13,7 @@ text it started from) and answers 409 if the interviewer changed the notes since
 scheduling writes under `/api/admin/scheduling/*`. Site Config manage keeps its earlier access to
 scheduling. The module does not need a Database grant; the generic resource PATCH stays Database
 manage. Linear Apps Admin opens this Learn workbench and preserves session links in the URL. The
-selected session is kept as `?open=<id>` and the scheduling tab as `?tab=scheduling`. Weekly
+selected session is kept as `?open=<id>` and the scheduling tab as `?tab=scheduling`, with its own view in `?section=`. Weekly
 availability keeps every time block a day holds, and event-type saves send only the changed fields,
 so an archive or link-off save stays allowed while the `interview` flag is off.
 

@@ -82,7 +82,7 @@ Components use Tailwind classes that map to the host's theme variables, such as 
 | Area                | Exports                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Buttons and forms   | `Button`, `Btn`, `Field`, `TextInput`, `TextArea`, `InputGroup`, `InputOTP`, `MultiSelect`, `Dropzone`, `RadioGroupCard`, `FormCard` |
-| Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`, `DiscardChangesDialog`, `useConfirmOnClose`                |
+| Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`                                                             |
 | Status and feedback | `Notice`, `Admonition`, `EmptyState`, `AlertError`, `BannerStack`, `Skeleton`, `useToast`, `StateDot`                                |
 | Data display        | `Table`, `MetricCard`, `Meter`, `SparklineSvg`, `TreeView`, `TraceWaterfall`, `AuditDiffViewer`, `CodeBlock`, `FilterBar`            |
 | Page layout         | `PageContainer`, `PageSection`, `PageBreadcrumbs`, `WorkspacePageHeader`, `InnerSideMenu`, `SidebarFrame`, `Toc`                     |
@@ -101,12 +101,13 @@ Two rules save time:
 
 ## Import paths
 
-| Path                                                                                                  | Contents                                              |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `@linearbits/design`                                                                                  | Everything                                            |
-| `@linearbits/design/components`                                                                       | A smaller set of common components                    |
-| `@linearbits/design/ui/<Module>`                                                                      | One module, for example `@linearbits/design/ui/Table` |
-| `@linearbits/design/tokens`, `/easing`, `/nodeScale`, `/canvasMetrics`, `/sidebarMetrics`, `/vizText` | Token modules                                         |
+| Path                                                                                                  | Contents                                                                  |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `@linearbits/design`                                                                                  | Everything                                                                |
+| `@linearbits/design/components`                                                                       | A smaller set of common components                                        |
+| `@linearbits/design/ui/<Module>`                                                                      | One module, for example `@linearbits/design/ui/Table`                     |
+| `@linearbits/design/tokens`, `/easing`, `/nodeScale`, `/canvasMetrics`, `/sidebarMetrics`, `/vizText` | Token modules                                                             |
+| `@linearbits/design/components/tokens.css`                                                            | The neutral palette as plain `--lb-*` variables, for tools without themes |
 
 Use a module path in code that loads on first paint.
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Loader2Icon, SaveIcon, SearchIcon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
@@ -252,7 +253,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
   const overrides = availability?.overrides ?? [];
   return (
     <div className="min-h-0 flex-1 overflow-auto">
-      <div className="mx-auto max-w-3xl space-y-3">
+      <PageContainer size="small" className="space-y-3 px-0 sm:px-0">
         <form
           className="flex flex-wrap items-end gap-2"
           onSubmit={(event) => {
@@ -359,7 +360,7 @@ export function AvailabilityPanel({ onDirtyChange }: DirtyPanelProps) {
             />
           </>
         )}
-      </div>
+      </PageContainer>
       <ConfirmDialog
         open={pendingOwnerLoad !== null}
         onClose={() => setPendingOwnerLoad(null)}

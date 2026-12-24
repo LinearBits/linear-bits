@@ -145,6 +145,7 @@ export function ContentModule() {
           title={`Permanently delete this ${pendingDelete.kind}?`}
           description={`This removes ${pendingDeleteLabel} and everything the database cascades from it. This cannot be undone.`}
           confirmLabel={`Delete ${pendingDelete.kind}`}
+          confirmText={pendingDelete.id}
           destructive
           onConfirm={confirmPendingDelete}
         />

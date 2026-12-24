@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { CheckIcon, InfoIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import {
   ToastContext as SharedToastContext,
+  type ToastAction,
   type ToastApi as SharedToastApi,
   type ToastTone as SharedToastTone,
 } from '@linearbits/shared/ui/toast';
@@ -19,8 +20,15 @@ import { cn } from '@admin/lib/cn';
 import type { ToastVariant } from '@admin/lib/mutationResult';
 
 export type { ToastVariant };
-type Toast = { id: number; message: string; variant: ToastVariant };
-type ToastApi = { toast: (message: string, variant?: ToastVariant) => void };
+type Toast = {
+  id: number;
+  message: string;
+  variant: ToastVariant;
+  action: ToastAction | undefined;
+};
+type ToastApi = {
+  toast: (message: string, variant?: ToastVariant, action?: ToastAction) => void;
+};
 
 const ToastContext = createContext<ToastApi | null>(null);
 
@@ -73,10 +81,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const toast = useCallback(
-    (message: string, variant: ToastVariant = 'info') => {
+    (message: string, variant: ToastVariant = 'info', action?: ToastAction) => {
       const id = ++idRef.current;
       setToasts((list) => {
-        const next = [...list, { id, message, variant }];
+        const next = [...list, { id, message, variant, action }];
         const overflow = next.slice(0, Math.max(0, next.length - MAX_TOASTS));
         for (const dropped of overflow) {
           const timer = timersRef.current.get(dropped.id);
@@ -91,7 +99,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       if (variant !== 'bad')
         timersRef.current.set(
           id,
-          setTimeout(() => dismiss(id), 4200),
+          // An offer to undo needs longer to read and reach.
+          setTimeout(() => dismiss(id), action ? 8000 : 4200),
         );
     },
     [dismiss],
@@ -105,7 +114,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const api = useMemo<ToastApi>(() => ({ toast }), [toast]);
   const sharedApi = useMemo<SharedToastApi>(
     () => ({
-      push: (message: string, tone: SharedToastTone = 'info') =>
+      push: (message: string, tone: SharedToastTone = 'info', action?: ToastAction) =>
         toast(
           message,
           tone === 'bad' || tone === 'error'
@@ -113,6 +122,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             : tone === 'good' || tone === 'success'
               ? 'good'
               : 'info',
+          action,
         ),
     }),
     [toast],
@@ -142,6 +152,19 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   >
                     <Icon className={cn('mt-0.5 h-4 w-4 shrink-0', ACCENT[t.variant])} />
                     <p className="min-w-0 flex-1 break-words text-xs text-ink">{t.message}</p>
+                    {t.action ? (
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        onClick={() => {
+                          dismiss(t.id);
+                          t.action?.onClick();
+                        }}
+                        className="-my-1 min-h-6 shrink-0 rounded-md px-1.5 text-xs font-medium text-ink underline underline-offset-2 transition hover:bg-panel2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:color-mix(in_srgb,var(--accent)_40%,transparent)]"
+                      >
+                        {t.action.label}
+                      </button>
+                    ) : null}
                     <button
                       tabIndex={0}
                       type="button"

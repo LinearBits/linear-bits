@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarClockIcon, CalendarRangeIcon, ClockIcon } from 'lucide-react';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { ConfirmDialog } from '@admin/shell/overlays';
@@ -56,10 +57,18 @@ const SCHEDULING_TABS: readonly AdminTabOption<SchedulingTab>[] = [
   },
 ];
 
+const DEFAULT_TAB: SchedulingTab = 'bookings';
+
+function readTab(params: URLSearchParams): SchedulingTab {
+  const section = params.get('section');
+  return SCHEDULING_TABS.find((tab) => tab.id === section)?.id ?? DEFAULT_TAB;
+}
+
 /**
  * The scheduling calendar inside Interview ops: bookings, the bookable event
  * types, and an owner's weekly availability. Reads need Interview view; every
  * write needs Interview manage (or Site Config manage) and an operator reason.
+ * The open tab is `?section=`, so a reload or a shared link lands on it.
  */
 export function SchedulingAdminPanel({
   onOpenSession,
@@ -67,9 +76,20 @@ export function SchedulingAdminPanel({
   /** Opens the interview room behind a booking in the Sessions tab. */
   onOpenSession?: (sessionId: string) => void;
 }) {
-  const [tab, setTab] = useState<SchedulingTab>('bookings');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = readTab(searchParams);
   const [tabDirty, setTabDirty] = useState(false);
   const [pendingTab, setPendingTab] = useState<SchedulingTab | null>(null);
+  const setTab = (next: SchedulingTab) =>
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current);
+        if (next === DEFAULT_TAB) params.delete('section');
+        else params.set('section', next);
+        return params;
+      },
+      { replace: true },
+    );
   const openTab = (next: SchedulingTab) => {
     if (next === tab) return;
     if (tabDirty) {

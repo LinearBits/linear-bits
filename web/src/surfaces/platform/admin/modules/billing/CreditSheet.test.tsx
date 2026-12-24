@@ -15,8 +15,29 @@ function deferred<T>() {
 }
 
 vi.mock('@admin/shell/overlays', () => ({
-  Sheet: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
-    open ? <div>{children}</div> : null,
+  Sheet: ({
+    open,
+    onClose,
+    confirmDismiss,
+    children,
+  }: {
+    open: boolean;
+    onClose: () => void;
+    confirmDismiss: () => boolean | Promise<boolean>;
+    children: React.ReactNode;
+  }) =>
+    open ? (
+      <div>
+        {children}
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => void Promise.resolve(confirmDismiss()).then((ok) => ok && onClose())}
+        >
+          Close panel
+        </button>
+      </div>
+    ) : null,
   ConfirmDialog: ({
     open,
     title,
@@ -349,5 +370,29 @@ describe('CreditSheet', () => {
 
     expect(await screen.findByText('Concurrent deduction')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: 'Deduct these credits?' })).toBeTruthy();
+  });
+
+  it('asks before closing over a typed reason and forgets it for the next member', async () => {
+    const onClose = vi.fn();
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal('confirm', confirm);
+    try {
+      const sheet = (userId: string) => (
+        <CreditSheet open onClose={onClose} userId={userId} userLabel={userId} />
+      );
+      const { rerender } = render(sheet('user-1'));
+      const reason = () => screen.getByRole<HTMLInputElement>('textbox', { name: /Reason/ });
+      fireEvent.change(reason(), { target: { value: 'goodwill' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+      await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
+      expect(onClose).not.toHaveBeenCalled();
+      confirm.mockReturnValue(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+      rerender(sheet('user-2'));
+      expect(reason().value).toBe('');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

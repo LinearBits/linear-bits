@@ -181,7 +181,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = 'Button';
 
 type BtnVariant = 'primary' | 'good' | 'ghost' | 'quiet' | 'danger';
-type BtnSize = 'xs' | 'sm';
+export type BtnSize = 'xs' | 'sm';
 
 const BTN_VARIANT: Readonly<
   Record<BtnVariant, NonNullable<Parameters<typeof buttonVariants>[0]>['variant']>

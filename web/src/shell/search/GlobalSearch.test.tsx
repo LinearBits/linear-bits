@@ -186,6 +186,8 @@ const workspaceNav = {
 };
 
 const workspaceAppearance = {
+  contrast: 'standard' as const,
+  setContrast: vi.fn(),
   palette: 'default' as const,
   setPalette: vi.fn(),
   theme: 'light' as const,
@@ -285,6 +287,14 @@ describe('GlobalSearchDialog', () => {
     expect(mocks.enterCourseMap).toHaveBeenCalledWith('golang-tiny');
     expect(mocks.openProblem).not.toHaveBeenCalled();
     expect(mocks.onClose).toHaveBeenCalledOnce();
+  });
+
+  it('turns more contrast on from search', async () => {
+    render(<GlobalSearchDialog open onClose={mocks.onClose} />);
+    typeIntoSearch('more contrast');
+    await flushClientSearch();
+    fireEvent.click(screen.getByRole('option', { name: /Enable more contrast/ }));
+    expect(workspaceAppearance.setContrast).toHaveBeenCalledWith('more');
   });
 
   it('runs the hit for what was typed when Enter beats the debounce', async () => {

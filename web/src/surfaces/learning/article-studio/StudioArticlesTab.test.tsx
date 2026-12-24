@@ -24,6 +24,7 @@ import {
   updateStudioArticleStagedNote,
   updateStudioArticleStatus,
 } from './articleStudioApi';
+import { AppConfirmDialogHost } from '@/shell/chrome/AppConfirmDialogHost';
 import { StudioArticlesTab } from './StudioArticlesTab';
 
 vi.mock('@/components/shared/surfaceSlots', () => ({
@@ -282,19 +283,21 @@ describe('Studio articles tab', () => {
       .mockImplementation(
         async () => new Response(JSON.stringify({ error: 'delete refused' }), { status: 403 }),
       );
-    const confirm = vi.fn(() => false);
-    const alert = vi.fn();
-    vi.stubGlobal('confirm', confirm);
-    vi.stubGlobal('alert', alert);
-    render(<StudioArticlesTab initialSelectedSlug="studio-custom-article" />);
+    render(
+      <>
+        <AppConfirmDialogHost />
+        <StudioArticlesTab initialSelectedSlug="studio-custom-article" />
+      </>,
+    );
 
     fireEvent.click(screen.getByTestId('delete-studio-article-btn'));
-    expect(confirm).toHaveBeenCalledOnce();
+    const typed = await within(await screen.findByRole('alertdialog')).findByRole('textbox');
+    fireEvent.submit(typed.closest('form')!);
     expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
 
-    confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByTestId('delete-studio-article-btn'));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('delete refused'));
+    fireEvent.change(typed, { target: { value: 'Studio custom article' } });
+    fireEvent.submit(typed.closest('form')!);
+    expect(await screen.findByText('delete refused')).toBeTruthy();
     expect(getCustomArticle('studio-custom-article')).toBeTruthy();
   });
 
@@ -607,7 +610,7 @@ describe('Studio articles tab', () => {
       async () =>
         new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }),
     );
-    const guards: Array<(() => boolean) | null> = [];
+    const guards: Array<(() => Promise<boolean>) | null> = [];
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     render(
@@ -627,12 +630,12 @@ describe('Studio articles tab', () => {
     expect((screen.getByLabelText('Article tags') as HTMLInputElement).value).toBe('graphs,bfs');
     expect((screen.getByLabelText('Article dek') as HTMLTextAreaElement).value).toBe('');
     expect(new URL(window.location.href).searchParams.get('article')).toBe('typed-tags-article');
-    expect(guards.filter(Boolean).at(-1)!()).toBe(true);
+    await expect(guards.filter(Boolean).at(-1)!()).resolves.toBe(true);
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it("hands the open composer's unsaved-changes guard to the host", () => {
-    const guards: Array<(() => boolean) | null> = [];
+  it("hands the open composer's unsaved-changes guard to the host", async () => {
+    const guards: Array<(() => Promise<boolean>) | null> = [];
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     render(
@@ -646,7 +649,7 @@ describe('Studio articles tab', () => {
       target: { value: 'Unsaved host switch' },
     });
     const guard = guards.filter(Boolean).at(-1)!;
-    expect(guard()).toBe(false);
+    await expect(guard()).resolves.toBe(false);
     expect(confirm).toHaveBeenCalledOnce();
   });
 

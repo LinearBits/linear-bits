@@ -1,12 +1,19 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { render as renderBare, screen, fireEvent, within } from '@testing-library/react';
 import { buildCatalog } from '@/content/catalog';
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { useCollabBridgeStore } from '@/store/collab';
 import { AnalyticsPage } from './AnalyticsPage';
+
+const render = (ui: ReactElement, at = '/learn/analytics') =>
+  renderBare(ui, {
+    wrapper: ({ children }) => <MemoryRouter initialEntries={[at]}>{children}</MemoryRouter>,
+  });
 
 const enterLearn = vi.hoisted(() => vi.fn());
 const enterCourseMap = vi.hoisted(() => vi.fn());
@@ -219,6 +226,22 @@ describe('AnalyticsPage', () => {
     const main = screen.getByRole('main');
     const panel = within(main).getByRole('tabpanel', { name: 'Deep Visualizers' });
     expect(within(panel).getByRole('region', { name: 'Learning Analytics Suite' })).toBeTruthy();
+  });
+
+  it('opens the tab in the address and writes the chosen one there', () => {
+    const Where = () => <output>{useLocation().search}</output>;
+    render(
+      <>
+        <AnalyticsPage />
+        <Where />
+      </>,
+      '/learn/analytics?section=pulse',
+    );
+    const tab = (name: string) => screen.getByRole('tab', { name });
+    expect(tab('Ecosystem Pulse').getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(tab('Deep Visualizers'));
+    expect(tab('Deep Visualizers').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('status', { name: '' }).textContent).toBe('');
   });
 
   it('renders the header title and KPI cards', () => {

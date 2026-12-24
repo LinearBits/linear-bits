@@ -121,3 +121,22 @@ test('prune only removes stale baseline entries and the run then passes', () => 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('small text may shrink but not grow, and --update records a lower count', () => {
+  const { root, webDir } = fixture({
+    'apps/a.tsx': "export const a = 'text-[11px] text-[12px]';\n",
+    'apps/a.test.tsx': "export const t = 'text-[9px]';\n",
+  });
+  const baselineFile = join(root, 'smallText.json');
+  const config = { name: 'fixture web', webDir, boundaryRoot: root, smallText: { baselineFile } };
+  try {
+    writeFileSync(baselineFile, '{ "web": 0 }');
+    assert.equal(runSuiteArchGate(config, { argv: ['--update'], log: silent }), 1);
+    writeFileSync(baselineFile, '{ "web": 4 }');
+    assert.equal(runSuiteArchGate(config, { argv: [], log: silent }), 1);
+    assert.equal(runSuiteArchGate(config, { argv: ['--update'], log: silent }), 0);
+    assert.equal(readFileSync(baselineFile, 'utf8'), '{\n  "web": 1\n}\n');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

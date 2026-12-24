@@ -629,7 +629,10 @@ describe('PagesModule', () => {
     expect(dialog.textContent).toContain('First page');
     expect(deleteAdminPage).not.toHaveBeenCalled();
     expect(confirm).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    const erase = screen.getByRole('button', { name: 'Delete' }) as HTMLButtonElement;
+    expect(erase.disabled).toBe(true);
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: firstPage.slug } });
+    fireEvent.click(erase);
 
     await waitFor(() =>
       expect(deleteAdminPage).toHaveBeenCalledWith(firstPage.id, firstPage.updated_at),
@@ -662,7 +665,10 @@ describe('PagesModule', () => {
     fireEvent.click(await screen.findByRole('button', { name: /First page.*draft/i }));
     await screen.findByLabelText('Title');
     fireEvent.click(screen.getByRole('button', { name: 'Delete page' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    fireEvent.change(within(await screen.findByRole('dialog')).getByRole('textbox'), {
+      target: { value: firstPage.slug },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() =>
       expect(deleteAdminPage).toHaveBeenCalledWith(firstPage.id, firstPage.updated_at),

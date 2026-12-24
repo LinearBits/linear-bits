@@ -12,7 +12,18 @@ import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
-import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
+import {
+  adjustmentDismissGuard,
+  DEFAULT_ADJUSTMENT_AMOUNT,
+  isAdjustmentTyped,
+} from './adjustmentDismissGuard';
+import {
+  Field,
+  LoadingLine,
+  btnCls,
+  inputCls,
+  useUnsavedChangesWarning,
+} from '@admin/shell/forms/adminFormUi';
 import { adjustUserCredits, getUserCredits, type JobsCreditLedgerEntry } from './billingUserApi';
 import { countLabel } from '@/lib/utils/plural';
 
@@ -88,12 +99,13 @@ export function CreditSheet({
   canAdjust?: boolean;
 }) {
   const identity = useAccountIdentity();
-  const [amount, setAmount] = useState('10');
+  const [amount, setAmount] = useState(DEFAULT_ADJUSTMENT_AMOUNT);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [note, setNote] = useState('');
   const [pendingDeduct, setPendingDeduct] = useState<number | null>(null);
+  useUnsavedChangesWarning(open && canAdjust && isAdjustmentTyped({ amount, reason }));
   const [openNonce, setOpenNonce] = useState(0);
   const sessionRef = useRef(0);
   const prevOpenRef = useRef(open);
@@ -126,6 +138,8 @@ export function CreditSheet({
     if (!open) return;
     setActionError('');
     setNote('');
+    setAmount(DEFAULT_ADJUSTMENT_AMOUNT);
+    setReason('');
     setPendingDeduct(null);
     if (reopened) setOpenNonce((n) => n + 1);
     return () => {
@@ -193,6 +207,7 @@ export function CreditSheet({
       setNote(
         `${sign > 0 ? 'Granted' : 'Deducted'} ${countLabel(n, 'credit')}. New balance: ${res.data.balance}.`,
       );
+      setAmount(DEFAULT_ADJUSTMENT_AMOUNT);
       setReason('');
       if (sign < 0) setPendingDeduct(null);
       void query.refetch();
@@ -209,6 +224,7 @@ export function CreditSheet({
     <Sheet
       open={open}
       onClose={onClose}
+      confirmDismiss={adjustmentDismissGuard({ busy, amount, reason })}
       icon={BriefcaseBusinessIcon}
       title={canAdjust ? 'Adjust Jobs credits' : 'Jobs credits'}
       description={userLabel}

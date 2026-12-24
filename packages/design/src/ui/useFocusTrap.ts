@@ -226,6 +226,18 @@ export function useFocusTrap(
   // Kept across effect re-runs so a trap whose options change does not jump
   // ahead of a trap opened over it.
   const sequenceRef = useRef(0);
+  // Read while rendering: by the time the effect runs, a field with `autoFocus`
+  // has already taken focus from whatever opened the panel.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const autoFocusedRef = useRef<HTMLElement | null>(null);
+  const wasActiveRef = useRef(false);
+  if (active !== wasActiveRef.current) {
+    wasActiveRef.current = active;
+    openerRef.current =
+      active && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }
   const initialSelector = opts?.initialFocusSelector;
   const restoreFocusRef = opts?.restoreFocusRef;
   const restoreFocusSelector = opts?.restoreFocusSelector;
@@ -237,12 +249,16 @@ export function useFocusTrap(
     }
     const panel = containerRef.current;
     if (!panel) return;
-    if (!sequenceRef.current) sequenceRef.current = ++trapSequence;
+    const focusedNow =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    if (!sequenceRef.current) {
+      sequenceRef.current = ++trapSequence;
+      autoFocusedRef.current = panel.contains(focusedNow) ? focusedNow : null;
+    }
     const sequence = sequenceRef.current;
     openTraps.set(sequence, panel);
 
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previouslyFocused = panel.contains(focusedNow) ? openerRef.current : focusedNow;
     const preferredRestoreTarget = restoreFocusRef?.current;
     const focusInitial = () => {
       const activeModal =
@@ -250,8 +266,11 @@ export function useFocusTrap(
           ? document.activeElement.closest<HTMLElement>('[aria-modal="true"]')
           : null;
       if (activeModal && activeModal !== panel && panel.contains(activeModal)) return;
-      // A field the panel focused itself as it mounted (`autoFocus`) is where typing starts.
-      const focused = document.activeElement;
+      // A field the panel focused itself as it mounted (`autoFocus`) is where typing starts,
+      // also on a second run of this effect, whose cleanup gave focus back to the opener.
+      const focused = panel.contains(document.activeElement)
+        ? document.activeElement
+        : autoFocusedRef.current;
       if (
         !initialSelector &&
         focused instanceof HTMLElement &&
@@ -259,6 +278,7 @@ export function useFocusTrap(
         panel.contains(focused) &&
         canTakeFocus(focused)
       ) {
+        if (focused !== document.activeElement) reveal(focused);
         return;
       }
 

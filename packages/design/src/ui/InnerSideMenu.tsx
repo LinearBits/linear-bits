@@ -188,7 +188,7 @@ export function InnerSideMenuCollapsible({
           />
           <span className="truncate">{title}</span>
           {count !== undefined ? (
-            <span className="ms-1 text-[10px] tabular-nums text-ink3/70">{count}</span>
+            <span className="ms-1 text-[10px] tabular-nums text-ink3">{count}</span>
           ) : null}
         </button>
         {actions ? <div className="flex shrink-0 items-center gap-0.5">{actions}</div> : null}

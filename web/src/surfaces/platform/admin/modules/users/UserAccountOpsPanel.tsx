@@ -9,6 +9,7 @@ import {
   ShieldOffIcon,
   SparklesIcon,
 } from 'lucide-react';
+import { readableText } from '@linearbits/design/ui/confirmPhrase';
 import { type AdminUserDetail } from '@linearbits/shared/api/adminUsersApi';
 import { resolveAdminRole, type AdminRole } from '@linearbits/shared/permissions';
 import { stampedTime } from '@admin/lib/format';
@@ -85,7 +86,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
     : user.is_anonymous
       ? 'Account is anonymized'
       : undefined;
-  const identity = user.email ?? user.display_name;
+  const identity = readableText(user.email) || readableText(user.display_name) || user.id;
   const [xp, setXp] = useState('100');
   const [xpBusy, setXpBusy] = useState(false);
   // One key per adjustment: a retry after a lost response reuses it, so the
@@ -479,6 +480,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
         title={`Anonymize ${identity}?`}
         description={`This cannot be undone. Scrubs the email, name, password, API key, and applicant PII of ${identity} (GDPR erasure). Aggregate data is kept.`}
         confirmLabel="Anonymize"
+        confirmText={identity}
         destructive
         onConfirm={async () => {
           const targetUserId = user.id;

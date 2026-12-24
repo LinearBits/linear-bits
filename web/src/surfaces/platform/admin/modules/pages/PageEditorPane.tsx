@@ -1,5 +1,6 @@
 import { type RefObject } from 'react';
 import { EyeIcon, LockIcon, PenLineIcon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { PageRenderer } from '@linearbits/shared/blocks/PageRenderer';
 import { blockRegistry } from '@linearbits/shared/blocks/registry';
@@ -56,7 +57,7 @@ export function PageEditorPane({
       aria-label="Page editor"
       className="min-h-0 min-w-0 bg-[color:color-mix(in_srgb,var(--bg)_40%,transparent)] p-4 xl:overflow-y-auto"
     >
-      <div className="mx-auto max-w-3xl space-y-4">
+      <PageContainer size="small" className="space-y-4 px-0 sm:px-0">
         {revisionConflict ? (
           <div
             className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] p-2 text-xs text-ink2"
@@ -198,7 +199,7 @@ export function PageEditorPane({
             )}
           </div>
         </section>
-      </div>
+      </PageContainer>
     </section>
   );
 }

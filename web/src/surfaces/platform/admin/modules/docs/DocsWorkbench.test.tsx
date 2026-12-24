@@ -41,6 +41,32 @@ describe('Docs module', () => {
     expect(screen.getByRole('main', { name: 'System map' })).toBeTruthy();
   });
 
+  it('shows the shared interface parts working, with their rules', () => {
+    renderDocs('/docs?section=interface');
+    expect(screen.getByRole('main', { name: 'Interface parts' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit contact' }));
+    fireEvent.change(
+      screen.getByLabelText('Name', { selector: 'input:not([id="interface-company"])' }),
+      {
+        target: { value: 'Mona' },
+      },
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(screen.queryByRole('dialog', { name: 'Edit contact' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete workspace' }));
+    const typed = within(screen.getByRole('alertdialog'));
+    const confirm = typed.getByRole('button', { name: 'Delete workspace' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    fireEvent.change(typed.getByRole('textbox'), { target: { value: 'Example workspace' } });
+    expect(confirm.disabled).toBe(false);
+
+    const settings = within(screen.getByRole('form', { name: 'Example settings', hidden: true }));
+    expect(settings.queryByRole('button', { name: 'Cancel', hidden: true })).toBeNull();
+  });
+
   it('keeps the Pad helper catalog aligned and opens details on demand', () => {
     expect(Object.keys(HELPER_DETAILS).sort()).toEqual(
       ML_MODULES.map((module) => module.id).sort(),

@@ -24,7 +24,7 @@ export function QuizCodeBlock({ code, language, size = 'prompt', className }: Qu
       )}
     >
       {language ? (
-        <span className="absolute right-2 top-1.5 text-[10px] font-sans font-semibold uppercase tracking-wide text-ink3/70">
+        <span className="absolute right-2 top-1.5 text-[10px] font-sans font-semibold uppercase tracking-wide text-ink3">
           {language}
         </span>
       ) : null}

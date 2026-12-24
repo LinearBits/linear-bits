@@ -297,6 +297,9 @@ describe('TechSkillsPanel', () => {
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/removed from the live catalog/)).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete skill' }));
+    expect(deleteTechSkill).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'go' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete skill' }));
 
     await waitFor(() => expect(deleteTechSkill).toHaveBeenCalledWith('go'));
   });

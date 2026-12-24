@@ -14,11 +14,18 @@ import {
 } from '@testing-library/react';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 let testRuntime = createTestRuntime();
-function render(ui: ReactElement) {
+function Address() {
+  return <output data-testid="address">{useLocation().search}</output>;
+}
+function render(ui: ReactElement, address = '/interview?tab=scheduling') {
   return rtlRender(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+      <MemoryRouter initialEntries={[address]}>
+        <RuntimeProvider runtime={testRuntime}>{children}</RuntimeProvider>
+        <Address />
+      </MemoryRouter>
     ),
   });
 }
@@ -171,6 +178,19 @@ describe('SchedulingAdminPanel', () => {
     cleanup();
     testRuntime.dispose();
     testRuntime = createTestRuntime();
+  });
+
+  it('keeps the open tab in the address and opens the one the address names', async () => {
+    const address = () => screen.getByTestId('address').textContent;
+    const first = render(<SchedulingAdminPanel />);
+    fireEvent.click(await screen.findByRole('tab', { name: 'Event types' }));
+    expect(address()).toBe('?tab=scheduling&section=event-types');
+    fireEvent.click(screen.getByRole('tab', { name: 'Bookings' }));
+    expect(address()).toBe('?tab=scheduling');
+    first.unmount();
+
+    render(<SchedulingAdminPanel />, '/interview?tab=scheduling&section=availability');
+    expect(await screen.findByRole('tabpanel', { name: 'Availability' })).toBeTruthy();
   });
 
   it('requires a reason and confirms a booking cancellation', async () => {

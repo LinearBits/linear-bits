@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { useRef, useState, type RefObject } from 'react';
+import { StrictMode, useRef, useState, type RefObject } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useFocusTrap } from './useFocusTrap';
 
@@ -163,8 +163,51 @@ describe('useFocusTrap initial focus', () => {
     expect(document.activeElement).toBe(getByRole('textbox', { name: 'Cash received' }));
   });
 
+  it('keeps that field when StrictMode runs the effect twice', () => {
+    const { getByRole } = render(
+      <StrictMode>
+        <FieldTrap />
+      </StrictMode>,
+    );
+    expect(document.activeElement).toBe(getByRole('textbox', { name: 'Cash received' }));
+  });
+
   it('still honours an initial target the caller names', () => {
     const { getByRole } = render(<FieldTrap selector="[data-start]" />);
     expect(document.activeElement).toBe(getByRole('button', { name: 'Pay' }));
   });
+});
+
+function SelfFocusingTrap({ onClose }: { readonly onClose: () => void }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, panelRef);
+  return (
+    <div ref={panelRef}>
+      <input autoFocus aria-label="Name" />
+      <button tabIndex={0} type="button" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  );
+}
+
+it('returns focus to the opener when the panel focused its own field', () => {
+  function Page() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button tabIndex={0} type="button" onClick={() => setOpen(true)}>
+          Open
+        </button>
+        {open && <SelfFocusingTrap onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
+  const { getByRole, getByLabelText } = render(<Page />);
+  const opener = getByRole('button', { name: 'Open' });
+  opener.focus();
+  fireEvent.click(opener);
+  expect(document.activeElement).toBe(getByLabelText('Name'));
+  fireEvent.click(getByRole('button', { name: 'Close' }));
+  expect(document.activeElement).toBe(opener);
 });

@@ -39,7 +39,7 @@ export interface EntityTablePageProps<R extends EntityRecord = EntityRecord> {
   readonly onNotify?: ((message: string, tone?: NotifyTone) => void) | undefined;
   /** Initial rows per page (default 15). */
   readonly pageSize?: number | undefined;
-  /** Optional extra buttons rendered alongside Export and New in the page header. */
+  /** Optional extra buttons rendered alongside Export in the page header. */
   readonly headerActions?: ReactNode;
   /** Override row click behavior instead of opening the built-in detail sheet. */
   readonly onOpenRecord?: ((record: R) => void) | undefined;
@@ -121,6 +121,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
   const [actionBusy, setActionBusy] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const newButtonRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const filterWrapRef = useRef<HTMLDivElement>(null);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
   const filterChipsRef = useRef<HTMLUListElement>(null);
@@ -299,6 +300,18 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
     }));
     return [{ id: 'all', label: 'All' }, ...rest];
   }, [statusFieldDef, surface.statusTabs]);
+
+  // Nothing yet and nothing found are different states: only the first one offers to create.
+  const narrowed = Boolean(appliedQuery) || activeRefFilters.length > 0 || statusTab !== 'all';
+  const clearNarrowing = () => {
+    setQueryInput('');
+    setAppliedQuery('');
+    setRefFilters({});
+    setStatusTab('all');
+    setPage(1);
+    // The button that asked for this goes away with the empty state.
+    searchRef.current?.focus();
+  };
 
   const canCreate = surface.allowCreate !== false && checkPerm(`${surface.resource}:create`);
   const recordLabel = (record: R): string => {
@@ -479,17 +492,6 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               Export CSV
             </Btn>
           </div>
-          {canCreate && (
-            <Btn
-              ref={newButtonRef}
-              size="sm"
-              variant="primary"
-              icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
-              onClick={handleStartCreate}
-            >
-              New {surface.noun}
-            </Btn>
-          )}
         </div>
       </header>
 
@@ -514,11 +516,11 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             }}
           />
         ) : (
-          <div />
+          <div className="max-sm:hidden" />
         )}
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:flex-initial">
+        <div className="relative flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
           {refFilterFields.length > 0 && host ? (
-            <div ref={filterWrapRef} className="relative">
+            <div ref={filterWrapRef} className="sm:relative">
               <button
                 tabIndex={0}
                 ref={filterBtnRef}
@@ -538,7 +540,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                   id={filterPanelId}
                   role="dialog"
                   aria-label={`Filter ${surface.title}`}
-                  className={`absolute end-0 z-30 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2.5 border border-edge bg-panel p-3 text-ink shadow-lg ${RADIUS_SHELL}`}
+                  className={`absolute inset-x-0 z-30 mt-1 flex flex-col gap-2.5 border border-edge bg-panel p-3 text-ink shadow-lg sm:start-auto sm:w-72 ${RADIUS_SHELL}`}
                 >
                   {refFilterFields.map((field) => (
                     <Field key={field.key} label={field.label} dense>
@@ -571,12 +573,13 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               ) : null}
             </div>
           ) : null}
-          <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-initial">
+          <div className="relative min-w-40 flex-1 sm:max-w-xs sm:flex-initial">
             <SearchIcon
               className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-ink3"
               aria-hidden="true"
             />
             <TextInput
+              ref={searchRef}
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder={`Search ${surface.title.toLowerCase()}…`}
@@ -584,6 +587,18 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               className="h-8 w-full ps-8 text-xs sm:w-56"
             />
           </div>
+          {canCreate && (
+            <Btn
+              ref={newButtonRef}
+              size="sm"
+              variant="primary"
+              className="shrink-0 whitespace-nowrap"
+              icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
+              onClick={handleStartCreate}
+            >
+              New {surface.noun}
+            </Btn>
+          )}
         </div>
       </div>
 
@@ -704,23 +719,38 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             }}
             onRowActivate={handleOpenRow}
             empty={{
-              illustration:
-                appliedQuery || activeRefFilters.length > 0 ? 'empty-search' : 'empty-table',
+              illustration: narrowed ? 'empty-search' : 'empty-table',
               title: appliedQuery
                 ? `No ${surface.title.toLowerCase()} match "${appliedQuery}"`
-                : activeRefFilters.length > 0
+                : narrowed
                   ? `No ${surface.title.toLowerCase()} match the active filters`
                   : `No ${surface.title.toLowerCase()} yet`,
-              ...(canCreate && !appliedQuery && activeRefFilters.length === 0
+              ...(narrowed
                 ? {
-                    hint: `Create your first ${surface.noun.toLowerCase()} to get started.`,
                     action: (
-                      <Btn variant="primary" size="sm" onClick={handleStartCreate}>
-                        New {surface.noun}
+                      <Btn variant="ghost" size="sm" onClick={clearNarrowing}>
+                        Clear filters
                       </Btn>
                     ),
                   }
-                : {}),
+                : {
+                    ...(surface.description
+                      ? { hint: surface.description }
+                      : canCreate
+                        ? {
+                            hint: `Create your first ${surface.noun.toLowerCase()} to get started.`,
+                          }
+                        : {}),
+                    ...(canCreate
+                      ? {
+                          action: (
+                            <Btn variant="primary" size="sm" onClick={handleStartCreate}>
+                              New {surface.noun}
+                            </Btn>
+                          ),
+                        }
+                      : {}),
+                  }),
             }}
           />
         )}

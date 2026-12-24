@@ -1,5 +1,6 @@
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import { useLayoutEffect, useRef, type InputHTMLAttributes, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import { Btn, firstControl, rescueFocus } from '@linearbits/sdk/ui';
 import { cn } from '@/lib/utils/cn';
 import './profile-hues.css';
 
@@ -105,7 +106,46 @@ export function ToggleRow({
   );
 }
 
-/** "Unsaved changes" beside a save button; not a live region, so it never competes with the result. */
-export function DirtyMark({ show }: { readonly show: boolean }) {
-  return show ? <span className="pf-dirty">Unsaved changes</span> : null;
+/**
+ * "Unsaved changes" beside a save button, with Cancel to put the saved values back.
+ * Not a live region, so it never competes with the result.
+ */
+export function DirtyMark({
+  show,
+  onCancel,
+  disabled,
+}: {
+  readonly show: boolean;
+  readonly onCancel?: (() => void) | undefined;
+  readonly disabled?: boolean | undefined;
+}) {
+  const cancelledForm = useRef<Element | null>(null);
+
+  // Cancel goes away with the edits it undid, so the keyboard goes back to the form.
+  useLayoutEffect(() => {
+    if (show) return;
+    const form = cancelledForm.current;
+    cancelledForm.current = null;
+    if (form) rescueFocus(() => firstControl(form), { preventScroll: true });
+  }, [show]);
+
+  if (!show) return null;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <span className="pf-dirty">Unsaved changes</span>
+      {onCancel ? (
+        <Btn
+          size="sm"
+          variant="quiet"
+          disabled={disabled}
+          onClick={(event) => {
+            cancelledForm.current = event.currentTarget.closest('form, section');
+            onCancel();
+          }}
+        >
+          Cancel
+        </Btn>
+      ) : null}
+    </span>
+  );
 }

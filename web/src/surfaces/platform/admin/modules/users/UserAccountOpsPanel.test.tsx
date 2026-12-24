@@ -56,17 +56,20 @@ vi.mock('@admin/shell/overlays', () => ({
     title,
     description,
     confirmLabel,
+    confirmText,
     onConfirm,
   }: {
     open: boolean;
     title: string;
     description: string;
     confirmLabel: string;
+    confirmText?: string;
     onConfirm: () => Promise<void>;
   }) =>
     open ? (
       <div role="dialog" aria-label={title}>
         <p>{description}</p>
+        {confirmText ? <p>Type {confirmText} to confirm</p> : null}
         <button
           tabIndex={0}
           type="button"
@@ -323,6 +326,15 @@ describe('UserAccountOpsPanel', () => {
     expect(suspendUser).not.toHaveBeenCalled();
     expect(forceLogoutUser).not.toHaveBeenCalled();
     expect(adjustUserXp).not.toHaveBeenCalled();
+  });
+
+  it('asks for the email to be typed before a person is erased', async () => {
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Anonymize (GDPR)' }));
+    const dialog = screen.getByRole('dialog', { name: `Anonymize ${user.email}?` });
+    // overlays.test.tsx proves the button stays locked until this text is typed.
+    expect(within(dialog).getByText(`Type ${user.email} to confirm`)).toBeTruthy();
+    expect(anonymizeUser).not.toHaveBeenCalled();
   });
 
   it('does not offer suspension or a second anonymization for an anonymous account', () => {

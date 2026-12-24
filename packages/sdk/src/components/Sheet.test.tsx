@@ -1,10 +1,10 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { useRef, useState } from 'react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { useRef, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ConfirmDialog, Sheet } from './Sheet';
+import { ConfirmDialog, Sheet, SheetCancel } from './Sheet';
 
 afterEach(cleanup);
 
@@ -181,5 +181,62 @@ describe('Sheet density', () => {
     expect(localStorage.getItem('lb:sheet-wide')).toBe('1');
     expect(getByRole('button', { name: 'Compact panel width' })).toBeTruthy();
     localStorage.removeItem('lb:sheet-wide');
+  });
+});
+
+describe('Sheet with a form inside', () => {
+  const show = (props: { dirty?: boolean; busy?: boolean; footer?: ReactNode }) => {
+    const onClose = vi.fn();
+    const view = render(
+      <Sheet open title="Edit contact" onClose={onClose} footer={<SheetCancel />} {...props}>
+        <input aria-label="Name" />
+      </Sheet>,
+    );
+    const exits: Record<string, () => void> = {
+      backdrop: () => fireEvent.click(view.getByRole('button', { name: 'Close' })),
+      icon: () => fireEvent.click(view.getByRole('button', { name: 'Close panel' })),
+      cancel: () => fireEvent.click(view.getByRole('button', { name: 'Cancel' })),
+      escape: () => fireEvent.keyDown(view.getByLabelText('Name'), { key: 'Escape' }),
+    };
+    return { ...view, onClose, exits };
+  };
+
+  it('asks before Back drops the form, and keeps the sheet', () => {
+    const onLeave = vi.fn();
+    const { onClose, getByRole } = show({
+      dirty: true,
+      footer: <SheetCancel onLeave={onLeave}>Back</SheetCancel>,
+    });
+    fireEvent.click(getByRole('button', { name: 'Back' }));
+    expect(onLeave).not.toHaveBeenCalled();
+    fireEvent.click(within(getByRole('alertdialog')).getByRole('button', { name: /Discard/ }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes at once from every exit while nothing changed', () => {
+    const { exits, onClose, queryByRole } = show({});
+    for (const leave of Object.values(exits)) leave();
+    expect(onClose).toHaveBeenCalledTimes(4);
+    expect(queryByRole('alertdialog')).toBeNull();
+  });
+
+  it.each(['backdrop', 'icon', 'cancel', 'escape'])('asks first on %s when dirty', (exit) => {
+    const { exits, onClose, getByRole, queryByRole } = show({ dirty: true });
+    exits[exit]?.();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(getByRole('button', { name: 'Keep editing' }));
+    expect(queryByRole('alertdialog')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    exits[exit]?.();
+    fireEvent.click(getByRole('button', { name: 'Discard changes' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays open while a save runs', () => {
+    const { exits, onClose, queryByRole } = show({ dirty: true, busy: true });
+    for (const leave of Object.values(exits)) leave();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(queryByRole('alertdialog')).toBeNull();
   });
 });

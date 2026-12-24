@@ -7,7 +7,7 @@ import type { CodeVariant } from '@/domain/learn/codeVariants';
 import type { useAuthOptional } from '@/platform/session/authContext';
 import type { HostedLab } from './hostedLab';
 import { programLineOffset } from './compilerLines';
-import { confirmCodeReset } from './resetConfirm';
+import { resetWhenConfirmed } from './resetConfirm';
 import {
   actualOutputForResult,
   buildLineDecorations,
@@ -168,9 +168,10 @@ export function useRunStudioDerivedState({
   // The dock's one-click Reset replaced a long, synced draft with no prompt;
   // it now asks under the same rule as the gear menu's "Reset recall".
   const draftLineCount = draftLines.length;
-  const confirmedDockReset = useCallback(() => {
-    if (confirmCodeReset(draftLineCount)) trackedResetToSolution();
-  }, [draftLineCount, trackedResetToSolution]);
+  const confirmedDockReset = useCallback(
+    () => void resetWhenConfirmed(draftLineCount, trackedResetToSolution),
+    [draftLineCount, trackedResetToSolution],
+  );
   const resultStatus = buildResultStatus({
     suiteRunning,
     suiteReport,

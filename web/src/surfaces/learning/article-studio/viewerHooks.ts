@@ -1,5 +1,6 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { replaceAppUrl } from '@/hooks/appRoute';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 
@@ -136,13 +137,28 @@ export function useBeforeUnload(active: boolean) {
   }, [active]);
 }
 
+/** Resolves to whether the unsaved work on screen may be left. */
+export type LeaveGuard = () => Promise<boolean>;
+
+export function askToDiscard(question: string): Promise<boolean> {
+  return requestConfirm({
+    title: 'Discard changes?',
+    body: question,
+    confirmLabel: 'Discard changes',
+    cancelLabel: 'Keep editing',
+  });
+}
+
 export function useDiscardGuard(
   dirty: boolean,
   question: string,
-  onLeaveGuardChange: ((guard: (() => boolean) | null) => void) | undefined,
-): () => boolean {
+  onLeaveGuardChange: ((guard: LeaveGuard | null) => void) | undefined,
+): LeaveGuard {
   useBeforeUnload(dirty);
-  const confirmDiscard = useCallback(() => !dirty || window.confirm(question), [dirty, question]);
+  const confirmDiscard = useCallback(
+    async () => !dirty || askToDiscard(question),
+    [dirty, question],
+  );
   useLayoutEffect(() => {
     onLeaveGuardChange?.(confirmDiscard);
     return () => onLeaveGuardChange?.(null);

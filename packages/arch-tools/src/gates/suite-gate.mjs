@@ -19,6 +19,13 @@ import {
   totalServerState,
   writeServerStateBaseline,
 } from './check-server-state.mjs';
+import {
+  compareSmallText,
+  countSmallText,
+  readSmallTextBaseline,
+  SMALL_TEXT_HINT,
+  writeSmallTextBaseline,
+} from './check-small-text.mjs';
 
 const DEFAULT_SUITE_EXTS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx']);
 const DEFAULT_SKIP_DIRS = ['node_modules', 'dist', '.git'];
@@ -81,8 +88,8 @@ export function evaluateFrozenImports({ usage, baseline }) {
  * Evaluates a sibling suite's web tree (linear-erp, linear-job) without exiting:
  * walks production sources under `webDir`, resolves imports through `aliases`
  * inside `boundaryRoot`, runs the suite's own `checkFile` rules, freezes
- * host-internal imports at their baselines, and applies the shared zero-cycle
- * and file-size ratchets. Returns sorted violation messages per category.
+ * host-internal imports at their baselines, and applies the shared zero-cycle,
+ * file-size and small-text ratchets. Returns sorted violation messages per category.
  */
 export function evaluateSuiteArchGate({
   webDir,
@@ -96,6 +103,7 @@ export function evaluateSuiteArchGate({
   fileSize,
   frozenImports = [],
   serverState,
+  smallText,
 }) {
   const relOf = (absPath) => toPosix(relative(webDir, absPath));
   const files = walkSources(webDir, { exts, skipDirs, skipHidden: false }).filter((absPath) =>
@@ -113,6 +121,7 @@ export function evaluateSuiteArchGate({
 
   const graph = new Map();
   const fileLines = {};
+  let smallTextCount = 0;
   const boundary = [];
   const usageByRule = frozenImports.map(() => ({}));
 
@@ -120,6 +129,7 @@ export function evaluateSuiteArchGate({
     const rel = relOf(absPath);
     const text = readFileSync(absPath, 'utf8');
     if (!isSizeExempt(rel)) fileLines[rel] = countTextLines(text);
+    if (smallText) smallTextCount += countSmallText(text);
     const specs = extractSpecifiers(text);
     const imports = specs.map((spec) => ({ spec, target: resolveTarget(absPath, spec) }));
 
@@ -206,7 +216,20 @@ export function evaluateSuiteArchGate({
     frozenResults,
     serverState: serverStateResult ? serverStateResult.problems : [],
     serverStateResult,
+    smallText: smallTextMessages(smallText, smallTextCount),
+    smallTextCount,
   };
+}
+
+function smallTextMessages(config, count) {
+  if (!config) return [];
+  const { grown, shrunk } = compareSmallText(
+    { web: count },
+    readSmallTextBaseline(config.baselineFile),
+  );
+  if (grown.length > 0) return [`${count} sizes under 12px, more than before. ${SMALL_TEXT_HINT}`];
+  if (shrunk.length > 0) return [`down to ${count} sizes under 12px. Record it with --update`];
+  return [];
 }
 
 /**
@@ -263,8 +286,21 @@ export function runSuiteArchGate(config, { argv = process.argv.slice(2), log = c
     writeServerStateBaseline(config.serverState.baselineFile, next);
     result = evaluateSuiteArchGate(config);
   }
-  const { boundary, cycles, size, frozen, serverState, files } = result;
-  const total = boundary.length + cycles.length + size.length + frozen.length + serverState.length;
+  if (config.smallText && argv.includes('--update')) {
+    const { web } = readSmallTextBaseline(config.smallText.baselineFile);
+    if (result.smallTextCount < web) {
+      writeSmallTextBaseline(config.smallText.baselineFile, { web: result.smallTextCount });
+      result = evaluateSuiteArchGate(config);
+    }
+  }
+  const { boundary, cycles, size, frozen, serverState, smallText, files } = result;
+  const total =
+    boundary.length +
+    cycles.length +
+    size.length +
+    frozen.length +
+    serverState.length +
+    smallText.length;
   if (total > 0) {
     log.error(`${config.name} arch check FAILED (${total} violation(s)):`);
     for (const msg of boundary) log.error(`  [boundary] ${msg}`);
@@ -272,6 +308,7 @@ export function runSuiteArchGate(config, { argv = process.argv.slice(2), log = c
     for (const msg of size) log.error(`  [size] ${msg}`);
     for (const msg of frozen) log.error(`  [frozen-import] ${msg}`);
     for (const msg of serverState) log.error(`  [server-state] ${msg}`);
+    for (const msg of smallText) log.error(`  [small-text] ${msg}`);
     return 1;
   }
   const grandfathered = config.fileSize ? Object.keys(config.fileSize.ratchet).length : 0;
@@ -281,8 +318,9 @@ export function runSuiteArchGate(config, { argv = process.argv.slice(2), log = c
   const serverStateSummary = result.serverStateResult
     ? `, ${result.serverStateResult.totals['module-state']} module-state, ${result.serverStateResult.totals['effect-guard']} effect-guard`
     : '';
+  const smallTextSummary = config.smallText ? `, ${result.smallTextCount} sizes under 12px` : '';
   log.log(
-    `${config.name} arch check passed (${files.length} files, 0 boundary violations, 0 cycles, ${grandfathered} grandfathered >${config.fileSize?.maxLines ?? 600} LOC files${frozenFiles ? `, ${frozenFiles}` : ''}${serverStateSummary}).`,
+    `${config.name} arch check passed (${files.length} files, 0 boundary violations, 0 cycles, ${grandfathered} grandfathered >${config.fileSize?.maxLines ?? 600} LOC files${frozenFiles ? `, ${frozenFiles}` : ''}${serverStateSummary}${smallTextSummary}).`,
   );
   return 0;
 }

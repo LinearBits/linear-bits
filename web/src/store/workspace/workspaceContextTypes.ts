@@ -10,6 +10,7 @@ import type {
   CanvasHudProps,
   CanvasInterviewControls,
   CanvasProjectApi,
+  Contrast,
   Density,
   HubPage,
   LayoutDir,
@@ -27,6 +28,8 @@ export interface WorkspaceAppearanceCtx {
   cycleDensity: () => void;
   palette: Palette;
   setPalette: (p: Palette) => void;
+  contrast: Contrast;
+  setContrast: (c: Contrast) => void;
   themePreset: ThemePreset;
   setThemePreset: (t: ThemePreset) => void;
   layoutPreset: LayoutPreset;

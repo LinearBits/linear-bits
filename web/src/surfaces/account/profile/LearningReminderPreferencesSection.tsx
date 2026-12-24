@@ -6,14 +6,13 @@ import {
   type LearningReminderCadence,
   type LearningReminderPreferences,
 } from '@/platform/api/learningRemindersApi';
-import { cn } from '@/lib/utils/cn';
+import { Btn, FormCard, FormCardContent, FormCardFooter, FormCardHeader } from '@linearbits/sdk/ui';
 import { track } from '@/lib/analytics/track';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
 import { DeviceTimeZoneAction } from './DeviceTimeZoneAction';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
-import { focusRing } from '@linearbits/design/ui/typography';
-import { CardHeader, DirtyMark, ToggleRow } from '@/components/shared/profileUi';
+import { IconChip, ToggleRow } from '@/components/shared/profileUi';
 
 type LearningReminderPreferencesSectionProps = {
   readOnly?: boolean;
@@ -191,166 +190,182 @@ export function LearningReminderPreferencesSection({
       track('reminder_opt_in', { surface: 'profile' });
   };
 
+  const showsForm = !viewLoading && remindersAvailable && !viewLoadError;
+
   return (
     <section
       aria-labelledby="learning-reminders-title"
       aria-busy={viewLoading || saving}
-      className="pf-card"
+      className="min-w-0"
     >
-      <CardHeader
-        icon={BellRingIcon}
-        title="Learning reminders"
-        titleId="learning-reminders-title"
-        description="An unfinished-run nudge, due reviews, weekly progress, and a seven-day inactivity reminder by email."
-      />
-
-      {viewLoading ? (
-        <p
-          role="status"
-          aria-live="polite"
-          className="pf-inset mt-4 flex items-center gap-2 text-xs text-ink3"
-        >
-          <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
-          Loading reminder preferences…
-        </p>
-      ) : !remindersAvailable ? (
-        <p role="status" className="pf-inset mt-4 text-xs text-ink3">
-          Email reminders are currently unavailable.
-        </p>
-      ) : viewLoadError ? (
-        <div
-          role="alert"
-          className="mt-4 flex flex-wrap items-center gap-2 rounded-[var(--pf-radius-ctl)] border border-bad/30 bg-bad/5 px-3.5 py-3 text-xs text-bad"
-        >
-          <span>{viewLoadError}</span>
-          {accountId ? (
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => void load()}
-              className="font-semibold underline decoration-current/40 underline-offset-2 transition-transform hover:decoration-current active:scale-95 touch-manipulation"
+      <FormCard
+        asForm={showsForm}
+        className="pf-card"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save();
+        }}
+      >
+        <FormCardHeader
+          icon={<IconChip icon={BellRingIcon} />}
+          title="Learning reminders"
+          titleId="learning-reminders-title"
+          description="An unfinished-run nudge, due reviews, weekly progress, and a seven-day inactivity reminder by email."
+        />
+        <FormCardContent>
+          {viewLoading ? (
+            <p
+              role="status"
+              aria-live="polite"
+              className="m-0 flex items-center gap-2 text-xs text-ink3"
             >
-              Retry
-            </button>
-          ) : (
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => openAuthDialog({ tab: 'signup', source: 'reminders' })}
-              className="font-semibold underline decoration-current/40 underline-offset-2 transition-transform hover:decoration-current active:scale-95 touch-manipulation"
-            >
-              Sign in free
-            </button>
-          )}
-        </div>
-      ) : (
-        <form
-          className="pf-card__body space-y-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void save();
-          }}
-        >
-          <ToggleRow
-            htmlFor={optedInId}
-            icon={MailIcon}
-            title="Email reminders"
-            hint={preferences.optedIn ? 'Reminders are on.' : 'Reminders are off.'}
-            input={{
-              id: optedInId,
-              'aria-label': 'Email reminders',
-              checked: preferences.optedIn,
-              disabled: saving || readOnly,
-              onChange: (event) => update('optedIn', event.target.checked),
-            }}
-          />
-
-          <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
-            <div className="min-w-0">
-              <label htmlFor={cadenceId} className="pf-label">
-                Cadence
-              </label>
-              <select
-                id={cadenceId}
-                value={preferences.cadence}
-                disabled={saving || readOnly}
-                onChange={(event) =>
-                  update('cadence', event.target.value as LearningReminderCadence)
-                }
-                className="pf-select"
-              >
-                <option value="daily">Daily</option>
-                <option value="weekly">Weekly</option>
-              </select>
-            </div>
-
-            <div className="min-w-0">
-              <label htmlFor={timezoneId} className="pf-label">
-                Time zone
-              </label>
-              <input
-                id={timezoneId}
-                type="text"
-                value={preferences.timezone}
-                maxLength={64}
-                required
-                spellCheck={false}
-                autoCapitalize="none"
-                autoComplete="off"
-                disabled={saving || readOnly}
-                onChange={(event) => update('timezone', event.target.value)}
-                aria-invalid={saveError.includes('time zone') || undefined}
-                aria-describedby={
-                  saveError.includes('time zone') ? `${timezoneId}-error` : undefined
-                }
-                placeholder="America/Chicago"
-                className="pf-input"
-              />
-              <DeviceTimeZoneAction
-                value={preferences.timezone}
-                inputId={timezoneId}
-                disabled={saving || readOnly}
-                onSelect={(zone) => update('timezone', zone)}
-              />
-            </div>
-          </div>
-
-          {readOnly ? (
-            <p className="pf-hint">
-              Reminder preferences cannot be changed while impersonating this account.
+              <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
+              Loading reminder preferences…
             </p>
-          ) : null}
-          {saveError ? (
-            <p role="alert" id={`${timezoneId}-error`} className="text-xs text-bad">
-              {saveError}
+          ) : !remindersAvailable ? (
+            <p role="status" className="m-0 text-xs text-ink3">
+              Email reminders are currently unavailable.
             </p>
-          ) : null}
-          {savedMessage ? (
-            <p role="status" aria-live="polite" className="text-xs text-good">
-              {savedMessage}
-            </p>
-          ) : null}
-
-          <div className="pf-card__foot !mt-1">
-            <span className="min-w-0">
-              <DirtyMark show={dirty} />
-            </span>
-            <button
-              tabIndex={!dirty || saving || readOnly ? -1 : 0}
-              type="submit"
-              disabled={!dirty || saving || readOnly}
-              className={cn(
-                'inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--pf-radius-ctl)] bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 touch-manipulation',
-                'disabled:cursor-not-allowed disabled:opacity-50',
-                focusRing,
+          ) : viewLoadError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-bad">
+              <span>{viewLoadError}</span>
+              {accountId ? (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => void load()}
+                  className="font-semibold underline decoration-current/40 underline-offset-2 transition-transform hover:decoration-current active:scale-95 touch-manipulation"
+                >
+                  Retry
+                </button>
+              ) : (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => openAuthDialog({ tab: 'signup', source: 'reminders' })}
+                  className="font-semibold underline decoration-current/40 underline-offset-2 transition-transform hover:decoration-current active:scale-95 touch-manipulation"
+                >
+                  Sign in free
+                </button>
               )}
+            </div>
+          ) : (
+            <>
+              <div>
+                <ToggleRow
+                  htmlFor={optedInId}
+                  icon={MailIcon}
+                  title="Email reminders"
+                  hint={preferences.optedIn ? 'Reminders are on.' : 'Reminders are off.'}
+                  input={{
+                    id: optedInId,
+                    'aria-label': 'Email reminders',
+                    checked: preferences.optedIn,
+                    disabled: saving || readOnly,
+                    onChange: (event) => update('optedIn', event.target.checked),
+                  }}
+                />
+              </div>
+
+              <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
+                <div className="min-w-0">
+                  <label htmlFor={cadenceId} className="pf-label">
+                    Cadence
+                  </label>
+                  <select
+                    id={cadenceId}
+                    value={preferences.cadence}
+                    disabled={saving || readOnly}
+                    onChange={(event) =>
+                      update('cadence', event.target.value as LearningReminderCadence)
+                    }
+                    className="pf-select"
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                  </select>
+                </div>
+
+                <div className="min-w-0">
+                  <label htmlFor={timezoneId} className="pf-label">
+                    Time zone
+                  </label>
+                  <input
+                    id={timezoneId}
+                    type="text"
+                    value={preferences.timezone}
+                    maxLength={64}
+                    required
+                    spellCheck={false}
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    disabled={saving || readOnly}
+                    onChange={(event) => update('timezone', event.target.value)}
+                    aria-invalid={saveError.includes('time zone') || undefined}
+                    aria-describedby={
+                      saveError.includes('time zone') ? `${timezoneId}-error` : undefined
+                    }
+                    placeholder="America/Chicago"
+                    className="pf-input"
+                  />
+                  <DeviceTimeZoneAction
+                    value={preferences.timezone}
+                    inputId={timezoneId}
+                    disabled={saving || readOnly}
+                    onSelect={(zone) => update('timezone', zone)}
+                  />
+                </div>
+              </div>
+
+              {readOnly ? (
+                <p className="pf-hint !m-0">
+                  Reminder preferences cannot be changed while impersonating this account.
+                </p>
+              ) : null}
+              {saveError ? (
+                <p role="alert" id={`${timezoneId}-error`} className="m-0 text-xs text-bad">
+                  {saveError}
+                </p>
+              ) : null}
+            </>
+          )}
+        </FormCardContent>
+        {showsForm ? (
+          <FormCardFooter
+            dirty={dirty}
+            hint={
+              savedMessage ? (
+                <span role="status" aria-live="polite" className="text-good">
+                  {savedMessage}
+                </span>
+              ) : undefined
+            }
+          >
+            {dirty ? (
+              <Btn
+                size="sm"
+                variant="quiet"
+                disabled={saving}
+                onClick={() => {
+                  if (savedPreferences) setPreferences(savedPreferences);
+                  setSaveError('');
+                }}
+              >
+                Cancel
+              </Btn>
+            ) : null}
+            <Btn
+              size="sm"
+              variant="primary"
+              type="submit"
+              loading={saving}
+              disabled={!dirty || saving || readOnly}
             >
-              {saving ? <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {saving ? 'Saving…' : 'Save reminder preferences'}
-            </button>
-          </div>
-        </form>
-      )}
+            </Btn>
+          </FormCardFooter>
+        ) : null}
+      </FormCard>
     </section>
   );
 }

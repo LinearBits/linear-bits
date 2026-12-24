@@ -14,6 +14,8 @@ import {
   normalizePalette,
   normalizeTheme,
   patchDefaults,
+  resolveContrast,
+  type Contrast,
   type Density,
   type Palette,
   type Theme,
@@ -107,6 +109,24 @@ export function useAppearanceState(
     setPaletteState(p);
     patchDefaults({ palette: p });
   }, []);
+  const [contrast, setContrastState] = useState<Contrast>(() =>
+    resolveContrast(savedDefaults.contrast),
+  );
+  const contrastChosen = useRef(savedDefaults.contrast !== undefined);
+  const setContrast = useCallback((c: Contrast) => {
+    contrastChosen.current = true;
+    setContrastState(c);
+    patchDefaults({ contrast: c });
+  }, []);
+  // Until the user picks one, the system setting applies as soon as it changes.
+  useEffect(() => {
+    const system = window.matchMedia?.('(prefers-contrast: more)');
+    const follow = () => {
+      if (!contrastChosen.current) setContrastState(resolveContrast(undefined));
+    };
+    system?.addEventListener?.('change', follow);
+    return () => system?.removeEventListener?.('change', follow);
+  }, []);
   const [themeLoadAttempt, setThemeLoadAttempt] = useState(0);
   const setThemePreset = useCallback((t: ThemePreset) => {
     preserveSaved.current.themePreset = false;
@@ -146,9 +166,10 @@ export function useAppearanceState(
     applyAppearance(() => {
       document.documentElement.classList.toggle('dark', theme === 'dark');
       document.documentElement.classList.toggle('cb', palette === 'cb');
+      document.documentElement.setAttribute('data-contrast', contrast);
     }, themeMounted.current);
     themeMounted.current = true;
-  }, [theme, palette]);
+  }, [theme, palette, contrast]);
 
   const themePackSeq = useRef(0);
   const needsThemePack = themePreset !== DEFAULT_THEME_PRESET;
@@ -214,6 +235,8 @@ export function useAppearanceState(
       cycleDensity,
       palette,
       setPalette,
+      contrast,
+      setContrast,
       themePreset,
       setThemePreset,
       layoutPreset,
@@ -229,6 +252,8 @@ export function useAppearanceState(
       cycleDensity,
       palette,
       setPalette,
+      contrast,
+      setContrast,
       themePreset,
       setThemePreset,
       layoutPreset,

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2Icon, PlusIcon, SaveIcon, Trash2Icon } from 'lucide-react';
+import { PlusIcon, Trash2Icon } from 'lucide-react';
 import {
   accountQuery,
   setAccountQueryData,
@@ -7,6 +7,7 @@ import {
 } from '@/platform/api/query/accountQuery';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { publicAppUrl } from '@linearbits/shared/api/config';
+import { Btn, FormCard, FormCardContent, FormCardFooter } from '@linearbits/sdk/ui';
 import { cn } from '@admin/lib/cn';
 import {
   COMP_DURATIONS,
@@ -19,8 +20,6 @@ import {
   Field,
   inputCls,
   LoadingLine,
-  primaryBtnCls,
-  UnsavedPill,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
@@ -399,74 +398,68 @@ function SettingsForm({
             </button>
           </section>
 
-          <section className="space-y-2 rounded-xl border border-edge bg-panel p-3">
-            <Field
-              label={`Share message (${draft.shareMessage.length}/${REFERRAL_SHARE_MAX})`}
-              {...(shown.shareMessage ? { error: shown.shareMessage } : {})}
-            >
-              <textarea
-                className={cn(inputCls, 'h-20 resize-none')}
-                value={draft.shareMessage}
-                onChange={(event) => patch({ shareMessage: event.target.value })}
-              />
-            </Field>
-            <Field
-              label="Reason for this change"
-              required
-              {...(shown.reason ? { error: shown.reason } : { hint: 'Recorded in the audit log.' })}
-            >
-              <textarea
-                className={cn(inputCls, 'h-14 resize-none')}
-                value={reason}
-                maxLength={REFERRAL_REASON_MAX}
-                placeholder="Doubling the referrer reward for the November push."
-                onChange={(event) => setReason(event.target.value)}
-              />
-            </Field>
-            {serverError ? (
-              <p role="alert" className="text-xs text-bad">
-                {serverError}
-              </p>
-            ) : null}
-            <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-2.5">
-              <button
-                tabIndex={saving || !dirty ? -1 : 0}
-                type="submit"
-                className={primaryBtnCls}
-                disabled={saving || !dirty}
+          <FormCard className="rounded-xl">
+            <FormCardContent divided={false} className="space-y-2 p-3">
+              <Field
+                label={`Share message (${draft.shareMessage.length}/${REFERRAL_SHARE_MAX})`}
+                {...(shown.shareMessage ? { error: shown.shareMessage } : {})}
               >
-                {saving ? (
-                  <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                Save program
-              </button>
-              {dirty ? (
-                <>
-                  <button
-                    tabIndex={saving ? -1 : 0}
-                    type="button"
-                    className={btnCls}
-                    disabled={saving}
-                    onClick={() => {
-                      setDraft(settingsDraftFrom(saved));
-                      setAttempted(false);
-                      setServerError('');
-                    }}
-                  >
-                    Discard
-                  </button>
-                  <UnsavedPill />
-                </>
+                <textarea
+                  className={cn(inputCls, 'h-20 resize-none')}
+                  value={draft.shareMessage}
+                  onChange={(event) => patch({ shareMessage: event.target.value })}
+                />
+              </Field>
+              <Field
+                label="Reason for this change"
+                required
+                {...(shown.reason
+                  ? { error: shown.reason }
+                  : { hint: 'Recorded in the audit log.' })}
+              >
+                <textarea
+                  className={cn(inputCls, 'h-14 resize-none')}
+                  value={reason}
+                  maxLength={REFERRAL_REASON_MAX}
+                  placeholder="Doubling the referrer reward for the November push."
+                  onChange={(event) => setReason(event.target.value)}
+                />
+              </Field>
+              {serverError ? (
+                <p role="alert" className="text-xs text-bad">
+                  {serverError}
+                </p>
               ) : null}
-              <span className="ms-auto text-[11px] text-ink3">
-                {saved.updated_at
-                  ? `Last saved ${dateTime(saved.updated_at)}${saved.updated_by_email ? ` by ${saved.updated_by_email}` : ''}`
-                  : 'Never changed — built-in defaults'}
-              </span>
-            </div>
-          </section>
+            </FormCardContent>
+            <FormCardFooter
+              dirty={dirty}
+              hint={
+                dirty
+                  ? undefined
+                  : saved.updated_at
+                    ? `Last saved ${dateTime(saved.updated_at)}${saved.updated_by_email ? ` by ${saved.updated_by_email}` : ''}`
+                    : 'Never changed — built-in defaults'
+              }
+            >
+              {dirty ? (
+                <Btn
+                  size="sm"
+                  variant="quiet"
+                  disabled={saving}
+                  onClick={() => {
+                    setDraft(settingsDraftFrom(saved));
+                    setAttempted(false);
+                    setServerError('');
+                  }}
+                >
+                  Cancel
+                </Btn>
+              ) : null}
+              <Btn size="sm" variant="primary" type="submit" loading={saving} disabled={!dirty}>
+                Save program
+              </Btn>
+            </FormCardFooter>
+          </FormCard>
         </div>
 
         <aside aria-label="Share card preview" className="space-y-2">

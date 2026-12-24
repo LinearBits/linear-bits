@@ -10,17 +10,19 @@ This document defines the committed visual language for `web/` and its mounted L
 - **Notebook separation:** The hand-drawn stationery/comic notebook look (`Excalifont`, ruled paper, wobble radii) stays strictly scoped to opt-in lesson **Study Spread** views — never leaking into workspace hubs, analytics, modals, or navigation chrome.
 - **Color & themes:** All 21 generated presets (`src/styles/themes/raw/` → `scripts/generators/generate-themes.mjs`) flow through semantic tokens (`--bg`, `--surface`, `--surface-2`, `--border`, `--text`, `--text-2`, `--text-3`, `--accent`, `--accent-contrast`, `--good`, `--warn`, `--bad`, `--focus`). The default preset is **`archival-diorama`** (Warm Archival Diorama: linen `#f6f2e9` / walnut ink `#241e18` / verdigris sage `#1f6a56` in light mode; charcoal wood `#171411` / filament cream `#f2ece1` / luminous verdigris `#5ec29f` + tungsten brass `#dfb05c` in dark mode; `Fraunces` editorial display + `Inter` UI + `JetBrains Mono` code). Existing presets such as `mint-saas` remain selectable. Bespoke `.diorama-surface` grain, `.diorama-plate` shadowbox framing, and `Fraunces` display typography stay strictly scoped to **Memory Language surfaces** and the **My Learning dashboard** (`src/styles/archival-diorama.css`); code editors and dense data views stay razor-sharp. Never hardcode Tailwind pastel shades (`text-emerald-400`, `text-violet-300`, `text-cyan-300`) without semantic tokens — they fail in light mode.
 - **Contrast floor:** WCAG AA ≥ 4.5:1 for body and secondary UI text, ≥ 3:1 for large text and focus indicators.
-  - Light `archival-diorama`: `--text-3: #6b5f50` (5.4:1 on `#f6f2e9`, 5.9:1 on `#fdfbf5`).
-  - Dark `archival-diorama`: `--text-3: #a39580` (5.6:1 on `#201c17`, 5.0:1 on `#2a241d`).
+  - `--text-2` and `--text-3` are separate levels in every preset, and `--text-3` is already the faintest readable text: do not fade it further (`text-ink3/70`, `color-mix(… --text-3 …)`) for words or numbers.
+  - **More contrast** (`data-contrast="more"` on `<html>`, in Settings and the account menu) strengthens small text and borders in every preset. It follows the system's contrast setting until the person chooses. `check:tokens` measures it.
+  - Light `archival-diorama`: `--text-3: #645b50` (6.0:1 on `#f6f2e9`, 6.4:1 on `#fdfbf5`).
+  - Dark `archival-diorama`: `--text-3: #9c9282` (5.5:1 on `#201c17`, 5.0:1 on `#2a241d`).
   - Light `mint-saas`: `--warn: #875d00` (5.26:1 on `#f3f3f3`, 5.84:1 on `#ffffff`).
-  - Dark `mint-saas`: `--text-3: #9a9a9a` (5.38:1 on `#262626`), kept consistent between boot (`mint-saas.css`) and deferred (`tokens.css`).
+  - Dark `mint-saas`: `--text-3: #999999` (5.31:1 on `#262626`), kept consistent between boot (`mint-saas.css`) and deferred (`tokens.css`).
 - **First-paint syntax & semantic tint layer:** `src/index.css` (boot) and `src/styles/tokens.css` (deferred) stay synchronized on `--code-bg`, `--code-foreground`, `--code-highlight-bg`, `--code-line-num`, `--code-block-1..5`, `--code-token-{keyword,function,string,number,type,property,comment,operator,punctuation}`, semantic category tints (`--tint-{emerald,sky,violet,amber,coral}` with `-bg` and `-line`), and elevation helpers (`--surface-rim`, `--shadow-floating`). Public code surfaces render multi-hue syntax tokens via `<HighlightedCodeLine />` (`src/shell/landing/LandingCode.tsx`, backed by `src/shell/landing/landingCodeColor.ts`) instead of monochrome text or fallback green.
 
 ## Typography
 
 - UI sans: `var(--sans)` (`Inter` with deduplicated system fallbacks).
 - Code & tabular metrics: `var(--mono)` with `font-variant-numeric: tabular-nums`.
-- **Readable floor:** `>= 12px` (`0.75rem`) for UI text, controls, chips, and badges. Reserve smaller sizes strictly for non-interactive dense diagram micro-labels.
+- **Readable floor:** `>= 12px` for UI text, controls, chips, and badges. The app is laid out at 90% on desktop, so `text-xs` (`0.75rem`) is 10.8px there: use `text-[12px]` where small text has to be read. Reserve smaller sizes strictly for non-interactive dense diagram micro-labels. `check:small-text` counts the fixed sizes under 12px and fails when the count grows.
 - Single semantic heading hierarchy: one visible `<h1>` per page (noun title inside `WorkspacePageHeader`, never a hidden `sr-only <h1>` paired with a visible `<h2>` or a marketing slogan).
 
 ## Geometry, Layering & Motion
@@ -30,6 +32,28 @@ This document defines the committed visual language for `web/` and its mounted L
 - **Focus:** Every interactive element must show a crisp `2px` `--focus` / `--ring` `:focus-visible` indicator with offset. Never suppress `outline` without an explicit high-contrast replacement.
 - **Breakpoints:** Prefer standard `640px`, `768px`, `1024px`, and `1280px` breakpoints; keep interactive controls ≥ `44px` on phones and coarse pointers.
 - **Motion:** Honor `prefers-reduced-motion: reduce`; keep transitions short (`140–180ms`), functional, and tied to state change. Gate CSS motion with `motion-safe:`; JS-driven motion (rAF tweens, stroke drawing) checks `prefersReducedMotion()` from `@linearbits/design`. Dialogs enter with `animate-dialog-in`, side panels with `animate-sheet-in-right` / `-left`, and indeterminate bars with `animate-shimmer-x`.
+
+## Page Recipes
+
+Pick one of four page types. `PageContainer` sets the width; do not invent another.
+
+| Type      | `PageContainer size` | Header                           | Main button                 | Shape                                                                 |
+| --------- | -------------------- | -------------------------------- | --------------------------- | --------------------------------------------------------------------- |
+| Settings  | `small` (48rem)      | Title and one line of help       | In the card's footer        | One column of `FormCard`s                                             |
+| List      | `default` (75rem)    | Title, then the filter row       | Right end of the filter row | Search and filters at the left of that row, then the table            |
+| Detail    | `default` (75rem)    | Title, status and key facts      | Beside the title            | The record, with related work beside it                               |
+| Workspace | `full`               | None; the top row names the page | On the top row              | A board, editor, canvas or wide data table that uses the whole window |
+
+`large` (100rem) is for a dashboard or list whose columns do not fit in 75rem. Desktop root text is 90%, so 48, 75 and 100rem come out at about 691, 1080 and 1440px there.
+
+- **ERP width is the person's choice.** ERP pages open centred at 86rem; Shift W or View options switches to full width, and a saved choice wins. Do not fix a width on an ERP page, except the settings column.
+- **One main button per page,** in the place its type gives it.
+- **Tabs, by job.** Tabs under the page title change the address, so Back, reload and shared links work. `Tabs` inside a panel split one record. `ToggleGroup` changes how the same content looks. Never stack two rows of tabs.
+- **Settings cards.** One `FormCard` per group: label and help on the left, control on the right, Save in the footer. Save waits for a change, and Cancel shows only then. A switch may save at once.
+- **Three empty states.** First visit: `EmptyStatePresentational` says what the page is for and offers the first step. Nothing matches: keep the table, use `TableRowEmpty`, offer to clear the filters. Missing record: say it is gone and link back to its list.
+- **Rare fields** go under one closed "Advanced options" section.
+
+See them working in the admin console under Docs → Application → Interface parts. Tools that cannot load the themes copy `@linearbits/design/components/tokens.css`.
 
 ## Chrome & Component Contracts
 
@@ -44,7 +68,12 @@ This document defines the committed visual language for `web/` and its mounted L
 The Apache-2.0 adaptations of Supabase Studio, `ui`, and `ui-patterns` live in `packages/design/src/ui/` (listed in `ATTRIBUTIONS.md`) and are re-exported by `@linearbits/sdk/ui`. Reach for them before writing a one-off:
 
 - **Modality:** use dialogs for short, focused decisions and side panels for longer forms or detail views. `ConfirmationModal` covers confirmations that need context or callouts; `TextConfirmDialog` adds a type-to-confirm speed bump for destructive actions; `SectionedDialog` and `SidePanel` are the general shells. Header and confirm-button text repeat the action that opened the dialog.
-- **Dirty-form dismissal:** keep every dismissal path enabled (Escape, backdrop, close icon, footer Cancel) and route them through `useConfirmOnClose`; a dirty form shows `DiscardChangesDialog` (`Keep editing` / `Discard changes`) instead of closing.
+- **Match the question to the damage:**
+  - Easy to put back: do it at once and offer Undo in a toast. Ask nothing.
+  - Takes work to put back, or one small item of your own: `ConfirmDialog`, or `requestConfirm` outside React. Name the thing and what happens.
+  - Gone for good and serious (a person's data, a workspace, live content, a raw database row): ask for its name with `TextConfirmDialog`, or `confirmText` on the admin console's `ConfirmDialog`.
+  - Never use the browser's own `confirm` box.
+- **Dirty-form dismissal:** give `Sheet` its `dirty` and `busy` state and use `SheetCancel` in the footer. Escape, the backdrop, the close icon and Cancel then all ask before edits are dropped, and nothing closes while a save runs.
 - **Inputs:** `InputGroup` for prefix/suffix addons, `DataInput` for copy/reveal values, `ExpandingTextArea` for chat and notes, `InputOTP` for one-time codes, `KeyValueFieldArray` / `SingleValueFieldArray` for repeatable rows, `MultiSelect` and `FilterBar` for multi-value pickers and property filters, and `ToggleGroup` for segmented choices.
 - **States:** pick by context, as Supabase does. `EmptyStatePresentational` is for a first-run state with an action (use active wording, e.g. "Create a list"). Use `TableRowEmpty` / `NoSearchResults` for zero results inside data views, `SelectionListState` for picker loading, error, and empty states, `AlertError` for failures that need diagnostics, and `LoadingOpacity` / `ShimmerLine` / `LoadingLine` to show a refetch without moving the layout.
 - **Feedback:** `CopyButton`, `CrossfadeIcon`, `SuccessCheck`, `AnimatedCounter`, `StateDot`, `SparkBar`, `CountdownTimer`, and `ShortcutTooltip` / `ButtonTooltip` (icon-only buttons keep an accessible name and `aria-keyshortcuts`).

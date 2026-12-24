@@ -39,6 +39,7 @@ export type { Theme } from '@/styles/themes/themePresets';
 export { DEFAULT_THEME } from '@/styles/themes/themePresets';
 export type Density = 'compact' | 'ultra' | 'spacious';
 export type Palette = 'default' | 'cb';
+export type Contrast = 'standard' | 'more';
 /** Which top-level surface is showing: home launchpad, canvas workspace, the mobile swipe deck, the Vim dojo, the two-player games arcade, the interview prep plans hub, the user profile, or the back-office admin console. */
 export type AppRoute = AppPage | 'not-found';
 export type { ThemePreset };
@@ -47,6 +48,7 @@ export { normalizeThemePreset };
 export interface WorkspaceDefaults {
   theme: Theme;
   palette: Palette;
+  contrast?: Contrast;
   density: Density;
   themePreset: ThemePreset;
   layoutPreset: LayoutPreset;
@@ -71,12 +73,22 @@ export function normalizePalette(value: unknown): Palette {
   return value === 'cb' ? 'cb' : 'default';
 }
 
+/** The saved choice, or what the operating system asks for while there is none. */
+export function resolveContrast(value: unknown): Contrast {
+  if (value === 'standard' || value === 'more') return value;
+  return typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-contrast: more)').matches === true
+    ? 'more'
+    : 'standard';
+}
+
 export function normalizeWorkspaceDefaults(
   defaults: Partial<WorkspaceDefaults>,
 ): WorkspaceDefaults {
   return {
     theme: normalizeTheme(defaults.theme),
     palette: normalizePalette(defaults.palette),
+    ...(defaults.contrast ? { contrast: resolveContrast(defaults.contrast) } : {}),
     density: normalizeDensity(defaults.density),
     themePreset: normalizeThemePreset(defaults.themePreset),
     layoutPreset: normalizeLayoutPreset(defaults.layoutPreset ?? DEFAULT_LAYOUT_PRESET),
@@ -142,6 +154,7 @@ export function applyStoredAppearanceBeforePaint(): void {
   const root = document.documentElement;
   root.classList.toggle('dark', theme === 'dark');
   root.classList.toggle('cb', palette === 'cb');
+  root.setAttribute('data-contrast', resolveContrast(stored.contrast));
   root.setAttribute('data-theme', themePreset);
 }
 

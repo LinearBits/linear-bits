@@ -310,6 +310,25 @@ function relativeLuminance(value) {
   return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
 }
 
+/** `color-mix(in oklab, first share%, second)` as linear RGB. */
+function mixOklab(first, second, share) {
+  const lab = (value) => {
+    const [r, g, b] = linearRgb(value);
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  };
+  const [from, to] = [lab(first), lab(second)];
+  const [L, a, b] = from.map((channel, i) => channel * share + to[i] * (1 - share));
+  const hue = ((Math.atan2(b, a) * 180) / Math.PI + 360) % 360;
+  return `oklch(${[L, Math.hypot(a, b), hue].map((part) => part.toFixed(6)).join(' ')})`;
+}
+
 function contrastRatio(first, second) {
   const firstLuminance = relativeLuminance(first);
   const secondLuminance = relativeLuminance(second);
@@ -337,6 +356,51 @@ function assertStatusContrast(vars, label) {
   }
 }
 
+const appearanceLayer = readFileSync(colorBlindLayerPath, 'utf8');
+const moreContrast = Object.fromEntries(
+  [
+    ...(appearanceLayer.match(/\[data-contrast='more'\][^{]*\{([^}]*)\}/s)?.[1] ?? '').matchAll(
+      /--([\w-]+):\s*color-mix\(in oklab, var\(--text\) (\d+)%, var\(--bg\)\)/g,
+    ),
+  ].map((match) => [match[1], Number(match[2]) / 100]),
+);
+for (const [token, source] of [
+  ['edge', 'border'],
+  ['input', 'border-control'],
+  ['muted-foreground', 'text-3'],
+]) {
+  assertToken(
+    new RegExp(
+      `\\[data-contrast='more'\\][^{]*\\{[^}]*--${token}: var\\(--${source}\\);`,
+      's',
+    ).test(appearanceLayer),
+    `more contrast must point --${token} at --${source}`,
+  );
+}
+const MORE_CONTRAST_FLOOR = { 'text-2': 6.5, 'text-3': 5.8, 'border-control': 3 };
+for (const token of Object.keys(MORE_CONTRAST_FLOOR)) {
+  assertToken(
+    Boolean(moreContrast[token]),
+    `more contrast must mix --${token} from --text and --bg`,
+  );
+}
+
+assertToken(
+  moreContrast['border-control-hover'] > moreContrast['border-control'],
+  'more contrast must keep --border-control-hover stronger than --border-control',
+);
+
+const moreContrastBrand =
+  Number(
+    appearanceLayer.match(
+      /--border-brand:\s*color-mix\(in oklab, var\(--accent\) (\d+)%, var\(--text\)\)/,
+    )?.[1],
+  ) / 100;
+assertToken(
+  moreContrastBrand > 0,
+  'more contrast must mix --border-brand from --accent and --text',
+);
+
 const generatedThemes = readFileSync(generatedThemesPath, 'utf8');
 const themeBlocks = [
   ...generatedThemes.matchAll(/:root(\.dark)?\[data-theme='([^']+)'\]\s*\{([^}]*)\}/gs),
@@ -356,6 +420,29 @@ for (const block of themeBlocks) {
   assertForegroundContrast(vars, 'secondary', 'secondary-foreground', label);
   assertForegroundContrast(vars, 'sidebar', 'sidebar-foreground', label);
   assertForegroundContrast(vars, 'muted', 'muted-foreground', label);
+  assertForegroundContrast(vars, 'sidebar', 'text-3', label);
+  assertToken(
+    contrastRatio(vars['text-2'], vars['text-3']) >= 1.08,
+    `${label} --text-3 must be a visible step from --text-2`,
+  );
+  const chosenEdge = mixOklab(vars.accent, vars.text, moreContrastBrand);
+  for (const surface of ['bg', 'surface', 'surface-2']) {
+    const ratio = contrastRatio(chosenEdge, vars[surface]);
+    assertToken(
+      ratio >= 3,
+      `${label} more-contrast --border-brand is ${ratio?.toFixed(2)}:1 on --${surface}, below 3:1`,
+    );
+  }
+  for (const [token, floor] of Object.entries(MORE_CONTRAST_FLOOR)) {
+    const mixed = mixOklab(vars.text, vars.bg, moreContrast[token]);
+    for (const surface of ['bg', 'surface', 'surface-2']) {
+      const ratio = contrastRatio(mixed, vars[surface]);
+      assertToken(
+        ratio >= floor,
+        `${label} more-contrast --${token} is ${ratio?.toFixed(2)}:1 on --${surface}, below ${floor}:1`,
+      );
+    }
+  }
   for (const surface of ['bg', 'surface', 'surface-2']) {
     for (const text of ['text', 'text-2', 'text-3']) {
       assertForegroundContrast(vars, surface, text, label);
@@ -443,7 +530,7 @@ for (const [mode, vars] of [
   );
 }
 
-const colorBlindLayer = readFileSync(colorBlindLayerPath, 'utf8');
+const colorBlindLayer = appearanceLayer;
 const cbLight = parseVars(
   colorBlindLayer.match(/:root\.cb\[data-theme\]\s*\{([^}]*)\}/s)?.[1] ?? '',
 );

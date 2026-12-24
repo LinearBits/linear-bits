@@ -12,6 +12,7 @@ import {
   RefreshCwIcon,
   SparklesIcon,
 } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { pullAdminContentCatalogSummary } from '@linearbits/shared/api/contentApi';
 import { consoleChrome } from '@admin/shell/console';
 import { useAdminDetail } from '@admin/shell/detail/adminDetailContext';
@@ -313,7 +314,7 @@ export function ContentWorkbench() {
       </Popover>
 
       <div className="admin-workbench-shell__body">
-        <div className="mx-auto flex h-full min-h-0 w-full max-w-[100rem] flex-col p-3">
+        <PageContainer size="large" className="flex h-full min-h-0 flex-col p-3 sm:px-3">
           <div className="flex min-h-0 flex-1 flex-col">
             {/* One panel: guided creation lives on the editor's overview, so an
                 open record gets the whole width beside the tree. */}
@@ -542,7 +543,7 @@ export function ContentWorkbench() {
               ) : null}
             </section>
           </div>
-        </div>
+        </PageContainer>
       </div>
     </div>
   );

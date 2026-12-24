@@ -7,7 +7,7 @@ import { rowsSpec } from './entityRows';
 import { EntityRowsField, type SdkRowInputProps } from './EntityRowsField';
 import { buildInitialDraft, parseFieldPayload } from './entityTableHelpers';
 import { Select } from './primitives';
-import { Sheet } from './Sheet';
+import { Sheet, SheetCancel } from './Sheet';
 
 export function SdkFieldInput({
   host,
@@ -166,7 +166,8 @@ export function EntityFormSheet<R extends EntityRecord>({
   readonly onSaved: (record: R, verb: 'created' | 'updated') => void;
   readonly onError: (message: string) => void;
 }) {
-  const [draft, setDraft] = useState(() => buildInitialDraft(surface, mode, record));
+  const [initial] = useState(() => buildInitialDraft(surface, mode, record));
+  const [draft, setDraft] = useState(initial);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const currentStatus = String(
@@ -228,13 +229,13 @@ export function EntityFormSheet<R extends EntityRecord>({
     <Sheet
       open
       onClose={onClose}
+      dirty={Object.keys(draft).some((key) => draft[key] !== initial[key])}
+      busy={submitting}
       restoreFocusTo={restoreFocusTo}
       title={mode === 'create' ? `New ${surface.noun}` : `Edit ${surface.noun}`}
       footer={
         <>
-          <Btn variant="quiet" size="sm" onClick={onClose} disabled={submitting}>
-            Cancel
-          </Btn>
+          <SheetCancel size="sm" />
           <Btn
             variant="primary"
             size="sm"

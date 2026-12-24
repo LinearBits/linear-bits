@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AuthContext, type AuthApi } from '@/platform/session/authContext';
 import { pushAppUrl } from '@/hooks/appRoute';
+import { AppConfirmDialogHost } from '@/shell/chrome/AppConfirmDialogHost';
 import { ArticleStudio } from './ArticleStudio';
 import { readFileSync } from 'node:fs';
 import { ALL_ARTICLES, ARTICLE_SERIES, LATEST_ARTICLE, filterArticles } from './catalog';
@@ -451,8 +452,6 @@ describe('Articles Studio memory route', () => {
     saveCustomArticle(
       createStarterArticleDraft({ slug: 'protected-draft', title: 'Protected Draft' }),
     );
-    const prevConfirm = window.confirm;
-    window.confirm = vi.fn(() => true);
     const fetchSpy = vi.spyOn(window, 'fetch').mockImplementation(async (input, init) => {
       const url =
         typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -475,7 +474,11 @@ describe('Articles Studio memory route', () => {
       window.history.replaceState(null, '', '/learn/articles?compose=1&edit=protected-draft');
       renderAs({ id: 'a1', email: 'editor@linearbits.com', admin_role: 'admin' });
       const deleteBtn = await screen.findByRole('button', { name: 'Delete Draft' });
+      render(<AppConfirmDialogHost />);
       fireEvent.click(deleteBtn);
+      const typed = await within(await screen.findByRole('alertdialog')).findByRole('textbox');
+      fireEvent.change(typed, { target: { value: 'Protected Draft' } });
+      fireEvent.submit(typed.closest('form')!);
 
       await waitFor(() =>
         expect(screen.getByRole('alert').textContent).toContain('Delete blocked by policy.'),
@@ -483,7 +486,6 @@ describe('Articles Studio memory route', () => {
       expect(screen.getByLabelText('Composer mode')).toBeTruthy();
       expect(getCustomArticle('protected-draft')).not.toBeNull();
     } finally {
-      window.confirm = prevConfirm;
       fetchSpy.mockRestore();
     }
   });

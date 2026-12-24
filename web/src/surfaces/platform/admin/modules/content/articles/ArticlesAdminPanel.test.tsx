@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { apiUrl } from '@linearbits/shared/api/request';
 import {
   createStarterArticleDraft,
@@ -82,7 +82,10 @@ describe('ArticlesAdminPanel', () => {
     // Destructive and server-backed, so it waits for a confirmation.
     expect(studioApi.deleteStudioArticleFromServer).not.toHaveBeenCalled();
     expect(screen.getByText(/19 articles · 1 custom drafts/)).toBeTruthy();
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete draft' }));
+    fireEvent.change(within(await screen.findByRole('dialog')).getByRole('textbox'), {
+      target: { value: 'Admin Authored Memory Essay' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
     await waitFor(() =>
       expect(studioApi.deleteStudioArticleFromServer).toHaveBeenCalledWith(
         'admin-authored-memory-essay',
@@ -109,7 +112,13 @@ describe('ArticlesAdminPanel', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /Delete custom draft refused-delete-essay/i }),
     );
+    // Readers can open it, so its title is typed first.
     fireEvent.click(await screen.findByRole('button', { name: 'Delete draft' }));
+    expect(studioApi.deleteStudioArticleFromServer).not.toHaveBeenCalled();
+    fireEvent.change(within(screen.getByRole('dialog')).getByRole('textbox'), {
+      target: { value: 'Refused Delete Essay' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete draft' }));
 
     expect((await screen.findByRole('alert')).textContent).toContain(
       'The article changed; reload before deleting.',

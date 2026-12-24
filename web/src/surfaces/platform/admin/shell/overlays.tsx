@@ -20,8 +20,11 @@ import { createPortal } from 'react-dom';
 import { Loader2Icon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { TypedConfirmField } from '@admin/shell/TypedConfirmField';
+import { confirmPhrase, readableText } from '@linearbits/design/ui/confirmPhrase';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
 import { AdminDetailSuppress } from '@admin/shell/detail/adminDetailContext';
+import { isAppQuestionOpen } from '@/lib/chrome/confirmDialogStore';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
@@ -70,7 +73,7 @@ export function useEscape(
     escapeStack.push(token);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (escapeStack[escapeStack.length - 1] !== token) return;
+      if (escapeStack[escapeStack.length - 1] !== token || isAppQuestionOpen()) return;
       if (ignoreRef.current?.(e)) return;
       e.preventDefault();
       e.stopPropagation();
@@ -496,27 +499,24 @@ export function Popover({
   );
 }
 
-/**
- * Async confirm dialog. Resolves the promise-shaped `onConfirm`, showing a
- * spinner and surfacing any thrown error inline.
- */
-export function ConfirmDialog({
-  open,
-  onClose,
-  title,
-  description,
-  confirmLabel = 'Confirm',
-  destructive = false,
-  onConfirm,
-}: {
+/** Async confirm dialog: a spinner while `onConfirm` runs, and its thrown error inline. */
+export function ConfirmDialog(props: {
   open: boolean;
   onClose: () => void;
   title: string;
   description: string;
   confirmLabel?: string;
   destructive?: boolean;
+  /** Typed before the button unlocks, for a loss nobody can undo. Passing it blank still asks. */
+  confirmText?: string | null | undefined;
   onConfirm: () => Promise<void> | void;
 }) {
+  const { open, onClose, title, description, onConfirm } = props;
+  const { confirmLabel = 'Confirm', destructive = false } = props;
+  const [typed, setTyped] = useState('');
+  const asksTyping = 'confirmText' in props;
+  const phrase = confirmPhrase(props.confirmText);
+  const locked = asksTyping && readableText(typed) !== phrase;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -525,6 +525,27 @@ export function ConfirmDialog({
       setError('');
     }
   }, [open]);
+  // Before paint, so text typed for one target can never confirm the next.
+  useLayoutEffect(() => {
+    if (open) setTyped('');
+  }, [open, phrase, title, description]);
+  const run = () => {
+    if (busy || locked) return;
+    setBusy(true);
+    setError('');
+    const fail = (err: unknown) => {
+      setBusy(false);
+      setError(err instanceof Error ? err.message : 'Action failed');
+    };
+    try {
+      void Promise.resolve(onConfirm()).then(() => {
+        setBusy(false);
+        onClose();
+      }, fail);
+    } catch (err: unknown) {
+      fail(err);
+    }
+  };
   return (
     <Dialog
       open={open}
@@ -543,31 +564,11 @@ export function ConfirmDialog({
             Cancel
           </button>
           <button
-            tabIndex={busy ? -1 : 0}
+            tabIndex={busy || locked ? -1 : 0}
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
-            disabled={busy}
-            onClick={() => {
-              setBusy(true);
-              setError('');
-              let action: Promise<void> | void;
-              try {
-                action = onConfirm();
-              } catch (err: unknown) {
-                setBusy(false);
-                setError(err instanceof Error ? err.message : 'Action failed');
-                return;
-              }
-              void Promise.resolve(action)
-                .then(() => {
-                  setBusy(false);
-                  onClose();
-                })
-                .catch((err: unknown) => {
-                  setBusy(false);
-                  setError(err instanceof Error ? err.message : 'Action failed');
-                });
-            }}
+            disabled={busy || locked}
+            onClick={run}
           >
             {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null}
             {confirmLabel}
@@ -575,6 +576,15 @@ export function ConfirmDialog({
         </>
       }
     >
+      {asksTyping ? (
+        <TypedConfirmField
+          phrase={phrase}
+          value={typed}
+          onChange={setTyped}
+          onSubmit={run}
+          disabled={busy}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-bad">
           {error}

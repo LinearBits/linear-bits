@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ToastProvider } from '@admin/shell/ToastProvider';
 import {
   archiveAdminPlanTemplate,
@@ -334,6 +334,28 @@ describe('PlanTemplatesPanel', () => {
       ),
     );
   });
+  it.each(['', '   '])('still asks for typing when the title is blank (%j)', async (title) => {
+    const nameless = { ...template, title, status: 'archived' as const };
+    vi.mocked(fetchAdminPlanTemplates).mockResolvedValue([nameless]);
+    vi.mocked(fetchAdminPlanTemplate).mockResolvedValue(nameless);
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    const dialog = within(screen.getByRole('dialog'));
+    const box = dialog.getByRole<HTMLInputElement>('textbox', { name: 'Type confirm to confirm' });
+    const remove = dialog
+      .getAllByRole<HTMLButtonElement>('button')
+      .find((item) => item.textContent?.startsWith('Delete'))!;
+    for (const blank of ['', '  ']) {
+      fireEvent.change(box, { target: { value: blank } });
+      expect(remove.disabled).toBe(true);
+      fireEvent.submit(box.form!);
+    }
+    expect(deleteAdminPlanTemplate).not.toHaveBeenCalled();
+    fireEvent.change(box, { target: { value: 'confirm' } });
+    fireEvent.click(remove);
+    await waitFor(() => expect(deleteAdminPlanTemplate).toHaveBeenCalledTimes(1));
+  });
+
   it('lets a hyphenated template id be typed one key at a time', async () => {
     renderPanel();
     fireEvent.click(await screen.findByRole('button', { name: 'New template' }));

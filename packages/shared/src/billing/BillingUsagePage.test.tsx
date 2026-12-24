@@ -433,7 +433,6 @@ describe('BillingUsagePage product filters', () => {
   });
 
   it('hides add-on removal when billing could not be read', async () => {
-    window.confirm = vi.fn(() => true);
     function Reload() {
       const { refresh } = useEntitlementsContext();
       return (
@@ -482,7 +481,6 @@ describe('BillingUsagePage product filters', () => {
     ['failed', { ok: false, error: 'Old account failure' }],
     ['successful', { ok: true }],
   ])('does not carry a pending %s add-on removal into another account', async (_name, result) => {
-    window.confirm = vi.fn(() => true);
     let finishRemoval!: (result: { ok: boolean; error?: string }) => void;
     pending.removeBillingAddon.mockImplementationOnce(
       () =>
@@ -507,6 +505,8 @@ describe('BillingUsagePage product filters', () => {
     });
     const firstRemove = await screen.findByRole('button', { name: 'Remove' });
     fireEvent.click(firstRemove);
+    expect(pending.removeBillingAddon).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove add-on' }));
     expect((firstRemove as HTMLButtonElement).disabled).toBe(true);
 
     view.rerender(

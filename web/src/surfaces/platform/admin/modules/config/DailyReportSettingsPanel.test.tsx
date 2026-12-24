@@ -493,6 +493,16 @@ describe('DailyReportSettingsPanel', () => {
     expect(updateDailyPlatformReport).toHaveBeenCalledWith(
       expect.objectContaining({ expectedUpdatedAt: '2026-09-05T07:30:00Z' }),
     );
+
+    // Cancel cannot go back to values the server has already replaced.
+    vi.mocked(fetchDailyPlatformReport).mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { ...initialSettings, recipients: ['newer@example.com'] },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByText('newer@example.com')).toBeTruthy();
+    expect(screen.queryByText('reports@example.com')).toBeNull();
   });
 
   it('keeps a failed load recoverable without exposing a stale editable default', async () => {

@@ -435,22 +435,20 @@ export function JobsNotificationPreferencesSection({
             className={compact ? 'flex flex-wrap items-center justify-end gap-2' : 'pf-card__foot'}
           >
             <span className="min-w-0">
-              <DirtyMark show={dirty} />
-            </span>
-            {compact && dirty && saved ? (
-              <Button
-                variant="quiet"
-                size="sm"
+              <DirtyMark
+                show={dirty}
                 disabled={readOnly || saving}
-                onClick={() => {
-                  setDraft(saved);
-                  setError('');
-                  setMessage('');
-                }}
-              >
-                Discard
-              </Button>
-            ) : null}
+                onCancel={
+                  saved
+                    ? () => {
+                        setDraft(saved);
+                        setError('');
+                        setMessage('');
+                      }
+                    : undefined
+                }
+              />
+            </span>
             <Button
               variant="primary"
               size={compact ? 'sm' : 'md'}

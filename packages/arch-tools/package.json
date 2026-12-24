@@ -36,6 +36,7 @@
     "./styles-charter": "./src/gates/check-styles-charter.mjs",
     "./circular": "./src/gates/check-circular.mjs",
     "./server-state": "./src/gates/check-server-state.mjs",
+    "./small-text": "./src/gates/check-small-text.mjs",
     "./ratchet-rules": "./src/gates/ratchet-rules.mjs",
     "./suite-gate": "./src/gates/suite-gate.mjs",
     "./oss-proof": "./src/oss/check-oss-proof.mjs"

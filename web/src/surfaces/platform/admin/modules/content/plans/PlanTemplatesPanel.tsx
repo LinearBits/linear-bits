@@ -568,11 +568,13 @@ export function PlanTemplatesPanel() {
       {discardDialog}
       {pendingAction && canEdit ? (
         <ConfirmDialog
+          key={selected?.id}
           open
           onClose={() => setPendingAction(null)}
           title={actionTitle(pendingAction, selected?.title ?? '')}
           description={actionDescription(pendingAction, selected)}
           confirmLabel={actionLabel(pendingAction)}
+          {...(pendingAction === 'delete' && selected ? { confirmText: selected.title } : {})}
           destructive={pendingAction === 'archive' || pendingAction === 'delete'}
           onConfirm={confirmAction}
         />

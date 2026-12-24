@@ -13,6 +13,7 @@ import {
   TrophyIcon,
   XIcon,
 } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { countLabel } from '@/lib/utils/plural';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
@@ -321,7 +322,7 @@ export function DojoHubBrowser() {
 
       {/* Card grid */}
       <section aria-label="Dojo games" className="min-w-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-3 md:pt-4">
+        <PageContainer className="pb-8 pt-3 md:pt-4 sm:px-4">
           {/* Compact filter bar for small screens */}
           <div className="mb-3 flex flex-col gap-2 md:hidden">
             {searchBox}
@@ -503,7 +504,7 @@ export function DojoHubBrowser() {
               </div>
             </div>
           )}
-        </div>
+        </PageContainer>
       </section>
     </div>
   );

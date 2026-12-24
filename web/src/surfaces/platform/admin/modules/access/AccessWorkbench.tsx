@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { RefreshCwIcon, ShieldCheckIcon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import {
   btnCls,
   ErrorRetry,
@@ -106,7 +107,10 @@ export function AccessWorkbench() {
           </button>
         }
       />
-      <div className="admin-workbench-shell__body mx-auto flex w-full max-w-[100rem] flex-col gap-3 p-3">
+      <PageContainer
+        size="large"
+        className="admin-workbench-shell__body flex flex-col gap-3 p-3 sm:px-3"
+      >
         {model.loading ? (
           <div className="grid min-h-60 place-items-center rounded-xl border border-edge bg-panel p-3">
             <LoadingLine>Loading admin access…</LoadingLine>
@@ -149,7 +153,7 @@ export function AccessWorkbench() {
             <AccessPermissionsWorkspace model={model} onSave={requestCommit} />
           </div>
         )}
-      </div>
+      </PageContainer>
       <ConfirmDialog
         open={pendingDiscardAction !== null}
         onClose={() => setPendingDiscardAction(null)}
