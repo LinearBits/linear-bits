@@ -1,3 +1,10 @@
+/**
+ * SEO seam — everything that describes this app to a machine.
+ *
+ * Pure and app-free by design: the same modules feed the runtime `<head>`
+ * (src/hooks/usePageSeo) and the build-time artifact generator
+ * (scripts/build-seo-assets.mts), so the two can never disagree.
+ */
 export { HOME_FAQ } from './faq';
 export { learnLandingNodes } from './learnLanding';
 export { buildLlmsFullTxt, buildLlmsTxt } from './llmsTxt';
