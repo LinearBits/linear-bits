@@ -446,7 +446,7 @@ export function EventTypesPanel({
         <>
           <CalEmpty
             icon={<Link2Icon />}
-            title="No event types yet"
+            title={canWrite ? 'Create your first event type' : 'No event types yet'}
             body="Publish your weekly availability, then choose from interview templates or create a custom booking link."
             action={
               canWrite ? (

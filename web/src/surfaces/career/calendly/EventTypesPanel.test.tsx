@@ -304,7 +304,7 @@ describe('EventTypesPanel', () => {
     render(<EventTypesPanel canWrite />);
 
     expect(await screen.findByText('Couldn’t load your event types')).toBeTruthy();
-    expect(screen.queryByText('No event types yet')).toBeNull();
+    expect(screen.queryByText('Create your first event type')).toBeNull();
 
     fireEvent.click(screen.getByText('Try again'));
     expect(await screen.findByText('Call 1')).toBeTruthy();
