@@ -291,10 +291,12 @@ import { type BtnSize } from '@linearbits/design/ui/formControls';
 export { ConfirmDialog } from './ConfirmDialog';
 /**
  * The Cancel button of a `Sheet`: it closes the way Escape does, so a `dirty`
- * sheet asks first and a `busy` one stays open.
+ * sheet asks first and a `busy` one stays open. `onLeave` runs in place of
+ * closing, for a Back button that drops the form but keeps the sheet.
  */
-export declare function SheetCancel({ size, children, }: {
+export declare function SheetCancel({ size, onLeave, children, }: {
     readonly size?: BtnSize | undefined;
+    readonly onLeave?: (() => void) | undefined;
     readonly children?: ReactNode;
 }): import("react").JSX.Element;
 /**

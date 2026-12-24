@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { act, cleanup, fireEvent, render, waitFor } from '@testing-library/react';
-import { useRef, useState, type RefObject } from 'react';
+import { StrictMode, useRef, useState, type RefObject } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { useFocusTrap } from './useFocusTrap';
 
@@ -160,6 +160,15 @@ function FieldTrap({ selector }: { readonly selector?: string }) {
 describe('useFocusTrap initial focus', () => {
   it('keeps the field the panel focused as it opened', () => {
     const { getByRole } = render(<FieldTrap />);
+    expect(document.activeElement).toBe(getByRole('textbox', { name: 'Cash received' }));
+  });
+
+  it('keeps that field when StrictMode runs the effect twice', () => {
+    const { getByRole } = render(
+      <StrictMode>
+        <FieldTrap />
+      </StrictMode>,
+    );
     expect(document.activeElement).toBe(getByRole('textbox', { name: 'Cash received' }));
   });
 

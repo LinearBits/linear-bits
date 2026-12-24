@@ -121,6 +121,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
   const [actionBusy, setActionBusy] = useState(false);
   const [refreshTick, setRefreshTick] = useState(0);
   const newButtonRef = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const filterWrapRef = useRef<HTMLDivElement>(null);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
   const filterChipsRef = useRef<HTMLUListElement>(null);
@@ -308,6 +309,8 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
     setRefFilters({});
     setStatusTab('all');
     setPage(1);
+    // The button that asked for this goes away with the empty state.
+    searchRef.current?.focus();
   };
 
   const canCreate = surface.allowCreate !== false && checkPerm(`${surface.resource}:create`);
@@ -576,6 +579,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               aria-hidden="true"
             />
             <TextInput
+              ref={searchRef}
               value={queryInput}
               onChange={(e) => setQueryInput(e.target.value)}
               placeholder={`Search ${surface.title.toLowerCase()}…`}

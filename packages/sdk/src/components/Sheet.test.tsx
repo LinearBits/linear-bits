@@ -1,8 +1,8 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render } from '@testing-library/react';
-import { useRef, useState } from 'react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
+import { useRef, useState, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmDialog, Sheet, SheetCancel } from './Sheet';
 
@@ -185,7 +185,7 @@ describe('Sheet density', () => {
 });
 
 describe('Sheet with a form inside', () => {
-  const show = (props: { dirty?: boolean; busy?: boolean }) => {
+  const show = (props: { dirty?: boolean; busy?: boolean; footer?: ReactNode }) => {
     const onClose = vi.fn();
     const view = render(
       <Sheet open title="Edit contact" onClose={onClose} footer={<SheetCancel />} {...props}>
@@ -200,6 +200,19 @@ describe('Sheet with a form inside', () => {
     };
     return { ...view, onClose, exits };
   };
+
+  it('asks before Back drops the form, and keeps the sheet', () => {
+    const onLeave = vi.fn();
+    const { onClose, getByRole } = show({
+      dirty: true,
+      footer: <SheetCancel onLeave={onLeave}>Back</SheetCancel>,
+    });
+    fireEvent.click(getByRole('button', { name: 'Back' }));
+    expect(onLeave).not.toHaveBeenCalled();
+    fireEvent.click(within(getByRole('alertdialog')).getByRole('button', { name: /Discard/ }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
 
   it('closes at once from every exit while nothing changed', () => {
     const { exits, onClose, queryByRole } = show({});

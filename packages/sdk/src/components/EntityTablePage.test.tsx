@@ -111,6 +111,7 @@ describe('EntityTablePage', () => {
     expect(screen.getAllByRole('button', { name: /New Note/i })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(await screen.findByText('Binary Search Invariant')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Search /));
     expect(screen.getByRole('tab', { name: 'All' }).getAttribute('aria-selected')).toBe('true');
 
     // New sits at the end of the filter row, not in the page header.

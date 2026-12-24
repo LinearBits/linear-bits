@@ -20,19 +20,22 @@ import { useUnsavedChanges } from './page/UnsavedChanges';
 export { ConfirmDialog } from './ConfirmDialog';
 
 const SheetCloseContext = createContext<{
-  readonly close: () => void;
+  readonly close: (leave?: () => void) => void;
   readonly busy: boolean;
 } | null>(null);
 
 /**
  * The Cancel button of a `Sheet`: it closes the way Escape does, so a `dirty`
- * sheet asks first and a `busy` one stays open.
+ * sheet asks first and a `busy` one stays open. `onLeave` runs in place of
+ * closing, for a Back button that drops the form but keeps the sheet.
  */
 export function SheetCancel({
   size,
+  onLeave,
   children = 'Cancel',
 }: {
   readonly size?: BtnSize | undefined;
+  readonly onLeave?: (() => void) | undefined;
   readonly children?: ReactNode;
 }) {
   const sheet = useContext(SheetCloseContext);
@@ -40,7 +43,7 @@ export function SheetCancel({
     <Btn
       variant="quiet"
       {...(size ? { size } : {})}
-      onClick={() => sheet?.close()}
+      onClick={() => sheet?.close(onLeave)}
       disabled={!sheet || sheet.busy}
     >
       {children}
@@ -99,9 +102,12 @@ export function Sheet({
     body: discardBody,
     cancelLabel: 'Keep editing',
   });
-  const close = useCallback(() => {
-    if (!busy) guard(onClose);
-  }, [busy, guard, onClose]);
+  const close = useCallback(
+    (leave?: () => void) => {
+      if (!busy) guard(leave ?? onClose);
+    },
+    [busy, guard, onClose],
+  );
   const closing = useMemo(() => ({ close, busy }), [close, busy]);
   const toggleWide = () => {
     const next = !wide;
@@ -117,7 +123,7 @@ export function Sheet({
     <SheetCloseContext.Provider value={closing}>
       <Overlay
         open={open}
-        onClose={close}
+        onClose={() => close()}
         labelledBy={id}
         describedBy={subtitle ? `${id}-subtitle` : undefined}
         restoreFocusTo={restoreFocusTo}
@@ -163,7 +169,7 @@ export function Sheet({
             <button
               tabIndex={0}
               type="button"
-              onClick={close}
+              onClick={() => close()}
               aria-label="Close panel"
               className={cn(
                 'grid size-7 place-items-center text-ink3 hover:bg-panel hover:text-ink pointer-coarse:size-11',
