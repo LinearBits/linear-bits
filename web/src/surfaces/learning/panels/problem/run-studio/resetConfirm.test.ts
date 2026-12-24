@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { confirmCodeReset, RESET_CONFIRM_PROMPT, resetNeedsConfirm } from './resetConfirm';
+import { RESET_CONFIRM_PROMPT, resetNeedsConfirm, resetWhenConfirmed } from './resetConfirm';
 
 describe('resetNeedsConfirm', () => {
   it('asks only past three lines', () => {
@@ -10,19 +10,22 @@ describe('resetNeedsConfirm', () => {
   });
 });
 
-describe('confirmCodeReset', () => {
-  it('resets a short draft without asking', async () => {
-    const ask = vi.fn(async () => false);
-    await expect(confirmCodeReset(2, ask)).resolves.toBe(true);
+describe('resetWhenConfirmed', () => {
+  it('resets a short draft at once, without asking', () => {
+    const [ask, reset] = [vi.fn(async () => false), vi.fn()];
+    void resetWhenConfirmed(2, reset, ask);
+    expect(reset).toHaveBeenCalledOnce();
     expect(ask).not.toHaveBeenCalled();
   });
 
   it('keeps a long draft unless the learner confirms', async () => {
-    const decline = vi.fn(async () => false);
-    await expect(confirmCodeReset(40, decline)).resolves.toBe(false);
+    const [decline, reset] = [vi.fn(async () => false), vi.fn()];
+    await resetWhenConfirmed(40, reset, decline);
     expect(decline).toHaveBeenCalledWith(
       expect.objectContaining({ title: RESET_CONFIRM_PROMPT, confirmLabel: 'Reset code' }),
     );
-    await expect(confirmCodeReset(40, async () => true)).resolves.toBe(true);
+    expect(reset).not.toHaveBeenCalled();
+    await resetWhenConfirmed(40, reset, async () => true);
+    expect(reset).toHaveBeenCalledOnce();
   });
 });

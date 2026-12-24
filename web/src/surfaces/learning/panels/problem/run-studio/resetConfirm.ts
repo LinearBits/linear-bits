@@ -15,17 +15,18 @@ export function resetNeedsConfirm(lineCount: number): boolean {
   return lineCount > RESET_CONFIRM_ABOVE_LINES;
 }
 
-/** True when the reset may go ahead: a short draft, or the learner confirmed. */
-export async function confirmCodeReset(
+/** Runs `reset` for a short draft, or once the learner confirms. */
+export async function resetWhenConfirmed(
   lineCount: number,
+  reset: () => void,
   ask: typeof requestConfirm = requestConfirm,
-): Promise<boolean> {
-  return (
+): Promise<void> {
+  const confirmed =
     !resetNeedsConfirm(lineCount) ||
-    ask({
+    (await ask({
       title: RESET_CONFIRM_PROMPT,
       body: 'The starter replaces the code in your editor.',
       confirmLabel: 'Reset code',
-    })
-  );
+    }));
+  if (confirmed) reset();
 }

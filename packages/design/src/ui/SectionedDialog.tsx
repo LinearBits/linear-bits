@@ -282,6 +282,11 @@ export function TextConfirmDialog({
     }
   }, [open, phrase, title, about]);
 
+  // A dialog this one replaces hands focus back to the opener after `autoFocus` took it.
+  useEffect(() => {
+    if (open) document.getElementById(inputId)?.focus({ preventScroll: true });
+  }, [open, inputId]);
+
   useEffect(() => {
     if (!copied) return undefined;
     const t = window.setTimeout(() => setCopied(false), 2000);

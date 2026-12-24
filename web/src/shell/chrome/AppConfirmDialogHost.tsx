@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIRM_DIALOG_EVENT,
+  CONFIRM_DIALOG_QUERY,
   type ConfirmDialogEventDetail,
 } from '@/lib/chrome/confirmDialogStore';
+import { currentAccountSession, subscribeAccountSession } from '@/lib/session/accountSession';
 
 const ConfirmDialog = lazy(() =>
   import('@linearbits/sdk/ui').then((m) => ({ default: m.ConfirmDialog })),
@@ -10,59 +12,75 @@ const ConfirmDialog = lazy(() =>
 const TextConfirmDialog = lazy(() =>
   import('@linearbits/sdk/ui').then((m) => ({ default: m.TextConfirmDialog })),
 );
-const requestKeys = new WeakMap<ConfirmDialogEventDetail, number>();
-let nextRequestKey = 0;
 
-function requestKey(detail: ConfirmDialogEventDetail): number {
-  const known = requestKeys.get(detail);
-  if (known !== undefined) return known;
-  nextRequestKey += 1;
-  requestKeys.set(detail, nextRequestKey);
-  return nextRequestKey;
+interface WaitingQuestion {
+  readonly id: number;
+  readonly detail: ConfirmDialogEventDetail;
 }
 
 export function AppConfirmDialogHost() {
-  const [queue, setQueue] = useState<readonly ConfirmDialogEventDetail[]>([]);
+  const [queue, setQueue] = useState<readonly WaitingQuestion[]>([]);
+  const waiting = useRef(queue);
+  const lastId = useRef(0);
+
+  const show = useCallback((next: readonly WaitingQuestion[]) => {
+    waiting.current = next;
+    setQueue(next);
+  }, []);
+
+  const settle = useCallback(
+    (id: number, accepted: boolean) => {
+      const [first, ...rest] = waiting.current;
+      if (first?.id !== id) return;
+      show(rest);
+      first.detail.resolve(accepted);
+    },
+    [show],
+  );
 
   useEffect(() => {
+    const refuseAll = () => {
+      const refused = waiting.current;
+      show([]);
+      for (const { detail } of refused) detail.resolve(false);
+    };
     const onRequest = (event: Event) => {
       const detail = (event as CustomEvent<ConfirmDialogEventDetail>).detail;
       if (!detail || detail.handled) return;
       detail.handled = true;
-      setQueue((prev) => [...prev, detail]);
+      lastId.current += 1;
+      show([...waiting.current, { id: lastId.current, detail }]);
     };
-    window.addEventListener(CONFIRM_DIALOG_EVENT, onRequest);
-    return () => window.removeEventListener(CONFIRM_DIALOG_EVENT, onRequest);
-  }, []);
-
-  const waiting = useRef(queue);
-  useEffect(() => {
-    waiting.current = queue;
-  }, [queue]);
-  useEffect(
-    () => () => {
-      for (const detail of waiting.current) detail.resolve(false);
-    },
-    [],
-  );
-
-  const settle = useCallback((accepted: boolean) => {
-    setQueue((prev) => {
-      const [first, ...rest] = prev;
-      first?.resolve(accepted);
-      return rest;
+    const onQuery = (event: Event) => {
+      if (waiting.current.length > 0) event.preventDefault();
+    };
+    let { departureCount } = currentAccountSession();
+    // The next account must not answer for the one that left.
+    const stopSession = subscribeAccountSession(() => {
+      if (currentAccountSession().departureCount === departureCount) return;
+      ({ departureCount } = currentAccountSession());
+      refuseAll();
     });
-  }, []);
+    window.addEventListener(CONFIRM_DIALOG_EVENT, onRequest);
+    window.addEventListener(CONFIRM_DIALOG_QUERY, onQuery);
+    return () => {
+      stopSession();
+      window.removeEventListener(CONFIRM_DIALOG_EVENT, onRequest);
+      window.removeEventListener(CONFIRM_DIALOG_QUERY, onQuery);
+      refuseAll();
+    };
+  }, [show]);
 
   const current = queue[0];
   if (!current) return null;
-  const active = current.request;
+  const { id } = current;
+  const active = current.detail.request;
 
   if ('confirmText' in active) {
     return (
       <Suspense fallback={null}>
         <TextConfirmDialog
-          key={requestKey(current)}
+          key={id}
           open
           title={active.title}
           description={active.body}
@@ -70,8 +88,8 @@ export function AppConfirmDialogHost() {
           confirmLabel={active.confirmLabel}
           cancelLabel={active.cancelLabel}
           variant={active.tone}
-          onConfirm={() => settle(true)}
-          onClose={() => settle(false)}
+          onConfirm={() => settle(id, true)}
+          onClose={() => settle(id, false)}
         />
       </Suspense>
     );
@@ -80,14 +98,15 @@ export function AppConfirmDialogHost() {
   return (
     <Suspense fallback={null}>
       <ConfirmDialog
+        key={id}
         open
         title={active.title}
         body={active.body}
         confirmLabel={active.confirmLabel}
         cancelLabel={active.kind === 'alert' ? undefined : active.cancelLabel}
         tone={active.tone}
-        onConfirm={() => settle(true)}
-        onClose={() => settle(false)}
+        onConfirm={() => settle(id, true)}
+        onClose={() => settle(id, false)}
       />
     </Suspense>
   );
