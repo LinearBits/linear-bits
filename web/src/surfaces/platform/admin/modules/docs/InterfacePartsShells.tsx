@@ -37,8 +37,6 @@ import {
   type SidebarBehavior,
 } from '@linearbits/sdk/ui';
 import { ChromeLabel } from '@linearbits/design/ui/ChromeLabel';
-import { PageHeader } from '@linearbits/design/ui/PageHeader';
-import { Toc } from '@linearbits/design/ui/Toc';
 import { Frame, UsedIn, type PartGroup } from './InterfacePartsKit';
 
 function PageScaffold() {
@@ -205,22 +203,6 @@ function ReportMenu() {
   );
 }
 
-function GuideContents() {
-  const [active, setActive] = useState('interface-toc-pack');
-  return (
-    <Toc
-      title="Example contents"
-      items={[
-        { id: 'interface-toc-pack', label: 'Pack an order' },
-        { id: 'interface-toc-fragile', label: 'Fragile items', level: 3 },
-        { id: 'interface-toc-send', label: 'Send it' },
-      ]}
-      activeId={active}
-      onSelect={setActive}
-    />
-  );
-}
-
 export const SHELL_PARTS: PartGroup = {
   title: 'Page shells',
   parts: [
@@ -240,25 +222,6 @@ export const SHELL_PARTS: PartGroup = {
             actions={
               <Btn size="sm" variant="primary" icon={<PlusIcon size={14} aria-hidden="true" />}>
                 New order
-              </Btn>
-            }
-          />
-        </Frame>
-      ),
-    },
-    {
-      name: 'PageHeader',
-      files: ['PageHeader'],
-      rule: 'A slim top bar for a tool that fills the window. For a page inside a workspace, use WorkspacePageHeader.',
-      example: (
-        <Frame>
-          <PageHeader
-            icon={<BoxIcon size={16} aria-hidden="true" />}
-            eyebrow="Example tool"
-            title="Shelf planner"
-            actions={
-              <Btn size="xs" variant="quiet">
-                Share
               </Btn>
             }
           />
@@ -322,12 +285,6 @@ export const NAVIGATION_PARTS: PartGroup = {
       files: ['InnerSideMenu'],
       rule: 'A second, smaller menu for the parts of one page, such as saved reports. Filter it when it is long.',
       example: <ReportMenu />,
-    },
-    {
-      name: 'Toc',
-      files: ['Toc'],
-      rule: 'The headings of a long page, with the current one marked. Leave it out when everything fits on one screen.',
-      example: <GuideContents />,
     },
     {
       name: 'SkipToContent',

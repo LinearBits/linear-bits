@@ -70,7 +70,6 @@ import {
   StudioPageHeader,
   TextConfirmDialog,
   TimestampInfo,
-  Toc,
   type FilterBarValue,
 } from '../index';
 
@@ -402,9 +401,8 @@ describe('Studio UI patterns', () => {
     expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
   });
 
-  it('renders SidePanel, Card, CollapsibleCardSection, CodeBlock, and Toc', () => {
+  it('renders SidePanel, Card, CollapsibleCardSection, and CodeBlock', () => {
     const onClose = vi.fn();
-    const onSelect = vi.fn();
     render(
       <div>
         <Card>
@@ -420,14 +418,6 @@ describe('Studio UI patterns', () => {
         </CollapsibleCardSection>
         <CodeBlock code="select 1;" language="sql" filename="query.sql" showLineNumbers />
         <SimpleCodeBlock code="npm run build" language="bash" />
-        <Toc
-          items={[
-            { id: 'overview', label: 'Overview', level: 2 },
-            { id: 'details', label: 'Details', level: 3 },
-          ]}
-          activeId="overview"
-          onSelect={onSelect}
-        />
         <SidePanel
           open
           onClose={onClose}
@@ -448,8 +438,6 @@ describe('Studio UI patterns', () => {
     expect(screen.getByText('SSL Certs')).toBeTruthy();
     expect(screen.getByText('query.sql')).toBeTruthy();
     expect(screen.getByText('npm run build')).toBeTruthy();
-    fireEvent.click(screen.getByRole('link', { name: 'Details' }));
-    expect(onSelect).toHaveBeenCalledWith('details');
     expect(screen.getByRole('dialog', { name: 'Edit Policy' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
     expect(onClose).toHaveBeenCalledTimes(1);

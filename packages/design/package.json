@@ -253,10 +253,6 @@
       "types": "./dist/ui/Notice.d.ts",
       "import": "./dist/ui/Notice.js"
     },
-    "./ui/PageHeader": {
-      "types": "./dist/ui/PageHeader.d.ts",
-      "import": "./dist/ui/PageHeader.js"
-    },
     "./ui/PageLayout": {
       "types": "./dist/ui/PageLayout.d.ts",
       "import": "./dist/ui/PageLayout.js"
@@ -352,10 +348,6 @@
     "./ui/TextLink": {
       "types": "./dist/ui/TextLink.d.ts",
       "import": "./dist/ui/TextLink.js"
-    },
-    "./ui/Toc": {
-      "types": "./dist/ui/Toc.d.ts",
-      "import": "./dist/ui/Toc.js"
     },
     "./ui/ToggleGroup": {
       "types": "./dist/ui/ToggleGroup.d.ts",

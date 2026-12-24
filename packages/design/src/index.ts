@@ -78,7 +78,6 @@ export { relativeTime } from './ui/relativeTime';
 export { ConnectionDot } from './ui/ConnectionDot';
 export { SwipeHint } from './ui/SwipeHint';
 export { BannerCard } from './ui/BannerCard';
-export { PageHeader, type PageHeaderProps } from './ui/PageHeader';
 export {
   WorkspacePageHeader,
   type WorkspaceHeaderTabItem,
@@ -192,7 +191,6 @@ export {
   type TextConfirmDialogProps,
 } from './ui/SectionedDialog';
 export { CodeBlock, SimpleCodeBlock, type CodeBlockProps } from './ui/CodeBlock';
-export { Toc, type TocItem, type TocProps } from './ui/Toc';
 export { DataInput, type DataInputProps } from './ui/DataInput';
 export {
   FilterBar,
