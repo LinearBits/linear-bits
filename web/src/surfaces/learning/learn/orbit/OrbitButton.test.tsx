@@ -413,16 +413,19 @@ describe('OrbitButton', () => {
   });
 
   it('ignores unpressed pointermove hovering and only polls anchor layout during active drags', async () => {
-    await openPanel();
-    const trigger = screen.getByRole('button', { name: TRIGGER });
-
-    // Drain initial settle frames so the anchor watcher is parked.
-    let pendingCb: FrameRequestCallback | null = null;
-    const rafSpy = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => {
-      pendingCb = cb;
-      return 1;
-    });
+    const frames: FrameRequestCallback[] = [];
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((cb) => frames.push(cb));
     try {
+      await openPanel();
+      const trigger = screen.getByRole('button', { name: TRIGGER });
+      // Drain initial settle frames so the anchor watcher is parked.
+      act(() => {
+        for (let ran = 0; ran < 50; ran += 1) frames.shift()?.(ran);
+      });
+      expect(frames).toHaveLength(0);
+
       // Passive mouse movement (buttons === 0) must not kick requestAnimationFrame.
       rafSpy.mockClear();
       fireEvent.pointerMove(window, { clientX: 120, clientY: 160, buttons: 0 });
@@ -432,7 +435,7 @@ describe('OrbitButton', () => {
       // Active drag (buttons === 1) kicks the anchor follower.
       fireEvent.pointerMove(window, { clientX: 250, clientY: 260, buttons: 1 });
       expect(rafSpy).toHaveBeenCalledTimes(1);
-      expect(pendingCb).not.toBeNull();
+      expect(frames).toHaveLength(1);
       expect(trigger).toBeTruthy();
     } finally {
       rafSpy.mockRestore();
