@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { AppConfirmDialogHost } from '@/shell/chrome/AppConfirmDialogHost';
 import { ArticleStudio } from './ArticleStudio';
 import { ArticleComposer } from './ArticleComposer';
 import {
@@ -373,6 +374,25 @@ describe('ArticleComposer in Articles Studio', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('asks for the title before deleting an article readers can open', async () => {
+    saveCustomArticle(createStarterArticleDraft({ slug: 'live-one', title: 'Live One' }));
+    markArticleUploaded('live-one');
+    setArticleStatus('live-one', 'published');
+    render(
+      <>
+        <AppConfirmDialogHost />
+        <ArticleComposer initialSlug="live-one" />
+      </>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Delete Draft/i }));
+    const typed = await within(await screen.findByRole('alertdialog')).findByRole('textbox');
+    fireEvent.submit(typed.closest('form')!);
+    expect(getCustomArticle('live-one')).not.toBeNull();
+    fireEvent.change(typed, { target: { value: 'Live One' } });
+    fireEvent.submit(typed.closest('form')!);
+    await waitFor(() => expect(getCustomArticle('live-one')).toBeNull());
   });
 });
 

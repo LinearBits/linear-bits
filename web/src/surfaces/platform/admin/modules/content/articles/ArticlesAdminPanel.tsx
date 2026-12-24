@@ -26,6 +26,7 @@ import {
   allArticlesWithCustom,
   seriesFor,
 } from '@/surfaces/learning/article-studio/catalog';
+import { getArticleStatus } from '@/surfaces/learning/article-studio/articleDraftMeta';
 import { articleHref } from '@/surfaces/learning/article-studio/shared';
 import { countLabel } from '@/lib/utils/plural';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
@@ -404,6 +405,9 @@ export function ArticlesAdminPanel() {
         }
         confirmLabel="Delete draft"
         destructive
+        {...(pendingDelete && getArticleStatus(pendingDelete.slug) === 'published'
+          ? { confirmText: pendingDelete.title }
+          : {})}
         onConfirm={async () => {
           if (!pendingDelete) return;
           // The server delete removes the local copy only once it lands, so a

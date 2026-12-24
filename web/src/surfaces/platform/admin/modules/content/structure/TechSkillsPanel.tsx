@@ -402,6 +402,7 @@ export function TechSkillsPanel() {
           }
           confirmLabel={`Delete ${pendingDelete.kind}`}
           destructive
+          confirmText={pendingDelete.id}
           onConfirm={() => runDelete(pendingDelete)}
         />
       ) : null}

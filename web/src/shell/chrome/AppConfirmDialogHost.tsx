@@ -7,6 +7,19 @@ import {
 const ConfirmDialog = lazy(() =>
   import('@linearbits/sdk/ui').then((m) => ({ default: m.ConfirmDialog })),
 );
+const TextConfirmDialog = lazy(() =>
+  import('@linearbits/design/ui/SectionedDialog').then((m) => ({ default: m.TextConfirmDialog })),
+);
+const requestKeys = new WeakMap<ConfirmDialogEventDetail, number>();
+let nextRequestKey = 0;
+
+function requestKey(detail: ConfirmDialogEventDetail): number {
+  const known = requestKeys.get(detail);
+  if (known !== undefined) return known;
+  nextRequestKey += 1;
+  requestKeys.set(detail, nextRequestKey);
+  return nextRequestKey;
+}
 
 export function AppConfirmDialogHost() {
   const [queue, setQueue] = useState<readonly ConfirmDialogEventDetail[]>([]);
@@ -30,8 +43,28 @@ export function AppConfirmDialogHost() {
     });
   }, []);
 
-  const active = queue[0]?.request ?? null;
-  if (!active) return null;
+  const current = queue[0];
+  if (!current) return null;
+  const active = current.request;
+
+  if ('confirmText' in active) {
+    return (
+      <Suspense fallback={null}>
+        <TextConfirmDialog
+          key={requestKey(current)}
+          open
+          title={active.title}
+          description={active.body}
+          confirmString={active.confirmText}
+          confirmLabel={active.confirmLabel}
+          cancelLabel={active.cancelLabel}
+          variant={active.tone}
+          onConfirm={() => settle(true)}
+          onClose={() => settle(false)}
+        />
+      </Suspense>
+    );
+  }
 
   return (
     <Suspense fallback={null}>

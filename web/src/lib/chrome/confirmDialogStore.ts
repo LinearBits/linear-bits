@@ -5,6 +5,7 @@ interface ConfirmDialogRequest {
   readonly confirmLabel: string;
   readonly cancelLabel: string;
   readonly tone: 'danger' | 'primary';
+  readonly confirmText?: string | null | undefined;
 }
 
 export interface ConfirmOptions {
@@ -13,6 +14,8 @@ export interface ConfirmOptions {
   readonly confirmLabel?: string;
   readonly cancelLabel?: string;
   readonly tone?: 'danger' | 'primary';
+  /** Typed before the button unlocks, for a loss nobody can undo. Passing it blank still asks. */
+  readonly confirmText?: string | null | undefined;
 }
 
 export interface ConfirmDialogEventDetail {
@@ -26,7 +29,8 @@ export const CONFIRM_DIALOG_EVENT = 'linearbits:confirm-dialog';
 /**
  * Opens the app's accessible focus-trapped ConfirmDialog when mounted in the
  * shell, falling back to `window.confirm` only in isolated test harnesses that
- * do not mount `AppConfirmDialogHost`.
+ * do not mount `AppConfirmDialogHost`. `window.confirm` cannot ask for typing,
+ * so a typed question without the host is a no.
  */
 export function requestConfirm(input: string | ConfirmOptions): Promise<boolean> {
   const body = typeof input === 'string' ? input : input.body;
@@ -38,6 +42,9 @@ export function requestConfirm(input: string | ConfirmOptions): Promise<boolean>
     confirmLabel: typeof input === 'string' ? 'Confirm' : (input.confirmLabel ?? 'Confirm'),
     cancelLabel: typeof input === 'string' ? 'Cancel' : (input.cancelLabel ?? 'Cancel'),
     tone: typeof input === 'string' ? 'danger' : (input.tone ?? 'danger'),
+    ...(typeof input !== 'string' && 'confirmText' in input
+      ? { confirmText: input.confirmText }
+      : {}),
   };
   return new Promise<boolean>((resolve) => {
     const detail: ConfirmDialogEventDetail = { request, resolve, handled: false };
@@ -45,7 +52,8 @@ export function requestConfirm(input: string | ConfirmOptions): Promise<boolean>
       new CustomEvent<ConfirmDialogEventDetail>(CONFIRM_DIALOG_EVENT, { detail }),
     );
     if (!detail.handled) {
-      resolve(typeof window.confirm === 'function' ? window.confirm(body) : false);
+      const canAsk = !('confirmText' in request) && typeof window.confirm === 'function';
+      resolve(canAsk ? window.confirm(body) : false);
     }
   });
 }

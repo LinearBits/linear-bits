@@ -24,6 +24,7 @@ import {
   updateStudioArticleStagedNote,
   updateStudioArticleStatus,
 } from './articleStudioApi';
+import { AppConfirmDialogHost } from '@/shell/chrome/AppConfirmDialogHost';
 import { StudioArticlesTab } from './StudioArticlesTab';
 
 vi.mock('@/components/shared/surfaceSlots', () => ({
@@ -282,19 +283,21 @@ describe('Studio articles tab', () => {
       .mockImplementation(
         async () => new Response(JSON.stringify({ error: 'delete refused' }), { status: 403 }),
       );
-    const confirm = vi.fn(() => false);
-    const alert = vi.fn();
-    vi.stubGlobal('confirm', confirm);
-    vi.stubGlobal('alert', alert);
-    render(<StudioArticlesTab initialSelectedSlug="studio-custom-article" />);
+    render(
+      <>
+        <AppConfirmDialogHost />
+        <StudioArticlesTab initialSelectedSlug="studio-custom-article" />
+      </>,
+    );
 
     fireEvent.click(screen.getByTestId('delete-studio-article-btn'));
-    expect(confirm).toHaveBeenCalledOnce();
+    const typed = await within(await screen.findByRole('alertdialog')).findByRole('textbox');
+    fireEvent.submit(typed.closest('form')!);
     expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'DELETE')).toBe(false);
 
-    confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByTestId('delete-studio-article-btn'));
-    await waitFor(() => expect(alert).toHaveBeenCalledWith('delete refused'));
+    fireEvent.change(typed, { target: { value: 'Studio custom article' } });
+    fireEvent.submit(typed.closest('form')!);
+    expect(await screen.findByText('delete refused')).toBeTruthy();
     expect(getCustomArticle('studio-custom-article')).toBeTruthy();
   });
 

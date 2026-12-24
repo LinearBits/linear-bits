@@ -47,7 +47,8 @@ describe('the admin typed confirmation', () => {
       type(blank);
       expect(action().disabled).toBe(true);
       fireEvent.click(action());
-      fireEvent.keyDown(field(), { key: 'Enter' });
+      const form = field().closest('form');
+      if (form) fireEvent.submit(form);
     }
     expect(onConfirm).not.toHaveBeenCalled();
     type('confirm');

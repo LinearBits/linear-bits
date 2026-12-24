@@ -9,6 +9,7 @@ import {
   saveCustomArticle,
   uniqueArticleSlug,
 } from './articleDrafts';
+import { getArticleStatus } from './articleDraftMeta';
 import { type SaveConflict, saveConflictOf } from './composerModel';
 import { countOf } from './format';
 import { articleHref } from './shared';
@@ -294,6 +295,9 @@ export function useComposerSave({
         body: `Delete “${article.title}”? This removes the article from the studio and the server.`,
         confirmLabel: 'Delete article',
         tone: 'danger',
+        ...(!privateWorkspace && getArticleStatus(targetSlug) === 'published'
+          ? { confirmText: article.title }
+          : {}),
       }))
     )
       return;

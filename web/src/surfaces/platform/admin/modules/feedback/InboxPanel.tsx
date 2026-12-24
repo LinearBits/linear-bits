@@ -545,6 +545,7 @@ function InboxPanelView({
         description="Deleted reports and their conversations are gone permanently."
         confirmLabel="Delete permanently"
         destructive
+        confirmText={`delete ${selection.size}`}
         onConfirm={onBulkDelete}
       />
     </div>

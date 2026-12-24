@@ -6,6 +6,7 @@ import { ArticleComposer } from '@/surfaces/learning/article-studio/ArticleCompo
 import { Reader } from '@/surfaces/learning/article-studio/ArticleReader';
 import {
   CUSTOM_ARTICLES_EVENT,
+  getArticleStatus,
   type StudioArticleStatus,
   exportArticleMarkdown,
   getCustomArticle,
@@ -183,6 +184,7 @@ export function StudioArticlesTab({
         title: 'Delete article?',
         body: `Delete “${title}”? This removes the article from the studio and the server.`,
         confirmLabel: 'Delete',
+        ...(getArticleStatus(slug) === 'published' ? { confirmText: title } : {}),
       }))
     )
       return;

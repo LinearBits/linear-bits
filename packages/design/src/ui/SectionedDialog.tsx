@@ -223,7 +223,8 @@ export interface TextConfirmDialogProps {
   readonly onClose: () => void;
   readonly onConfirm: () => void;
   readonly title: string;
-  readonly confirmString: string;
+  /** Passing it blank still asks for typing. */
+  readonly confirmString: string | null | undefined;
   readonly confirmPlaceholder?: string | undefined;
   readonly confirmLabel?: string | undefined;
   readonly cancelLabel?: string | undefined;
@@ -271,13 +272,15 @@ export function TextConfirmDialog({
 
   const phrase = confirmPhrase(confirmString);
 
+  const about = typeof description === 'string' ? description : '';
+
   // Before paint, so text typed for one target can never confirm the next.
   useLayoutEffect(() => {
     if (open) {
       setTyped('');
       setCopied(false);
     }
-  }, [open, phrase, title]);
+  }, [open, phrase, title, about]);
 
   useEffect(() => {
     if (!copied) return undefined;
