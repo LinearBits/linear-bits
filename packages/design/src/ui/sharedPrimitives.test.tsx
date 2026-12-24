@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Accordion, AccordionItem } from './Accordion';
 import { ButtonGroup } from './ButtonGroup';
 import { DisableInteraction } from './DisableInteraction';
-import { DocsButton } from './DocsButton';
 import { ExportMenu, rowsToCsv, rowsToMarkdown, toCsvCell } from './ExportMenu';
 import { FilterPopover } from './FilterPopover';
 import { LoadMoreSentinel } from './LoadMoreSentinel';
@@ -273,11 +272,6 @@ describe('small display parts', () => {
     const external = screen.getByRole('link', { name: /Posting.*opens in a new tab/ });
     expect(external.getAttribute('rel')).toContain('noopener');
     expect(screen.getByRole('link', { name: 'Jobs' }).getAttribute('target')).toBeNull();
-  });
-
-  it('DocsButton names its topic', () => {
-    render(<DocsButton href="https://react.dev" topic="React" />);
-    expect(screen.getByRole('link', { name: 'Docs: React (opens in a new tab)' })).toBeTruthy();
   });
 
   it('RawJsonView prints JSON with a copy button', () => {

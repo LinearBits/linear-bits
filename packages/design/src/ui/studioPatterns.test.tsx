@@ -14,7 +14,6 @@ import {
   DataInput,
   EmptyStatePresentational,
   ErrorDisplay,
-  FilterBar,
   FormCard,
   FormCardContent,
   FormCardFooter,
@@ -70,7 +69,6 @@ import {
   StudioPageHeader,
   TextConfirmDialog,
   TimestampInfo,
-  type FilterBarValue,
 } from '../index';
 
 afterEach(cleanup);
@@ -243,39 +241,6 @@ describe('Studio UI patterns', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy value' }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('sk-secret-123'));
     expect(onCopied).toHaveBeenCalledTimes(1);
-  });
-
-  it('builds and removes structured FilterBar chips', () => {
-    let current: FilterBarValue = { freeform: '', conditions: [] };
-    const handleChange = vi.fn((next: FilterBarValue) => {
-      current = next;
-    });
-    const properties = [
-      {
-        key: 'status',
-        label: 'Status',
-        operators: ['='],
-        options: [
-          { value: 'open', label: 'Open' },
-          { value: 'closed', label: 'Closed' },
-        ],
-      },
-    ];
-    const { rerender } = render(
-      <FilterBar properties={properties} value={current} onChange={handleChange} />,
-    );
-    const input = screen.getByRole('combobox');
-    fireEvent.focus(input);
-    fireEvent.mouseDown(screen.getByRole('option', { name: /Status/ }));
-    fireEvent.mouseDown(screen.getByRole('option', { name: /Open/ }));
-    expect(current.conditions).toHaveLength(1);
-    expect(current.conditions[0]?.property).toBe('status');
-    expect(current.conditions[0]?.value).toBe('open');
-
-    rerender(<FilterBar properties={properties} value={current} onChange={handleChange} />);
-    expect(screen.getByText('Open')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Status filter' }));
-    expect(current.conditions).toHaveLength(0);
   });
 
   it('opens TimestampInfo popover, colors StatusCode, and renders MetricCard skeletons when loading', () => {

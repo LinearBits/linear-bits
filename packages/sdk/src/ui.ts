@@ -173,14 +173,6 @@ export {
 } from '@linearbits/design/ui/SectionedDialog';
 export { DataInput, type DataInputProps } from '@linearbits/design/ui/DataInput';
 export {
-  FilterBar,
-  type FilterBarProps,
-  type FilterBarValue,
-  type FilterCondition,
-  type FilterOption,
-  type FilterProperty,
-} from '@linearbits/design/ui/FilterBar';
-export {
   MetricCard,
   MetricCardContent,
   MetricCardDifferential,
@@ -257,10 +249,6 @@ export {
   type DisableInteractionProps,
 } from '@linearbits/design/ui/DisableInteraction';
 export {
-  DocsButton,
-  type DocsButtonProps,
-} from '@linearbits/design/ui/DocsButton';
-export {
   ExportMenu,
   rowsToCsv,
   rowsToMarkdown,
@@ -321,41 +309,6 @@ export {
   type StackedBanner,
 } from '@linearbits/design/ui/BannerStack';
 export {
-  Dropzone,
-  formatDropzoneBytes,
-  validateDropzoneFile,
-  type DropzoneFileItem,
-  type DropzoneProps,
-} from '@linearbits/design/ui/Dropzone';
-export {
-  MultiSelect,
-  type MultiSelectOption,
-  type MultiSelectProps,
-} from '@linearbits/design/ui/MultiSelect';
-export {
-  flattenTreeNodes,
-  TreeView,
-  type FlattenedTreeNode,
-  type TreeNode,
-  type TreeViewProps,
-} from '@linearbits/design/ui/TreeView';
-export {
-  SteppedFlow,
-  SteppedFlowHeader,
-  type SteppedFlowFinalAction,
-  type SteppedFlowProps,
-  type SteppedFlowStep,
-} from '@linearbits/design/ui/SteppedFlow';
-export {
-  buildTraceRows,
-  formatTraceDuration,
-  TraceWaterfall,
-  type FlattenedTraceRow,
-  type TraceSpan,
-  type TraceSpanStatus,
-  type TraceWaterfallProps,
-} from '@linearbits/design/ui/TraceWaterfall';
-export {
   AuditDiffViewer,
   computeSimpleLineDiff,
   formatDiffValue,
@@ -375,45 +328,6 @@ export {
   resizeTextArea,
   type ExpandingTextAreaProps,
 } from '@linearbits/design/ui/ExpandingTextArea';
-export {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-  type InputGroupAddonAlign,
-  type InputGroupAddonProps,
-  type InputGroupButtonProps,
-  type InputGroupInputProps,
-  type InputGroupProps,
-} from '@linearbits/design/ui/InputGroup';
-export {
-  InputOTP,
-  OTP_PATTERN_DIGITS,
-  OTP_PATTERN_DIGITS_AND_CHARS,
-  sanitizeOtp,
-  type InputOTPHandle,
-  type InputOTPProps,
-} from '@linearbits/design/ui/InputOTP';
-export {
-  createFieldRow,
-  createSingleValueRow,
-  findDuplicateKeys,
-  KeyValueFieldArray,
-  SingleValueFieldArray,
-  type FieldRow,
-  type KeyValueFieldArrayProps,
-  type SingleFieldRow,
-  type SingleValueFieldArrayProps,
-} from '@linearbits/design/ui/KeyValueFieldArray';
-export {
-  PASSWORD_STRENGTH_LABELS,
-  PasswordStrengthBar,
-  scorePasswordStrength,
-  type PasswordStrengthBarProps,
-  type PasswordStrengthResult,
-  type PasswordStrengthScore,
-} from '@linearbits/design/ui/PasswordStrengthBar';
 export {
   ToggleGroup,
   ToggleGroupItem,
@@ -441,12 +355,6 @@ export {
 } from '@linearbits/design/ui/ShortcutTooltip';
 export { SuccessCheck, type SuccessCheckProps } from '@linearbits/design/ui/SuccessCheck';
 export {
-  AnimatedCounter,
-  interpolateCounter,
-  type AnimatedCounterFormat,
-  type AnimatedCounterProps,
-} from '@linearbits/design/ui/AnimatedCounter';
-export {
   CrossfadeIcon,
   type CrossfadeIconComponent,
   type CrossfadeIconProps,
@@ -458,29 +366,6 @@ export {
   type CopyButtonSize,
   type CopyButtonVariant,
 } from '@linearbits/design/ui/CopyButton';
-export {
-  StateDot,
-  StatusIcon,
-  type StateDotProps,
-  type StateDotTone,
-  type StatusIconProps,
-  type StatusIconStatus,
-} from '@linearbits/design/ui/StateDot';
-export {
-  LoadingOpacity,
-  ShimmerLine,
-  type LoadingOpacityProps,
-  type ShimmerLineProps,
-} from '@linearbits/design/ui/LoadingOpacity';
-export {
-  CountdownTimer,
-  describeCountdown,
-  formatCountdownCompact,
-  getCountdownParts,
-  type CountdownParts,
-  type CountdownTimerLabels,
-  type CountdownTimerProps,
-} from '@linearbits/design/ui/CountdownTimer';
 export {
   clampSparkValue,
   SparkBar,
@@ -506,13 +391,3 @@ export {
   type TableRowEmptyProps,
   type TableSortDirection,
 } from '@linearbits/design/ui/Table';
-export {
-  MultipleCodeBlock,
-  type MultipleCodeBlockFile,
-  type MultipleCodeBlockProps,
-} from '@linearbits/design/ui/MultipleCodeBlock';
-export {
-  SelectionListState,
-  type SelectionListStateKind,
-  type SelectionListStateProps,
-} from '@linearbits/design/ui/SelectionListState';

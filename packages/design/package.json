@@ -89,10 +89,6 @@
       "types": "./dist/ui/AlertError.d.ts",
       "import": "./dist/ui/AlertError.js"
     },
-    "./ui/AnimatedCounter": {
-      "types": "./dist/ui/AnimatedCounter.d.ts",
-      "import": "./dist/ui/AnimatedCounter.js"
-    },
     "./ui/AuditDiffViewer": {
       "types": "./dist/ui/AuditDiffViewer.d.ts",
       "import": "./dist/ui/AuditDiffViewer.js"
@@ -137,10 +133,6 @@
       "types": "./dist/ui/CopyButton.d.ts",
       "import": "./dist/ui/CopyButton.js"
     },
-    "./ui/CountdownTimer": {
-      "types": "./dist/ui/CountdownTimer.d.ts",
-      "import": "./dist/ui/CountdownTimer.js"
-    },
     "./ui/CrossfadeIcon": {
       "types": "./dist/ui/CrossfadeIcon.d.ts",
       "import": "./dist/ui/CrossfadeIcon.js"
@@ -153,17 +145,9 @@
       "types": "./dist/ui/DisableInteraction.d.ts",
       "import": "./dist/ui/DisableInteraction.js"
     },
-    "./ui/DocsButton": {
-      "types": "./dist/ui/DocsButton.d.ts",
-      "import": "./dist/ui/DocsButton.js"
-    },
     "./ui/DocumentReader": {
       "types": "./dist/ui/DocumentReader.d.ts",
       "import": "./dist/ui/DocumentReader.js"
-    },
-    "./ui/Dropzone": {
-      "types": "./dist/ui/Dropzone.d.ts",
-      "import": "./dist/ui/Dropzone.js"
     },
     "./ui/EmptyState": {
       "types": "./dist/ui/EmptyState.d.ts",
@@ -181,10 +165,6 @@
       "types": "./dist/ui/FeatureSelectorPopover.d.ts",
       "import": "./dist/ui/FeatureSelectorPopover.js"
     },
-    "./ui/FilterBar": {
-      "types": "./dist/ui/FilterBar.d.ts",
-      "import": "./dist/ui/FilterBar.js"
-    },
     "./ui/FilterPopover": {
       "types": "./dist/ui/FilterPopover.d.ts",
       "import": "./dist/ui/FilterPopover.js"
@@ -201,18 +181,6 @@
       "types": "./dist/ui/InnerSideMenu.d.ts",
       "import": "./dist/ui/InnerSideMenu.js"
     },
-    "./ui/InputGroup": {
-      "types": "./dist/ui/InputGroup.d.ts",
-      "import": "./dist/ui/InputGroup.js"
-    },
-    "./ui/InputOTP": {
-      "types": "./dist/ui/InputOTP.d.ts",
-      "import": "./dist/ui/InputOTP.js"
-    },
-    "./ui/KeyValueFieldArray": {
-      "types": "./dist/ui/KeyValueFieldArray.d.ts",
-      "import": "./dist/ui/KeyValueFieldArray.js"
-    },
     "./ui/LiveButton": {
       "types": "./dist/ui/LiveButton.d.ts",
       "import": "./dist/ui/LiveButton.js"
@@ -221,10 +189,6 @@
       "types": "./dist/ui/LoadMoreSentinel.d.ts",
       "import": "./dist/ui/LoadMoreSentinel.js"
     },
-    "./ui/LoadingOpacity": {
-      "types": "./dist/ui/LoadingOpacity.d.ts",
-      "import": "./dist/ui/LoadingOpacity.js"
-    },
     "./ui/Meter": {
       "types": "./dist/ui/Meter.d.ts",
       "import": "./dist/ui/Meter.js"
@@ -232,14 +196,6 @@
     "./ui/MicroViz": {
       "types": "./dist/ui/MicroViz.d.ts",
       "import": "./dist/ui/MicroViz.js"
-    },
-    "./ui/MultiSelect": {
-      "types": "./dist/ui/MultiSelect.d.ts",
-      "import": "./dist/ui/MultiSelect.js"
-    },
-    "./ui/MultipleCodeBlock": {
-      "types": "./dist/ui/MultipleCodeBlock.d.ts",
-      "import": "./dist/ui/MultipleCodeBlock.js"
     },
     "./ui/NoPermission": {
       "types": "./dist/ui/NoPermission.d.ts",
@@ -261,10 +217,6 @@
       "types": "./dist/ui/Pager.d.ts",
       "import": "./dist/ui/Pager.js"
     },
-    "./ui/PasswordStrengthBar": {
-      "types": "./dist/ui/PasswordStrengthBar.d.ts",
-      "import": "./dist/ui/PasswordStrengthBar.js"
-    },
     "./ui/ProfileImage": {
       "types": "./dist/ui/ProfileImage.d.ts",
       "import": "./dist/ui/ProfileImage.js"
@@ -280,10 +232,6 @@
     "./ui/SectionedDialog": {
       "types": "./dist/ui/SectionedDialog.d.ts",
       "import": "./dist/ui/SectionedDialog.js"
-    },
-    "./ui/SelectionListState": {
-      "types": "./dist/ui/SelectionListState.d.ts",
-      "import": "./dist/ui/SelectionListState.js"
     },
     "./ui/ShortcutTooltip": {
       "types": "./dist/ui/ShortcutTooltip.d.ts",
@@ -317,17 +265,9 @@
       "types": "./dist/ui/SpotIllustration.d.ts",
       "import": "./dist/ui/SpotIllustration.js"
     },
-    "./ui/StateDot": {
-      "types": "./dist/ui/StateDot.d.ts",
-      "import": "./dist/ui/StateDot.js"
-    },
     "./ui/StatePanels": {
       "types": "./dist/ui/StatePanels.d.ts",
       "import": "./dist/ui/StatePanels.js"
-    },
-    "./ui/SteppedFlow": {
-      "types": "./dist/ui/SteppedFlow.d.ts",
-      "import": "./dist/ui/SteppedFlow.js"
     },
     "./ui/SuccessCheck": {
       "types": "./dist/ui/SuccessCheck.d.ts",
@@ -352,14 +292,6 @@
     "./ui/ToggleGroup": {
       "types": "./dist/ui/ToggleGroup.d.ts",
       "import": "./dist/ui/ToggleGroup.js"
-    },
-    "./ui/TraceWaterfall": {
-      "types": "./dist/ui/TraceWaterfall.d.ts",
-      "import": "./dist/ui/TraceWaterfall.js"
-    },
-    "./ui/TreeView": {
-      "types": "./dist/ui/TreeView.d.ts",
-      "import": "./dist/ui/TreeView.js"
     },
     "./ui/WorkspacePageHeader": {
       "types": "./dist/ui/WorkspacePageHeader.d.ts",

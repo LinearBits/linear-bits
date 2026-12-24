@@ -13,7 +13,6 @@ import {
   ButtonTooltip,
   CopyButton,
   CrossfadeIcon,
-  DocsButton,
   ExportMenu,
   FloatingPlate,
   KeyboardShortcut,
@@ -165,7 +164,7 @@ export const BUTTON_PARTS: PartGroup = {
     {
       name: 'ToggleGroup, several at once',
       files: ['ToggleGroup'],
-      rule: 'Set type to multiple when more than one choice can be on. For a long list of choices, use MultiSelect.',
+      rule: 'Set type to multiple when more than one choice can be on. To filter by a long list of values, use FilterPopover.',
       example: <ColumnToggles />,
     },
     {
@@ -260,12 +259,6 @@ export const BUTTON_PARTS: PartGroup = {
           <TextLink href="https://example.com">example site</TextLink>.
         </p>
       ),
-    },
-    {
-      name: 'DocsButton',
-      files: ['DocsButton'],
-      rule: 'Opens the guide for the page it sits on, in a new tab. Give it a topic so screen readers say which guide.',
-      example: <DocsButton href="https://example.com" topic="Example guide" />,
     },
     {
       name: 'FloatingPlate',

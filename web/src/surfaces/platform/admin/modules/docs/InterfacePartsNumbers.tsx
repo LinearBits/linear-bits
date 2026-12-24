@@ -1,9 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ReceiptIcon } from 'lucide-react';
 import {
-  AnimatedCounter,
   Btn,
-  CountdownTimer,
   Meter,
   MetricCard,
   MetricCardContent,
@@ -42,32 +40,6 @@ function PackingProgress() {
         </Btn>
         <span className="text-[12px] tabular-nums text-ink3">{packed} of 8 packed</span>
       </div>
-    </div>
-  );
-}
-
-function RollingTotal() {
-  const [total, setTotal] = useState(1240);
-  return (
-    <>
-      <AnimatedCounter
-        value={total}
-        format={{ style: 'currency', currency: 'USD', maximumFractionDigits: 0 }}
-        className="self-center text-xl font-semibold text-ink"
-      />
-      <Btn size="sm" variant="ghost" onClick={() => setTotal((current) => current + 185)}>
-        Add a sale
-      </Btn>
-    </>
-  );
-}
-
-function PickupCountdown() {
-  const [target] = useState(() => Date.now() + 2 * 60 * 60 * 1000);
-  return (
-    <div className="grid gap-3">
-      <CountdownTimer target={target} label="Time until the example pickup" />
-      <CountdownTimer target={target} label="Time until the example pickup, short" compact />
     </div>
   );
 }
@@ -153,18 +125,6 @@ export const NUMBER_PARTS: PartGroup = {
           </Captioned>
         </div>
       ),
-    },
-    {
-      name: 'AnimatedCounter',
-      files: ['AnimatedCounter'],
-      rule: 'A total that changes while someone watches it. A number that is only read stays plain text.',
-      example: <RollingTotal />,
-    },
-    {
-      name: 'CountdownTimer',
-      files: ['CountdownTimer'],
-      rule: 'The time left until a real deadline. Use compact inside a row.',
-      example: <PickupCountdown />,
     },
     {
       name: 'TimestampInfo',

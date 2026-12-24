@@ -79,16 +79,16 @@ Components use Tailwind classes that map to the host's theme variables, such as 
 
 ## What is inside
 
-| Area                | Exports                                                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Buttons and forms   | `Button`, `Btn`, `Field`, `TextInput`, `TextArea`, `InputGroup`, `InputOTP`, `MultiSelect`, `Dropzone`, `RadioGroupCard`, `FormCard` |
-| Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`                                                             |
-| Status and feedback | `Notice`, `Admonition`, `EmptyState`, `AlertError`, `BannerStack`, `Skeleton`, `useToast`, `StateDot`                                |
-| Data display        | `Table`, `MetricCard`, `Meter`, `SparklineSvg`, `TreeView`, `TraceWaterfall`, `AuditDiffViewer`, `CodeBlock`, `FilterBar`            |
-| Page layout         | `PageContainer`, `PageSection`, `PageBreadcrumbs`, `WorkspacePageHeader`, `InnerSideMenu`, `SidebarFrame`                            |
-| Accessibility hooks | `useFocusTrap`, `useBodyScrollLock`, `useAnchoredPopover`, `usePopoverDismiss`, `announce`, `prefersReducedMotion`                   |
-| Helpers             | `cn`, `cx`, `copyToClipboard`, `relativeTime`, `formatShortcutKeys`, `scorePasswordStrength`                                         |
-| Tokens              | `nodeText`, `chromeText`, `RADIUS_CTRL`, `RADIUS_SHELL`, `VIZ_EASE`, `TONE_CHIP`, `normalizeUiTone`                                  |
+| Area                | Exports                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Buttons and forms   | `Button`, `Btn`, `Field`, `TextInput`, `TextArea`, `DataInput`, `ToggleGroup`, `RadioGroupCard`, `FormCard`        |
+| Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`                                           |
+| Status and feedback | `Notice`, `Admonition`, `EmptyState`, `AlertError`, `BannerStack`, `Skeleton`, `useToast`, `Chip`                  |
+| Data display        | `Table`, `MetricCard`, `Meter`, `SparklineSvg`, `AuditDiffViewer`, `CodeBlock`, `FilterPopover`, `SortDropdown`    |
+| Page layout         | `PageContainer`, `PageSection`, `PageBreadcrumbs`, `WorkspacePageHeader`, `InnerSideMenu`, `SidebarFrame`          |
+| Accessibility hooks | `useFocusTrap`, `useBodyScrollLock`, `useAnchoredPopover`, `usePopoverDismiss`, `announce`, `prefersReducedMotion` |
+| Helpers             | `cn`, `cx`, `copyToClipboard`, `relativeTime`, `formatShortcutKeys`                                                |
+| Tokens              | `nodeText`, `chromeText`, `RADIUS_CTRL`, `RADIUS_SHELL`, `VIZ_EASE`, `TONE_CHIP`, `normalizeUiTone`                |
 
 [`src/index.ts`](src/index.ts) is the complete list.
 

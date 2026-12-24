@@ -12,15 +12,11 @@ import {
   ErrorDisplay,
   InfoTooltip,
   LoadingLine,
-  LoadingOpacity,
   NoPermission,
   Notice,
-  ShimmerLine,
   Skeleton,
   SkeletonText,
   SpotIllustration,
-  StateDot,
-  StatusIcon,
   SuccessCheck,
   useBannerStack,
 } from '@linearbits/sdk/ui';
@@ -107,28 +103,6 @@ function ReplayedHint() {
       </Btn>
       {run > 0 ? <SwipeHint key={run} message="Swipe up for the next card" /> : null}
     </>
-  );
-}
-
-function RefreshedOrders() {
-  const [loading, setLoading] = useState(false);
-  return (
-    <div className="grid w-full gap-2">
-      <Frame>
-        <ShimmerLine active={loading} reserveSpace label="Refreshing example orders" />
-        <LoadingOpacity loading={loading} inert>
-          <p className="m-0 p-3 text-sm text-ink">12 orders waiting to be packed</p>
-        </LoadingOpacity>
-      </Frame>
-      <Btn
-        size="sm"
-        variant="ghost"
-        className="justify-self-start"
-        onClick={() => setLoading((current) => !current)}
-      >
-        {loading ? 'Finish refreshing' : 'Refresh'}
-      </Btn>
-    </div>
   );
 }
 
@@ -292,31 +266,6 @@ export const FEEDBACK_PARTS: PartGroup = {
       ),
     },
     {
-      name: 'StateDot',
-      files: ['StateDot'],
-      rule: 'The state of something that runs, with its word beside it. Pulse only while it is changing.',
-      example: (
-        <div className="flex flex-wrap gap-4">
-          <StateDot tone="good" label="Running" />
-          <StateDot tone="accent" label="Starting" pulse />
-          <StateDot tone="muted" label="Stopped" />
-        </div>
-      ),
-    },
-    {
-      name: 'StatusIcon',
-      files: ['StateDot'],
-      rule: 'The result of one step in a list of steps. Give it a label when no word stands beside it.',
-      example: (
-        <>
-          <StatusIcon status="success" label="Done" />
-          <StatusIcon status="warning" label="Needs a look" />
-          <StatusIcon status="error" label="Failed" />
-          <StatusIcon status="pending" label="Waiting" spinPending={false} />
-        </>
-      ),
-    },
-    {
       name: 'ConnectionDot',
       files: ['ConnectionDot'],
       rule: 'Whether a live room is connected. Screen readers skip the dot, so always write the state beside it.',
@@ -362,7 +311,7 @@ export const FEEDBACK_PARTS: PartGroup = {
     {
       name: 'Skeleton',
       files: ['Skeleton'],
-      rule: 'Holds the shape of content on its first load, so nothing jumps. For a refresh, keep the content and use LoadingOpacity.',
+      rule: 'Holds the shape of content on its first load, so nothing jumps. For a refresh, keep the content and use LoadingLine.',
       example: (
         <div className="flex w-full items-center gap-3">
           <Skeleton variant="circle" className="size-9 shrink-0" />
@@ -373,15 +322,9 @@ export const FEEDBACK_PARTS: PartGroup = {
       ),
     },
     {
-      name: 'LoadingOpacity and ShimmerLine',
-      files: ['LoadingOpacity'],
-      rule: 'Content that is being fetched again: dim it in place and run a line along the top. Nothing moves.',
-      example: <RefreshedOrders />,
-    },
-    {
       name: 'LoadingLine',
       files: ['ChromePolish'],
-      rule: 'A thinner line for the top of a header, a panel or a table when the content stays readable.',
+      rule: 'Content that is being fetched again: keep it readable and run a thin line along the top of its header, panel or table. Nothing moves.',
       example: <RefreshedPanel />,
     },
   ],

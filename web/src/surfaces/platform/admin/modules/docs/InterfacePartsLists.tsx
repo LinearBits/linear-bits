@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { BoxIcon, FolderIcon } from 'lucide-react';
+import { BoxIcon } from 'lucide-react';
 import {
   Accordion,
   AccordionItem,
   Btn,
   Chip,
-  FilterBar,
   FilterPopover,
   LoadMoreSentinel,
   NoSearchResults,
@@ -22,12 +21,8 @@ import {
   TableHeadSort,
   TableHeader,
   TableRow,
-  TreeView,
   ariaSortFor,
-  type FilterBarValue,
-  type FilterProperty,
   type TableSortDirection,
-  type TreeNode,
 } from '@linearbits/sdk/ui';
 import type { PartGroup } from './InterfacePartsKit';
 
@@ -72,36 +67,6 @@ function SortedTable() {
         ))}
       </TableBody>
     </Table>
-  );
-}
-
-const ORDER_PROPERTIES: readonly FilterProperty[] = [
-  {
-    key: 'status',
-    label: 'Status',
-    operators: ['=', '!='],
-    options: [
-      { value: 'packed', label: 'Packed' },
-      { value: 'shipped', label: 'Shipped' },
-    ],
-  },
-  { key: 'total', label: 'Total', operators: ['>', '<'], placeholder: 'An amount' },
-];
-
-function OrderFilters() {
-  const [value, setValue] = useState<FilterBarValue>({
-    freeform: '',
-    conditions: [{ id: 'example-status', property: 'status', operator: '=', value: 'packed' }],
-  });
-  return (
-    <FilterBar
-      label="Filter example orders"
-      placeholder="Filter or search orders"
-      properties={ORDER_PROPERTIES}
-      value={value}
-      onChange={setValue}
-      className="w-full"
-    />
   );
 }
 
@@ -197,38 +162,6 @@ function EmptySearch() {
   );
 }
 
-const SHELVES: readonly TreeNode[] = [
-  {
-    id: 'kitchen',
-    name: 'Kitchen',
-    icon: <FolderIcon size={14} aria-hidden="true" />,
-    children: [
-      { id: 'pans', name: 'Pans', icon: <BoxIcon size={14} aria-hidden="true" /> },
-      { id: 'mugs', name: 'Mugs', icon: <BoxIcon size={14} aria-hidden="true" /> },
-    ],
-  },
-  {
-    id: 'garden',
-    name: 'Garden',
-    icon: <FolderIcon size={14} aria-hidden="true" />,
-    children: [{ id: 'pots', name: 'Pots', icon: <BoxIcon size={14} aria-hidden="true" /> }],
-  },
-];
-
-function ShelfTree() {
-  const [selected, setSelected] = useState<string | null>('mugs');
-  return (
-    <TreeView
-      ariaLabel="Example categories"
-      data={SHELVES}
-      selectedId={selected}
-      onSelect={(node) => setSelected(node.id)}
-      defaultExpandedIds={['kitchen']}
-      className="w-full"
-    />
-  );
-}
-
 function StoreList() {
   const [opened, setOpened] = useState('');
   return (
@@ -270,12 +203,6 @@ export const LIST_PARTS: PartGroup = {
       example: <SortedTable />,
     },
     {
-      name: 'FilterBar',
-      files: ['FilterBar'],
-      rule: 'Search and filters in one bar, for lists people narrow by several fields. For one field, use FilterPopover.',
-      example: <OrderFilters />,
-    },
-    {
       name: 'FilterPopover',
       files: ['FilterPopover'],
       rule: 'Filters by one field, with several values at once. The list changes on Save, not on every check.',
@@ -310,12 +237,6 @@ export const LIST_PARTS: PartGroup = {
       files: ['ResourceList'],
       rule: 'A list of things to open, one line each. When people compare columns, use a table.',
       example: <StoreList />,
-    },
-    {
-      name: 'TreeView',
-      files: ['TreeView'],
-      rule: 'Things inside other things, such as folders and categories. Arrow keys move, open and close.',
-      example: <ShelfTree />,
     },
     {
       name: 'Accordion',

@@ -9,11 +9,8 @@ import {
   DialogHeader,
   DialogSection,
   DialogSectionSeparator,
-  MultipleCodeBlock,
   RawJsonView,
   SectionedDialog,
-  TraceWaterfall,
-  type TraceSpan,
 } from '@linearbits/sdk/ui';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import {
@@ -205,56 +202,19 @@ const EXAMPLE_CODE = `const total = items.reduce(
   0,
 );`;
 
-const TRACE: readonly TraceSpan[] = [
-  { id: 'order', parentId: null, name: 'Place order', startMs: 0, endMs: 420, status: 'ok' },
-  {
-    id: 'stock',
-    parentId: 'order',
-    name: 'Reserve stock',
-    startMs: 20,
-    endMs: 140,
-    status: 'ok',
-    attributes: { items: 3 },
-  },
-  {
-    id: 'label',
-    parentId: 'order',
-    name: 'Print label',
-    startMs: 150,
-    endMs: 400,
-    status: 'error',
-    attributes: { reason: 'Printer is out of paper' },
-  },
-];
-
 export const DATA_PARTS: PartGroup = {
   title: 'Code and data',
   parts: [
     {
       name: 'CodeBlock',
       files: ['CodeBlock'],
-      rule: 'Code or a command to read and copy. For the same thing in several languages, use MultipleCodeBlock.',
+      rule: 'Code or a command to read and copy.',
       example: (
         <CodeBlock
           code={EXAMPLE_CODE}
           language="ts"
           filename="total.ts"
           showLineNumbers
-          className="w-full"
-        />
-      ),
-    },
-    {
-      name: 'MultipleCodeBlock',
-      files: ['MultipleCodeBlock'],
-      rule: 'One example in several languages or tools, a tab for each. Give it a storage key to remember the choice.',
-      example: (
-        <MultipleCodeBlock
-          tabListLabel="Example install commands"
-          files={[
-            { name: 'npm', language: 'sh', code: 'npm install example-package' },
-            { name: 'pnpm', language: 'sh', code: 'pnpm add example-package' },
-          ]}
           className="w-full"
         />
       ),
@@ -284,12 +244,6 @@ export const DATA_PARTS: PartGroup = {
           className="w-full"
         />
       ),
-    },
-    {
-      name: 'TraceWaterfall',
-      files: ['TraceWaterfall'],
-      rule: 'What ran inside one request or job, in order, and how long each step took. Select a step for its details.',
-      example: <TraceWaterfall spans={TRACE} label="Example order" className="w-full" />,
     },
   ],
 };

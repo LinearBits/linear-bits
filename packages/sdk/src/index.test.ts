@@ -27,8 +27,8 @@ import {
 import { assertValidModule, createTestPlatformHost } from './testing';
 
 describe('@linearbits/sdk unified module contract', () => {
-  it('exposes SDK v2 with all canonical platform categories and suites', () => {
-    expect(LINEARBITS_SDK_VERSION).toBe(2);
+  it('exposes SDK v3 with all canonical platform categories and suites', () => {
+    expect(LINEARBITS_SDK_VERSION).toBe(3);
     expect(PLATFORM_CATEGORIES).toContain('Learning');
     expect(PLATFORM_CATEGORIES).toContain('Career');
     expect(PLATFORM_CATEGORIES).toContain('Finance');
