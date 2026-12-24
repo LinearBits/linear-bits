@@ -22,7 +22,7 @@ This document defines the committed visual language for `web/` and its mounted L
 
 - UI sans: `var(--sans)` (`Inter` with deduplicated system fallbacks).
 - Code & tabular metrics: `var(--mono)` with `font-variant-numeric: tabular-nums`.
-- **Readable floor:** `>= 12px` (`0.75rem`) for UI text, controls, chips, and badges. Reserve smaller sizes strictly for non-interactive dense diagram micro-labels. `check:small-text` counts the fixed sizes under 12px and fails when the count grows.
+- **Readable floor:** `>= 12px` for UI text, controls, chips, and badges. The app is laid out at 90% on desktop, so `text-xs` (`0.75rem`) is 10.8px there: use `text-[12px]` where small text has to be read. Reserve smaller sizes strictly for non-interactive dense diagram micro-labels. `check:small-text` counts the fixed sizes under 12px and fails when the count grows.
 - Single semantic heading hierarchy: one visible `<h1>` per page (noun title inside `WorkspacePageHeader`, never a hidden `sr-only <h1>` paired with a visible `<h2>` or a marketing slogan).
 
 ## Geometry, Layering & Motion
