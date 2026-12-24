@@ -9,7 +9,7 @@
  */
 import { XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { cn } from './cn';
+import { cx } from './cx';
 
 export interface BannerCardProps {
   onDismiss?: (() => void) | undefined;
@@ -22,7 +22,7 @@ export interface BannerCardProps {
 export function BannerCard({ onDismiss, children, className, compact }: BannerCardProps) {
   return (
     <div
-      className={cn(
+      className={cx(
         'notice-banner relative overflow-hidden rounded-2xl border border-border bg-card shadow-lg',
         className,
       )}
@@ -47,9 +47,9 @@ export function BannerCard({ onDismiss, children, className, compact }: BannerCa
         <div className="absolute inset-0 bg-gradient-to-t from-primary/[0.06] to-transparent" />
       </div>
 
-      <div className={cn('relative z-10', compact ? 'p-4' : 'p-6')}>
+      <div className={cx('relative z-10', compact ? 'p-4' : 'p-6')}>
         {onDismiss ? (
-          <div className={cn('absolute z-20', compact ? 'top-3 right-3' : 'top-4 right-4')}>
+          <div className={cx('absolute z-20', compact ? 'top-3 right-3' : 'top-4 right-4')}>
             <button
               tabIndex={0}
               type="button"

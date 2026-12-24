@@ -1,7 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
-import { queryClient } from '@/platform/api/query/queryClient';
+import { QueryRuntimeGate } from '@/lib/runtime/RuntimeContext';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { prefetchCatalogProvider } from '@/shell/prefetchRouteChunks';
@@ -54,6 +53,7 @@ export function GlobalSearchHost({
   const [indexStatus, setIndexStatus] = useState<'warming' | 'ready' | 'failed'>('warming');
   const [warmAttempt, setWarmAttempt] = useState(0);
   const warmOk = useRef(false);
+  const warmSeq = useRef(0);
   // Each opening is a fresh try for the dialog boundary; closing is not, so a
   // failed chunk is not re-thrown (and re-reported) just because search closed.
   const openSeq = useRef(0);
@@ -112,31 +112,20 @@ export function GlobalSearchHost({
   // A failed warm stays failed until search opens again or the browser comes
   // back online. A warm that succeeded is not repeated on every toggle.
   const shouldWarmCatalog = mounted && open && !warmOk.current && productMode === 'learn';
-  const warmQuery = useQuery<boolean>(
-    {
-      queryKey: ['catalog-warm', warmAttempt],
-      queryFn: async () => {
-        try {
-          await prefetchCatalogProvider();
-          warmOk.current = true;
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      enabled: shouldWarmCatalog,
-      staleTime: 0,
-      gcTime: 0,
-    },
-    queryClient,
-  );
-
   useEffect(() => {
     if (!shouldWarmCatalog) return;
-    if (warmQuery.data === true) setIndexStatus('ready');
-    else if (warmQuery.data === false) setIndexStatus('failed');
-    else setIndexStatus('warming');
-  }, [shouldWarmCatalog, warmQuery.data]);
+    const seq = ++warmSeq.current;
+    setIndexStatus('warming');
+    void prefetchCatalogProvider().then(
+      () => {
+        warmOk.current = true;
+        if (warmSeq.current === seq) setIndexStatus('ready');
+      },
+      () => {
+        if (warmSeq.current === seq) setIndexStatus('failed');
+      },
+    );
+  }, [shouldWarmCatalog, warmAttempt]);
 
   return mounted ? (
     <ErrorBoundary
@@ -144,18 +133,20 @@ export function GlobalSearchHost({
       resetKey={openSeq.current}
       fallback={open ? <SearchUnavailable onClose={() => setOpen(false)} /> : null}
     >
-      <Suspense fallback={null}>
-        {open ? children : null}
-        <GlobalSearchDialog
-          open={open}
-          returnFocus={returnFocus}
-          onClose={() => setOpen(false)}
-          audienceKey={searchAudience}
-          authLoading={searchAuthLoading}
-          indexFailed={productMode === 'learn' && indexStatus === 'failed'}
-          indexLoading={productMode === 'learn' && indexStatus === 'warming'}
-        />
-      </Suspense>
+      <QueryRuntimeGate fallback={null}>
+        <Suspense fallback={null}>
+          {open ? children : null}
+          <GlobalSearchDialog
+            open={open}
+            returnFocus={returnFocus}
+            onClose={() => setOpen(false)}
+            audienceKey={searchAudience}
+            authLoading={searchAuthLoading}
+            indexFailed={productMode === 'learn' && indexStatus === 'failed'}
+            indexLoading={productMode === 'learn' && indexStatus === 'warming'}
+          />
+        </Suspense>
+      </QueryRuntimeGate>
     </ErrorBoundary>
   ) : null;
 }

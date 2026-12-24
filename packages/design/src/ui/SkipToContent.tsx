@@ -1,6 +1,6 @@
 import type { MouseEventHandler, ReactNode } from 'react';
 import { chromeText } from './chromeTypography';
-import { cn } from './cn';
+import { cx } from './cx';
 import { focusRing } from './typography';
 
 export interface SkipToContentProps {
@@ -42,7 +42,7 @@ export function SkipToContent({
       href={href}
       tabIndex={0}
       onClick={handleClick}
-      className={cn(
+      className={cx(
         focusRing,
         chromeText.xs,
         'fixed start-2.5 top-0 z-[var(--z-toast,200)] inline-flex -translate-y-[calc(100%+10px)] items-center rounded-[var(--radius)] border border-border-control bg-overlay px-3 py-1.5 font-medium text-ink shadow-theme-md transition-transform duration-150 ease-out focus:translate-y-2.5 motion-reduce:transition-none',

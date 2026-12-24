@@ -16,7 +16,7 @@ import {
   InfoIcon,
   XIcon,
 } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
+import { cx } from '@linearbits/design/ui/cx';
 import { setAppToastPush } from '@/lib/hooks/toastBridge';
 import {
   ToastContext,
@@ -140,7 +140,7 @@ function ToastItem({
         touchAction: 'none',
         userSelect: dragging ? 'none' : undefined,
       }}
-      className={cn(
+      className={cx(
         'pointer-events-auto relative flex max-w-[min(24rem,100%)] shrink-0 items-center gap-2 overflow-hidden rounded-xl border bg-panel px-3 py-2 text-sm font-semibold shadow-theme-lg transition-[transform,opacity] duration-150',
         !dragging && 'animate-[toastPopIn_0.2s_cubic-bezier(0.16,1,0.3,1)]',
         isGood &&

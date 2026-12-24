@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   DEFAULT_THEME_PRESET,
   isThemePreset,
@@ -152,37 +150,14 @@ export function useAppearanceState(
     themeMounted.current = true;
   }, [theme, palette]);
 
-  const runtime = useAppRuntime();
+  const themePackSeq = useRef(0);
   const needsThemePack = themePreset !== DEFAULT_THEME_PRESET;
-  const themePackQuery = useQuery<boolean>(
-    {
-      queryKey: ['theme-packs-css', themePreset, themeLoadAttempt],
-      queryFn: ({ signal }) =>
-        ensureThemePacksCssLoaded().then(
-          () => {
-            if (!signal.aborted) {
-              applyAppearance(
-                () => document.documentElement.setAttribute('data-theme', themePreset),
-                presetMounted.current,
-              );
-              presetMounted.current = true;
-            }
-            return true;
-          },
-          () => false,
-        ),
-      enabled: needsThemePack,
-      staleTime: 'static',
-      gcTime: 0,
-    },
-    runtime.queryClient,
-  );
-
   useEffect(() => {
     ensureThemeFontsLoaded(themePreset);
 
     // Mint tokens ship in the boot CSS; other presets need the deferred pack first.
     if (!needsThemePack) {
+      themePackSeq.current += 1;
       applyAppearance(
         () => document.documentElement.setAttribute('data-theme', themePreset),
         presetMounted.current,
@@ -190,12 +165,24 @@ export function useAppearanceState(
       presetMounted.current = true;
       return;
     }
-    if (themePackQuery.data === false) {
-      // The fallback is temporary. Keep the user's choice for the next load.
-      preserveSaved.current.themePreset = true;
-      setThemePresetState(DEFAULT_THEME_PRESET);
-    }
-  }, [needsThemePack, themePackQuery.data, themePreset]);
+    const seq = ++themePackSeq.current;
+    void ensureThemePacksCssLoaded().then(
+      () => {
+        if (themePackSeq.current !== seq) return;
+        applyAppearance(
+          () => document.documentElement.setAttribute('data-theme', themePreset),
+          presetMounted.current,
+        );
+        presetMounted.current = true;
+      },
+      () => {
+        if (themePackSeq.current !== seq) return;
+        // The fallback is temporary. Keep the user's choice for the next load.
+        preserveSaved.current.themePreset = true;
+        setThemePresetState(DEFAULT_THEME_PRESET);
+      },
+    );
+  }, [needsThemePack, themeLoadAttempt, themePreset]);
 
   // Portaled dialogs sit outside every `[data-density]` host; index.css gives
   // portal layers this density's type scale through the <html> attribute.

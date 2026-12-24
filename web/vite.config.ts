@@ -1502,7 +1502,16 @@ export default defineConfig(({ command, mode }): UserConfig => {
               },
               {
                 name: 'free-tier-policy',
-                test: /src[\\/]hooks[\\/]useFree(?:SetConfig|TierPolicy)\.ts$/,
+                test: /src[\\/](?:hooks[\\/]useFree(?:SetConfig|TierPolicy)|surfaces[\\/]commerce[\\/]billing[\\/]catalog[\\/]freeTierCopy)\.ts$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                // Co-locate tailwind-merge, clsx, and the thin cn() wrappers so
+                // deferred routes pay one request instead of two micro-chunks.
+                name: 'tailwind-merge',
+                test: /(?:node_modules[\\/](?:tailwind-merge|clsx)[\\/]|packages[\\/](?:design|shared)[\\/]src[\\/]ui[\\/]cn\.ts$|web[\\/]src[\\/]lib[\\/]utils[\\/]cn\.ts$)/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,
@@ -1670,6 +1679,11 @@ export default defineConfig(({ command, mode }): UserConfig => {
                     // here they did not "stay with their owning route" — each one
                     // became its own ~150-byte chunk (164 across the build).
                     if (has('/node_modules/lucide-react/')) return null;
+                    if (
+                      has('/node_modules/@tanstack/react-query/') ||
+                      has('/node_modules/@tanstack/query-core/')
+                    )
+                      return 'react-query';
                     if (has('@xyflow')) return 'xyflow';
                     // yjs / lib0 are the `yjs-collab` group above. The provider
                     // is imported only when a board goes live: a solo board

@@ -22,11 +22,11 @@ const indexPath = join(dist, 'index.html');
  * composition live in App, which the rail's lazy chunk cannot hold.
  * Raised from 282 on 2026-12-20 for the /pro and /enterprise* route manifest,
  * command palette, and SEO metadata entries (~1.5 KiB gzip; boot is 282.6 KiB).
- * Raised from 284 on 2026-12-23 for the per-app runtime (boot is 299 KiB): it
- * brings the query library (~9 KiB) and the runtime plumbing into the boot.
- * Loading the query library after the first paint is the way back down.
+ * Returned to 284 on 2026-12-24 after deferring @tanstack/react-query behind
+ * QueryRuntimeGate (loaded after first paint) and switching the boot design
+ * primitives from tailwind-merge (`cn`) to `cx` (~281.1 KiB gzip).
  */
-const initialLimit = 302 * 1024;
+const initialLimit = 284 * 1024;
 const initialRequestLimit = 12;
 const initialCssLimit = 17.25 * 1024;
 const routeLimit = MAX_ROUTE_GZIP_BYTES;
@@ -107,9 +107,17 @@ const ENTRY_BUDGETS = [
   // chunk. Measured 104 deferred files; 108 leaves a few files of room and
   // still fails the next real pull-in.
   { re: /^WorkspaceRoot-/, limit: routeLimit, requestLimit: 108 },
-  // The current Memory Rooms workspace reaches 107 small chunks; bytes remain
-  // under the shared route budget, so cap its measured request graph locally.
-  { re: /^MemoryRoomsWorkspace-/, limit: routeLimit, requestLimit: 110 },
+  // The current Memory Rooms workspace reaches 113 small chunks after
+  // react-query, tailwind-merge, and queryClient moved off boot (bytes stay
+  // under the shared route budget). Cap its measured request graph locally.
+  { re: /^MemoryRoomsWorkspace-/, limit: routeLimit, requestLimit: 115 },
+  // Moving react-query (10.6 KiB) and tailwind-merge (9.3 KiB) off boot shifts
+  // both into EditorPage's deferred closure (486.5 -> 506.7 KiB gzip); total
+  // boot + EditorPage bytes stayed flat while initial load dropped 18 KiB.
+  { re: /^EditorPage-/, limit: 510 * 1024, requestLimit: routeRequestLimit },
+  // JobsSettingsPage reached 100 deferred files once react-query and
+  // tailwind-merge left the boot closure (bytes stay well under the cap).
+  { re: /^JobsSettingsPage-/, limit: routeLimit, requestLimit: 102 },
   // Keep measured exceptions local; every other route retains
   // the strict 100-request ceiling from bundle-budget-contract.mjs.
   { re: /^registerPanelNode-/, limit: routeLimit, requestLimit: 112 },

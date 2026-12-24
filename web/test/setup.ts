@@ -9,10 +9,17 @@
 // each of three runs. Give async utils the same headroom as the test timeout so
 // a slow machine reports real failures instead of scheduling noise.
 import { configure } from '@testing-library/dom';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach } from 'vitest';
-import { createAppRuntime } from '@/lib/runtime/createAppRuntime';
+import { createAppRuntime, registerQueryRuntime } from '@/lib/runtime/createAppRuntime';
 import { installAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { queryClient } from '@/platform/api/query/queryClient';
+import { createDefaultQueryClient } from '@/platform/api/query/runtimeQueries';
+
+registerQueryRuntime({
+  createClient: createDefaultQueryClient,
+  Provider: QueryClientProvider,
+});
 
 configure({ asyncUtilTimeout: 10_000 });
 

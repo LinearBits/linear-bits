@@ -1,9 +1,7 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { queryClient } from '@/platform/api/query/queryClient';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { hasStaffEntitlements, resolveAdminRole } from '@linearbits/shared/permissions';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -108,19 +106,35 @@ function useProviderlessEntitlements(enabled: boolean): EntitlementsApi {
   // provider-less catalog path so every useEntitlements() caller does
   // not open a second request storm.
   const shouldLoadCatalog = enabled && (!isAnonymous || wantCatalog);
-  const catalogQuery = useQuery(
-    {
-      queryKey: ['billing', 'plans-providerless', profile?.id ?? null, plansState.generation],
-      queryFn: () => loadBillingPlans(plansState),
-      enabled: shouldLoadCatalog,
-      staleTime: 0,
-      gcTime: 0,
-    },
-    queryClient,
+  const [loadedSnapshot, setLoadedSnapshot] = useState<BillingPlansSnapshot | null>(
+    () => plansState.cache,
   );
-  const catalog = catalogQuery.data?.plans ?? plansState.cache?.plans ?? EMPTY_PLANS;
-  const billingEnabled = catalogQuery.data?.enabled ?? plansState.cache?.enabled ?? false;
-  const loading = shouldLoadCatalog && catalogQuery.isFetching;
+  const [fetching, setFetching] = useState(false);
+  const loadSeq = useRef(0);
+  useEffect(() => {
+    if (!shouldLoadCatalog) {
+      setFetching(false);
+      return;
+    }
+    const seq = ++loadSeq.current;
+    const generation = plansState.generation;
+    setFetching(true);
+    void loadBillingPlans(plansState).then(
+      (snapshot) => {
+        if (loadSeq.current !== seq) return;
+        setFetching(false);
+        if (snapshot && generation === plansState.generation) {
+          setLoadedSnapshot(snapshot);
+        }
+      },
+      () => {
+        if (loadSeq.current === seq) setFetching(false);
+      },
+    );
+  }, [plansState, profile?.id, shouldLoadCatalog]);
+  const catalog = loadedSnapshot?.plans ?? plansState.cache?.plans ?? EMPTY_PLANS;
+  const billingEnabled = loadedSnapshot?.enabled ?? plansState.cache?.enabled ?? false;
+  const loading = shouldLoadCatalog && fetching;
 
   return useMemo(() => {
     const hasAdminAccess = resolveAdminRole(profile) !== null;

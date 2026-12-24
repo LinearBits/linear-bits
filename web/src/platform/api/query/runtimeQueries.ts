@@ -1,5 +1,12 @@
-import type { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import {
+  attachRuntimeQueryClient,
+  DEFAULT_QUERY_GC_TIME_MS,
+  DEFAULT_QUERY_STALE_TIME_MS,
+  getOrCreateRuntimeQueryClient,
+  registerQueryRuntime,
+} from '@/lib/runtime/createAppRuntime';
 import {
   registerAccountSessionRefresh,
   registerAccountSessionReset,
@@ -11,6 +18,23 @@ import {
  * returns, reads that never touch the network included.
  */
 export const OFFLINE_READS = { networkMode: 'always', refetchOnReconnect: true } as const;
+
+export function createDefaultQueryClient(gcTime = DEFAULT_QUERY_GC_TIME_MS): QueryClient {
+  return new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: DEFAULT_QUERY_STALE_TIME_MS,
+        gcTime,
+        // platformClient already retries a failed GET once; stacking a second
+        // retry loop here would triple a dead backend's load.
+        retry: false,
+        refetchOnWindowFocus: false,
+        ...OFFLINE_READS,
+      },
+      mutations: { retry: false, networkMode: 'always' },
+    },
+  });
+}
 
 /**
  * Emptying the cache silently cancels reads still in flight, and a mounted
@@ -32,7 +56,13 @@ function restartOrphanedReads(client: QueryClient, drop: () => void): void {
 }
 
 export function connectRuntimeQueries(runtime: AppRuntime): () => void {
-  const client = runtime.queryClient;
+  registerQueryRuntime({
+    createClient: createDefaultQueryClient,
+    Provider: QueryClientProvider,
+  });
+  const client =
+    getOrCreateRuntimeQueryClient(runtime) ??
+    attachRuntimeQueryClient(runtime, createDefaultQueryClient());
   const defaults = client.getDefaultOptions();
   client.setDefaultOptions({
     ...defaults,
