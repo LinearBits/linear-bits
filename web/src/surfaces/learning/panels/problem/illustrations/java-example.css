@@ -49,3 +49,7 @@
   fill: currentColor;
   text-decoration: line-through;
 }
+
+.illustration-photo-gallery__scene-art--front:has(> .java-example) {
+  bottom: 2.25rem;
+}

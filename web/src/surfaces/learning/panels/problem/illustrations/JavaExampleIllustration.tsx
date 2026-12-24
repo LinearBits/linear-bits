@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { JavaExample, ExampleRow } from './javaExamples';
 import './java-example.css';
 
@@ -142,13 +143,32 @@ function Nodes({
   points,
   active,
   links,
+  directed = false,
 }: {
   points: [number, number, string][];
   active: number[];
   links: [number, number][];
+  directed?: boolean;
 }) {
+  const arrowId = useId().replace(/:/g, '');
   return (
     <>
+      {directed && (
+        <defs>
+          <marker
+            id={arrowId}
+            markerWidth="12"
+            markerHeight="12"
+            refX="30"
+            refY="6"
+            markerUnits="userSpaceOnUse"
+            orient="auto"
+            overflow="visible"
+          >
+            <path d="M0 1L11 6L0 11Z" fill="context-stroke" />
+          </marker>
+        </defs>
+      )}
       {links.map(([from, to]) => {
         const start = points[from];
         const end = points[to];
@@ -161,6 +181,7 @@ function Nodes({
             x2={end[0]}
             y2={end[1]}
             strokeWidth="3"
+            markerEnd={directed ? `url(#${arrowId})` : undefined}
             className={active.includes(from) && active.includes(to) ? 'mint' : undefined}
             stroke="currentColor"
           />
@@ -204,17 +225,18 @@ function Tree() {
 }
 
 function Roads() {
+  const points: [number, number, string][] = [
+    [40, 55, '0'],
+    [95, 55, '1'],
+    [150, 55, '2'],
+    [205, 55, '3'],
+    [265, 55, '4'],
+    [320, 55, '5'],
+  ];
   return (
     <>
       <Nodes
-        points={[
-          [40, 55, '0'],
-          [95, 55, '1'],
-          [150, 55, '2'],
-          [205, 55, '3'],
-          [265, 55, '4'],
-          [320, 55, '5'],
-        ]}
+        points={points}
         active={[0, 3]}
         links={[
           [0, 1],
@@ -223,8 +245,13 @@ function Roads() {
           [4, 5],
         ]}
       />
-      <text x="180" y="111" className="value">
-        Distance → 0 1 1 0 −1 −1
+      {['0', '1', '1', '0', '−1', '−1'].map((value, index) => (
+        <text key={index} x={points[index]?.[0]} y="105" className="value">
+          {value}
+        </text>
+      ))}
+      <text x="180" y="135" fontSize="14">
+        Distance to the nearest station
       </text>
     </>
   );
@@ -234,12 +261,13 @@ function Critical() {
   return (
     <>
       <Nodes
+        directed
         points={[
-          [63, 68, '0'],
-          [172, 26, '1'],
-          [172, 77, '2'],
-          [297, 68, '3'],
-          [172, 128, '4'],
+          [63, 74, '0'],
+          [172, 23, '1'],
+          [172, 74, '2'],
+          [297, 74, '3'],
+          [172, 127, '4'],
         ]}
         active={[0, 2, 3]}
         links={[
@@ -256,7 +284,7 @@ function Critical() {
       <text x="297" y="104">
         1 min
       </text>
-      <text x="172" y="107">
+      <text x="172" y="100" fontSize="14">
         4 min
       </text>
     </>

@@ -35,8 +35,8 @@ export const javaExamples: Readonly<Record<string, JavaExample>> = {
   'active-tickets': {
     caption: 'Remove the first match. Skip missing 99.',
     rows: [
-      row('Add', '15 22 15', [0]),
-      row('−15, +30', '22 15 30', [0]),
+      row('Add', '15 22 15', [], [0]),
+      row('−15, +30', '22 15 30', [], [0]),
       row('−99, −22', '15 30', [0, 1]),
     ],
     result: '15 30',
@@ -118,16 +118,16 @@ export const javaExamples: Readonly<Record<string, JavaExample>> = {
     caption: 'Each zero serves the oldest waiting request.',
     rows: [
       row('Events', '0 31 20 0 5 0 0 0', [3, 5, 6], [0, 7]),
-      row('Queue', '31 → 20 → 5', [0]),
+      row('Waiting', '31 20', [0]),
       row('Served', '31 20 5', [0, 1, 2]),
     ],
     result: '31 20 5',
   },
   'coldest-window': {
-    caption: 'Slide by one. The deque front gives each minimum.',
+    caption: 'The deque front gives the minimum of 2.',
     rows: [
       row('Readings', '4 2 12 3 1 5', [1, 2, 3]),
-      row('Window', '2 12 3', [0]),
+      row('Deque', '2 3', [0]),
       row('Minima', '2 2 1 1', [1]),
     ],
     result: '2 2 1 1',
@@ -138,16 +138,16 @@ export const javaExamples: Readonly<Record<string, JavaExample>> = {
     result: 'bay west arch dock',
   },
   'delivery-windows': {
-    caption: 'The range 5–9 spans sorted indices 1 through 4.',
+    caption: 'For 5–9, subtract bounds 5 − 1 to get 4.',
     rows: [
       row('Sorted', '1 5 5 7 9 12', [1, 2, 3, 4]),
-      row('Range', '5–9 0–0 10–20', [0]),
-      row('Count', '4 0 1', [0]),
+      row('Index', '0 1 2 3 4 5', [1, 5]),
+      row('Ranges', '5–9 0–0 10–20', [0]),
     ],
     result: '4 0 1',
   },
   'cable-islands': {
-    caption: 'A cable only counts if it joins two groups.',
+    caption: 'Only a new connection reduces the count.',
     rows: [
       row('Cable', '0–1 1–2 0–2 3–4 4–3', [0, 1, 3], [2, 4]),
       row('Groups', '5 4 4 3 3', [0, 1, 3]),
@@ -207,10 +207,10 @@ export const javaExamples: Readonly<Record<string, JavaExample>> = {
     result: '13 2',
   },
   'window-distinct': {
-    caption: 'The final window contains three different tags.',
+    caption: 'The last window has three different tags.',
     rows: [
-      row('Tags', 'red blue red red green blue', [3, 4, 5]),
-      row('Window', 'red green blue', [0, 1, 2]),
+      row('First', 'red blue red', [0, 1]),
+      row('Last', 'red green blue', [0, 1, 2]),
       row('Distinct', '2 2 2 3', [3]),
     ],
     result: '2 2 2 3',
@@ -244,9 +244,9 @@ export const javaExamples: Readonly<Record<string, JavaExample>> = {
     result: '- 4 4 4 -2 -2',
   },
   'frost-spread': {
-    caption: 'Cold spreads one cell per hour. Eight freeze.',
+    caption: 'After two hours, eight cells are at −2.',
     rows: [
-      row('Start', '3 7 9 4 6'),
+      row('Source', '8 5 −2 6 1', [2]),
       row('Hour 2', '3 −2 −2 −2 1', [1, 2, 3]),
       row('', '−2 −2 −2 −2 −2', [0, 1, 2, 3, 4]),
     ],
@@ -286,7 +286,11 @@ export const javaExamples: Readonly<Record<string, JavaExample>> = {
   },
   'whiteboard-undo': {
     caption: 'Drawing 2 clears redo. Redo restores 2.',
-    rows: [row('Undo 9', '4 | 9', [2]), row('Draw 2', '4 2 | ∅', [1]), row('Undo 2', '4 | 2', [2])],
+    rows: [
+      row('Undo 9', '4 | 9', [2]),
+      row('Draw 2', '4 2 | ∅', [1]),
+      row('Redo 2', '4 2 | ∅', [1]),
+    ],
     result: '4 2',
   },
   'carry-on-bins': {
