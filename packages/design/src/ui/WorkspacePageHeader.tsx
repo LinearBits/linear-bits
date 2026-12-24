@@ -10,7 +10,7 @@ import {
 import { ArrowLeftIcon } from 'lucide-react';
 import { cn } from './cn';
 import { chromeText } from './chromeTypography';
-import { PageContainer, type PageContainerSize } from './PageLayout';
+import { PageContainer, type PageContainerSize } from './PageContainer';
 import { focusRing } from './typography';
 
 export interface WorkspaceHeaderTabItem {

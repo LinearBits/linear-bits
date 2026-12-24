@@ -79,6 +79,7 @@ export function FeedbackWorkbench() {
     openReport,
     overdueOnly,
     page,
+    pageTab,
     pendingSelect,
     priorityFilter,
     profile,
@@ -103,6 +104,7 @@ export function FeedbackWorkbench() {
     setOpenOnly,
     setOverdueOnly,
     setPage,
+    setPageTab,
     setPriorityFilter,
     setQueueFilter,
     setSearch,
@@ -186,21 +188,21 @@ export function FeedbackWorkbench() {
       setTagFilter((current) => (current === tag ? '' : tag));
       setPageTab('inbox');
     },
-    [setTagFilter],
+    [setPageTab, setTagFilter],
   );
   const filterByTarget = useCallback(
     (key: string, label: string) => {
       setTargetFilter((current) => (current?.key === key ? null : { key, label }));
       setPageTab('inbox');
     },
-    [setTargetFilter],
+    [setPageTab, setTargetFilter],
   );
   const openFromReport = useCallback(
     (id: string) => {
       setPageTab('inbox');
       requestOpenReport(id);
     },
-    [requestOpenReport],
+    [requestOpenReport, setPageTab],
   );
 
   useFeedbackShortcuts({

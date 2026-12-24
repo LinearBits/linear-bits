@@ -1484,7 +1484,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
               {
                 // WorkspacePageHeader always renders inside PageLayout's container.
                 name: 'page-header',
-                test: /(?:packages[\\/]design[\\/]src|node_modules[\\/]@linearbits[\\/]design[\\/]dist)[\\/]ui[\\/](?:PageLayout|WorkspacePageHeader)\.[jt]sx?$/,
+                test: /(?:packages[\\/]design[\\/]src|node_modules[\\/]@linearbits[\\/]design[\\/]dist)[\\/]ui[\\/](?:PageContainer|PageLayout|WorkspacePageHeader)\.[jt]sx?$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,

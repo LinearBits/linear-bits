@@ -327,6 +327,15 @@ export function createErpSuiteViteHelpers(
     ) {
       return 'linearbits-sdk-plugin';
     }
+    // Tabs, badges and cards need none of the tables and forms beside them, and
+    // pages outside ERP use them.
+    if (
+      /\/(?:packages\/sdk\/src|@linearbits\/sdk\/dist)\/components\/primitives\.[jt]sx?$/.test(
+        normalizedId,
+      )
+    ) {
+      return 'linearbits-sdk-primitives';
+    }
     if (
       normalizedId.includes('/packages/sdk/src/components/') ||
       normalizedId.includes('/node_modules/@linearbits/sdk/dist/components/')

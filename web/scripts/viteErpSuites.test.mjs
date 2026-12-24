@@ -186,6 +186,7 @@ test('the SDK contract chunk stays free of screen components and the animation r
     assert.equal(chunkOf('components/page/format.ts'), 'linearbits-sdk');
     assert.equal(chunkOf('components/page/PageFrame.tsx'), 'linearbits-sdk-ui');
     assert.equal(chunkOf('components/EntityTablePage.tsx'), 'linearbits-sdk-ui');
+    assert.equal(chunkOf('components/primitives.tsx'), 'linearbits-sdk-primitives');
     assert.equal(chunkOf('ui.ts'), null);
     assert.equal(chunkOf('plugin/coursePracticeReplay.ts'), 'linearbits-sdk-plugin');
   } finally {
