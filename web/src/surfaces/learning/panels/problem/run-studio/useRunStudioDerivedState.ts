@@ -168,8 +168,8 @@ export function useRunStudioDerivedState({
   // The dock's one-click Reset replaced a long, synced draft with no prompt;
   // it now asks under the same rule as the gear menu's "Reset recall".
   const draftLineCount = draftLines.length;
-  const confirmedDockReset = useCallback(() => {
-    if (confirmCodeReset(draftLineCount)) trackedResetToSolution();
+  const confirmedDockReset = useCallback(async () => {
+    if (await confirmCodeReset(draftLineCount)) trackedResetToSolution();
   }, [draftLineCount, trackedResetToSolution]);
   const resultStatus = buildResultStatus({
     suiteRunning,

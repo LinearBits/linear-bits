@@ -183,6 +183,31 @@ describe('admin overlays', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a typed confirm locked until the text matches', async () => {
+    const onConfirm = vi.fn();
+    render(
+      <ConfirmDialog
+        open
+        onClose={() => undefined}
+        title="Delete 3 users?"
+        description="This cannot be undone."
+        confirmLabel="Delete 3"
+        confirmText="delete 3"
+        destructive
+        onConfirm={onConfirm}
+      />,
+    );
+    const button = screen.getByRole('button', { name: 'Delete 3' }) as HTMLButtonElement;
+    const field = screen.getByLabelText('Type delete 3 to confirm');
+    fireEvent.change(field, { target: { value: 'delete' } });
+    expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'delete 3 ' } });
+    fireEvent.click(button);
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledTimes(1));
+  });
+
   it('announces a rejected confirm instead of only stopping the spinner', async () => {
     render(
       <ConfirmDialog

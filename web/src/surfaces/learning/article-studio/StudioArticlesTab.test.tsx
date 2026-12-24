@@ -607,7 +607,7 @@ describe('Studio articles tab', () => {
       async () =>
         new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }),
     );
-    const guards: Array<(() => boolean) | null> = [];
+    const guards: Array<(() => Promise<boolean>) | null> = [];
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     render(
@@ -627,12 +627,12 @@ describe('Studio articles tab', () => {
     expect((screen.getByLabelText('Article tags') as HTMLInputElement).value).toBe('graphs,bfs');
     expect((screen.getByLabelText('Article dek') as HTMLTextAreaElement).value).toBe('');
     expect(new URL(window.location.href).searchParams.get('article')).toBe('typed-tags-article');
-    expect(guards.filter(Boolean).at(-1)!()).toBe(true);
+    await expect(guards.filter(Boolean).at(-1)!()).resolves.toBe(true);
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  it("hands the open composer's unsaved-changes guard to the host", () => {
-    const guards: Array<(() => boolean) | null> = [];
+  it("hands the open composer's unsaved-changes guard to the host", async () => {
+    const guards: Array<(() => Promise<boolean>) | null> = [];
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     render(
@@ -646,7 +646,7 @@ describe('Studio articles tab', () => {
       target: { value: 'Unsaved host switch' },
     });
     const guard = guards.filter(Boolean).at(-1)!;
-    expect(guard()).toBe(false);
+    await expect(guard()).resolves.toBe(false);
     expect(confirm).toHaveBeenCalledOnce();
   });
 

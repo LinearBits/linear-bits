@@ -31,24 +31,24 @@ describe('Studio resource library leave guard', () => {
     vi.stubGlobal('fetch', sharedLibrary());
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
-    let guard: (() => boolean) | null = null;
-    const onLeaveGuardChange = vi.fn((next: (() => boolean) | null) => {
+    let guard: (() => Promise<boolean>) | null = null;
+    const onLeaveGuardChange = vi.fn((next: (() => Promise<boolean>) | null) => {
       guard = next;
     });
     const view = render(<StudioResourcesPage onLeaveGuardChange={onLeaveGuardChange} />);
     expect(await screen.findByText('Saved in the studio database')).toBeTruthy();
 
-    const ask = () => (guard as (() => boolean) | null)?.();
-    expect(ask()).toBe(true);
+    const ask = () => (guard as (() => Promise<boolean>) | null)?.();
+    expect(await ask()).toBe(true);
     expect(confirm).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));
     fireEvent.change(screen.getByLabelText('Resource name'), { target: { value: 'Coverr' } });
-    expect(ask()).toBe(false);
-    expect(confirm).toHaveBeenCalledWith('Discard your changes to this link?');
+    expect(await ask()).toBe(false);
+    expect(confirm).toHaveBeenCalledWith('Your changes to this link will be lost.');
 
     confirm.mockReturnValue(true);
-    expect(ask()).toBe(true);
+    expect(await ask()).toBe(true);
 
     view.unmount();
     expect(onLeaveGuardChange).toHaveBeenLastCalledWith(null);

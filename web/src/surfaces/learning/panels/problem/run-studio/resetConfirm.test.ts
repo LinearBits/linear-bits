@@ -11,16 +11,18 @@ describe('resetNeedsConfirm', () => {
 });
 
 describe('confirmCodeReset', () => {
-  it('resets a short draft without asking', () => {
-    const ask = vi.fn(() => false);
-    expect(confirmCodeReset(2, ask)).toBe(true);
+  it('resets a short draft without asking', async () => {
+    const ask = vi.fn(async () => false);
+    await expect(confirmCodeReset(2, ask)).resolves.toBe(true);
     expect(ask).not.toHaveBeenCalled();
   });
 
-  it('keeps a long draft unless the learner confirms', () => {
-    const decline = vi.fn(() => false);
-    expect(confirmCodeReset(40, decline)).toBe(false);
-    expect(decline).toHaveBeenCalledWith(RESET_CONFIRM_PROMPT);
-    expect(confirmCodeReset(40, () => true)).toBe(true);
+  it('keeps a long draft unless the learner confirms', async () => {
+    const decline = vi.fn(async () => false);
+    await expect(confirmCodeReset(40, decline)).resolves.toBe(false);
+    expect(decline).toHaveBeenCalledWith(
+      expect.objectContaining({ title: RESET_CONFIRM_PROMPT, confirmLabel: 'Reset code' }),
+    );
+    await expect(confirmCodeReset(40, async () => true)).resolves.toBe(true);
   });
 });

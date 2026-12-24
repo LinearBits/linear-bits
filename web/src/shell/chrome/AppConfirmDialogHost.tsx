@@ -41,6 +41,7 @@ export function AppConfirmDialogHost() {
         body={active.body}
         confirmLabel={active.confirmLabel}
         cancelLabel={active.kind === 'alert' ? undefined : active.cancelLabel}
+        tone={active.tone}
         onConfirm={() => settle(true)}
         onClose={() => settle(false)}
       />

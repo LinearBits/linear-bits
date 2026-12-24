@@ -105,8 +105,20 @@ describe('EntityTablePage', () => {
       expect(screen.getByText('Union Find Rank')).toBeTruthy();
     });
 
-    // Switch back to All and create a new record
-    fireEvent.click(screen.getByRole('tab', { name: 'All' }));
+    // A list narrowed to nothing offers a way back, not a first record.
+    fireEvent.change(screen.getByLabelText(/^Search /), { target: { value: 'zzz' } });
+    expect(await screen.findByText(/match "zzz"/)).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /New Note/i })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('Binary Search Invariant')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'All' }).getAttribute('aria-selected')).toBe('true');
+
+    // New sits at the end of the filter row, not in the page header.
+    const add = screen.getByRole('button', { name: /New Note/i });
+    expect(add.closest('header')).toBeNull();
+    expect(add.parentElement?.contains(screen.getByLabelText(/^Search /))).toBe(true);
+
+    // Create a new record
     fireEvent.click(screen.getByRole('button', { name: /New Note/i }));
     fireEvent.change(screen.getByLabelText(/Title/i), {
       target: { value: 'Sliding Window Windowed Sum' },

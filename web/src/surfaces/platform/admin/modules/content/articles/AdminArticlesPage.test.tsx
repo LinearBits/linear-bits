@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useLayoutEffect, type ReactNode } from 'react';
 import type { Profile } from '@linearbits/shared/api/types';
 import {
@@ -32,10 +32,10 @@ vi.mock('@/surfaces/learning/article-studio/StudioResourcesPage', () => ({
   StudioResourcesPage: ({
     onLeaveGuardChange,
   }: {
-    onLeaveGuardChange?: (guard: (() => boolean) | null) => void;
+    onLeaveGuardChange?: (guard: (() => Promise<boolean>) | null) => void;
   }) => {
     useLayoutEffect(() => {
-      onLeaveGuardChange?.(() => linkForm.allowLeave);
+      onLeaveGuardChange?.(async () => linkForm.allowLeave);
       return () => onLeaveGuardChange?.(null);
     }, [onLeaveGuardChange]);
     return <div>Shared resources loaded</div>;
@@ -48,10 +48,10 @@ vi.mock('@/surfaces/learning/article-studio/StudioArticlesTab', () => ({
   StudioArticlesTab: ({
     onLeaveGuardChange,
   }: {
-    onLeaveGuardChange?: (guard: (() => boolean) | null) => void;
+    onLeaveGuardChange?: (guard: (() => Promise<boolean>) | null) => void;
   }) => {
     useLayoutEffect(() => {
-      onLeaveGuardChange?.(() => composer.allowLeave);
+      onLeaveGuardChange?.(async () => composer.allowLeave);
       return () => onLeaveGuardChange?.(null);
     }, [onLeaveGuardChange]);
     return <div>Articles tab loaded</div>;
@@ -89,13 +89,15 @@ describe('Articles admin tabs', () => {
     render(<AdminArticlesPage />);
     await screen.findByText('Articles tab loaded', {}, settle);
 
-    fireEvent.click(screen.getByRole('tab', { name: 'Shared resources' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Shared resources' }));
+    });
     expect(screen.getByText('Articles tab loaded')).toBeTruthy();
     expect(screen.queryByText('Shared resources loaded')).toBeNull();
 
     composer.allowLeave = true;
     fireEvent.click(screen.getByRole('tab', { name: 'Shared resources' }));
-    expect(screen.getByText('Shared resources loaded')).toBeTruthy();
+    expect(await screen.findByText('Shared resources loaded')).toBeTruthy();
   });
 
   // Switching from Shared resources dropped a half-typed link with no prompt.
@@ -105,14 +107,16 @@ describe('Articles admin tabs', () => {
     expect(screen.getByText('Shared resources loaded')).toBeTruthy();
 
     linkForm.allowLeave = false;
-    fireEvent.click(screen.getByRole('tab', { name: 'Articles' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('tab', { name: 'Articles' }));
+    });
     expect(screen.getByText('Shared resources loaded')).toBeTruthy();
     expect(window.location.search).toBe('?tab=resources');
 
     linkForm.allowLeave = true;
     fireEvent.click(screen.getByRole('tab', { name: 'Articles' }));
-    expect(screen.queryByText('Shared resources loaded')).toBeNull();
     expect(await screen.findByText('Articles tab loaded', {}, settle)).toBeTruthy();
+    expect(screen.queryByText('Shared resources loaded')).toBeNull();
   });
 
   it('shows a loading skeleton on the theme surface until the list arrives', async () => {

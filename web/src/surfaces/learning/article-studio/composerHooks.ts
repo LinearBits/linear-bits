@@ -12,7 +12,7 @@ import {
 import { type SaveConflict, saveConflictOf } from './composerModel';
 import { countOf } from './format';
 import { articleHref } from './shared';
-import { useBeforeUnload } from './viewerHooks';
+import { askToDiscard, useBeforeUnload, type LeaveGuard } from './viewerHooks';
 import type { Article } from './types';
 
 // The studio client bundles the private editorial scripts, so the composer
@@ -28,10 +28,11 @@ const loadStudioApi = () => import('@/surfaces/learning/article-studio/articleSt
 export function useComposerLeaveGuard(
   dirty: boolean,
   pendingPrivateSave: boolean,
-  onLeaveGuardChange: ((guard: (() => boolean) | null) => void) | undefined,
-): () => boolean {
+  onLeaveGuardChange: ((guard: LeaveGuard | null) => void) | undefined,
+): LeaveGuard {
   const confirmLeave = useCallback(
-    () => !pendingPrivateSave && (!dirty || window.confirm('Discard your unsaved article edits?')),
+    async () =>
+      !pendingPrivateSave && (!dirty || askToDiscard('Your unsaved article edits will be lost.')),
     [dirty, pendingPrivateSave],
   );
   useLayoutEffect(() => {

@@ -86,12 +86,13 @@ describe('Studio resource library', () => {
     fireEvent.change(name, { target: { value: 'Coverr' } });
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(confirm).toHaveBeenCalledWith('Discard your changes to this link?');
+    expect(confirm).toHaveBeenCalledWith('Your changes to this link will be lost.');
+    await act(async () => undefined);
     expect(screen.getByTestId('yt-resources-editor')).toBeTruthy();
 
     confirm.mockReturnValue(true);
     fireEvent.keyDown(screen.getByLabelText('Resource name'), { key: 'Escape' });
-    expect(screen.queryByTestId('yt-resources-editor')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('yt-resources-editor')).toBeNull());
 
     confirm.mockClear();
     fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));

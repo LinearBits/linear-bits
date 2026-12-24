@@ -39,7 +39,7 @@ export interface EntityTablePageProps<R extends EntityRecord = EntityRecord> {
   readonly onNotify?: ((message: string, tone?: NotifyTone) => void) | undefined;
   /** Initial rows per page (default 15). */
   readonly pageSize?: number | undefined;
-  /** Optional extra buttons rendered alongside Export and New in the page header. */
+  /** Optional extra buttons rendered alongside Export in the page header. */
   readonly headerActions?: ReactNode;
   /** Override row click behavior instead of opening the built-in detail sheet. */
   readonly onOpenRecord?: ((record: R) => void) | undefined;
@@ -300,6 +300,16 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
     return [{ id: 'all', label: 'All' }, ...rest];
   }, [statusFieldDef, surface.statusTabs]);
 
+  // Nothing yet and nothing found are different states: only the first one offers to create.
+  const narrowed = Boolean(appliedQuery) || activeRefFilters.length > 0 || statusTab !== 'all';
+  const clearNarrowing = () => {
+    setQueryInput('');
+    setAppliedQuery('');
+    setRefFilters({});
+    setStatusTab('all');
+    setPage(1);
+  };
+
   const canCreate = surface.allowCreate !== false && checkPerm(`${surface.resource}:create`);
   const recordLabel = (record: R): string => {
     const titleKey = surface.titleField ?? visibleFields[0]?.key ?? 'id';
@@ -479,17 +489,6 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               Export CSV
             </Btn>
           </div>
-          {canCreate && (
-            <Btn
-              ref={newButtonRef}
-              size="sm"
-              variant="primary"
-              icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
-              onClick={handleStartCreate}
-            >
-              New {surface.noun}
-            </Btn>
-          )}
         </div>
       </header>
 
@@ -584,6 +583,17 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               className="h-8 w-full ps-8 text-xs sm:w-56"
             />
           </div>
+          {canCreate && (
+            <Btn
+              ref={newButtonRef}
+              size="sm"
+              variant="primary"
+              icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
+              onClick={handleStartCreate}
+            >
+              New {surface.noun}
+            </Btn>
+          )}
         </div>
       </div>
 
@@ -704,23 +714,38 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             }}
             onRowActivate={handleOpenRow}
             empty={{
-              illustration:
-                appliedQuery || activeRefFilters.length > 0 ? 'empty-search' : 'empty-table',
+              illustration: narrowed ? 'empty-search' : 'empty-table',
               title: appliedQuery
                 ? `No ${surface.title.toLowerCase()} match "${appliedQuery}"`
-                : activeRefFilters.length > 0
+                : narrowed
                   ? `No ${surface.title.toLowerCase()} match the active filters`
                   : `No ${surface.title.toLowerCase()} yet`,
-              ...(canCreate && !appliedQuery && activeRefFilters.length === 0
+              ...(narrowed
                 ? {
-                    hint: `Create your first ${surface.noun.toLowerCase()} to get started.`,
                     action: (
-                      <Btn variant="primary" size="sm" onClick={handleStartCreate}>
-                        New {surface.noun}
+                      <Btn variant="ghost" size="sm" onClick={clearNarrowing}>
+                        Clear filters
                       </Btn>
                     ),
                   }
-                : {}),
+                : {
+                    ...(surface.description
+                      ? { hint: surface.description }
+                      : canCreate
+                        ? {
+                            hint: `Create your first ${surface.noun.toLowerCase()} to get started.`,
+                          }
+                        : {}),
+                    ...(canCreate
+                      ? {
+                          action: (
+                            <Btn variant="primary" size="sm" onClick={handleStartCreate}>
+                              New {surface.noun}
+                            </Btn>
+                          ),
+                        }
+                      : {}),
+                  }),
             }}
           />
         )}

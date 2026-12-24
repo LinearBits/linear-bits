@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ConfirmDialog } from '../Sheet';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 interface UnsavedChangesOptions {
   readonly title?: string | undefined;
@@ -12,7 +12,8 @@ interface UnsavedChangesOptions {
 }
 
 /**
- * Protects unsaved edits in a long form or sheet. While `dirty`, closing or
+ * Protects unsaved edits in a long form (a `Sheet` does this itself through its
+ * `dirty` prop). While `dirty`, closing or
  * reloading the tab asks first (the browser's own prompt), and `guard(leave)`
  * asks "Discard changes?" before running `leave`; when clean it runs `leave`
  * at once. Render `prompt` once beside the form. In-app links and the back

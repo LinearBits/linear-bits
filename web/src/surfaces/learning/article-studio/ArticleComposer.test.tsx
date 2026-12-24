@@ -48,9 +48,9 @@ beforeEach(() => {
 });
 
 describe('private article composer leave guard', () => {
-  it('keeps an existing unsaved draft open and allows leaving a clean draft', () => {
+  it('keeps an existing unsaved draft open and allows leaving a clean draft', async () => {
     const article = createStarterArticleDraft();
-    const guards: Array<() => boolean> = [];
+    const guards: Array<() => Promise<boolean>> = [];
     const onClose = vi.fn();
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
@@ -66,26 +66,28 @@ describe('private article composer leave guard', () => {
           }}
         />,
       );
-      expect(guards.at(-1)!()).toBe(true);
+      await expect(guards.at(-1)!()).resolves.toBe(true);
       expect(confirm).not.toHaveBeenCalled();
       expect(screen.getByText('No pending edits')).toBeTruthy();
       fireEvent.change(screen.getByLabelText('Article title'), {
         target: { value: 'Working title' },
       });
       expect(screen.getByText('Unsaved changes')).toBeTruthy();
-      expect(guards.at(-1)!()).toBe(false);
+      await expect(guards.at(-1)!()).resolves.toBe(false);
+      confirm.mockClear();
       fireEvent.click(screen.getByRole('button', { name: /Back to Articles Studio/i }));
+      await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
       expect(onClose).not.toHaveBeenCalled();
       confirm.mockReturnValue(true);
       fireEvent.click(screen.getByRole('button', { name: /Back to Articles Studio/i }));
-      expect(onClose).toHaveBeenCalledOnce();
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it('protects a new private article before its first save', () => {
-    const guards: Array<() => boolean> = [];
+  it('protects a new private article before its first save', async () => {
+    const guards: Array<() => Promise<boolean>> = [];
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
     try {
@@ -97,7 +99,7 @@ describe('private article composer leave guard', () => {
           }}
         />,
       );
-      expect(guards.at(-1)!()).toBe(false);
+      await expect(guards.at(-1)!()).resolves.toBe(false);
       expect(confirm).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();
@@ -105,9 +107,9 @@ describe('private article composer leave guard', () => {
   });
 
   it('allows leaving after a private article is saved', async () => {
-    const guards: Array<() => boolean> = [];
+    const guards: Array<() => Promise<boolean>> = [];
     const saved: Article[] = [];
-    const onLeaveGuardChange = (guard: (() => boolean) | null) => {
+    const onLeaveGuardChange = (guard: (() => Promise<boolean>) | null) => {
       if (guard) guards.push(guard);
     };
     const { rerender } = render(
@@ -124,7 +126,7 @@ describe('private article composer leave guard', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Save Article/i }));
     await waitFor(() => expect(saved).toHaveLength(1));
-    await waitFor(() => expect(guards.at(-1)!()).toBe(true));
+    await waitFor(async () => expect(await guards.at(-1)!()).toBe(true));
     rerender(
       <ArticleComposer
         privateWorkspace
@@ -133,10 +135,10 @@ describe('private article composer leave guard', () => {
         onLeaveGuardChange={onLeaveGuardChange}
       />,
     );
-    await waitFor(() => expect(guards.at(-1)!()).toBe(true));
+    await waitFor(async () => expect(await guards.at(-1)!()).toBe(true));
   });
 
-  it('guards unsaved edits in non-private studio mode before closing', () => {
+  it('guards unsaved edits in non-private studio mode before closing', async () => {
     const onClose = vi.fn();
     const confirm = vi.fn(() => false);
     vi.stubGlobal('confirm', confirm);
@@ -146,19 +148,19 @@ describe('private article composer leave guard', () => {
         target: { value: 'Unsaved studio edit' },
       });
       fireEvent.click(screen.getByRole('button', { name: /Back to Articles Studio/i }));
-      expect(confirm).toHaveBeenCalledOnce();
+      await waitFor(() => expect(confirm).toHaveBeenCalledOnce());
       expect(onClose).not.toHaveBeenCalled();
 
       confirm.mockReturnValue(true);
       fireEvent.click(screen.getByRole('button', { name: /Back to Articles Studio/i }));
-      expect(onClose).toHaveBeenCalledOnce();
+      await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
   it('holds the private composer until its save finishes', async () => {
-    const guards: Array<() => boolean> = [];
+    const guards: Array<() => Promise<boolean>> = [];
     const confirm = vi.fn(() => true);
     let finishSave: (() => void) | undefined;
     vi.stubGlobal('confirm', confirm);
@@ -176,7 +178,7 @@ describe('private article composer leave guard', () => {
       expect(screen.getByRole('button', { name: /Saving Article/i }).hasAttribute('disabled')).toBe(
         true,
       );
-      expect(guards.at(-1)!()).toBe(false);
+      await expect(guards.at(-1)!()).resolves.toBe(false);
       expect(confirm).not.toHaveBeenCalled();
       finishSave?.();
       await waitFor(() =>

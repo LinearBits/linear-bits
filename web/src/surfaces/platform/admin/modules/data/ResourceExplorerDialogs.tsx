@@ -144,6 +144,7 @@ export function ResourceExplorerDialogs({
           ).toLowerCase()}?`}
           description={`${countLabel(selectedIds.size, 'row')} from ${meta.name}. All or nothing — one row blocked by a foreign key cancels the whole delete, and nothing is removed. This cannot be undone.`}
           confirmLabel={`Delete ${selectedIds.size}`}
+          confirmText={`delete ${selectedIds.size}`}
           destructive
           onConfirm={async () => {
             const res = await bulkDeleteResource(meta.name, Array.from(selectedIds));

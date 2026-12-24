@@ -65,7 +65,7 @@ export {
   type DataTableSelection,
   type SortValue,
 } from './components/DataTable';
-export { ConfirmDialog, Sheet } from './components/Sheet';
+export { ConfirmDialog, Sheet, SheetCancel } from './components/Sheet';
 export {
   ModuleScreenScope,
   useModuleScreen,
@@ -370,14 +370,6 @@ export {
   type ConfirmationModalProps,
   type ConfirmationModalVariant,
 } from '@linearbits/design/ui/ConfirmationModal';
-export {
-  DiscardChangesDialog,
-  useConfirmOnClose,
-  type ConfirmOnCloseModalProps,
-  type DiscardChangesDialogProps,
-  type UseConfirmOnCloseOptions,
-  type UseConfirmOnCloseResult,
-} from '@linearbits/design/ui/useConfirmOnClose';
 export {
   ExpandingTextArea,
   resizeTextArea,

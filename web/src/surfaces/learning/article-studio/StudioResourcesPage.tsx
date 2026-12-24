@@ -36,14 +36,14 @@ import {
 } from './resourceDraft';
 import { useResourceFilters } from './useResourceFilters';
 import { useResourceLibrary } from './useResourceLibrary';
-import { focusWasLost, useDiscardGuard, usePageKey } from './viewerHooks';
+import { focusWasLost, useDiscardGuard, usePageKey, type LeaveGuard } from './viewerHooks';
 
 /** `opened` is the draft as the form opened, so leaving asks only when something changed. */
 type EditorState = { draft: ResourceDraft; opened: ResourceDraft } & (
   { mode: 'create' } | { mode: 'edit'; id: string }
 );
 
-const DISCARD_QUESTION = 'Discard your changes to this link?';
+const DISCARD_QUESTION = 'Your changes to this link will be lost.';
 
 export function StudioResourcesPage({
   memberAccountId,
@@ -51,7 +51,7 @@ export function StudioResourcesPage({
 }: {
   memberAccountId?: string | null | undefined;
   /** Receives a guard the host asks before leaving: false while the link form holds unsaved edits. */
-  onLeaveGuardChange?: ((guard: (() => boolean) | null) => void) | undefined;
+  onLeaveGuardChange?: ((guard: LeaveGuard | null) => void) | undefined;
 } = {}) {
   const { resources, setResources, privateIds, setPrivateIds, sync, setSync } =
     useResourceLibrary(memberAccountId);
@@ -129,9 +129,9 @@ export function StudioResourcesPage({
       return next;
     });
 
-  const startEditing = (next: EditorState) => {
-    if (!confirmDiscard()) return;
+  const startEditing = async (next: EditorState) => {
     const active = document.activeElement;
+    if (editorDirty && !(await confirmDiscard())) return;
     openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
     setFormError('');
     setErrorField(null);
@@ -157,7 +157,7 @@ export function StudioResourcesPage({
 
   const openCreate = () => {
     const draft = { ...EMPTY_RESOURCE_DRAFT, lane: lane === 'all' ? 'ideas' : lane };
-    startEditing({ mode: 'create', draft, opened: draft });
+    void startEditing({ mode: 'create', draft, opened: draft });
   };
   usePageKey('n', openCreate, editor === null);
 
@@ -168,11 +168,11 @@ export function StudioResourcesPage({
 
   const openEdit = (resource: FreeResource) => {
     const draft = draftFromResource(resource);
-    startEditing({ mode: 'edit', id: resource.id, draft, opened: draft });
+    void startEditing({ mode: 'edit', id: resource.id, draft, opened: draft });
   };
 
-  const cancelEditor = () => {
-    if (confirmDiscard()) closeEditor();
+  const cancelEditor = async () => {
+    if (!editorDirty || (await confirmDiscard())) closeEditor();
   };
 
   const submitEditor = async () => {
@@ -344,7 +344,7 @@ export function StudioResourcesPage({
           invalidAttempt={invalidAttempt}
           saving={saving}
           onDraftChange={patchDraft}
-          onCancel={cancelEditor}
+          onCancel={() => void cancelEditor()}
           onSubmit={() => void submitEditor()}
         />
       ) : null}

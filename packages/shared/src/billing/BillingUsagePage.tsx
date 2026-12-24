@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as billingApi from './api';
 import { fetchBillingPurchases, removeBillingAddon, type BillingUsageResponse } from './api';
+import { ConfirmationModal } from '@linearbits/design/ui/ConfirmationModal';
 import { planDisplayName, planPayloadUnread, safeExternalBillingUrl } from './helpers';
 import { AddonPurchase, QuotaBar } from './components';
 import {
@@ -130,6 +131,11 @@ export function BillingUsagePage({
   const loadingPurchases = purchaseHistory.accountKey !== accountKey || purchaseHistory.loading;
   const purchasesError = purchaseHistory.accountKey === accountKey && purchaseHistory.error;
   const [portalBusyFor, setPortalBusyFor] = useState<typeof audience | null>(null);
+  const [addonRemoval, setAddonRemoval] = useState<{
+    readonly audience: typeof audience;
+    readonly offerId: string;
+  } | null>(null);
+  const addonToRemove = addonRemoval?.audience === audience ? addonRemoval.offerId : null;
   const [removingAddonFor, setRemovingAddonFor] = useState<typeof audience | null>(null);
   const [actionError, setActionError] = useState<{
     audience: typeof audience;
@@ -289,7 +295,6 @@ export function BillingUsagePage({
 
   const handleRemoveAddon = useCallback(
     async (offerId: string) => {
-      if (!window.confirm('Remove this add-on from your subscription?')) return;
       if (meError) {
         setActionError({
           audience,
@@ -657,7 +662,7 @@ export function BillingUsagePage({
                     type="button"
                     disabled={removingCurrent}
                     style={billingButton(removingCurrent)}
-                    onClick={() => void handleRemoveAddon(addon.offer_id)}
+                    onClick={() => setAddonRemoval({ audience, offerId: addon.offer_id })}
                   >
                     Remove
                   </button>
@@ -893,6 +898,19 @@ export function BillingUsagePage({
           </ul>
         )}
       </section>
+      <ConfirmationModal
+        open={addonToRemove !== null}
+        variant="destructive"
+        title="Remove add-on?"
+        description="It is removed from your subscription."
+        confirmLabel="Remove add-on"
+        cancelLabel="Keep it"
+        onCancel={() => setAddonRemoval(null)}
+        onConfirm={() => {
+          if (addonToRemove) void handleRemoveAddon(addonToRemove);
+          setAddonRemoval(null);
+        }}
+      />
     </div>
   );
 }

@@ -82,7 +82,7 @@ Components use Tailwind classes that map to the host's theme variables, such as 
 | Area                | Exports                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Buttons and forms   | `Button`, `Btn`, `Field`, `TextInput`, `TextArea`, `InputGroup`, `InputOTP`, `MultiSelect`, `Dropzone`, `RadioGroupCard`, `FormCard` |
-| Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`, `DiscardChangesDialog`, `useConfirmOnClose`                |
+| Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`                                                             |
 | Status and feedback | `Notice`, `Admonition`, `EmptyState`, `AlertError`, `BannerStack`, `Skeleton`, `useToast`, `StateDot`                                |
 | Data display        | `Table`, `MetricCard`, `Meter`, `SparklineSvg`, `TreeView`, `TraceWaterfall`, `AuditDiffViewer`, `CodeBlock`, `FilterBar`            |
 | Page layout         | `PageContainer`, `PageSection`, `PageBreadcrumbs`, `WorkspacePageHeader`, `InnerSideMenu`, `SidebarFrame`, `Toc`                     |

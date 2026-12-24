@@ -49,7 +49,7 @@ import { useComposerLeaveGuard, useComposerSave } from './composerHooks';
 import { ComposerWriteTab, ROUTE_PANEL_KEY } from './ComposerWriteTab';
 import { SimulatorStackPicker } from './SimulatorUnitView';
 import type { Article } from './types';
-import { useViewerFlag } from './viewerHooks';
+import { useViewerFlag, type LeaveGuard } from './viewerHooks';
 
 registerArticleBlocks();
 
@@ -61,7 +61,7 @@ export interface ArticleComposerProps {
   /** Resolve once the save reaches the server, so leaving the page cannot cut it off. */
   onSaved?: (article: Article) => void | Promise<unknown>;
   onDeleted?: (slug: string) => void | Promise<unknown>;
-  onLeaveGuardChange?: ((guard: (() => boolean) | null) => void) | undefined;
+  onLeaveGuardChange?: ((guard: LeaveGuard | null) => void) | undefined;
 }
 
 export function ArticleComposer({
@@ -319,8 +319,8 @@ export function ArticleComposer({
     setTab('write');
   };
 
-  const handleClose = () => {
-    if (!confirmLeaveArticle()) return;
+  const handleClose = async () => {
+    if (articleDirty && !(await confirmLeaveArticle())) return;
     if (onClose) {
       onClose();
       return;
@@ -367,7 +367,7 @@ export function ArticleComposer({
           }
           tab={tab}
           onTabChange={setTab}
-          onClose={handleClose}
+          onClose={() => void handleClose()}
           onSave={() => void saving.save()}
           saving={saving.savePending}
           saveDisabled={coverPending || saving.savePending}

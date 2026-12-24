@@ -23,7 +23,7 @@ import { type StudioAIDraft, StudioAIDraftBanner } from './StudioAIDraftBanner';
 import { StudioStagedNoteBar } from './StudioStagedNoteBar';
 import { countStudioArticles, filterStudioArticles } from './studioCatalog';
 import { useStudioCatalogFilters } from './useStudioCatalogFilters';
-import { focusWasLost, usePageKey, writeQueryParams } from './viewerHooks';
+import { focusWasLost, usePageKey, writeQueryParams, type LeaveGuard } from './viewerHooks';
 import {
   type StudioArticleSummaryRecord,
   buildStudioArticlesCatalog,
@@ -50,7 +50,7 @@ export interface StudioArticlesTabProps {
     articleCtx: { slug: string; title: string; markdown: string; category: string },
   ) => void;
   /** Receives the open composer's unsaved-changes guard, so the host can ask before switching away. */
-  onLeaveGuardChange?: (guard: (() => boolean) | null) => void;
+  onLeaveGuardChange?: (guard: LeaveGuard | null) => void;
 }
 
 export function StudioArticlesTab({

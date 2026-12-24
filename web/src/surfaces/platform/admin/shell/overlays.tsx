@@ -19,7 +19,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Loader2Icon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
-import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { btnCls, dangerCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
 import { AdminDetailSuppress } from '@admin/shell/detail/adminDetailContext';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -496,10 +496,7 @@ export function Popover({
   );
 }
 
-/**
- * Async confirm dialog. Resolves the promise-shaped `onConfirm`, showing a
- * spinner and surfacing any thrown error inline.
- */
+/** Async confirm dialog: a spinner while `onConfirm` runs, and its thrown error inline. */
 export function ConfirmDialog({
   open,
   onClose,
@@ -507,6 +504,7 @@ export function ConfirmDialog({
   description,
   confirmLabel = 'Confirm',
   destructive = false,
+  confirmText,
   onConfirm,
 }: {
   open: boolean;
@@ -515,14 +513,18 @@ export function ConfirmDialog({
   description: string;
   confirmLabel?: string;
   destructive?: boolean;
+  confirmText?: string; // typed before the button unlocks, for a loss nobody can undo
   onConfirm: () => Promise<void> | void;
 }) {
+  const [typed, setTyped] = useState('');
+  const locked = confirmText !== undefined && typed.trim() !== confirmText;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
     if (open) {
       setBusy(false);
       setError('');
+      setTyped('');
     }
   }, [open]);
   return (
@@ -543,10 +545,10 @@ export function ConfirmDialog({
             Cancel
           </button>
           <button
-            tabIndex={busy ? -1 : 0}
+            tabIndex={busy || locked ? -1 : 0}
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
-            disabled={busy}
+            disabled={busy || locked}
             onClick={() => {
               setBusy(true);
               setError('');
@@ -575,6 +577,18 @@ export function ConfirmDialog({
         </>
       }
     >
+      {confirmText !== undefined ? (
+        <label className="mb-2 block space-y-1.5 text-xs text-ink2">
+          Type <code className="font-mono font-medium text-ink">{confirmText}</code> to confirm
+          <input
+            className={inputCls}
+            value={typed}
+            onChange={(event) => setTyped(event.target.value)}
+            autoComplete="off"
+            disabled={busy}
+          />
+        </label>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-bad">
           {error}

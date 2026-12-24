@@ -457,10 +457,6 @@
       "types": "./dist/ui/useBodyScrollLock.d.ts",
       "import": "./dist/ui/useBodyScrollLock.js"
     },
-    "./ui/useConfirmOnClose": {
-      "types": "./dist/ui/useConfirmOnClose.d.ts",
-      "import": "./dist/ui/useConfirmOnClose.js"
-    },
     "./ui/useFocusTrap": {
       "types": "./dist/ui/useFocusTrap.d.ts",
       "import": "./dist/ui/useFocusTrap.js"
