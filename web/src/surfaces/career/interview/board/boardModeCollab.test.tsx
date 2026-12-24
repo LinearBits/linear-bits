@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup as removeRendered } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import * as Y from 'yjs';
@@ -46,6 +47,9 @@ function docBoard(doc: Y.Doc): BlueprintBoard {
       addIdeaLink(doc, ...args),
   } as unknown as BlueprintBoard;
 }
+
+// The context menu adds its listeners from a short timer: one left on screen fires it after the test window is gone.
+afterEach(removeRendered);
 
 describe('boardModeRegistry', () => {
   it('registers all 5 modes with expected definitions', () => {

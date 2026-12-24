@@ -209,9 +209,17 @@
       "types": "./dist/ui/Notice.d.ts",
       "import": "./dist/ui/Notice.js"
     },
+    "./ui/PageContainer": {
+      "types": "./dist/ui/PageContainer.d.ts",
+      "import": "./dist/ui/PageContainer.js"
+    },
     "./ui/PageLayout": {
       "types": "./dist/ui/PageLayout.d.ts",
       "import": "./dist/ui/PageLayout.js"
+    },
+    "./ui/PageNav": {
+      "types": "./dist/ui/PageNav.d.ts",
+      "import": "./dist/ui/PageNav.js"
     },
     "./ui/Pager": {
       "types": "./dist/ui/Pager.d.ts",

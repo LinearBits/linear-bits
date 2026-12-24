@@ -205,7 +205,7 @@ export const SHELL_PARTS: PartGroup = {
     },
     {
       name: 'PageLayout',
-      files: ['PageLayout'],
+      files: ['PageLayout', 'PageContainer', 'PageNav'],
       rule: 'The body of a page: breadcrumbs, a row of page links, a width from the four kinds of page, and sections.',
       example: <PageScaffold />,
     },

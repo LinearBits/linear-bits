@@ -1,7 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from 'react';
 import { Btn, cn } from '@linearbits/sdk/ui';
 
-export interface PartEntry {
+interface PartEntry {
   readonly name: string;
   /** The files in `packages/design/src/ui` this entry stands for, without `.tsx`. */
   readonly files: readonly string[];
