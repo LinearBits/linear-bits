@@ -65,6 +65,10 @@
   --text-3: color-mix(in oklab, var(--text) 90%, var(--bg));
   --border: color-mix(in oklab, var(--text) 45%, var(--bg));
   --border-control: color-mix(in oklab, var(--text) 66%, var(--bg));
+  /* Every preset stores these three as colors of their own, so they must follow here. */
+  --edge: var(--border);
+  --input: var(--border-control);
+  --muted-foreground: var(--text-3);
   /* The chosen option keeps a stronger edge than the ones beside it. */
   --border-brand: color-mix(in oklab, var(--accent) 75%, var(--text));
 }

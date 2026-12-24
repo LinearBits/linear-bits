@@ -43,6 +43,26 @@ describe('contrast', () => {
     const again = renderHook(() => useAppearanceState(null, readStorageDefaults()));
     expect(again.result.current.contrast).toBe('standard');
   });
+
+  it('applies a system change at once, but never over a choice', () => {
+    let more = false;
+    let announce = () => {};
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: more && query.includes('prefers-contrast'),
+      addEventListener: (_: string, listener: () => void) => {
+        if (query.includes('prefers-contrast')) announce = listener;
+      },
+      removeEventListener: () => {},
+    }));
+    const { result } = renderHook(() => useAppearanceState(null, readStorageDefaults()));
+    expect(result.current.contrast).toBe('standard');
+    more = true;
+    act(() => announce());
+    expect(result.current.contrast).toBe('more');
+    act(() => result.current.setContrast('standard'));
+    act(() => announce());
+    expect(result.current.contrast).toBe('standard');
+  });
 });
 
 describe('useAppearanceState share-link persistence', () => {

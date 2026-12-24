@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { RunnerCase } from '@/core/types';
 import { suiteCaseMarker } from '@/lib/run/harness/suiteMarkers';
 
@@ -2471,7 +2471,8 @@ describe('RunStudioBody testcase runner', () => {
     vi.stubGlobal('confirm', confirmSpy);
     try {
       fireEvent.click(screen.getByRole('button', { name: 'Reset to starter code' }));
-      expect(confirmSpy).toHaveBeenCalledWith('Reset code to starter?');
+      expect(confirmSpy).toHaveBeenCalledWith('The starter replaces the code in your editor.');
+      await act(async () => {});
       expect((screen.getByTestId('editor') as HTMLTextAreaElement).value).toBe(longDraft);
     } finally {
       vi.unstubAllGlobals();

@@ -112,9 +112,20 @@ export function useAppearanceState(
   const [contrast, setContrastState] = useState<Contrast>(() =>
     resolveContrast(savedDefaults.contrast),
   );
+  const contrastChosen = useRef(savedDefaults.contrast !== undefined);
   const setContrast = useCallback((c: Contrast) => {
+    contrastChosen.current = true;
     setContrastState(c);
     patchDefaults({ contrast: c });
+  }, []);
+  // Until the user picks one, the system setting applies as soon as it changes.
+  useEffect(() => {
+    const system = window.matchMedia?.('(prefers-contrast: more)');
+    const follow = () => {
+      if (!contrastChosen.current) setContrastState(resolveContrast(undefined));
+    };
+    system?.addEventListener?.('change', follow);
+    return () => system?.removeEventListener?.('change', follow);
   }, []);
   const [themeLoadAttempt, setThemeLoadAttempt] = useState(0);
   const setThemePreset = useCallback((t: ThemePreset) => {

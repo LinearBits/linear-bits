@@ -37,13 +37,14 @@ This document defines the committed visual language for `web/` and its mounted L
 
 Pick one of four page types. `PageContainer` sets the width; do not invent another.
 
-| Type      | `PageContainer size` | Shape                                                                                          |
-| --------- | -------------------- | ---------------------------------------------------------------------------------------------- |
-| Settings  | `small` (48rem)      | One column of `FormCard`s                                                                      |
-| List      | `default` (75rem)    | Search and filters at the left of one row, the New button at its right end, then the table     |
-| Detail    | `large` (100rem)     | The record, with related work beside it                                                        |
-| Workspace | `full`               | A board, editor, canvas or wide data table that uses the whole window. ERP lists stay this way |
+| Type      | `PageContainer size` | Shape                                                                                      |
+| --------- | -------------------- | ------------------------------------------------------------------------------------------ |
+| Settings  | `small` (48rem)      | One column of `FormCard`s                                                                  |
+| List      | `default` (75rem)    | Search and filters at the left of one row, the New button at its right end, then the table |
+| Detail    | `large` (100rem)     | The record, with related work beside it                                                    |
+| Workspace | `full`               | A board, editor, canvas or wide data table that uses the whole window                      |
 
+- **ERP width is the person's choice.** ERP pages open centred at 86rem; Shift W or View options switches to full width, and a saved choice wins. Do not fix a width on an ERP page, except the settings column.
 - **One main button per page,** in the same place for its type: the filter row on a list, the page header on a detail page, the card footer on settings.
 - **Tabs, by job.** Tabs under the page title change the address, so Back, reload and shared links work. `Tabs` inside a panel split one record. `ToggleGroup` changes how the same content looks. Never stack two rows of tabs.
 - **Settings cards.** One `FormCard` per group: label and help on the left, control on the right, Save in the footer. Save waits for a change, and Cancel shows only then. A switch may save at once.
@@ -67,8 +68,8 @@ The Apache-2.0 adaptations of Supabase Studio, `ui`, and `ui-patterns` live in `
 - **Modality:** use dialogs for short, focused decisions and side panels for longer forms or detail views. `ConfirmationModal` covers confirmations that need context or callouts; `TextConfirmDialog` adds a type-to-confirm speed bump for destructive actions; `SectionedDialog` and `SidePanel` are the general shells. Header and confirm-button text repeat the action that opened the dialog.
 - **Match the question to the damage:**
   - Easy to put back: do it at once and offer Undo in a toast. Ask nothing.
-  - Takes work to put back: `ConfirmDialog`, or `requestConfirm` outside React. Name the thing and what happens.
-  - Gone for good, or many people lose it: `TextConfirmDialog` with the name to type.
+  - Takes work to put back, or one small item of your own: `ConfirmDialog`, or `requestConfirm` outside React. Name the thing and what happens.
+  - Gone for good and serious (a person's data, a workspace, live content, a raw database row): ask for its name with `TextConfirmDialog`, or `confirmText` on the admin console's `ConfirmDialog`.
   - Never use the browser's own `confirm` box.
 - **Dirty-form dismissal:** give `Sheet` its `dirty` and `busy` state and use `SheetCancel` in the footer. Escape, the backdrop, the close icon and Cancel then all ask before edits are dropped, and nothing closes while a save runs.
 - **Inputs:** `InputGroup` for prefix/suffix addons, `DataInput` for copy/reveal values, `ExpandingTextArea` for chat and notes, `InputOTP` for one-time codes, `KeyValueFieldArray` / `SingleValueFieldArray` for repeatable rows, `MultiSelect` and `FilterBar` for multi-value pickers and property filters, and `ToggleGroup` for segmented choices.

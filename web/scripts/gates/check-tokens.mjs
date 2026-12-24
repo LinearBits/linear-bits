@@ -364,6 +364,19 @@ const moreContrast = Object.fromEntries(
     ),
   ].map((match) => [match[1], Number(match[2]) / 100]),
 );
+for (const [token, source] of [
+  ['edge', 'border'],
+  ['input', 'border-control'],
+  ['muted-foreground', 'text-3'],
+]) {
+  assertToken(
+    new RegExp(
+      `\\[data-contrast='more'\\][^{]*\\{[^}]*--${token}: var\\(--${source}\\);`,
+      's',
+    ).test(appearanceLayer),
+    `more contrast must point --${token} at --${source}`,
+  );
+}
 const MORE_CONTRAST_FLOOR = { 'text-2': 6.5, 'text-3': 5.8, 'border-control': 3 };
 for (const token of Object.keys(MORE_CONTRAST_FLOOR)) {
   assertToken(
