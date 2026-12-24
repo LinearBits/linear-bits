@@ -24,6 +24,7 @@ import { TypedConfirmField } from '@admin/shell/TypedConfirmField';
 import { confirmPhrase, readableText } from '@linearbits/design/ui/confirmPhrase';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
 import { AdminDetailSuppress } from '@admin/shell/detail/adminDetailContext';
+import { isAppQuestionOpen } from '@/lib/chrome/confirmDialogStore';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
@@ -72,7 +73,7 @@ export function useEscape(
     escapeStack.push(token);
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (escapeStack[escapeStack.length - 1] !== token) return;
+      if (escapeStack[escapeStack.length - 1] !== token || isAppQuestionOpen()) return;
       if (ignoreRef.current?.(e)) return;
       e.preventDefault();
       e.stopPropagation();

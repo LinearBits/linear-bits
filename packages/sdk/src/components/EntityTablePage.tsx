@@ -518,9 +518,9 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
         ) : (
           <div className="max-sm:hidden" />
         )}
-        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
+        <div className="relative flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
           {refFilterFields.length > 0 && host ? (
-            <div ref={filterWrapRef} className="relative">
+            <div ref={filterWrapRef} className="sm:relative">
               <button
                 tabIndex={0}
                 ref={filterBtnRef}
@@ -540,7 +540,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
                   id={filterPanelId}
                   role="dialog"
                   aria-label={`Filter ${surface.title}`}
-                  className={`absolute end-0 z-30 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-2.5 border border-edge bg-panel p-3 text-ink shadow-lg ${RADIUS_SHELL}`}
+                  className={`absolute inset-x-0 z-30 mt-1 flex flex-col gap-2.5 border border-edge bg-panel p-3 text-ink shadow-lg sm:start-auto sm:w-72 ${RADIUS_SHELL}`}
                 >
                   {refFilterFields.map((field) => (
                     <Field key={field.key} label={field.label} dense>

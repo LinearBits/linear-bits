@@ -2,8 +2,18 @@ import { useEffect, useRef, useState } from 'react';
 import { GaugeIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
-import { adjustmentDismissGuard, DEFAULT_ADJUSTMENT_AMOUNT } from './adjustmentDismissGuard';
-import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
+import {
+  adjustmentDismissGuard,
+  DEFAULT_ADJUSTMENT_AMOUNT,
+  isAdjustmentTyped,
+} from './adjustmentDismissGuard';
+import {
+  Field,
+  LoadingLine,
+  btnCls,
+  inputCls,
+  useUnsavedChangesWarning,
+} from '@admin/shell/forms/adminFormUi';
 import { formatDateTime } from '@admin/lib/format';
 import { createOperatorIntentKey } from './operatorIntentKey';
 import { adjustLearnTokens, fetchLearnTokenWallet } from './tokenEconomyApi';
@@ -44,6 +54,7 @@ export function LearnTokenSheet({
   const [actionError, setActionError] = useState('');
   const [note, setNote] = useState('');
   const [pendingDeduct, setPendingDeduct] = useState<number | null>(null);
+  useUnsavedChangesWarning(open && canAdjust && isAdjustmentTyped({ amount, reason }));
   // One key per submitted adjustment: a double-click or a retried request
   // reuses it, so the server's ledger ref lands the correction once. It is
   // bound to the movement — account, direction and amount — so a Deduct after a
@@ -132,6 +143,7 @@ export function LearnTokenSheet({
       setNote(
         `${sign > 0 ? 'Granted' : 'Deducted'} ${countLabel(n, 'token')}. New balance: ${res.data.balance}.`,
       );
+      setAmount(DEFAULT_ADJUSTMENT_AMOUNT);
       setReason('');
       if (sign < 0) setPendingDeduct(null);
       void walletQuery.refetch();

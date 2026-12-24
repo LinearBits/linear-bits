@@ -26,6 +26,34 @@ export interface ConfirmDialogEventDetail {
 
 export const CONFIRM_DIALOG_EVENT = 'linearbits:confirm-dialog';
 
+let openQuestions = 0;
+
+/** True while the app's own dialog is up, so Escape belongs to it and not to the panel below. */
+export function isAppQuestionOpen(): boolean {
+  return openQuestions > 0;
+}
+
+function ask(request: ConfirmDialogRequest, answer: (accepted: boolean) => void): boolean {
+  let settled = false;
+  const detail: ConfirmDialogEventDetail = {
+    request,
+    resolve: (accepted) => {
+      if (settled) return;
+      settled = true;
+      openQuestions -= 1;
+      answer(accepted);
+    },
+    handled: false,
+  };
+  openQuestions += 1;
+  window.dispatchEvent(new CustomEvent<ConfirmDialogEventDetail>(CONFIRM_DIALOG_EVENT, { detail }));
+  if (!detail.handled) {
+    settled = true;
+    openQuestions -= 1;
+  }
+  return detail.handled;
+}
+
 /**
  * Opens the app's accessible focus-trapped ConfirmDialog when mounted in the
  * shell, falling back to `window.confirm` only in isolated test harnesses that
@@ -47,11 +75,7 @@ export function requestConfirm(input: string | ConfirmOptions): Promise<boolean>
       : {}),
   };
   return new Promise<boolean>((resolve) => {
-    const detail: ConfirmDialogEventDetail = { request, resolve, handled: false };
-    window.dispatchEvent(
-      new CustomEvent<ConfirmDialogEventDetail>(CONFIRM_DIALOG_EVENT, { detail }),
-    );
-    if (!detail.handled) {
+    if (!ask(request, resolve)) {
       const canAsk = !('confirmText' in request) && typeof window.confirm === 'function';
       resolve(canAsk ? window.confirm(body) : false);
     }
@@ -74,15 +98,7 @@ export function requestAlert(input: string | { title?: string; body: string }): 
     tone: 'primary',
   };
   return new Promise<void>((resolve) => {
-    const detail: ConfirmDialogEventDetail = {
-      request,
-      resolve: () => resolve(),
-      handled: false,
-    };
-    window.dispatchEvent(
-      new CustomEvent<ConfirmDialogEventDetail>(CONFIRM_DIALOG_EVENT, { detail }),
-    );
-    if (!detail.handled) {
+    if (!ask(request, () => resolve())) {
       if (typeof window.alert === 'function') window.alert(body);
       resolve();
     }

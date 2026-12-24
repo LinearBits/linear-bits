@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   CONFIRM_DIALOG_EVENT,
   type ConfirmDialogEventDetail,
@@ -8,7 +8,7 @@ const ConfirmDialog = lazy(() =>
   import('@linearbits/sdk/ui').then((m) => ({ default: m.ConfirmDialog })),
 );
 const TextConfirmDialog = lazy(() =>
-  import('@linearbits/design/ui/SectionedDialog').then((m) => ({ default: m.TextConfirmDialog })),
+  import('@linearbits/sdk/ui').then((m) => ({ default: m.TextConfirmDialog })),
 );
 const requestKeys = new WeakMap<ConfirmDialogEventDetail, number>();
 let nextRequestKey = 0;
@@ -34,6 +34,17 @@ export function AppConfirmDialogHost() {
     window.addEventListener(CONFIRM_DIALOG_EVENT, onRequest);
     return () => window.removeEventListener(CONFIRM_DIALOG_EVENT, onRequest);
   }, []);
+
+  const waiting = useRef(queue);
+  useEffect(() => {
+    waiting.current = queue;
+  }, [queue]);
+  useEffect(
+    () => () => {
+      for (const detail of waiting.current) detail.resolve(false);
+    },
+    [],
+  );
 
   const settle = useCallback((accepted: boolean) => {
     setQueue((prev) => {

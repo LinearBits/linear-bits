@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Profile } from '@linearbits/shared/api/types';
@@ -81,6 +81,18 @@ vi.mock('@erp-platform/api/deletedWorkspacesApi', async (importOriginal) => ({
 }));
 
 import { ErpPlatformWorkbench } from './ErpPlatformWorkbench';
+
+const renderHosted = (at: string) =>
+  render(
+    <MemoryRouter initialEntries={[at]}>
+      <AdminNavigationGuard>
+        <Routes>
+          <Route path="/admin/erp" element={<ErpPlatformWorkbench />} />
+          <Route path="/admin/users" element={<h1>Pad Users Screen</h1>} />
+        </Routes>
+      </AdminNavigationGuard>
+    </MemoryRouter>,
+  );
 
 describe('ErpPlatformWorkbench', () => {
   beforeEach(() => {
@@ -201,6 +213,33 @@ describe('ErpPlatformWorkbench', () => {
     const crossLink = await screen.findByRole('button', { name: 'Open in Pad Accounts' });
     fireEvent.click(crossLink);
     expect(await screen.findByText('Pad Users Screen')).toBeTruthy();
+  });
+
+  it('asks once before leaving a typed user panel for Pad Accounts', async () => {
+    renderHosted('/admin/erp?tab=users');
+    fireEvent.click(await screen.findByText('Alice Eng'));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Target tenant ID' }), {
+      target: { value: 't-9' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open in Pad Accounts' }));
+    expect(await screen.findByText('Discard unsaved changes?')).toBeTruthy();
+    expect(screen.queryByText('Pad Users Screen')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(await screen.findByText('Pad Users Screen')).toBeTruthy();
+    expect(screen.queryByText('Discard unsaved changes?')).toBeNull();
+  });
+
+  it('asks before Open workspace drops a typed tenant admin', async () => {
+    renderHosted('/admin/erp?tab=tenants');
+    fireEvent.click(await screen.findByText('Acme Logistics'));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Tenant admin email' }), {
+      target: { value: 'a@b.co' },
+    });
+    fireEvent.click(screen.getByRole('link', { name: 'Open workspace' }));
+    const question = await screen.findByRole('alertdialog');
+    expect(window.location.search).not.toContain('tenant=t-1');
+    fireEvent.click(within(question).getByRole('button', { name: /Discard/ }));
+    expect(window.location.search).toContain('tenant=t-1');
   });
 
   it('locks Tenants writes for a view-only delegate and says why', async () => {

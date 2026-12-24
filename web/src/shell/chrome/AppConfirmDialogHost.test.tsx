@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
+import { isAppQuestionOpen, requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { AppConfirmDialogHost } from './AppConfirmDialogHost';
 
 afterEach(() => {
@@ -66,5 +66,15 @@ describe('a typed question from anywhere in the app', () => {
     expect(await requestConfirm({ body: 'Delete?', confirmText: 'Name' })).toBe(false);
     expect(confirm).not.toHaveBeenCalled();
     expect(await requestConfirm({ body: 'Discard?' })).toBe(true);
+  });
+
+  it('answers no to everything still waiting when it goes away', async () => {
+    const { unmount } = render(<AppConfirmDialogHost />);
+    const [first, second] = [ask('One'), ask('Two')];
+    expect(isAppQuestionOpen()).toBe(true);
+    unmount();
+    await waitFor(() => expect(second).toHaveBeenCalledWith(false));
+    expect(first).toHaveBeenCalledExactlyOnceWith(false);
+    expect(isAppQuestionOpen()).toBe(false);
   });
 });
