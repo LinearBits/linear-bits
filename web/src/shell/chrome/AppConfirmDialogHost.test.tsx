@@ -164,7 +164,9 @@ describe('leaving a question', () => {
   ])('is a single no through %s, and focus goes back', async (_way, leave) => {
     render(
       <>
-        <button type="button">Opener</button>
+        <button type="button" tabIndex={0}>
+          Opener
+        </button>
         <AppConfirmDialogHost />
       </>,
     );
@@ -181,7 +183,9 @@ describe('leaving a question', () => {
   it('returns focus to the opener after the last of several, typed ones included', async () => {
     render(
       <>
-        <button type="button">Opener</button>
+        <button type="button" tabIndex={0}>
+          Opener
+        </button>
         <AppConfirmDialogHost />
       </>,
     );
