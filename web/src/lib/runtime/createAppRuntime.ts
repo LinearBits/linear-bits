@@ -1,42 +1,120 @@
-import { QueryClient } from '@tanstack/react-query';
-import type { AppRuntime, RuntimeToken } from './appRuntimeTypes';
+import type { QueryClient } from '@tanstack/react-query';
+import type { ComponentType, ReactNode } from 'react';
+import { createRuntimeToken, type AppRuntime, type RuntimeToken } from './appRuntimeTypes';
 
 /** How long a read stays fresh before a remount or a focus refetches it. */
 export const DEFAULT_QUERY_STALE_TIME_MS = 30_000;
 export const DEFAULT_QUERY_GC_TIME_MS = 5 * 60_000;
 
-export interface CreateAppRuntimeOptions {
-  queryClient?: QueryClient;
+export type QueryClientProviderComponent = ComponentType<{
+  client: QueryClient;
+  children: ReactNode;
+}>;
+
+export interface QueryRuntimeRegistration {
+  createClient: (gcTime?: number) => QueryClient;
+  Provider: QueryClientProviderComponent;
 }
 
-function defaultQueryClient(gcTime = DEFAULT_QUERY_GC_TIME_MS): QueryClient {
-  return new QueryClient({
-    defaultOptions: {
-      queries: {
-        staleTime: DEFAULT_QUERY_STALE_TIME_MS,
-        gcTime,
-        // platformClient already retries a failed GET once; stacking a second
-        // retry loop here would triple a dead backend's load.
-        retry: false,
-        refetchOnWindowFocus: false,
-        // Offline reads must run: many answer from this device, and the rest must
-        // fail and say so. The default would leave them loading until reconnect.
-        networkMode: 'always',
-        refetchOnReconnect: true,
-      },
-      mutations: { retry: false, networkMode: 'always' },
-    },
-  });
+export interface CreateAppRuntimeOptions {
+  queryClient?: QueryClient;
+  /** Default query gcTime used when a client factory is registered. */
+  defaultGcTimeMs?: number;
+}
+
+interface QuerySlot {
+  client: QueryClient | null;
+  defaultGcTimeMs: number;
+  listeners: Set<() => void>;
+}
+
+const QUERY_SLOT_TOKEN = createRuntimeToken<QuerySlot>('lib/runtime/querySlot');
+
+const queryRuntime: {
+  createClient: ((gcTime?: number) => QueryClient) | null;
+  Provider: QueryClientProviderComponent | null;
+} = {
+  createClient: null,
+  Provider: null,
+};
+
+/**
+ * Registers the concrete TanStack Query constructor and provider once the
+ * query library has loaded (or synchronously in Vitest setup).
+ */
+export function registerQueryRuntime(registration: QueryRuntimeRegistration): void {
+  queryRuntime.createClient = registration.createClient;
+  queryRuntime.Provider = registration.Provider;
+}
+
+export function getQueryClientProvider(): QueryClientProviderComponent | null {
+  return queryRuntime.Provider;
+}
+
+function querySlotOf(runtime: AppRuntime): QuerySlot {
+  return runtime.get(QUERY_SLOT_TOKEN, () => ({
+    client: null,
+    defaultGcTimeMs: DEFAULT_QUERY_GC_TIME_MS,
+    listeners: new Set(),
+  }));
+}
+
+function notifyQueryListeners(slot: QuerySlot): void {
+  for (const listener of [...slot.listeners]) {
+    listener();
+  }
+}
+
+export function attachRuntimeQueryClient(runtime: AppRuntime, client: QueryClient): QueryClient {
+  const slot = querySlotOf(runtime);
+  if (slot.client === client) return client;
+  slot.client = client;
+  notifyQueryListeners(slot);
+  return client;
+}
+
+export function getOrCreateRuntimeQueryClient(runtime: AppRuntime): QueryClient | null {
+  const slot = querySlotOf(runtime);
+  if (slot.client) return slot.client;
+  if (!queryRuntime.createClient) return null;
+  const created = queryRuntime.createClient(slot.defaultGcTimeMs);
+  slot.client = created;
+  return created;
+}
+
+export function isQueryRuntimeReady(runtime: AppRuntime): boolean {
+  return getOrCreateRuntimeQueryClient(runtime) !== null && queryRuntime.Provider !== null;
+}
+
+export function subscribeRuntimeQueryClient(runtime: AppRuntime, listener: () => void): () => void {
+  const slot = querySlotOf(runtime);
+  slot.listeners.add(listener);
+  return () => {
+    slot.listeners.delete(listener);
+  };
 }
 
 export function createAppRuntime(options: CreateAppRuntimeOptions = {}): AppRuntime {
-  const queryClient = options.queryClient ?? defaultQueryClient();
   const services = new Map<symbol, unknown>();
   const resetListeners = new Set<() => void>();
   const refreshListeners = new Set<() => void>();
+  const slot: QuerySlot = {
+    client: options.queryClient ?? null,
+    defaultGcTimeMs: options.defaultGcTimeMs ?? DEFAULT_QUERY_GC_TIME_MS,
+    listeners: new Set(),
+  };
+  services.set(QUERY_SLOT_TOKEN.id, slot);
 
   const runtime: AppRuntime = {
-    queryClient,
+    get queryClient(): QueryClient {
+      const client = getOrCreateRuntimeQueryClient(runtime);
+      if (!client) {
+        throw new Error(
+          'QueryClient has not finished loading; wrap query-backed routes in QueryRuntimeGate.',
+        );
+      }
+      return client;
+    },
 
     get<T>(token: RuntimeToken<T>, factory: (rt: AppRuntime) => T): T {
       if (services.has(token.id)) {
@@ -55,8 +133,10 @@ export function createAppRuntime(options: CreateAppRuntimeOptions = {}): AppRunt
     },
 
     resetAccountState(): void {
-      void queryClient.cancelQueries();
-      queryClient.clear();
+      if (slot.client) {
+        void slot.client.cancelQueries();
+        slot.client.clear();
+      }
       for (const listener of [...resetListeners]) {
         listener();
       }
@@ -70,18 +150,23 @@ export function createAppRuntime(options: CreateAppRuntimeOptions = {}): AppRunt
     },
 
     refreshAccountState(): void {
-      void queryClient.invalidateQueries();
+      if (slot.client) {
+        void slot.client.invalidateQueries();
+      }
       for (const listener of [...refreshListeners]) {
         listener();
       }
     },
 
     dispose(): void {
-      void queryClient.cancelQueries();
-      queryClient.clear();
+      if (slot.client) {
+        void slot.client.cancelQueries();
+        slot.client.clear();
+      }
       services.clear();
       resetListeners.clear();
       refreshListeners.clear();
+      slot.listeners.clear();
     },
   };
 
@@ -91,6 +176,7 @@ export function createAppRuntime(options: CreateAppRuntimeOptions = {}): AppRunt
 /** Creates an isolated runtime for unit tests with immediate query garbage collection. */
 export function createTestRuntime(options: CreateAppRuntimeOptions = {}): AppRuntime {
   return createAppRuntime({
-    queryClient: options.queryClient ?? defaultQueryClient(0),
+    ...options,
+    defaultGcTimeMs: options.defaultGcTimeMs ?? 0,
   });
 }

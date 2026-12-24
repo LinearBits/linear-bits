@@ -125,7 +125,7 @@ export function SidebarSection({
         <span className="sidebar-section__icon grid h-3 w-3 shrink-0 place-items-center text-ink3">
           {icon}
         </span>
-        <ChromeLabel className={cn('min-w-0 flex-1 truncate normal-case', chromeText.xs)}>
+        <ChromeLabel size="xs" uppercase={false} className="min-w-0 flex-1 truncate">
           {title}
         </ChromeLabel>
         {badge != null &&

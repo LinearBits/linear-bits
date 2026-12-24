@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { XIcon } from 'lucide-react';
 import { chromeText } from './chromeTypography';
-import { cn } from './cn';
+import { cx } from './cx';
 import { focusRing } from './typography';
 
 export interface StackedBanner {
@@ -104,7 +104,7 @@ export function BannerStackCard({
 }) {
   return (
     <div
-      className={cn(
+      className={cx(
         'relative flex flex-col gap-2 rounded-[calc(var(--radius)+2px)] border border-border-overlay bg-overlay p-3.5 text-ink shadow-theme-lg',
         className,
       )}
@@ -112,8 +112,8 @@ export function BannerStackCard({
       <div className="flex items-start gap-2.5">
         {icon && <span className="mt-0.5 shrink-0 text-ink2">{icon}</span>}
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p className={cn(chromeText.xs, 'font-medium text-ink')}>{title}</p>
-          {description && <p className={cn(chromeText.tight, 'text-ink3')}>{description}</p>}
+          <p className={cx(chromeText.xs, 'font-medium text-ink')}>{title}</p>
+          {description && <p className={cx(chromeText.tight, 'text-ink3')}>{description}</p>}
         </div>
         {onDismiss && (
           <button
@@ -121,7 +121,7 @@ export function BannerStackCard({
             type="button"
             aria-label="Dismiss notification"
             onClick={onDismiss}
-            className={cn(
+            className={cx(
               focusRing,
               'inline-flex size-6 shrink-0 items-center justify-center rounded text-ink3 hover:bg-surface-200 hover:text-ink',
             )}
@@ -169,7 +169,7 @@ export function BannerStack({ className }: { readonly className?: string | undef
           setExpanded(false);
         }
       }}
-      className={cn(
+      className={cx(
         'fixed end-4 bottom-4 z-[var(--z-overlay,80)] flex w-72 max-w-[calc(100vw-2rem)] flex-col-reverse items-stretch gap-2',
         className,
       )}

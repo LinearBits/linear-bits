@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { CoinsIcon, LockIcon } from 'lucide-react';
-import { cn } from '../ui/cn';
+import { cx } from '../ui/cx';
 import './pro-lock-badge.css';
 
 /** Hosts give the badge its corner; mastheads only resize it through `--pro-lock-size`. */
@@ -29,7 +29,7 @@ export function ProLockBadge({
   const Glyph = kind === 'token' ? CoinsIcon : LockIcon;
   return (
     <Glyph
-      className={cn('pro-lock-badge', className)}
+      className={cx('pro-lock-badge', className)}
       style={BADGE_SIZE}
       aria-hidden="true"
       data-pro-lock={kind}
@@ -49,7 +49,7 @@ export function ProLockGlyph({
 }: Readonly<{ locked: boolean | undefined; children: ReactNode; className?: string }>) {
   if (!locked) return <>{children}</>;
   return (
-    <span className={cn('pro-lock-glyph', PRO_LOCK_HOST, className)} title="Included in Pro">
+    <span className={cx('pro-lock-glyph', PRO_LOCK_HOST, className)} title="Included in Pro">
       {children}
       <ProLockBadge />
     </span>

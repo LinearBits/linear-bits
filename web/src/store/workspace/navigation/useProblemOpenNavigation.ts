@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import type { TrackId } from '@/content/browse';
 import { getLiveCatalog } from '@/content/catalogStore';
 import { type CatalogLockViewer } from '@/content/catalogLock';
@@ -391,17 +390,7 @@ export function useProblemOpenNavigation({
   const focusedSourceAvailability = focusedSourceId
     ? getProblemSourceAvailability(focusedSourceId, runtime)
     : undefined;
-  const sourceCheckQuery = useQuery<boolean>(
-    {
-      queryKey: ['problem-source-availability', focusedSourceId ?? null, catalogGeneration],
-      queryFn: () => resolveProblemSourceAvailability(focusedSourceId!, runtime),
-      enabled: Boolean(focusedSourceId && focusedSourceAvailability === 'unknown'),
-      staleTime: 0,
-      gcTime: 0,
-    },
-    runtime.queryClient,
-  );
-
+  const sourceCheckSeqRef = useRef(0);
   useEffect(() => {
     if (!focusedProblemItem || !focusedSourceId) return;
     if (focusedSourceAvailability === 'available') return;
@@ -409,16 +398,19 @@ export function useProblemOpenNavigation({
       reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
       return;
     }
-    if (
-      sourceCheckQuery.data !== false ||
-      getProblemSourceAvailability(focusedSourceId, runtime) !== 'unavailable' ||
-      !problemFocusedRef.current ||
-      modeRef.current !== 'learn' ||
-      activeItemIdRef.current !== activeItemId
-    ) {
-      return;
-    }
-    reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
+    const seq = ++sourceCheckSeqRef.current;
+    void resolveProblemSourceAvailability(focusedSourceId, runtime).then((available) => {
+      if (sourceCheckSeqRef.current !== seq || available) return;
+      if (
+        getProblemSourceAvailability(focusedSourceId, runtime) !== 'unavailable' ||
+        !problemFocusedRef.current ||
+        modeRef.current !== 'learn' ||
+        activeItemIdRef.current !== activeItemId
+      ) {
+        return;
+      }
+      reportProblemSourceUnavailable(activeItemId, focusedProblemItem.title);
+    });
   }, [
     activeItemId,
     activeItemIdRef,
@@ -429,7 +421,6 @@ export function useProblemOpenNavigation({
     problemFocusedRef,
     reportProblemSourceUnavailable,
     runtime,
-    sourceCheckQuery.data,
   ]);
 
   const enterBrowse = useCallback(

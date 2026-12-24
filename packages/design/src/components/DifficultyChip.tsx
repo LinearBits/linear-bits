@@ -1,4 +1,4 @@
-import { cn } from '../ui/cn';
+import { cx } from '../ui/cx';
 import { difficultyTone } from '../ui/tone';
 import { Chip } from '../ui/Chip';
 
@@ -14,7 +14,7 @@ export function DifficultyChip({
     <Chip
       tone={difficultyTone(difficulty)}
       mono
-      className={cn('!px-1.5 !py-0 shrink-0 text-[length:var(--fs-2xs)]', className)}
+      className={cx('!px-1.5 !py-0 shrink-0 text-[length:var(--fs-2xs)]', className)}
     >
       {difficulty}
     </Chip>

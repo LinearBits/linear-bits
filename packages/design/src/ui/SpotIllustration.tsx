@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { cn } from './cn';
+import { cx } from './cx';
 
 export type SpotIllustrationName =
   | 'empty-table'
@@ -372,7 +372,7 @@ export function SpotIllustration({ name, size = 'md', className }: SpotIllustrat
       aria-hidden="true"
       viewBox="0 0 120 84"
       fill="none"
-      className={cn('shrink-0 text-ink3', SIZE_CLS[size], className)}
+      className={cx('shrink-0 text-ink3', SIZE_CLS[size], className)}
     >
       {renderScene(name)}
     </svg>

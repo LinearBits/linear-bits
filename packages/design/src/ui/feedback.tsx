@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { BannerCard } from './BannerCard';
-import { cn } from './cn';
 import { cx } from './cx';
 import {
   SpotIllustration,
@@ -41,7 +40,7 @@ export function SparklineSvg({
         viewBox={`0 0 ${width} ${height}`}
         width={width}
         height={height}
-        className={cn('inline-block shrink-0 align-middle opacity-35', className)}
+        className={cx('inline-block shrink-0 align-middle opacity-35', className)}
       >
         <line
           x1={2}
@@ -83,7 +82,7 @@ export function SparklineSvg({
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      className={cn('inline-block shrink-0 overflow-visible align-middle', className)}
+      className={cx('inline-block shrink-0 overflow-visible align-middle', className)}
     >
       {area ? <path d={areaPath} fill={strokeColor} fillOpacity={0.14} /> : null}
       <path
@@ -135,7 +134,7 @@ export function ProgressRingSvg({
       viewBox={`0 0 ${size} ${size}`}
       width={size}
       height={size}
-      className={cn('inline-block shrink-0 align-middle', className)}
+      className={cx('inline-block shrink-0 align-middle', className)}
     >
       <circle
         cx={center}
@@ -210,7 +209,7 @@ export function SegmentedBarSvg({
         viewBox={`0 0 ${width} ${height}`}
         width={width}
         height={height}
-        className={cn('inline-block shrink-0 align-middle', className)}
+        className={cx('inline-block shrink-0 align-middle', className)}
       >
         <rect
           x={0}
@@ -238,7 +237,7 @@ export function SegmentedBarSvg({
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      className={cn('inline-block shrink-0 align-middle', className)}
+      className={cx('inline-block shrink-0 align-middle', className)}
     >
       {title ? <title>{title}</title> : null}
       {active.map((segment, index) => {
@@ -296,7 +295,7 @@ export function MiniBarHistogramSvg({
       viewBox={`0 0 ${width} ${height}`}
       width={width}
       height={height}
-      className={cn('inline-block shrink-0 align-middle', className)}
+      className={cx('inline-block shrink-0 align-middle', className)}
     >
       {safeValues.map((v, i) => {
         const h = Math.max(2, (v / max) * (height - 2));
@@ -451,7 +450,7 @@ export function Meter({
         aria-valuemax={safeMax}
         aria-valuenow={safeValue}
         aria-valuetext={pctLabel}
-        className={cn('design-meter design-meter--ring inline-flex items-center gap-1', className)}
+        className={cx('design-meter design-meter--ring inline-flex items-center gap-1', className)}
       >
         <ProgressRingSvg
           value={safeValue}
@@ -476,7 +475,7 @@ export function Meter({
         aria-valuemax={safeMax}
         aria-valuenow={safeValue}
         aria-valuetext={pctLabel}
-        className={cn(
+        className={cx(
           'design-meter design-meter--segmented inline-flex items-center gap-1.5',
           className,
         )}
@@ -499,7 +498,7 @@ export function Meter({
       aria-valuemax={safeMax}
       aria-valuenow={safeValue}
       aria-valuetext={pctLabel}
-      className={cn(
+      className={cx(
         'design-meter w-full overflow-hidden rounded-full bg-panel2',
         Tag === 'span' && 'block',
         !showValue && className,
@@ -507,7 +506,7 @@ export function Meter({
       style={{ height: safeHeight }}
     >
       <Tag
-        className={cn(
+        className={cx(
           `design-meter__bar design-meter__bar--${safeTone} h-full rounded-full transition-[width] duration-500 ease-out motion-reduce:transition-none`,
           Tag === 'span' && 'block',
         )}
@@ -519,7 +518,7 @@ export function Meter({
   if (!showValue) return barEl;
 
   return (
-    <Tag className={cn('inline-flex w-full items-center gap-1.5', className)}>
+    <Tag className={cx('inline-flex w-full items-center gap-1.5', className)}>
       {barEl}
       <span className="shrink-0 text-[10px] font-semibold tabular-nums text-ink3">{pctLabel}</span>
     </Tag>
@@ -565,13 +564,13 @@ export function Notice({
       {...(onDismiss ? { onDismiss } : {})}
       {...(className ? { className } : {})}
     >
-      <div className={cn('flex flex-col', compact ? 'gap-y-2.5' : 'gap-y-4')}>
+      <div className={cx('flex flex-col', compact ? 'gap-y-2.5' : 'gap-y-4')}>
         {(badge || media) && (
-          <div className={cn('flex flex-col items-start', compact ? 'gap-y-1.5' : 'gap-y-2')}>
+          <div className={cx('flex flex-col items-start', compact ? 'gap-y-1.5' : 'gap-y-2')}>
             {badge ? (
               <span
                 data-badge-tone={badgeTone}
-                className={cn(
+                className={cx(
                   'inline-flex items-center rounded-full px-2 py-0.5 text-[0.65rem] font-semibold uppercase tracking-wide',
                   compact ? '-ml-0.5' : '-ml-0.5 mb-1',
                   BADGE_TONE[badgeTone],
@@ -584,7 +583,7 @@ export function Notice({
           </div>
         )}
 
-        <div className={cn('flex flex-col gap-y-0.5', !compact && 'mb-1')}>
+        <div className={cx('flex flex-col gap-y-0.5', !compact && 'mb-1')}>
           <p className="text-sm font-medium text-ink">{title}</p>
           {description ? (
             <div className="text-balance text-xs leading-snug text-muted-foreground">

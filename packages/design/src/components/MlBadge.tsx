@@ -1,4 +1,4 @@
-import { cn } from '../ui/cn';
+import { cx } from '../ui/cx';
 import './ml-badge.css';
 
 /** Default hover text: says what made the value without promising it is right. */
@@ -18,7 +18,7 @@ export function MlBadge({
 }: Readonly<{ title?: string; className?: string }>) {
   return (
     <span
-      className={cn('ml-badge', className)}
+      className={cx('ml-badge', className)}
       role="img"
       aria-label="Machine learning"
       title={title}

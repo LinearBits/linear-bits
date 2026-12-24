@@ -13,7 +13,8 @@ import {
 } from '@/shell/appFrameNavigation';
 import { registerShellSurfaceHosts } from './shell/registerShellSurfaceSlots';
 import { registerMemoryLanguageHosts } from './shell/routing/registerMemoryLanguageHosts';
-import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { QueryRuntimeGate, useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { RouteFallback } from '@/shell/RouteFallback';
 import { AuthProvider } from '@/shell/auth/AuthProvider';
 import { EmbeddedCheckoutProvider } from '@/surfaces/commerce/billing/checkout/EmbeddedCheckoutProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
@@ -331,9 +332,11 @@ export function AppFrame() {
         </SiteOnly>
         {showHeader && !isAdminRoute && auth?.userId && !auth.isAnonymous && !auth.loading ? (
           <ErrorBoundary label="billing-problem-banner" fallback={null}>
-            <Suspense fallback={null}>
-              <BillingProblemBanner />
-            </Suspense>
+            <QueryRuntimeGate fallback={null}>
+              <Suspense fallback={null}>
+                <BillingProblemBanner />
+              </Suspense>
+            </QueryRuntimeGate>
           </ErrorBoundary>
         ) : null}
         <ErrorBoundary label="appearance-sync" fallback={null}>
@@ -343,9 +346,11 @@ export function AppFrame() {
         </ErrorBoundary>
         {syncHooksLoaded ? (
           <ErrorBoundary label="product-sync" fallback={null}>
-            <Suspense fallback={null}>
-              <ProductSyncHooks enabled={syncEnabled} />
-            </Suspense>
+            <QueryRuntimeGate fallback={null}>
+              <Suspense fallback={null}>
+                <ProductSyncHooks enabled={syncEnabled} />
+              </Suspense>
+            </QueryRuntimeGate>
           </ErrorBoundary>
         ) : null}
         <div className="flex min-h-0 w-full flex-1 overflow-clip">
@@ -407,9 +412,11 @@ export function AppFrame() {
                   component state outlives the account it was loaded for;
                   the catalog provider above it follows the audience itself. */}
                 <ErrorBoundary label="route" resetKey={cmsSlug ?? navResetKey}>
-                  <RouteCatalogBoundary>
-                    <Shell key={accountBoundaryKey} cmsSlug={cmsSlug} />
-                  </RouteCatalogBoundary>
+                  <QueryRuntimeGate fallback={<RouteFallback />}>
+                    <RouteCatalogBoundary>
+                      <Shell key={accountBoundaryKey} cmsSlug={cmsSlug} />
+                    </RouteCatalogBoundary>
+                  </QueryRuntimeGate>
                 </ErrorBoundary>
               </div>
             </MainRegion>
@@ -432,9 +439,11 @@ export function AppFrame() {
         {isAdminRoute || companyPage || !routePainted ? null : (
           <FeatureGate flags={['interview_setup']}>
             <ErrorBoundary label="interview-setup" fallback={null}>
-              <Suspense fallback={null}>
-                <InterviewSetupHost />
-              </Suspense>
+              <QueryRuntimeGate fallback={null}>
+                <Suspense fallback={null}>
+                  <InterviewSetupHost />
+                </Suspense>
+              </QueryRuntimeGate>
             </ErrorBoundary>
           </FeatureGate>
         )}
@@ -464,9 +473,11 @@ export function AppFrame() {
             {routePainted || scratchOverlay ? (
               <FeatureGate flags={['scratch']}>
                 <ErrorBoundary label="quick-scratch" fallback={null}>
-                  <Suspense fallback={null}>
-                    <QuickScratchDrawer />
-                  </Suspense>
+                  <QueryRuntimeGate fallback={null}>
+                    <Suspense fallback={null}>
+                      <QuickScratchDrawer />
+                    </Suspense>
+                  </QueryRuntimeGate>
                 </ErrorBoundary>
               </FeatureGate>
             ) : null}
@@ -494,9 +505,11 @@ export function AppFrame() {
       )}
       {!isAdminRoute && !companyPage && auth?.userId && !auth.isAnonymous && !auth.loading ? (
         <ErrorBoundary label="ai-key-nudge" fallback={null}>
-          <Suspense fallback={null}>
-            <AiKeyNudgePopover />
-          </Suspense>
+          <QueryRuntimeGate fallback={null}>
+            <Suspense fallback={null}>
+              <AiKeyNudgePopover />
+            </Suspense>
+          </QueryRuntimeGate>
         </ErrorBoundary>
       ) : null}
       {creatorRecordingTools && !companyPage ? (

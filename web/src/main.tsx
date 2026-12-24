@@ -18,7 +18,15 @@ import { holdPrerenderShell } from '@/lib/runtime/prerenderShellHold';
 import App from './App';
 import { applyStoredAppearanceBeforePaint } from '@/store/workspace/workspace';
 import { hasDecided, subscribeConsent } from '@/lib/consent/consentStore';
-import { connectRuntimeQueries } from '@/platform/api/query/runtimeQueries';
+import {
+  registerAccountSessionRefresh,
+  registerAccountSessionReset,
+} from '@/lib/session/accountSession';
+import {
+  ensureRuntimeQueries,
+  registerQueryRuntimeLoader,
+  setBootAccountSessionCleanup,
+} from '@/lib/runtime/queryRuntimeBootstrap';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
@@ -64,7 +72,25 @@ initProductAnalytics(runtime);
 // Before any checkout handler strips `?billing=`: the first catalog pull after a
 // Stripe return must not reuse the pre-checkout copy from the HTTP cache.
 noteCheckoutReturn(undefined, runtime);
-connectRuntimeQueries(runtime);
+registerQueryRuntimeLoader(runtime, async (rt) => {
+  const { connectRuntimeQueries } = await import('@/platform/api/query/runtimeQueries');
+  return connectRuntimeQueries(rt);
+});
+{
+  const stopBootReset = registerAccountSessionReset(() => runtime.resetAccountState());
+  const stopBootRefresh = registerAccountSessionRefresh(() => runtime.refreshAccountState());
+  setBootAccountSessionCleanup(runtime, () => {
+    stopBootReset();
+    stopBootRefresh();
+  });
+}
+if (readCurrentPage() === 'home') {
+  afterRoutePaint(() => {
+    void ensureRuntimeQueries(runtime).catch(() => undefined);
+  });
+} else {
+  void ensureRuntimeQueries(runtime).catch(() => undefined);
+}
 
 const initialLearnBootTarget =
   typeof window === 'undefined' ? null : learnBootTargetFromPathname(window.location.pathname);

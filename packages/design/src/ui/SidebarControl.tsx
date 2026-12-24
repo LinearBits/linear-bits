@@ -13,7 +13,7 @@ import {
 import { createPortal } from 'react-dom';
 import { PanelLeftDashedIcon } from 'lucide-react';
 import { chromeText } from './chromeTypography';
-import { cn } from './cn';
+import { cx } from './cx';
 import { focusRing, RADIUS_CTRL } from './typography';
 import { useAnchoredPopover } from './useAnchoredPopover';
 
@@ -436,7 +436,7 @@ export function SidebarControlMenu({
     >
       <div
         id={labelId}
-        className={cn(chromeText.xs, 'px-2 py-1.5 font-semibold tracking-tight text-ink3')}
+        className={cx(chromeText.xs, 'px-2 py-1.5 font-semibold tracking-tight text-ink3')}
       >
         Sidebar control
       </div>
@@ -453,7 +453,7 @@ export function SidebarControlMenu({
               role="menuitemradio"
               aria-checked={checked}
               onClick={() => selectBehavior(option.value)}
-              className={cn(
+              className={cx(
                 focusRing,
                 RADIUS_CTRL,
                 'flex w-full items-center gap-2 px-2 py-1.5 text-left text-[0.8125rem] transition-colors',
@@ -468,7 +468,7 @@ export function SidebarControlMenu({
               <span className="min-w-0 flex-1">
                 <span className="block truncate leading-tight">{option.label}</span>
                 {suppressedHere && (
-                  <span className={cn(chromeText.xs, 'block text-ink3')}>
+                  <span className={cx(chromeText.xs, 'block text-ink3')}>
                     Auto-collapsed on this view
                   </span>
                 )}
@@ -495,7 +495,7 @@ export function SidebarControlMenu({
         title={`Sidebar control (${activeLabel})`}
         onClick={toggleOpen}
         onKeyDown={onTriggerKeyDown}
-        className={cn(
+        className={cx(
           focusRing,
           RADIUS_CTRL,
           'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
@@ -506,7 +506,7 @@ export function SidebarControlMenu({
       >
         <PanelLeftDashedIcon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.65} />
         {showLabel && (
-          <span className={cn(chromeText.xs, 'truncate font-medium')}>{activeLabel}</span>
+          <span className={cx(chromeText.xs, 'truncate font-medium')}>{activeLabel}</span>
         )}
       </button>
       {menu && typeof document !== 'undefined' ? createPortal(menu, document.body) : menu}
