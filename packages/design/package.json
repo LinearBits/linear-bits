@@ -389,6 +389,10 @@
       "types": "./dist/ui/cn.d.ts",
       "import": "./dist/ui/cn.js"
     },
+    "./ui/confirmPhrase": {
+      "types": "./dist/ui/confirmPhrase.d.ts",
+      "import": "./dist/ui/confirmPhrase.js"
+    },
     "./ui/copyToClipboard": {
       "types": "./dist/ui/copyToClipboard.d.ts",
       "import": "./dist/ui/copyToClipboard.js"
