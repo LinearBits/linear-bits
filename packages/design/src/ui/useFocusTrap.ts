@@ -226,6 +226,17 @@ export function useFocusTrap(
   // Kept across effect re-runs so a trap whose options change does not jump
   // ahead of a trap opened over it.
   const sequenceRef = useRef(0);
+  // Read while rendering: by the time the effect runs, a field with `autoFocus`
+  // has already taken focus from whatever opened the panel.
+  const openerRef = useRef<HTMLElement | null>(null);
+  const wasActiveRef = useRef(false);
+  if (active !== wasActiveRef.current) {
+    wasActiveRef.current = active;
+    openerRef.current =
+      active && typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+  }
   const initialSelector = opts?.initialFocusSelector;
   const restoreFocusRef = opts?.restoreFocusRef;
   const restoreFocusSelector = opts?.restoreFocusSelector;
@@ -241,8 +252,9 @@ export function useFocusTrap(
     const sequence = sequenceRef.current;
     openTraps.set(sequence, panel);
 
-    const previouslyFocused =
+    const focusedNow =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previouslyFocused = panel.contains(focusedNow) ? openerRef.current : focusedNow;
     const preferredRestoreTarget = restoreFocusRef?.current;
     const focusInitial = () => {
       const activeModal =

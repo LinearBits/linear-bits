@@ -3,6 +3,7 @@
  */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { useToast as useSharedToast } from '@linearbits/sdk/ui';
 import { ToastProvider, useToast, type ToastVariant } from './ToastProvider';
 
 function Trigger({ message, variant }: { message: string; variant: ToastVariant }) {
@@ -53,6 +54,32 @@ describe('ToastProvider', () => {
     act(() => vi.advanceTimersByTime(5000));
     expect(unrelated).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('keeps the Undo a shared panel offers, and closes once it is used', () => {
+    const undo = vi.fn();
+    function Archive() {
+      const shared = useSharedToast();
+      return (
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => shared.push('Archived', 'good', { label: 'Undo', onClick: undo })}
+        >
+          Archive
+        </button>
+      );
+    }
+    render(
+      <ToastProvider>
+        <Archive />
+      </ToastProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    act(() => vi.advanceTimersByTime(6000));
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(screen.queryByText('Archived')).toBeNull();
   });
 
   it('cancels a timed toast when dismissed manually', () => {

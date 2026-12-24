@@ -207,7 +207,9 @@ describe('Studio UI patterns', () => {
     );
     const submit = screen.getByRole('button', { name: 'Delete forever' }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true);
-    const input = screen.getByPlaceholderText('acme-prod');
+    const input = screen.getByRole<HTMLInputElement>('textbox');
+    expect(document.activeElement).toBe(input);
+    expect(input.placeholder).toBe('');
     fireEvent.change(input, { target: { value: 'wrong' } });
     expect(submit.disabled).toBe(true);
     fireEvent.change(input, { target: { value: 'acme-prod' } });

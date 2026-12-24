@@ -168,3 +168,37 @@ describe('useFocusTrap initial focus', () => {
     expect(document.activeElement).toBe(getByRole('button', { name: 'Pay' }));
   });
 });
+
+function SelfFocusingTrap({ onClose }: { readonly onClose: () => void }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, panelRef);
+  return (
+    <div ref={panelRef}>
+      <input autoFocus aria-label="Name" />
+      <button tabIndex={0} type="button" onClick={onClose}>
+        Close
+      </button>
+    </div>
+  );
+}
+
+it('returns focus to the opener when the panel focused its own field', () => {
+  function Page() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button tabIndex={0} type="button" onClick={() => setOpen(true)}>
+          Open
+        </button>
+        {open && <SelfFocusingTrap onClose={() => setOpen(false)} />}
+      </>
+    );
+  }
+  const { getByRole, getByLabelText } = render(<Page />);
+  const opener = getByRole('button', { name: 'Open' });
+  opener.focus();
+  fireEvent.click(opener);
+  expect(document.activeElement).toBe(getByLabelText('Name'));
+  fireEvent.click(getByRole('button', { name: 'Close' }));
+  expect(document.activeElement).toBe(opener);
+});

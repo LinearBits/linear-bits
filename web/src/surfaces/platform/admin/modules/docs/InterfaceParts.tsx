@@ -19,10 +19,13 @@ import {
   TableHeader,
   TableRow,
   TableRowEmpty,
+  Tabs,
   TextConfirmDialog,
   TextInput,
   ToggleGroup,
   ToggleGroupItem,
+  tabPanelProps,
+  useToast,
 } from '@linearbits/sdk/ui';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { DocSection } from './docsPrimitives';
@@ -38,6 +41,12 @@ const HEADER_TABS: readonly AdminTabOption<'overview' | 'history'>[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'history', label: 'History' },
 ];
+
+const PANEL_TABS = [
+  { id: 'details', label: 'Details' },
+  { id: 'files', label: 'Files' },
+] as const;
+type PanelTab = (typeof PANEL_TABS)[number]['id'];
 
 function Part({
   name,
@@ -80,11 +89,26 @@ function PageTypes() {
 
 function Dialogs() {
   const [asking, setAsking] = useState<'confirm' | 'typed' | null>(null);
+  const [archived, setArchived] = useState(false);
+  const toast = useToast();
   const close = () => setAsking(null);
   return (
     <>
       <Part name="Undo toast" rule="Easy to put back: do it at once and offer Undo. Ask nothing.">
-        <span className="text-xs text-ink3">Archive, mark done, move to trash</span>
+        <Btn
+          size="sm"
+          variant="ghost"
+          disabled={archived}
+          onClick={() => {
+            setArchived(true);
+            toast.push('Order archived', 'good', {
+              label: 'Undo',
+              onClick: () => setArchived(false),
+            });
+          }}
+        >
+          {archived ? 'Archived' : 'Archive order'}
+        </Btn>
       </Part>
       <Part
         name="ConfirmDialog"
@@ -162,9 +186,10 @@ function PanelPart() {
   );
 }
 
-function Tabs() {
+function TabKinds() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('example') === 'history' ? 'history' : 'overview';
+  const [panel, setPanel] = useState<PanelTab>('details');
   const [range, setRange] = useState('week');
   return (
     <>
@@ -196,7 +221,16 @@ function Tabs() {
         </p>
       </Part>
       <Part name="Tabs" rule="Inside one panel, for parts of the same record. Never a second row.">
-        <span className="text-xs text-ink3">Details, Files, Activity</span>
+        <Tabs
+          items={PANEL_TABS}
+          value={panel}
+          onChange={setPanel}
+          idPrefix="interface-panel"
+          aria-label="Example panel tabs"
+        />
+        <p {...tabPanelProps('interface-panel', panel)} className="m-0 w-full text-xs text-ink3">
+          {panel === 'files' ? 'The files of this record' : 'The fields of this record'}
+        </p>
       </Part>
       <Part name="ToggleGroup" rule="A small choice that changes how the same content is shown.">
         <ToggleGroup type="single" value={range} onValueChange={setRange} aria-label="Range">
@@ -340,7 +374,7 @@ export function InterfaceParts() {
       </DocSection>
       <DocSection title="Tabs">
         <ul className="m-0 list-none p-0">
-          <Tabs />
+          <TabKinds />
         </ul>
       </DocSection>
       <DocSection title="Settings">

@@ -374,7 +374,8 @@ export function TextConfirmDialog({
               id={inputId}
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              placeholder={confirmPlaceholder ?? confirmString}
+              placeholder={confirmPlaceholder}
+              autoFocus
               autoComplete="off"
               autoCorrect="off"
               autoCapitalize="none"
