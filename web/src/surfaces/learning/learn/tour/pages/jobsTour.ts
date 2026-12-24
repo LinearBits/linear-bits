@@ -11,9 +11,9 @@ export const JOBS_TOUR: PageTour = {
       anchor: TOUR_ANCHORS.jobsNav,
       side: 'bottom',
       kicker: 'Jobs Studio',
-      title: 'Jobs beside the rail',
+      title: 'Six areas, one bar',
       body: [
-        "Your Jobs workspaces sit in the LinearBits rail on the left; beside it this bar keeps the open workspace's pages, your role search, Jump, credits, notifications and the gear menu. On a phone, or with the rail hidden, the bar lists every page: Home, Pipeline, Find jobs and Apply Kit. Alt+J (⌥J on a Mac) jumps anywhere, and ? lists every shortcut.",
+        'Jobs has six areas: Home, Pipeline, Find jobs, Apply Kit, Hiring and Settings. With the LinearBits rail showing they sit there, and the pages of the area you open appear as tabs under the header; otherwise this bar lists them. It also keeps your credits, notifications and the gear menu, which holds Jump and your role searches. Alt+J (⌥J on a Mac) jumps anywhere, and ? lists every shortcut.',
       ],
     },
     {
