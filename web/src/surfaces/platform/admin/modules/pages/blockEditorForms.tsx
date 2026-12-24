@@ -19,7 +19,6 @@ import {
   moveBlockInRoot,
   patchBlockInRoot,
   removeBlockFromRoot,
-  type FlatBlockEntry,
 } from './blockTreeOps';
 
 export {
@@ -32,7 +31,6 @@ export {
   pageNodesToBlockEditorJson,
   patchBlockInRoot,
   removeBlockFromRoot,
-  type FlatBlockEntry,
 };
 
 export function BlockDataForm({

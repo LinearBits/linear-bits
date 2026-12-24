@@ -1,4 +1,4 @@
-export type CalendlyEventStatus = 'active' | 'archived';
+type CalendlyEventStatus = 'active' | 'archived';
 export type CalendlyBookingStatus = 'confirmed' | 'canceled' | 'completed' | 'no_show';
 /** A `meeting` link is a plain booking; an `interview` link auto-provisions and
  * links an interview session when it is booked. */
@@ -29,7 +29,7 @@ export interface CalendlyEventType {
   updatedAt: string;
 }
 
-export interface CalendlyRule {
+interface CalendlyRule {
   id: string;
   dayOfWeek: number;
   startMinute: number;

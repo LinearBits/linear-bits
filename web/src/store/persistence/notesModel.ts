@@ -26,7 +26,7 @@ export interface NotesData {
 
 export const SCRATCH_PAD_ITEM_ID = 'my-scratch-pad';
 export const EMPTY_NOTES: NotesData = { notes: {}, edgeCases: {} };
-export const MAX_NOTE_ROWS = 2000;
+const MAX_NOTE_ROWS = 2000;
 
 function isNoteEntry(v: unknown): v is NoteEntry {
   if (!v || typeof v !== 'object') return false;

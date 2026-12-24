@@ -12,7 +12,7 @@ export const VALUES: Record<string, string> = {
 };
 
 /** Columns follow this method's final order, so the answer reads left to right. */
-export const NODES: GraphScene['nodes'] = [
+const NODES: GraphScene['nodes'] = [
   { id: 'd', x: 4, y: 50 },
   { id: 'a1', x: 15, y: 10 },
   { id: 'b1', x: 26, y: 50 },

@@ -36,7 +36,7 @@ export const MAX_SECTIONS = IDEA_SECTION_LIMIT;
 export const MAX_NOTES = IDEA_NOTE_LIMIT;
 export const MAX_LINKS = 600;
 
-export const COLORS = Object.keys({
+const COLORS = Object.keys({
   sun: 1,
   sky: 1,
   mint: 1,

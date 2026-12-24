@@ -5,7 +5,6 @@
 export { Chip, EmptyState, Meter, Pill } from '@linearbits/design/components';
 export { difficultyTone } from '@linearbits/design/ui/tone';
 export {
-  FIT_VIEW_DURATION_MS,
   NODE_W,
   nodeText,
   nodeTextWrap,

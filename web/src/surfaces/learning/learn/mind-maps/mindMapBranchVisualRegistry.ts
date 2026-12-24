@@ -1,6 +1,6 @@
 import type { MindMapAtlasTabId } from './mindMapAtlasData';
 
-export type MindMapBranchVisualKind =
+type MindMapBranchVisualKind =
   | 'sequence'
   | 'pointers'
   | 'prefix'

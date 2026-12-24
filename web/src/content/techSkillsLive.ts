@@ -14,14 +14,13 @@ const EMPTY_TECH_SKILLS_PAYLOAD: TechSkillsPayload = Object.freeze({
   categories: [],
 });
 
-export interface TechSkillsStoreRecord {
+interface TechSkillsStoreRecord {
   snapshot: TechSkillsPayload;
   generation: number;
   readonly listeners: Set<() => void>;
 }
 
-export const TECH_SKILLS_LIVE_TOKEN =
-  createRuntimeToken<TechSkillsStoreRecord>('content/techSkillsLive');
+const TECH_SKILLS_LIVE_TOKEN = createRuntimeToken<TechSkillsStoreRecord>('content/techSkillsLive');
 
 function recordOf(runtime: AppRuntime): TechSkillsStoreRecord {
   return runtime.get(TECH_SKILLS_LIVE_TOKEN, () => ({
@@ -74,7 +73,7 @@ export function fromLiveTechSkills<T>(
   };
 }
 
-export function subscribeTechSkills(
+function subscribeTechSkills(
   listener: () => void,
   runtime: AppRuntime = currentAppRuntime(),
 ): () => void {

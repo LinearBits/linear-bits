@@ -170,7 +170,7 @@ export function subscribeSoundMuted(runtime: AppRuntime, fn: (muted: boolean) =>
 }
 
 /** Play a named cue. No-op when muted or Web Audio is unavailable. */
-export function playCue(runtime: AppRuntime, cue: SoundCue): void {
+function playCue(runtime: AppRuntime, cue: SoundCue): void {
   if (soundStateOf(runtime).muted) return;
   const notes = CUES[cue];
   if (!notes) return;

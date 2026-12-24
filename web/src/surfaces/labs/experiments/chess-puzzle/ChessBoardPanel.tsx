@@ -7,7 +7,7 @@ import {
   type ChessPuzzle,
 } from './chessPuzzleData';
 
-export type FeedbackTone = 'quiet' | 'wrong' | 'correct' | 'complete';
+type FeedbackTone = 'quiet' | 'wrong' | 'correct' | 'complete';
 
 export type Feedback = {
   tone: FeedbackTone;

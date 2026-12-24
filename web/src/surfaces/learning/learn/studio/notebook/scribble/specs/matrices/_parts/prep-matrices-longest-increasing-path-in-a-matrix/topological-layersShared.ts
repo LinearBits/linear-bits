@@ -1,6 +1,6 @@
 import type { GridScene, SpecCell } from '../../../../spec/scribbleSpec';
 
-export const roofs = [
+const roofs = [
   [3, 4, 5],
   [3, 2, 6],
   [2, 2, 1],

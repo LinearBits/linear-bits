@@ -39,10 +39,7 @@ export {
   type SketchPoint,
   type SketchStroke,
 } from './ideaSketchCodec';
-export {
-  migrateLegacyWhiteboardPayload,
-  type MigratedWhiteboardData,
-} from './ideaSketchLegacyMigration';
+export { migrateLegacyWhiteboardPayload } from './ideaSketchLegacyMigration';
 
 function fmt(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);

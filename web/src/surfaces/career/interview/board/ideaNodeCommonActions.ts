@@ -43,7 +43,6 @@ export {
   presetNodeSize,
   resizeNodePreset,
   resizeNodeTo,
-  type NodeResizePreset,
   type NodeSizePreset,
 } from './ideaNodeLayoutActions';
 

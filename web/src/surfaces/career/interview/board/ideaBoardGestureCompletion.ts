@@ -26,7 +26,7 @@ import {
 } from './ideaBoardSurfaceModel';
 
 /** Whether a pointer released over open board (not over chrome or a dialog). */
-export function releasedOnBoard(
+function releasedOnBoard(
   stageRef: RefObject<HTMLDivElement | null>,
   clientX: number,
   clientY: number,
@@ -42,7 +42,7 @@ export function releasedOnBoard(
   );
 }
 
-export function finishIdeaBoardConnection(
+function finishIdeaBoardConnection(
   s: IdeaBoardGestureState,
   boardRef: MutableRefObject<IdeaBoardApi>,
   stageRef: RefObject<HTMLDivElement | null>,
@@ -74,7 +74,7 @@ export function finishIdeaBoardConnection(
   openConnectRadial(fixed, released.point, event.clientX, event.clientY);
 }
 
-export function finishIdeaBoardMarquee(
+function finishIdeaBoardMarquee(
   s: IdeaBoardGestureState,
   shownList: () => { id: string; rect: Rect }[],
   selectedNoteIds: () => string[],
@@ -101,7 +101,7 @@ export function finishIdeaBoardMarquee(
   selectNotes(hits);
 }
 
-export function finishIdeaBoardEraser(
+function finishIdeaBoardEraser(
   s: IdeaBoardGestureState,
   boardRef: MutableRefObject<IdeaBoardApi>,
   cancelled: boolean,

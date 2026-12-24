@@ -1,6 +1,6 @@
 import type { GraphFrame, GraphScene } from '../../../../spec/scribbleSpec';
 
-export const nodes: GraphScene['nodes'] = [
+const nodes: GraphScene['nodes'] = [
   { id: '7', x: 0, y: 0 },
   { id: '13', x: 28, y: 26 },
   { id: '11', x: 56, y: 0 },

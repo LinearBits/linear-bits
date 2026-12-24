@@ -26,7 +26,7 @@ import { CheckpointResultCard as ResultCard } from './CheckpointResultCard';
 
 type CheckpointQuestion = ReturnType<typeof drawQuestions>[number];
 
-export function CheckpointCoachEntry({
+function CheckpointCoachEntry({
   item,
   wrongAnswers,
 }: {
@@ -40,7 +40,7 @@ export function CheckpointCoachEntry({
   );
 }
 
-export function CheckpointState({
+function CheckpointState({
   title,
   detail,
   onDone,

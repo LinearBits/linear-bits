@@ -1,11 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useAuth } from '@/platform/session/authContext';
-import {
-  GameRoomProvider,
-  useGameRoom,
-  RoomCommsProvider,
-  RealtimeProfileBridge,
-} from '@/surfaces/collaboration/realtime';
+import { useGameRoom } from '@/surfaces/collaboration/realtime';
 import { CONNECTION_LOST_ERROR } from '@linearbits/realtime';
 import { inviteTokenForLink } from '@/store/session/guestInviteToken';
 import { useGuestSessionContext } from '@/store/session/guestSessionStore';
@@ -13,7 +7,6 @@ import { extractSessionMeta } from '@/surfaces/collaboration/realtime/roomState'
 import { readShareFromUrl } from '@/store/navigation/shareState';
 import { YjsCollabProvider } from './yjs/YjsCollabContext';
 import { useYjsCanvasCollab } from './yjs/useYjsCanvasCollab';
-import { realtimeIdentityEpoch } from './realtimeIdentityEpoch';
 
 /** Grace before a dropped document socket is reported; it usually reopens within this. */
 export const SYNC_OFFLINE_GRACE_MS = 3000;
@@ -119,18 +112,4 @@ export function YjsCollabBridge({ children }: { children: ReactNode }) {
       envelopeSession.interviewRuntime?.locked === true,
   });
   return <YjsCollabProvider value={yjs}>{children}</YjsCollabProvider>;
-}
-
-export function IsolatedCanvasCollabProvider({ children }: { children: ReactNode }) {
-  const { userId, isAnonymous, impersonating } = useAuth();
-  const identityEpoch = realtimeIdentityEpoch({ userId, isAnonymous, impersonating });
-  return (
-    <GameRoomProvider key={identityEpoch}>
-      <RealtimeProfileBridge>
-        <RoomCommsProvider>
-          <YjsCollabBridge>{children}</YjsCollabBridge>
-        </RoomCommsProvider>
-      </RealtimeProfileBridge>
-    </GameRoomProvider>
-  );
 }

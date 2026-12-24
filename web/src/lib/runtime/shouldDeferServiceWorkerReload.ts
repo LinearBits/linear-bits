@@ -37,7 +37,7 @@ function normalizePath(pathname: string): string {
   return (pathname.split(/[?#]/, 1)[0] ?? pathname).replace(/\/+$/, '') || '/';
 }
 
-export function shouldNeverAutoReloadServiceWorker(pathname: string): boolean {
+function shouldNeverAutoReloadServiceWorker(pathname: string): boolean {
   const path = normalizePath(pathname);
   return NEVER_AUTO_RELOAD_PREFIXES.some(
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),

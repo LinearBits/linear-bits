@@ -82,8 +82,7 @@ export interface SessionTimelineStore {
   serializeTimeline: () => TimelineEvent[];
 }
 
-export const SESSION_TIMELINE_TOKEN =
-  createRuntimeToken<SessionTimelineStore>('career/session-timeline');
+const SESSION_TIMELINE_TOKEN = createRuntimeToken<SessionTimelineStore>('career/session-timeline');
 
 function createSessionTimelineStore(
   runtime: AppRuntime = currentAppRuntime(),

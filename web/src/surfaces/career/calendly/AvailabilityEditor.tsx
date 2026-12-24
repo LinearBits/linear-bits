@@ -51,12 +51,7 @@ import {
   type SchedulePreset,
 } from './availabilityScheduleModel';
 
-export {
-  daysUntilNextMonday,
-  nextRangeAfter,
-  type DayRange,
-  type DayRow,
-} from './availabilityScheduleModel';
+export { daysUntilNextMonday, nextRangeAfter, type DayRow } from './availabilityScheduleModel';
 
 export function AvailabilityEditor({ canWrite }: { canWrite: boolean }) {
   const identity = useAccountIdentity();

@@ -18,7 +18,7 @@ export const B: P = [6, 5];
 
 export const C: P = [0, 7];
 
-export const town = (): (number | string)[][] => {
+const town = (): (number | string)[][] => {
   const cells: (number | string)[][] = Array.from({ length: 8 }, () =>
     Array.from({ length: 8 }, () => ''),
   );

@@ -32,16 +32,12 @@ import {
   type SuggestedPriority,
 } from '@admin/modules/ml/FeedbackMlSignals';
 import { PAGE_SIZE, type FeedbackPageTab } from './feedbackPresentation';
-import {
-  buildFeedbackSearchParams,
-  type FeedbackInboxView,
-  type TargetFilter,
-} from './feedbackModelHelpers';
+import { buildFeedbackSearchParams, type FeedbackInboxView } from './feedbackModelHelpers';
 import { useFeedbackBulkActions } from './useFeedbackBulkActions';
 import { useFeedbackFilters } from './useFeedbackFilters';
 
 export { feedbackFiledDay } from './feedbackPresentation';
-export type { FeedbackInboxView, TargetFilter };
+export type { FeedbackInboxView };
 
 const EMPTY_ASSIGNEES: FeedbackAssignee[] = [];
 

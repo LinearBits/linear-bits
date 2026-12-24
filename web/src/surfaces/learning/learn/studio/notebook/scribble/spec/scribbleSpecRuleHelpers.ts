@@ -22,10 +22,10 @@ export const TONES = new Set([
   'red',
 ]);
 export const INKS = new Set([...TONES, 'ink', 'faint']);
-export const ICONS = new Set<string>(ICON_NAMES);
+const ICONS = new Set<string>(ICON_NAMES);
 export const ROLES = new Set<string>(CODE_ROLES);
 
-export const width = (text: string, size: number) => text.length * size * 0.56;
+const width = (text: string, size: number) => text.length * size * 0.56;
 
 export function check(problems: string[], ok: boolean, message: string) {
   if (!ok) problems.push(message);

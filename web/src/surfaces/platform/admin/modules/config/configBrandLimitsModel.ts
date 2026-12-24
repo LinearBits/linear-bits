@@ -9,7 +9,7 @@ export type RuntimeLimitDef = {
   max: number;
 };
 
-export const BRAND_KEYS = ['brand.contactEmail', 'brand.authorName'] as const;
+const BRAND_KEYS = ['brand.contactEmail', 'brand.authorName'] as const;
 export const LIMITS_PREFIX = 'limits.';
 export const isBrandKey = (key: string) => (BRAND_KEYS as readonly string[]).includes(key);
 export const isLimitKey = (key: string) => key.startsWith(LIMITS_PREFIX);

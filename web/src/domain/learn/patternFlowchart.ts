@@ -24,7 +24,7 @@ export interface ConstraintComplexityRule {
   readonly likelyPatterns: readonly string[];
 }
 
-/** AlgoMonster-style constraint-size → expected time-complexity cheat strip. */
+/** Constraint-size → expected time-complexity cheat strip. */
 export const CONSTRAINT_COMPLEXITY_RULES: readonly ConstraintComplexityRule[] = [
   {
     bound: 'n ≤ 20',

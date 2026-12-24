@@ -1,7 +1,6 @@
 import {
   type ArticleCalloutTone,
   type ArticleCastMember,
-  type ArticleSceneBlock,
   articleBody,
   articleScenes,
   docToEditorJson,
@@ -54,7 +53,6 @@ import {
   toggleArticleStaged,
 } from './articleDraftMeta';
 import {
-  type PendingArticleUpload,
   clearPendingArticleMove,
   fullArticlePayload,
   getPendingArticleUpload,
@@ -79,11 +77,8 @@ import type { Article } from './types';
 export {
   type ArticleCalloutTone,
   type ArticleCastMember,
-  type ArticleSceneBlock,
   CUSTOM_ARTICLES_EVENT,
-  type PendingArticleUpload,
   type ServerHydratedArticleInput,
-  type StudioArticleMetadata,
   type StudioArticleStatus,
   type StudioArticleVersionSummary,
   applyServerArticleStatuses,

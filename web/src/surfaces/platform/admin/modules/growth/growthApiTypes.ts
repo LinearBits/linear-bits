@@ -94,7 +94,7 @@ export type ReferralFunnel = {
 export type ReferralSeriesPoint = { date: string; visits: number; claims: number; rewards: number };
 
 /** One UTC day of promo redemption events (`GET …/promo-codes/overview`). */
-export type PromoSeriesPoint = {
+type PromoSeriesPoint = {
   date: string;
   started: number;
   trialing: number;
@@ -105,7 +105,7 @@ export type PromoSeriesPoint = {
 /** Redemptions whose Checkout opened in the window, plus their daily events. */
 export type PromoOverview = { days: number; stats: PromoStats; series: PromoSeriesPoint[] };
 
-export type ReferralTotals = {
+type ReferralTotals = {
   codes: number;
   active_referrers: number;
   weeks_granted_referee: number;

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 export const INK = 'var(--ink, var(--text, currentColor))';
 export const MUTED = 'var(--ink3, color-mix(in srgb, var(--text, currentColor) 58%, transparent))';
 export const PANEL = 'var(--panel, var(--surface, var(--bg, transparent)))';
-export const SOFT =
+const SOFT =
   'color-mix(in srgb, var(--scene-accent) 14%, var(--panel, var(--surface, transparent)))';
 export const ACCENT = 'var(--scene-accent, var(--accent, currentColor))';
 export const BAD = 'var(--bad, var(--scene-accent, currentColor))';

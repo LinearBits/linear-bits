@@ -3,7 +3,7 @@ import { ChevronDownIcon, ChevronRightIcon, Clock3Icon, SplineIcon } from 'lucid
 import type { IdeaNote, IdeaSection, IdeaStatus } from './ideaBoardDocument';
 import { nodeKind } from './ideaNodeKinds';
 
-export const OUTLINE_STATUS_LABEL: Record<IdeaStatus, string> = {
+const OUTLINE_STATUS_LABEL: Record<IdeaStatus, string> = {
   open: 'Open',
   working: 'Working',
   done: 'Done',
@@ -16,7 +16,7 @@ export interface OutlineGroup {
   notes: IdeaNote[];
 }
 
-export interface OutlineRow {
+interface OutlineRow {
   note: IdeaNote;
   label: string;
   minutes: number;

@@ -14,27 +14,3 @@ export {
   type BoardPurpose,
 } from './types';
 export { workspaceSessionMeta } from './workspaceBridge';
-export {
-  MAX_SUBDOC_ELEMENTS,
-  MAX_SUBDOC_FILES,
-  MAX_SUBDOC_TEXT_CHARS,
-  SUBDOC_TAG,
-  emptyEditorPayload,
-  emptyNotesPayload,
-  emptyWhiteboardPayload,
-  isSubDocEditOp,
-  isSubDocOp,
-  subDocSignature,
-} from './subdocProtocol';
-export type {
-  EditorPayload,
-  NotesPayload,
-  SubDocCursorOp,
-  SubDocKind,
-  SubDocOp,
-  SubDocPayload,
-  SubDocSnapshot,
-  SubDocWhiteboardPatchOp,
-  WhiteboardElement,
-  WhiteboardPayload,
-} from './subdocProtocol';

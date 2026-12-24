@@ -133,7 +133,7 @@ export const ALLOWED_PARAMS: Record<AnalyticsEvent, readonly (keyof AnalyticsPar
   wallet_nudge_view: ['level'],
 };
 
-export const ALLOWED_VALUES = {
+const ALLOWED_VALUES = {
   action: new Set(['dismissed', 'feedback']),
   context: new Set(['recommendation']),
   currency: new Set(['usd']),

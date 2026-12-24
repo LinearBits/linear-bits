@@ -1,6 +1,6 @@
 import type { GridScene } from '../../../../spec/scribbleSpec';
 
-export const maze = [
+const maze = [
   [0, 0, 0, 0],
   [0, 1, 1, 0],
   [0, 0, 0, 1],
@@ -22,7 +22,7 @@ export const walls = [
 
 export const cheese = { r: 3, c: 3, tone: 'yellow' as const, style: 'ring' as const };
 
-export const WAYS = ['→', '↓', '←', '↑', '✗'];
+const WAYS = ['→', '↓', '←', '↑', '✗'];
 
 export type Card = [number, number, number];
 

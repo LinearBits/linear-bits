@@ -12,12 +12,7 @@ export {
   resolveRunAllowances,
   runsAndTracesPhrase,
 } from '@/lib/billing/planAllowances';
-export type {
-  MeterKey,
-  PlanAllowance,
-  PlanAllowancePeriod,
-  RunAllowances,
-} from '@/lib/billing/planAllowances';
+export type { MeterKey, PlanAllowance, RunAllowances } from '@/lib/billing/planAllowances';
 
 /** {@link resolveRunAllowances} against the live catalog. */
 export function useRunAllowances(paidPlanId = 'pro'): RunAllowances {

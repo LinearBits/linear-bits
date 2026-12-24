@@ -9,7 +9,7 @@ import { useCompanyFrequency } from './useCompanyFrequency';
 type ProblemIdentity = Parameters<typeof getProblemCompanyBreadth>[0];
 
 /**
- * Compact LeetCode-style interview frequency / company-breadth indicator.
+ * Compact interview frequency / company-breadth indicator.
  *
  * Open discovery policy:
  * - Guest & Free viewers see the basic company breadth bar (`N companies`) so

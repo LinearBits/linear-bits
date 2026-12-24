@@ -4,27 +4,19 @@ export {
   MIN_REASSEMBLE_PIECES,
   assembleDraft,
   capToMaxPieces,
-  foldLeadingCloseBraces,
-  isBraceOnlyPiece,
-  isPreambleOnlyPiece,
-  joinPieces,
   mergeBraceOnlyPieces,
   resolveCodePieces,
-  splitCodeIntoPieces,
   stripPreamblePieces,
 } from './codePieces';
 export type { CodePiece } from './codePieces';
-export { BLOCK_META, blockKind, pieceRoleMeta } from './codePieceRoles';
-export type { BlockKind, BlockMeta } from './codePieceRoles';
-export { balanceTrayColumns, dedentForDisplay, estimatePieceRows } from './trayLayout';
-export type { TrayLayoutItem } from './trayLayout';
+export { BLOCK_META, blockKind } from './codePieceRoles';
+export { dedentForDisplay } from './trayLayout';
 
 // Recall and source transforms.
-export { linesWithoutTrailingBlanks, matchScore, normLine } from './codeDiff';
+export { matchScore, normLine } from './codeDiff';
 export {
   alignRecallLines,
   draftLineFor,
-  firstUnmatchedRefAfter,
   focusRefLine,
   nextRefLineText,
   refLineFor,

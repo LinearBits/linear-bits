@@ -69,7 +69,7 @@ export interface SpliceState {
 export type SpliceMove =
   'step' | 'unlink' | 'back' | 'insert' | 'front' | 'jump' | 'hold' | 'miss' | 'evict';
 
-export type SpliceMoveError =
+type SpliceMoveError =
   | 'done'
   | 'wrongMode'
   | 'noPrev'

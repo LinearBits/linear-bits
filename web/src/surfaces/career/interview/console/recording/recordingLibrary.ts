@@ -43,7 +43,7 @@ const MAX_FAILED_RECORDING_TAKES_PER_SCOPE = 1;
 const EMPTY_TAKES: SavedTake[] = [];
 const EMPTY_FAILED: FailedTake[] = [];
 
-export interface RecordingLibraryStore {
+interface RecordingLibraryStore {
   supported: () => boolean;
   getTakes: () => SavedTake[];
   getHasMore: () => boolean;
@@ -63,7 +63,7 @@ export interface RecordingLibraryStore {
   resetForTests: () => void;
 }
 
-export const RECORDING_LIBRARY_TOKEN = createRuntimeToken<RecordingLibraryStore>(
+const RECORDING_LIBRARY_TOKEN = createRuntimeToken<RecordingLibraryStore>(
   'career/recording-library',
 );
 
@@ -490,7 +490,7 @@ function createRecordingLibraryStore(runtime: AppRuntime): RecordingLibraryStore
   };
 }
 
-export function getRecordingLibrary(runtime: AppRuntime): RecordingLibraryStore {
+function getRecordingLibrary(runtime: AppRuntime): RecordingLibraryStore {
   return runtime.get(RECORDING_LIBRARY_TOKEN, createRecordingLibraryStore);
 }
 

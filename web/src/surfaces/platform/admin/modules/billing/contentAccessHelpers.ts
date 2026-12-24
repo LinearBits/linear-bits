@@ -28,11 +28,11 @@ export type ChangeLine = {
 };
 
 /** Only an entitlement wall reaches a signed-in member; offer rows are purchases. */
-export function requirementWalls(requirement: AdminContentAccessRequirement | undefined): boolean {
+function requirementWalls(requirement: AdminContentAccessRequirement | undefined): boolean {
   return requirement?.kind === 'entitlement';
 }
 
-export function courseLocks(course: AdminContentAccessCourse | undefined, drafts: Drafts) {
+function courseLocks(course: AdminContentAccessCourse | undefined, drafts: Drafts) {
   if (!course) return false;
   return requirementWalls(course.requirement) || (drafts[course.id] ?? course.isPro);
 }

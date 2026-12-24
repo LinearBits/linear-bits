@@ -30,7 +30,7 @@ function normalizeDropTarget(next: LayoutDropTarget): LayoutDropTarget {
   return { hostId, slotIndex: next.slotIndex };
 }
 
-export function getLayoutDropTarget(runtime: AppRuntime): LayoutDropTarget {
+function getLayoutDropTarget(runtime: AppRuntime): LayoutDropTarget {
   return storeOf(runtime).target;
 }
 
@@ -46,7 +46,7 @@ export function setLayoutDropTarget(runtime: AppRuntime, next: LayoutDropTarget)
   store.listeners.forEach((l) => l());
 }
 
-export function subscribeLayoutDropTarget(runtime: AppRuntime, listener: () => void): () => void {
+function subscribeLayoutDropTarget(runtime: AppRuntime, listener: () => void): () => void {
   const { listeners } = storeOf(runtime);
   listeners.add(listener);
   return () => listeners.delete(listener);

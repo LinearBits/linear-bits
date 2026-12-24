@@ -8,7 +8,7 @@ export const row1: SpecCell[] = [I, 0, 1, 3];
 
 export const row2: SpecCell[] = [I, 3, 0, 2];
 
-export const row3: SpecCell[] = [I, 1, 2, 0];
+const row3: SpecCell[] = [I, 1, 2, 0];
 
 export const final: SpecCell[][] = [row0, row1, row2, row3];
 

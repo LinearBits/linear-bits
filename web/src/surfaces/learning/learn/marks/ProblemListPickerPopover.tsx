@@ -243,7 +243,7 @@ function ProblemListPickerDialog({
 }
 
 /**
- * LeetCode-style "+ Add to List" popover allowing learners to organize any
+ * "+ Add to List" popover allowing learners to organize any
  * problem into one or more personal custom lists — or create a new list inline
  * in a single click. Free for Guest (browser storage) and signed-in accounts
  * (synced via `/api/learning/lists`).

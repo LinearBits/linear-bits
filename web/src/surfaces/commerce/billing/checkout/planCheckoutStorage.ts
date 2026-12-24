@@ -5,7 +5,7 @@ import type { BillingCycle } from '../cards/PlanCard';
 import { planCurrencyForCycle, type PricingPlan } from '../catalog/pricingCatalog';
 import type { BillingPriceBook } from '@linearbits/shared/billing/types';
 
-export const PENDING_CHECKOUT_VERSION = 4;
+const PENDING_CHECKOUT_VERSION = 4;
 
 export type PendingCheckout = {
   planId: string;

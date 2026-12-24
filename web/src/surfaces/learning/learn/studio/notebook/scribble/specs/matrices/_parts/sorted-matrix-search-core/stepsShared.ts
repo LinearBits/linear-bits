@@ -1,6 +1,6 @@
 import type { GridScene } from '../../../../spec/scribbleSpec';
 
-export const wall = [
+const wall = [
   [1, 4, 7, 11, 15],
   [2, 5, 8, 12, 19],
   [3, 6, 9, 16, 22],

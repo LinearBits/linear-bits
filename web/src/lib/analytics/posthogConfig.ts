@@ -37,9 +37,9 @@ export type RuntimeConfig = {
 };
 
 export const FLAG_TIMEOUT_MS = 1_500;
-export const SAFE_REPLAY_URL = '/__analytics/';
+const SAFE_REPLAY_URL = '/__analytics/';
 /** Consent-gated last assigned arm so a later view can paint without waiting on `/flags`. */
-export const EXPERIMENT_STICKY_PREFIX = 'linear-pad:experiment:';
+const EXPERIMENT_STICKY_PREFIX = 'linear-pad:experiment:';
 
 export const APPROVED_PRODUCT_EVENTS = new Set<AnalyticsEvent>([
   'auth_dialog_view',

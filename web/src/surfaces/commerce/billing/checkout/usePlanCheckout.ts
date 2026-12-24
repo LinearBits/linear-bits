@@ -42,7 +42,6 @@ export {
   PROMO_REJECTED_NOTICE,
   TRIAL_DROPPED_NOTICE,
   runPlanCheckout,
-  type PlanCheckoutOutcome,
   type PlanCheckoutPromo,
 } from './runPlanCheckout';
 

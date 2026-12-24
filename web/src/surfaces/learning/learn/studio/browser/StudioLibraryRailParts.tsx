@@ -13,7 +13,7 @@ import { RailCount as Count } from './StudioLibraryRailPrimitives';
 const DIFFICULTY_LEVEL: Readonly<Record<Difficulty, 1 | 2 | 3>> = { Easy: 1, Medium: 2, Hard: 3 };
 
 /** The sidebar's own course mark: a brand logo for the micro-coding tracks, else its icon. */
-export function CourseMark({ course }: { course: BrowseTrack }) {
+function CourseMark({ course }: { course: BrowseTrack }) {
   const Logo = microCodingLogo(course.id);
   if (Logo) return <Logo className="studio-gallery-rail__course-mark" />;
   const Icon = courseIcon(course.icon);

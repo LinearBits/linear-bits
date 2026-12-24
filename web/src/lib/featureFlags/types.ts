@@ -6,16 +6,16 @@ export type FeatureFlagGroup =
  * generates its `Lifecycle` from this exact set, so do not add a value here
  * without regenerating (`npm run build-feature-flags`).
  */
-export type FeatureFlagLifecycle = 'ga' | 'preview' | 'development' | 'external';
-export type FeatureFlagBuildAvailability = 'all' | 'development';
+type FeatureFlagLifecycle = 'ga' | 'preview' | 'development' | 'external';
+type FeatureFlagBuildAvailability = 'all' | 'development';
 /** Which product owns the surface. Distinct from `enforcement` — see below. */
-export type FeatureFlagApp = 'learn' | 'suite' | 'games';
+type FeatureFlagApp = 'learn' | 'suite' | 'games';
 /**
  * Which side actually enforces the flag. `client` flags only decide what the UI
  * paints; `server` and `client_server` flags are also checked by the API, so
  * turning one off is a real capability change rather than a cosmetic one.
  */
-export type FeatureFlagEnforcement = 'client' | 'server' | 'client_server';
+type FeatureFlagEnforcement = 'client' | 'server' | 'client_server';
 /**
  * What to do when the flag's value cannot be read.
  *
@@ -23,7 +23,7 @@ export type FeatureFlagEnforcement = 'client' | 'server' | 'client_server';
  * worse than leaving it on); `closed` takes it down, because the surface is
  * unsafe or useless without the server enforcement that is currently missing.
  */
-export type FeatureFlagFailureMode = 'open' | 'closed';
+type FeatureFlagFailureMode = 'open' | 'closed';
 
 export type FeatureFlagDefinitionShape = {
   label: string;

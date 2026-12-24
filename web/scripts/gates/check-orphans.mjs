@@ -60,6 +60,10 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   'src/content/itemStatus.ts',
   'src/content/patternQuests/validate.ts',
   'src/content/quizFromApi.ts',
+  // Quiz helpers that no page uses; only their own tests load them.
+  'src/lib/quiz/parseComplexity.ts',
+  'src/lib/quiz/quizReducer.ts',
+  'src/lib/quiz/resolveStudioQuiz.ts',
   'src/domain/learn/rollup.ts',
   'src/surfaces/learning/learn/studio/studioEvidence.ts',
   // Library table-cell formatters: covered by studioTableCells.test.ts. The

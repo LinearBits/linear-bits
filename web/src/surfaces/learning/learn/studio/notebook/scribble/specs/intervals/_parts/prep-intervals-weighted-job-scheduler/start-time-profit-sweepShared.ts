@@ -4,8 +4,7 @@ export const labels = ['1-3', '2-5', '3-10', '4-6', '6-9'];
 
 export const hours = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-export const row = (at: number, pay: string): SpecCell[] =>
-  hours.map((_, c) => (c === at ? pay : ''));
+const row = (at: number, pay: string): SpecCell[] => hours.map((_, c) => (c === at ? pay : ''));
 
 export const cells: SpecCell[][] = [
   row(1, '$20'),

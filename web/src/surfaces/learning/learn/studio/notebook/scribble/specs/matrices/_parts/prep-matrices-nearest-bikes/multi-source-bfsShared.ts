@@ -31,7 +31,7 @@ export const round2: SpecCell[][] = [
   [2, 1, 'Y', '.', '.'],
 ];
 
-export const isPerson = ([r, c]: Cell) => campus[r]?.[c] !== '.';
+const isPerson = ([r, c]: Cell) => campus[r]?.[c] !== '.';
 
 /** Waiting squares teal (a ring on a bike or worker), taken ones ticked, the current one ringed pink. */
 export function look(waiting: Cell[], taken: Cell[], current?: Cell): Marks {

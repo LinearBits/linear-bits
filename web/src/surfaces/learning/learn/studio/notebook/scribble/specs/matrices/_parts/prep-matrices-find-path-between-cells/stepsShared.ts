@@ -1,6 +1,6 @@
 import type { GridScene } from '../../../../spec/scribbleSpec';
 
-export const maze = [
+const maze = [
   [0, 0, 0, 0],
   [0, 1, 1, 0],
   [0, 0, 0, 1],

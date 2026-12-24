@@ -22,7 +22,7 @@ import {
 import type { StudioSaveStatus } from './studioSessionContext';
 
 /** Backoff for a failed session PATCH so re-queued panel edits still reach the server. */
-export const RETRY_SAVE_MS = 4000;
+const RETRY_SAVE_MS = 4000;
 /** Longest a debounced edit waits while keystrokes keep restarting the debounce. */
 export const PATCH_MAX_WAIT_MS = 5000;
 /**

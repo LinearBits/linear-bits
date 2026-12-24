@@ -68,7 +68,7 @@ export interface AudioRecorderStore {
   setLimitsForTests: (options: { durationSec?: number; bytes?: number }) => void;
 }
 
-export const AUDIO_RECORDER_TOKEN = createRuntimeToken<AudioRecorderStore>('career/audio-recorder');
+const AUDIO_RECORDER_TOKEN = createRuntimeToken<AudioRecorderStore>('career/audio-recorder');
 
 function createAudioRecorderStore(runtime: AppRuntime): AudioRecorderStore {
   const timeline = getSessionTimeline(runtime);
@@ -449,7 +449,7 @@ function createAudioRecorderStore(runtime: AppRuntime): AudioRecorderStore {
   };
 }
 
-export function getAudioRecorder(runtime: AppRuntime): AudioRecorderStore {
+function getAudioRecorder(runtime: AppRuntime): AudioRecorderStore {
   return runtime.get(AUDIO_RECORDER_TOKEN, createAudioRecorderStore);
 }
 

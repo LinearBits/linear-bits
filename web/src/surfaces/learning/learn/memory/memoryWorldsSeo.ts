@@ -17,7 +17,7 @@ import {
 
 export const MEMORY_WORLDS_HUB_PATH = '/learn/memory/worlds';
 
-export const MEMORY_WORLDS_DESCRIPTION =
+const MEMORY_WORLDS_DESCRIPTION =
   'Explore interactive 3D BigO City districts, 3D Rooms Studio worlds, and walkable 2D Memory Palaces.';
 
 export function memoryWorldPath(worldId: string): string {
