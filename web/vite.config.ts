@@ -1788,7 +1788,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // Extended studio primitives shared across erp-core and lazy shells.
                 // Below `app-initial` so boot stays clean, above `erp-core` so
                 // Rolldown cannot hoist one into ErpRouterShell and form a cycle.
-                test: /(?:packages[\\/]design[\\/]src|node_modules[\\/]@linearbits[\\/]design[\\/]dist)[\\/]ui[\\/](?:AlertError|AuditDiffViewer|Dropzone|LiveButton|MultiSelect|NoPermission|NoSearchResults|SteppedFlow|TraceWaterfall|TreeView)\.[jt]sx?$/,
+                test: /(?:packages[\\/]design[\\/]src|node_modules[\\/]@linearbits[\\/]design[\\/]dist)[\\/]ui[\\/](?:AlertError|AuditDiffViewer|LiveButton|NoPermission|NoSearchResults)\.[jt]sx?$/,
                 priority: 68,
                 minSize: 0,
                 includeDependenciesRecursively: false,

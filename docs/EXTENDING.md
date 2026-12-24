@@ -1015,9 +1015,9 @@ drop-in directories, is core and can change in any release.
   migrate. Document the migration in this guide.
 - Type-only changes the SDK inherits from `@types/react` keep `HOST_API_VERSION`
   but bump the SDK minor version.
-- `LINEARBITS_SDK_VERSION` (v2) names the platform module contract (`.`,
+- `LINEARBITS_SDK_VERSION` (v3) names the platform module contract (`.`,
   `./addon`, `./ui`, `./testing`). The same rules apply: additions keep it,
-  removals and changes bump it.
+  removals and changes bump it. See [Moving to SDK version 3](#moving-to-sdk-version-3).
 - `packages/sdk/api/linearbits-sdk.api.d.ts` records the public declarations
   of every entry point, platform and pack alike. `npm run check:linearbits-sdk-api`
   fails when the SDK drifts from it. Accept an additive change with
@@ -1035,6 +1035,38 @@ drop-in directories, is core and can change in any release.
   extension events), `./plugin/ui`, and the `./plugin/testing` host harness,
   keeping `HOST_API_VERSION` 1 because no pack used them. Platform UI is
   declared with `defineModule`.
+
+### Moving to SDK version 3
+
+Version 3 removes parts of `@linearbits/sdk/ui` that no LinearBits page used, with
+their helpers and types. The pack contract keeps `HOST_API_VERSION` 1, so course
+packs need no change. A module that imports one of these names stops compiling:
+
+| Removed | Use instead |
+| --- | --- |
+| `AnimatedCounter`, `interpolateCounter` | The number as plain text |
+| `CountdownTimer`, `getCountdownParts`, `describeCountdown`, `formatCountdownCompact` | Nothing in the kit |
+| `DocsButton` | `TextLink` |
+| `Dropzone`, `validateDropzoneFile`, `formatDropzoneBytes` | Nothing in the kit |
+| `FilterBar` | One `FilterPopover` for each field |
+| `InputGroup`, `InputGroupAddon`, `InputGroupButton`, `InputGroupInput`, `InputGroupText` | `DataInput` for a value to copy or hide, otherwise `TextInput` in a `Field` |
+| `InputOTP`, `sanitizeOtp`, `OTP_PATTERN_DIGITS`, `OTP_PATTERN_DIGITS_AND_CHARS` | `TextInput` with `autoComplete="one-time-code"` |
+| `KeyValueFieldArray`, `SingleValueFieldArray`, `createFieldRow`, `createSingleValueRow`, `findDuplicateKeys` | Nothing in the kit |
+| `LoadingOpacity`, `ShimmerLine` | `LoadingLine` |
+| `MultiSelect` | `FilterPopover` for filters, or `ToggleGroup` with `type="multiple"` for a few choices |
+| `MultipleCodeBlock` | Nothing in the kit |
+| `PasswordStrengthBar`, `scorePasswordStrength`, `PASSWORD_STRENGTH_LABELS` | Nothing in the kit |
+| `SelectionListState` | `Skeleton`, `AlertError` and `EmptyState` |
+| `StateDot`, `StatusIcon` | `Chip` with a `tone` |
+| `SteppedFlow`, `SteppedFlowHeader` | Nothing in the kit |
+| `TraceWaterfall`, `buildTraceRows`, `formatTraceDuration` | Nothing in the kit |
+| `TreeView`, `flattenTreeNodes` | Nothing in the kit |
+| `useConfirmOnClose`, `DiscardChangesDialog` (gone since 2026-12-24, before the version changed) | `Sheet` with `dirty` and `busy`, and `SheetCancel` in its footer |
+
+To keep a removed part, copy its file from `packages/design/src/ui/` at commit
+`6378cf8ec` into your module, with its header, the small helpers it imports and the
+[Supabase attribution](../ATTRIBUTIONS.md#supabase-studio--ui-patterns). The
+`animate-shimmer-x` class went with `ShimmerLine`.
 
 ---
 

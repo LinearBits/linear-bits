@@ -29,8 +29,6 @@ import {
   SidebarRowLabel,
   SidebarTooltip,
   SkipToContent,
-  SteppedFlow,
-  SteppedFlowHeader,
   WorkspacePageHeader,
   cn,
   sidebarRowClass,
@@ -73,29 +71,6 @@ function PageScaffold() {
           </PageSectionContent>
         </PageSplitSection>
       </PageContainer>
-    </Frame>
-  );
-}
-
-const SETUP_STEPS = [
-  { id: 'store', label: 'Name the store' },
-  { id: 'hours', label: 'Set the hours' },
-  { id: 'review', label: 'Check and finish' },
-] as const;
-
-function StoreSetup() {
-  const [step, setStep] = useState('store');
-  const label = SETUP_STEPS.find((entry) => entry.id === step)?.label ?? 'Name the store';
-  return (
-    <Frame>
-      <SteppedFlow
-        steps={SETUP_STEPS}
-        currentStep={step}
-        onStepChange={setStep}
-        finalAction={{ label: 'Finish', onClick: () => setStep('store') }}
-      >
-        <SteppedFlowHeader title={label} description="An example. Nothing is saved." />
-      </SteppedFlow>
     </Frame>
   );
 }
@@ -233,12 +208,6 @@ export const SHELL_PARTS: PartGroup = {
       files: ['PageLayout'],
       rule: 'The body of a page: breadcrumbs, a row of page links, a width from the four kinds of page, and sections.',
       example: <PageScaffold />,
-    },
-    {
-      name: 'SteppedFlow',
-      files: ['SteppedFlow'],
-      rule: 'A setup that has to happen in order. Next waits until the step is valid. If the order does not matter, use one form.',
-      example: <StoreSetup />,
     },
     {
       name: 'DocumentReader',

@@ -193,14 +193,6 @@ export {
 export { CodeBlock, SimpleCodeBlock, type CodeBlockProps } from './ui/CodeBlock';
 export { DataInput, type DataInputProps } from './ui/DataInput';
 export {
-  FilterBar,
-  type FilterBarProps,
-  type FilterBarValue,
-  type FilterCondition,
-  type FilterOption,
-  type FilterProperty,
-} from './ui/FilterBar';
-export {
   MetricCard,
   MetricCardContent,
   MetricCardDifferential,
@@ -255,37 +247,6 @@ export {
   type StackedBanner,
 } from './ui/BannerStack';
 export {
-  Dropzone,
-  formatDropzoneBytes,
-  validateDropzoneFile,
-  type DropzoneFileItem,
-  type DropzoneProps,
-} from './ui/Dropzone';
-export { MultiSelect, type MultiSelectOption, type MultiSelectProps } from './ui/MultiSelect';
-export {
-  flattenTreeNodes,
-  TreeView,
-  type FlattenedTreeNode,
-  type TreeNode,
-  type TreeViewProps,
-} from './ui/TreeView';
-export {
-  SteppedFlow,
-  SteppedFlowHeader,
-  type SteppedFlowFinalAction,
-  type SteppedFlowProps,
-  type SteppedFlowStep,
-} from './ui/SteppedFlow';
-export {
-  buildTraceRows,
-  formatTraceDuration,
-  TraceWaterfall,
-  type FlattenedTraceRow,
-  type TraceSpan,
-  type TraceSpanStatus,
-  type TraceWaterfallProps,
-} from './ui/TraceWaterfall';
-export {
   AuditDiffViewer,
   computeSimpleLineDiff,
   formatDiffValue,
@@ -304,45 +265,6 @@ export {
   resizeTextArea,
   type ExpandingTextAreaProps,
 } from './ui/ExpandingTextArea';
-export {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-  InputGroupText,
-  type InputGroupAddonAlign,
-  type InputGroupAddonProps,
-  type InputGroupButtonProps,
-  type InputGroupInputProps,
-  type InputGroupProps,
-} from './ui/InputGroup';
-export {
-  InputOTP,
-  OTP_PATTERN_DIGITS,
-  OTP_PATTERN_DIGITS_AND_CHARS,
-  sanitizeOtp,
-  type InputOTPHandle,
-  type InputOTPProps,
-} from './ui/InputOTP';
-export {
-  createFieldRow,
-  createSingleValueRow,
-  findDuplicateKeys,
-  KeyValueFieldArray,
-  SingleValueFieldArray,
-  type FieldRow,
-  type KeyValueFieldArrayProps,
-  type SingleFieldRow,
-  type SingleValueFieldArrayProps,
-} from './ui/KeyValueFieldArray';
-export {
-  PASSWORD_STRENGTH_LABELS,
-  PasswordStrengthBar,
-  scorePasswordStrength,
-  type PasswordStrengthBarProps,
-  type PasswordStrengthResult,
-  type PasswordStrengthScore,
-} from './ui/PasswordStrengthBar';
 export {
   ToggleGroup,
   ToggleGroupItem,
@@ -370,12 +292,6 @@ export {
 } from './ui/ShortcutTooltip';
 export { SuccessCheck, type SuccessCheckProps } from './ui/SuccessCheck';
 export {
-  AnimatedCounter,
-  interpolateCounter,
-  type AnimatedCounterFormat,
-  type AnimatedCounterProps,
-} from './ui/AnimatedCounter';
-export {
   CrossfadeIcon,
   type CrossfadeIconComponent,
   type CrossfadeIconProps,
@@ -387,29 +303,6 @@ export {
   type CopyButtonSize,
   type CopyButtonVariant,
 } from './ui/CopyButton';
-export {
-  StateDot,
-  StatusIcon,
-  type StateDotProps,
-  type StateDotTone,
-  type StatusIconProps,
-  type StatusIconStatus,
-} from './ui/StateDot';
-export {
-  LoadingOpacity,
-  ShimmerLine,
-  type LoadingOpacityProps,
-  type ShimmerLineProps,
-} from './ui/LoadingOpacity';
-export {
-  CountdownTimer,
-  describeCountdown,
-  formatCountdownCompact,
-  getCountdownParts,
-  type CountdownParts,
-  type CountdownTimerLabels,
-  type CountdownTimerProps,
-} from './ui/CountdownTimer';
 export {
   clampSparkValue,
   SparkBar,
@@ -436,16 +329,6 @@ export {
   type TableSortDirection,
 } from './ui/Table';
 export {
-  MultipleCodeBlock,
-  type MultipleCodeBlockFile,
-  type MultipleCodeBlockProps,
-} from './ui/MultipleCodeBlock';
-export {
-  SelectionListState,
-  type SelectionListStateKind,
-  type SelectionListStateProps,
-} from './ui/SelectionListState';
-export {
   SidebarCommandButton,
   SidebarFrame,
   SidebarGroup,
@@ -465,7 +348,6 @@ export {
 } from './ui/Accordion';
 export { ButtonGroup, type ButtonGroupProps } from './ui/ButtonGroup';
 export { DisableInteraction, type DisableInteractionProps } from './ui/DisableInteraction';
-export { DocsButton, type DocsButtonProps } from './ui/DocsButton';
 export {
   ExportMenu,
   rowsToCsv,

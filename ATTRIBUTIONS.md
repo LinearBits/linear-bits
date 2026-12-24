@@ -87,13 +87,12 @@ Web fonts are self-hosted from [`web/public/fonts/`](web/public/fonts/) (latin s
 Copyright Supabase. The upstream [supabase/supabase](https://github.com/supabase/supabase) monorepo (`apps/studio`, `apps/ui-library`, `packages/ui`, and `packages/ui-patterns`) is licensed under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The following adapted UI primitives in [`packages/design/src/ui/`](packages/design/src/ui/) (re-exported via `@linearbits/sdk/ui`) retain Apache License 2.0 attribution for upstream material, documented in each file header:
 
 - `LiveButton`, `SkipToContent`, `NoPermission`, `NoSearchResults`, `AlertError`, `BannerStack`
-- `Dropzone`, `MultiSelect`, `TreeView`, `SteppedFlow`, `TraceWaterfall`, `AuditDiffViewer`
-- `ConfirmationModal`, `ExpandingTextArea`, `InputGroup`, `InputOTP`
-- `KeyValueFieldArray` / `SingleValueFieldArray`, `PasswordStrengthBar`, `ToggleGroup` / `useTabIndicator`, `ShortcutTooltip` / `ButtonTooltip`
-- `SuccessCheck`, `AnimatedCounter`, `CrossfadeIcon`, `CopyButton`, `StateDot` / `StatusIcon`, `LoadingOpacity` / `ShimmerLine`, `CountdownTimer`
+- `AuditDiffViewer`, `ConfirmationModal`, `ExpandingTextArea`
+- `ToggleGroup` / `useTabIndicator`, `ShortcutTooltip` / `ButtonTooltip`
+- `SuccessCheck`, `CrossfadeIcon`, `CopyButton`
 - `SidebarFrame`, `WorkspacePageHeader`, `SortDropdown`, `FilterPopover`, `ResourceList`
-- `TextLink`, `ProfileImage`, `DocsButton`, `DisableInteraction`, `FloatingPlate`, `RawJsonView`, `ExportMenu`, `LoadMoreSentinel`, `Accordion`, `ButtonGroup`
-- `SparkBar`, `Table` / `TableHeadSort` / `TableRowEmpty`, `MultipleCodeBlock`, `SelectionListState`
+- `TextLink`, `ProfileImage`, `DisableInteraction`, `FloatingPlate`, `RawJsonView`, `ExportMenu`, `LoadMoreSentinel`, `Accordion`, `ButtonGroup`
+- `SparkBar`, `Table` / `TableHeadSort` / `TableRowEmpty`
 
 ---
 

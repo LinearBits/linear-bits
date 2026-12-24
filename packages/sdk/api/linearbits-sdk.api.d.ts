@@ -2134,7 +2134,7 @@ export declare function initialsOf(name: string): string;
 //# sourceMappingURL=hues.d.ts.map
 
 // --- index.d.ts ---
-export declare const LINEARBITS_SDK_VERSION = 2;
+export declare const LINEARBITS_SDK_VERSION = 3;
 export { areBackendCodesEnabled, defineEntitySurface, defineModule, ERP_SUITE_METADATA, ERP_SUITES, isPersonalReady, moduleBackendCodes, moduleNeedsWorkspace, moduleScope, modulesOf, moduleSuite, normalizeErpSuiteId, parseErpSuitesProfile, PLATFORM_CATEGORIES, validateModule, type EntityAction, type EntityActionInput, type EntityField, type EntityFieldOption, type EntityFieldType, type EntityRecord, type EntitySurface, type ErpSuiteId, type ErpSuiteMeta, type LazyComponentModule, type ModuleAccess, type ModuleAdminModule, type ModuleCommand, type ModuleFeatureFlag, type ModuleHook, type ModuleLanguageAdapter, type ModulePage, type ModulePanel, type ModuleScope, type ModuleSearchProvider, type ModuleSearchResult, type ModuleSettingsTab, type ModuleShortcut, type ModuleStudioAction, type ModuleTone, type ModuleValidationResult, type PlatformCategory, type PlatformEventHandlers, type PlatformEventMap, type PlatformEventName, type PlatformModule, } from './module';
 export type { RecordActionExtension, RecordActionProps, RecordExtension, RecordExtensionProps, RecordViewExtension, } from './module';
 export { DEFAULT_PLATFORM_CONTEXT, PlatformContextProvider, PlatformHostProvider, useOptionalPlatformHost, usePlatformContext, usePlatformHost, type EntityApi, type EntityListParams, type EntityPage, type ModuleStateStore, type NotifyTone, type PlatformContext, type PlatformHost, type PlatformViewer, type PlatformWorkspace, } from './host';
@@ -4309,7 +4309,6 @@ export { Admonition, AdmonitionTypeIcon, type AdmonitionLayout, type AdmonitionP
 export { FormCard, FormCardContent, FormCardFooter, FormCardHeader, FormItemLayout, RadioGroupCard, RadioGroupCardItem, RadioGroupStacked, RadioGroupStackedItem, type FormCardContentProps, type FormCardFooterProps, type FormCardProps, type FormItemLayoutMode, type FormItemLayoutProps, type RadioGroupCardItemProps, type RadioGroupProps, type RadioGroupStackedItemProps, } from '@linearbits/design/ui/FormCard';
 export { DialogFooter, DialogHeader, DialogSection, DialogSectionSeparator, SectionedDialog, SheetSection, SheetSeparator, TextConfirmDialog, type DialogHeaderProps, type DialogSize, type SectionedDialogProps, type TextConfirmDialogProps, } from '@linearbits/design/ui/SectionedDialog';
 export { DataInput, type DataInputProps } from '@linearbits/design/ui/DataInput';
-export { FilterBar, type FilterBarProps, type FilterBarValue, type FilterCondition, type FilterOption, type FilterProperty, } from '@linearbits/design/ui/FilterBar';
 export { MetricCard, MetricCardContent, MetricCardDifferential, MetricCardHeader, MetricCardIcon, MetricCardLabel, MetricCardSparkline, MetricCardValue, StatusCode, TimestampInfo, type MetricCardProps, type StatusCodeProps, type TimestampInfoProps, } from '@linearbits/design/ui/TelemetryPrimitives';
 export { EmptyStatePresentational, ErrorDisplay, type EmptyStatePresentationalProps, type ErrorDisplayProps, } from '@linearbits/design/ui/StatePanels';
 export { InfoTooltip, KeyboardShortcut, LoadingLine, ShadowScrollArea, type InfoTooltipProps, type KeyboardShortcutProps, type LoadingLineProps, type ShadowScrollAreaProps, } from '@linearbits/design/ui/ChromePolish';
@@ -4319,7 +4318,6 @@ export { WorkspacePageHeader, type WorkspaceHeaderTabItem, type WorkspacePageHea
 export { Accordion, AccordionItem, type AccordionItemProps, type AccordionProps, } from '@linearbits/design/ui/Accordion';
 export { ButtonGroup, type ButtonGroupProps, } from '@linearbits/design/ui/ButtonGroup';
 export { DisableInteraction, type DisableInteractionProps, } from '@linearbits/design/ui/DisableInteraction';
-export { DocsButton, type DocsButtonProps, } from '@linearbits/design/ui/DocsButton';
 export { ExportMenu, rowsToCsv, rowsToMarkdown, toCsvCell, type ExportMenuProps, type ExportRow, } from '@linearbits/design/ui/ExportMenu';
 export { FilterPopover, type FilterPopoverProps, } from '@linearbits/design/ui/FilterPopover';
 export { FloatingPlate, type FloatingPlateProps, } from '@linearbits/design/ui/FloatingPlate';
@@ -4335,31 +4333,16 @@ export { NoPermission, type NoPermissionProps } from '@linearbits/design/ui/NoPe
 export { NoSearchResults, type NoSearchResultsProps } from '@linearbits/design/ui/NoSearchResults';
 export { AlertError, formatAlertErrorDiagnostics, type AlertErrorProps, } from '@linearbits/design/ui/AlertError';
 export { BannerStack, BannerStackCard, BannerStackProvider, useBannerStack, type StackedBanner, } from '@linearbits/design/ui/BannerStack';
-export { Dropzone, formatDropzoneBytes, validateDropzoneFile, type DropzoneFileItem, type DropzoneProps, } from '@linearbits/design/ui/Dropzone';
-export { MultiSelect, type MultiSelectOption, type MultiSelectProps, } from '@linearbits/design/ui/MultiSelect';
-export { flattenTreeNodes, TreeView, type FlattenedTreeNode, type TreeNode, type TreeViewProps, } from '@linearbits/design/ui/TreeView';
-export { SteppedFlow, SteppedFlowHeader, type SteppedFlowFinalAction, type SteppedFlowProps, type SteppedFlowStep, } from '@linearbits/design/ui/SteppedFlow';
-export { buildTraceRows, formatTraceDuration, TraceWaterfall, type FlattenedTraceRow, type TraceSpan, type TraceSpanStatus, type TraceWaterfallProps, } from '@linearbits/design/ui/TraceWaterfall';
 export { AuditDiffViewer, computeSimpleLineDiff, formatDiffValue, type AuditDiffLine, type AuditDiffViewerProps, type DiffFieldEntry, } from '@linearbits/design/ui/AuditDiffViewer';
 export { ConfirmationModal, type ConfirmationModalAlert, type ConfirmationModalProps, type ConfirmationModalVariant, } from '@linearbits/design/ui/ConfirmationModal';
 export { ExpandingTextArea, resizeTextArea, type ExpandingTextAreaProps, } from '@linearbits/design/ui/ExpandingTextArea';
-export { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput, InputGroupText, type InputGroupAddonAlign, type InputGroupAddonProps, type InputGroupButtonProps, type InputGroupInputProps, type InputGroupProps, } from '@linearbits/design/ui/InputGroup';
-export { InputOTP, OTP_PATTERN_DIGITS, OTP_PATTERN_DIGITS_AND_CHARS, sanitizeOtp, type InputOTPHandle, type InputOTPProps, } from '@linearbits/design/ui/InputOTP';
-export { createFieldRow, createSingleValueRow, findDuplicateKeys, KeyValueFieldArray, SingleValueFieldArray, type FieldRow, type KeyValueFieldArrayProps, type SingleFieldRow, type SingleValueFieldArrayProps, } from '@linearbits/design/ui/KeyValueFieldArray';
-export { PASSWORD_STRENGTH_LABELS, PasswordStrengthBar, scorePasswordStrength, type PasswordStrengthBarProps, type PasswordStrengthResult, type PasswordStrengthScore, } from '@linearbits/design/ui/PasswordStrengthBar';
 export { ToggleGroup, ToggleGroupItem, useTabIndicator, type TabIndicator, type ToggleGroupItemProps, type ToggleGroupMultipleProps, type ToggleGroupProps, type ToggleGroupSingleProps, } from '@linearbits/design/ui/ToggleGroup';
 export { ButtonTooltip, describeShortcut, detectShortcutPlatform, formatShortcutKeys, ShortcutBadge, ShortcutTooltip, toAriaKeyShortcuts, useShortcutPlatform, type ButtonTooltipProps, type ShortcutBadgeProps, type ShortcutKeys, type ShortcutPlatform, type ShortcutTooltipProps, } from '@linearbits/design/ui/ShortcutTooltip';
 export { SuccessCheck, type SuccessCheckProps } from '@linearbits/design/ui/SuccessCheck';
-export { AnimatedCounter, interpolateCounter, type AnimatedCounterFormat, type AnimatedCounterProps, } from '@linearbits/design/ui/AnimatedCounter';
 export { CrossfadeIcon, type CrossfadeIconComponent, type CrossfadeIconProps, type CrossfadeIconSource, } from '@linearbits/design/ui/CrossfadeIcon';
 export { CopyButton, type CopyButtonProps, type CopyButtonSize, type CopyButtonVariant, } from '@linearbits/design/ui/CopyButton';
-export { StateDot, StatusIcon, type StateDotProps, type StateDotTone, type StatusIconProps, type StatusIconStatus, } from '@linearbits/design/ui/StateDot';
-export { LoadingOpacity, ShimmerLine, type LoadingOpacityProps, type ShimmerLineProps, } from '@linearbits/design/ui/LoadingOpacity';
-export { CountdownTimer, describeCountdown, formatCountdownCompact, getCountdownParts, type CountdownParts, type CountdownTimerLabels, type CountdownTimerProps, } from '@linearbits/design/ui/CountdownTimer';
 export { clampSparkValue, SparkBar, sparkBarTone, type SparkBarLabelPosition, type SparkBarProps, } from '@linearbits/design/ui/SparkBar';
 export { ariaSortFor, nextSortDirection, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableHeadSort, TableRow, TableRowEmpty, type TableHeadSortProps, type TableProps, type TableRowEmptyProps, type TableSortDirection, } from '@linearbits/design/ui/Table';
-export { MultipleCodeBlock, type MultipleCodeBlockFile, type MultipleCodeBlockProps, } from '@linearbits/design/ui/MultipleCodeBlock';
-export { SelectionListState, type SelectionListStateKind, type SelectionListStateProps, } from '@linearbits/design/ui/SelectionListState';
 //# sourceMappingURL=ui.d.ts.map
 
 // --- course/course-cli.d.mts ---

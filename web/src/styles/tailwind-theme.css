@@ -205,7 +205,6 @@
   --animate-dialog-in: lb-dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-sheet-in-right: lb-sheet-in-right 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-sheet-in-left: lb-sheet-in-left 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
-  --animate-shimmer-x: lb-shimmer-x 1.6s ease-in-out infinite;
 }
 
 /* Keyframes for the `animate-*` values above. */
@@ -314,14 +313,6 @@
   }
   to {
     transform: translateX(0);
-  }
-}
-@keyframes lb-shimmer-x {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(100%);
   }
 }
 @keyframes lb-loading-line {

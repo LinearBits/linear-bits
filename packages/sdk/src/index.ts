@@ -1,4 +1,4 @@
-export const LINEARBITS_SDK_VERSION = 2;
+export const LINEARBITS_SDK_VERSION = 3;
 
 export {
   areBackendCodesEnabled,
