@@ -1,7 +1,7 @@
 meta {
   name: GET /api/calendly/connections/{provider}/callback
   type: http
-  seq: 31
+  seq: 25
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ get {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.1.1
+  X-Forwarded-For: 198.18.0.245
   Cookie: {{learnerCookie}}
 }
 
