@@ -115,9 +115,10 @@ const ENTRY_BUDGETS = [
   // both into EditorPage's deferred closure (486.5 -> 506.7 KiB gzip); total
   // boot + EditorPage bytes stayed flat while initial load dropped 18 KiB.
   { re: /^EditorPage-/, limit: 510 * 1024, requestLimit: routeRequestLimit },
-  // JobsSettingsPage reached 100 deferred files once react-query and
-  // tailwind-merge left the boot closure (bytes stay well under the cap).
-  { re: /^JobsSettingsPage-/, limit: routeLimit, requestLimit: 102 },
+  // JobsSettingsPage reaches 103 deferred files: react-query and tailwind-merge
+  // left the boot closure, and the Jobs work of 2026-12-24 added a few small
+  // chunks (bytes stay well under the cap).
+  { re: /^JobsSettingsPage-/, limit: routeLimit, requestLimit: 106 },
   // Keep measured exceptions local; every other route retains
   // the strict 100-request ceiling from bundle-budget-contract.mjs.
   { re: /^registerPanelNode-/, limit: routeLimit, requestLimit: 112 },
