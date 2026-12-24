@@ -689,7 +689,12 @@ describe('ContentModule dirty linked edits', () => {
       within(await screen.findByRole('dialog')).getByText(/“Catalog Item A” \(problem-a\)/),
     ).toBeTruthy();
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete item' }));
+    const erase = screen.getByRole('button', { name: 'Delete item' }) as HTMLButtonElement;
+    expect(erase.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Type problem-a to confirm'), {
+      target: { value: 'problem-a' },
+    });
+    fireEvent.click(erase);
     await waitFor(() => expect(deleteItem).toHaveBeenCalledWith('problem-a'));
     expect(await screen.findByText('Item is referenced elsewhere')).toBeTruthy();
   });
@@ -700,9 +705,11 @@ describe('ContentModule dirty linked edits', () => {
     vi.mocked(pullAdminContentProblem).mockResolvedValue(null);
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete problem' }));
-    fireEvent.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete problem' }),
-    );
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Type problem-a to confirm'), {
+      target: { value: 'problem-a' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete problem' }));
 
     await waitFor(() => expect(deleteProblem).toHaveBeenCalledWith('problem-a'));
     expect(await screen.findByRole('heading', { name: 'Catalog overview' })).toBeTruthy();

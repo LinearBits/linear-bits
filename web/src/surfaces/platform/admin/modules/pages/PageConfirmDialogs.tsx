@@ -87,6 +87,7 @@ export function PageConfirmDialogs({
           title="Delete this page?"
           description={`${draft.published ? `This page is LIVE at ${publicAppUrl()}/pages/${draft.slug} and will start returning 404 for visitors. ` : ''}This permanently removes “${draft.title}” (/pages/${draft.slug}). This cannot be undone.${isHeroPage ? ` ${HERO_NOTICE}` : ''}`}
           confirmLabel="Delete"
+          confirmText={draft.slug.trim() || 'delete'}
           destructive
           onConfirm={onConfirmDelete}
         />

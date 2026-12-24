@@ -479,6 +479,7 @@ function AccountOpsForUser({ user, onUpdated }: UserAccountOpsProps) {
         title={`Anonymize ${identity}?`}
         description={`This cannot be undone. Scrubs the email, name, password, API key, and applicant PII of ${identity} (GDPR erasure). Aggregate data is kept.`}
         confirmLabel="Anonymize"
+        confirmText={identity || user.id}
         destructive
         onConfirm={async () => {
           const targetUserId = user.id;

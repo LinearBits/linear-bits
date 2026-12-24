@@ -174,6 +174,11 @@ export function DailyReportSettingsPanel() {
     };
   }, [load]);
 
+  const cancelEdits = () => {
+    if (baseline) setDraft(baseline);
+    setRecipientError('');
+  };
+
   const addRecipient = useCallback(() => {
     const recipient = recipientInput.trim().toLowerCase();
     if (draft.recipients.length >= MAX_RECIPIENTS) {
@@ -570,7 +575,7 @@ export function DailyReportSettingsPanel() {
               Send now
             </button>
             {dirty && baseline ? (
-              <Btn size="sm" variant="quiet" disabled={saving} onClick={() => setDraft(baseline)}>
+              <Btn size="sm" variant="quiet" disabled={saving} onClick={cancelEdits}>
                 Cancel
               </Btn>
             ) : null}

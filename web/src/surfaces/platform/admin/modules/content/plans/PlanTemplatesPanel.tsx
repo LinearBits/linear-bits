@@ -573,6 +573,7 @@ export function PlanTemplatesPanel() {
           title={actionTitle(pendingAction, selected?.title ?? '')}
           description={actionDescription(pendingAction, selected)}
           confirmLabel={actionLabel(pendingAction)}
+          {...(pendingAction === 'delete' && selected ? { confirmText: selected.title } : {})}
           destructive={pendingAction === 'archive' || pendingAction === 'delete'}
           onConfirm={confirmAction}
         />

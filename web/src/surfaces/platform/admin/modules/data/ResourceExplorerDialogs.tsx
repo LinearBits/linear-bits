@@ -122,6 +122,7 @@ export function ResourceExplorerDialogs({
           title={`Delete this ${singularLabel(meta.label).toLowerCase()}?`}
           description={`${rowKey(meta, confirmRow)} from ${meta.name}. Anything referencing this row through a cascading foreign key goes with it, and a row another table still references is refused outright. This cannot be undone.`}
           confirmLabel="Delete"
+          confirmText="delete"
           destructive
           onConfirm={async () => {
             const deletedKey = rowKey(meta, confirmRow);

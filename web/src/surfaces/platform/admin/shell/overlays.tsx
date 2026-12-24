@@ -517,7 +517,7 @@ export function ConfirmDialog({
   onConfirm: () => Promise<void> | void;
 }) {
   const [typed, setTyped] = useState('');
-  const locked = confirmText !== undefined && typed.trim() !== confirmText;
+  const locked = confirmText !== undefined && typed.trim() !== confirmText.trim();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
