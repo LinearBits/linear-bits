@@ -93,7 +93,9 @@ describe('EngagementEmailPreferencesSection time zone', () => {
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
 
     fireEvent.change(zone, { target: { value: 'Africa/Cairo' } });
+    screen.getByRole('button', { name: 'Cancel' }).focus();
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(document.activeElement).toBe(screen.getByRole('checkbox', { name: /Product updates/ }));
     expect(zone.value).toBe('Asia/Tokyo');
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
     expect(puts()).toHaveLength(0);

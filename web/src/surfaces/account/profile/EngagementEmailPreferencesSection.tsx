@@ -4,11 +4,10 @@ import { Loader2Icon, MailIcon, MegaphoneIcon, TrendingUpIcon } from 'lucide-rea
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
-import { cn } from '@/lib/utils/cn';
-import { focusRing } from '@linearbits/design/ui/typography';
+import { Btn, FormCard, FormCardContent, FormCardFooter, FormCardHeader } from '@linearbits/sdk/ui';
 import { useAuth } from '@/platform/session/authContext';
 import { DeviceTimeZoneAction } from './DeviceTimeZoneAction';
-import { CardHeader, DirtyMark, ToggleRow } from '@/components/shared/profileUi';
+import { IconChip, ToggleRow } from '@/components/shared/profileUi';
 
 type EmailPreferences = {
   productUpdates: boolean;
@@ -137,125 +136,136 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
   const dirty = Boolean(draft && saved) && JSON.stringify(saved) !== JSON.stringify(draft);
 
   return (
-    <section aria-labelledby="engagement-email-title" className="pf-card">
-      <CardHeader
-        icon={MailIcon}
-        title="Optional learning emails"
-        titleId="engagement-email-title"
-        description="Product updates and a weekly summary of your server-recorded learning. Review reminders have their own controls."
-      />
-      {!accountId ? (
-        <p className="mt-4 text-sm text-ink3">Sign in to manage these emails.</p>
-      ) : !draft ? (
-        !error && (
-          <p role="status" className="mt-4 flex items-center gap-2 text-sm text-ink3">
-            <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
-            Loading email preferences…
-          </p>
-        )
-      ) : (
-        <>
-          <div className="pf-card__body space-y-2.5">
-            <ToggleRow
-              icon={MegaphoneIcon}
-              title="Product updates"
-              hint="Announcements about major LinearBits changes."
-              input={{
-                checked: draft.productUpdates,
-                disabled: readOnly || saving,
-                onChange: (event) => edit({ productUpdates: event.target.checked }),
-              }}
-            />
-            <ToggleRow
-              icon={TrendingUpIcon}
-              title="Weekly learning progress"
-              hint="Active days, practice, recall, and verified solves. Sent only after a week with activity."
-              input={{
-                checked: draft.progressSummary,
-                disabled: readOnly || saving || !draft.progressAvailable,
-                onChange: (event) => edit({ progressSummary: event.target.checked }),
-              }}
-            />
-            {!draft.progressAvailable && (
-              <p className="pf-hint !mt-1.5">Progress emails are currently unavailable.</p>
-            )}
-            <div className="max-w-80 border-t border-edge pt-3">
-              <label className="pf-label" htmlFor={timezoneId}>
-                Time zone
-              </label>
-              <input
-                id={timezoneId}
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                placeholder="America/Chicago"
-                value={draft.timezone}
-                disabled={readOnly || saving}
-                onChange={(event) => edit({ timezone: event.target.value })}
-                className="pf-input"
-              />
-              <DeviceTimeZoneAction
-                value={draft.timezone}
-                inputId={timezoneId}
-                disabled={saving || readOnly}
-                onSelect={(zone) => edit({ timezone: zone })}
-              />
-            </div>
-          </div>
-          <div className="pf-card__foot">
-            <span className="min-w-0">
-              <DirtyMark
-                show={dirty}
+    <section aria-labelledby="engagement-email-title" className="min-w-0">
+      <FormCard className="pf-card">
+        <FormCardHeader
+          icon={<IconChip icon={MailIcon} />}
+          title="Optional learning emails"
+          titleId="engagement-email-title"
+          description="Product updates and a weekly summary of your server-recorded learning. Review reminders have their own controls."
+        />
+        <FormCardContent>
+          {!accountId ? (
+            <p className="m-0 text-sm text-ink3">Sign in to manage these emails.</p>
+          ) : !draft ? (
+            !error && (
+              <p role="status" className="m-0 flex items-center gap-2 text-sm text-ink3">
+                <Loader2Icon className="h-4 w-4 animate-spin text-[var(--ph)]" aria-hidden="true" />
+                Loading email preferences…
+              </p>
+            )
+          ) : (
+            <>
+              <div>
+                <ToggleRow
+                  icon={MegaphoneIcon}
+                  title="Product updates"
+                  hint="Announcements about major LinearBits changes."
+                  input={{
+                    checked: draft.productUpdates,
+                    disabled: readOnly || saving,
+                    onChange: (event) => edit({ productUpdates: event.target.checked }),
+                  }}
+                />
+              </div>
+              <div>
+                <ToggleRow
+                  icon={TrendingUpIcon}
+                  title="Weekly learning progress"
+                  hint="Active days, practice, recall, and verified solves. Sent only after a week with activity."
+                  input={{
+                    checked: draft.progressSummary,
+                    disabled: readOnly || saving || !draft.progressAvailable,
+                    onChange: (event) => edit({ progressSummary: event.target.checked }),
+                  }}
+                />
+                {!draft.progressAvailable && (
+                  <p className="pf-hint !mt-1.5">Progress emails are currently unavailable.</p>
+                )}
+              </div>
+              <div>
+                <label className="pf-label" htmlFor={timezoneId}>
+                  Time zone
+                </label>
+                <input
+                  id={timezoneId}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="America/Chicago"
+                  value={draft.timezone}
+                  disabled={readOnly || saving}
+                  onChange={(event) => edit({ timezone: event.target.value })}
+                  className="pf-input"
+                />
+                <DeviceTimeZoneAction
+                  value={draft.timezone}
+                  inputId={timezoneId}
+                  disabled={saving || readOnly}
+                  onSelect={(zone) => edit({ timezone: zone })}
+                />
+              </div>
+              <p className="pf-hint !m-0">
+                Every optional email has an unsubscribe link. Account, security, and billing
+                messages are separate.
+              </p>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="m-0 text-sm text-bad">
+              {error}
+              {accountId && !draft ? (
+                <>
+                  {' '}
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="font-semibold underline"
+                    onClick={() => void prefsQuery.refetch()}
+                  >
+                    Try again
+                  </button>
+                </>
+              ) : null}
+            </p>
+          )}
+        </FormCardContent>
+        {accountId && draft ? (
+          <FormCardFooter
+            dirty={dirty}
+            hint={
+              message ? (
+                <span role="status" className="text-good">
+                  {message}
+                </span>
+              ) : undefined
+            }
+          >
+            {dirty ? (
+              <Btn
+                size="sm"
+                variant="quiet"
                 disabled={saving}
-                onCancel={() => {
+                onClick={() => {
                   setDraft(saved);
                   setError('');
                 }}
-              />
-            </span>
-            <button
-              tabIndex={readOnly || saving || !dirty ? -1 : 0}
-              type="button"
-              onClick={() => void save()}
-              disabled={readOnly || saving || !dirty}
-              className={cn(
-                'inline-flex min-h-9 items-center justify-center gap-2 rounded-[var(--pf-radius-ctl)] bg-accent px-4 py-2 text-sm font-semibold text-[var(--accent-contrast)] shadow-theme-sm transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50',
-                focusRing,
-              )}
-            >
-              {saving ? <Loader2Icon className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              {saving ? 'Saving…' : 'Save email preferences'}
-            </button>
-          </div>
-          <p className="pf-hint !mt-3">
-            Every optional email has an unsubscribe link. Account, security, and billing messages
-            are separate.
-          </p>
-        </>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-bad">
-          {error}
-          {accountId && !draft ? (
-            <>
-              {' '}
-              <button
-                tabIndex={0}
-                type="button"
-                className="font-semibold underline"
-                onClick={() => void prefsQuery.refetch()}
               >
-                Try again
-              </button>
-            </>
-          ) : null}
-        </p>
-      )}
-      {message && (
-        <p role="status" className="mt-3 text-sm text-good">
-          {message}
-        </p>
-      )}
+                Cancel
+              </Btn>
+            ) : null}
+            <Btn
+              size="sm"
+              variant="primary"
+              loading={saving}
+              disabled={readOnly || saving || !dirty}
+              onClick={() => void save()}
+            >
+              {saving ? 'Saving…' : 'Save email preferences'}
+            </Btn>
+          </FormCardFooter>
+        ) : null}
+      </FormCard>
     </section>
   );
 }

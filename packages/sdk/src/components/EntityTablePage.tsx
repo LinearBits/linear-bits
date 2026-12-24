@@ -516,9 +516,9 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
             }}
           />
         ) : (
-          <div />
+          <div className="max-sm:hidden" />
         )}
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:flex-initial">
+        <div className="flex w-full min-w-0 flex-wrap items-center justify-end gap-1.5 sm:w-auto sm:flex-nowrap">
           {refFilterFields.length > 0 && host ? (
             <div ref={filterWrapRef} className="relative">
               <button
@@ -573,7 +573,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               ) : null}
             </div>
           ) : null}
-          <div className="relative min-w-0 flex-1 sm:max-w-xs sm:flex-initial">
+          <div className="relative min-w-40 flex-1 sm:max-w-xs sm:flex-initial">
             <SearchIcon
               className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-ink3"
               aria-hidden="true"
@@ -592,6 +592,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
               ref={newButtonRef}
               size="sm"
               variant="primary"
+              className="shrink-0 whitespace-nowrap"
               icon={<PlusIcon className="size-3.5" aria-hidden="true" />}
               onClick={handleStartCreate}
             >

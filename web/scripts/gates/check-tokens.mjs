@@ -385,6 +385,11 @@ for (const token of Object.keys(MORE_CONTRAST_FLOOR)) {
   );
 }
 
+assertToken(
+  moreContrast['border-control-hover'] > moreContrast['border-control'],
+  'more contrast must keep --border-control-hover stronger than --border-control',
+);
+
 const moreContrastBrand =
   Number(
     appearanceLayer.match(

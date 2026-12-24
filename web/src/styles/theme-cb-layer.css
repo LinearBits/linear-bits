@@ -65,6 +65,7 @@
   --text-3: color-mix(in oklab, var(--text) 90%, var(--bg));
   --border: color-mix(in oklab, var(--text) 45%, var(--bg));
   --border-control: color-mix(in oklab, var(--text) 66%, var(--bg));
+  --border-control-hover: color-mix(in oklab, var(--text) 80%, var(--bg));
   /* Every preset stores these three as colors of their own, so they must follow here. */
   --edge: var(--border);
   --input: var(--border-control);

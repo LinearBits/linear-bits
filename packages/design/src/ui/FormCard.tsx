@@ -10,12 +10,15 @@ import {
   isValidElement,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState,
   type HTMLAttributes,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { cn } from './cn';
+import { listFocusables } from './focusable';
 import { focusRing } from './typography';
 
 /* ── FormCard: hairline-divided card with tinted action footer ── */
@@ -57,11 +60,15 @@ export function FormCard({
 
 export function FormCardHeader({
   title,
+  titleId,
+  icon,
   description,
   actions,
   className,
 }: {
   readonly title: ReactNode;
+  readonly titleId?: string | undefined;
+  readonly icon?: ReactNode;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
   readonly className?: string | undefined;
@@ -74,8 +81,11 @@ export function FormCardHeader({
         className,
       )}
     >
+      {icon}
       <div className="min-w-0 flex-1 space-y-0.5">
-        <h3 className="m-0 text-[13px] font-semibold leading-snug text-ink">{title}</h3>
+        <h3 id={titleId} className="m-0 text-[13px] font-semibold leading-snug text-ink">
+          {title}
+        </h3>
         {description ? <p className="m-0 text-xs text-ink3">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-1.5">{actions}</div> : null}
@@ -118,11 +128,35 @@ export function FormCardFooter({
   hint,
   className,
   children,
+  onFocusCapture,
+  onBlurCapture,
   ...props
 }: FormCardFooterProps) {
+  const footerRef = useRef<HTMLDivElement>(null);
+  const heldFocus = useRef(false);
+
+  // Cancel leaves with the last edit and Save switches off, so the keyboard goes back to the form.
+  useLayoutEffect(() => {
+    if (dirty || !heldFocus.current) return;
+    heldFocus.current = false;
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.matches(':disabled')) return;
+    const card = footerRef.current?.closest<HTMLElement>('[data-slot="form-card"]');
+    if (card) listFocusables(card)[0]?.focus({ preventScroll: true });
+  }, [dirty]);
+
   return (
     <div
+      ref={footerRef}
       data-slot="form-card-footer"
+      onFocusCapture={(event) => {
+        heldFocus.current = true;
+        onFocusCapture?.(event);
+      }}
+      onBlurCapture={(event) => {
+        if (!(event.target as Element).matches(':disabled')) heldFocus.current = false;
+        onBlurCapture?.(event);
+      }}
       data-dirty={dirty ? 'true' : undefined}
       className={cn(
         'flex flex-wrap items-center justify-between gap-2 border-t border-edge bg-surface-75 px-4 py-2.5',
@@ -139,7 +173,7 @@ export function FormCardFooter({
             </span>
           ) : null)}
       </div>
-      <div className="ms-auto flex shrink-0 items-center gap-2">{children}</div>
+      <div className="ms-auto flex flex-wrap items-center justify-end gap-2">{children}</div>
     </div>
   );
 }
