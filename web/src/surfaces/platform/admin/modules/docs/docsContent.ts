@@ -6,7 +6,8 @@ export type DocId =
   | 'system'
   | 'learning'
   | 'platform'
-  | 'delivery';
+  | 'delivery'
+  | 'interface';
 
 export type DocPage = {
   id: DocId;
@@ -114,6 +115,14 @@ export const DOC_PAGES: readonly DocPage[] = [
       'docs/RELEASE_CHECKLIST.md',
       'docs/TESTING.md',
     ],
+  },
+  {
+    id: 'interface',
+    group: 'Application',
+    title: 'Interface parts',
+    description: 'The shared parts of every page, working, each with the rule for using it.',
+    keywords: 'design system components gallery page width tabs dialog sheet panel empty form card',
+    sources: ['web/DESIGN.md', 'packages/design/README.md', 'packages/sdk/README.md'],
   },
 ];
 

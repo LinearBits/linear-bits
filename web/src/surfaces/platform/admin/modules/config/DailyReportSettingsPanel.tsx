@@ -4,13 +4,12 @@ import {
   Loader2Icon,
   MailIcon,
   PlusIcon,
-  RefreshCwIcon,
-  SaveIcon,
   SendIcon,
   ShieldCheckIcon,
   Trash2Icon,
   UsersIcon,
 } from 'lucide-react';
+import { Btn, FormCard, FormCardContent, FormCardFooter } from '@linearbits/sdk/ui';
 import { consoleChrome } from '@admin/shell/console';
 import {
   btnCls,
@@ -18,8 +17,6 @@ import {
   Field,
   inputCls,
   LoadingLine,
-  primaryBtnCls,
-  UnsavedPill,
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
@@ -352,239 +349,237 @@ export function DailyReportSettingsPanel() {
 
   return (
     <>
-      <form
-        ref={saveScopeRef}
-        aria-label="Daily platform report settings"
-        className="space-y-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void save();
-        }}
-      >
-        <DailyReportStatusCards
-          statusLabel={statusLabel}
-          storedEnabled={baseline?.enabled ?? false}
-          snapshot={snapshot}
-          stampZone={stampZone}
-          formatStamp={dateTimeLabel}
-        />
-
-        <fieldset className="space-y-2" disabled={saving || sending}>
-          <legend className="sr-only">Schedule and recipients</legend>
-          <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
-            <span>
-              <span className="block text-xs font-semibold text-ink">Send every day</span>
-              <span className="block text-[11px] text-ink3">
-                Pausing keeps the schedule and recipients.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              aria-label="Send daily platform report"
-              checked={draft.enabled}
-              onChange={(event) => setEnabled(event.target.checked)}
+      <div ref={saveScopeRef}>
+        <FormCard
+          asForm
+          aria-label="Daily platform report settings"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void save();
+          }}
+        >
+          <FormCardContent divided={false} className="space-y-3 p-3">
+            <DailyReportStatusCards
+              statusLabel={statusLabel}
+              storedEnabled={baseline?.enabled ?? false}
+              snapshot={snapshot}
+              stampZone={stampZone}
+              formatStamp={dateTimeLabel}
             />
-          </label>
 
-          <div className="grid gap-2 sm:grid-cols-2">
-            <Field label="Send time" {...(scheduleError ? { error: scheduleError } : {})} required>
-              <input
-                className={inputCls}
-                type="time"
-                name="dailyReportSendTime"
-                value={draft.sendTime}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, sendTime: event.target.value }))
-                }
-              />
-            </Field>
-            <Field label="Timezone" {...(timezoneError ? { error: timezoneError } : {})} required>
-              <input
-                className={inputCls}
-                name="dailyReportTimezone"
-                value={draft.timezone}
-                list="daily-report-timezones"
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, timezone: event.target.value }))
-                }
-                placeholder="Africa/Cairo"
-                autoComplete="off"
-              />
-              <datalist id="daily-report-timezones">
-                {TIMEZONES.map((timezone) => (
-                  <option key={timezone} value={timezone} />
-                ))}
-              </datalist>
-            </Field>
-          </div>
-
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <p className={consoleChrome.metaLabel}>Recipients</p>
-              <span className="inline-flex items-center gap-1 text-[11px] text-ink3">
-                <UsersIcon className="h-3 w-3" aria-hidden="true" /> {draft.recipients.length}/
-                {MAX_RECIPIENTS}
-              </span>
-            </div>
-            <ul className="space-y-1" aria-label="Daily report recipients">
-              {draft.recipients.map((recipient) => (
-                <li
-                  key={recipient}
-                  className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] py-0.5 pl-2.5 pr-0.5"
-                >
-                  <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink2">
-                    <MailIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-                    <span className="truncate" title={recipient}>
-                      {recipient}
-                    </span>
+            <fieldset className="space-y-2" disabled={saving || sending}>
+              <legend className="sr-only">Schedule and recipients</legend>
+              <label className="flex min-h-8 items-center justify-between gap-3 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] px-2.5 py-1.5">
+                <span>
+                  <span className="block text-xs font-semibold text-ink">Send every day</span>
+                  <span className="block text-[11px] text-ink3">
+                    Pausing keeps the schedule and recipients.
                   </span>
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className="grid size-8 shrink-0 place-items-center rounded-lg text-ink3 transition hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] hover:text-bad disabled:cursor-not-allowed disabled:opacity-40"
-                    aria-label={`Remove recipient ${recipient}`}
-                    title={
-                      draft.recipients.length === 1 && draft.enabled
-                        ? 'Pause daily delivery before removing the last recipient'
-                        : 'Remove'
-                    }
-                    disabled={draft.recipients.length === 1 && draft.enabled}
-                    onClick={() => {
-                      setRecipientError('');
-                      setDraft((current) => ({
-                        ...current,
-                        recipients: current.recipients.filter((value) => value !== recipient),
-                      }));
-                    }}
-                  >
-                    <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {recipientsError ? (
-              <p role="alert" className="text-[11px] text-bad">
-                {recipientsError}
-              </p>
-            ) : null}
-            {recipientLimitReached && !recipientsError ? (
-              <p role="status" className="text-[11px] text-ink3">
-                Recipient limit reached — remove an address before adding another (20 maximum).
-              </p>
-            ) : null}
-            {draft.recipients.length === 0 && !draft.enabled ? (
-              <p className="text-[11px] text-ink3">
-                No recipients while paused. Add one before enabling or sending.
-              </p>
-            ) : null}
-            <div className="flex items-start gap-1.5">
-              <Field
-                label="Add recipient"
-                {...(recipientError ? { error: recipientError } : {})}
-                className="flex-1"
-              >
+                </span>
                 <input
-                  className={inputCls}
-                  type="email"
-                  name="dailyReportRecipient"
-                  value={recipientInput}
-                  onChange={(event) => {
-                    setRecipientInput(event.target.value);
-                    if (recipientError) setRecipientError('');
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    addRecipient();
-                  }}
-                  placeholder="teammate@example.com"
-                  autoComplete="email"
-                  disabled={recipientLimitReached}
+                  type="checkbox"
+                  role="switch"
+                  aria-label="Send daily platform report"
+                  checked={draft.enabled}
+                  onChange={(event) => setEnabled(event.target.checked)}
                 />
-              </Field>
-              <button
-                tabIndex={recipientLimitReached ? -1 : 0}
-                type="button"
-                className={cn(btnCls, 'mt-5 shrink-0')}
-                disabled={recipientLimitReached}
-                title={recipientLimitReached ? 'A daily report can have at most 20 recipients' : ''}
-                onClick={addRecipient}
-              >
-                <PlusIcon className="h-3 w-3" aria-hidden="true" /> Add
-              </button>
-            </div>
-          </div>
-        </fieldset>
+              </label>
 
-        <p className="flex items-start gap-1.5 text-[11px] text-ink3">
-          <BarChart3Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
-          <span>Covers {REPORT_SECTIONS.join('; ').toLowerCase()}.</span>
-        </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Field
+                  label="Send time"
+                  {...(scheduleError ? { error: scheduleError } : {})}
+                  required
+                >
+                  <input
+                    className={inputCls}
+                    type="time"
+                    name="dailyReportSendTime"
+                    value={draft.sendTime}
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, sendTime: event.target.value }))
+                    }
+                  />
+                </Field>
+                <Field
+                  label="Timezone"
+                  {...(timezoneError ? { error: timezoneError } : {})}
+                  required
+                >
+                  <input
+                    className={inputCls}
+                    name="dailyReportTimezone"
+                    value={draft.timezone}
+                    list="daily-report-timezones"
+                    onChange={(event) =>
+                      setDraft((current) => ({ ...current, timezone: event.target.value }))
+                    }
+                    placeholder="Africa/Cairo"
+                    autoComplete="off"
+                  />
+                  <datalist id="daily-report-timezones">
+                    {TIMEZONES.map((timezone) => (
+                      <option key={timezone} value={timezone} />
+                    ))}
+                  </datalist>
+                </Field>
+              </div>
 
-        {saveConflict ? (
-          <div
-            role="alert"
-            className="space-y-2 rounded-xl border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] p-3 text-xs text-warn"
-          >
-            <p>
-              These settings changed elsewhere. Your draft is kept; reload the latest settings
-              before saving again.
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className={consoleChrome.metaLabel}>Recipients</p>
+                  <span className="inline-flex items-center gap-1 text-[11px] text-ink3">
+                    <UsersIcon className="h-3 w-3" aria-hidden="true" /> {draft.recipients.length}/
+                    {MAX_RECIPIENTS}
+                  </span>
+                </div>
+                <ul className="space-y-1" aria-label="Daily report recipients">
+                  {draft.recipients.map((recipient) => (
+                    <li
+                      key={recipient}
+                      className="flex min-w-0 items-center justify-between gap-2 rounded-lg border border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_40%,transparent)] py-0.5 pl-2.5 pr-0.5"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs text-ink2">
+                        <MailIcon className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        <span className="truncate" title={recipient}>
+                          {recipient}
+                        </span>
+                      </span>
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        className="grid size-8 shrink-0 place-items-center rounded-lg text-ink3 transition hover:bg-[color:color-mix(in_srgb,var(--bad)_10%,transparent)] hover:text-bad disabled:cursor-not-allowed disabled:opacity-40"
+                        aria-label={`Remove recipient ${recipient}`}
+                        title={
+                          draft.recipients.length === 1 && draft.enabled
+                            ? 'Pause daily delivery before removing the last recipient'
+                            : 'Remove'
+                        }
+                        disabled={draft.recipients.length === 1 && draft.enabled}
+                        onClick={() => {
+                          setRecipientError('');
+                          setDraft((current) => ({
+                            ...current,
+                            recipients: current.recipients.filter((value) => value !== recipient),
+                          }));
+                        }}
+                      >
+                        <Trash2Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {recipientsError ? (
+                  <p role="alert" className="text-[11px] text-bad">
+                    {recipientsError}
+                  </p>
+                ) : null}
+                {recipientLimitReached && !recipientsError ? (
+                  <p role="status" className="text-[11px] text-ink3">
+                    Recipient limit reached — remove an address before adding another (20 maximum).
+                  </p>
+                ) : null}
+                {draft.recipients.length === 0 && !draft.enabled ? (
+                  <p className="text-[11px] text-ink3">
+                    No recipients while paused. Add one before enabling or sending.
+                  </p>
+                ) : null}
+                <div className="flex items-start gap-1.5">
+                  <Field
+                    label="Add recipient"
+                    {...(recipientError ? { error: recipientError } : {})}
+                    className="flex-1"
+                  >
+                    <input
+                      className={inputCls}
+                      type="email"
+                      name="dailyReportRecipient"
+                      value={recipientInput}
+                      onChange={(event) => {
+                        setRecipientInput(event.target.value);
+                        if (recipientError) setRecipientError('');
+                      }}
+                      onKeyDown={(event) => {
+                        if (event.key !== 'Enter') return;
+                        event.preventDefault();
+                        addRecipient();
+                      }}
+                      placeholder="teammate@example.com"
+                      autoComplete="email"
+                      disabled={recipientLimitReached}
+                    />
+                  </Field>
+                  <button
+                    tabIndex={recipientLimitReached ? -1 : 0}
+                    type="button"
+                    className={cn(btnCls, 'mt-5 shrink-0')}
+                    disabled={recipientLimitReached}
+                    title={
+                      recipientLimitReached ? 'A daily report can have at most 20 recipients' : ''
+                    }
+                    onClick={addRecipient}
+                  >
+                    <PlusIcon className="h-3 w-3" aria-hidden="true" /> Add
+                  </button>
+                </div>
+              </div>
+            </fieldset>
+
+            <p className="flex items-start gap-1.5 text-[11px] text-ink3">
+              <BarChart3Icon
+                className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent"
+                aria-hidden="true"
+              />
+              <span>Covers {REPORT_SECTIONS.join('; ').toLowerCase()}.</span>
             </p>
+
+            {saveConflict ? (
+              <div
+                role="alert"
+                className="space-y-2 rounded-xl border border-[color:color-mix(in_srgb,var(--warn)_30%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] p-3 text-xs text-warn"
+              >
+                <p>
+                  These settings changed elsewhere. Your draft is kept; reload the latest settings
+                  before saving again.
+                </p>
+                <Btn size="sm" variant="ghost" loading={loading} onClick={() => void load()}>
+                  Discard draft and reload
+                </Btn>
+              </div>
+            ) : null}
+            {loadError && baseline ? (
+              <p role="alert" className="text-xs text-bad">
+                {loadError}
+              </p>
+            ) : null}
+          </FormCardContent>
+          <FormCardFooter dirty={dirty}>
             <button
-              tabIndex={loading ? -1 : 0}
+              tabIndex={sendDisabled ? -1 : 0}
               type="button"
               className={btnCls}
-              onClick={() => void load()}
-              disabled={loading}
+              disabled={sendDisabled}
+              title={sendDisabledReason}
+              onClick={() => setSendConfirmOpen(true)}
             >
-              {loading ? (
-                <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden="true" />
+              {sending ? (
+                <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <RefreshCwIcon className="h-3 w-3" aria-hidden="true" />
+                <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              Discard draft and reload
+              Send now
             </button>
-          </div>
-        ) : null}
-        {loadError && baseline ? (
-          <p role="alert" className="text-xs text-bad">
-            {loadError}
-          </p>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-edge pt-2.5">
-          <button
-            tabIndex={!canSave ? -1 : 0}
-            type="submit"
-            className={primaryBtnCls}
-            disabled={!canSave}
-          >
-            {saving ? (
-              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <SaveIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Save report settings
-          </button>
-          <button
-            tabIndex={sendDisabled ? -1 : 0}
-            type="button"
-            className={btnCls}
-            disabled={sendDisabled}
-            title={sendDisabledReason}
-            onClick={() => setSendConfirmOpen(true)}
-          >
-            {sending ? (
-              <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <SendIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
-            Send now
-          </button>
-          {dirty ? <UnsavedPill /> : null}
-        </div>
-      </form>
+            {dirty && baseline ? (
+              <Btn size="sm" variant="quiet" disabled={saving} onClick={() => setDraft(baseline)}>
+                Cancel
+              </Btn>
+            ) : null}
+            <Btn size="sm" variant="primary" type="submit" loading={saving} disabled={!canSave}>
+              Save report settings
+            </Btn>
+          </FormCardFooter>
+        </FormCard>
+      </div>
 
       <ConfirmDialog
         open={sendConfirmOpen}

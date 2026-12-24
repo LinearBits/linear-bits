@@ -9,6 +9,7 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { type Profile } from '@linearbits/shared/api/types';
 import {
   getAdminUser,
@@ -424,7 +425,10 @@ export function UsersWorkbench() {
           </>
         }
       />
-      <div className="admin-workbench-shell__body mx-auto flex w-full max-w-[100rem] flex-col gap-3 p-3">
+      <PageContainer
+        size="large"
+        className="admin-workbench-shell__body flex flex-col gap-3 p-3 sm:px-3"
+      >
         {pageTab === 'accounts' ? (
           <div
             id="users-page-panel-accounts"
@@ -549,7 +553,7 @@ export function UsersWorkbench() {
             />
           </section>
         )}
-      </div>
+      </PageContainer>
     </div>
   );
 }

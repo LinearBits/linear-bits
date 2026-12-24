@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '@linearbits/shared/browser/clipboard';
 import { DatabaseIcon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { consoleChrome } from '@admin/shell/console';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { useToast } from '@admin/shell/ToastProvider';
@@ -55,9 +56,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  // Failures that leave the row list valid (export, drill-through). Routing them
-  // through `error` handed them to DataTable, which treats it as fatal and
-  // replaces the rows the operator is still working with.
+  // Keeps the rows on screen (export, drill-through); DataTable replaces them on `error`.
   const [actionError, setActionError] = useState('');
 
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -384,10 +383,6 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
   const filtered = Boolean(q) || filters.length > 0;
   const mutationMode = meta ? resourceMutationMode(meta) : 'generic_safe';
 
-  const subtitle = fixedResource
-    ? (meta?.description ?? 'Browse records')
-    : 'Browse every admin-managed table';
-
   const editingLabel =
     editing && meta
       ? `${mutationMode !== 'generic_safe' || !meta.canEdit ? 'View' : 'Edit'} ${singularLabel(meta.label)}`
@@ -399,7 +394,11 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
         <ModuleHeader
           icon={DatabaseIcon}
           title={fixedResource ? (meta?.label ?? 'Records') : 'Database'}
-          subtitle={subtitle}
+          subtitle={
+            fixedResource
+              ? (meta?.description ?? 'Browse records')
+              : 'Browse every admin-managed table'
+          }
           accent="#818cf8"
           meta={
             <>
@@ -414,7 +413,10 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
             </>
           }
         />
-        <div className="admin-workbench-shell__body mx-auto flex w-full max-w-[100rem] flex-col gap-3 p-3">
+        <PageContainer
+          size="large"
+          className="admin-workbench-shell__body flex flex-col gap-3 p-3 sm:px-3"
+        >
           <div
             className={cn(
               'grid min-h-0 flex-1 items-start gap-3',
@@ -528,7 +530,7 @@ export function ResourceExplorer({ fixedResource }: { fixedResource?: string }) 
               />
             </section>
           </div>
-        </div>
+        </PageContainer>
       </div>
 
       <ResourceExplorerDialogs

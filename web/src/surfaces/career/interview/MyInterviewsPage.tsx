@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeftIcon, LayoutGridIcon, UsersIcon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { Button } from '@/components/shared/formControls';
 import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -65,10 +66,10 @@ export function MyInterviewsPage({ embedded = false }: { embedded?: boolean } = 
   if (embedded) {
     return (
       <div className="flex h-full flex-col overflow-y-auto bg-bg p-4 md:p-6">
-        <div className="mx-auto w-full max-w-5xl">
+        <PageContainer className="px-0 sm:px-0">
           <h2 className="sr-only">Collaboration</h2>
           <CollabBoardsPanel onCloseHub={() => {}} />
-        </div>
+        </PageContainer>
       </div>
     );
   }

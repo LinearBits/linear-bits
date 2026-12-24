@@ -23,6 +23,8 @@ const appearance = vi.hoisted(() => ({
   setTheme: vi.fn(),
   palette: 'default' as const,
   setPalette: vi.fn(),
+  contrast: 'standard' as const,
+  setContrast: vi.fn(),
   density: 'compact' as const,
   setDensity: vi.fn(),
   themePreset: 'default' as const,

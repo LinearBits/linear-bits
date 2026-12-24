@@ -82,6 +82,23 @@ describe('EngagementEmailPreferencesSection time zone', () => {
     expect(puts()).toHaveLength(0);
   });
 
+  it('offers Cancel only while something changed, and puts the saved values back', async () => {
+    platformFetchStatus.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: preferences('Asia/Tokyo'),
+    });
+    render(<EngagementEmailPreferencesSection />);
+    const zone = (await screen.findByDisplayValue('Asia/Tokyo')) as HTMLInputElement;
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+
+    fireEvent.change(zone, { target: { value: 'Africa/Cairo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(zone.value).toBe('Asia/Tokyo');
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    expect(puts()).toHaveLength(0);
+  });
+
   it('never writes in read-only mode', async () => {
     platformFetchStatus.mockResolvedValue({ ok: true, status: 200, data: preferences('') });
     render(<EngagementEmailPreferencesSection readOnly />);

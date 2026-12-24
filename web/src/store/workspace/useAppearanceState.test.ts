@@ -20,6 +20,31 @@ function seedSaved(theme: 'light' | 'dark', palette: 'default' | 'cb') {
   return readStorageDefaults();
 }
 
+describe('contrast', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.removeItem(DEFAULTS_KEY);
+    document.documentElement.removeAttribute('data-contrast');
+  });
+  const systemAsks = (more: boolean) =>
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: more && query.includes('prefers-contrast'),
+    }));
+
+  it('follows the system until the reader chooses, then keeps the choice', () => {
+    systemAsks(true);
+    const { result, unmount } = renderHook(() => useAppearanceState(null, readStorageDefaults()));
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('more');
+    expect(readStorageDefaults().contrast).toBeUndefined();
+
+    act(() => result.current.setContrast('standard'));
+    expect(document.documentElement.getAttribute('data-contrast')).toBe('standard');
+    unmount();
+    const again = renderHook(() => useAppearanceState(null, readStorageDefaults()));
+    expect(again.result.current.contrast).toBe('standard');
+  });
+});
+
 describe('useAppearanceState share-link persistence', () => {
   afterEach(() => {
     vi.restoreAllMocks();

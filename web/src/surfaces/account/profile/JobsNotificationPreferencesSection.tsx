@@ -437,10 +437,10 @@ export function JobsNotificationPreferencesSection({
             <span className="min-w-0">
               <DirtyMark show={dirty} />
             </span>
-            {compact && dirty && saved ? (
+            {dirty && saved ? (
               <Button
                 variant="quiet"
-                size="sm"
+                size={compact ? 'sm' : 'md'}
                 disabled={readOnly || saving}
                 onClick={() => {
                   setDraft(saved);
@@ -448,7 +448,7 @@ export function JobsNotificationPreferencesSection({
                   setMessage('');
                 }}
               >
-                Discard
+                Cancel
               </Button>
             ) : null}
             <Button

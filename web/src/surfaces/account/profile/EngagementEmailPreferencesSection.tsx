@@ -204,7 +204,14 @@ export function EngagementEmailPreferencesSection({ readOnly = false }: { readOn
           </div>
           <div className="pf-card__foot">
             <span className="min-w-0">
-              <DirtyMark show={dirty} />
+              <DirtyMark
+                show={dirty}
+                disabled={saving}
+                onCancel={() => {
+                  setDraft(saved);
+                  setError('');
+                }}
+              />
             </span>
             <button
               tabIndex={readOnly || saving || !dirty ? -1 : 0}

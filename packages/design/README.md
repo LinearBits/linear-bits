@@ -101,12 +101,13 @@ Two rules save time:
 
 ## Import paths
 
-| Path                                                                                                  | Contents                                              |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `@linearbits/design`                                                                                  | Everything                                            |
-| `@linearbits/design/components`                                                                       | A smaller set of common components                    |
-| `@linearbits/design/ui/<Module>`                                                                      | One module, for example `@linearbits/design/ui/Table` |
-| `@linearbits/design/tokens`, `/easing`, `/nodeScale`, `/canvasMetrics`, `/sidebarMetrics`, `/vizText` | Token modules                                         |
+| Path                                                                                                  | Contents                                                                  |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `@linearbits/design`                                                                                  | Everything                                                                |
+| `@linearbits/design/components`                                                                       | A smaller set of common components                                        |
+| `@linearbits/design/ui/<Module>`                                                                      | One module, for example `@linearbits/design/ui/Table`                     |
+| `@linearbits/design/tokens`, `/easing`, `/nodeScale`, `/canvasMetrics`, `/sidebarMetrics`, `/vizText` | Token modules                                                             |
+| `@linearbits/design/components/tokens.css`                                                            | The neutral palette as plain `--lb-*` variables, for tools without themes |
 
 Use a module path in code that loads on first paint.
 

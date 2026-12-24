@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   enterAbout: vi.fn(),
   setTheme: vi.fn(),
   setPalette: vi.fn(),
+  setContrast: vi.fn(),
   featureFlags: { learn: false, billing: true },
   compactHeader: false,
   isAdmin: false,
@@ -79,6 +80,8 @@ vi.mock('@/store/workspace', () => ({
     setTheme: mocks.setTheme,
     palette: 'default',
     setPalette: mocks.setPalette,
+    contrast: 'standard',
+    setContrast: mocks.setContrast,
   }),
   useWorkspaceNavigation: () => ({ enterPricing: mocks.enterPricing }),
 }));
@@ -331,6 +334,13 @@ describe('AuthUserMenu account destinations', () => {
     } finally {
       setHeaderNavHidden(false, runtime);
     }
+  });
+
+  it('switches to more contrast from the appearance section', () => {
+    renderMenu(true);
+    openSubmenu('Appearance');
+    fireEvent.click(screen.getByRole('switch', { name: 'More contrast' }));
+    expect(mocks.setContrast).toHaveBeenCalledWith('more');
   });
 
   it('offers theme and color-blind palette when the header is compact', () => {

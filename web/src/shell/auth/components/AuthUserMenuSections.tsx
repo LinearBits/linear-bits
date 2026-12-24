@@ -1,10 +1,19 @@
-import { ContrastIcon, LogInIcon, MoonIcon, PaletteIcon, ShieldIcon, SunIcon } from 'lucide-react';
+import {
+  ContrastIcon,
+  LogInIcon,
+  MoonIcon,
+  PaletteIcon,
+  ShieldIcon,
+  SunIcon,
+  TypeIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { ProfileCharacterAvatar } from '@/shell/ProfileCharacterAvatar';
 import {
   colorBlindPaletteActionLabel,
   colorBlindPaletteStateTitle,
   COLOR_BLIND_PALETTE_LABEL,
+  MORE_CONTRAST_LABEL,
 } from '@/lib/chrome/appearanceLabels';
 import { authStrings as s } from '../strings';
 import { AccountMenuSubmenu } from './AccountMenuRows';
@@ -147,6 +156,8 @@ export function AuthUserMenuAppearance({
   setTheme,
   palette,
   setPalette,
+  contrast,
+  setContrast,
 }: {
   menuId: string;
   open: boolean;
@@ -156,6 +167,8 @@ export function AuthUserMenuAppearance({
   setTheme: (value: 'light' | 'dark') => void;
   palette: 'default' | 'cb';
   setPalette: (value: 'default' | 'cb') => void;
+  contrast: 'standard' | 'more';
+  setContrast: (value: 'standard' | 'more') => void;
 }) {
   return (
     <AccountMenuSubmenu
@@ -207,6 +220,24 @@ export function AuthUserMenuAppearance({
         <span className="account-menu__row-label">{COLOR_BLIND_PALETTE_LABEL}</span>
         <span
           className={cn('account-menu__switch', palette === 'cb' && 'account-menu__switch--on')}
+          aria-hidden
+        />
+      </button>
+      <button
+        tabIndex={0}
+        type="button"
+        className="account-menu__row"
+        data-account-menu-item=""
+        role="switch"
+        aria-checked={contrast === 'more'}
+        onClick={() => setContrast(contrast === 'more' ? 'standard' : 'more')}
+      >
+        <span className="account-menu__row-icon" aria-hidden>
+          <TypeIcon className="h-4 w-4" />
+        </span>
+        <span className="account-menu__row-label">{MORE_CONTRAST_LABEL}</span>
+        <span
+          className={cn('account-menu__switch', contrast === 'more' && 'account-menu__switch--on')}
           aria-hidden
         />
       </button>

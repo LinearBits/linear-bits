@@ -54,3 +54,15 @@
   --sidebar-primary: #56b4e9;
   --sidebar-primary-foreground: #07131c;
 }
+
+/*
+ * More contrast: small text moves toward --text and borders become visible lines.
+ * Doubled attribute: the preset pack loads later and its dark blocks must not win.
+ * check-tokens measures these mixes against every preset.
+ */
+:root[data-contrast='more'][data-contrast][data-theme] {
+  --text-2: color-mix(in oklab, var(--text) 96%, var(--bg));
+  --text-3: color-mix(in oklab, var(--text) 90%, var(--bg));
+  --border: color-mix(in oklab, var(--text) 45%, var(--bg));
+  --border-control: color-mix(in oklab, var(--text) 66%, var(--bg));
+}

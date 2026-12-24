@@ -11,6 +11,9 @@
 /** Canonical name of the color-blind palette toggle. en_US spelling — see SITE_LOCALE. */
 export const COLOR_BLIND_PALETTE_LABEL = 'Color-blind palette';
 
+/** Canonical name of the contrast toggle. */
+export const MORE_CONTRAST_LABEL = 'More contrast';
+
 const STATE_TITLES = {
   true: `${COLOR_BLIND_PALETTE_LABEL}: on`,
   false: `${COLOR_BLIND_PALETTE_LABEL}: off`,

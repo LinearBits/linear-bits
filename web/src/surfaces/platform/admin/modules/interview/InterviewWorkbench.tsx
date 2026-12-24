@@ -8,6 +8,7 @@ import {
   VideoIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import type { ResourceRow } from '@admin/modules/data/resourceApi';
@@ -232,7 +233,10 @@ export function InterviewWorkbench() {
             </>
           }
         />
-        <div className="admin-workbench-shell__body mx-auto flex w-full max-w-[100rem] flex-col gap-3 p-3">
+        <PageContainer
+          size="large"
+          className="admin-workbench-shell__body flex flex-col gap-3 p-3 sm:px-3"
+        >
           <div className="flex min-h-0 flex-1 flex-col">
             <section
               id="interview-page-panel-sessions"
@@ -393,7 +397,7 @@ export function InterviewWorkbench() {
               ) : null}
             </section>
           </div>
-        </div>
+        </PageContainer>
       </div>
       <InterviewConfirmDialogs
         pendingDiscard={wb.pendingDiscard}

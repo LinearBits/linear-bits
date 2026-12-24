@@ -14,6 +14,8 @@ import {
   normalizePalette,
   normalizeTheme,
   patchDefaults,
+  resolveContrast,
+  type Contrast,
   type Density,
   type Palette,
   type Theme,
@@ -107,6 +109,13 @@ export function useAppearanceState(
     setPaletteState(p);
     patchDefaults({ palette: p });
   }, []);
+  const [contrast, setContrastState] = useState<Contrast>(() =>
+    resolveContrast(savedDefaults.contrast),
+  );
+  const setContrast = useCallback((c: Contrast) => {
+    setContrastState(c);
+    patchDefaults({ contrast: c });
+  }, []);
   const [themeLoadAttempt, setThemeLoadAttempt] = useState(0);
   const setThemePreset = useCallback((t: ThemePreset) => {
     preserveSaved.current.themePreset = false;
@@ -146,9 +155,10 @@ export function useAppearanceState(
     applyAppearance(() => {
       document.documentElement.classList.toggle('dark', theme === 'dark');
       document.documentElement.classList.toggle('cb', palette === 'cb');
+      document.documentElement.setAttribute('data-contrast', contrast);
     }, themeMounted.current);
     themeMounted.current = true;
-  }, [theme, palette]);
+  }, [theme, palette, contrast]);
 
   const themePackSeq = useRef(0);
   const needsThemePack = themePreset !== DEFAULT_THEME_PRESET;
@@ -214,6 +224,8 @@ export function useAppearanceState(
       cycleDensity,
       palette,
       setPalette,
+      contrast,
+      setContrast,
       themePreset,
       setThemePreset,
       layoutPreset,
@@ -229,6 +241,8 @@ export function useAppearanceState(
       cycleDensity,
       palette,
       setPalette,
+      contrast,
+      setContrast,
       themePreset,
       setThemePreset,
       layoutPreset,

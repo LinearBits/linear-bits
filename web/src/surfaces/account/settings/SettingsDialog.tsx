@@ -46,7 +46,7 @@ import {
   PROGRAMMING_LANGUAGES,
   type ProgrammingLanguage,
 } from '@/lib/programmingLanguage';
-import { COLOR_BLIND_PALETTE_LABEL } from '@/lib/chrome/appearanceLabels';
+import { COLOR_BLIND_PALETTE_LABEL, MORE_CONTRAST_LABEL } from '@/lib/chrome/appearanceLabels';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
 import './settings-dialog.css';
 
@@ -114,6 +114,8 @@ export function SettingsDialog() {
     setTheme,
     palette,
     setPalette,
+    contrast,
+    setContrast,
     density,
     setDensity,
     themePreset,
@@ -318,6 +320,15 @@ export function SettingsDialog() {
                     label={COLOR_BLIND_PALETTE_LABEL}
                     checked={palette === 'cb'}
                     onChange={() => setPalette(palette === 'cb' ? 'default' : 'cb')}
+                  />
+                </div>
+
+                <div className="settings-dialog__section">
+                  <Toggle
+                    label={MORE_CONTRAST_LABEL}
+                    hint="Stronger small text and borders, on this device."
+                    checked={contrast === 'more'}
+                    onChange={() => setContrast(contrast === 'more' ? 'standard' : 'more')}
                   />
                 </div>
 

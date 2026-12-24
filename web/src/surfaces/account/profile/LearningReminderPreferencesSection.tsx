@@ -333,7 +333,14 @@ export function LearningReminderPreferencesSection({
 
           <div className="pf-card__foot !mt-1">
             <span className="min-w-0">
-              <DirtyMark show={dirty} />
+              <DirtyMark
+                show={dirty}
+                disabled={saving}
+                onCancel={() => {
+                  if (savedPreferences) setPreferences(savedPreferences);
+                  setSaveError('');
+                }}
+              />
             </span>
             <button
               tabIndex={!dirty || saving || readOnly ? -1 : 0}

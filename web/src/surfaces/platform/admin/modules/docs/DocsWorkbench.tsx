@@ -20,6 +20,7 @@ import { DeliveryOperations, LearningPractice, PlatformData, SystemMap } from '.
 import { AiFeatures, MlOperations, MlOverview } from './DocsMlChapters';
 import { Sources } from './docsPrimitives';
 import { DocsSearchDialog } from './DocsSearchDialog';
+import { InterfaceParts } from './InterfaceParts';
 import { PadHelperCatalog } from './PadHelperCatalog';
 import { SourcePath } from './SourcePath';
 import './docs-workbench.css';
@@ -42,6 +43,8 @@ function DocBody({ id, jump }: { id: DocId; jump: (id: DocId) => void }): ReactN
       return <PlatformData />;
     case 'delivery':
       return <DeliveryOperations />;
+    case 'interface':
+      return <InterfaceParts />;
   }
 }
 

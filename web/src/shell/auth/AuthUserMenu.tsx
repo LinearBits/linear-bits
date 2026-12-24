@@ -72,7 +72,7 @@ export function AuthUserMenu({
   const { profile, signOut, isAnonymous, impersonating, authCallbackError, providers } = useAuth();
   const signedIn = Boolean(profile) && !isAnonymous;
   const adminRole = resolveAdminRole(profile);
-  const { theme, setTheme, palette, setPalette } = useWorkspaceAppearance();
+  const { theme, setTheme, palette, setPalette, contrast, setContrast } = useWorkspaceAppearance();
   const { enterPricing } = useWorkspaceNavigation();
   const billingEnabled = useFeatureFlag('billing');
   const tokens = useTokens();
@@ -457,6 +457,8 @@ export function AuthUserMenu({
             setTheme={setTheme}
             palette={palette}
             setPalette={setPalette}
+            contrast={contrast}
+            setContrast={setContrast}
           />
 
           {canConnect ? (

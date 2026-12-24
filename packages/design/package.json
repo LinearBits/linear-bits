@@ -471,6 +471,7 @@
     },
     "./components/ml-badge.css": "./dist/components/ml-badge.css",
     "./components/pro-lock-badge.css": "./dist/components/pro-lock-badge.css",
+    "./components/tokens.css": "./dist/components/tokens.css",
     "./components/tooltip.css": "./dist/components/tooltip.css",
     "./ui/*": {
       "types": "./dist/ui/*.d.ts",
@@ -490,7 +491,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "npm run typecheck",
     "test": "vitest run",
-    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"const fs=require('node:fs');for(const f of ['ml-badge.css','pro-lock-badge.css','tooltip.css'])fs.copyFileSync('src/components/'+f,'dist/components/'+f)\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json && node ../../scripts/add-import-extensions.mjs dist && node -e \"const fs=require('node:fs');for(const f of ['ml-badge.css','pro-lock-badge.css','tokens.css','tooltip.css'])fs.copyFileSync('src/components/'+f,'dist/components/'+f)\"",
     "gen:exports": "node scripts/update-exports.mjs",
     "check:exports": "node scripts/update-exports.mjs --check",
     "prepack": "npm run build"

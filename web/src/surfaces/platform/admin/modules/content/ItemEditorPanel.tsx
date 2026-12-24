@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { CopyIcon, RocketIcon, Undo2Icon } from 'lucide-react';
+import { PageContainer } from '@linearbits/sdk/ui';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { consoleChrome } from '@admin/shell/console';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
@@ -136,7 +137,7 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
     bodyIssue !== null && !(itemDraft.kind === 'quiz' && activeLessonMode === 'visual');
   return (
     <>
-      <div className="mx-auto flex max-w-3xl flex-col gap-3">
+      <PageContainer size="small" className="flex flex-col gap-3 px-0 sm:px-0">
         <div className="flex flex-wrap items-center gap-2">
           <h2
             className="min-w-0 truncate text-sm font-semibold"
@@ -583,7 +584,7 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
           onDraftRestored={() => setBodySeed((seed) => seed + 1)}
         />
         <LinkedProblemEditorPanel model={model} />
-      </div>
+      </PageContainer>
     </>
   );
 }
