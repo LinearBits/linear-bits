@@ -262,7 +262,7 @@ func (s *Handler) sendWelcomeEmail(ctx context.Context, email, displayName strin
 	base := strings.TrimRight(s.mail.AppBaseURL(), "/")
 	data := welcomeNotificationData(displayName)
 	if base != "" {
-		data.ActionURL = base + mail.WithCampaign("/learn/problems", mail.EmailDripCampaign)
+		data.ActionURL = base + mail.WithCampaign("/learn/memory/rooms", mail.EmailDripCampaign)
 		data.ActionText = "Start interview practice"
 		data.SecondaryURL = base + mail.WithCampaign("/learn/memory", mail.EmailDripCampaign)
 		data.SecondaryText = "Explore Memory Rooms"

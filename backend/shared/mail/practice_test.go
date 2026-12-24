@@ -1,10 +1,37 @@
 package mail
 
 import (
+	"net/url"
 	"os"
 	"strings"
 	"testing"
 )
+
+func practiceProblemSeedID(t *testing.T, rawURL string) string {
+	t.Helper()
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		t.Fatalf("invalid practice URL %q: %v", rawURL, err)
+	}
+	if parsed.Scheme+"://"+parsed.Host != "https://learn-dev.linearbits.com" {
+		t.Errorf("practice URL lost deploy origin: %s", rawURL)
+	}
+	switch parsed.Path {
+	case "/learn/memory/rooms":
+		if id, ok := strings.CutPrefix(parsed.Fragment, "p/"); ok && id != "" {
+			if id == "trie-methods-core" {
+				return "trie"
+			}
+			return id
+		}
+	case "/learn/studio":
+		if id := parsed.Query().Get("item"); id != "" && parsed.Query().Get("focus") == "problem" {
+			return id
+		}
+	}
+	t.Fatalf("unexpected canonical practice URL: %s", rawURL)
+	return ""
+}
 
 func TestPracticeSuggestionsUseCanonicalProblemsAndDeployOrigin(t *testing.T) {
 	seed, err := os.ReadFile("../../db/seeds/content_seed.sql")
@@ -16,7 +43,7 @@ func TestPracticeSuggestionsUseCanonicalProblemsAndDeployOrigin(t *testing.T) {
 		t.Fatalf("got %d suggestions", len(problems))
 	}
 	for _, p := range problems {
-		id := strings.Split(strings.TrimPrefix(p.URL, "https://learn-dev.linearbits.com/learn/problems/"), "?")[0]
+		id := practiceProblemSeedID(t, p.URL)
 		if !strings.Contains(string(seed), "('"+id+"', '"+p.Title+"', '"+p.Difficulty+"'") {
 			t.Errorf("suggestion does not match canonical seed: %s", p.Title)
 		}

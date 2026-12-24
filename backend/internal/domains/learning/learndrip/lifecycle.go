@@ -33,7 +33,7 @@ func winbackCopy(rec dripRecipient) (title, message, path, action string) {
 		greeting + "\n\n" +
 			"You don't need a three-hour marathon to get back in rhythm — **one 10-minute session is enough to spark momentum.** Choose a problem below, explain your approach aloud, and test an edge case.\n\n" +
 			"Build skills for your next role at your own pace. You can run JavaScript locally in the browser on supported problems.",
-		mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
+		mail.WithCampaign("/learn/memory/rooms", mail.EmailDripCampaign),
 		"Choose a practice problem"
 }
 

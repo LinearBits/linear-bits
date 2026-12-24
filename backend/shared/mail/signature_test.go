@@ -29,7 +29,7 @@ func TestSignatureAndChromeFollowTheMail(t *testing.T) {
 		{
 			name: "activation is signed by the team, with the dock",
 			page: render(TemplateAccountActivation, AccountActivationData{ActivateURL: "https://linearbits.com/a"}),
-			want: []string{"avatar-team.png", "The LinearBits team", "nav-learn.png", "/learn/problems"},
+			want: []string{"avatar-team.png", "The LinearBits team", "nav-learn.png", "/learn/memory/rooms"},
 		},
 		{
 			name: "a saved-search digest is signed by the team",

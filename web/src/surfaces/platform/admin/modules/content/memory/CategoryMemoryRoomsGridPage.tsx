@@ -113,7 +113,7 @@ export function CategoryMemoryRoomsGridPage() {
 
   const firstProblemId = categoryDoors[0]?.itemId;
   const walkUrl = firstProblemId
-    ? `/learn/memory-rooms#w/course/${encodeURIComponent(activeCategoryId)}/p/${encodeURIComponent(firstProblemId)}`
+    ? `/learn/memory/rooms#w/course/${encodeURIComponent(activeCategoryId)}/p/${encodeURIComponent(firstProblemId)}`
     : null;
 
   return (
@@ -259,7 +259,7 @@ export function CategoryMemoryRoomsGridPage() {
             const diffClass = (door.difficulty ?? '').toLowerCase();
             const state = doorReviewState(reviewCards[door.itemId], now);
 
-            const roomHref = `/learn/memory-rooms#w/course/${encodeURIComponent(door.courseId)}/p/${encodeURIComponent(door.itemId)}`;
+            const roomHref = `/learn/memory/rooms#w/course/${encodeURIComponent(door.courseId)}/p/${encodeURIComponent(door.itemId)}`;
 
             return (
               <a

@@ -213,7 +213,7 @@ type dockLink struct{ icon, label, path string }
 var dockLinks = []dockLink{
 	{"learn", "Learn", "/learn"},
 
-	{"practice", "Practice", "/learn/problems"},
+	{"practice", "Practice", "/learn/memory/rooms"},
 	{"jobs", "Jobs", "/jobs"},
 	{"help", "Help", "/help"},
 }
