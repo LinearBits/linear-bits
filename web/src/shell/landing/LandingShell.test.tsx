@@ -165,4 +165,28 @@ describe('LandingShell session & 3-level behavior', () => {
       '/learn/studio',
     );
   });
+
+  it('uses /erp/pricing in the ERP footer and avoids self-linking Explore modules on /erp/product', () => {
+    window.history.replaceState(null, '', '/erp/product');
+    render(
+      <LandingShell level={3} pillar="erp">
+        <p>Modules catalog</p>
+      </LandingShell>,
+    );
+    const header = within(screen.getByRole('banner'));
+    expect(header.queryByRole('link', { name: /Explore modules/i })).toBeNull();
+    expect(header.getByRole('link', { name: /View pricing/i }).getAttribute('href')).toBe(
+      '/erp/pricing',
+    );
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('link', { name: 'Pricing' }).getAttribute('href')).toBe('/erp/pricing');
+    const legalList = footer.getByRole('heading', { name: 'Account & Legal' }).nextElementSibling;
+    expect(legalList?.tagName).toBe('UL');
+    expect(
+      within(legalList as HTMLElement).getByRole('button', { name: 'Cookie settings' }),
+    ).toBeTruthy();
+    expect(
+      within(legalList as HTMLElement).getByRole('link', { name: 'Software licenses' }),
+    ).toBeTruthy();
+  });
 });

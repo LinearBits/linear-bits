@@ -854,6 +854,7 @@ register(
     'TestConcurrentStockAccess/concurrent_mixed_increments_and_decrements',
     'TestConcurrentStockCountApprovalsPostOneVariance',
     'TestConcurrentStockLedgerStaysExact',
+    'TestOfflineSaleAfterApprovedStockCountIsOffset',
     'TestStockCountExpectsTheStockWhenTheSheetWasLoaded',
   ],
 );

@@ -32,6 +32,7 @@ import {
   isPwaPublicMedia,
   isPwaSpaNavigation,
 } from './scripts/pwaNavigation.mts';
+import { viteCacheDir } from './scripts/viteCacheDir.mts';
 import { viteFsDeny } from './scripts/viteFsDeny.mts';
 import { PRIVATE_PUBLIC_ASSET_PATHS } from './scripts/productionPublicAssets.mts';
 import { memoryLanguagePath } from './scripts/lib/memoryLanguage.mjs';
@@ -278,8 +279,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
             String(MEMORY_LANGUAGE_ATTACHED),
           ),
         },
-    // One optimizer directory per listen port. See listenPortFromArgv.
-    cacheDir: path.join(here, 'node_modules', '.vite', `dev-${optimizeCachePort}`),
+    // One optimizer directory per dev server. See listenPortFromArgv and viteCacheDir.
+    cacheDir: viteCacheDir(here, optimizeCachePort, process.argv),
     plugins: definePlugins([
       softwareLicensesPlugin(repoRoot, SIBLING_SUITES),
       paidIncidentsPlugin(),

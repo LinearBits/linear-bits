@@ -89,8 +89,7 @@ describe('vite optimizeDeps pins the React family together', () => {
     ]) {
       expect(includeBlock).toContain(`'${id}'`);
     }
-    expect(config).toContain('cacheDir:');
-    expect(config).toContain('dev-${optimizeCachePort}');
+    expect(config).toContain('cacheDir: viteCacheDir(here, optimizeCachePort, process.argv)');
     const dedupeBlock = config.match(/dedupe:\s*\[([\s\S]*?)\]/)?.[1] ?? '';
     expect(dedupeBlock).toContain("'react'");
     expect(dedupeBlock).toContain("'react-dom'");
