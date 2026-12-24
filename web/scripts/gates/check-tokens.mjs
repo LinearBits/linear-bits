@@ -356,6 +356,11 @@ for (const block of themeBlocks) {
   assertForegroundContrast(vars, 'secondary', 'secondary-foreground', label);
   assertForegroundContrast(vars, 'sidebar', 'sidebar-foreground', label);
   assertForegroundContrast(vars, 'muted', 'muted-foreground', label);
+  assertForegroundContrast(vars, 'sidebar', 'text-3', label);
+  assertToken(
+    contrastRatio(vars['text-2'], vars['text-3']) >= 1.08,
+    `${label} --text-3 must be a visible step from --text-2`,
+  );
   for (const surface of ['bg', 'surface', 'surface-2']) {
     for (const text of ['text', 'text-2', 'text-3']) {
       assertForegroundContrast(vars, surface, text, label);

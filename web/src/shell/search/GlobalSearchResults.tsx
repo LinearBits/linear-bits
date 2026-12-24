@@ -107,7 +107,7 @@ export function GlobalSearchResults({
             >
               <div className="command-palette__section-label flex items-center justify-between px-2.5 pb-1 pt-2 font-mono text-2xs font-medium uppercase tracking-[0.08em] text-ink3">
                 <span>{section.label}</span>
-                <span className="tabular-nums text-ink3/80">{section.hits.length}</span>
+                <span className="tabular-nums text-ink3">{section.hits.length}</span>
               </div>
               {section.hits.map((hit) => {
                 const index = hitIndexByKey.get(hitKey(hit));
@@ -151,9 +151,7 @@ export function GlobalSearchResults({
           <KeyboardShortcut keys={['ArrowUp', 'ArrowDown']} variant="keycaps" />
           <span>navigate</span>
           {visibleHits.length > 0 ? (
-            <span className="ml-1.5 text-ink3/80">
-              · {countLabel(visibleHits.length, 'result')}
-            </span>
+            <span className="ml-1.5 text-ink3">· {countLabel(visibleHits.length, 'result')}</span>
           ) : null}
         </span>
         <span className="flex items-center gap-2.5">

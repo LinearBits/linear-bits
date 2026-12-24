@@ -90,7 +90,7 @@ export function LayoutHostFrame({ hostId, slots }: { hostId: string; slots?: (st
                   </span>
                 </>
               ) : (
-                <span className={cn('layout-host-frame__slot-index text-ink3/70', nodeText.xs)}>
+                <span className={cn('layout-host-frame__slot-index text-ink3', nodeText.xs)}>
                   {slotIndex + 1}
                 </span>
               )}

@@ -307,18 +307,18 @@ function accessibleForeground(background, preferred) {
 }
 
 // Keep the preset hue and move only as far toward the main ink as needed.
-function readableOnSurfaces(color, ink, surfaces, minimum) {
+function readableOnSurfaces(color, ink, surfaces, minimum, steps = 20) {
   const start = linearRgb(color);
   const end = linearRgb(ink);
   if (!start || !end) throw new Error(`Cannot measure ${color} or ${ink}`);
-  for (let step = 0; step <= 20; step++) {
+  for (let step = 0; step <= steps; step++) {
     const candidate =
       step === 0
         ? color
         : '#' +
           start
             .map((channel, i) => {
-              const mixed = channel + ((end[i] - channel) * step) / 20;
+              const mixed = channel + ((end[i] - channel) * step) / steps;
               const srgb = mixed <= 0.0031308 ? 12.92 * mixed : 1.055 * mixed ** (1 / 2.4) - 0.055;
               return Math.round(srgb * 255)
                 .toString(16)
@@ -328,6 +328,18 @@ function readableOnSurfaces(color, ink, surfaces, minimum) {
     if (surfaces.every((surface) => contrastRatio(surface, candidate) >= minimum)) return candidate;
   }
   return ink;
+}
+
+// Tertiary text sits a visible step below secondary text. Where secondary text is
+// already near its own minimum, tertiary gives up some of the 5.25:1 target for that
+// step, but stays above WCAG AA there and on the sidebar. Fine steps matter: at 5% of
+// linear light the last step before the ink skips the whole range between the two.
+const TERTIARY_STEP = 1.3;
+function tertiaryText(bg, secondary, surfaces, sidebar) {
+  const secondaryRatio = Math.min(...surfaces.map((s) => contrastRatio(s, secondary)));
+  const minimum = Math.max(4.6, Math.min(5.25, secondaryRatio / TERTIARY_STEP));
+  const onSurfaces = readableOnSurfaces(bg, secondary, surfaces, minimum, 400);
+  return readableOnSurfaces(onSurfaces, secondary, [sidebar], 4.5, 400);
 }
 
 const SEMANTIC_TONES = Object.freeze({
@@ -387,7 +399,7 @@ function mapSourceToAlgo(src, mode) {
     'border-strong': ring || border,
     text: foreground,
     'text-2': mutedFg,
-    'text-3': readableOnSurfaces(bg, mutedFg, surfaces, 5.25),
+    'text-3': tertiaryText(bg, mutedFg, surfaces, pick(src, '--sidebar', bg)),
     accent: primary,
     'accent-bg': mixBg(primary),
     'accent-contrast': accentContrast,
