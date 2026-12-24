@@ -1,9 +1,10 @@
 /**
  * @vitest-environment happy-dom
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { installBackForwardGate } from '@/lib/navigation/backForwardGate';
 import { useUnsavedChangesWarning } from './forms/adminFormUi';
 import { AdminNavigationGuard } from './navigationGuard';
 
@@ -34,8 +35,13 @@ function popTo(idx: number) {
 }
 
 describe('AdminNavigationGuard on browser history', () => {
+  let removeGate = () => {};
+  beforeEach(() => {
+    removeGate = installBackForwardGate();
+  });
   afterEach(() => {
     cleanup();
+    removeGate();
     vi.restoreAllMocks();
     window.history.replaceState(null, '');
   });

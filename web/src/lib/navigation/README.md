@@ -4,6 +4,12 @@
 (`routeDefs.ts`, `routeManifest.generated.ts`), `appRoute.ts`, and the overlay helpers. Adding a page
 is described in [the architecture](../../../../docs/ARCHITECTURE.md#adding-a-learner-facing-feature).
 
+## Holding Back and Forward
+
+A view with unsaved edits holds the browser's Back and Forward with `onBackForward`
+(`backForwardGate.ts`), never with its own `popstate` listener: Chrome runs those in the order they
+were added, so the router would leave the view first.
+
 ## URL-backed overlays
 
 Dialogs and drawers keep their open state in the query string through

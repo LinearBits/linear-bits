@@ -28,6 +28,7 @@ import {
   setBootAccountSessionCleanup,
 } from '@/lib/runtime/queryRuntimeBootstrap';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { installBackForwardGate } from '@/lib/navigation/backForwardGate';
 import { prefetchLearnBoot } from '@/shell/routing/prefetchLearnChunks';
 import { learnBootTargetFromPathname, prefetchInterviewRoute } from '@/shell/prefetchRouteChunks';
 import { markLearnRouteBootStart } from '@/lib/performance/learnLoadTiming';
@@ -51,6 +52,8 @@ const CookieConsentBanner = React.lazy(() =>
 // itself is a dynamic import so a build without one never downloads it.
 scheduleBaseFontsLoaded();
 captureFirstTouchCampaign();
+// Before anything else listens for Back or Forward.
+installBackForwardGate();
 // Idle-scheduled and lazy: counts a share-link landing without touching first paint.
 if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('ref')) {
   void import('@/surfaces/account/profile/referralVisit')

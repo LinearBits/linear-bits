@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { onBackForward } from '@/lib/navigation/backForwardGate';
 import { hasAdminUnsavedChanges } from './forms/adminFormUi';
 import { ConfirmDialog } from './overlays';
 
@@ -98,9 +99,8 @@ function historyIndex(): number | null {
 /**
  * Browser Back/Forward while a form is dirty. The console mounts a plain
  * `BrowserRouter`, so react-router's `useBlocker` (data routers only) is not
- * available; this listens in the capture phase, ahead of the router's own
- * `popstate` listener, undoes the traversal and re-applies it once the operator
- * confirms. Outside a browser history (tests under `MemoryRouter`) it is inert.
+ * available; this holds the step at the app's Back/Forward gate, ahead of the
+ * router, undoes the traversal and re-applies it once the operator confirms. Outside a browser history (tests under `MemoryRouter`) it is inert.
  */
 function usePopStateGuard(request: GuardedAction) {
   const runtime = useAppRuntime();
@@ -112,32 +112,29 @@ function usePopStateGuard(request: GuardedAction) {
   useEffect(() => {
     let reverting = false;
     let releasing = false;
-    const onPopState = (event: PopStateEvent) => {
+    return onBackForward(() => {
       const next = historyIndex();
       if (reverting) {
         reverting = false;
         lastIndex.current = next;
-        event.stopImmediatePropagation();
-        return;
+        return true;
       }
       if (releasing) {
         releasing = false;
-        return;
+        return false;
       }
       const previous = lastIndex.current;
-      if (previous === null || next === null || next === previous) return;
-      if (!hasAdminUnsavedChanges(runtime)) return;
+      if (previous === null || next === null || next === previous) return false;
+      if (!hasAdminUnsavedChanges(runtime)) return false;
       const delta = next - previous;
-      event.stopImmediatePropagation();
       reverting = true;
       window.history.go(-delta);
       request(() => {
         releasing = true;
         window.history.go(delta);
       });
-    };
-    window.addEventListener('popstate', onPopState, true);
-    return () => window.removeEventListener('popstate', onPopState, true);
+      return true;
+    });
   }, [request, runtime]);
 }
 
