@@ -372,6 +372,17 @@ for (const token of Object.keys(MORE_CONTRAST_FLOOR)) {
   );
 }
 
+const moreContrastBrand =
+  Number(
+    appearanceLayer.match(
+      /--border-brand:\s*color-mix\(in oklab, var\(--accent\) (\d+)%, var\(--text\)\)/,
+    )?.[1],
+  ) / 100;
+assertToken(
+  moreContrastBrand > 0,
+  'more contrast must mix --border-brand from --accent and --text',
+);
+
 const generatedThemes = readFileSync(generatedThemesPath, 'utf8');
 const themeBlocks = [
   ...generatedThemes.matchAll(/:root(\.dark)?\[data-theme='([^']+)'\]\s*\{([^}]*)\}/gs),
@@ -396,6 +407,14 @@ for (const block of themeBlocks) {
     contrastRatio(vars['text-2'], vars['text-3']) >= 1.08,
     `${label} --text-3 must be a visible step from --text-2`,
   );
+  const chosenEdge = mixOklab(vars.accent, vars.text, moreContrastBrand);
+  for (const surface of ['bg', 'surface', 'surface-2']) {
+    const ratio = contrastRatio(chosenEdge, vars[surface]);
+    assertToken(
+      ratio >= 3,
+      `${label} more-contrast --border-brand is ${ratio?.toFixed(2)}:1 on --${surface}, below 3:1`,
+    );
+  }
   for (const [token, floor] of Object.entries(MORE_CONTRAST_FLOOR)) {
     const mixed = mixOklab(vars.text, vars.bg, moreContrast[token]);
     for (const surface of ['bg', 'surface', 'surface-2']) {

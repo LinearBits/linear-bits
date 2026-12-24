@@ -107,7 +107,8 @@ export function GlobalSearchDialog({
     problemFocused,
     setMode,
   } = useWorkspaceNavigation();
-  const { palette, setPalette, theme, setTheme, themePreset } = useWorkspaceAppearance();
+  const { contrast, palette, setContrast, setPalette, theme, setTheme, themePreset } =
+    useWorkspaceAppearance();
   const { dir, setPresent, setSettingsOpen } = useWorkspaceChrome();
   const canvasAdd = useWorkspaceCanvasAdd();
   const canvasInterview = useWorkspaceCanvasInterview();
@@ -247,6 +248,7 @@ export function GlobalSearchDialog({
       canvasAdd,
       canvasInterview,
       canvasVariant,
+      contrast,
       dir,
       enterApplyKit,
       enterCanvas,
@@ -267,6 +269,7 @@ export function GlobalSearchDialog({
       palette,
       problemFocused,
       pushToast,
+      setContrast,
       setMode,
       setPalette,
       setPresent,
@@ -280,6 +283,7 @@ export function GlobalSearchDialog({
     canvasAdd,
     canvasInterview,
     canvasVariant,
+    contrast,
     dir,
     enterCanvas,
     enterCertifications,
@@ -301,6 +305,7 @@ export function GlobalSearchDialog({
     problemFocused,
     productMode,
     pushToast,
+    setContrast,
     setMode,
     setPalette,
     setPresent,

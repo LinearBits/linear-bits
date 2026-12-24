@@ -5,7 +5,10 @@ import { ROUTE_FLAG_GATES, type AppPage, type RouteFlagGate } from '@/lib/naviga
 import { pagePath } from '@/lib/navigation/appRoute';
 import { ROUTE_COMMANDS } from '@/lib/navigation/routeManifest.generated';
 import { jobsLink } from '@/lib/navigation/jobsRoute';
-import { colorBlindPaletteActionLabel } from '@/lib/chrome/appearanceLabels';
+import {
+  colorBlindPaletteActionLabel,
+  moreContrastActionLabel,
+} from '@/lib/chrome/appearanceLabels';
 import {
   buildInterviewCommands,
   type CommandPaletteCommand,
@@ -29,6 +32,7 @@ export interface BuiltInPaletteCommandDeps {
   activeItemId: string;
   canvasAdd: ReturnType<typeof useWorkspaceCanvasAdd>;
   canvasInterview: ReturnType<typeof useWorkspaceCanvasInterview>;
+  contrast: ReturnType<typeof useWorkspaceAppearance>['contrast'];
   canvasVariant: ReturnType<typeof useWorkspaceNavigation>['canvasVariant'];
   dir: ReturnType<typeof useWorkspaceChrome>['dir'];
   enterApplyKit: () => void;
@@ -49,6 +53,7 @@ export interface BuiltInPaletteCommandDeps {
   palette: ReturnType<typeof useWorkspaceAppearance>['palette'];
   problemFocused: boolean;
   pushToast: (message: string, variant?: 'info' | 'good' | 'bad' | 'error') => void;
+  setContrast: ReturnType<typeof useWorkspaceAppearance>['setContrast'];
   setMode: ReturnType<typeof useWorkspaceNavigation>['setMode'];
   setPalette: ReturnType<typeof useWorkspaceAppearance>['setPalette'];
   setPresent: ReturnType<typeof useWorkspaceChrome>['setPresent'];
@@ -59,7 +64,7 @@ export interface BuiltInPaletteCommandDeps {
   productMode?: 'learn' | 'jobs' | 'erp';
 }
 
-const SHARED_COMMAND_IDS = new Set(['settings', 'theme', 'palette', 'nav:shortcuts']);
+const SHARED_COMMAND_IDS = new Set(['settings', 'theme', 'palette', 'contrast', 'nav:shortcuts']);
 
 function isBuiltInCommandInMode(id: string, mode: 'learn' | 'jobs' | 'erp'): boolean {
   if (SHARED_COMMAND_IDS.has(id)) return true;
@@ -78,6 +83,7 @@ export function buildBuiltInPaletteCommands(
     canvasAdd,
     canvasInterview,
     canvasVariant,
+    contrast,
     dir,
     enterApplyKit,
     enterCanvas,
@@ -97,6 +103,7 @@ export function buildBuiltInPaletteCommands(
     palette,
     problemFocused,
     pushToast,
+    setContrast,
     setMode,
     setPalette,
     setPresent,
@@ -152,6 +159,13 @@ export function buildBuiltInPaletteCommands(
       hint: 'action',
       keywords: ['color blind', 'colorblind', 'accessibility'],
       run: () => setPalette(palette === 'cb' ? 'default' : 'cb'),
+    },
+    {
+      id: 'contrast',
+      label: moreContrastActionLabel(contrast === 'more'),
+      hint: 'action',
+      keywords: ['high contrast', 'accessibility', 'readability'],
+      run: () => setContrast(contrast === 'more' ? 'standard' : 'more'),
     },
     {
       id: 'share',
