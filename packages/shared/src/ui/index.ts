@@ -23,7 +23,6 @@ export {
   type FeatureGroup,
   type FeatureSelectorPopoverProps,
 } from './FeatureSelectorPopover';
-export { PageHeader, type PageHeaderProps } from './PageHeader';
 export {
   PRODUCT_APPS_MENU_INTRO_KEY,
   ProductAppsMenu,
