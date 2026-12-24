@@ -12,6 +12,8 @@ import { IntervalsIllustration } from './illustrations/IntervalsIllustration';
 import { LinearStructureIllustration } from './illustrations/LinearStructureIllustration';
 import { BacktrackingIllustration } from './illustrations/BacktrackingIllustration';
 import { GenericIllustration } from './illustrations/GenericIllustration';
+import { JavaExampleIllustration } from './illustrations/JavaExampleIllustration';
+import { javaExampleFor } from './illustrations/javaExamples';
 
 interface ProblemIllustrationProps {
   item: Item;
@@ -25,17 +27,24 @@ export const ProblemIllustration = memo(function ProblemIllustration({
   input,
 }: ProblemIllustrationProps) {
   const titleId = useId().replace(/:/g, '');
+  const id = problemContentIdForItem(item);
+  const example = javaExampleFor(id);
   const model = useMemo(
     () =>
-      buildProblemIllustration({
-        id: problemContentIdForItem(item),
-        title: item.title,
-        tags: item.tags,
-        input,
-      }),
-    [input, item],
+      example
+        ? null
+        : buildProblemIllustration({
+            id,
+            title: item.title,
+            tags: item.tags,
+            input,
+          }),
+    [example, id, input, item],
   );
 
+  if (example)
+    return <JavaExampleIllustration example={example} title={item.title} titleId={titleId} />;
+  if (!model) return null;
   if (model.stringVisual) return <SequenceIllustration model={model} titleId={titleId} />;
   if (
     model.kind === 'array' ||
