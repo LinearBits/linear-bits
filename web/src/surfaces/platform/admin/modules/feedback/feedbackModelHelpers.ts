@@ -17,6 +17,7 @@ import {
   feedbackFiledDay,
   matchesAwaitingFilter,
   matchesTargetFilter,
+  type FeedbackPageTab,
   type QueueFilter,
 } from './feedbackPresentation';
 
@@ -154,6 +155,7 @@ export function groupBulkTagPatches(
 export function buildFeedbackSearchParams(
   current: URLSearchParams,
   state: {
+    pageTab: FeedbackPageTab;
     selectedId: string | null;
     queueFilter: QueueFilter;
     priorityFilter: FeedbackPriority | '';
@@ -171,6 +173,7 @@ export function buildFeedbackSearchParams(
     if (value) next.set(key, value);
     else next.delete(key);
   };
+  put('section', state.pageTab === 'inbox' ? '' : state.pageTab);
   put('open', state.selectedId ?? '');
   put('queue', state.queueFilter);
   put('priority', state.priorityFilter);

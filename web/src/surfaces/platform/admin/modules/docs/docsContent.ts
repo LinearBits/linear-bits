@@ -121,7 +121,8 @@ export const DOC_PAGES: readonly DocPage[] = [
     group: 'Application',
     title: 'Interface parts',
     description: 'The shared parts of every page, working, each with the rule for using it.',
-    keywords: 'design system components gallery page width tabs dialog sheet panel empty form card',
+    keywords:
+      'design system components gallery examples rules page width tabs dialog sheet panel empty form card button link shortcut input field password upload table list filter sort tree feedback alert banner loading skeleton progress chart number timer sidebar menu navigation breadcrumbs code json diff trace',
     sources: ['web/DESIGN.md', 'packages/design/README.md', 'packages/sdk/README.md'],
   },
 ];

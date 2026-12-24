@@ -305,10 +305,29 @@ export function Select({ label, options, className, id, ...rest }: SelectProps) 
   );
 }
 
+type WithDataAttributes<Attributes> = Attributes & {
+  readonly [attribute: `data-${string}`]: string | undefined;
+};
+
 export interface TabItem<Id extends string = string> {
   readonly id: Id;
   readonly label: ReactNode;
   readonly count?: number | undefined;
+  /** Drawn before the label; mark it `aria-hidden`. */
+  readonly icon?: ReactNode;
+  /** Drawn after the label, such as a plan lock. */
+  readonly badge?: ReactNode;
+  /** Neighbors with the same group share one wrapper, which `groupProps` can mark. */
+  readonly group?: string | undefined;
+  /** This tab's own id, name, panel, or class, when `idPrefix` does not fit. */
+  readonly buttonProps?:
+    | WithDataAttributes<
+        Omit<
+          React.ButtonHTMLAttributes<HTMLButtonElement>,
+          'aria-selected' | 'children' | 'onClick' | 'role' | 'tabIndex' | 'type'
+        >
+      >
+    | undefined;
 }
 
 export interface TabsProps<Id extends string = string> {
@@ -323,6 +342,14 @@ export interface TabsProps<Id extends string = string> {
   readonly idPrefix?: string | undefined;
   /** Names the tab list. */
   readonly 'aria-label'?: string | undefined;
+  /** The open view is not in this bar: no tab reads as selected, and `value` is only the tab stop. */
+  readonly noneSelected?: boolean | undefined;
+  /** Drops the bar's look but keeps its behavior, for a surface with its own theme. */
+  readonly unstyled?: boolean | undefined;
+  /** Attributes for the wrapper around each `group` of tabs. */
+  readonly groupProps?:
+    | ((group: string) => WithDataAttributes<React.HTMLAttributes<HTMLDivElement>>)
+    | undefined;
 }
 
 const tabId = (prefix: string, id: string) => `${prefix}-tab-${id}`;
@@ -350,15 +377,15 @@ export function Tabs<Id extends string = string>({
   className,
   idPrefix,
   'aria-label': ariaLabel,
+  noneSelected = false,
+  unstyled = false,
+  groupProps,
 }: TabsProps<Id>) {
-  const selectedIndex = Math.max(
-    0,
-    items.findIndex((item) => item.id === value),
-  );
+  const stop = items.find((item) => item.id === value) ?? items[0];
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const tabs = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>(':scope > [role="tab"]'),
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
     );
     const from = tabs.indexOf(event.target as HTMLButtonElement);
     if (from < 0) return;
@@ -375,47 +402,82 @@ export function Tabs<Id extends string = string>({
     if (!item) return;
     event.preventDefault();
     tabs[to]?.focus();
-    if (item.id !== value) onChange(item.id);
+    if (noneSelected || item.id !== value) onChange(item.id);
   };
+  const renderTab = (item: TabItem<Id>) => {
+    const active = !noneSelected && item.id === value;
+    const own = item.buttonProps;
+    const look = unstyled
+      ? own?.className
+      : cn(
+          focusRing,
+          'inline-flex min-h-9 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11',
+          active ? 'border-accent text-ink' : 'border-transparent text-ink3 hover:text-ink',
+          own?.className,
+        );
+    return (
+      <button
+        key={item.id}
+        {...(idPrefix
+          ? {
+              id: tabId(idPrefix, item.id),
+              'aria-controls': tabPanelId(idPrefix, item.id),
+            }
+          : {})}
+        {...own}
+        type="button"
+        role="tab"
+        aria-selected={active}
+        tabIndex={item.id === stop?.id ? 0 : -1}
+        onClick={() => onChange(item.id)}
+        className={look}
+      >
+        {item.icon}
+        <span>{item.label}</span>
+        {item.count !== undefined ? (
+          <span className="rounded-full bg-bg/70 px-1.5 py-0.5 text-[10px] text-ink3">
+            {item.count}
+          </span>
+        ) : null}
+        {item.badge}
+      </button>
+    );
+  };
+  const runs: { group: string | undefined; tabs: TabItem<Id>[] }[] = [];
+  for (const item of items) {
+    const last = runs[runs.length - 1];
+    if (last && last.group === item.group) last.tabs.push(item);
+    else runs.push({ group: item.group, tabs: [item] });
+  }
   return (
     <div
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      className={cn(
-        'inline-flex max-w-full flex-wrap items-center gap-1 border-b border-edge',
-        className,
-      )}
+      className={
+        unstyled
+          ? className
+          : cn(
+              'inline-flex max-w-full flex-wrap items-center gap-1 border-b border-edge',
+              className,
+            )
+      }
     >
-      {items.map((item, index) => {
-        const active = item.id === value;
+      {runs.map(({ group, tabs }, index) => {
+        if (group === undefined) return tabs.map(renderTab);
+        const wrapper = groupProps?.(group);
         return (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            tabIndex={index === selectedIndex ? 0 : -1}
-            {...(idPrefix
-              ? {
-                  id: tabId(idPrefix, item.id),
-                  'aria-controls': tabPanelId(idPrefix, item.id),
-                }
-              : {})}
-            onClick={() => onChange(item.id)}
-            className={cn(
-              focusRing,
-              'inline-flex min-h-9 items-center gap-1.5 border-b-2 px-2.5 py-1.5 text-xs font-medium transition-colors pointer-coarse:min-h-11',
-              active ? 'border-accent text-ink' : 'border-transparent text-ink3 hover:text-ink',
-            )}
+          <div
+            key={`${group}-${index}`}
+            {...wrapper}
+            className={
+              unstyled
+                ? wrapper?.className
+                : cn('inline-flex flex-wrap items-center gap-1', wrapper?.className)
+            }
           >
-            <span>{item.label}</span>
-            {item.count !== undefined ? (
-              <span className="rounded-full bg-bg/70 px-1.5 py-0.5 text-[10px] text-ink3">
-                {item.count}
-              </span>
-            ) : null}
-          </button>
+            {tabs.map(renderTab)}
+          </div>
         );
       })}
     </div>

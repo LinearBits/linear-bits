@@ -69,7 +69,11 @@ export function UsersWorkbench() {
   // legacy support. Owner-only here hid revocation from every granted admin.
   const canManageCredentials = canEditUsers && resolveAdminRole(profile) !== 'support';
   const { planIds } = usePlanOptions(canEditAdminRole ? 'admin' : 'public');
-  const [pageTab, setPageTab] = useState<UsersPageTab>('accounts');
+  // The open section is `?section=`, so a reload or a shared link lands on it.
+  const pageTab: UsersPageTab =
+    canManageCredentials && searchParams.get('section') === 'credentials'
+      ? 'credentials'
+      : 'accounts';
   const [detailTab, setDetailTab] = useState<UserDetailTab>('profile');
   const [credentialSelectedOnly, setCredentialSelectedOnly] = useState(false);
   const [openRowMenuId, setOpenRowMenuId] = useState<string | null>(null);
@@ -241,15 +245,11 @@ export function UsersWorkbench() {
       guardAction(() => {
         setOpenRowMenuId(null);
         if (tab === 'credentials') setCredentialSelectedOnly(false);
-        setPageTab(tab);
+        updateParams({ section: tab === 'accounts' ? null : tab }, false);
       });
     },
-    [guardAction],
+    [guardAction, updateParams],
   );
-
-  useEffect(() => {
-    if (!canManageCredentials && pageTab === 'credentials') setPageTab('accounts');
-  }, [canManageCredentials, pageTab]);
 
   const reopen = useCallback(() => {
     if (selectedId) void openUser(selectedId);
@@ -363,11 +363,11 @@ export function UsersWorkbench() {
       guardAction(() => {
         setOpenRowMenuId(null);
         setCredentialSelectedOnly(true);
-        setPageTab('credentials');
-        showUser(id);
+        void openUser(id);
+        updateParams({ section: 'credentials', open: id }, false);
       });
     },
-    [guardAction, showUser],
+    [guardAction, openUser, updateParams],
   );
 
   const onProfileChange = useCallback((next: Profile) => {

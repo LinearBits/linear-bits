@@ -56,6 +56,7 @@ const PAGE_STATE_KEYS: Readonly<Record<string, string>> = {
   world: 'learn-memory',
   kind: 'learn-memory',
   map: 'learn-memory',
+  mcp: 'profile',
 };
 
 /**

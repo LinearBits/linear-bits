@@ -1,6 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { MailOpenIcon } from 'lucide-react';
 import { z } from 'zod';
+import {
+  FormCard,
+  FormCardContent,
+  FormCardFooter,
+  FormCardHeader,
+  FormItemLayout,
+} from '@linearbits/sdk/ui';
 import {
   accountQuery,
   setAccountQueryData,
@@ -12,7 +19,7 @@ import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { useAuth } from '@admin/shell/adminAuth';
-import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
+import { btnCls, ErrorRetry, LoadingLine, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { InfoButton } from '@admin/shell/InfoPopover';
 
 type Settings = {
@@ -43,6 +50,8 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
   });
   const { reset: resetForm } = form;
   const saving = form.formState.isSubmitting;
+  const { isDirty } = form.formState;
+  const id = useId();
 
   const digestQuery = useMemo(
     () =>
@@ -109,87 +118,116 @@ export function FeedbackDigestSettings({ reload = 0 }: { reload?: number }) {
   });
 
   return (
-    <section className="space-y-2 rounded-xl border border-edge bg-panel p-4">
-      <div className="flex flex-wrap items-center gap-1">
-        <MailOpenIcon className="h-4 w-4 text-accent" aria-hidden="true" />
-        <h2 className="text-sm font-semibold text-ink">Feedback email digests</h2>
-        <InfoButton
-          label="About feedback email digests"
-          icon={MailOpenIcon}
-          info={{
-            title: 'Feedback email digests',
-            summary:
-              'Weekly and monthly summaries of feedback counts, tags and references — never message text. Owner only; both start off.',
-            points: [
-              'Tick Weekly, Monthly or both, then save.',
-              'Recipients, send time and time zone come from System → Daily platform report.',
-            ],
-            note: 'Each recipient and closed period has one durable delivery key, so a digest is never sent twice. Automatic delivery needs APP_URL or PUBLIC_APP_URL for the links.',
-          }}
-        />
-      </div>
-      {error && settings && (
-        <p role="alert" className="text-sm text-bad">
-          {error}
-        </p>
-      )}
+    <FormCard asForm aria-labelledby={`${id}-title`} onSubmit={(e) => void save(e)}>
+      <FormCardHeader
+        titleId={`${id}-title`}
+        title="Feedback email digests"
+        icon={<MailOpenIcon className="h-4 w-4 text-accent" aria-hidden="true" />}
+        actions={
+          <InfoButton
+            label="About feedback email digests"
+            icon={MailOpenIcon}
+            align="end"
+            info={{
+              title: 'Feedback email digests',
+              summary:
+                'Weekly and monthly summaries of feedback counts, tags and references — never message text. Owner only; both start off.',
+              points: [
+                'Tick Weekly, Monthly or both, then save.',
+                'Recipients, send time and time zone come from System → Daily platform report.',
+              ],
+              note: 'Each recipient and closed period has one durable delivery key, so a digest is never sent twice. Automatic delivery needs APP_URL or PUBLIC_APP_URL for the links.',
+            }}
+          />
+        }
+      />
       {settings ? (
         <>
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
-            <dt className="text-ink3">Recipients</dt>
-            <dd className="break-words text-ink">{settings.recipients.join(', ') || 'none'}</dd>
-            <dt className="text-ink3">Sends at</dt>
-            <dd className="text-ink">
-              {settings.sendTime} {settings.timezone}
-            </dd>
-            <dt className="text-ink3">Scheduled delivery</dt>
-            <dd className={settings.mailAvailable ? 'text-good' : 'text-warn'}>
-              {settings.mailAvailable ? 'available' : 'unavailable'}
-            </dd>
-            <dt className="text-ink3">Last delivery</dt>
-            <dd className="text-ink">
-              {settings.lastStatus}
-              {settings.lastSentAt ? (
-                <span className="text-ink3">
-                  {' '}
-                  · {formatDateTime(settings.lastSentAt, READABLE_DATE_TIME)}
-                </span>
-              ) : null}
-            </dd>
-          </dl>
-          <form
-            className="flex flex-wrap items-center gap-4 text-xs text-ink"
-            onSubmit={(e) => void save(e)}
-          >
-            <label className="flex items-center gap-2">
-              <input type="checkbox" {...form.register('weeklyEnabled')} />
-              Weekly
-            </label>
-            <label className="flex items-center gap-2">
-              <input type="checkbox" {...form.register('monthlyEnabled')} />
-              Monthly
-            </label>
+          <FormCardContent>
+            {error ? (
+              <p role="alert" className="text-xs text-bad">
+                {error}
+              </p>
+            ) : null}
+            <FormItemLayout
+              layout="flex-row-reverse"
+              label="Weekly"
+              htmlFor={`${id}-weekly`}
+              description="A summary of the week that just closed."
+            >
+              <input id={`${id}-weekly`} type="checkbox" {...form.register('weeklyEnabled')} />
+            </FormItemLayout>
+            <FormItemLayout
+              layout="flex-row-reverse"
+              label="Monthly"
+              htmlFor={`${id}-monthly`}
+              description="A summary of the month that just closed."
+            >
+              <input id={`${id}-monthly`} type="checkbox" {...form.register('monthlyEnabled')} />
+            </FormItemLayout>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+              <dt className="text-ink3">Recipients</dt>
+              <dd className="break-words text-ink">{settings.recipients.join(', ') || 'none'}</dd>
+              <dt className="text-ink3">Sends at</dt>
+              <dd className="text-ink">
+                {settings.sendTime} {settings.timezone}
+              </dd>
+              <dt className="text-ink3">Scheduled delivery</dt>
+              <dd className={settings.mailAvailable ? 'text-good' : 'text-warn'}>
+                {settings.mailAvailable ? 'available' : 'unavailable'}
+              </dd>
+              <dt className="text-ink3">Last delivery</dt>
+              <dd className="text-ink">
+                {settings.lastStatus}
+                {settings.lastSentAt ? (
+                  <span className="text-ink3">
+                    {' '}
+                    · {formatDateTime(settings.lastSentAt, READABLE_DATE_TIME)}
+                  </span>
+                ) : null}
+              </dd>
+            </dl>
+          </FormCardContent>
+          <FormCardFooter dirty={isDirty}>
+            {isDirty ? (
+              <button
+                type="button"
+                tabIndex={saving ? -1 : 0}
+                className={btnCls}
+                disabled={saving}
+                onClick={() => {
+                  resetForm();
+                  setSaveError('');
+                }}
+              >
+                Cancel
+              </button>
+            ) : null}
             <button
               type="submit"
               tabIndex={0}
-              className={btnCls}
-              disabled={saving || !form.formState.isDirty}
+              className={primaryBtnCls}
+              disabled={saving || !isDirty}
             >
               {saving ? 'Saving…' : 'Save digest schedule'}
             </button>
-          </form>
+          </FormCardFooter>
         </>
-      ) : error ? (
-        <ErrorRetry
-          message={error}
-          onRetry={() => {
-            setSaveError('');
-            setAttempt((n) => n + 1);
-          }}
-        />
       ) : (
-        <LoadingLine>Loading digest settings…</LoadingLine>
+        <div className="p-4">
+          {error ? (
+            <ErrorRetry
+              message={error}
+              onRetry={() => {
+                setSaveError('');
+                setAttempt((n) => n + 1);
+              }}
+            />
+          ) : (
+            <LoadingLine>Loading digest settings…</LoadingLine>
+          )}
+        </div>
       )}
-    </section>
+    </FormCard>
   );
 }

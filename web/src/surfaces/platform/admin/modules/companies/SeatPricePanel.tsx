@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import {
+  FormCard,
+  FormCardContent,
+  FormCardFooter,
+  FormCardHeader,
+  FormItemLayout,
+} from '@linearbits/sdk/ui';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { consoleChrome } from '@admin/shell/console';
 import {
-  Field,
+  btnCls,
   inputCls,
   primaryBtnCls,
   useUnsavedChangesWarning,
@@ -44,6 +51,7 @@ export function SeatPricePanel({
 
 function SeatPriceForm({ price, onSaved }: { price: StaffSeatPrice; onSaved: () => void }) {
   const { toast } = useToast();
+  const id = useId();
   const saved = draftOf(price);
   const [draft, setDraft] = useState(saved);
   const [confirming, setConfirming] = useState<SeatPriceInput | null>(null);
@@ -61,8 +69,8 @@ function SeatPriceForm({ price, onSaved }: { price: StaffSeatPrice; onSaved: () 
   };
 
   return (
-    <form
-      className="space-y-2.5 rounded-xl border border-edge p-3"
+    <FormCard
+      asForm
       aria-label={`${heading} seat price`}
       onSubmit={(event) => {
         event.preventDefault();
@@ -70,63 +78,100 @@ function SeatPriceForm({ price, onSaved }: { price: StaffSeatPrice; onSaved: () 
         if (next && changed) setConfirming(next);
       }}
     >
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-ink">{heading}</h3>
-        <span className={cn(consoleChrome.badge, price.active ? 'text-good' : 'text-ink3')}>
-          {price.active ? 'On sale' : 'Not on sale'}
-        </span>
-      </div>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] items-end gap-2">
-        <Field label={`Price per person per ${per} (${price.currency.toUpperCase()})`}>
+      <FormCardHeader
+        title={heading}
+        actions={
+          <span className={cn(consoleChrome.badge, price.active ? 'text-good' : 'text-ink3')}>
+            {price.active ? 'On sale' : 'Not on sale'}
+          </span>
+        }
+      />
+      <FormCardContent>
+        <FormItemLayout
+          layout="horizontal"
+          label={`Price per person per ${per} (${price.currency.toUpperCase()})`}
+          htmlFor={`${id}-amount`}
+        >
           <input
+            id={`${id}-amount`}
             className={inputCls}
             inputMode="decimal"
             value={draft.amount}
             onChange={(event) => set({ amount: event.target.value })}
           />
-        </Field>
-        <Field label="Fewest people">
+        </FormItemLayout>
+        <FormItemLayout layout="horizontal" label="Fewest people" htmlFor={`${id}-min`}>
           <input
+            id={`${id}-min`}
             className={inputCls}
             inputMode="numeric"
             value={draft.minSeats}
             onChange={(event) => set({ minSeats: event.target.value })}
           />
-        </Field>
-        <Field label="Price stops rising at (people)">
+        </FormItemLayout>
+        <FormItemLayout
+          layout="horizontal"
+          label="Price stops rising at (people)"
+          htmlFor={`${id}-cap`}
+          description={
+            next
+              ? `A company pays from ${money(next.unit_cents * next.min_seats, next.currency)} up to ${money(next.unit_cents * next.price_cap_seats, next.currency)} a ${per}. From ${next.price_cap_seats.toLocaleString()} people on, the total stays there.`
+              : undefined
+          }
+        >
           <input
+            id={`${id}-cap`}
             className={inputCls}
             inputMode="numeric"
             value={draft.capSeats}
             onChange={(event) => set({ capSeats: event.target.value })}
           />
-        </Field>
-      </div>
-      <label className="flex min-h-8 items-center gap-2 text-xs text-ink">
-        <input
-          type="checkbox"
-          checked={draft.active}
-          onChange={(event) => set({ active: event.target.checked })}
-        />
-        Companies can buy this
-      </label>
-      {next ? (
-        <p className="text-[11px] text-ink3">
-          {`A company pays from ${money(next.unit_cents * next.min_seats, next.currency)} up to ${money(next.unit_cents * next.price_cap_seats, next.currency)} a ${per}. From ${next.price_cap_seats.toLocaleString()} people on, the total stays there.`}
-        </p>
-      ) : touched && 'problem' in read ? (
-        <p role="alert" className="text-[11px] text-bad">
-          {read.problem}
-        </p>
-      ) : null}
-      <button
-        tabIndex={!next || !changed ? -1 : 0}
-        type="submit"
-        className={primaryBtnCls}
-        disabled={!next || !changed}
+        </FormItemLayout>
+        <FormItemLayout
+          layout="flex-row-reverse"
+          label="Companies can buy this"
+          htmlFor={`${id}-active`}
+        >
+          <input
+            id={`${id}-active`}
+            type="checkbox"
+            checked={draft.active}
+            onChange={(event) => set({ active: event.target.checked })}
+          />
+        </FormItemLayout>
+      </FormCardContent>
+      <FormCardFooter
+        dirty={changed}
+        hint={
+          touched && 'problem' in read ? (
+            <span role="alert" className="text-bad">
+              {read.problem}
+            </span>
+          ) : undefined
+        }
       >
-        Save {heading.toLowerCase()} price
-      </button>
+        {changed ? (
+          <button
+            tabIndex={0}
+            type="button"
+            className={btnCls}
+            onClick={() => {
+              setDraft(saved);
+              setTouched(false);
+            }}
+          >
+            Cancel
+          </button>
+        ) : null}
+        <button
+          tabIndex={!next || !changed ? -1 : 0}
+          type="submit"
+          className={primaryBtnCls}
+          disabled={!next || !changed}
+        >
+          Save {heading.toLowerCase()} price
+        </button>
+      </FormCardFooter>
       <ConfirmDialog
         open={confirming !== null}
         onClose={() => setConfirming(null)}
@@ -150,6 +195,6 @@ function SeatPriceForm({ price, onSaved }: { price: StaffSeatPrice; onSaved: () 
           onSaved();
         }}
       />
-    </form>
+    </FormCard>
   );
 }

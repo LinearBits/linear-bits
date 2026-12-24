@@ -11,13 +11,12 @@ import {
   SlidersHorizontalIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { cn } from '@/lib/utils/cn';
-import { focusRing } from '@linearbits/design/ui/typography';
+import { Btn, FormCard, FormCardContent, FormCardHeader, FormItemLayout } from '@linearbits/sdk/ui';
 import { useAuth } from '@/platform/session/authContext';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { normalizeJobsSiteConfig } from '@/lib/siteConfig';
 import { useJobSearchPrefsSync } from '@/surfaces/account/settings/useJobSearchPrefsSync';
-import { CardHeader, ToggleRow } from '@/components/shared/profileUi';
+import { IconChip, ToggleRow } from '@/components/shared/profileUi';
 import {
   resetJobSearchPrefs,
   resolveJobSearchSort,
@@ -90,9 +89,9 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
 
   return (
     <section aria-labelledby={`${ids}-title`} className="space-y-4">
-      <div className="pf-card">
-        <CardHeader
-          icon={SlidersHorizontalIcon}
+      <FormCard className="pf-card">
+        <FormCardHeader
+          icon={<IconChip icon={SlidersHorizontalIcon} />}
           title="Job board"
           titleId={`${ids}-title`}
           description={
@@ -101,26 +100,24 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
               : 'Saved on this browser. Sign in to carry them to your other devices.'
           }
           actions={
-            <button
-              tabIndex={readOnly || !customized ? -1 : 0}
-              type="button"
-              onClick={resetJobSearchPrefs}
+            <Btn
+              size="sm"
+              variant="ghost"
+              icon={<RotateCcwIcon className="size-3.5" aria-hidden />}
               disabled={readOnly || !customized}
-              className={cn(
-                'inline-flex h-8 items-center gap-1.5 rounded-[var(--pf-radius-ctl)] border border-edge bg-panel px-2.5 text-xs font-semibold text-ink2 transition hover:border-[var(--ph-line)] hover:text-ink disabled:opacity-40',
-                focusRing,
-              )}
+              onClick={resetJobSearchPrefs}
             >
-              <RotateCcwIcon className="size-3.5" aria-hidden />
               Reset
-            </button>
+            </Btn>
           }
         />
-
-        <div className="pf-card__body grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))]">
-          <fieldset disabled={readOnly} className="min-w-0">
-            <legend className="pf-label">Results view</legend>
-            <div className="pf-seg max-w-full flex-wrap">
+        <FormCardContent>
+          <FormItemLayout layout="horizontal" label={<span id={`${ids}-view`}>Results view</span>}>
+            <div
+              role="group"
+              aria-labelledby={`${ids}-view`}
+              className="pf-seg max-w-full flex-wrap"
+            >
               {(
                 [
                   { id: 'list', label: 'List', Icon: Rows3Icon },
@@ -132,6 +129,7 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
                   key={id}
                   type="button"
                   aria-pressed={view === id}
+                  disabled={readOnly}
                   onClick={() => updateJobSearchPrefs({ view: id })}
                   className="pf-seg__btn"
                 >
@@ -140,12 +138,8 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
                 </button>
               ))}
             </div>
-          </fieldset>
-
-          <div className="min-w-0">
-            <label htmlFor={`${ids}-sort`} className="pf-label">
-              Default sort
-            </label>
+          </FormItemLayout>
+          <FormItemLayout layout="horizontal" label="Default sort" htmlFor={`${ids}-sort`}>
             <select
               id={`${ids}-sort`}
               value={sort}
@@ -161,12 +155,8 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className="min-w-0">
-            <label htmlFor={`${ids}-mode`} className="pf-label">
-              Work mode
-            </label>
+          </FormItemLayout>
+          <FormItemLayout layout="horizontal" label="Work mode" htmlFor={`${ids}-mode`}>
             <select
               id={`${ids}-mode`}
               value={prefs.defaultWorkMode}
@@ -182,35 +172,41 @@ export function JobSearchPreferencesSection({ readOnly = false }: { readOnly?: b
                 </option>
               ))}
             </select>
-          </div>
-        </div>
-      </div>
+          </FormItemLayout>
+        </FormCardContent>
+      </FormCard>
 
-      <fieldset disabled={readOnly} aria-labelledby={`${ids}-signals`} className="pf-card min-w-0">
-        <CardHeader
-          icon={RadioTowerIcon}
-          title="Signals on each posting"
-          titleId={`${ids}-signals`}
-          as="p"
-          description="What each job card shows at a glance on the board."
-        />
-        <div className="pf-card__body grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))]">
-          {SIGNALS.map(({ key, label, detail, icon }) => (
-            <ToggleRow
-              key={key}
-              icon={icon}
-              title={label}
-              hint={detail}
-              input={{
-                checked: prefs.signals[key],
-                onChange: (event) =>
-                  updateJobSearchPrefs({
-                    signals: { ...prefs.signals, [key]: event.target.checked },
-                  }),
-              }}
-            />
-          ))}
-        </div>
+      <fieldset
+        disabled={readOnly}
+        aria-labelledby={`${ids}-signals`}
+        className="m-0 min-w-0 border-0 p-0"
+      >
+        <FormCard className="pf-card">
+          <FormCardHeader
+            icon={<IconChip icon={RadioTowerIcon} />}
+            title="Signals on each posting"
+            titleId={`${ids}-signals`}
+            description="What each job card shows at a glance on the board."
+          />
+          <FormCardContent>
+            {SIGNALS.map(({ key, label, detail, icon }) => (
+              <div key={key}>
+                <ToggleRow
+                  icon={icon}
+                  title={label}
+                  hint={detail}
+                  input={{
+                    checked: prefs.signals[key],
+                    onChange: (event) =>
+                      updateJobSearchPrefs({
+                        signals: { ...prefs.signals, [key]: event.target.checked },
+                      }),
+                  }}
+                />
+              </div>
+            ))}
+          </FormCardContent>
+        </FormCard>
       </fieldset>
     </section>
   );

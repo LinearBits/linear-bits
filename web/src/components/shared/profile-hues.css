@@ -383,16 +383,6 @@
 :where(.profile-app) .pf-card__body {
   margin-top: 1rem;
 }
-:where(.profile-app) .pf-card__foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.625rem 1rem;
-  margin-top: 1.125rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
-}
 
 /* An inset block inside a card: a link box, a confirm step, a sub-form. */
 :where(.profile-app) .pf-inset {
@@ -661,24 +651,6 @@
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* "Unsaved changes": a dot plus words, beside the save button. */
-:where(.profile-app) .pf-dirty {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--text-2);
-  font-size: var(--fs-xs, 12px);
-  font-weight: 500;
-}
-:where(.profile-app) .pf-dirty::before {
-  content: '';
-  width: 0.4375rem;
-  height: 0.4375rem;
-  border-radius: 999px;
-  background: var(--warn);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 22%, transparent);
 }
 
 /* Empty and loading states inside a section. */

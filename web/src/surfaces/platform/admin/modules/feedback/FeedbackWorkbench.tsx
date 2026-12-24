@@ -34,11 +34,7 @@ import { FeedbackWorkbenchHeader } from './FeedbackWorkbenchHeader';
 import { InboxPanel } from './InboxPanel';
 import { PulsePanel } from './PulsePanel';
 import { ReportPanel } from './ReportPanel';
-import {
-  type FeedbackDetailTab,
-  type FeedbackPageTab,
-  type QueueFilter,
-} from './feedbackPresentation';
+import { type FeedbackDetailTab, type QueueFilter } from './feedbackPresentation';
 import { useFeedbackShortcuts } from './useFeedbackShortcuts';
 import { useFeedbackModel } from './useFeedbackModel';
 
@@ -153,7 +149,6 @@ export function FeedbackWorkbench() {
   // reads the DOM, navigator and the captured-error buffer, and a fresh object
   // each render would also re-run every memo inside the dialog.
   const [reportContext, setReportContext] = useState<FeedbackPageContext | null>(null);
-  const [pageTab, setPageTab] = useState<FeedbackPageTab>('inbox');
   const [detailTab, setDetailTab] = useState<FeedbackDetailTab>('conversation');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);

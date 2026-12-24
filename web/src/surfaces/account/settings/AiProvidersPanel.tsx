@@ -527,9 +527,14 @@ export function AiProvidersPanel({
         routeError={routeError}
         routeSuccess={routeSuccess}
         onSaveRoutes={() => void saveRoutes()}
+        onCancelRoutes={() => {
+          setRouteDirty(false);
+          setRouteError('');
+        }}
         onChangeRoutes={(updater) => {
           setRoutes(updater);
           setRouteDirty(true);
+          setRouteSuccess('');
         }}
       />
     </IntegrationPanel>

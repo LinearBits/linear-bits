@@ -94,6 +94,7 @@ const baseOverview: McpOverviewResponse = {
 
 describe('McpHubSection', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/profile#integrations');
     vi.clearAllMocks();
     mcpApiMocks.getMcpOverview.mockResolvedValue(baseOverview);
     mcpApiMocks.listMcpAuditLogs.mockResolvedValue({
@@ -251,5 +252,21 @@ describe('McpHubSection', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Audit Log' }));
     await screen.findByText('Audit query failed');
+  });
+
+  it('keeps the open tab in the address and follows a link to it', async () => {
+    window.history.replaceState(null, '', '/profile?mode=jobs&mcp=audit#integrations');
+    render(<McpHubSection />);
+    await screen.findByText(/tools\/call · search_learning_catalog/);
+    expect(screen.getByRole('tab', { name: 'Audit Log' }).getAttribute('aria-selected')).toBe(
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: /External Servers/i }));
+    expect(window.location.search).toBe('?mode=jobs&mcp=servers');
+    expect(window.location.hash).toBe('#integrations');
+
+    fireEvent.click(screen.getByRole('tab', { name: /Connect & Tokens/i }));
+    expect(window.location.search).toBe('?mode=jobs');
   });
 });

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { SquarePlusIcon } from 'lucide-react';
 import {
@@ -29,6 +29,11 @@ import {
 } from '@linearbits/sdk/ui';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { DocSection } from './docsPrimitives';
+import { Part } from './InterfacePartsKit';
+
+const InterfacePartsCatalog = lazy(() =>
+  import('./InterfacePartsCatalog').then((module) => ({ default: module.InterfacePartsCatalog })),
+);
 
 const PAGE_TYPES = [
   ['Settings', 'small', 48, 'One column of cards. Each card saves itself.'],
@@ -47,26 +52,6 @@ const PANEL_TABS = [
   { id: 'files', label: 'Files' },
 ] as const;
 type PanelTab = (typeof PANEL_TABS)[number]['id'];
-
-function Part({
-  name,
-  rule,
-  children,
-}: {
-  readonly name: string;
-  readonly rule: ReactNode;
-  readonly children: ReactNode;
-}) {
-  return (
-    <li className="grid gap-3 border-t border-edge py-4 first:border-t-0 first:pt-0 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-6">
-      <div>
-        <h3 className="m-0 font-mono text-xs font-medium text-ink">{name}</h3>
-        <p className="mb-0 mt-1 text-sm leading-6 text-ink2">{rule}</p>
-      </div>
-      <div className="flex min-w-0 flex-wrap items-start gap-2">{children}</div>
-    </li>
-  );
-}
 
 function PageTypes() {
   return (
@@ -320,7 +305,8 @@ function EmptyStates() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRowEmpty colSpan={2} title="No suppliers match “acme”">
+            <TableRowEmpty colSpan={2}>
+              <p className="m-0 mb-2 text-ink2">No suppliers match “acme”</p>
               <Btn size="sm" variant="ghost">
                 Clear filters
               </Btn>
@@ -351,7 +337,7 @@ const TEXT_LEVELS = [
   ['text-ink3', 'Hints and counts. Never fade it further.'],
 ] as const;
 
-/** The parts from `@linearbits/sdk/ui` that pages share. `web/DESIGN.md` holds the same rules. */
+/** Every shared part, working. `web/DESIGN.md` holds the same rules. */
 export function InterfaceParts() {
   return (
     <>
@@ -392,6 +378,15 @@ export function InterfaceParts() {
           <EmptyStates />
         </ul>
       </DocSection>
+      <Suspense
+        fallback={
+          <p role="status" className="mb-0 mt-10 text-sm text-ink3">
+            Loading the other parts
+          </p>
+        }
+      >
+        <InterfacePartsCatalog />
+      </Suspense>
     </>
   );
 }
