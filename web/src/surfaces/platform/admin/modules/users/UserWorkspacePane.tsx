@@ -142,6 +142,7 @@ export function UserWorkspacePane({
               ) : (
                 <div data-testid="panel-account">
                   <UserAccountOpsPanel
+                    key={detail.id}
                     user={detail}
                     onUpdated={() => onAccountUpdated(detail.id)}
                   />

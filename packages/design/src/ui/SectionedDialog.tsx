@@ -9,6 +9,7 @@ import { CheckIcon, CopyIcon, XIcon } from 'lucide-react';
 import {
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
@@ -19,6 +20,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Admonition, type AdmonitionType } from './Admonition';
 import { cn } from './cn';
+import { confirmPhrase, readableText } from './confirmPhrase';
 import { copyToClipboard } from './copyToClipboard';
 import { Btn, TextInput } from './formControls';
 import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from './typography';
@@ -267,12 +269,15 @@ export function TextConfirmDialog({
   const [typed, setTyped] = useState('');
   const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
+  const phrase = confirmPhrase(confirmString);
+
+  // Before paint, so text typed for one target can never confirm the next.
+  useLayoutEffect(() => {
     if (open) {
       setTyped('');
       setCopied(false);
     }
-  }, [open, confirmString]);
+  }, [open, phrase, title]);
 
   useEffect(() => {
     if (!copied) return undefined;
@@ -280,11 +285,10 @@ export function TextConfirmDialog({
     return () => window.clearTimeout(t);
   }, [copied]);
 
-  const target = confirmString.trim();
-  const candidate = typed.trim();
+  const candidate = readableText(typed);
   const matches = caseInsensitive
-    ? candidate.toLowerCase() === target.toLowerCase()
-    : candidate === target;
+    ? candidate.toLowerCase() === phrase.toLowerCase()
+    : candidate === phrase;
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -293,7 +297,7 @@ export function TextConfirmDialog({
   };
 
   const handleCopy = () => {
-    copyToClipboard(confirmString, {
+    copyToClipboard(phrase, {
       onSuccess: () => setCopied(true),
       onError: () => setCopied(false),
     });
@@ -353,7 +357,7 @@ export function TextConfirmDialog({
                     'inline-flex items-center gap-1 rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[11px] font-medium text-ink transition-colors hover:border-border-control',
                   )}
                 >
-                  <span className="break-all">{confirmString}</span>
+                  <span className="break-all">{phrase}</span>
                   {copied ? (
                     <CheckIcon className="size-3 text-good" aria-hidden="true" />
                   ) : (
@@ -362,7 +366,7 @@ export function TextConfirmDialog({
                 </button>
               ) : (
                 <code className="rounded border border-edge bg-panel2 px-1.5 py-px font-mono text-[11px] font-medium text-ink break-all">
-                  {confirmString}
+                  {phrase}
                 </code>
               )}{' '}
               to confirm.

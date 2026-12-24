@@ -19,7 +19,9 @@ import {
 import { createPortal } from 'react-dom';
 import { Loader2Icon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
-import { btnCls, dangerCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { TypedConfirmField } from '@admin/shell/TypedConfirmField';
+import { confirmPhrase, readableText } from '@linearbits/design/ui/confirmPhrase';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
 import { AdminDetailSuppress } from '@admin/shell/detail/adminDetailContext';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
@@ -497,36 +499,52 @@ export function Popover({
 }
 
 /** Async confirm dialog: a spinner while `onConfirm` runs, and its thrown error inline. */
-export function ConfirmDialog({
-  open,
-  onClose,
-  title,
-  description,
-  confirmLabel = 'Confirm',
-  destructive = false,
-  confirmText,
-  onConfirm,
-}: {
+export function ConfirmDialog(props: {
   open: boolean;
   onClose: () => void;
   title: string;
   description: string;
   confirmLabel?: string;
   destructive?: boolean;
-  confirmText?: string; // typed before the button unlocks, for a loss nobody can undo
+  /** Typed before the button unlocks, for a loss nobody can undo. Passing it blank still asks. */
+  confirmText?: string | null | undefined;
   onConfirm: () => Promise<void> | void;
 }) {
+  const { open, onClose, title, description, onConfirm } = props;
+  const { confirmLabel = 'Confirm', destructive = false } = props;
   const [typed, setTyped] = useState('');
-  const locked = confirmText !== undefined && typed.trim() !== confirmText.trim();
+  const asksTyping = 'confirmText' in props;
+  const phrase = confirmPhrase(props.confirmText);
+  const locked = asksTyping && readableText(typed) !== phrase;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => {
     if (open) {
       setBusy(false);
       setError('');
-      setTyped('');
     }
   }, [open]);
+  // Before paint, so text typed for one target can never confirm the next.
+  useLayoutEffect(() => {
+    if (open) setTyped('');
+  }, [open, phrase, title, description]);
+  const run = () => {
+    if (busy || locked) return;
+    setBusy(true);
+    setError('');
+    const fail = (err: unknown) => {
+      setBusy(false);
+      setError(err instanceof Error ? err.message : 'Action failed');
+    };
+    try {
+      void Promise.resolve(onConfirm()).then(() => {
+        setBusy(false);
+        onClose();
+      }, fail);
+    } catch (err: unknown) {
+      fail(err);
+    }
+  };
   return (
     <Dialog
       open={open}
@@ -549,27 +567,7 @@ export function ConfirmDialog({
             type="button"
             className={destructive ? dangerCls : primaryBtnCls}
             disabled={busy || locked}
-            onClick={() => {
-              setBusy(true);
-              setError('');
-              let action: Promise<void> | void;
-              try {
-                action = onConfirm();
-              } catch (err: unknown) {
-                setBusy(false);
-                setError(err instanceof Error ? err.message : 'Action failed');
-                return;
-              }
-              void Promise.resolve(action)
-                .then(() => {
-                  setBusy(false);
-                  onClose();
-                })
-                .catch((err: unknown) => {
-                  setBusy(false);
-                  setError(err instanceof Error ? err.message : 'Action failed');
-                });
-            }}
+            onClick={run}
           >
             {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" /> : null}
             {confirmLabel}
@@ -577,17 +575,14 @@ export function ConfirmDialog({
         </>
       }
     >
-      {confirmText !== undefined ? (
-        <label className="mb-2 block space-y-1.5 text-xs text-ink2">
-          Type <code className="font-mono font-medium text-ink">{confirmText}</code> to confirm
-          <input
-            className={inputCls}
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
-            autoComplete="off"
-            disabled={busy}
-          />
-        </label>
+      {asksTyping ? (
+        <TypedConfirmField
+          phrase={phrase}
+          value={typed}
+          onChange={setTyped}
+          onSubmit={run}
+          disabled={busy}
+        />
       ) : null}
       {error ? (
         <p role="alert" className="text-xs text-bad">

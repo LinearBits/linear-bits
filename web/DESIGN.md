@@ -37,15 +37,17 @@ This document defines the committed visual language for `web/` and its mounted L
 
 Pick one of four page types. `PageContainer` sets the width; do not invent another.
 
-| Type      | `PageContainer size` | Shape                                                                                      |
-| --------- | -------------------- | ------------------------------------------------------------------------------------------ |
-| Settings  | `small` (48rem)      | One column of `FormCard`s                                                                  |
-| List      | `default` (75rem)    | Search and filters at the left of one row, the New button at its right end, then the table |
-| Detail    | `large` (100rem)     | The record, with related work beside it                                                    |
-| Workspace | `full`               | A board, editor, canvas or wide data table that uses the whole window                      |
+| Type      | `PageContainer size` | Header                           | Main button                 | Shape                                                                 |
+| --------- | -------------------- | -------------------------------- | --------------------------- | --------------------------------------------------------------------- |
+| Settings  | `small` (48rem)      | Title and one line of help       | In the card's footer        | One column of `FormCard`s                                             |
+| List      | `default` (75rem)    | Title, then the filter row       | Right end of the filter row | Search and filters at the left of that row, then the table            |
+| Detail    | `default` (75rem)    | Title, status and key facts      | Beside the title            | The record, with related work beside it                               |
+| Workspace | `full`               | None; the top row names the page | On the top row              | A board, editor, canvas or wide data table that uses the whole window |
+
+`large` (100rem) is for a dashboard or list whose columns do not fit in 75rem.
 
 - **ERP width is the person's choice.** ERP pages open centred at 86rem; Shift W or View options switches to full width, and a saved choice wins. Do not fix a width on an ERP page, except the settings column.
-- **One main button per page,** in the same place for its type: the filter row on a list, the page header on a detail page, the card footer on settings.
+- **One main button per page,** in the place its type gives it.
 - **Tabs, by job.** Tabs under the page title change the address, so Back, reload and shared links work. `Tabs` inside a panel split one record. `ToggleGroup` changes how the same content looks. Never stack two rows of tabs.
 - **Settings cards.** One `FormCard` per group: label and help on the left, control on the right, Save in the footer. Save waits for a change, and Cancel shows only then. A switch may save at once.
 - **Three empty states.** First visit: `EmptyStatePresentational` says what the page is for and offers the first step. Nothing matches: keep the table, use `TableRowEmpty`, offer to clear the filters. Missing record: say it is gone and link back to its list.

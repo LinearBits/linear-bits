@@ -568,6 +568,7 @@ export function PlanTemplatesPanel() {
       {discardDialog}
       {pendingAction && canEdit ? (
         <ConfirmDialog
+          key={selected?.id}
           open
           onClose={() => setPendingAction(null)}
           title={actionTitle(pendingAction, selected?.title ?? '')}

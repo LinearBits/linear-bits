@@ -135,6 +135,7 @@ export function ResourceExplorerDialogs({
 
       {meta && confirmBulk ? (
         <ConfirmDialog
+          key={[...selectedIds].join()}
           open={confirmBulk}
           onClose={onCloseConfirmBulk}
           // `meta.label` is already plural ("Users"), so a single row read
