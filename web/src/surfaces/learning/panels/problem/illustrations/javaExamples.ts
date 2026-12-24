@@ -21,7 +21,7 @@ function row(
   return { label, values: values.split(' '), focus, muted };
 }
 
-export const javaExamples: Readonly<Record<string, JavaExample>> = {
+const javaExamples: Readonly<Record<string, JavaExample>> = {
   'telemetry-gap': {
     diagram: 'gap',
     caption: 'Subtract as long, then take the absolute value.',
