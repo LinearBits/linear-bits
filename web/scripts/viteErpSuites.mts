@@ -187,6 +187,7 @@ const RECORD_PARTS = new Set(
     'PersonPrivacy',
     'PlaceList',
     'productTracking',
+    'QuickActionSheet',
     'RefundCreditSheet',
     'SaveSheet',
     'ScheduleReportLink',

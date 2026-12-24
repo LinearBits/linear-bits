@@ -1467,7 +1467,24 @@ export default defineConfig(({ command, mode }): UserConfig => {
               },
               {
                 name: 'jobs-shared',
-                test: /web[\\/]apps[\\/]jobs[\\/](?:design[\\/]jobsHue|lib[\\/](?:resumeLimits|dom[\\/]typingTarget|events[\\/]applicationsChanged|format[\\/](?:daysSince|formatDate|formatMoney|isoDate)|persistence[\\/]localId|utils[\\/]url)|platform[\\/]api[\\/]jobsAccessSignal|shell[\\/]pipeline[\\/]followUpDay|hooks[\\/](?:confirmDiscard|useGuestMigrationRefresh|useJobsPrivateSurface|useSignedIn)|store[\\/]jobsAccountScope)\.ts$/,
+                test: /web[\\/]apps[\\/]jobs[\\/](?:design[\\/]jobsHue|lib[\\/](?:resumeLimits|dom[\\/]typingTarget|events[\\/]applicationsChanged|format[\\/](?:daysSince|formatDate|formatMoney|isoDate)|persistence[\\/]localId|utils[\\/]url)|platform[\\/]api[\\/](?:jobsAccessSignal|liveRead)|shell[\\/]pipeline[\\/]followUpDay|hooks[\\/](?:confirmDiscard|useGuestMigrationRefresh|useJobsPrivateSurface|useSignedIn)|store[\\/](?:guestPersistence[\\/]resumeFiles|jobsAccountScope))\.ts$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                // The unsaved-changes hooks and the Cancel button every Jobs panel
+                // loads together; apart they cost three requests a page.
+                name: 'jobs-panel-guard',
+                test: /web[\\/]apps[\\/]jobs[\\/](?:hooks[\\/](?:panelContext|useGuardedClose|useUnsavedEdits|useUnsavedGuard)|shell[\\/]pipeline[\\/]PanelCancel)\.tsx?$/,
+                priority: 75,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                // WorkspacePageHeader always renders inside PageLayout's container.
+                name: 'page-header',
+                test: /(?:packages[\\/]design[\\/]src|node_modules[\\/]@linearbits[\\/]design[\\/]dist)[\\/]ui[\\/](?:PageLayout|WorkspacePageHeader)\.[jt]sx?$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,
@@ -1751,7 +1768,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // Co-locate dependency-free / boot-leaf helpers shared by LearnDashboardContent
                 // and AnalyticsPage below `app-initial` so Rolldown does not emit a separate
                 // 100–600 byte HTTP request per micro-module on lazy route entry.
-                test: /(?:(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/](?:api[\\/]learningContracts|assets[\\/](?:catalog-url|config)|ui[\\/](?:focusable|imeComposing))\.[jt]s$|src[\\/](?:content[\\/](?:microCodingCourses|problemBriefPoints)|domain[\\/]learn[\\/]reviewQueue|lib[\\/](?:navigation[\\/]scrollToBillingAnchor|progression[\\/]serverLevelProgress|utils[\\/](?:currencyMinorUnits|rovingFocus|scrollDidMove))|platform[\\/]api[\\/](?:learningActivityApi|learningRemindersApi)|store[\\/](?:createKeyedStore|guestPersistence[\\/]localId|learn[\\/]firstRunLearner)|surfaces[\\/](?:career[\\/]interview[/]study[\\/]studyBoardHandoff|learning[\\/]learn[\\/]dashboard[\\/]interviewCountdown))\.[jt]sx?$)/,
+                test: /(?:(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/](?:api[\\/]learningContracts|assets[\\/](?:catalog-url|config)|ui[\\/](?:focusable|imeComposing))\.[jt]s$|src[\\/](?:content[\\/](?:microCodingCourses|problemBriefPoints)|domain[\\/]learn[\\/]reviewQueue|lib[\\/](?:integrations[\\/]aiProviderLabels|navigation[\\/]scrollToBillingAnchor|progression[\\/]serverLevelProgress|utils[\\/](?:currencyMinorUnits|escapeRegExp|rovingFocus|scrollDidMove))|platform[\\/]api[\\/](?:learningActivityApi|learningRemindersApi|query[\\/]liveQuery)|store[\\/](?:createKeyedStore|guestPersistence[\\/]localId|learn[\\/]firstRunLearner)|surfaces[\\/](?:career[\\/]interview[/]study[\\/]studyBoardHandoff|learning[\\/]learn[\\/]dashboard[\\/]interviewCountdown))\.[jt]sx?$)/,
                 priority: 69,
                 minSize: 0,
                 includeDependenciesRecursively: false,
