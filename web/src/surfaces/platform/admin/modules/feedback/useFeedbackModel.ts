@@ -31,7 +31,7 @@ import {
   useFeedbackTriage,
   type SuggestedPriority,
 } from '@admin/modules/ml/FeedbackMlSignals';
-import { PAGE_SIZE } from './feedbackPresentation';
+import { PAGE_SIZE, type FeedbackPageTab } from './feedbackPresentation';
 import {
   buildFeedbackSearchParams,
   type FeedbackInboxView,
@@ -52,6 +52,9 @@ export function useFeedbackModel() {
   const canTriage = useAdminModulePermission('feedback', 'manage');
   const myId = profile?.id ?? '';
   const [searchParams, setSearchParams] = useSearchParams();
+  const [pageTab, setPageTab] = useState<FeedbackPageTab>(() =>
+    searchParams.get('section') === 'insights' ? 'insights' : 'inbox',
+  );
 
   const [rows, setRows] = useState<AdminFeedbackRecord[]>([]);
   const [total, setTotal] = useState(0);
@@ -266,6 +269,7 @@ export function useFeedbackModel() {
     }
     const current = searchParamsRef.current;
     const next = buildFeedbackSearchParams(current, {
+      pageTab,
       selectedId,
       queueFilter,
       priorityFilter,
@@ -285,6 +289,7 @@ export function useFeedbackModel() {
     closedOnly,
     inboxView,
     overdueOnly,
+    pageTab,
     priorityFilter,
     queueFilter,
     selectedId,
@@ -518,6 +523,8 @@ export function useFeedbackModel() {
     total,
     page,
     setPage,
+    pageTab,
+    setPageTab,
     loading,
     listError,
     loadedAt,

@@ -246,6 +246,17 @@ describe('UsersWorkbench', () => {
     expect(screen.getByRole('tabpanel', { name: 'Credential trust' })).toBeTruthy();
   });
 
+  it('keeps the open section in the address', async () => {
+    renderUsersAt('/users?section=credentials');
+    expect(await screen.findByText('Credential trust tools')).toBeTruthy();
+
+    const pageTabs = screen.getByRole('tablist', { name: 'Accounts sections' });
+    fireEvent.click(within(pageTabs).getByRole('tab', { name: /^Accounts/ }));
+    await waitFor(() => expect(currentSearch().has('section')).toBe(false));
+    fireEvent.click(within(pageTabs).getByRole('tab', { name: 'Credential trust' }));
+    await waitFor(() => expect(currentSearch().get('section')).toBe('credentials'));
+  });
+
   it('does not expose credential trust operations to support', async () => {
     mockProfile = { ...ada, id: 'support', is_admin: false, admin_role: 'support' };
     renderUsers();

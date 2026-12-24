@@ -11,6 +11,7 @@ import {
 import type { EligibleEducator, LearnerSharingGrant, CoachingScope } from '@linearbits/shared';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
+import { FormCard, FormCardContent, FormCardFooter, FormCardHeader } from '@linearbits/sdk/ui';
 import { Button } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -422,99 +423,116 @@ function CoachingSharingSectionBody() {
             return (
               <article
                 key={educator.id}
-                className="pf-card min-w-0 [overflow-wrap:anywhere]"
+                className="min-w-0 [overflow-wrap:anywhere]"
                 aria-label={educator.displayName}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
-                    <IconChip icon={UserRoundIcon} />
-                    <div>
-                      <p className="pf-card__title">{educator.displayName}</p>
-                      <p className="text-xs text-ink3">
-                        {/* Raw scope ids ("assessments") were printed at the
-                            learner; SCOPE_LABEL_BY_ID holds the labels. */}
-                        {isShared
-                          ? `Shared: ${active
-                              .map((scope) => SCOPE_LABEL_BY_ID.get(scope) ?? scope)
-                              .join(', ')}`
-                          : 'Private'}
-                      </p>
-                    </div>
-                  </div>
-                  {isShared ? (
-                    <span className="pf-pill" data-tone="good">
-                      <CheckCircle2Icon className="h-3 w-3" />
-                      Active
-                    </span>
-                  ) : (
-                    <span className="pf-pill" data-tone="muted">
-                      <FileLock2Icon className="h-3 w-3" />
-                      Not shared
-                    </span>
-                  )}
-                </div>
-                <fieldset className="mt-4 grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2.5">
-                  <legend className="sr-only">Coaching access for {educator.displayName}</legend>
-                  {SCOPES.map((scope) => (
-                    <label
-                      key={scope.id}
-                      className={cn(
-                        'group flex min-w-0 cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors duration-150 touch-manipulation',
-                        draft.includes(scope.id)
-                          ? 'border-[var(--ph-line)] bg-[var(--ph-soft)]'
-                          : 'border-edge bg-panel hover:border-[var(--ph-line)]',
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={draft.includes(scope.id)}
-                        disabled={busyId === educator.id}
-                        onChange={() => toggleScope(educator.id, scope.id)}
-                        className="pf-check mt-0.5"
-                      />
-                      <span>
-                        <span className="block text-xs font-semibold text-ink">{scope.label}</span>
-                        <span className={cn('mt-0.5 block leading-4 text-ink3', chromeText.xs)}>
-                          {scope.description}
+                <FormCard className="pf-card">
+                  <FormCardHeader
+                    icon={<IconChip icon={UserRoundIcon} />}
+                    title={educator.displayName}
+                    description={
+                      isShared
+                        ? `Shared: ${active
+                            .map((scope) => SCOPE_LABEL_BY_ID.get(scope) ?? scope)
+                            .join(', ')}`
+                        : 'Private'
+                    }
+                    actions={
+                      isShared ? (
+                        <span className="pf-pill" data-tone="good">
+                          <CheckCircle2Icon className="h-3 w-3" />
+                          Active
                         </span>
+                      ) : (
+                        <span className="pf-pill" data-tone="muted">
+                          <FileLock2Icon className="h-3 w-3" />
+                          Not shared
+                        </span>
+                      )
+                    }
+                  />
+                  <FormCardContent>
+                    <fieldset className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-2.5">
+                      <legend className="sr-only">
+                        Coaching access for {educator.displayName}
+                      </legend>
+                      {SCOPES.map((scope) => (
+                        <label
+                          key={scope.id}
+                          className={cn(
+                            'group flex min-w-0 cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors duration-150 touch-manipulation',
+                            draft.includes(scope.id)
+                              ? 'border-[var(--ph-line)] bg-[var(--ph-soft)]'
+                              : 'border-edge bg-panel hover:border-[var(--ph-line)]',
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={draft.includes(scope.id)}
+                            disabled={busyId === educator.id}
+                            onChange={() => toggleScope(educator.id, scope.id)}
+                            className="pf-check mt-0.5"
+                          />
+                          <span>
+                            <span className="block text-xs font-semibold text-ink">
+                              {scope.label}
+                            </span>
+                            <span className={cn('mt-0.5 block leading-4 text-ink3', chromeText.xs)}>
+                              {scope.description}
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </fieldset>
+                  </FormCardContent>
+                  <FormCardFooter
+                    dirty={changed}
+                    hint={
+                      <span className="tabular-nums" aria-live="polite">
+                        {changed && isShared && draft.length === 0
+                          ? 'Choose Revoke all access to stop sharing with this coach.'
+                          : `${draft.length} of ${SCOPES.length} selected${changed ? ' · Unsaved changes' : ''}`}
                       </span>
-                    </label>
-                  ))}
-                </fieldset>
-                <p className="mt-3 text-xs tabular-nums text-ink3" aria-live="polite">
-                  {changed && isShared && draft.length === 0
-                    ? 'Choose Revoke all access to stop sharing with this coach.'
-                    : `${draft.length} of ${SCOPES.length} selected`}
-                </p>
-                <div className="pf-card__foot !justify-start">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    disabled={busyId !== null || draft.length === 0 || !changed}
-                    onClick={() => void save(educator.id)}
-                    className="active:scale-95 touch-manipulation transition-transform shadow-theme-xs"
+                    }
                   >
-                    {busyId === educator.id ? (
-                      <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <ShieldCheckIcon className="h-3.5 w-3.5" />
-                    )}
-                    {isShared ? 'Save access' : 'Share selected access'}
-                  </Button>
-                  {isShared ? (
+                    {changed ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyId !== null}
+                        onClick={() =>
+                          setDrafts((current) => ({ ...current, [educator.id]: [...active] }))
+                        }
+                      >
+                        Cancel
+                      </Button>
+                    ) : null}
+                    {isShared ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={busyId !== null}
+                        onClick={() => void revoke(educator.id)}
+                      >
+                        <FileLock2Icon className="h-3.5 w-3.5" />
+                        Revoke all access
+                      </Button>
+                    ) : null}
                     <Button
-                      variant="ghost"
+                      variant="primary"
                       size="sm"
-                      disabled={busyId !== null}
-                      onClick={() => void revoke(educator.id)}
-                      className="active:scale-95 touch-manipulation transition-transform"
+                      disabled={busyId !== null || draft.length === 0 || !changed}
+                      onClick={() => void save(educator.id)}
                     >
-                      <FileLock2Icon className="h-3.5 w-3.5" />
-                      Revoke all access
+                      {busyId === educator.id ? (
+                        <Loader2Icon className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <ShieldCheckIcon className="h-3.5 w-3.5" />
+                      )}
+                      {isShared ? 'Save access' : 'Share selected access'}
                     </Button>
-                  ) : null}
-                  {changed ? <span className="pf-dirty ml-auto">Unsaved changes</span> : null}
-                </div>
+                  </FormCardFooter>
+                </FormCard>
               </article>
             );
           })

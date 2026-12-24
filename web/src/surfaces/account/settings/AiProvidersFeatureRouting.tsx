@@ -1,4 +1,11 @@
 import { AlertTriangleIcon, SparklesIcon, Trash2Icon } from 'lucide-react';
+import {
+  FormCard,
+  FormCardContent,
+  FormCardFooter,
+  FormCardHeader,
+  FormItemLayout,
+} from '@linearbits/sdk/ui';
 import { Button } from '@/components/shared/formControls';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -38,6 +45,7 @@ export function AiProvidersFeatureRouting({
   routeError,
   routeSuccess,
   onSaveRoutes,
+  onCancelRoutes,
   onChangeRoutes,
 }: {
   ids: string;
@@ -51,6 +59,7 @@ export function AiProvidersFeatureRouting({
   routeError: string;
   routeSuccess: string;
   onSaveRoutes: () => void;
+  onCancelRoutes: () => void;
   onChangeRoutes: (
     updater: (
       prev: Record<string, { provider: string; model: string }>,
@@ -58,26 +67,13 @@ export function AiProvidersFeatureRouting({
   ) => void;
 }) {
   return (
-    <div className="pf-inset space-y-3.5 border-t border-edge pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-edge pb-2">
-        <div>
-          <h4 className="pf-card__title flex items-center gap-1.5">
-            <SparklesIcon className="size-3.5 text-brand" />
-            Per-feature AI routing
-          </h4>
-          <p className={cn('text-ink3', chromeText.xs)}>
-            Optionally route specific features to different providers or models. Unset features
-            follow your default provider.
-          </p>
-        </div>
-        {routeDirty ? (
-          <Button variant="primary" size="sm" disabled={routeSaving} onClick={onSaveRoutes}>
-            {routeSaving ? 'Saving…' : 'Save routes'}
-          </Button>
-        ) : null}
-      </div>
-
-      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]">
+    <FormCard>
+      <FormCardHeader
+        icon={<SparklesIcon className="size-3.5 text-brand" aria-hidden />}
+        title="Per-feature AI routing"
+        description="Send a feature to another provider or model. The rest follow your default provider."
+      />
+      <FormCardContent>
         {FEATURE_OPTIONS.map((feat) => {
           const currentRoute = routes[feat.id] ?? { provider: '', model: '' };
           const defaultLabel = status?.ai?.activeProvider
@@ -85,19 +81,14 @@ export function AiProvidersFeatureRouting({
               status?.ai?.activeProvider)
             : 'Platform';
           return (
-            <div
+            <FormItemLayout
               key={feat.id}
-              className="min-w-0 rounded-md border border-border-default bg-surface-100 p-3 space-y-2"
+              layout="horizontal"
+              label={feat.label}
+              htmlFor={`${ids}-route-${feat.id}-provider`}
+              description={feat.description}
             >
-              <div className="font-semibold text-xs text-ink">{feat.label}</div>
-              <p className={cn('text-ink3', chromeText.xs)}>{feat.description}</p>
-              <div className="space-y-1 pt-1">
-                <label
-                  htmlFor={`${ids}-route-${feat.id}-provider`}
-                  className={cn('font-medium text-ink2 block', chromeText.xs)}
-                >
-                  Provider
-                </label>
+              <div className="space-y-2">
                 <select
                   id={`${ids}-route-${feat.id}-provider`}
                   className={cn(integrationInputClass, 'w-full text-xs')}
@@ -121,49 +112,68 @@ export function AiProvidersFeatureRouting({
                     </option>
                   ))}
                 </select>
+                {currentRoute.provider &&
+                status?.ai?.disabledProviders?.includes(currentRoute.provider) ? (
+                  <p className={cn('text-warn font-medium flex items-center gap-1', chromeText.xs)}>
+                    <AlertTriangleIcon className="size-3 shrink-0" />
+                    Provider disabled by admin.
+                  </p>
+                ) : null}
+                {currentRoute.provider ? (
+                  <div className="space-y-1 pt-1">
+                    <label
+                      htmlFor={`${ids}-route-${feat.id}-model`}
+                      className={cn('font-medium text-ink2 block', chromeText.xs)}
+                    >
+                      Model override (optional)
+                    </label>
+                    <input
+                      id={`${ids}-route-${feat.id}-model`}
+                      className={cn(integrationInputClass, 'w-full text-xs')}
+                      value={currentRoute.model}
+                      placeholder={
+                        providers.find((p) => p.id === currentRoute.provider)?.defaultModel
+                      }
+                      disabled={locked}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onChangeRoutes((prev) => ({
+                          ...prev,
+                          [feat.id]: {
+                            provider: currentRoute.provider,
+                            model: val,
+                          },
+                        }));
+                      }}
+                    />
+                  </div>
+                ) : null}
               </div>
-              {currentRoute.provider &&
-              status?.ai?.disabledProviders?.includes(currentRoute.provider) ? (
-                <p className={cn('text-warn font-medium flex items-center gap-1', chromeText.xs)}>
-                  <AlertTriangleIcon className="size-3 shrink-0" />
-                  Provider disabled by admin.
-                </p>
-              ) : null}
-              {currentRoute.provider ? (
-                <div className="space-y-1 pt-1">
-                  <label
-                    htmlFor={`${ids}-route-${feat.id}-model`}
-                    className={cn('font-medium text-ink2 block', chromeText.xs)}
-                  >
-                    Model override (optional)
-                  </label>
-                  <input
-                    id={`${ids}-route-${feat.id}-model`}
-                    className={cn(integrationInputClass, 'w-full text-xs')}
-                    value={currentRoute.model}
-                    placeholder={
-                      providers.find((p) => p.id === currentRoute.provider)?.defaultModel
-                    }
-                    disabled={locked}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      onChangeRoutes((prev) => ({
-                        ...prev,
-                        [feat.id]: {
-                          provider: currentRoute.provider,
-                          model: val,
-                        },
-                      }));
-                    }}
-                  />
-                </div>
-              ) : null}
-            </div>
+            </FormItemLayout>
           );
         })}
-      </div>
-      <IntegrationMessage error={routeError} success={routeSuccess} />
-    </div>
+        {routeError || routeSuccess ? (
+          <div>
+            <IntegrationMessage error={routeError} success={routeSuccess} />
+          </div>
+        ) : null}
+      </FormCardContent>
+      <FormCardFooter dirty={routeDirty}>
+        {routeDirty ? (
+          <Button variant="ghost" size="sm" disabled={routeSaving} onClick={onCancelRoutes}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={routeSaving || !routeDirty}
+          onClick={onSaveRoutes}
+        >
+          {routeSaving ? 'Saving…' : 'Save routes'}
+        </Button>
+      </FormCardFooter>
+    </FormCard>
   );
 }
 

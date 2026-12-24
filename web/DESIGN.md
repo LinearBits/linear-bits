@@ -48,16 +48,17 @@ Pick one of four page types. `PageContainer` sets the width; do not invent anoth
 
 - **ERP width is the person's choice.** ERP pages open centred at 86rem; Shift W or View options switches to full width, and a saved choice wins. Do not fix a width on an ERP page, except the settings column.
 - **One main button per page,** in the place its type gives it.
-- **Tabs, by job.** Tabs under the page title change the address, so Back, reload and shared links work. `Tabs` inside a panel split one record. `ToggleGroup` changes how the same content looks. Never stack two rows of tabs.
-- **Settings cards.** One `FormCard` per group: label and help on the left, control on the right, Save in the footer. Save waits for a change, and Cancel shows only then. A switch may save at once.
-- **Three empty states.** First visit: `EmptyStatePresentational` says what the page is for and offers the first step. Nothing matches: keep the table, use `TableRowEmpty`, offer to clear the filters. Missing record: say it is gone and link back to its list.
+- **Tabs, by job.** Tabs under the page title change the address, so Back, reload and shared links work (`useQueryParam`; put ids or numbers there, never private names). `Tabs` inside a panel split one record. `ToggleGroup` changes how the same content looks. Never stack two rows of tabs.
+- **Settings cards.** One `FormCard` per group: label and help on the left, control on the right, Save in the footer. Save waits for a change, and Cancel shows only then. A switch may save at once. Site config is the exception: it publishes one version of everything, so its panels share one Publish button and have no Save of their own.
+- **Three empty states.** First visit: `EmptyStatePresentational` says what the page is for and offers the first step to people who may take it. A small panel inside a record keeps one quiet line instead. Nothing matches: keep the table, use `TableRowEmpty`, offer to clear the filters. Missing record: say it is gone and link back to its list.
 - **Rare fields** go under one closed "Advanced options" section.
 
-See them working in the admin console under Docs → Application → Interface parts. Tools that cannot load the themes copy `@linearbits/design/components/tokens.css`.
+Every shared part is shown with its rule in the admin console under Docs → Application → Interface parts; add yours there when you add a part. Tools that cannot load the themes copy `@linearbits/design/components/tokens.css`.
 
 ## Chrome & Component Contracts
 
 - Use `WorkspacePageHeader` from `@linearbits/design` for routed workspace pages (visible subtitle across desktop and mobile, single tab row with roving arrow-key navigation).
+- `Tabs` from `@linearbits/sdk/ui` is the one tab bar: it takes icons, locks and groups, and `unstyled` keeps its behavior on a surface with its own theme, such as a memory room.
 - Every `role="tablist"` must support ArrowLeft/ArrowRight/Home/End roving `tabIndex`.
 - Every `role="dialog"` must set `aria-modal="true"`, trap focus, and dismiss on `Escape`.
 - Prefer semantic `<button>` / `<a>` over clickable `<div>`, `<span>`, `<li>`, or `<tr>` elements.

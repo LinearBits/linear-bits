@@ -10,12 +10,14 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { CoinsIcon, GaugeIcon, Loader2Icon, PowerOffIcon, RefreshCwIcon } from 'lucide-react';
+import { FormCard, FormCardContent, FormCardFooter, FormItemLayout } from '@linearbits/sdk/ui';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import {
   btnCls,
   ErrorRetry,
   inputCls,
   LoadingLine,
+  primaryBtnCls,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
@@ -28,6 +30,8 @@ import { countLabel } from '@/lib/utils/plural';
 
 type PendingToggle = { row: TokenPrice; active: boolean };
 type PendingCost = { row: TokenPrice; cost: number };
+
+const costInputId = (row: TokenPrice) => `token-cost-${row.action_key}`;
 
 export function TokenPricesPanel() {
   const { toast } = useToast();
@@ -146,80 +150,102 @@ export function TokenPricesPanel() {
           const costDirty = draft !== undefined && draftCost !== row.cost;
           const busy = savingKeys.has(row.action_key);
           return (
-            <li
-              key={row.action_key}
-              className={cn(
-                'rounded-lg border px-2.5 py-1.5',
-                row.active
-                  ? 'border-edge bg-[color:color-mix(in_srgb,var(--surface-2)_35%,transparent)]'
-                  : 'border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_5%,transparent)]',
-              )}
-            >
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="min-w-0 flex-[1_1_12rem]">
-                  <p className="text-sm font-medium text-ink">
-                    {row.display_name || row.action_key}{' '}
-                    {row.active ? null : (
-                      <span className="ml-1 rounded-full border border-[color:color-mix(in_srgb,var(--warn)_40%,transparent)] bg-[color:color-mix(in_srgb,var(--warn)_10%,transparent)] px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-warn">
-                        Off meter
+            <li key={row.action_key}>
+              <FormCard className={cn(!row.active && 'border-warn/40 bg-warn/5')}>
+                <FormCardContent>
+                  <FormItemLayout
+                    layout="flex-row-reverse"
+                    className="flex-wrap"
+                    label={row.display_name || row.action_key}
+                    afterLabel={
+                      row.active ? null : (
+                        <span className="rounded-full border border-warn/40 bg-warn/10 px-1.5 py-0.5 text-[12px] font-medium text-warn">
+                          Off meter
+                        </span>
+                      )
+                    }
+                    description={
+                      <span className="break-words">
+                        <code>{row.action_key}</code> · {row.target_kind}
+                        {row.description ? ` · ${row.description}` : ''}
+                      </span>
+                    }
+                  >
+                    {/* View-only operators read the price; they get no editor controls. */}
+                    {canManage ? (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="flex items-center gap-1.5 text-xs text-ink3">
+                          Cost
+                          <input
+                            id={costInputId(row)}
+                            className={cn(inputCls, 'w-16')}
+                            type="number"
+                            min={1}
+                            step={1}
+                            aria-label={`${row.display_name} cost`}
+                            aria-invalid={!costValid || undefined}
+                            value={draft ?? String(row.cost)}
+                            disabled={busy}
+                            onChange={(e) =>
+                              setCostDrafts((d) => ({ ...d, [row.action_key]: e.target.value }))
+                            }
+                          />
+                        </label>
+                        <label className="inline-flex items-center gap-1.5 text-xs text-ink3">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            aria-label={`${row.display_name} metered`}
+                            checked={row.active}
+                            disabled={busy}
+                            onChange={(e) => setPendingToggle({ row, active: e.target.checked })}
+                          />
+                          {row.active ? 'On' : 'Off'}
+                        </label>
+                        {busy ? (
+                          <Loader2Icon className="h-3.5 w-3.5 animate-spin text-ink3" />
+                        ) : null}
+                      </div>
+                    ) : (
+                      <span className="text-xs tabular-nums text-ink2">
+                        {row.cost} token{row.cost === 1 ? '' : 's'} · {row.active ? 'On' : 'Off'}
                       </span>
                     )}
-                  </p>
-                  <p className="break-words text-[10px] text-ink3">
-                    <code>{row.action_key}</code> · {row.target_kind}
-                    {row.description ? ` · ${row.description}` : ''}
-                  </p>
-                </div>
-                {/* View-only operators read the price; they get no editor controls. */}
-                {!canManage ? (
-                  <span className="text-[11px] tabular-nums text-ink2">
-                    {row.cost} token{row.cost === 1 ? '' : 's'} · {row.active ? 'On' : 'Off'}
-                  </span>
-                ) : null}
-                {canManage ? (
-                  <label className="flex items-center gap-1.5 text-[11px] text-ink3">
-                    Cost
-                    <input
-                      className={cn(inputCls, 'w-16')}
-                      type="number"
-                      min={1}
-                      step={1}
-                      aria-label={`${row.display_name} cost`}
-                      value={draft ?? String(row.cost)}
-                      disabled={busy}
-                      onChange={(e) =>
-                        setCostDrafts((d) => ({ ...d, [row.action_key]: e.target.value }))
-                      }
-                    />
-                  </label>
-                ) : null}
+                  </FormItemLayout>
+                </FormCardContent>
                 {canManage && costDirty ? (
-                  <button
-                    tabIndex={busy || !costValid ? -1 : 0}
-                    type="button"
-                    className={btnCls}
-                    disabled={busy || !costValid}
-                    title={costValid ? undefined : 'Cost must be a whole number above zero'}
-                    onClick={() => setPendingCost({ row, cost: draftCost })}
+                  <FormCardFooter
+                    dirty
+                    hint={
+                      costValid ? undefined : (
+                        <span className="text-bad">Cost must be a whole number above zero.</span>
+                      )
+                    }
                   >
-                    Save
-                  </button>
-                ) : null}
-                {canManage ? (
-                  <label className="inline-flex items-center gap-1.5 text-[11px] text-ink3">
-                    <input
-                      type="checkbox"
-                      role="switch"
-                      aria-label={`${row.display_name} metered`}
-                      checked={row.active}
+                    <button
+                      tabIndex={busy ? -1 : 0}
+                      type="button"
+                      className={btnCls}
                       disabled={busy}
-                      onChange={(e) => setPendingToggle({ row, active: e.target.checked })}
-                    />
-                    {row.active ? 'On' : 'Off'}
-                  </label>
+                      onClick={() => {
+                        setCostDrafts(({ [row.action_key]: _dropped, ...rest }) => rest);
+                        document.getElementById(costInputId(row))?.focus();
+                      }}
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      tabIndex={busy || !costValid ? -1 : 0}
+                      type="button"
+                      className={primaryBtnCls}
+                      disabled={busy || !costValid}
+                      onClick={() => setPendingCost({ row, cost: draftCost })}
+                    >
+                      Save
+                    </button>
+                  </FormCardFooter>
                 ) : null}
-                {busy ? <Loader2Icon className="h-3.5 w-3.5 animate-spin text-ink3" /> : null}
-              </div>
+              </FormCard>
             </li>
           );
         })}

@@ -41,7 +41,7 @@ describe('Docs module', () => {
     expect(screen.getByRole('main', { name: 'System map' })).toBeTruthy();
   });
 
-  it('shows the shared interface parts working, with their rules', () => {
+  it('shows the shared interface parts working, with their rules', async () => {
     renderDocs('/docs?section=interface');
     expect(screen.getByRole('main', { name: 'Interface parts' })).toBeTruthy();
 
@@ -65,6 +65,8 @@ describe('Docs module', () => {
 
     const settings = within(screen.getByRole('form', { name: 'Example settings', hidden: true }));
     expect(settings.queryByRole('button', { name: 'Cancel', hidden: true })).toBeNull();
+
+    expect(await screen.findByText('Buttons and links', { selector: 'h2' })).toBeTruthy();
   });
 
   it('keeps the Pad helper catalog aligned and opens details on demand', () => {

@@ -236,6 +236,21 @@ describe('FeedbackWorkbench', () => {
     expect(vi.mocked(listAdminFeedback).mock.calls[0]?.[0]).toMatchObject({ unresolved: true });
   });
 
+  it('keeps the open section in the address', async () => {
+    renderWorkbench('/feedback?section=insights');
+    const tab = (name: string) => screen.getByRole('tab', { name });
+    expect(tab('Insights').getAttribute('aria-selected')).toBe('true');
+
+    fireEvent.click(tab('Inbox'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).not.toContain('section='),
+    );
+    fireEvent.click(tab('Insights'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location').textContent).toContain('section=insights'),
+    );
+  });
+
   it('renders accessible page tabs and a semantic selectable inbox table', async () => {
     renderWorkbench();
     expect(screen.queryByRole('main')).toBeNull();

@@ -104,6 +104,11 @@ describe('shareQuery', () => {
     expect(shareRewriteKeeps('canvas', false, 'interview')).toBe(false);
   });
 
+  it('keeps the open MCP hub tab on the profile page only', () => {
+    expect(searchForAppPage('?mcp=audit', 'profile', 'profile')).toBe('?mcp=audit');
+    expect(searchForAppPage('?mcp=audit', 'plans', 'profile')).toBe('');
+  });
+
   it('keeps the study canvas in browsers without Object.hasOwn', () => {
     const descriptor = Object.getOwnPropertyDescriptor(Object, 'hasOwn');
     Object.defineProperty(Object, 'hasOwn', { configurable: true, value: undefined });

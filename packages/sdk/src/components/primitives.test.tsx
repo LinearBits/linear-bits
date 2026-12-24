@@ -3,7 +3,7 @@
  */
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Callout, Card, Select, StatCard, Tabs, tabPanelProps, type TabItem } from './primitives';
 
 afterEach(cleanup);
@@ -165,5 +165,65 @@ describe('Tabs', () => {
     notes.focus();
     fireEvent.keyDown(notes, { key: 'ArrowLeft' });
     expect(document.activeElement).toBe(getByRole('tab', { name: 'Tests' }));
+  });
+
+  it('wraps each group, and the arrows cross from one to the next', () => {
+    const onChange = vi.fn();
+    const { getByRole, container } = render(
+      <Tabs
+        items={[
+          { id: 'cast', label: 'Cast', group: 'room' },
+          {
+            id: 'notes',
+            label: 'Notes',
+            group: 'room',
+            icon: <svg data-icon aria-hidden="true" />,
+            badge: <svg data-lock aria-hidden="true" />,
+            buttonProps: { 'aria-label': 'Notes (locked)', id: 'my-notes', className: 'held' },
+          },
+          { id: 'map', label: 'Map', group: 'house' },
+        ]}
+        value="notes"
+        onChange={onChange}
+        unstyled
+        className="own"
+        groupProps={(group) => ({ className: 'cluster', 'data-cluster': group })}
+      />,
+    );
+    expect(getByRole('tablist').className).toBe('own');
+    expect(
+      [...container.querySelectorAll('.cluster')].map((wrapper) => [
+        wrapper.getAttribute('data-cluster'),
+        wrapper.textContent,
+      ]),
+    ).toEqual([
+      ['room', 'CastNotes'],
+      ['house', 'Map'],
+    ]);
+    const notes = getByRole('tab', { name: 'Notes (locked)' });
+    expect(notes.id).toBe('my-notes');
+    expect(notes.className).toBe('held');
+    expect(notes.querySelector('[data-icon]')).toBeTruthy();
+    expect(notes.querySelector('[data-lock]')).toBeTruthy();
+    notes.focus();
+    fireEvent.keyDown(notes, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(getByRole('tab', { name: 'Map' }));
+    expect(onChange).toHaveBeenLastCalledWith('map');
+  });
+
+  it('marks no tab as selected when the open view is elsewhere, and stays reachable', () => {
+    const onChange = vi.fn();
+    const { getAllByRole, getByRole } = render(
+      <Tabs items={ITEMS} value="tests" onChange={onChange} noneSelected />,
+    );
+    expect(getAllByRole('tab').map((tab) => tab.getAttribute('aria-selected'))).toEqual([
+      'false',
+      'false',
+      'false',
+    ]);
+    const tests = getByRole('tab', { name: 'Tests' });
+    expect(tests.tabIndex).toBe(0);
+    fireEvent.click(tests);
+    expect(onChange).toHaveBeenCalledWith('tests');
   });
 });

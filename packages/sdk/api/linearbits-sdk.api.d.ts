@@ -1567,10 +1567,21 @@ export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement
 }
 /** Accessible token-bound select control. */
 export declare function Select({ label, options, className, id, ...rest }: SelectProps): import("react").JSX.Element;
+type WithDataAttributes<Attributes> = Attributes & {
+    readonly [attribute: `data-${string}`]: string | undefined;
+};
 export interface TabItem<Id extends string = string> {
     readonly id: Id;
     readonly label: ReactNode;
     readonly count?: number | undefined;
+    /** Drawn before the label; mark it `aria-hidden`. */
+    readonly icon?: ReactNode;
+    /** Drawn after the label, such as a plan lock. */
+    readonly badge?: ReactNode;
+    /** Neighbors with the same group share one wrapper, which `groupProps` can mark. */
+    readonly group?: string | undefined;
+    /** This tab's own id, name, panel, or class, when `idPrefix` does not fit. */
+    readonly buttonProps?: WithDataAttributes<Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'aria-selected' | 'children' | 'onClick' | 'role' | 'tabIndex' | 'type'>> | undefined;
 }
 export interface TabsProps<Id extends string = string> {
     readonly items: readonly TabItem<Id>[];
@@ -1584,6 +1595,12 @@ export interface TabsProps<Id extends string = string> {
     readonly idPrefix?: string | undefined;
     /** Names the tab list. */
     readonly 'aria-label'?: string | undefined;
+    /** The open view is not in this bar: no tab reads as selected, and `value` is only the tab stop. */
+    readonly noneSelected?: boolean | undefined;
+    /** Drops the bar's look but keeps its behavior, for a surface with its own theme. */
+    readonly unstyled?: boolean | undefined;
+    /** Attributes for the wrapper around each `group` of tabs. */
+    readonly groupProps?: ((group: string) => WithDataAttributes<React.HTMLAttributes<HTMLDivElement>>) | undefined;
 }
 /** Spread on the panel a `Tabs` with the same `idPrefix` controls. */
 export declare function tabPanelProps(idPrefix: string, id: string): {
@@ -1596,7 +1613,7 @@ export declare function tabPanelProps(idPrefix: string, id: string): {
  * pattern: one tab stop, arrow keys (mirrored right to left), Home and End
  * move to a tab and select it.
  */
-export declare function Tabs<Id extends string = string>({ items, value, onChange, className, idPrefix, 'aria-label': ariaLabel, }: TabsProps<Id>): import("react").JSX.Element;
+export declare function Tabs<Id extends string = string>({ items, value, onChange, className, idPrefix, 'aria-label': ariaLabel, noneSelected, unstyled, groupProps, }: TabsProps<Id>): import("react").JSX.Element;
 export interface StatCardProps {
     readonly label: ReactNode;
     readonly value: ReactNode;
@@ -1616,6 +1633,7 @@ export interface StatCardProps {
 }
 /** Ultra-compact Studio metric tile with optional inline sparkline / ring micro-viz. */
 export declare function StatCard({ label, value, hint, delta, sparkline, progress, tone, isLoading, className, }: StatCardProps): import("react").JSX.Element;
+export {};
 //# sourceMappingURL=primitives.d.ts.map
 
 // --- components/screen.d.ts ---
