@@ -499,7 +499,7 @@ func TestLinksFollowTheDeployOrigin(t *testing.T) {
 		}
 	}
 	welcome := pages["message welcome"]
-	if !strings.Contains(welcome, `href="`+dev+`/learn/problems?utm_source=email`) {
+	if !strings.Contains(welcome, `href="`+dev+`/learn/memory/rooms?utm_source=email`) {
 		t.Error("sample action links must be rebased onto the deploy origin for test sends")
 	}
 	if !strings.Contains(plainTextPart("t", "b", referenceMailFooter), dev+"/help") {

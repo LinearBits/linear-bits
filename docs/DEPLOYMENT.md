@@ -745,8 +745,8 @@ preserving the exact app, backend, and asset SHAs.
 
 ## Public hostnames
 
-The apex and `www` hosts are managed on Cloudflare (`www-redirect`). Do not add
-a `*.linearbits.com` wildcard record. The static catalog assets CDN serves from R2
+Cloudflare manages DNS for the apex and `www` hosts. Both use DNS-only records
+for Railway. Do not add a `*.linearbits.com` wildcard record. The static catalog assets CDN serves from R2
 through `assets-cdn` (`linear-pad-assets-cdn`).
 
 Catalog images are same-origin `/catalog/…` on `linearbits-app`. The server proxies
@@ -807,7 +807,7 @@ after activation to verify savings; an uploaded Worker without the route saves n
 | Public route | Target |
 | --- | --- |
 | `linearbits.com` | production `linearbits-app` (Railway custom domain, DNS-only) |
-| `www.linearbits.com` | Cloudflare static `_redirects` route, 308 to the apex |
+| `www.linearbits.com` | Railway custom domain (DNS-only), 308 from the hub to the apex over HTTPS |
 | `linearbits.com/catalog/*` | production app's same-origin catalog proxy |
 
 Pad API is same-origin. The unified app proxies `/api/healthz`,
@@ -828,12 +828,16 @@ phone) is not cut off by the hub before the API would have accepted it. The hub
 waits just past the API's five-minute write timeout for an answer, and 10
 seconds for the connection itself.
 
+Railway upgrades HTTP requests to HTTPS on the same host with a 301. The hub then
+redirects HTTPS requests for `www` to the apex. A Cloudflare redirect rule or the
+`www-linearbits-redirect` Worker requires a proxied `www` DNS record.
+
 Keep the Worker route patterns in `linear-services/workers/*/wrangler.toml`
 in sync with Cloudflare.
 
 ```bash
 curl -sSI https://linearbits.com/ | grep -i content-security-policy
-curl -sSI https://www.linearbits.com/ | grep -Ei '^(HTTP/|location:)'
+curl -sSIL 'http://www.linearbits.com/learn/studio?item=quick-sort&focus=problem' | grep -Ei '^(HTTP/|location:)'
 curl -sS https://linearbits.com/api/healthz
 ```
 

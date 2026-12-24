@@ -29,7 +29,7 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
     layer: 'learn',
     name: 'Memory Language',
     surface: 'app',
-    appPath: '/learn/memory-language',
+    appPath: '/learn/memory',
     summary: 'Visual Memory Rooms & BigO City scenes that lock in patterns.',
   },
   {

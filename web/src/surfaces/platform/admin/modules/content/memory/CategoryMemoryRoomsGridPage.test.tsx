@@ -150,7 +150,7 @@ describe('CategoryMemoryRoomsGridPage', () => {
 
     const walkBtn = screen.getByRole('link', { name: /Start Category Walk/ });
     expect(walkBtn.getAttribute('href')).toBe(
-      '/learn/memory-rooms#w/course/arrays/p/prep-arrays-two-sum',
+      '/learn/memory/rooms#w/course/arrays/p/prep-arrays-two-sum',
     );
   });
 

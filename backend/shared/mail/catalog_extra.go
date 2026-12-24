@@ -65,7 +65,7 @@ func messageVariants() []MessageSpec {
 					{Title: "Watch the Visual Replay first", Body: "See how pointers move before writing your loop."},
 					{Title: "Run against the tests in-browser", Body: "Verify edge cases immediately with zero local setup."},
 				}
-				sample.ActionURL = sampleOrigin + WithCampaign("/learn/problems", EmailDripCampaign)
+				sample.ActionURL = sampleOrigin + WithCampaign("/learn/memory/rooms", EmailDripCampaign)
 				sample.ActionText = "Run your first problem"
 			} else {
 				sample.ActionURL = sampleOrigin + WithCampaign("/pricing", EmailDripCampaign)

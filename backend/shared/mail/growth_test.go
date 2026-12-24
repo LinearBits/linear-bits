@@ -49,7 +49,7 @@ func TestAllCuratedProblemSetsMatchCanonicalSeed(t *testing.T) {
 			t.Errorf("%s set has %d problems, want 3", name, len(problems))
 		}
 		for _, p := range problems {
-			id := strings.Split(strings.TrimPrefix(p.URL, "https://learn-dev.linearbits.com/learn/problems/"), "?")[0]
+			id := practiceProblemSeedID(t, p.URL)
 			if !strings.Contains(seed, "('"+id+"', '"+p.Title+"', '"+p.Difficulty+"'") {
 				t.Errorf("%s problem %q (%s) does not match canonical content_seed.sql", name, p.Title, id)
 			}
@@ -77,7 +77,7 @@ func TestGrowthTemplatesSendWithOneClickUnsubscribeAndRichMarkup(t *testing.T) {
 	if err := svc.SendProblemChallenge(ctx, "ada@example.com", ProblemChallengeData{
 		UserName: "Ada", Title: "Weekly Challenge", ProblemTitle: "Longest Substring",
 		Difficulty: "Medium", TimeTarget: "O(n)", ExampleInput: `s = "abcabcbb"`, ExampleOutput: "3",
-		ActionURL: "https://linearbits.com/learn/problems/longest-substring", UnsubscribeURL: unsub,
+		ActionURL: "https://linearbits.com/learn/studio?item=longest-substring&focus=problem", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestGrowthTemplatesSendWithOneClickUnsubscribeAndRichMarkup(t *testing.T) {
 	}
 	if err := svc.SendReengagementSpark(ctx, "ada@example.com", ReengagementSparkData{
 		UserName: "Ada", Title: "5-minute comeback", Intro: "Pick one option.",
-		Options: []QuickOption{{Tag: "2 min", Title: "Visual Replay", ActionURL: "https://linearbits.com/learn/problems/reverse-linked-list"}},
+		Options: []QuickOption{{Tag: "2 min", Title: "Visual Replay", ActionURL: "https://linearbits.com/learn/memory/rooms#p/reverse-linked-list"}},
 		ActionURL: "https://linearbits.com/learn", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
@@ -166,16 +166,16 @@ func TestWorldTemplatesSendWithOneClickUnsubscribeAndScenes(t *testing.T) {
 			CodeMapping: "if sum > target { right-- } else { left++ }",
 		},
 		GuideID: "leo", GuidePitch: "Leo guards the sorted rails.",
-		ActionURL: "https://linearbits.com/learn/problems/two-sum-sorted", UnsubscribeURL: unsub,
+		ActionURL: "https://linearbits.com/learn/memory/rooms#p/two-sum-sorted", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.SendPatternSimilarity(ctx, "ada@example.com", PatternSimilarityData{
 		UserName: "Ada", Title: "Unlock 4 twins", Intro: "One skeleton, four prompts.",
 		SceneKey: SceneLinkedListCycle, AnchorTitle: "Two Sum II", AnchorPattern: "Two Pointers",
-		AnchorURL: "https://linearbits.com/learn/problems/two-sum-sorted",
+		AnchorURL: "https://linearbits.com/learn/memory/rooms#p/two-sum-sorted",
 		Neighbors: []SimilarNeighbor{
-			{Title: "Container With Most Water", Relation: "Shared code shape", Why: "Same inward clamp.", URL: "https://linearbits.com/learn/problems/prep-arrays-trap-most-water"},
+			{Title: "Container With Most Water", Relation: "Shared code shape", Why: "Same inward clamp.", URL: "https://linearbits.com/learn/studio?item=prep-arrays-trap-most-water&focus=problem"},
 		},
 		ActionURL: "https://linearbits.com/learn/memory/code-to-pattern", UnsubscribeURL: unsub,
 	}); err != nil {
@@ -197,7 +197,7 @@ func TestWorldTemplatesSendWithOneClickUnsubscribeAndScenes(t *testing.T) {
 			{FrameLabel: "Frame 1", Title: "Expand right", State: "[a b c] window = 3", Body: "All unique."},
 			{FrameLabel: "Frame 2", Title: "Collision", State: "a [b c a]", Body: "Shrink left past duplicate."},
 		},
-		ActionURL: "https://linearbits.com/learn/problems/longest-substring", UnsubscribeURL: unsub,
+		ActionURL: "https://linearbits.com/learn/studio?item=longest-substring&focus=problem", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
 	}

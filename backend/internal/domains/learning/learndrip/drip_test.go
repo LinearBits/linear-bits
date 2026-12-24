@@ -18,7 +18,7 @@ func TestDripCopyNamesInterviewPracticeAndTheSKUs(t *testing.T) {
 		t.Fatalf("recall greeting missing: %q", message)
 	}
 	if !strings.Contains(message, "interviewer") ||
-		path != "/learn/problems?utm_source=email&utm_medium=email&utm_campaign=email_drip" ||
+		path != "/learn/memory/rooms?utm_source=email&utm_medium=email&utm_campaign=email_drip" ||
 		action != "Explore practice problems" {
 		t.Fatalf("recall copy = %q %q %q", message, path, action)
 	}

@@ -32,7 +32,7 @@ func StarterPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(log n)",
 			Summary:        "Find a target in a sorted array by halving the search window.",
 			InterviewFocus: "Explain the search invariant, boundary cases, and O(log n) time.",
-			URL:            origin + WithCampaign("/learn/problems/binary-search", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/binary-search", EmailDripCampaign),
 		},
 		{
 			Title:          "Two Sum II - Input Array Is Sorted",
@@ -40,7 +40,7 @@ func StarterPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n) · O(1)",
 			Summary:        "Find a pair with the target sum using pointers at both ends of a sorted array.",
 			InterviewFocus: "Explain why moving either pointer is safe and how O(n) time follows.",
-			URL:            origin + WithCampaign("/learn/problems/two-sum-sorted", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/two-sum-sorted", EmailDripCampaign),
 		},
 		{
 			Title:          "Reverse Linked List",
@@ -48,7 +48,7 @@ func StarterPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n) · O(1)",
 			Summary:        "Reverse a list by changing each node's next pointer in one pass.",
 			InterviewFocus: "Explain how you preserve the remaining list and handle empty or single-node inputs.",
-			URL:            origin + WithCampaign("/learn/problems/reverse-linked-list", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/reverse-linked-list", EmailDripCampaign),
 		},
 	}
 }
@@ -67,7 +67,7 @@ func WindowAndGreedyPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n)",
 			Summary:        "Grow a sliding window across unique characters and jump the left edge past repeats.",
 			InterviewFocus: "Explain why the left pointer never moves backward and how linear time holds.",
-			URL:            origin + WithCampaign("/learn/problems/longest-substring", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/studio?item=longest-substring&focus=problem", EmailDripCampaign),
 		},
 		{
 			Title:          "Interval Scheduling (Activity Selection)",
@@ -75,7 +75,7 @@ func WindowAndGreedyPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n log n)",
 			Summary:        "Sort intervals by finish time and greedily keep every non-overlapping slot.",
 			InterviewFocus: "Prove the greedy stays-ahead choice and contrast sorting by start vs finish time.",
-			URL:            origin + WithCampaign("/learn/problems/interval-scheduling", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/interval-scheduling", EmailDripCampaign),
 		},
 		{
 			Title:          "Implement Trie (Prefix Tree)",
@@ -83,7 +83,7 @@ func WindowAndGreedyPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(L)",
 			Summary:        "Build a prefix tree for fast whole-word and prefix lookup character by character.",
 			InterviewFocus: "Compare memory trade-offs between hash-map children and fixed-size arrays.",
-			URL:            origin + WithCampaign("/learn/problems/trie", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/trie-methods-core", EmailDripCampaign),
 		},
 	}
 }
@@ -102,7 +102,7 @@ func TreeAndBacktrackingPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n)",
 			Summary:        "Build preorder, inorder, postorder, and level-order visit sequences step by step.",
 			InterviewFocus: "Explain when BFS beats DFS and how stack depth scales on skewed trees.",
-			URL:            origin + WithCampaign("/learn/problems/tree-traversals", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/tree-traversals", EmailDripCampaign),
 		},
 		{
 			Title:          "Heap Operations",
@@ -110,7 +110,7 @@ func TreeAndBacktrackingPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(log n)",
 			Summary:        "Trace binary min-heap insert (sift-up) and extract-min (sift-down) on an array tree.",
 			InterviewFocus: "Walk through index arithmetic and why building a heap bottom-up is O(n).",
-			URL:            origin + WithCampaign("/learn/problems/heap-operations", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/memory/rooms#p/heap-operations", EmailDripCampaign),
 		},
 		{
 			Title:          "N-Queens",
@@ -118,7 +118,7 @@ func TreeAndBacktrackingPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n!)",
 			Summary:        "Place queens row by row, pruning invalid diagonals and backtracking on dead ends.",
 			InterviewFocus: "Show how diagonal index sets cut conflict checks from O(n) to O(1).",
-			URL:            origin + WithCampaign("/learn/problems/n-queens", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/studio?item=n-queens&focus=problem", EmailDripCampaign),
 		},
 	}
 }
@@ -137,7 +137,7 @@ func CycleAndSortPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n) · O(1)",
 			Summary:        "Detect loops with Floyd's slow and fast pointers using constant extra memory.",
 			InterviewFocus: "Explain why the fast pointer cannot skip past the slow pointer inside a cycle.",
-			URL:            origin + WithCampaign("/learn/problems/linked-list-cycle", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/studio?item=linked-list-cycle&focus=problem", EmailDripCampaign),
 		},
 		{
 			Title:          "Merge Sort",
@@ -145,7 +145,7 @@ func CycleAndSortPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n log n)",
 			Summary:        "Split runs and merge sorted halves stably while watching comparisons frame by frame.",
 			InterviewFocus: "Explain why Merge Sort guarantees O(n log n) worst-case time and stability.",
-			URL:            origin + WithCampaign("/learn/problems/merge-sort", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/studio?item=merge-sort&focus=problem", EmailDripCampaign),
 		},
 		{
 			Title:          "Quick Sort",
@@ -153,7 +153,7 @@ func CycleAndSortPracticeProblems(base string) []PracticeProblem {
 			Complexity:     "O(n log n) avg",
 			Summary:        "Partition around a pivot in place and recurse on each side of the boundary.",
 			InterviewFocus: "Discuss pivot choice, worst-case inputs, and in-place vs auxiliary memory.",
-			URL:            origin + WithCampaign("/learn/problems/quick-sort", EmailDripCampaign),
+			URL:            origin + WithCampaign("/learn/studio?item=quick-sort&focus=problem", EmailDripCampaign),
 		},
 	}
 }

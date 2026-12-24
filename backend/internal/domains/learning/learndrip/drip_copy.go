@@ -31,7 +31,7 @@ func dripCopy(step, displayName string, ranCode bool) (title, message, path, act
 		return "A week in: try one run",
 			greeting + "\n\n" +
 				"Reading a solution feels productive, **running your own code against edge cases is what makes it stick.** Try browser-local JavaScript on a supported problem — zero install, instant feedback.\n\n- **Clarify the inputs** and constraints first.\n- **Test an edge case** before reading the reference.\n- **Explain time and space complexity** as you would to an interviewer.",
-			mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
+			mail.WithCampaign("/learn/memory/rooms", mail.EmailDripCampaign),
 			"Run your first problem"
 	case "day14":
 		if ranCode {
@@ -45,7 +45,7 @@ func dripCopy(step, displayName string, ranCode bool) (title, message, path, act
 		return "Two weeks in: your next coding challenge",
 			greeting + "\n\n" +
 				"Build confidence **one focused problem at a time.** Start with the requirements, watch a quick visual replay if you want the intuition, write a solution, then run it against the tests.",
-			mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
+			mail.WithCampaign("/learn/memory/rooms", mail.EmailDripCampaign),
 			"Choose a practice problem"
 	case "timeline":
 		return "Keep your progress through your interview window",
@@ -62,7 +62,7 @@ func dripCopy(step, displayName string, ranCode bool) (title, message, path, act
 				"- **Compare a simple approach** with an efficient one.\n" +
 				"- **Walk the interviewer** through your tests and complexity.\n\n" +
 				"**Career step:** choose a target role and connect this practice to a skill in its job description.",
-			mail.WithCampaign("/learn/problems", mail.EmailDripCampaign),
+			mail.WithCampaign("/learn/memory/rooms", mail.EmailDripCampaign),
 			"Explore practice problems"
 	}
 }

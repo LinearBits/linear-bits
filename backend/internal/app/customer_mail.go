@@ -197,7 +197,7 @@ func buildDripNotification(
 		data.Preheader = "Your saved notes, reviews, and progress stay on your account whenever you want to pick back up."
 		data.Problems = mail.CycleAndSortPracticeProblems(base)
 		if base != "" {
-			data.SecondaryURL = base + mail.WithCampaign("/learn/problems", mail.EmailDripCampaign)
+			data.SecondaryURL = base + mail.WithCampaign("/learn/memory/rooms", mail.EmailDripCampaign)
 			data.SecondaryText = "Browse free problems"
 		}
 	case "year":

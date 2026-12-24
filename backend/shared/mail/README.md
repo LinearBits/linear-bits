@@ -20,7 +20,7 @@ registers its notifications, letters, saved-search digest and team invitation fr
   available for callers that request them; security and billing always resolve guides to the team.
 - **Learning and careers.** Welcome and lifecycle mail include curated problem recommendations
   with difficulty badges, complexity chips, descriptions, interview focus callouts, and direct
-  `/learn/problems/:id` links. Four topic sets (`StarterPracticeProblems`,
+  `/learn/memory/rooms#p/:id` or `/learn/studio?item=:id&focus=problem` links. Four topic sets (`StarterPracticeProblems`,
   `WindowAndGreedyPracticeProblems`, `TreeAndBacktrackingPracticeProblems`, and
   `CycleAndSortPracticeProblems`) keep onboarding and lifecycle mail fresh across steps.
   These are suggestions to practice or revisit, not personalized unfinished assignments. Access
