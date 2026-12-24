@@ -155,5 +155,3 @@ export function useRunStackedLayout(
   }, [workspaceRef]);
   return narrowBody || isMobile || isTablet || (width !== null && width <= STACK_BELOW_WIDTH);
 }
-
-export type RunWorkspaceLayoutApi = ReturnType<typeof useRunWorkspaceLayout>;

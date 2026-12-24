@@ -27,12 +27,7 @@ import {
   openSystemNodeCommentCount,
   SYSTEM_NODE_NOTE_TAGS,
 } from './ideaSystemPrimitives';
-export {
-  SystemNodeNoteHoverCard,
-  SystemNotesOverviewPopover,
-  type SystemNodeNoteHoverCardProps,
-  type SystemNotesOverviewPopoverProps,
-} from './SystemNodeNoteCards';
+export { SystemNodeNoteHoverCard, SystemNotesOverviewPopover } from './SystemNodeNoteCards';
 
 interface SystemNodeNoteAuthor {
   id?: string | undefined;

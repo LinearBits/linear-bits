@@ -49,25 +49,16 @@ export {
   ControlsAccordion,
   DefRow,
   EmptyState,
-  FIT_VIEW_DURATION_MS,
   Field,
   Hint,
   Label,
   Meter,
-  MiniTabs,
   Option,
-  PanelBody,
-  PanelHeader,
   PanelHeaderAction,
-  PanelHeaderActions,
-  PanelHeaderGrip,
-  PanelHeaderIcon,
   PanelHeaderMenu,
   PanelHeaderMeta,
-  PanelHeaderTitle,
   Pill,
   RADIUS_CTRL,
-  RADIUS_SHELL,
   Row,
   SearchInput,
   Section,
@@ -77,19 +68,12 @@ export {
   TextArea,
   TextInput,
   VizFitBox,
-  computeVizFitLayout,
   difficultyTone,
   nodeIconGlyph,
   nodeText,
   nodeTextWrap,
-  resolveMeasureSize,
-  resolveVizStageMeasureSize,
 } from '@/components/shared/nodeui';
-export type {
-  HeaderDensity,
-  PanelHeaderActionVariant,
-  PanelHeaderMenuItem,
-} from '@/components/shared/nodeui';
+export type { PanelHeaderMenuItem } from '@/components/shared/nodeui';
 
 // Drag alignment + arrange helpers (shared by CanvasStage and the Learn Studio board)
 export { getHelperLines, type AlignmentGuides } from './layout/alignmentGuides';

@@ -42,7 +42,7 @@ export function ratio(value: number, total: number): string {
   return total > 0 ? (value / total).toFixed(1) : '—';
 }
 
-export function problemHref(id: string): string {
+function problemHref(id: string): string {
   return `${pagePath('workspace')}?item=${encodeURIComponent(id)}&focus=problem`;
 }
 

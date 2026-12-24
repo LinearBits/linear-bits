@@ -16,8 +16,8 @@ import {
   type SeoRoute,
 } from '@/lib/seo';
 
-export const DOJO_DUEL_PATH = '/learn/dojo/duel';
-export const DOJO_QUIZ_PATH = '/learn/dojo/quiz';
+const DOJO_DUEL_PATH = '/learn/dojo/duel';
+const DOJO_QUIZ_PATH = '/learn/dojo/quiz';
 
 export const DOJO_TAB_SEO: Readonly<
   Record<

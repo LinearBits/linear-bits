@@ -5,7 +5,6 @@ import { getLiveCatalogSource, isLiveCatalogReady, useLiveCatalog } from './cata
 export {
   getLiveCatalog,
   getLiveCatalogSource,
-  initializeLiveCatalog,
   resetLiveCatalogForTests,
   setLiveCatalog,
   useLiveCatalog,

@@ -18,7 +18,6 @@ export {
   Select,
   TextInput,
   type AttendanceOutcome,
-  type CalChipTone,
 } from './calendlyPrimitives';
 
 /** Absolute URL of an event type's public booking page (`/book/{token}`). */

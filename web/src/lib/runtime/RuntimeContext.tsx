@@ -40,7 +40,7 @@ export function useAppRuntime(): AppRuntime {
   return useContext(RuntimeContext) ?? currentAppRuntime();
 }
 
-export function useQueryRuntimeReady(): boolean {
+function useQueryRuntimeReady(): boolean {
   const runtime = useAppRuntime();
   return useSyncExternalStore(
     (listener) => subscribeRuntimeQueryClient(runtime, listener),

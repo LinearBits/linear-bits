@@ -371,24 +371,10 @@ export interface RecallCheckGrade {
   progress: RecallCheck['progress'];
 }
 
-export {
-  TRUSTED_JUDGE_TIMEOUT_MS,
-  invalidTrustedRunResponse,
-  judgeErrorCode,
-  readTrustedJudgeRejection,
-  releasableJudgeCode,
-  reportTrustedJudgeOutage,
-  retryAfterMs,
-  retryAfterSeconds,
-  trustedJudgeRejectionMessage,
-  validOpaqueRunToken,
-} from './trustedRunModels';
+export { trustedJudgeRejectionMessage } from './trustedRunModels';
 export type {
-  RunChallengeReleaseResponse,
   RunChallengeResponse,
   TrustedJudgeRejection,
-  TrustedJudgeResponse,
-  TrustedJudgeResult,
   VerifyTrustedRunResponse,
 } from './trustedRunModels';
 

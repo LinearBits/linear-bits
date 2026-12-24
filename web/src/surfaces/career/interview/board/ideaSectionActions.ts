@@ -18,9 +18,6 @@ export {
   focusPlan,
   internalLinks,
   phaseChange,
-  type DescriptionToken,
-  type SectionPhase,
-  type SectionPhaseSet,
   type SectionRect,
 } from './ideaSectionPresets';
 

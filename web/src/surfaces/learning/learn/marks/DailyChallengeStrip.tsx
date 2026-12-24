@@ -114,7 +114,7 @@ export interface DailyChallengeStripProps {
 }
 
 /**
- * LeetCode-style Daily Challenge (POTD) strip + Monthly Calendar Popover.
+ * Daily Challenge (POTD) strip + Monthly Calendar Popover.
  * Surfaces the 400-day `dailyChallenge` history directly in the Library,
  * Practice Hub, and Dashboard for Guest, Free, and Pro learners alike.
  */

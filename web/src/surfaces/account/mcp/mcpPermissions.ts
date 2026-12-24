@@ -169,14 +169,14 @@ export function permissionChoices(
   return { choices, unavailable };
 }
 
-export interface ClientSetupAction {
+interface ClientSetupAction {
   label: string;
   url: string;
   external: boolean;
 }
 
 /** Text to copy as it stands, so it never mixes alternatives or comments. */
-export interface ClientSetupBlock {
+interface ClientSetupBlock {
   label: string;
   code: string;
 }

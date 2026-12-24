@@ -1,7 +1,4 @@
 export {
-  MAX_SUBDOC_ELEMENTS,
-  MAX_SUBDOC_FILES,
-  MAX_SUBDOC_TEXT_CHARS,
   SUBDOC_TAG,
   emptyEditorPayload,
   emptyNotesPayload,
@@ -13,7 +10,6 @@ export {
 export type {
   EditorPayload,
   NotesPayload,
-  SubDocCursorOp,
   SubDocKind,
   SubDocOp,
   SubDocPayload,

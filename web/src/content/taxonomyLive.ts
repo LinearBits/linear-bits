@@ -37,13 +37,13 @@ const STATIC_SNAPSHOT: TaxonomySnapshot = buildTaxonomySnapshot(
   STATIC_CATEGORIES.slice(),
 );
 
-export interface TaxonomyLiveRecord {
+interface TaxonomyLiveRecord {
   snapshot: TaxonomySnapshot;
   generation: number;
   readonly listeners: Set<() => void>;
 }
 
-export const TAXONOMY_LIVE_TOKEN = createRuntimeToken<TaxonomyLiveRecord>('content/taxonomyLive');
+const TAXONOMY_LIVE_TOKEN = createRuntimeToken<TaxonomyLiveRecord>('content/taxonomyLive');
 
 function recordOf(runtime: AppRuntime): TaxonomyLiveRecord {
   return runtime.get(TAXONOMY_LIVE_TOKEN, () => ({
@@ -109,11 +109,7 @@ export function getLiveCategoriesById(
   return recordOf(runtime).snapshot.categoriesById;
 }
 
-export function getTaxonomyGeneration(runtime: AppRuntime = currentAppRuntime()): number {
-  return recordOf(runtime).generation;
-}
-
-export function subscribeTaxonomy(
+function subscribeTaxonomy(
   listener: () => void,
   runtime: AppRuntime = currentAppRuntime(),
 ): () => void {

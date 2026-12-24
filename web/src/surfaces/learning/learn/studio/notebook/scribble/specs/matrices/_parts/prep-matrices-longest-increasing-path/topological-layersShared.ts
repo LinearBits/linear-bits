@@ -1,6 +1,6 @@
 import type { GridScene, SpecCell } from '../../../../spec/scribbleSpec';
 
-export const rocks = [
+const rocks = [
   [9, 9, 4],
   [6, 6, 8],
   [2, 1, 1],

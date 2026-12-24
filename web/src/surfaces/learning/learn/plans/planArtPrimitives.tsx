@@ -5,7 +5,7 @@ export type SceneFn = (g: (s: string) => string, animated: boolean) => ReactElem
 export const fx = (animated: boolean, cls: string) => (animated ? cls : undefined);
 
 export const ACCENT = 'var(--plan-art-accent)';
-export const BG_HI = 'var(--plan-art-bg-hi)';
+const BG_HI = 'var(--plan-art-bg-hi)';
 export const BG_LO = 'var(--plan-art-bg-lo)';
 export const SHAPE = 'var(--plan-art-shape)';
 export const PAPER = 'var(--plan-art-paper)';

@@ -1,15 +1,10 @@
 export {
-  DEFAULT_THEME,
-  applyStoredAppearanceBeforePaint,
   normalizeDensity,
   normalizePalette,
   normalizeTheme,
   normalizeThemePreset,
-  normalizeWorkspaceDefaults,
   patchDefaults,
   readLastItemId,
-  readStorageDefaults,
-  saveDefaults,
   tweakMeta,
 } from './workspace';
 export type {
@@ -21,13 +16,9 @@ export type {
   CanvasToolsProps,
   Density,
   HubPage,
-  LayoutDir,
-  Palette,
   RightSidebarTab,
   Theme,
   ThemePreset,
-  Tweaks,
-  WorkspaceDefaults,
 } from './workspace';
 export { WorkspaceProvider } from './workspaceContext';
 export type { SettingsTab } from './workspaceContextTypes';

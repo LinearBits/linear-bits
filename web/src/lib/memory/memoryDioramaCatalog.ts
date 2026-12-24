@@ -437,7 +437,7 @@ mask ^= (1 << i)          # toggle`,
   },
 ];
 
-export const CHAPTER_HERO_IMAGES: Readonly<Record<string, string>> = {
+const CHAPTER_HERO_IMAGES: Readonly<Record<string, string>> = {
   'keepers-and-first-signs': '/assets/memory-diorama/chapters/keepers-and-first-signs.webp',
   'search-and-order': '/assets/memory-diorama/chapters/search-and-order.webp',
   'motion-and-state': '/assets/memory-diorama/chapters/motion-and-state.webp',
@@ -457,20 +457,7 @@ export const CHAPTER_HERO_IMAGES: Readonly<Record<string, string>> = {
   'separate-the-signals': '/assets/memory-diorama/chapters/separate-the-signals.webp',
 };
 
-export const DATA_STRUCTURE_HUB_IMAGES: Readonly<Record<string, string>> = {
-  'memory-hub-strings': '/assets/memory-diorama/hubs/ds-strings.webp',
-  'memory-hub-hash-maps': '/assets/memory-diorama/hubs/ds-hash-maps.webp',
-  'memory-hub-linked-lists': '/assets/memory-diorama/hubs/ds-linked-lists.webp',
-  'memory-hub-stacks-queues': '/assets/memory-diorama/hubs/ds-stacks-queues.webp',
-  'memory-hub-trees': '/assets/memory-diorama/hubs/ds-trees.webp',
-  'memory-hub-tries': '/assets/memory-diorama/hubs/ds-tries.webp',
-  'memory-hub-heaps': '/assets/memory-diorama/hubs/ds-heaps.webp',
-  'memory-hub-matrices': '/assets/memory-diorama/hubs/ds-matrices.webp',
-  'memory-hub-graphs': '/assets/memory-diorama/hubs/ds-graphs.webp',
-  'memory-hub-databases': '/assets/memory-diorama/hubs/ds-databases.webp',
-};
-
-export const MIND_MAP_DIORAMA_IMAGES: Readonly<Record<string, string>> = {
+const MIND_MAP_DIORAMA_IMAGES: Readonly<Record<string, string>> = {
   arrays: '/assets/memory-diorama/wings/arrays-two-pointers.webp',
   strings: '/assets/memory-diorama/hubs/ds-strings.webp',
   'hash-maps': '/assets/memory-diorama/hubs/ds-hash-maps.webp',
@@ -495,24 +482,12 @@ export const MIND_MAP_DIORAMA_IMAGES: Readonly<Record<string, string>> = {
   design: '/assets/memory-diorama/hubs/dashboard-palace-foyer.webp',
 };
 
-export function wingById(id: string): PalaceWingSpec | undefined {
-  return PALACE_WINGS.find((w) => w.id === id);
-}
-
-export function wingsForChapter(chapterId: string): readonly PalaceWingSpec[] {
-  return PALACE_WINGS.filter((w) => w.chapterIds.includes(chapterId));
-}
-
 export function appliancesForWing(wingId: string): readonly ApplianceSpec[] {
   return APPLIANCES.filter((a) => a.wingId === wingId);
 }
 
 export function chapterHeroImage(chapterId: string): string | undefined {
   return CHAPTER_HERO_IMAGES[chapterId];
-}
-
-export function dsHubImage(hubId: string): string | undefined {
-  return DATA_STRUCTURE_HUB_IMAGES[hubId];
 }
 
 export interface CraftedRoomPlateSpec {

@@ -24,7 +24,6 @@ export {
   brandConfigError,
   isBrandKey,
   isLimitKey,
-  LIMITS_PREFIX,
   runtimeLimitsError,
   type RuntimeLimitDef,
 } from './configBrandLimitsModel';

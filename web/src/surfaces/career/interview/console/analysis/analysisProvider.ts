@@ -53,12 +53,4 @@ export function listAnalysisProviders(): { id: string; label: string }[] {
 }
 
 export type { AnalysisProvider } from './types';
-export type {
-  AnalysisInput,
-  AnalysisMatch,
-  ExtractedQuestion,
-  FollowUp,
-  InsightItem,
-  ResumeInsights,
-  ResumeMapping,
-} from './types';
+export type { AnalysisInput, FollowUp } from './types';

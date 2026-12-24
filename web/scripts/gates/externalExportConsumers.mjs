@@ -34,6 +34,18 @@ export function collectExternalImportInventory({ root, sourceRoots, configPath }
     }
   };
   const cache = ts.createModuleResolutionCache(root, (path) => path, options);
+  const hostModule = (specifier, from) => {
+    const target = ts.resolveModuleName(specifier, from, options, ts.sys, cache).resolvedModule
+      ?.resolvedFileName;
+    return target?.startsWith(`${resolve(root, 'src')}/`) ? target : null;
+  };
+  const addConsumer = (target, name) => {
+    const names = consumers.get(target) ?? new Set();
+    if (names.has(name)) return false;
+    names.add(name);
+    consumers.set(target, names);
+    return true;
+  };
   for (const sourceRoot of sourceRoots) {
     if (!existsSync(sourceRoot)) continue;
     for (const path of walkFiles(sourceRoot, (_, name) => /\.(?:[cm]?[jt]sx?|css)$/.test(name))) {
@@ -55,6 +67,8 @@ export function collectExternalImportInventory({ root, sourceRoots, configPath }
           ts.isStringLiteral(node.arguments[0])
         ) {
           addDependency(node.arguments[0].text);
+          const target = hostModule(node.arguments[0].text, path);
+          if (target) addConsumer(target, '*');
         }
         if (
           ts.isExportDeclaration(node) &&
@@ -121,7 +135,60 @@ export function collectExternalImportInventory({ root, sourceRoots, configPath }
       }
     }
   }
+  followReExports(consumers, hostModule, addConsumer);
   return { consumers, dependencies };
+}
+
+// A sibling often reads host code through a seam (`src/shell/*Seam.ts`) that only
+// passes names along, so what it uses from the seam is used in the file behind it.
+function followReExports(consumers, hostModule, addConsumer) {
+  const links = new Map();
+  const queue = [...consumers].flatMap(([path, names]) => [...names].map((name) => [path, name]));
+  while (queue.length) {
+    const [path, name] = queue.pop();
+    if (!links.has(path)) links.set(path, reExportsOf(path, hostModule));
+    for (const link of links.get(path)) {
+      if (link.exported !== '*' && name !== '*' && link.exported !== name) continue;
+      const source = link.exported === '*' ? name : link.source;
+      if (addConsumer(link.target, source)) queue.push([link.target, source]);
+    }
+  }
+}
+
+function reExportsOf(path, hostModule) {
+  const source = ts.createSourceFile(
+    path,
+    readFileSync(path, 'utf8'),
+    ts.ScriptTarget.Latest,
+    false,
+  );
+  const imported = new Map();
+  const found = [];
+  for (const statement of source.statements) {
+    if (!ts.isImportDeclaration(statement)) continue;
+    const bindings = statement.importClause?.namedBindings;
+    if (!bindings || !ts.isNamedImports(bindings)) continue;
+    const target = hostModule(statement.moduleSpecifier.text, path);
+    if (!target) continue;
+    for (const { name, propertyName } of bindings.elements)
+      imported.set(name.text, { target, source: (propertyName ?? name).text });
+  }
+  for (const statement of source.statements) {
+    if (!ts.isExportDeclaration(statement)) continue;
+    const target = statement.moduleSpecifier && hostModule(statement.moduleSpecifier.text, path);
+    if (statement.moduleSpecifier && !target) continue;
+    const clause = statement.exportClause;
+    if (!clause) found.push({ exported: '*', target });
+    else if (ts.isNamespaceExport(clause))
+      found.push({ exported: clause.name.text, target, source: '*' });
+    else
+      for (const { name, propertyName } of clause.elements) {
+        const local = (propertyName ?? name).text;
+        if (target) found.push({ exported: name.text, target, source: local });
+        else if (imported.has(local)) found.push({ exported: name.text, ...imported.get(local) });
+      }
+  }
+  return found;
 }
 
 export function collectExternalExportConsumers(options) {

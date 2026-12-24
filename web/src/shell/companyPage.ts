@@ -11,7 +11,7 @@ import { subscribeSharedAppLocation } from '@/lib/navigation/useAppLocation';
  */
 export const COMPANY_PAGE_PREFIXES = ['/erp/book', '/erp/shared', '/erp/my', '/erp/order'] as const;
 
-export function isCompanyPagePath(pathname: string): boolean {
+function isCompanyPagePath(pathname: string): boolean {
   const clean = pathname.replace(/\/+$/, '');
   return COMPANY_PAGE_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(`${prefix}/`));
 }

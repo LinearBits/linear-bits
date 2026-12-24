@@ -125,7 +125,7 @@ export function prefetchRunStage(): void {
 }
 
 /** Warm the two-column Understand page so it can paint before the animation plugin. */
-export function prefetchStudioProblemBook(): Promise<StudioProblemBookMod> | undefined {
+function prefetchStudioProblemBook(): Promise<StudioProblemBookMod> | undefined {
   return studioProblemBook.warm();
 }
 
@@ -140,7 +140,7 @@ export const studioProblemBookImport = Object.assign(
  * The notebook skin's chunk beside its lesson. Loaded only once the lesson
  * rendered, it painted the standard book first and restyled it a beat later.
  */
-export function prefetchNotebookLessonView(): void {
+function prefetchNotebookLessonView(): void {
   void notebookLessonView.warm();
 }
 

@@ -165,7 +165,7 @@ const StudioLibraryGroupedRow = memo(function StudioLibraryGroupedRow({
 });
 
 /**
- * NeetCode Practice & Striver A2Z style collapsible topic-grouped view over
+ * Collapsible topic-grouped view over
  * the filtered Library items, with rolled-up `X/Y` progress meters, Easy/Med/Hard
  * counts, Blind Mode masking, clickable company tags, and `+ List` actions.
  */

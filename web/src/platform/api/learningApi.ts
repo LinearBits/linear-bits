@@ -49,7 +49,6 @@ export {
   type FsrsParamsResponse,
   type GradeCheckpointResponse,
   type LessonReadRow,
-  type MemoryLanguageProgressResponse,
   type MemoryLanguageProgressRow,
   type MemoryRoomChoiceRow,
   type MemoryScenePreferenceRow,

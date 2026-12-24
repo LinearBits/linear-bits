@@ -1,7 +1,7 @@
 import { clamp } from '@/lib/utils/clamp';
 import type { DockTabSpec } from './boardModeRegistry';
 
-export const DOCK_DEFAULT_EXPANDED_H = 360;
+const DOCK_DEFAULT_EXPANDED_H = 360;
 export const DOCK_MIN_H = 200;
 export const DOCK_MAX_H = 700;
 

@@ -183,7 +183,7 @@ const INTERVIEW_150_EXTRA_ITEM_IDS = [
 ] as const;
 
 /**
- * Interview 150 — Complete NeetCode-150 / Top-Interview-150 caliber roadmap
+ * Interview 150: the complete roadmap,
  * extending Core 75 across 20 topics (28 Easy, 97 Medium, 25 Hard).
  */
 export const INTERVIEW_150_ITEM_IDS = [

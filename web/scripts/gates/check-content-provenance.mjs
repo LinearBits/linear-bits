@@ -35,11 +35,13 @@ const allowedReferences = new Map([
 // Migration 169 names competitors only in its header comment, as the recorded
 // rationale for a pricing decision — engineering history, never learner-facing
 // content — and it is already applied and checksummed.
+// Migration 20261217120000 names one only in a table comment, which no learner sees.
 const ignoredHistoricalFiles = new Set([
   '../backend/db/migrations/089_crack_code_signal_plan_template.sql',
   '../backend/db/migrations/169_learn_three_cycle_pricing.sql',
   '../backend/db/migrations/369_catalog_titles_difficulty_wings.sql',
   '../backend/db/migrations/372_catalog_heaps_tries_prefix_sum_wings.sql',
+  '../backend/db/migrations/20261217120000_study_lists_and_flagship_plans.sql',
 ]);
 
 const joined = (...parts) => parts.join('');

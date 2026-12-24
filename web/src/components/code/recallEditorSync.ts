@@ -29,7 +29,7 @@ import type { RecallLineHeight } from '@/lib/editor/recallEditorTheme';
 import type { RecallCompartments } from './recallCompartments';
 import type { RecallRunProgress } from './RecallRunBar';
 
-export const HINT_MS = 6000;
+const HINT_MS = 6000;
 
 export interface RecallSyncRefs {
   refViewRef: MutableRefObject<EditorView | null>;

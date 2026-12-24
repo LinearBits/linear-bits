@@ -52,11 +52,11 @@ export function materialOf(card: MapCardData): MaterialKind {
   return MATERIAL_OF_KIND[card.kind ?? 'problem'];
 }
 
-export function isPrereqLocked(card: MapCardData): boolean {
+function isPrereqLocked(card: MapCardData): boolean {
   return card.status === 'locked' && !card.paywallLocked;
 }
 
-export function StatusGlyph({ card, size = 15 }: { card: MapCardData; size?: number }) {
+function StatusGlyph({ card, size = 15 }: { card: MapCardData; size?: number }) {
   if (card.status === 'review-due') return <RotateCcwIcon size={size} aria-hidden="true" />;
   if (isDone(card)) return <CircleCheckIcon size={size} aria-hidden="true" />;
   if (card.status === 'locked') return <LockIcon size={size - 1} aria-hidden="true" />;

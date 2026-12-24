@@ -14,8 +14,8 @@ import {
   WorkflowIcon,
 } from 'lucide-react';
 
-export type VisualIcon = ComponentType<SVGProps<SVGSVGElement>>;
-export type NodeShape = 'circle' | 'diamond' | 'pill' | 'rect';
+type VisualIcon = ComponentType<SVGProps<SVGSVGElement>>;
+type NodeShape = 'circle' | 'diamond' | 'pill' | 'rect';
 
 export interface VisualNode {
   id: string;

@@ -29,11 +29,7 @@ export const DEFAULT_MEMORY_ALPHABET_LANGUAGE: MemoryAlphabetLanguage = 'en';
 
 export const BUDGET_ERROR =
   'This alphabet, story library, and memory room are too large. Shorten custom picture explanations or story scenes, or remove an unused story, then retry.';
-export const ACCOUNT_FIELDS = [
-  'memoryAlphabet',
-  'memoryAlphabetStories',
-  'memoryAlphabetRoom',
-] as const;
+const ACCOUNT_FIELDS = ['memoryAlphabet', 'memoryAlphabetStories', 'memoryAlphabetRoom'] as const;
 export type AccountField = (typeof ACCOUNT_FIELDS)[number];
 export const ACCOUNT_FIELD_LABELS: Record<AccountField, string> = {
   memoryAlphabet: 'alphabet',

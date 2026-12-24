@@ -43,7 +43,7 @@ export interface VaultFrame {
   known: boolean;
 }
 
-export interface VaultCycle {
+interface VaultCycle {
   from: number;
   to: number;
 }
@@ -71,7 +71,7 @@ export type VaultMove =
   | { kind: 'return' }
   | { kind: 'next' };
 
-export type VaultMoveError =
+type VaultMoveError =
   | 'done'
   | 'stackBusy'
   | 'noRootLeft'

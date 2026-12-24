@@ -1,4 +1,4 @@
-export const blankRow = ['', '', '', '', '', '', '', '', ''];
+const blankRow = ['', '', '', '', '', '', '', '', ''];
 
 export const chart = {
   kind: 'grid' as const,

@@ -9,7 +9,7 @@ export const TermFinderContext = createContext<TermFinder>(VOCABULARY_FINDER);
  * An inert mark over one explainable term. It carries no handlers: the layer
  * around the résumé listens for all of them and reads `data-entity-key`.
  */
-export function EntityMark({
+function EntityMark({
   kind,
   entityKey,
   children,

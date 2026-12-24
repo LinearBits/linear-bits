@@ -29,7 +29,7 @@ export interface Peg {
 }
 
 /** Plate palettes. */
-export type PegTint = 'amber' | 'coral' | 'mint' | 'sky' | 'plum' | 'moss' | 'sand' | 'ice';
+type PegTint = 'amber' | 'coral' | 'mint' | 'sky' | 'plum' | 'moss' | 'sand' | 'ice';
 
 const TINTS: readonly PegTint[] = ['amber', 'sky', 'coral', 'moss', 'plum', 'sand', 'mint', 'ice'];
 

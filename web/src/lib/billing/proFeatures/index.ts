@@ -1,5 +1,5 @@
 export { exceedsAllowance, proCopy, proFacts } from './facts';
-export { parseProLocation, proEntryHref, proFeaturePath, type ProLocation } from './paths';
+export { parseProLocation, proEntryHref, proFeaturePath } from './paths';
 export {
   findProFeature,
   PRO_FEATURE_GROUPS,

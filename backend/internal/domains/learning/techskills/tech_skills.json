@@ -26165,7 +26165,7 @@
           "id": "big-o-resume-bigo-story",
           "kind": "resume_verify",
           "difficulty": "production",
-          "question": "Describe a real algorithm or data-structure optimization you shipped outside LeetCode (turning O(N²) into O(N) or bounding memory).",
+          "question": "Describe a real algorithm or data-structure optimization you shipped outside coding practice (turning O(N²) into O(N) or bounding memory).",
           "whyAsked": "Connects CS theory directly to shipped work.",
           "keyPoints": [
             "Concrete production dataset/scale",

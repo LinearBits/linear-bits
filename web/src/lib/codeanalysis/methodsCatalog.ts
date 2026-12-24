@@ -11,9 +11,9 @@ export interface DeclaredCodeSymbol {
   recursive: boolean;
 }
 
-export const JAVA_TYPE_RE =
+const JAVA_TYPE_RE =
   /^\s*(?:(?:public|private|protected|abstract|final|static|sealed)\s+)*(?:class|interface|enum|record)\s+([A-Za-z_$][\w$]*)/;
-export const JAVA_METHOD_RE =
+const JAVA_METHOD_RE =
   /^\s*(?:(?:public|private|protected|static|final|synchronized|abstract|default|native)\s+)*(?:<[^>]+>\s+)?[\w<>[\],.?]+(?:\s*\[\])*\s+([A-Za-z_$][\w$]*)\s*\([^;]*\)\s*(?:throws\s+[\w.,\s]+)?\{?\s*$/;
 
 export const NON_CALL_WORDS = new Set([

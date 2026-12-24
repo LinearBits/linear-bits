@@ -39,7 +39,7 @@ const BOARD_CARD_ROW = 194;
  * Scrolls a virtualized grid's window onto one of its cards so the row mounts.
  * Returns false when the card is not in this grid.
  */
-export type RevealCard = (nodeId: string) => boolean;
+type RevealCard = (nodeId: string) => boolean;
 export type RevealRegistry = Map<string, RevealCard>;
 
 /** Round-capped progress arc over a faint track — the board twin of the canvas ring. */

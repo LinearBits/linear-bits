@@ -60,8 +60,6 @@ import {
 import { ImageEditor, ImageLightbox } from './IdeaImageEditor';
 import './idea-node-image.css';
 
-export type { ImageFit };
-
 const isLink = isImageLink;
 const lightbox = imageLightbox;
 const recordSize = recordImageSize;

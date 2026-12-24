@@ -35,7 +35,7 @@ const SUBGRAPH_HEIGHT = 166;
 export const TRACED_SYSTEMS = ['system-ingest', 'system-reason', 'system-deliver'] as const;
 const MINI_PIECE = 'M -6 -5 h 8 v 3 a 2.5 2.5 0 1 1 0 4 v 3 h -8 z';
 
-export type TopologyLinkData = Record<string, unknown> & {
+type TopologyLinkData = Record<string, unknown> & {
   accent: TopologyAccent;
   active: boolean;
   muted: boolean;

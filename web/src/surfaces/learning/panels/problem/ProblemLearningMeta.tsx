@@ -23,7 +23,7 @@ import {
 } from './useProblemMetaPopover';
 import './ProblemLearningMetaMobile.css';
 
-export { patternRefsForItem, type PatternRef };
+export { patternRefsForItem };
 
 function MethodMetaPopover({ variant }: { variant: CodeVariant }) {
   const {

@@ -6,10 +6,10 @@ import { isNumberList, readJsonListSafe } from './ideaAlgorithmKit';
 import { focusCard, useSharedNoteMeta } from './ideaCardBodyKit';
 import type { IdeaNodeBodyProps } from './ideaNodeTypes';
 
-export const DEFAULT_ARRAY = [-4, -1, -1, 0, 1, 2];
+const DEFAULT_ARRAY = [-4, -1, -1, 0, 1, 2];
 export const DEFAULT_BST = [15, 10, 20, 8, 12, 17, 25];
-export const DEFAULT_LABELS = ['A', 'B', 'C', 'D', 'E'];
-export const DEFAULT_GRAPH_EDGES: [number, number][] = [
+const DEFAULT_LABELS = ['A', 'B', 'C', 'D', 'E'];
+const DEFAULT_GRAPH_EDGES: [number, number][] = [
   [0, 1],
   [0, 2],
   [1, 3],
@@ -22,7 +22,7 @@ export const MAX_NODES = 8;
 
 const isText = (value: unknown): value is string => typeof value === 'string';
 
-export const sameDsEdge = (a: [number, number], i: number, j: number) =>
+const sameDsEdge = (a: [number, number], i: number, j: number) =>
   (a[0] === i && a[1] === j) || (a[0] === j && a[1] === i);
 
 export function parseDsLabels(text: string): string[] | null {

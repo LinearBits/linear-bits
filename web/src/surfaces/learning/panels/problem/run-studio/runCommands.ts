@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-export const RUN_COMMAND_GROUPS = [
+const RUN_COMMAND_GROUPS = [
   'Run',
   'Testcases',
   'Editor',
@@ -9,7 +9,7 @@ export const RUN_COMMAND_GROUPS = [
   'Workspace',
   'Language',
 ] as const;
-export type RunCommandGroup = (typeof RUN_COMMAND_GROUPS)[number];
+type RunCommandGroup = (typeof RUN_COMMAND_GROUPS)[number];
 
 export interface RunCommand {
   id: string;

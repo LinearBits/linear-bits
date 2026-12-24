@@ -36,7 +36,7 @@ import {
   useBeatCardMeta,
 } from './IdeaNodeCardHeaderControls';
 
-export interface IdeaNodeCardRunView {
+interface IdeaNodeCardRunView {
   state: 'active' | 'done' | 'queued' | 'muted' | null;
   order: number | null;
   stepMs?: number | undefined;

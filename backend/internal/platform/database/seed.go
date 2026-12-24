@@ -19,7 +19,7 @@ const (
 	SeedEnrichmentName            = "content_enrichment"
 	SeedMemoryRoomsName           = "memory_rooms"
 	SeedJobtraceName              = "jobtrace_companies"
-	MemoryRoomSeedSourceDigest    = "7587c4e941319ca7"
+	MemoryRoomSeedSourceDigest    = "f2ea108d641c1eb8"
 	MemoryRoomSpecCount           = 381
 	MemoryRoomPublishedAssetCount = 497
 	seedLockWaitTimeout           = 90 * time.Second

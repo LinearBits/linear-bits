@@ -2,12 +2,12 @@ export type InterviewTint = 'emerald' | 'sky' | 'violet' | 'amber' | 'coral';
 
 export type InterviewRoundId = 'coding' | 'system-design' | 'debug' | 'behavioral';
 
-export interface InterviewRubricLine {
+interface InterviewRubricLine {
   readonly label: string;
   readonly score: number;
 }
 
-export interface InterviewNote {
+interface InterviewNote {
   readonly text: string;
   readonly good: boolean;
 }

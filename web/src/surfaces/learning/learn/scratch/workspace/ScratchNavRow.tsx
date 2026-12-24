@@ -26,7 +26,7 @@ export function matchesQuery(scratch: ScratchItem, needle: string): boolean {
 }
 
 /** Roving focus across every row in the navigator, library and pads alike. */
-export function focusSiblingItem(from: HTMLElement, key: string): boolean {
+function focusSiblingItem(from: HTMLElement, key: string): boolean {
   const root = from.closest('[data-scratch-nav]');
   if (!root) return false;
   const tabs = Array.from(root.querySelectorAll<HTMLElement>('[data-nav-item]'));

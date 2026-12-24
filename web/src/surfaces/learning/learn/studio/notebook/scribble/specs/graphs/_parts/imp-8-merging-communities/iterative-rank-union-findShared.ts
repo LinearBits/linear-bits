@@ -1,6 +1,6 @@
 import type { GraphFrame, GraphScene } from '../../../../spec/scribbleSpec';
 
-export const chats: Omit<GraphScene, 'frames' | 'headline'> = {
+const chats: Omit<GraphScene, 'frames' | 'headline'> = {
   kind: 'graph',
   nodes: [
     { id: '1', x: 38, y: 50 },

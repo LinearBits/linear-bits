@@ -45,11 +45,6 @@ export type Item =
     }
   | { kind: 'record'; hit: SearchHit };
 
-export type SearchResults = {
-  query: string;
-  hits: SearchHit[];
-};
-
 export const NAVIGATION_DESTINATIONS: readonly Extract<Item, { kind: 'destination' }>[] = [
   {
     kind: 'destination',

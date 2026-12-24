@@ -19,7 +19,7 @@ export const EMPTY_BOOT_CATALOG: Catalog = Object.freeze({
   curriculumAdjacent: () => ({ total: 0 }),
 });
 
-export interface CatalogStoreRecord {
+interface CatalogStoreRecord {
   catalog: Catalog;
   source: 'static' | 'api';
   ready: boolean;
@@ -27,7 +27,7 @@ export interface CatalogStoreRecord {
   readonly listeners: Set<() => void>;
 }
 
-export const CATALOG_STORE_TOKEN = createRuntimeToken<CatalogStoreRecord>('content/catalogStore');
+const CATALOG_STORE_TOKEN = createRuntimeToken<CatalogStoreRecord>('content/catalogStore');
 
 function recordOf(runtime: AppRuntime): CatalogStoreRecord {
   return runtime.get(CATALOG_STORE_TOKEN, () => ({

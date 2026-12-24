@@ -46,7 +46,7 @@ export interface SkillRoadmapGraph {
 }
 
 /**
- * NeetCode-style DSA Skill Tree topology anchored directly on LinearBits'
+ * DSA Skill Tree topology anchored directly on LinearBits'
  * canonical categories and `CATEGORY_UNLOCK_EDGES` from `taxonomy.ts`.
  */
 export const ROADMAP_NODE_SPECS: readonly RoadmapNodeSpec[] = [
@@ -239,7 +239,7 @@ export const ROADMAP_NODE_SPECS: readonly RoadmapNodeSpec[] = [
 /**
  * Supplemental pedagogical edges linking the extra DSA topics (`matrices`, `math`,
  * `graphs`, `streams-io`, `database`) into `CATEGORY_UNLOCK_EDGES` so the skill
- * tree forms one cohesive NeetCode-style prerequisite DAG.
+ * tree forms one cohesive prerequisite DAG.
  */
 const SUPPLEMENTAL_ROADMAP_EDGES: ReadonlyArray<readonly [string, string]> = [
   ['arrays', 'prefix-sum'],

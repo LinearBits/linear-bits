@@ -5,7 +5,7 @@ import type { BoardModeDefinition, DockTabSpec } from './boardModeRegistry';
 import { useChromeMenu } from './IdeaBoardInfoPopover';
 import { MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
 
-export interface DockTabCluster {
+interface DockTabCluster {
   id: string;
   label: string;
   tabIds: readonly string[];

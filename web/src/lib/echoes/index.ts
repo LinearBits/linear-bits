@@ -2,14 +2,7 @@
  * Code Echoes library — pure, framework-free. Shared by the build-time extractor
  * and the runtime panel. See {@link ./types} for the vocabulary.
  */
-export type {
-  ConceptDef,
-  EchoBlock,
-  EchoGroup,
-  EchoIndex,
-  EchoMember,
-  SectionKindLabelMap,
-} from './types';
+export type { EchoBlock, EchoGroup, EchoIndex, EchoMember } from './types';
 export { extractBlocks } from './extract';
 export { buildEchoIndex } from './cluster';
 

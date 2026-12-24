@@ -70,7 +70,7 @@ export type EngineFlowNode = Node<EngineNodeData, 'engine'>;
 export type TokenStreamFlowNode = Node<TokenStreamNodeData, 'stream'>;
 export type ExperimentNode = InputFlowNode | EngineFlowNode | TokenStreamFlowNode;
 
-export type ExperimentEdgeData = {
+type ExperimentEdgeData = {
   label: string;
   onRemove?: (edgeId: string) => void;
 };
