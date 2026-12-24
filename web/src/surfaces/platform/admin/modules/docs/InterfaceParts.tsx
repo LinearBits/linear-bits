@@ -33,7 +33,7 @@ import { DocSection } from './docsPrimitives';
 const PAGE_TYPES = [
   ['Settings', 'small', 48, 'One column of cards. Each card saves itself.'],
   ['List', 'default', 75, 'Filters on the left of one row, New at its right end, then the table.'],
-  ['Detail', 'large', 100, 'The record, with related work beside it.'],
+  ['Detail', 'default', 75, 'The record, with related work beside it.'],
   ['Workspace', 'full', 120, 'A board, editor or canvas that uses the whole window.'],
 ] as const;
 
