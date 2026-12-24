@@ -8,6 +8,7 @@ import {
   ActivityIcon,
 } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
+import { useQueryParam } from '@linearbits/sdk/ui';
 import { computeCanonicalReadiness } from '@/domain/learn/readinessScore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -57,6 +58,7 @@ const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof Lay
   { id: 'suite', label: 'Deep Visualizers', icon: LayersIcon },
   { id: 'pulse', label: 'Ecosystem Pulse', icon: ActivityIcon },
 ];
+const SECTION_IDS = SECTIONS.map((section) => section.id);
 
 export function AnalyticsPage() {
   useDocumentTitle('Learning Analytics & Mastery — LinearBits');
@@ -86,7 +88,9 @@ export function AnalyticsPage() {
   const reviewsVisible = memorization.resolved && memorization.allowed;
   const reviewSrs = reviewsVisible ? srs : undefined;
 
-  const [activeSection, setActiveSection] = useState<AnalyticsSection>('suite');
+  const [activeSection, setActiveSection] = useQueryParam<AnalyticsSection>('section', 'suite', {
+    allowed: SECTION_IDS,
+  });
   const tabsId = useId();
   const tabId = (section: AnalyticsSection) => `${tabsId}-${section}-tab`;
   const panelId = (section: AnalyticsSection) => `${tabsId}-${section}-panel`;

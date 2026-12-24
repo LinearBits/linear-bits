@@ -72,10 +72,6 @@ function timezoneFormat(timezone: string): Intl.DateTimeFormat | null {
   return format;
 }
 
-function validTimezone(timezone: string): boolean {
-  return timezoneFormat(timezone) !== null;
-}
-
 /**
  * The zone's own spelling of a name typed in another case. Intl matches zone
  * names case-insensitively, so "africa/cairo" validates here, while the
@@ -120,7 +116,7 @@ export function DailyReportSettingsPanel() {
   const timezoneError = useMemo(() => {
     const timezone = draft.timezone.trim();
     if (!timezone) return 'Timezone is required.';
-    return validTimezone(timezone) ? '' : 'Enter a valid IANA timezone, such as Africa/Cairo.';
+    return timezoneFormat(timezone) ? '' : 'Enter a valid IANA timezone, such as Africa/Cairo.';
   }, [draft.timezone]);
   const scheduleError = TIME_PATTERN.test(draft.sendTime) ? '' : 'Enter a valid 24-hour time.';
   const recipientsError =
@@ -175,8 +171,11 @@ export function DailyReportSettingsPanel() {
   }, [load]);
 
   const cancelEdits = () => {
-    if (baseline) setDraft(baseline);
+    setRecipientInput('');
     setRecipientError('');
+    // After a conflict the values held here are the old ones.
+    if (saveConflict) void load();
+    else if (baseline) setDraft(baseline);
   };
 
   const addRecipient = useCallback(() => {

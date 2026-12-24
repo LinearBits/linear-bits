@@ -44,7 +44,7 @@ Pick one of four page types. `PageContainer` sets the width; do not invent anoth
 | Detail    | `default` (75rem)    | Title, status and key facts      | Beside the title            | The record, with related work beside it                               |
 | Workspace | `full`               | None; the top row names the page | On the top row              | A board, editor, canvas or wide data table that uses the whole window |
 
-`large` (100rem) is for a dashboard or list whose columns do not fit in 75rem.
+`large` (100rem) is for a dashboard or list whose columns do not fit in 75rem. Desktop root text is 90%, so 48, 75 and 100rem come out at about 691, 1080 and 1440px there.
 
 - **ERP width is the person's choice.** ERP pages open centred at 86rem; Shift W or View options switches to full width, and a saved choice wins. Do not fix a width on an ERP page, except the settings column.
 - **One main button per page,** in the place its type gives it.

@@ -7,8 +7,29 @@ import { LearnTokenSheet } from './LearnTokenSheet';
 import { adjustLearnTokens, fetchLearnTokenWallet, type LearnTokenWallet } from './tokenEconomyApi';
 
 vi.mock('@admin/shell/overlays', () => ({
-  Sheet: ({ open, children }: { open: boolean; children: React.ReactNode }) =>
-    open ? <div>{children}</div> : null,
+  Sheet: ({
+    open,
+    onClose,
+    confirmDismiss,
+    children,
+  }: {
+    open: boolean;
+    onClose: () => void;
+    confirmDismiss: () => boolean | Promise<boolean>;
+    children: React.ReactNode;
+  }) =>
+    open ? (
+      <div>
+        {children}
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => void Promise.resolve(confirmDismiss()).then((ok) => ok && onClose())}
+        >
+          Close panel
+        </button>
+      </div>
+    ) : null,
   ConfirmDialog: ({
     open,
     confirmLabel,
@@ -232,5 +253,29 @@ describe('LearnTokenSheet', () => {
     renderSheet();
     expect(await screen.findByText('Unlimited')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Grant/ })).toBeNull();
+  });
+
+  it('stays open while a correction is being sent', async () => {
+    const onClose = vi.fn();
+    let finish!: () => void;
+    vi.mocked(adjustLearnTokens).mockReturnValue(
+      new Promise((resolve) => {
+        finish = () =>
+          resolve({ ok: true, status: 200, data: { ok: true, balance: 50, delta: 10 } });
+      }),
+    );
+    render(<LearnTokenSheet open onClose={onClose} userId="user-1" userLabel="Ada" />);
+    await screen.findByText('40');
+    fireEvent.change(screen.getByRole('textbox', { name: /Reason/ }), {
+      target: { value: 'goodwill' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    await Promise.resolve();
+    expect(onClose).not.toHaveBeenCalled();
+    finish();
+    await screen.findByText(/New balance: 50/);
+    fireEvent.click(screen.getByRole('button', { name: 'Close panel' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalledOnce());
   });
 });

@@ -12,6 +12,7 @@ import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
+import { adjustmentDismissGuard, DEFAULT_ADJUSTMENT_AMOUNT } from './adjustmentDismissGuard';
 import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { adjustUserCredits, getUserCredits, type JobsCreditLedgerEntry } from './billingUserApi';
 import { countLabel } from '@/lib/utils/plural';
@@ -88,7 +89,7 @@ export function CreditSheet({
   canAdjust?: boolean;
 }) {
   const identity = useAccountIdentity();
-  const [amount, setAmount] = useState('10');
+  const [amount, setAmount] = useState(DEFAULT_ADJUSTMENT_AMOUNT);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -126,6 +127,8 @@ export function CreditSheet({
     if (!open) return;
     setActionError('');
     setNote('');
+    setAmount(DEFAULT_ADJUSTMENT_AMOUNT);
+    setReason('');
     setPendingDeduct(null);
     if (reopened) setOpenNonce((n) => n + 1);
     return () => {
@@ -209,6 +212,7 @@ export function CreditSheet({
     <Sheet
       open={open}
       onClose={onClose}
+      confirmDismiss={adjustmentDismissGuard({ busy, amount, reason })}
       icon={BriefcaseBusinessIcon}
       title={canAdjust ? 'Adjust Jobs credits' : 'Jobs credits'}
       description={userLabel}

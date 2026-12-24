@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GaugeIcon, Loader2Icon, MinusIcon, PlusIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
+import { adjustmentDismissGuard, DEFAULT_ADJUSTMENT_AMOUNT } from './adjustmentDismissGuard';
 import { Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { formatDateTime } from '@admin/lib/format';
 import { createOperatorIntentKey } from './operatorIntentKey';
@@ -37,7 +38,7 @@ export function LearnTokenSheet({
   /** Billing view access reads the wallet; a correction needs manage. */
   canAdjust?: boolean;
 }) {
-  const [amount, setAmount] = useState('10');
+  const [amount, setAmount] = useState(DEFAULT_ADJUSTMENT_AMOUNT);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -77,6 +78,7 @@ export function LearnTokenSheet({
     if (!open) return;
     setActionError('');
     setNote('');
+    setAmount(DEFAULT_ADJUSTMENT_AMOUNT);
     setReason('');
     setPendingDeduct(null);
     return () => {
@@ -148,6 +150,7 @@ export function LearnTokenSheet({
     <Sheet
       open={open}
       onClose={onClose}
+      confirmDismiss={adjustmentDismissGuard({ busy, amount, reason })}
       icon={GaugeIcon}
       title="Learn tokens"
       description={userLabel}

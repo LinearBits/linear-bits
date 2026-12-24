@@ -332,9 +332,14 @@ function EmptyStates() {
         name="Missing record"
         rule="Gone or not yours: say so plainly and link back to the list it came from."
       >
-        <span className="text-xs text-ink2">
-          This supplier no longer exists. <span className="underline">Back to suppliers</span>
-        </span>
+        <EmptyStatePresentational
+          title="This supplier no longer exists"
+          description="It was deleted, or you no longer have access to it."
+        >
+          <Btn size="sm" variant="ghost">
+            Back to suppliers
+          </Btn>
+        </EmptyStatePresentational>
       </Part>
     </>
   );
