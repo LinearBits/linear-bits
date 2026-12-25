@@ -1,4 +1,4 @@
-.java-example {
+.practice-example {
   display: block;
   width: 100%;
   max-width: 32rem;
@@ -11,45 +11,45 @@
   white-space: pre;
 }
 
-.java-example text {
+.practice-example text {
   fill: currentColor;
 }
 
-.java-example .value {
+.practice-example .value {
   font-family: var(--mono, monospace);
   font-weight: 700;
   fill: var(--ink, #142838);
 }
 
-.java-example .tile {
+.practice-example .tile {
   fill: var(--panel, white);
   stroke: color-mix(in srgb, currentColor 40%, transparent);
   stroke-width: 1.4;
 }
 
-.java-example .mint {
+.practice-example .mint {
   color: color-mix(in srgb, #069776 70%, var(--ink, #142838));
 }
 
-.java-example .blue {
+.practice-example .blue {
   color: color-mix(in srgb, #4680eb 70%, var(--ink, #142838));
 }
 
-.java-example .gold {
+.practice-example .gold {
   color: color-mix(in srgb, #e49222 70%, var(--ink, #142838));
 }
 
-.java-example :is(.mint, .blue, .gold) .tile {
+.practice-example :is(.mint, .blue, .gold) .tile {
   fill: color-mix(in srgb, currentColor 15%, var(--panel, white));
   stroke: currentColor;
   stroke-width: 2;
 }
 
-.java-example .muted .value {
+.practice-example .muted .value {
   fill: currentColor;
   text-decoration: line-through;
 }
 
-.illustration-photo-gallery__scene-art--front:has(> .java-example) {
+.illustration-photo-gallery__scene-art--front:has(> .practice-example) {
   bottom: 2.25rem;
 }

@@ -1,27 +1,6 @@
-export type ExampleRow = {
-  label: string;
-  values: string[];
-  focus: number[];
-  muted: number[];
-};
+import { row, type PracticeExample } from './practiceExample';
 
-export type JavaExample = {
-  caption: string;
-  result: string;
-  rows?: ExampleRow[];
-  diagram?: 'mirror' | 'gap' | 'compass' | 'intervals' | 'tree' | 'roads' | 'critical';
-};
-
-function row(
-  label: string,
-  values: string,
-  focus: number[] = [],
-  muted: number[] = [],
-): ExampleRow {
-  return { label, values: values.split(' '), focus, muted };
-}
-
-const javaExamples: Readonly<Record<string, JavaExample>> = {
+export const javaExamples: Readonly<Record<string, PracticeExample>> = {
   'telemetry-gap': {
     diagram: 'gap',
     caption: 'Subtract as long, then take the absolute value.',
@@ -362,9 +341,3 @@ const javaExamples: Readonly<Record<string, JavaExample>> = {
     result: 'go 3\njava 3\nrust 1',
   },
 };
-
-export function javaExampleFor(id: string): JavaExample | undefined {
-  if (!id.startsWith('ext-java-')) return undefined;
-  const key = id.slice('ext-java-'.length);
-  return Object.hasOwn(javaExamples, key) ? javaExamples[key] : undefined;
-}

@@ -826,7 +826,7 @@
 /* Hide the masthead caption when the memory scene is present so it doesn't
    hang over the Scene Book. */
 .nb-problem-skin
-  .overview-book-spread__pages:has(.two-sum-memory-scene, .java-example)
+  .overview-book-spread__pages:has(.two-sum-memory-scene, .practice-example)
   .nb-masthead__summary {
   display: none;
 }

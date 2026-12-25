@@ -12,8 +12,8 @@ import { IntervalsIllustration } from './illustrations/IntervalsIllustration';
 import { LinearStructureIllustration } from './illustrations/LinearStructureIllustration';
 import { BacktrackingIllustration } from './illustrations/BacktrackingIllustration';
 import { GenericIllustration } from './illustrations/GenericIllustration';
-import { JavaExampleIllustration } from './illustrations/JavaExampleIllustration';
-import { javaExampleFor } from './illustrations/javaExamples';
+import { PracticeIllustration } from './illustrations/PracticeIllustration';
+import { practiceExampleFor } from './illustrations/practiceExamples';
 
 interface ProblemIllustrationProps {
   item: Item;
@@ -28,7 +28,7 @@ export const ProblemIllustration = memo(function ProblemIllustration({
 }: ProblemIllustrationProps) {
   const titleId = useId().replace(/:/g, '');
   const id = problemContentIdForItem(item);
-  const example = javaExampleFor(id);
+  const example = practiceExampleFor(id);
   const model = useMemo(
     () =>
       example
@@ -43,7 +43,7 @@ export const ProblemIllustration = memo(function ProblemIllustration({
   );
 
   if (example)
-    return <JavaExampleIllustration example={example} title={item.title} titleId={titleId} />;
+    return <PracticeIllustration example={example} title={item.title} titleId={titleId} />;
   if (!model) return null;
   if (model.stringVisual) return <SequenceIllustration model={model} titleId={titleId} />;
   if (
