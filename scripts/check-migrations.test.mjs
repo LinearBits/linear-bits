@@ -233,3 +233,21 @@ test('a later migration that destroys data must say why', () => {
     rmSync(tree, { recursive: true, force: true });
   }
 });
+
+test('timestamped migrations after the grandfather cutoff must carry a valid UTC calendar timestamp', () => {
+  const grandfathered = runGuard([...baseline, '20261223950200_grandfathered_hour.sql']);
+  assert.equal(grandfathered.status, 0, grandfathered.stderr);
+
+  const validLater = runGuard([...baseline, '20261224235959_valid_utc.sql']);
+  assert.equal(validLater.status, 0, validLater.stderr);
+
+  for (const bad of [
+    '20261224950100_invalid_hour.sql',
+    '20261301000000_invalid_month.sql',
+    '20261224126000_invalid_minute.sql',
+  ]) {
+    const res = runGuard([...baseline, bad]);
+    assert.equal(res.status, 1, `${bad} was accepted`);
+    assert.match(res.stderr, /invalid UTC timestamp prefix/, bad);
+  }
+});

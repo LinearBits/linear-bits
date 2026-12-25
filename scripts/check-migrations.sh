@@ -123,6 +123,26 @@ for number in $(printf '%s\n' $migration_numbers | sort -u); do
   fi
 done
 
+# Timestamped migrations after VALID_TIMESTAMP_AFTER must use real UTC calendar
+# timestamps (MM 01-12, DD 01-31, HH 00-23, MI 00-59, SS 00-59) rather than
+# synthetic hour/minute sorting hacks (seven earlier Dec 2026 files are
+# grandfathered because they are already applied).
+VALID_TIMESTAMP_AFTER=20261223950200
+for f in "$MIGRATIONS_DIR"/*.sql; do
+  name="$(basename "$f")"
+  [[ "$name" =~ ^[0-9]{14}_ ]] || continue
+  ts="${name:0:14}"
+  (( 10#$ts > 10#$VALID_TIMESTAMP_AFTER )) || continue
+  mm=$(( 10#${ts:4:2} ))
+  dd=$(( 10#${ts:6:2} ))
+  hh=$(( 10#${ts:8:2} ))
+  mi=$(( 10#${ts:10:2} ))
+  ss=$(( 10#${ts:12:2} ))
+  if (( mm < 1 || mm > 12 || dd < 1 || dd > 31 || hh > 23 || mi > 59 || ss > 59 )); then
+    fail_migration_name "Migration $name has an invalid UTC timestamp prefix ($ts); use npm run new-migration -- <name>."
+  fi
+done
+
 # Row-level security has no session bypass since 20261214094616: cross-tenant
 # work connects as a role that bypasses RLS itself (RLS_BYPASS_DATABASE_URL, or
 # the schema owner for migrations). A later migration that reads or sets
