@@ -316,7 +316,7 @@ type DigestViewerIdentity struct {
 // DigestViewerIdentityByID reads staff entitlement and creation timestamp for profileID.
 func (r *Repository) DigestViewerIdentityByID(ctx context.Context, profileID string) (DigestViewerIdentity, error) {
 	if _, err := database.ParseUUID(profileID); err != nil {
-		return DigestViewerIdentity{}, nil
+		return DigestViewerIdentity{}, nil //nolint:nilerr // malformed IDs resolve as missing viewer rather than an error
 	}
 	p, err := r.ProfileByID(ctx, profileID)
 	if err != nil {

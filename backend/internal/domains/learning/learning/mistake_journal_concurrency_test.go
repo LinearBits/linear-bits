@@ -19,7 +19,9 @@ func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {
 	if _, err := pool.Exec(ctx, `insert into identity.users(id) values ($1)`, owner); err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(context.Background(), `delete from identity.users where id=$1`, owner)
+	defer func() {
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1`, owner)
+	}()
 	if _, err := pool.Exec(ctx, `insert into learn.learning_mistake_journal(id,profile_id,title,source_kind,root_cause,confidence,next_review_at) values ($1,$2,'Review test','problem','other',3,now())`, id, owner); err != nil {
 		t.Fatal(err)
 	}

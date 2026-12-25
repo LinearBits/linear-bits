@@ -405,12 +405,12 @@ func PrivacyPlan() privacy.Plan {
 			"learn.run_token_mints":                  "Per-day count of sandbox runs used for the cost ceiling; an operational tally, not authored content.",
 			"learn.learner_memory_language_progress": "Position in a guided sequence, derived from learning_progress.",
 			"learn.memory_room_choices":              "Which room art was picked for a problem; a display preference.",
-			"learn.learning_sync_tombstones":       "Sync bookkeeping: when a note, draft, read or memory cue was deleted, so devices drop their copy; nothing authored remains.",
-			"learn.learning_assignments":           "A coaching relationship with another person, who has their own export.",
+			"learn.learning_sync_tombstones":         "Sync bookkeeping: when a note, draft, read or memory cue was deleted, so devices drop their copy; nothing authored remains.",
+			"learn.learning_assignments":             "A coaching relationship with another person, who has their own export.",
 			"learn.learning_coaching_shares":         "An access grant between two people.",
 			"learn.study_events":                     "High-volume telemetry behind learning_progress and xp_events; the aggregates are exported instead.",
 			"learn.memory_house_tours":               "Position in a guided sequence.",
-			"learn.learner_profiles":                  "Derived XP and level balance recomputed from learning_xp_events, which is exported.",
+			"learn.learner_profiles":                 "Derived XP and level balance recomputed from learning_xp_events, which is exported.",
 		},
 	}
 }

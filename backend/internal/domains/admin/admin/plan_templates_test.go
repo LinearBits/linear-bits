@@ -226,9 +226,9 @@ values ('Plan template contract admin', false) returning id::text`).Scan(&adminI
 	}
 	defer pool.Exec(context.Background(), `delete from identity.user_roles where user_id = $1::uuid`, adminID) //nolint:errcheck
 	defer pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, adminID)           //nolint:errcheck
-	defer pool.Exec(context.Background(), `delete from learn.plan_templates where id = $1`, templateID)     //nolint:errcheck
-	defer pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)              //nolint:errcheck
-	defer pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)            //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from learn.plan_templates where id = $1`, templateID)        //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)                 //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)               //nolint:errcheck
 	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Admin contract course')`, courseID); err != nil {
 		t.Fatal(err)
 	}

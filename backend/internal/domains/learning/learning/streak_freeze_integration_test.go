@@ -21,7 +21,9 @@ func TestStreakFreezeMonthlyAllowanceConcurrent(t *testing.T) {
 	if _, err := pool.Exec(ctx, `insert into identity.users(id) values ($1)`, owner); err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `delete from identity.users where id=$1`, owner)
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from identity.users where id=$1`, owner)
+	}()
 	repo := TestRepository(database.NewDB(pool))
 	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	spent := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)

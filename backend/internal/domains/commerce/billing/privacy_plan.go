@@ -68,7 +68,7 @@ func PrivacyPlan() privacy.Plan {
 			},
 		},
 		ExportExempt: map[string]string{
-			"billing.accounts":         "Account plan and subscription status are exported at top-level billing; Stripe customer/subscription identifiers and reconciliation telemetry are internal.",
+			"billing.accounts":           "Account plan and subscription status are exported at top-level billing; Stripe customer/subscription identifiers and reconciliation telemetry are internal.",
 			"billing.company_exclusions": "Only records that a person left a company, so its email domain does not add them back.",
 			"billing.checkout_starts":    "Funnel telemetry: that a checkout session was opened, with no payment detail; the subscription history is exported.",
 		},
