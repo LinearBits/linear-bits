@@ -246,8 +246,8 @@ frontend: learning-hub-dev ## Alias — learning hub dev server
 
 dev: learning-hub-dev ## Alias — learning hub dev server
 
-linear-job-dev: ## Jobs runs inside Learn (/jobs via make start); use make jobs-backend-dev for standalone Jobs API
-	@printf '$(DIM)Jobs UI now mounts inside Learn at /jobs (run $(CYAN)make start$(RESET)$(DIM); standalone Jobs API: $(CYAN)make jobs-backend-dev$(RESET)$(DIM)).$(RESET)\n'
+linear-job-dev: ## Jobs runs embedded inside Learn (/jobs via make start)
+	@printf '$(DIM)Jobs UI and API mount embedded inside Learn at /jobs (run $(CYAN)make start$(RESET)$(DIM)).$(RESET)\n'
 
 resume-parser-install: _require-uv ## Install the Python résumé parser
 	cd $(RESUME_PARSER_BACKEND_DIR) && $(UV) sync --inexact --package linearml-resume
@@ -293,15 +293,6 @@ jobs-db-up: _require-docker ## Start the Jobs Postgres via Docker (detached, :54
 
 jobs-db-down: _require-docker ## Stop the Jobs Postgres Docker container
 	cd $(JOBS_BACKEND_DIR) && $(DOCKER_COMPOSE) down
-
-jobs-backend-dev: _require-go ## Standalone Jobs API on :8084 (../linear-job/backend; own DB + accounts; loads .env if present)
-	@test -d $(JOBS_BACKEND_DIR) || { \
-		printf '$(YELLOW)Jobs backend not found at $(JOBS_BACKEND_DIR).$(RESET)\n' >&2; \
-		exit 1; \
-	}
-	@$(MAKE) --no-print-directory _free-port PORT=$(JOBS_API_PORT) NAME="Jobs API"
-	@printf '$(BOLD)Jobs API$(RESET) → http://localhost:$(JOBS_API_PORT)  $(DIM)(../linear-job/backend — own DB + accounts)$(RESET)\n'
-	cd $(JOBS_BACKEND_DIR) && set -a && [ -f .env ] && . ./.env; set +a; PORT=$(JOBS_API_PORT) $(GO) run ./cmd/jobserver
 
 ##@ Internal services (linear-services/)
 
@@ -671,7 +662,7 @@ _free-port:
 .PHONY: help install community-dev source-export start dev-all dev-collab dev-stack dev-ml hocuspocus-dev hocuspocus-service-install hocuspocus-service-dev \
 	        learning-hub-dev frontend frontend-dev dev \
 	        linear-job-dev resume-parser-install resume-parser-dev resume-parser-backend-dev resume-parser-check resume-ml-check admin-dev \
-	        backend backend-dev backend-stop backend-restart _ensure-pad-ml-env pad-ml-dev jobs-db-up jobs-db-down jobs-backend-dev piston-up piston-down preview \
+	        backend backend-dev backend-stop backend-restart _ensure-pad-ml-env pad-ml-dev jobs-db-up jobs-db-down piston-up piston-down preview \
         build build-all typecheck typecheck-all test test-all smoke-split test-edge-workers test-services \
         check-content check-design check-generated check-architecture check-runner-compat-attestation docs-check launch-state check test-gates \
 	        backend-build backend-vet backend-test backend-check backend-sqlc-diff backend-sqlc-generate backend-integration-check backend-check-integration erp-vet erp-test erp-arch erp-build-tools jobs-vet jobs-test jobs-arch learn-doctor learn-functional-audit learn-local-qa \
