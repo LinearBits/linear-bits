@@ -243,7 +243,8 @@
           <strong>A dock, not an overlay</strong>
           <p>
             Tools sit in a bar at the bottom of the screen with menus for marks, shapes, focus,
-            privacy, ink, and stage effects. Nothing extra is drawn on the page.
+            privacy, ink, and stage effects. Nothing extra is drawn on the page unless you add it
+            from the Studio menu.
           </p>
         </div>
         <div class="card">
@@ -342,9 +343,26 @@
           Chrome Web Store, and file URLs are unavailable. Website access keeps the drawing bridge
           available when you switch tabs. It reads the selected page address and title to label the
           dock, and the page size to arrange your windows. Page content is processed locally to
-          place annotations and blur regions; browsing history is not collected or transmitted.
-          While a drawing tool is on, pointer movement, clicks and shortcuts are used to place your
-          marks on that page; they are not recorded, logged or sent anywhere.
+          place annotations and blur regions. Chrome's browsing history is not read, and nothing
+          about the pages you visit is transmitted. While a drawing tool is on, pointer movement,
+          clicks and shortcuts are used to place your marks on that page; they are not sent
+          anywhere, and they are not recorded unless you switch on the step guide described below.
+        </p>
+        <p>
+          From version 1.1.0 the dock has a take clock, which you start yourself. While it runs, the
+          extension notes the address and title of each page you show in the recorded tab and the
+          chapters you mark, so it can write your video's chapters, links and description. If you
+          switch on the step guide, it also notes one line for each click and each field you fill
+          in, never what you type. These notes stay in this Chrome profile, at most 30 finished
+          sessions are kept, and you can delete them in the dock or in the extension's settings.
+          Pages in private windows are never noted.
+        </p>
+        <p>
+          The camera bubble shows your camera on the page you record. The extension's dock opens the
+          camera after you allow it in Chrome. The website does not receive it, and no picture is
+          recorded, stored or sent to a server. Live captions and the prompter's voice features use
+          Chrome's speech recognition, and Chrome may send microphone audio to a speech service to
+          transcribe it. Leave them off to keep audio on your device.
         </p>
         <p>
           Scripts you paste or write, prompter bookmarks, retake notes, and your display and layout
