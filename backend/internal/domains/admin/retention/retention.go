@@ -11,6 +11,7 @@ package retention
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"regexp"
@@ -225,9 +226,11 @@ func (p postgres) DeleteBatch(ctx context.Context, t Target, cutoff time.Time, l
 	if t.Purge != nil {
 		return t.Purge(ctx, p.db, cutoff, limit)
 	}
-	pool, err := p.db.BypassPool(ctx)
-	if err != nil {
-		return 0, err
+	// Declarative targets only sweep public.company_contact_leads and
+	// linear_job.* tables, none of which use tenant RLS.
+	pool := p.db.Pool()
+	if pool == nil {
+		return 0, errors.New("database pool unavailable")
 	}
 	// ctid keeps each batch small and locks only the rows it removes.
 	tag, err := pool.Exec(ctx,

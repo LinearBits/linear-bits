@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 type fakeCleanupExec struct {
@@ -64,5 +65,40 @@ func TestCleanupExpiredSessionsStopsOnCancel(t *testing.T) {
 func TestSessionCleanupSQLMatchesBatchSize(t *testing.T) {
 	if !strings.Contains(sessionCleanupBatchSQL, "LIMIT "+strconv.Itoa(sessionCleanupBatchSize)) {
 		t.Fatalf("batch SQL limit does not match sessionCleanupBatchSize:\n%s", sessionCleanupBatchSQL)
+	}
+}
+
+func TestParseSessionConnConfigDefaultsAndOverrides(t *testing.T) {
+	cfg, err := parseSessionConnConfig("postgres://user:pass@localhost:5432/linear_pad?sslmode=disable")
+	if err != nil {
+		t.Fatalf("parseSessionConnConfig: %v", err)
+	}
+	if cfg.ConnectTimeout != 5*time.Second {
+		t.Fatalf("ConnectTimeout = %s, want 5s", cfg.ConnectTimeout)
+	}
+	for k, want := range map[string]string{
+		"max_parallel_workers_per_gather":     "0",
+		"idle_in_transaction_session_timeout": "300000",
+		"idle_session_timeout":                "300000",
+		"statement_timeout":                   "5000",
+		"timezone":                            "UTC",
+	} {
+		if got := cfg.RuntimeParams[k]; got != want {
+			t.Errorf("RuntimeParams[%q] = %q, want %q", k, got, want)
+		}
+	}
+
+	override, err := parseSessionConnConfig("postgres://user:pass@localhost:5432/linear_pad?statement_timeout=9000&max_parallel_workers_per_gather=2&TimeZone=America/Chicago")
+	if err != nil {
+		t.Fatalf("parseSessionConnConfig override: %v", err)
+	}
+	if override.RuntimeParams["statement_timeout"] != "9000" {
+		t.Errorf("statement_timeout override = %q", override.RuntimeParams["statement_timeout"])
+	}
+	if override.RuntimeParams["max_parallel_workers_per_gather"] != "2" {
+		t.Errorf("max_parallel_workers_per_gather override = %q", override.RuntimeParams["max_parallel_workers_per_gather"])
+	}
+	if _, addedLower := override.RuntimeParams["timezone"]; addedLower {
+		t.Errorf("unexpected lowercase timezone added alongside TimeZone")
 	}
 }

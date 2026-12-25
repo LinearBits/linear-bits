@@ -17,10 +17,10 @@ where c.relkind in ('r', 'p')
 order by 1;
 
 -- 2. Every foreign key (single-column or composite) in a Pad-owned schema has a
---    supporting index: a non-partial index led by the constrained columns, or
---    a single-column partial index whose predicate is "col IS NOT NULL" (what
+--    supporting valid index: a non-partial index led by the constrained columns,
+--    or a single-column partial index whose predicate is "col IS NOT NULL" (what
 --    the planner needs for the parent-side delete/update check). ERP suite
---    tables keep their own gate (backend/erp/internal/quality/fk_index_gate_test.go).
+--    tables keep their own gate (../linear-erp/backend/internal/quality/fk_index_gate_test.go).
 with fk as (
   select c.conrelid, c.conname, c.conkey, array_length(c.conkey, 1) as n
   from pg_constraint c where c.contype = 'f'
@@ -29,7 +29,8 @@ with fk as (
          string_to_array(i.indkey::text, ' ')::int2[] as cols,
          i.indpred is not null as partial,
          pg_get_expr(i.indpred, i.indrelid) as pred,
-         i.indexprs is not null as expr
+         i.indexprs is not null as expr,
+         i.indisvalid
   from pg_index i
 )
 select 'fk_without_index ' || n.nspname || '.' || t.relname || '.' ||
@@ -46,35 +47,51 @@ where fk.n >= 1
   and n.nspname in ('public', 'linear_job', 'billing')
   and not exists (
     select 1 from idx
-    where idx.indrelid = fk.conrelid and not idx.expr
+    where idx.indrelid = fk.conrelid and idx.indisvalid and not idx.expr
       and idx.cols[1:fk.n] = fk.conkey[1:fk.n]
       and (not idx.partial or (fk.n = 1 and idx.pred = format('(%I IS NOT NULL)', a1.attname)))
   )
 order by 1;
 
 -- 3. Row-level security is consistent: a table with policies has RLS on, a
---    table with RLS on has at least one policy, and every suite table that
---    carries tenant_id is protected.
+--    table with RLS on has at least one policy, every suite/ml table that
+--    carries tenant_id is protected, and suite/ml/billing RLS tables enforce
+--    FORCE ROW LEVEL SECURITY so the table owner is bound too.
 select 'rls_without_policy ' || n.nspname || '.' || c.relname
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-where c.relkind = 'r' and c.relrowsecurity
+where c.relkind in ('r', 'p') and c.relrowsecurity
   and not exists (select 1 from pg_policy p where p.polrelid = c.oid)
 order by 1;
 
 select 'policy_without_rls ' || n.nspname || '.' || c.relname
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-where c.relkind = 'r' and not c.relrowsecurity
+where c.relkind in ('r', 'p') and not c.relrowsecurity
   and exists (select 1 from pg_policy p where p.polrelid = c.oid)
 order by 1;
 
 select 'tenant_table_without_rls ' || n.nspname || '.' || c.relname
 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-where c.relkind = 'r' and not c.relrowsecurity
-  and n.nspname in ('kernel', 'commerce', 'supply', 'finance', 'people', 'crm_ops', 'analytics', 'automation')
+where c.relkind in ('r', 'p') and not c.relrowsecurity
+  and n.nspname in ('kernel', 'commerce', 'supply', 'finance', 'people', 'crm_ops', 'analytics', 'automation', 'ml')
   and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'tenant_id' and not a.attisdropped)
 order by 1;
 
--- 4. No two indexes with the same definition on one table.
+select 'rls_not_forced ' || n.nspname || '.' || c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where c.relkind in ('r', 'p') and c.relrowsecurity and not c.relforcerowsecurity
+  and n.nspname in ('kernel', 'commerce', 'supply', 'finance', 'people', 'crm_ops', 'analytics', 'automation', 'ml', 'billing')
+order by 1;
+
+-- 4. No invalid indexes and no two indexes with the same definition on one table.
+select 'invalid_index ' || n.nspname || '.' || c.relname || '.' || idx.relname
+from pg_index i
+join pg_class c on c.oid = i.indrelid
+join pg_class idx on idx.oid = i.indexrelid
+join pg_namespace n on n.oid = c.relnamespace
+where not i.indisvalid
+  and n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast') and n.nspname not like 'legacy\_%'
+order by 1;
+
 select 'duplicate_index ' || array_to_string(array_agg(i.indexrelid::regclass::text order by i.indexrelid), ' = ')
 from pg_index i
 join pg_class c on c.oid = i.indrelid
@@ -82,6 +99,15 @@ join pg_namespace n on n.oid = c.relnamespace
 where n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast') and n.nspname not like 'legacy\_%'
 group by regexp_replace(pg_get_indexdef(i.indexrelid), '^CREATE (?:UNIQUE )?INDEX \S+ ON', 'CREATE INDEX ON')
 having count(*) > 1
+order by 1;
+
+-- 4b. No NOT VALID constraints left unvalidated.
+select 'unvalidated_constraint ' || n.nspname || '.' || c.relname || '.' || con.conname
+from pg_constraint con
+join pg_class c on c.oid = con.conrelid
+join pg_namespace n on n.oid = c.relnamespace
+where not con.convalidated
+  and n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast') and n.nspname not like 'legacy\_%'
 order by 1;
 
 -- 5. SECURITY DEFINER functions pin search_path (CVE-2018-1058 class).

@@ -108,30 +108,19 @@ func run() error {
 	var relayStop sync.WaitGroup
 
 	var relay *collabrelay.Relay
+	var relayPtr atomic.Pointer[collabrelay.Relay]
 	var relayFatal atomic.Pointer[error]
 	var outerWrap func(http.Handler) http.Handler
 	var openOpts []app.OpenOption
 	if collabrelay.Embedded() {
-		started, startErr := collabrelay.Start(
-			rootCtx,
-			listenPort(*addr, cfg.Port),
-			collabrelay.WithFatalHandler(func(fatalErr error) {
-				slog.Error("collab relay cannot be kept running; initiating graceful shutdown", "error", fatalErr)
-				relayFatal.CompareAndSwap(nil, &fatalErr)
-				stopRoot()
-			}),
-		)
-		if startErr != nil {
-			slog.Error("collab relay failed to start", "error", startErr)
-			relay = collabrelay.Unhealthy(startErr)
-		} else {
-			relay = started
-		}
-		outerWrap = relay.Mount
 		// Straight to the child: /collab/* is proxied to the relay's root only.
+		// The relay starts after app.Open finishes migrations/seeds so a failed
+		// boot never spawns Hocuspocus or opens its Postgres pool early.
 		openOpts = append(openOpts, app.WithCollabRelayRevokeURL(func() string {
-			if upstream := relay.Upstream(); upstream != "" {
-				return "http://" + upstream + "/revoke"
+			if r := relayPtr.Load(); r != nil {
+				if upstream := r.Upstream(); upstream != "" {
+					return "http://" + upstream + "/revoke"
+				}
 			}
 			return ""
 		}))
@@ -160,6 +149,25 @@ func run() error {
 	if err != nil {
 		slog.Error("app database initialization failed", "error", err)
 		return err
+	}
+	if collabrelay.Embedded() {
+		started, startErr := collabrelay.Start(
+			rootCtx,
+			listenPort(*addr, cfg.Port),
+			collabrelay.WithFatalHandler(func(fatalErr error) {
+				slog.Error("collab relay cannot be kept running; initiating graceful shutdown", "error", fatalErr)
+				relayFatal.CompareAndSwap(nil, &fatalErr)
+				stopRoot()
+			}),
+		)
+		if startErr != nil {
+			slog.Error("collab relay failed to start", "error", startErr)
+			relay = collabrelay.Unhealthy(startErr)
+		} else {
+			relay = started
+		}
+		relayPtr.Store(relay)
+		outerWrap = relay.Mount
 	}
 	if api != nil {
 		api.BootstrapPlatformAdmin(rootCtx)

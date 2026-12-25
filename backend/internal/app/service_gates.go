@@ -62,25 +62,35 @@ func (s *Service) wireFeatureGates(gate featureflags.Gate) error {
 }
 
 // verifyFeatureGates walks the Service's own fields and reports the first
-// handler that can hold a feature gate but holds none.
+// handler that can hold a feature gate (whether constructor-injected via
+// WithFeatureGate or setter-injected via SetFeatureGate) but holds none.
 func (s *Service) verifyFeatureGates() error {
 	value := reflect.ValueOf(s).Elem()
 	fields := value.Type()
 	for i := 0; i < fields.NumField(); i++ {
 		field := value.Field(i)
-		if field.Kind() != reflect.Pointer || field.IsNil() || !field.Type().Implements(featureGatedType) {
+		if field.Kind() != reflect.Pointer || field.IsNil() {
+			continue
+		}
+		isSetterGated := field.Type().Implements(featureGatedType)
+		elem := field.Elem()
+		if elem.Kind() != reflect.Struct {
 			continue
 		}
 		name := fields.Field(i).Name
-		gate := field.Elem().FieldByName(featureGateField)
-		if !gate.IsValid() || gate.Type() != featureGateType {
+		gate := elem.FieldByName(featureGateField)
+		hasGateField := gate.IsValid() && gate.Type() == featureGateType
+		if !isSetterGated && !hasGateField {
+			continue
+		}
+		if !hasGateField {
 			return fmt.Errorf(
 				"feature gate wiring: %s (%s) accepts a feature gate but has no %q field of type featureflags.Gate, so the wiring cannot be verified",
 				name, field.Type(), featureGateField)
 		}
 		if gate.IsNil() {
 			return fmt.Errorf(
-				"feature gate wiring: %s (%s) reached the service without a feature gate — it would serve its flag's catalog default forever; add it to coreModules (or featureGatedHandlers for a worker)",
+				"feature gate wiring: %s (%s) reached the service without a feature gate — it would serve its flag's catalog default forever; pass WithFeatureGate (or add it to coreModules/featureGatedHandlers)",
 				name, field.Type())
 		}
 	}

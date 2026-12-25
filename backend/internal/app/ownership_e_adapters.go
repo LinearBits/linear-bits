@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
@@ -276,9 +277,9 @@ func (a erpProfileAdapter) ContactsByIDs(ctx context.Context, ids []string) (map
 type erpOfferAdapter struct{ db *database.DB }
 
 func (a erpOfferAdapter) OffersMetadataByIDs(ctx context.Context, offerIDs []string) (map[string]erpbridge.OfferMeta, error) {
-	pool, err := a.db.BypassPool(ctx)
-	if err != nil {
-		return nil, err
+	pool := a.db.Pool()
+	if pool == nil {
+		return nil, errors.New("database pool unavailable")
 	}
 	rows, err := billing.OffersMetadataByIDs(ctx, pool, offerIDs)
 	if err != nil {
@@ -294,9 +295,9 @@ func (a erpOfferAdapter) OffersMetadataByIDs(ctx context.Context, offerIDs []str
 type erpPurchaseAdapter struct{ db *database.DB }
 
 func (a erpPurchaseAdapter) ListPurchasesSince(ctx context.Context, since time.Time) ([]erpbridge.PurchaseRevenueRow, error) {
-	pool, err := a.db.BypassPool(ctx)
-	if err != nil {
-		return nil, err
+	pool := a.db.Pool()
+	if pool == nil {
+		return nil, errors.New("database pool unavailable")
 	}
 	rows, err := entitlement.ListPurchasesSince(ctx, pool, since)
 	if err != nil {
@@ -317,9 +318,9 @@ func (a erpPurchaseAdapter) ListPurchasesSince(ctx context.Context, since time.T
 }
 
 func (a erpPurchaseAdapter) ListPurchasesBySessions(ctx context.Context, sessions []string) (map[string]erpbridge.PurchaseRevenueRow, error) {
-	pool, err := a.db.BypassPool(ctx)
-	if err != nil {
-		return nil, err
+	pool := a.db.Pool()
+	if pool == nil {
+		return nil, errors.New("database pool unavailable")
 	}
 	rows, err := entitlement.ListPurchasesBySessions(ctx, pool, sessions)
 	if err != nil {

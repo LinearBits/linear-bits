@@ -194,3 +194,39 @@ func TestRefuseForeignLedger(t *testing.T) {
 		}
 	}
 }
+
+func TestNoTransactionDirectiveDetection(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want bool
+	}{
+		{
+			name: "plain migration runs in transaction",
+			body: "-- regular comment\nCREATE INDEX idx_a ON public.t (a);\n",
+			want: false,
+		},
+		{
+			name: "leading directive opts out of transaction",
+			body: "-- Migration: concurrent index\n-- migrate:no-transaction\nCREATE INDEX CONCURRENTLY IF NOT EXISTS idx_a ON public.t (a);\n",
+			want: true,
+		},
+		{
+			name: "case-insensitive with blank lines before directive",
+			body: "\n  --   MIGRATE:NO-TRANSACTION  \nCREATE INDEX CONCURRENTLY idx_a ON public.t (a);\n",
+			want: true,
+		},
+		{
+			name: "directive after SQL statement is ignored",
+			body: "SELECT 1;\n-- migrate:no-transaction\n",
+			want: false,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := NoTransaction([]byte(tc.body)); got != tc.want {
+				t.Fatalf("NoTransaction() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}

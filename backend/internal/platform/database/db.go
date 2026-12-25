@@ -87,8 +87,10 @@ const (
 	// (internal/domains/identity/auth/session_store.go): 8 concurrent slots was a hard
 	// ceiling on concurrent authenticated requests service-wide, well below
 	// the 256-request global admission cap (config.APIMaxInflight).
+	// SessionPoolMaxIdle stays low and idle connections retire before PG's 5m
+	// idle_session_timeout so the session pool does not hold stale idle backends.
 	SessionPoolMaxOpen = 20
-	SessionPoolMaxIdle = 10
+	SessionPoolMaxIdle = 2
 )
 
 // DB wraps a Postgres pool.
@@ -304,12 +306,11 @@ func Open(ctx context.Context, cfg config.Database, opts ...OpenOption) (*DB, er
 		slog.Info("database: jobs company seed complete", "status", result.Status, "rows", result.RowCount)
 	}
 	if ownerPool != nil {
-		runtimeRoles := []string{poolCfg.ConnConfig.User}
-		if bypassCfg != nil {
-			runtimeRoles = append(runtimeRoles, bypassCfg.ConnConfig.User)
+		if err := grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, poolCfg.ConnConfig.User, false); err != nil {
+			return nil, err
 		}
-		for _, role := range runtimeRoles {
-			if err := grantRuntimeSchemaDML(ctx, ownerPool, role); err != nil {
+		if bypassCfg != nil && bypassCfg.ConnConfig.User != poolCfg.ConnConfig.User {
+			if err := grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, bypassCfg.ConnConfig.User, true); err != nil {
 				return nil, err
 			}
 		}
@@ -393,9 +394,23 @@ func openBypassPool(ctx context.Context, poolCfg *pgxpool.Config, cfg config.Dat
 	return pool, nil
 }
 
-// grantRuntimeSchemaDML grants DML privileges across non-system schemas from the
-// schema-owning migration role to a least-privilege runtime database role.
+// privilegedMaintenanceFunctions are SECURITY DEFINER owner functions that
+// archive/purge append-only audit logs or hard-delete erased workspaces. Only
+// the cross-tenant bypass role (and the schema owner) may execute them; the
+// low-privilege runtime role never calls them.
+var privilegedMaintenanceFunctions = []string{
+	"public.archive_audit_logs(integer, integer)",
+	"public.purge_audit_logs(integer, integer)",
+	"public.erase_workspace_rows(uuid, text[], integer)",
+}
+
+// grantRuntimeSchemaDML grants least-privilege DML across non-system schemas
+// from the schema-owning migration role to a non-bypass runtime role.
 func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string) error {
+	return grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, runtimeRole, false)
+}
+
+func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string, allowPrivilegedMaintenance bool) error {
 	runtimeRole = strings.TrimSpace(runtimeRole)
 	if runtimeRole == "" {
 		return nil
@@ -460,6 +475,20 @@ func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtime
 	if seedRunsExists {
 		if _, err := ownerPool.Exec(ctx, "REVOKE DELETE, TRUNCATE ON TABLE public.seed_runs FROM "+roleIdent); err != nil {
 			return err
+		}
+	}
+	if !allowPrivilegedMaintenance {
+		for _, fnSig := range privilegedMaintenanceFunctions {
+			var exists bool
+			if err := ownerPool.QueryRow(ctx, `SELECT to_regprocedure($1) IS NOT NULL`, fnSig).Scan(&exists); err != nil {
+				return err
+			}
+			if !exists {
+				continue
+			}
+			if _, err := ownerPool.Exec(ctx, "REVOKE EXECUTE ON FUNCTION "+fnSig+" FROM "+roleIdent); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -37,13 +36,12 @@ type RevenueSource struct {
 
 const revenueClaimLease = "5 minutes"
 
-func (r *Repository) revenuePool(ctx context.Context) (*pgxpool.Pool, error) {
-	pool, berr := r.db.BypassPool(ctx)
-	if berr != nil {
-		return nil, fmt.Errorf("erpbridge: RLS bypass pool unavailable: %w", berr)
-	}
+// billing.erp_revenue_postings has no RLS, so revenue posting bookkeeping
+// stays on the main pool rather than contending for the small RLS bypass pool.
+func (r *Repository) revenuePool(_ context.Context) (*pgxpool.Pool, error) {
+	pool := r.db.Pool()
 	if pool == nil {
-		return nil, errors.New("erpbridge: RLS bypass pool unavailable")
+		return nil, errors.New("erpbridge: database pool unavailable")
 	}
 	return pool, nil
 }

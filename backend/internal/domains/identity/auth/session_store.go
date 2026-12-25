@@ -4,12 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/alexedwards/scs/v2"
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 )
 
 // ctxSessionStore adapts the "sessions" table (schema owned by this service's
@@ -50,17 +52,55 @@ const sessionStoreTimeout = 5 * time.Second
 // cadence as before.
 const sessionCleanupInterval = 5 * time.Minute
 
-func openSessionDB(databaseURL string) (*sql.DB, error) {
-	db, err := sql.Open("pgx", databaseURL)
+const (
+	sessionPoolConnectTimeout = 5 * time.Second
+	sessionPoolMaxIdleTime    = 4 * time.Minute
+)
+
+func parseSessionConnConfig(databaseURL string) (*pgx.ConnConfig, error) {
+	cfg, err := pgx.ParseConfig(databaseURL)
 	if err != nil {
 		return nil, err
 	}
+	cfg.ConnectTimeout = sessionPoolConnectTimeout
+	if cfg.RuntimeParams["max_parallel_workers_per_gather"] == "" {
+		cfg.RuntimeParams["max_parallel_workers_per_gather"] = "0"
+	}
+	if cfg.RuntimeParams["idle_in_transaction_session_timeout"] == "" {
+		cfg.RuntimeParams["idle_in_transaction_session_timeout"] = "300000"
+	}
+	if cfg.RuntimeParams["idle_session_timeout"] == "" {
+		cfg.RuntimeParams["idle_session_timeout"] = "300000"
+	}
+	if cfg.RuntimeParams["statement_timeout"] == "" {
+		cfg.RuntimeParams["statement_timeout"] = "5000"
+	}
+	hasTZ := false
+	for k, v := range cfg.RuntimeParams {
+		if strings.EqualFold(k, "timezone") && v != "" {
+			hasTZ = true
+			break
+		}
+	}
+	if !hasTZ {
+		cfg.RuntimeParams["timezone"] = "UTC"
+	}
+	return cfg, nil
+}
+
+func openSessionDB(databaseURL string) (*sql.DB, error) {
+	cfg, err := parseSessionConnConfig(databaseURL)
+	if err != nil {
+		return nil, err
+	}
+	db := stdlib.OpenDB(*cfg)
 	// Coordinated with database.SessionPoolMaxOpen / pgx pool MaxConns so the
-	// two pools do not starve each other under Learn + Job traffic.
+	// two pools do not starve each other under Learn + Job traffic. Retire idle
+	// connections before Postgres's 5m idle_session_timeout.
 	db.SetMaxOpenConns(database.SessionPoolMaxOpen)
 	db.SetMaxIdleConns(database.SessionPoolMaxIdle)
 	db.SetConnMaxLifetime(time.Hour)
-	db.SetConnMaxIdleTime(15 * time.Minute)
+	db.SetConnMaxIdleTime(sessionPoolMaxIdleTime)
 	return db, nil
 }
 
@@ -105,7 +145,7 @@ func (s *ctxSessionStore) FindCtx(ctx context.Context, token string) ([]byte, bo
 	defer cancel()
 	var data []byte
 	err := s.db.QueryRowContext(ctx,
-		`SELECT data FROM sessions WHERE token = $1 AND current_timestamp < expiry`,
+		`SELECT data FROM public.sessions WHERE token = $1 AND current_timestamp < expiry`,
 		token,
 	).Scan(&data)
 	if err == sql.ErrNoRows {
@@ -121,7 +161,7 @@ func (s *ctxSessionStore) CommitCtx(ctx context.Context, token string, b []byte,
 	ctx, cancel := context.WithTimeout(ctx, sessionStoreTimeout)
 	defer cancel()
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO sessions (token, data, expiry) VALUES ($1, $2, $3)
+		`INSERT INTO public.sessions (token, data, expiry) VALUES ($1, $2, $3)
 		 ON CONFLICT (token) DO UPDATE SET data = EXCLUDED.data, expiry = EXCLUDED.expiry`,
 		token, b, expiry,
 	)
@@ -131,7 +171,7 @@ func (s *ctxSessionStore) CommitCtx(ctx context.Context, token string, b []byte,
 func (s *ctxSessionStore) DeleteCtx(ctx context.Context, token string) error {
 	ctx, cancel := context.WithTimeout(ctx, sessionStoreTimeout)
 	defer cancel()
-	_, err := s.db.ExecContext(ctx, `DELETE FROM sessions WHERE token = $1`, token)
+	_, err := s.db.ExecContext(ctx, `DELETE FROM public.sessions WHERE token = $1`, token)
 	return err
 }
 

@@ -9,6 +9,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 )
 
@@ -165,6 +168,31 @@ func TestOpenWiresFeatureGates(t *testing.T) {
 	}
 	if called["SetFeatureGate"] {
 		t.Fatal("Open wires a feature gate by hand; reach every gate through featureGatedHandlers so verifyFeatureGates covers it")
+	}
+}
+
+// TestVerifyFeatureGatesRejectsUngatedConstructorHandlers proves that
+// constructor-injected handlers (which do not implement SetFeatureGate) are
+// still verified by verifyFeatureGates when their flags field is left nil.
+func TestVerifyFeatureGatesRejectsUngatedConstructorHandlers(t *testing.T) {
+	cases := []struct {
+		name  string
+		build func() *Service
+	}{
+		{name: "auth", build: func() *Service { return &Service{auth: &auth.Handler{}} }},
+		{name: "calendly", build: func() *Service { return &Service{calendly: &calendly.Handler{}} }},
+		{name: "learning", build: func() *Service { return &Service{learning: &learning.Handler{}} }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.build().verifyFeatureGates()
+			if err == nil {
+				t.Fatalf("verifyFeatureGates accepted %s with nil flags field", tc.name)
+			}
+			if !strings.Contains(err.Error(), tc.name) {
+				t.Fatalf("error does not name %s: %v", tc.name, err)
+			}
+		})
 	}
 }
 

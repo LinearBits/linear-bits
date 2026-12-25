@@ -4,7 +4,7 @@
  * `--update` records a lower count.
  */
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   compareSmallText,
@@ -20,14 +20,19 @@ const baselinePath = join(root, 'scripts/lib/smallTextRatchet.json');
 const baseline = readSmallTextBaseline(baselinePath);
 const isSource = (file) => /\.tsx?$/.test(file) && !/\.(?:test|spec)\.tsx?$/.test(file);
 
+// Assign every file to its most-specific configured scope so nested scopes
+// (such as src/surfaces/platform/admin inside src) are never double-counted.
+const resolvedScopes = Object.keys(baseline).map((dir) => ({ dir, abs: resolve(root, dir) }));
 const counts = Object.fromEntries(
-  Object.keys(baseline).map((dir) => [
-    dir,
-    walkFiles(join(root, dir), isSource).reduce(
-      (sum, file) => sum + countSmallText(readFileSync(file, 'utf8')),
-      0,
-    ),
-  ]),
+  resolvedScopes.map(({ dir, abs }) => {
+    const nestedPrefixes = resolvedScopes
+      .filter((other) => other.abs !== abs && other.abs.startsWith(abs + sep))
+      .map((other) => other.abs + sep);
+    const total = walkFiles(abs, isSource)
+      .filter((file) => !nestedPrefixes.some((prefix) => file.startsWith(prefix)))
+      .reduce((sum, file) => sum + countSmallText(readFileSync(file, 'utf8')), 0);
+    return [dir, total];
+  }),
 );
 const { grown, shrunk } = compareSmallText(counts, baseline);
 

@@ -2,6 +2,7 @@ package auth
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -32,9 +33,9 @@ where ctid in (
 }
 
 func purgeTokenRows(ctx context.Context, db *database.DB, sql string, cutoff time.Time, limit int) (int64, error) {
-	pool, err := db.BypassPool(ctx)
-	if err != nil {
-		return 0, err
+	pool := db.Pool()
+	if pool == nil {
+		return 0, errors.New("database pool unavailable")
 	}
 	tag, err := pool.Exec(ctx, sql, cutoff, limit)
 	if err != nil {

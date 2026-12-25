@@ -543,15 +543,6 @@ export default tseslint.config(
     },
   },
   {
-    // The block editor was imported with file-level nocheck. It does not yet
-    // satisfy exactOptionalPropertyTypes and noUnusedLocals, so the directive
-    // stays until that pass. Promise and hook rules still apply.
-    files: ['src/components/block-editor/**/*.{ts,tsx}'],
-    rules: {
-      '@typescript-eslint/ban-ts-comment': 'off',
-    },
-  },
-  {
     // Composition roots legitimately import plugins / sub-app modules (matches check-boundaries).
     files: [...COMPOSITION_ROOTS, ...SUB_APP_COMPOSITION_ROOTS],
     rules: {
