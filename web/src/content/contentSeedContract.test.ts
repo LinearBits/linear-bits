@@ -34,7 +34,7 @@ describe('content seed reconciliation', () => {
     expect(seed).not.toContain('inorderRecursive');
     const retirement = seed.slice(
       seed.indexOf(
-        "delete from public.solutions\nwhere problem_id = 'prep-trees-binary-tree-traversal-iteratively'",
+        "delete from learn.solutions\nwhere problem_id = 'prep-trees-binary-tree-traversal-iteratively'",
       ),
     );
     expect(retirement.slice(0, retirement.indexOf(';') + 1)).toContain(
@@ -65,7 +65,7 @@ describe('content seed reconciliation', () => {
 
   it('bootstraps method guides while preserving educator edits and language-specific space', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     expect(reconciliation).toContain(
       "'insertion-sort', 'python', 'variants/binary-position-insertion.py'",
@@ -87,7 +87,7 @@ describe('content seed reconciliation', () => {
 
   it('backfills reviewed primary-port space only for unchanged code and empty claims', () => {
     const start = seed.indexOf('with reviewed_primary_space(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const rows = [
       ...reconciliation.matchAll(
@@ -115,7 +115,7 @@ describe('content seed reconciliation', () => {
       'with authored(problem_id, language, file, approach_id, approach_label) as (values',
     );
     const guideStart = seed.indexOf('with authored_method_guides(', authoredStart);
-    const guideEnd = seed.indexOf(') update public.solutions as solutions', guideStart);
+    const guideEnd = seed.indexOf(') update learn.solutions as solutions', guideStart);
     const rowKey = ([, problemId, language, file, approachId]: RegExpMatchArray) =>
       `${problemId}|${language}|${file}|${approachId}`;
     const rowPattern = /^\s+\('([^']+)', '([^']+)', '([^']+)', '([^']+)'/gm;
@@ -131,7 +131,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every arrays alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const arrayVariants = new Set(
       [
@@ -145,7 +145,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every tree alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const treeVariants = new Set(
       [
@@ -159,7 +159,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every math alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const mathVariants = new Set(
       [
@@ -173,7 +173,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every string alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const stringVariants = new Set(
       [
@@ -187,7 +187,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every linked-list alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const linkedVariants = new Set(
       [
@@ -203,7 +203,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every interval alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const intervalVariants = new Set(
       [
@@ -219,7 +219,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every prefix-sum and trie alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     for (const cohort of ['prefix-sum', 'tries']) {
       const variantRows = new Set(
@@ -239,7 +239,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every sorting alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const sortingVariants = new Set(
       [
@@ -253,7 +253,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every hash-map alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const hashVariants = new Set(
       [
@@ -269,7 +269,7 @@ describe('content seed reconciliation', () => {
 
   it('guides every streams and I/O alternative in each published language', () => {
     const start = seed.indexOf('with authored_method_guides(');
-    const update = seed.indexOf(') update public.solutions as solutions', start);
+    const update = seed.indexOf(') update learn.solutions as solutions', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', update) + 1);
     const streamVariants = new Set(
       [
@@ -285,10 +285,10 @@ describe('content seed reconciliation', () => {
 
   it('updates only exact old source code and guides corrected alternatives', () => {
     const corrections = seed.slice(
-      seed.indexOf('update public.solutions\nset code ='),
-      seed.indexOf('delete from public.solutions\nwhere problem_id ='),
+      seed.indexOf('update learn.solutions\nset code ='),
+      seed.indexOf('delete from learn.solutions\nwhere problem_id ='),
     );
-    expect(corrections.match(/update public\.solutions\nset code =/g)).toHaveLength(50);
+    expect(corrections.match(/update learn\.solutions\nset code =/g)).toHaveLength(50);
     expect(corrections).toContain("and md5(code) = '2828eb757eddb0b144ebe49a8c13dc6f'");
     expect(corrections).toContain("and md5(code) = '23864ec4e0966c59254c3a1454975388'");
     expect(corrections).toContain("and md5(code) = '09898dd2e0400dd5e53549aac8eb3083'");
@@ -335,7 +335,7 @@ describe('content seed reconciliation', () => {
 
   it('refreshes source-managed rows while protecting admin revisions', () => {
     expect(seed).toContain(`not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )`);
     expect(seed).toContain('items.learning_objectives, items.content_version, items.pass_pct');
@@ -360,7 +360,7 @@ describe('content seed reconciliation', () => {
       .map(([id]) => id)
       .sort();
     const start = seed.indexOf('with authored_notebook_comics(');
-    const end = seed.indexOf(') update public.items as items', start);
+    const end = seed.indexOf(') update learn.items as items', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', end) + 1);
     const actual = [...seed.slice(start, end).matchAll(/^\s+\('([^']+)', '\{/gm)]
       .map(([, id]) => id)
@@ -382,7 +382,7 @@ describe('content seed reconciliation', () => {
       .map(([id]) => id)
       .sort();
     const start = seed.indexOf('with authored_notebook_content(');
-    const end = seed.indexOf(') update public.items as items', start);
+    const end = seed.indexOf(') update learn.items as items', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', end) + 1);
     const actual = [...seed.slice(start, end).matchAll(/^\s+\('([^']+)', '\[/gm)]
       .map(([, id]) => id)
@@ -405,7 +405,7 @@ describe('content seed reconciliation', () => {
       .sort();
     expect(expected.length).toBeGreaterThanOrEqual(91);
     const start = seed.indexOf('with authored_lesson_book(');
-    const end = seed.indexOf(') update public.items as items', start);
+    const end = seed.indexOf(') update learn.items as items', start);
     const reconciliation = seed.slice(start, seed.indexOf(';\n', end) + 1);
     const actual = [...seed.slice(start, end).matchAll(/^\s+\('([^']+)', '\[/gm)]
       .map(([, id]) => id)
@@ -518,7 +518,7 @@ describe('content seed reconciliation', () => {
     );
     expect(correction.match(/and exists \(/g)).toHaveLength(4);
     expect(correction).toContain(
-      '(select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4',
+      '(select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4',
     );
     expect(correction).toContain('A two-edge forest; no spanning tree exists.');
     expect(seed).toContain('Four accepted edges connect all five vertices, for total weight 16.');
@@ -688,6 +688,7 @@ describe('content seed reconciliation', () => {
     expect(seed).toContain(
       "'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation-'",
     );
+    expect(seed).not.toContain('delete from learn.items');
     expect(seed).not.toContain('delete from public.items');
   });
 
@@ -697,7 +698,7 @@ describe('content seed reconciliation', () => {
     // `created` — which every import does — pinned its duplicate as published
     // forever. That is how the trailing-hyphen twin survived (db/migrations/197).
     const retirement = seed.slice(
-      seed.indexOf('update public.items as items\nset archived_at = coalesce'),
+      seed.indexOf('update learn.items as items\nset archived_at = coalesce'),
     );
     const statement = retirement.slice(0, retirement.indexOf(';') + 1);
 

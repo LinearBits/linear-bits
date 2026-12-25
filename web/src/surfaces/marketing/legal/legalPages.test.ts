@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { blockRegistry } from '@linearbits/shared';
 import { replayCmsPages } from '@/lib/seo/cmsPagesFromMigrations';
+import { readModularMigrations } from '@/lib/seo/cmsMigrationFiles.testSupport';
 import { LEGAL_PAGES, LEGAL_PAGE_LIST, legalPageHref } from './legalPages';
 
 /**
@@ -23,13 +24,7 @@ const MIGRATIONS_DIR = join(
  * the replay that builds the crawler shells: a later in-place correction counts,
  * so these checks never assert against copy no environment still serves.
  */
-const SEEDED_PAGES = [
-  ...replayCmsPages(
-    readdirSync(MIGRATIONS_DIR)
-      .filter((name) => /^\d+_.+\.sql$/.test(name))
-      .map((name) => ({ name, sql: readFileSync(join(MIGRATIONS_DIR, name), 'utf8') })),
-  ).values(),
-];
+const SEEDED_PAGES = [...replayCmsPages(readModularMigrations(MIGRATIONS_DIR)).values()];
 
 function strings(value: unknown): string[] {
   if (typeof value === 'string') return [value];

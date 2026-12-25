@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BILLING_INTERVALS, type BillingInterval } from '@linearbits/shared/billing/types';
 import { replayCmsPages } from '@/lib/seo/cmsPagesFromMigrations';
+import { readModularMigrations } from '@/lib/seo/cmsMigrationFiles.testSupport';
 import { ROUTE_LIST } from '@/lib/seo/routes';
 import { pageTitle } from '@/lib/seo/site';
 import { contentSecurityPolicy } from '../../../../scripts/productionServer.mjs';
@@ -38,9 +39,7 @@ type SeededPage = {
  * shells, so a later UPDATE cannot change a policy without this test seeing it.
  */
 function latestPages(): Map<string, SeededPage> {
-  const files = readdirSync(MIGRATIONS_DIR)
-    .filter((name) => /^\d+_.+\.sql$/.test(name))
-    .map((name) => ({ name, sql: readFileSync(join(MIGRATIONS_DIR, name), 'utf8') }));
+  const files = readModularMigrations(MIGRATIONS_DIR);
   const pages = new Map<string, SeededPage>();
   for (const [slug, row] of replayCmsPages(files)) {
     pages.set(slug, {

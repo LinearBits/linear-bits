@@ -31,7 +31,7 @@ export function readRepoFile(relative: string): string {
 const seed = readRepoFile('backend/db/seeds/content_seed.sql');
 
 const SOLUTIONS =
-  'insert into public.solutions (problem_id, language, file, code, is_primary, sort_order) values';
+  'insert into learn.solutions (problem_id, language, file, code, is_primary, sort_order) values';
 const APPROACHES =
   'with authored(problem_id, language, file, approach_id, approach_label) as (values';
 

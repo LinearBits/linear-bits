@@ -14,16 +14,20 @@ begin read only;
 with configured as (
   select lower(btrim(:'platform_admin_email')) as email
 ), privileged as (
-  select count(*) as count from public.profiles
-  where admin_role = 'owner' or is_admin = true
+  select count(*) as count
+  from identity.users as users
+  left join identity.user_roles as roles on roles.user_id = users.id
+  where roles.role in ('owner', 'admin')
 ), selected as (
   select count(*) as count
-  from public.profiles as profiles, configured
-  where lower(profiles.email) = configured.email
-    and profiles.account_status = 'active'
-    and profiles.is_anonymous = false
-    and profiles.email_verified_at is not null
-    and (profiles.admin_role = 'owner' or profiles.is_admin = true)
+  from identity.users as users
+  left join identity.user_roles as roles on roles.user_id = users.id
+  cross join configured
+  where lower(users.email) = configured.email
+    and users.account_status = 'active'
+    and users.is_anonymous = false
+    and users.email_verified_at is not null
+    and roles.role in ('owner', 'admin')
 )
 select case
   when configured.email !~ '^[^@[:space:]]+@linearbits[.]com$' then 'invalid_config'
