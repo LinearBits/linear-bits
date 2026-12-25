@@ -2,6 +2,7 @@ package problemcanvas
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -9,9 +10,9 @@ import (
 
 // PurgeVersions removes up to limit Study Canvas snapshots captured before cutoff.
 func PurgeVersions(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
-	pool, err := db.BypassPool(ctx)
-	if err != nil {
-		return 0, err
+	pool := db.Pool()
+	if pool == nil {
+		return 0, errors.New("database pool unavailable")
 	}
 	tag, err := pool.Exec(ctx, `
 delete from public.problem_canvas_versions

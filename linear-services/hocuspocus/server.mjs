@@ -48,6 +48,7 @@ import { createStoreScheduler } from './store-scheduler.mjs';
 
 const PG_CONNECT_TIMEOUT_MS = 2_000;
 const PG_QUERY_TIMEOUT_MS = 5_000;
+const PG_IDLE_IN_TX_TIMEOUT_MS = 60_000;
 const PG_PROBE_TIMEOUT_MS = 2_000;
 
 let config;
@@ -93,7 +94,11 @@ function pgPoolOptions(connectionString) {
     connectionTimeoutMillis: PG_CONNECT_TIMEOUT_MS,
     query_timeout: PG_QUERY_TIMEOUT_MS,
     statement_timeout: PG_QUERY_TIMEOUT_MS,
+    idle_in_transaction_session_timeout: PG_IDLE_IN_TX_TIMEOUT_MS,
   };
+  if (!/[?&]options=/i.test(connectionString)) {
+    opts.options = '-c max_parallel_workers_per_gather=0';
+  }
   if (!/sslmode=require|ssl=true/i.test(connectionString)) {
     return opts;
   }

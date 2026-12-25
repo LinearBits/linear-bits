@@ -119,8 +119,16 @@ func run(args []string, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("parse database url: %w", err)
 	}
+	// cmd/migrate uses a single advisory-locked connection at a time; cap the
+	// pool so rolling-deploy migration jobs do not exhaust max_connections.
+	poolCfg.MaxConns = 2
+	poolCfg.MinConns = 0
 	if poolCfg.ConnConfig != nil {
 		poolCfg.ConnConfig.Tracer = nil
+		poolCfg.ConnConfig.ConnectTimeout = 5 * time.Second
+		if poolCfg.ConnConfig.RuntimeParams["max_parallel_workers_per_gather"] == "" {
+			poolCfg.ConnConfig.RuntimeParams["max_parallel_workers_per_gather"] = "0"
+		}
 	}
 	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
