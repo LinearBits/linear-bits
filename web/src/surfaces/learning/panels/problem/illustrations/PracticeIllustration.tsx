@@ -1,6 +1,6 @@
 import { useId } from 'react';
-import type { JavaExample, ExampleRow } from './javaExamples';
-import './java-example.css';
+import type { PracticeExample, ExampleRow } from './practiceExample';
+import './practice-example.css';
 
 function Mirror() {
   const pairs = ['mint', 'blue', 'gold'];
@@ -306,13 +306,12 @@ function Rows({ rows }: { rows: ExampleRow[] }) {
   const columns = Math.max(...rows.map((row) => row.values.length));
   const width = hasLabels ? 246 : 312;
   const cell = Math.min(width / columns, 52);
-  const start = hasLabels ? 101 : (360 - cell * columns) / 2;
+  const needsWideCells = rows.some((row) => row.values.some((entry) => entry.length > 4));
   return (
     <>
       {rows.map(({ label, values, focus, muted }, index) => {
-        const size = values.some((entry) => entry.length > 4)
-          ? Math.min(width / values.length, 116)
-          : cell;
+        const size = needsWideCells ? Math.min(width / values.length, 116) : cell;
+        const start = hasLabels ? 101 : (360 - size * values.length) / 2;
         return (
           <g key={index} transform={`translate(0 ${80 + (index - (rows.length - 1) / 2) * 43})`}>
             {label && (
@@ -323,7 +322,7 @@ function Rows({ rows }: { rows: ExampleRow[] }) {
             {values.map((value, i) => {
               const selected = focus.includes(i);
               const tone = muted.includes(i) ? 'muted' : selected ? 'mint' : undefined;
-              const operator = ['+', '−', '=', '→', '|'].includes(value);
+              const operator = ['+', '−', '×', '=', '→', '↔', '|'].includes(value);
               const offset = start + size * i;
               return (
                 <g key={i} className={tone} transform={`translate(${offset + size / 2} 0)`}>
@@ -353,18 +352,18 @@ function Rows({ rows }: { rows: ExampleRow[] }) {
   );
 }
 
-export function JavaExampleIllustration({
+export function PracticeIllustration({
   example,
   title,
   titleId,
 }: {
-  example: JavaExample;
+  example: PracticeExample;
   title: string;
   titleId: string;
 }) {
   const Diagram = example.diagram && diagrams[example.diagram];
   return (
-    <svg className="java-example" viewBox="0 0 360 210" role="img" aria-labelledby={titleId}>
+    <svg className="practice-example" viewBox="0 0 360 210" role="img" aria-labelledby={titleId}>
       <title id={titleId}>
         {title}. {example.caption} Output {example.result}
       </title>
@@ -375,7 +374,7 @@ export function JavaExampleIllustration({
       <g className="mint">
         <rect className="tile" x="16" y="177" width="328" height="29" rx="14.5" />
         <text x="180" y="192" className="value" fontSize="16">
-          {example.result.replaceAll('\n', '  ·  ')}
+          {example.display ?? example.result.replaceAll('\n', '  ·  ')}
         </text>
       </g>
     </svg>
