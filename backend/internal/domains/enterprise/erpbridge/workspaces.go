@@ -304,7 +304,7 @@ func (h *Handler) handleAcceptInvitation(w http.ResponseWriter, r *http.Request)
 }
 
 // writeInvitationAccepted answers with where to open the workspace the member
-// just joined. ERP links users.pad_profile_id directly during acceptance.
+// just joined. ERP links erp.workspace_members.user_id directly during acceptance.
 func writeInvitationAccepted(w http.ResponseWriter, res *erp.AcceptInvitationResult) {
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, invitationAcceptedResponse{
