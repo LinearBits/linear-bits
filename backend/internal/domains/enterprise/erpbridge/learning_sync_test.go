@@ -225,9 +225,14 @@ func TestImportLearnCoursesReadsTheCatalogServerSide(t *testing.T) {
 
 	body := `{"tenantId":"22222222-2222-2222-2222-222222222222","companyId":"c1","courseIds":["go","go","nope"]}`
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/erp/training/learn-courses", bytes.NewBufferString(body)))
+	first := httptest.NewRequest(http.MethodPost, "/api/erp/training/learn-courses", bytes.NewBufferString(body))
+	first.RemoteAddr = "203.0.113.7:4321"
+	mux.ServeHTTP(rec, first)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s", rec.Code, rec.Body.String())
+	}
+	if rt.importIP != "203.0.113.7" {
+		t.Fatalf("the import was told the caller is at %q, want the request's address", rt.importIP)
 	}
 	if len(rt.importReq.Courses) != 1 || rt.importReq.Courses[0].Title != "Go from the catalog" || rt.importReq.Email != "ada@example.com" {
 		t.Fatalf("import request = %+v", rt.importReq)

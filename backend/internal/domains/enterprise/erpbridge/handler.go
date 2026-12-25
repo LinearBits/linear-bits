@@ -17,6 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/clientip"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -523,6 +524,13 @@ func sessionSignIn(ctx context.Context, sessions SessionResolver) erp.SignIn {
 // the reads that open a workspace's records outside an ERP request.
 func (h *Handler) withSignIn(ctx context.Context) context.Context {
 	return erp.WithSignIn(ctx, sessionSignIn(ctx, h.sessions))
+}
+
+// withCaller is withSignIn for a request: it also tells the runtime which
+// address the request came from, so a workspace that opens only from its own
+// networks can answer it.
+func (h *Handler) withCaller(r *http.Request) context.Context {
+	return erp.WithClientIP(h.withSignIn(r.Context()), clientip.From(r))
 }
 
 // writeRuntimeError answers with the runtime's own refusal, or with fallback

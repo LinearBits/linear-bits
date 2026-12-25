@@ -76,7 +76,7 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusNotFound, "no such Linear Learn course")
 		return
 	}
-	res, err := h.runtime.ImportLearnCourses(h.withSignIn(r.Context()), erp.ImportLearnCoursesRequest{
+	res, err := h.runtime.ImportLearnCourses(h.withCaller(r), erp.ImportLearnCoursesRequest{
 		ProfileID: p.ID,
 		Email:     p.Email,
 		TenantID:  input.TenantID,
