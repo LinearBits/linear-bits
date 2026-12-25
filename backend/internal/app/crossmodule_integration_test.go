@@ -75,7 +75,7 @@ func (e *crossModuleEnv) call(t *testing.T, method, path, as string, body any) (
 func (e *crossModuleEnv) erpApplication(t *testing.T, submissionID string) (id, status string, found bool) {
 	t.Helper()
 	err := e.pool.QueryRow(e.ctx, `
-		SELECT id, status FROM job_applications
+		SELECT id, status FROM erp.job_applications
 		 WHERE external_source = 'linear_jobs' AND external_id = $1`, submissionID).Scan(&id, &status)
 	if database.IsNoRows(err) {
 		return "", "", false
@@ -90,7 +90,7 @@ func (e *crossModuleEnv) erpApplicationCount(t *testing.T, submissionID string) 
 	t.Helper()
 	var n int
 	if err := e.pool.QueryRow(e.ctx, `
-		SELECT count(*) FROM job_applications
+		SELECT count(*) FROM erp.job_applications
 		 WHERE external_source = 'linear_jobs' AND external_id = $1`, submissionID).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func (e *crossModuleEnv) stage(t *testing.T, submissionID string) string {
 	t.Helper()
 	var stage string
 	if err := e.pool.QueryRow(e.ctx, `
-		select stage from linear_job.employer_application_submissions where id=$1::uuid`, submissionID).Scan(&stage); err != nil {
+		select stage from jobs.employer_application_submissions where id=$1::uuid`, submissionID).Scan(&stage); err != nil {
 		t.Fatal(err)
 	}
 	return stage
@@ -113,18 +113,18 @@ func (e *crossModuleEnv) hireInERP(t *testing.T, applicationID string) {
 	t.Helper()
 	var tenantID, companyID, name, email string
 	if err := e.pool.QueryRow(e.ctx, `
-		SELECT tenant_id::text, company_id, candidate_name, candidate_email FROM job_applications WHERE id = $1`,
+		SELECT tenant_id::text, company_id, candidate_name, candidate_email FROM erp.job_applications WHERE id = $1`,
 		applicationID).Scan(&tenantID, &companyID, &name, &email); err != nil {
 		t.Fatal(err)
 	}
 	employeeID := uuid.NewString()
 	if _, err := e.pool.Exec(e.ctx, `
-		INSERT INTO employees (id, tenant_id, company_id, full_name, first_name, email, employment_status)
+		INSERT INTO erp.employees (id, tenant_id, company_id, full_name, first_name, email, employment_status)
 		VALUES ($1, $2::uuid, $3, $4, $4, lower($5), 'active')`, employeeID, tenantID, companyID, name, email); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := e.pool.Exec(e.ctx, `
-		UPDATE job_applications SET status = 'hired', employee_id = $2, hired_at = now() WHERE id = $1`,
+		UPDATE erp.job_applications SET status = 'hired', employee_id = $2, hired_at = now() WHERE id = $1`,
 		applicationID, employeeID); err != nil {
 		t.Fatal(err)
 	}
@@ -170,18 +170,18 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	var tenantID, adminEmail, managerEmail string
 	if err := pool.QueryRow(ctx, `
 		SELECT t.id::text,
-		       (SELECT lower(u.email) FROM users u JOIN user_roles ur ON ur.auth_user_id = u.id AND ur.deleted_at IS NULL
+		       (SELECT lower(u.email) FROM erp.workspace_members u JOIN erp.user_roles ur ON ur.member_id = u.id AND ur.deleted_at IS NULL
 		         WHERE u.tenant_id = t.id AND u.linearbits_member AND u.deleted_at IS NULL AND ur.role_type = 'tenant_admin'
 		         ORDER BY u.id LIMIT 1),
-		       (SELECT lower(u.email) FROM users u JOIN user_roles ur ON ur.auth_user_id = u.id AND ur.deleted_at IS NULL
+		       (SELECT lower(u.email) FROM erp.workspace_members u JOIN erp.user_roles ur ON ur.member_id = u.id AND ur.deleted_at IS NULL
 		         WHERE u.tenant_id = t.id AND u.linearbits_member AND u.deleted_at IS NULL AND ur.role_type = 'manager'
 		         ORDER BY u.id LIMIT 1)
-		  FROM tenants t WHERE t.code = 'LINEARBITS'`).Scan(&tenantID, &adminEmail, &managerEmail); err != nil {
+		  FROM erp.tenants t WHERE t.code = 'LINEARBITS'`).Scan(&tenantID, &adminEmail, &managerEmail); err != nil {
 		t.Skipf("the database holds no seeded LinearBits tenant (run the ERP seed): %v", err)
 	}
 	moduleRow := uuid.NewString()
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO tenant_modules (id, tenant_id, module_code, enabled, status, created_at, updated_at)
+		INSERT INTO erp.tenant_modules (id, tenant_id, module_code, enabled, status, created_at, updated_at)
 		VALUES ($1, $2::uuid, 'recruitment', true, 'active', now(), now())`, moduleRow, tenantID); err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	all := []*identitykit.Profile{admin, manager, candidate, second, stranger, owner, usersOnly, editor}
 	for _, p := range all {
 		if _, err := pool.Exec(ctx, `
-			insert into public.profiles (id, email, display_name, is_anonymous, email_verified_at)
+			insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 			values ($1::uuid, $2, $3, false, now())`, p.ID, p.Email, p.DisplayName); err != nil {
 			t.Fatalf("insert profile: %v", err)
 		}
@@ -228,18 +228,19 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	t.Cleanup(func() {
 		c := context.Background()
 		if orgID != "" {
-			_, _ = pool.Exec(c, `delete from linear_job.employer_application_submissions where organization_id=$1::uuid`, orgID)
-			_, _ = pool.Exec(c, `delete from linear_job.jobtrace_companies where board_token='employer:' || $1`, orgID)
-			_, _ = pool.Exec(c, `delete from linear_job.employer_organizations where id=$1::uuid`, orgID)
+			_, _ = pool.Exec(c, `delete from jobs.employer_application_submissions where organization_id=$1::uuid`, orgID)
+			_, _ = pool.Exec(c, `delete from jobs.jobtrace_companies where board_token='employer:' || $1`, orgID)
+			_, _ = pool.Exec(c, `delete from jobs.employer_organizations where id=$1::uuid`, orgID)
 		}
-		_, _ = pool.Exec(c, `DELETE FROM job_applications WHERE tenant_id = $1::uuid AND external_source = 'linear_jobs'`, tenantID)
-		_, _ = pool.Exec(c, `DELETE FROM employees WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`,
+		_, _ = pool.Exec(c, `DELETE FROM erp.job_applications WHERE tenant_id = $1::uuid AND external_source = 'linear_jobs'`, tenantID)
+		_, _ = pool.Exec(c, `DELETE FROM erp.employees WHERE tenant_id = $1::uuid AND email = ANY($2::text[])`,
 			tenantID, []string{candidate.Email, second.Email})
-		_, _ = pool.Exec(c, `DELETE FROM job_postings WHERE tenant_id = $1::uuid AND external_source = 'linear_jobs'`, tenantID)
-		_, _ = pool.Exec(c, `DELETE FROM tenant_modules WHERE id = $1`, moduleRow)
+		_, _ = pool.Exec(c, `DELETE FROM erp.job_postings WHERE tenant_id = $1::uuid AND external_source = 'linear_jobs'`, tenantID)
+		_, _ = pool.Exec(c, `DELETE FROM erp.tenant_modules WHERE id = $1`, moduleRow)
 		for _, p := range all {
-			_, _ = pool.Exec(c, `delete from linear_job.resumes where owner_profile_id=$1::uuid`, p.ID)
-			_, _ = pool.Exec(c, `delete from public.profiles where id=$1::uuid`, p.ID)
+			_, _ = pool.Exec(c, `delete from jobs.jobtrace_applications where profile_id=$1::uuid`, p.ID)
+			_, _ = pool.Exec(c, `delete from jobs.resumes where owner_profile_id=$1::uuid`, p.ID)
+			_, _ = pool.Exec(c, `delete from identity.users where id=$1::uuid`, p.ID)
 		}
 	})
 
@@ -336,7 +337,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		}
 		var audited int
 		if err := pool.QueryRow(ctx, `
-			select count(*) from kernel.audit_logs
+			select count(*) from platform.audit_logs
 			 where actor_profile_id=$1::uuid and resource='people' and record_id=$2 and action='view'`,
 			owner.ID, admin.ID).Scan(&audited); err != nil || audited != 1 {
 			t.Fatalf("detail read audited %d times (err %v), want 1", audited, err)
@@ -361,11 +362,11 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	if orgID == "" {
 		t.Fatalf("missing organization id in response: %v", orgBody)
 	}
-	if _, err := pool.Exec(ctx, `update linear_job.employer_organizations set verification_status='verified' where id=$1::uuid`, orgID); err != nil {
+	if _, err := pool.Exec(ctx, `update jobs.employer_organizations set verification_status='verified' where id=$1::uuid`, orgID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into linear_job.employer_memberships (organization_id, profile_id, role, status, joined_at)
+		insert into jobs.employer_memberships (organization_id, profile_id, role, status, joined_at)
 		values ($1::uuid, $2::uuid, 'admin', 'active', now())`, orgID, manager.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +395,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 	posting := struct{ ID, CatalogJobID string }{ID: postingID, CatalogJobID: catalogJobID}
 	var companyID string
 	if err := pool.QueryRow(ctx, `
-		SELECT c.id FROM companies c WHERE c.tenant_id = $1::uuid AND c.deleted_at IS NULL ORDER BY c.name LIMIT 1`,
+		SELECT c.id FROM erp.companies c WHERE c.tenant_id = $1::uuid AND c.deleted_at IS NULL ORDER BY c.name LIMIT 1`,
 		tenantID).Scan(&companyID); err != nil {
 		t.Fatal(err)
 	}
@@ -426,7 +427,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		}
 		waitFor(t, "the posting mirrored by the first sync", func() bool {
 			var n int
-			_ = pool.QueryRow(ctx, `SELECT count(*) FROM job_postings WHERE external_source='linear_jobs' AND external_id=$1`, posting.ID).Scan(&n)
+			_ = pool.QueryRow(ctx, `SELECT count(*) FROM erp.job_postings WHERE external_source='linear_jobs' AND external_id=$1`, posting.ID).Scan(&n)
 			return n == 1
 		})
 	})
@@ -435,7 +436,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		t.Helper()
 		var resumeID string
 		if err := pool.QueryRow(ctx, `
-			insert into linear_job.resumes (owner_profile_id, title, original_filename, content_type, file_bytes, mapping)
+			insert into jobs.resumes (owner_profile_id, title, original_filename, content_type, file_bytes, mapping)
 			values ($1::uuid, 'Résumé', 'cv.pdf', 'application/pdf', '\x255044462d'::bytea, '{"text":"cv"}'::jsonb)
 			returning id::text`, p.ID).Scan(&resumeID); err != nil {
 			t.Fatal(err)
@@ -472,7 +473,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		}
 		applicationID, _, _ = env.erpApplication(t, submissionID)
 		var resumeURL string
-		if err := pool.QueryRow(ctx, `SELECT COALESCE(resume_url, '') FROM job_applications WHERE id = $1`, applicationID).Scan(&resumeURL); err != nil ||
+		if err := pool.QueryRow(ctx, `SELECT COALESCE(resume_url, '') FROM erp.job_applications WHERE id = $1`, applicationID).Scan(&resumeURL); err != nil ||
 			!strings.Contains(resumeURL, submissionID) {
 			t.Fatalf("the ERP application links back to the applicant: %q %v", resumeURL, err)
 		}
@@ -502,7 +503,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		waitFor(t, "the Jobs applicant hired", func() bool { return env.stage(t, submissionID) == "hired" })
 		var actor *string
 		if err := pool.QueryRow(ctx, `
-			select actor_profile_id::text from linear_job.employer_applicant_events
+			select actor_profile_id::text from jobs.employer_applicant_events
 			 where submission_id=$1::uuid and kind='stage_changed' and to_stage='hired'`, submissionID).Scan(&actor); err != nil || actor != nil {
 			t.Fatalf("the hire is recorded as the ERP's, by no team member: actor=%v err=%v", actor, err)
 		}
@@ -512,7 +513,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 		events.Wait()
 		var hires int
 		if err := pool.QueryRow(ctx, `
-			select count(*) from linear_job.employer_applicant_events
+			select count(*) from jobs.employer_applicant_events
 			 where submission_id=$1::uuid and kind='stage_changed' and to_stage='hired'`, submissionID).Scan(&hires); err != nil || hires != 1 {
 			t.Fatalf("a repeated hire event moved the applicant %d times (err %v), want once", hires, err)
 		}
@@ -545,7 +546,7 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 			t.Fatalf("stage after the reconcile = %q, want hired", stage)
 		}
 		var synced *time.Time
-		if err := pool.QueryRow(ctx, `select last_synced_at from linear_job.employer_erp_links where employer_org_id=$1::uuid`,
+		if err := pool.QueryRow(ctx, `select last_synced_at from jobs.employer_erp_links where employer_org_id=$1::uuid`,
 			orgID).Scan(&synced); err != nil || synced == nil {
 			t.Fatalf("the reconcile advanced the watermark: %v %v", synced, err)
 		}

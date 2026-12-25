@@ -30,21 +30,20 @@ func SearchAppointments(
 	rows, err := q.Query(ctx, `
 select 'booking'::text as kind,
        'bookings'::text as category,
-       id,
-       coalesce(nullif(name, ''), nullif(invitee_name, ''), 'Scheduled meeting') as title,
-       case when $4::bool then '' else concat_ws(' · ', nullif(invitee_email, ''), nullif(status, ''), nullif(booking_origin, '')) end as subtitle,
+       a.id,
+       coalesce(nullif(et.title, ''), nullif(a.invitee_name, ''), 'Scheduled meeting') as title,
+       case when $4::bool then '' else concat_ws(' · ', nullif(a.invitee_email, ''), nullif(a.status, ''), nullif(a.booking_origin, '')) end as subtitle,
        '/scheduling'::text as url,
        0.56::float8 as score
-from collab.appointments
-where not coalesce(archived, false)
-  and not coalesce(voided, false)
-  and (owner_profile_id = $1 or booker_profile_id = $1)
-  and (not $4::bool or coalesce(nullif(name, ''), invitee_name) ilike $2 escape '\')
+from collab.appointments a
+left join collab.calendly_event_types et on et.id = a.event_type_id
+where (a.owner_profile_id = $1 or a.booker_profile_id = $1)
+  and (not $4::bool or coalesce(nullif(et.title, ''), a.invitee_name) ilike $2 escape '\')
   and (
-    name ilike $2 escape '\'
-    or invitee_name ilike $2 escape '\'
-    or invitee_email ilike $2 escape '\'
-    or invitee_notes ilike $2 escape '\'
+    coalesce(et.title, '') ilike $2 escape '\'
+    or a.invitee_name ilike $2 escape '\'
+    or a.invitee_email ilike $2 escape '\'
+    or a.invitee_notes ilike $2 escape '\'
   )
 order by 7 desc, 4 asc
 limit $3`, ownerUID, likePattern, limit, titlesOnly)

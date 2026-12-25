@@ -30,13 +30,13 @@ func TestReminderGetLeavesTheZoneEmptyWithoutARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	const id = "54000000-0000-4000-8000-000000000001"
-	_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, id)
+	cleanReminderProfile(ctx, pool, id)
 	if _, err := pool.Exec(ctx, `
 insert into identity.users (id, email, display_name, is_anonymous)
 values ($1, 'tz-default@example.com', 'TZ', false)`, id); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, id) }()
+	defer func() { cleanReminderProfile(context.Background(), pool, id) }()
 
 	got, err := newOwnedReminderRepository(pool).Get(ctx, id)
 	if err != nil {
@@ -107,13 +107,13 @@ func TestReminderPreferenceTransitionsAreAudited(t *testing.T) {
 	}
 	defer pool.Close()
 	const id = "54000000-0000-4000-8000-000000000002"
-	_, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, id)
+	cleanReminderProfile(ctx, pool, id)
 	if _, err := pool.Exec(ctx, `
 insert into identity.users (id,email,display_name,is_anonymous)
 values ($1::uuid,'reminder-audit@example.test','Reminder audit',false)`, id); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, id) }()
+	defer func() { cleanReminderProfile(context.Background(), pool, id) }()
 	repo := newOwnedReminderRepository(pool)
 	pref := ReminderPreferences{Cadence: "weekly", Timezone: "UTC"}
 	for _, optedIn := range []bool{false, true, true, false, true} {
@@ -180,7 +180,7 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		{testAccountID, "review-qa@example.com", true, true},
 	}
 	for _, profile := range profiles {
-		_, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, profile.id)
+		cleanReminderProfile(ctx, pool, profile.id)
 		_, err := pool.Exec(ctx, `
 			insert into identity.users (
 				id, email, display_name, is_anonymous,
@@ -192,7 +192,8 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, profile.id) })
+		profileID := profile.id
+		t.Cleanup(func() { cleanReminderProfile(context.Background(), pool, profileID) })
 		_, err = newOwnedReminderRepository(pool).Save(ctx, profile.id, ReminderPreferences{
 			OptedIn: true, Cadence: "daily", Timezone: "UTC",
 			QuietHoursStart: "22:00", QuietHoursEnd: "07:00",
@@ -221,4 +222,12 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		t.Fatalf("recipient selection: unverified=%t verified=%t test=%t", seen[unverifiedID], seen[verifiedID], seen[testAccountID])
 	}
 
+}
+
+func cleanReminderProfile(ctx context.Context, pool *pgxpool.Pool, id string) {
+	_, _ = pool.Exec(ctx, `delete from learn.learning_reminder_digests where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from learn.learning_email_preference_changes where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from learn.learning_reminder_preferences where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, id)
 }

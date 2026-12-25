@@ -169,7 +169,7 @@ func parseAuditFilter(q url.Values) (auditFilter, error) {
 	return f, nil
 }
 
-// where renders the filter as a parameterised clause over kernel.audit_logs.
+// where renders the filter as a parameterised clause over platform.audit_logs.
 func (f auditFilter) where() (string, []any) {
 	where := []string{"true"}
 	args := []any{}
@@ -183,9 +183,9 @@ func (f auditFilter) where() (string, []any) {
 	switch len(f.Resources) {
 	case 0:
 	case 1:
-		add("coalesce(resource, entity_type, entity_name, '') = $?", f.Resources[0])
+		add("coalesce(resource, '') = $?", f.Resources[0])
 	default:
-		add("coalesce(resource, entity_type, entity_name, '') = any($?::text[])", f.Resources)
+		add("coalesce(resource, '') = any($?::text[])", f.Resources)
 	}
 	if f.Action != "" {
 		add("action = $?", f.Action)
@@ -194,13 +194,13 @@ func (f auditFilter) where() (string, []any) {
 		add("actor_profile_id = $?::uuid", f.ActorProfileID)
 	}
 	if f.ActorEmail != "" {
-		add(`lower(coalesce(actor_email, user_email, '')) like $? escape '\'`, auditLikeEscaper.Replace(f.ActorEmail)+"%")
+		add(`lower(coalesce(actor_email, '')) like $? escape '\'`, auditLikeEscaper.Replace(f.ActorEmail)+"%")
 	}
 	if f.RecordID != "" {
-		add("coalesce(record_id, entity_id) = $?", f.RecordID)
+		add("record_id = $?", f.RecordID)
 	}
 	if f.Q != "" {
-		add(`(coalesce(summary, '') ilike $? escape '\' or coalesce(record_id, entity_id, '') ilike $? escape '\' or coalesce(actor_email, user_email, '') ilike $? escape '\')`,
+		add(`(coalesce(summary, '') ilike $? escape '\' or coalesce(record_id, '') ilike $? escape '\' or coalesce(actor_email, '') ilike $? escape '\')`,
 			"%"+auditLikeEscaper.Replace(f.Q)+"%")
 	}
 	if f.Since != nil {
@@ -320,7 +320,7 @@ func (f auditFilter) whereForActor(actor *identitykit.Profile) (string, []any) {
 	whereSQL, args := f.where()
 	clauses := []string{whereSQL}
 	if actor == nil || !actor.IsPlatformOwner() {
-		clauses = append(clauses, "coalesce(resource, entity_type, entity_name, '') <> 'admin_access'")
+		clauses = append(clauses, "coalesce(resource, '') <> 'admin_access'")
 	}
 	if !canReadERPAudit(actor) {
 		clauses = append(clauses, "coalesce(source_domain, '') <> 'erp'")

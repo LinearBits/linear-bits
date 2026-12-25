@@ -240,7 +240,7 @@ func (r *Repository) Create(ctx context.Context, in CreateInput) (*Notification,
 				action_url, entity_type, entity_id, entity_name, metadata
 			)
 			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'unread', false, $11, $12, $13, $14, $15::jsonb)
-			ON CONFLICT (profile_id, dedupe_key) WHERE profile_id IS NOT NULL AND dedupe_key IS NOT NULL DO NOTHING
+			ON CONFLICT (profile_id, dedupe_key) WHERE dedupe_key IS NOT NULL AND dedupe_key <> ''::text AND deleted_at IS NULL DO NOTHING
 			RETURNING id, COALESCE(tenant_id::text, ''), COALESCE(company_id, ''), profile_id::text,
 			          source_module, event_type, COALESCE(title, ''), COALESCE(message, ''),
 			          COALESCE(type, 'info'), COALESCE(priority, 'normal'), is_read, read_at,

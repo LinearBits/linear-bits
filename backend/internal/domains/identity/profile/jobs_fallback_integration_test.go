@@ -188,12 +188,28 @@ func TestJobsPlanDepartsFromTheSchemaOnlyWhereItSaysWhy(t *testing.T) {
 		{"jobs.jobtrace_applicant_profile", "profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
 		// A financial ledger retained under Art. 17(3)(b).
 		{"jobs.jobtrace_credit_ledger", "profile_id"}: {privacy.ErasureRetain, privacy.ErasureDelete},
-		// The person's own import job, deleted rather than unlinked.
-		{"jobs.jobtrace_imports", "owner_profile_id"}: {privacy.ErasureDelete, privacy.ErasureScrub},
-		// An append-only credit audit kept with the ledger, its note cleared.
-		{"jobs.jobtrace_email_apply_resolution_audit", "profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
-		// Retain the employer's pipeline history but clear the candidate's submitted data.
-		{"jobs.employer_application_submissions", "candidate_profile_id"}: {privacy.ErasureScrub, privacy.ErasureRetain},
+		// An append-only credit audit kept with the ledger, its note and actor cleared.
+		{"jobs.jobtrace_email_apply_resolution_audit", "profile_id"}:       {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.jobtrace_email_apply_resolution_audit", "actor_profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
+		// Employer / team records that outlive the acting team member or applicant.
+		{"jobs.employer_applicant_assignments", "assigned_by_profile_id"}: {privacy.ErasureRetain, privacy.ErasureDelete},
+		{"jobs.employer_applicant_events", "actor_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_applicant_notes", "author_profile_id"}:            {privacy.ErasureRetain, privacy.ErasureDelete},
+		{"jobs.employer_application_submissions", "candidate_profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_audit_records", "actor_profile_id"}:               {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_company_claims", "reviewed_by_profile_id"}:        {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_erp_links", "linked_by_profile_id"}:               {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_interviews", "created_by_profile_id"}:             {privacy.ErasureRetain, privacy.ErasureDelete},
+		{"jobs.employer_job_posting_versions", "changed_by_profile_id"}:   {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_job_postings", "created_by_profile_id"}:           {privacy.ErasureRetain, privacy.ErasureDelete},
+		{"jobs.employer_memberships", "invited_by_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_messages", "sender_profile_id"}:                   {privacy.ErasureScrub, privacy.ErasureDelete},
+		{"jobs.employer_organizations", "created_by_profile_id"}:          {privacy.ErasureRetain, privacy.ErasureDelete},
+	}
+	// Columns outside the SchemaFallback `%_profile_id` heuristic whose FK to
+	// identity.users was retired in v2 (e.g. singleton operator audit stamps).
+	schemaFallbackOmitted := map[tableColumn]bool{
+		{"jobs.jobtrace_ingest_settings", "updated_by"}: true,
 	}
 	var problems []string
 	for key, schemaAction := range bySchema {
@@ -213,7 +229,7 @@ func TestJobsPlanDepartsFromTheSchemaOnlyWhereItSaysWhy(t *testing.T) {
 		}
 	}
 	for key := range byPlan {
-		if _, ok := bySchema[key]; !ok {
+		if _, ok := bySchema[key]; !ok && !schemaFallbackOmitted[key] {
 			problems = append(problems, fmt.Sprintf("linear-job's plan classifies %s.%s, which holds no profile id in this schema", key.table, key.column))
 		}
 	}

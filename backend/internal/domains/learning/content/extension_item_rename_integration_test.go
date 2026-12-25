@@ -52,6 +52,9 @@ func TestPackItemRenameMovesProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
+	if os.Getenv("PLATFORM_ADMIN_EMAIL") == "" {
+		t.Setenv("PLATFORM_ADMIN_EMAIL", "owner@linearbits.com")
+	}
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}

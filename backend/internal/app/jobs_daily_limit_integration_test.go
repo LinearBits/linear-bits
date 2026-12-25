@@ -103,7 +103,7 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 	token := "ljx_daily-limit-" + member
 	hash := sha256.Sum256([]byte(token))
 	if _, err := pool.Exec(ctx, `
-		insert into linear_job.jobtrace_extension_tokens (profile_id, name, token_hash, token_prefix, scopes, expires_at)
+		insert into jobs.jobtrace_extension_tokens (profile_id, name, token_hash, token_prefix, scopes, expires_at)
 		values ($1::uuid, 'Daily limit', $2, 'ljx_daily', '{applications:read,applications:write}', now() + interval '1 hour')`,
 		member, hex.EncodeToString(hash[:])); err != nil {
 		t.Fatal(err)

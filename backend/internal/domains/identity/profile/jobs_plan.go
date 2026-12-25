@@ -62,10 +62,14 @@ func JobsPrivacyPlan() (privacy.Plan, error) {
 	return out, nil
 }
 
+// legacyJobsArchiveSchema is the frozen schema of archived standalone Linear
+// Jobs databases (external to the modular v2 host schema).
+const legacyJobsArchiveSchema = "linear_job"
+
 func validateLegacyArchivePlan(legacy jobcontract.LegacyArchivePlan) error {
-	scope := privacy.SchemaScope(jobcontract.JobsSchema)
+	scope := privacy.SchemaScope(legacyJobsArchiveSchema)
 	if legacy.SchemaProbe != "" && !scope.Table(legacy.SchemaProbe) {
-		return fmt.Errorf("profile: legacy Jobs archive probe %q is outside the %s schema", legacy.SchemaProbe, jobcontract.JobsSchema)
+		return fmt.Errorf("profile: legacy Jobs archive probe %q is outside the %s schema", legacy.SchemaProbe, legacyJobsArchiveSchema)
 	}
 	archive := privacy.Plan{Owner: "legacy Jobs archive", Scope: scope}
 	for _, q := range legacy.ExportQueries {
@@ -75,8 +79,8 @@ func validateLegacyArchivePlan(legacy jobcontract.LegacyArchivePlan) error {
 		return err
 	}
 	for _, stmt := range legacy.ErasureStatements {
-		if !strings.Contains(stmt, "$1") || !strings.Contains(stmt, jobcontract.JobsSchema+".") || strings.Contains(stmt, "public.") {
-			return fmt.Errorf("profile: legacy Jobs archive statement must be scoped to $1 in the %s schema: %s", jobcontract.JobsSchema, stmt)
+		if !strings.Contains(stmt, "$1") || !strings.Contains(stmt, legacyJobsArchiveSchema+".") || strings.Contains(stmt, "public.") {
+			return fmt.Errorf("profile: legacy Jobs archive statement must be scoped to $1 in the %s schema: %s", legacyJobsArchiveSchema, stmt)
 		}
 	}
 	return nil

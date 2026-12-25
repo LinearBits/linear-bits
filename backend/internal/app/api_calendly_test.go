@@ -65,7 +65,7 @@ func TestCalendlyBookingFlow(t *testing.T) {
 	defer func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		if _, err := svc.db.Pool().Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where id = $1::uuid`, id); err != nil {
+		if _, err := svc.db.Pool().Exec(cleanupCtx, `delete from collab.calendly_event_types where id = $1::uuid`, id); err != nil {
 			t.Errorf("cleanup event type: %v", err)
 		}
 	}()

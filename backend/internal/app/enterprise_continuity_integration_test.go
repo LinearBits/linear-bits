@@ -105,7 +105,8 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	ownerEmail := "owner-continuity-" + suffix + "@linearbits.com"
 	tenantID := uuid.NewString()
 	companyID := "comp-" + suffix
-	erpUserID := "erpu-" + suffix
+	erpUserID := uuid.NewString()
+	userRoleID := uuid.NewString()
 	employeeID := "emp-" + suffix
 	customerID := "cust-" + suffix
 	productID := "prod-" + suffix
@@ -140,10 +141,9 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 
 	// Seed clean test entities under bypass RLS, with full teardown on cleanup.
 	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
-		// Profiles (auto-trigger provisions personal_tenant_id on insert!)
 		for _, p := range []*identitykit.Profile{member, owner} {
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO public.profiles (id, email, display_name, is_anonymous, email_verified_at)
+				INSERT INTO identity.users (id, email, display_name, is_anonymous, email_verified_at)
 				VALUES ($1::uuid, $2, $3, false, now())`, p.ID, p.Email, p.DisplayName); err != nil {
 				return err
 			}
@@ -151,43 +151,43 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 
 		// Organization tenant + company + ERP user + role + linked employee + customer + product
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO kernel.tenants (id, name, code, tenant_type, owner_profile_id, is_active)
+			INSERT INTO erp.tenants (id, name, code, tenant_type, owner_profile_id, is_active)
 			VALUES ($1::uuid, $2, $3, 'organization', $4::uuid, true)`,
 			tenantID, "Acme "+uniqueToken, "ACME_"+strings.ToUpper(suffix), memberID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO kernel.companies (id, tenant_id, name, code, currency, is_active)
+			INSERT INTO erp.companies (id, tenant_id, name, code, currency, is_active)
 			VALUES ($1, $2::uuid, $3, $4, 'USD', true)`,
 			companyID, tenantID, "Acme Corp", "ACME"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO kernel.users (id, tenant_id, email, full_name, status, linearbits_member, pad_profile_id)
-			VALUES ($1, $2::uuid, $3, $4, 'active', true, $5::uuid)`,
+			INSERT INTO erp.workspace_members (id, tenant_id, email, full_name, status, linearbits_member, user_id)
+			VALUES ($1::uuid, $2::uuid, $3, $4, 'active', true, $5::uuid)`,
 			erpUserID, tenantID, memberEmail, member.DisplayName, memberID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO kernel.user_roles (id, tenant_id, company_id, auth_user_id, role_type, is_active)
-			VALUES ($1, $2::uuid, $3, $4, 'tenant_admin', true)`,
-			"ur-"+suffix, tenantID, companyID, erpUserID); err != nil {
+			INSERT INTO erp.user_roles (id, tenant_id, company_id, member_id, user_id, role_type, is_active)
+			VALUES ($1::uuid, $2::uuid, $3, $4::uuid, $5::uuid, 'tenant_admin', true)`,
+			userRoleID, tenantID, companyID, erpUserID, memberID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO people.employees (id, tenant_id, company_id, user_id, profile_id, first_name, last_name, full_name, email, employment_status)
-			VALUES ($1, $2::uuid, $3, $4, $5::uuid, 'Ada', 'Lovelace', $6, $7, 'active')`,
+			INSERT INTO erp.employees (id, tenant_id, company_id, user_id, profile_id, first_name, last_name, full_name, email, employment_status)
+			VALUES ($1, $2::uuid, $3, $4::uuid, $5::uuid, 'Ada', 'Lovelace', $6, lower($7), 'active')`,
 			employeeID, tenantID, companyID, erpUserID, memberID, "Ada "+uniqueToken, memberEmail); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO crm_ops.customers (id, tenant_id, company_id, customer_code, full_name, email, status)
+			INSERT INTO erp.customers (id, tenant_id, company_id, customer_code, full_name, email, status)
 			VALUES ($1, $2::uuid, $3, $4, $5, $6, 'active')`,
 			customerID, tenantID, companyID, "CUST-"+suffix, "Helios "+uniqueToken+" Client", "helios@example.test"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO commerce.products (id, tenant_id, company_id, name, sku, price)
+			INSERT INTO erp.products (id, tenant_id, company_id, name, sku, price)
 			VALUES ($1, $2::uuid, $3, $4, $5, 199.00)`,
 			productID, tenantID, companyID, "Photon "+uniqueToken+" Widget", "SKU-"+suffix); err != nil {
 			return err
@@ -195,45 +195,45 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 
 		// Unified Pad + ERP domain records searchable via /api/search
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO crm_ops.collab_boards (id, tenant_id, company_id, owner_profile_id, board_kind, title)
-			VALUES ($1::uuid, kernel.system_tenant_id(), kernel.system_company_id(), $2::uuid, 'canvas', $3)`,
+			INSERT INTO collab.collab_boards (id, owner_profile_id, board_kind, title)
+			VALUES ($1::uuid, $2::uuid, 'canvas', $3)`,
 			boardID, memberID, "Architecture "+uniqueToken+" Board"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO crm_ops.documents (id, tenant_id, company_id, doc_kind, is_public, slug, title, summary, status)
-			VALUES ($1, kernel.system_tenant_id(), kernel.system_company_id(), 'studio_article', true, $2, $3, $4, 'published')`,
+			INSERT INTO learn.articles (id, is_public, slug, title, summary, status)
+			VALUES ($1, true, $2, $3, $4, 'published')`,
 			docID, "guide-"+suffix, "Playbook "+uniqueToken, "Enterprise guide"); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO crm_ops.tickets (id, tenant_id, company_id, ticket_origin, reporter_profile_id, subject, description, status, reference)
-			VALUES ($1, kernel.system_tenant_id(), kernel.system_company_id(), 'product_feedback', $2::uuid, $3, 'Support detail', 'open', $4)`,
+			INSERT INTO platform.feedback_tickets (id, reporter_profile_id, subject, description, status, reference)
+			VALUES ($1, $2::uuid, $3, 'Support detail', 'open', $4)`,
 			ticketID, memberID, "Support "+uniqueToken+" Issue", "SUP-"+strings.ToUpper(suffix)); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO crm_ops.appointments (id, tenant_id, company_id, booking_origin, owner_profile_id, name, invitee_name, invitee_email, status, appointment_start, appointment_end)
-			VALUES ($1, kernel.system_tenant_id(), kernel.system_company_id(), 'calendly', $2::uuid, $3, 'Jane Doe', 'jane@example.test', 'confirmed', now() + interval '1 day', now() + interval '1 day 30 minutes')`,
+			INSERT INTO collab.appointments (id, booking_origin, owner_profile_id, invitee_name, invitee_email, status, appointment_start, appointment_end)
+			VALUES ($1, 'calendly', $2::uuid, $3, 'jane@example.test', 'confirmed', now() + interval '1 day', now() + interval '1 day 30 minutes')`,
 			bookingID, memberID, "Design Review "+uniqueToken); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO linear_job.resumes (id, owner_profile_id, title, raw_text)
+			INSERT INTO jobs.resumes (id, owner_profile_id, title, raw_text)
 			VALUES ($1::uuid, $2::uuid, $3, 'Distributed systems engineer')`,
 			resumeID, memberID, "Staff Engineer "+uniqueToken+" Resume"); err != nil {
 			return err
 		}
 
-		// Verifiable credential in public.credentials for HR certification sync
+		// Verifiable credential in learn.credentials for HR certification sync
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO public.credential_evidence (id, profile_id, subject_kind, subject_id, content_version, evidence, evidence_hash)
+			INSERT INTO learn.credential_evidence (id, profile_id, subject_kind, subject_id, content_version, evidence, evidence_hash)
 			VALUES ($1::uuid, $2::uuid, 'certification', $3, 'v1', $4::jsonb, decode(repeat('ab', 32), 'hex'))`,
 			credEvidenceID, memberID, "cert-distributed-"+suffix, `{"title":"Distributed Systems Architect"}`); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO public.credentials (id, profile_id, evidence_id, subject_kind, status, public_slug, jws, signing_key_id)
+			INSERT INTO learn.credentials (id, profile_id, evidence_id, subject_kind, status, public_slug, jws, signing_key_id)
 			VALUES ($1::uuid, $2::uuid, $3::uuid, 'certification', 'issued', $4, 'header.payload.sig', 'kid-test')`,
 			credID, memberID, credEvidenceID, "credslug"+strings.ReplaceAll(uuid.NewString(), "-", "")[:20]); err != nil {
 			return err
@@ -241,9 +241,9 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 
 		// Unified audit entry from ERP source domain + unified revenue posting
 		if _, err := tx.Exec(ctx, `
-			INSERT INTO kernel.audit_logs (tenant_id, source_domain, action, resource, entity_type, entity_id, summary)
-			VALUES ($1::uuid, 'erp', 'update', 'invoice', 'invoice', 'inv-1', $2)`,
-			tenantID, "ERP posted "+uniqueToken); err != nil {
+			INSERT INTO platform.audit_logs (source_domain, action, resource, record_id, summary)
+			VALUES ('erp', 'update', 'invoice', 'inv-1', $1)`,
+			"ERP posted "+uniqueToken); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `
@@ -263,27 +263,26 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 		defer cleanCancel()
 		_ = database.WithBypassRLSTx(cleanCtx, db, func(tx pgx.Tx) error {
 			_, _ = tx.Exec(cleanCtx, `DELETE FROM billing.erp_revenue_postings WHERE stripe_object_id = $1`, "ch_"+suffix)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.audit_logs WHERE tenant_id = $1::uuid`, tenantID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.notifications WHERE profile_id = $1::uuid`, memberID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.notification_preferences WHERE profile_id = $1::uuid`, memberID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM people.employee_certifications WHERE tenant_id = $1::uuid`, tenantID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM public.credentials WHERE id = $1::uuid`, credID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM public.credential_evidence WHERE id = $1::uuid`, credEvidenceID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM linear_job.resumes WHERE id = $1::uuid`, resumeID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM crm_ops.appointments WHERE id = $1`, bookingID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM crm_ops.tickets WHERE id = $1`, ticketID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM crm_ops.documents WHERE id = $1`, docID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM crm_ops.collab_boards WHERE id = $1::uuid`, boardID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM commerce.products WHERE id = $1`, productID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM crm_ops.customers WHERE id = $1`, customerID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM people.employees WHERE id = $1`, employeeID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.user_roles WHERE id = $1`, "ur-"+suffix)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.users WHERE id = $1`, erpUserID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.companies WHERE id = $1`, companyID)
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.tenants WHERE id = $1::uuid`, tenantID)
-			// Clean auto-provisioned personal tenants before deleting profiles
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM public.profiles WHERE id = ANY($1::uuid[])`, []string{memberID, ownerID})
-			_, _ = tx.Exec(cleanCtx, `DELETE FROM kernel.tenants WHERE owner_profile_id = ANY($1::uuid[])`, []string{memberID, ownerID})
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM platform.audit_logs WHERE source_domain = 'erp' AND resource = 'invoice' AND record_id = 'inv-1' AND summary = $1`, "ERP posted "+uniqueToken)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM platform.notifications WHERE profile_id = $1::uuid`, memberID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM platform.notification_preferences WHERE profile_id = $1::uuid`, memberID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.employee_certifications WHERE tenant_id = $1::uuid`, tenantID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM learn.credentials WHERE id = $1::uuid`, credID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM learn.credential_evidence WHERE id = $1::uuid`, credEvidenceID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM jobs.resumes WHERE id = $1::uuid`, resumeID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM collab.appointments WHERE id = $1`, bookingID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM platform.feedback_tickets WHERE id = $1`, ticketID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM learn.articles WHERE id = $1`, docID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM collab.collab_boards WHERE id = $1::uuid`, boardID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.products WHERE id = $1`, productID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.customers WHERE id = $1`, customerID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.employees WHERE id = $1`, employeeID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.user_roles WHERE id = $1::uuid`, userRoleID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.workspace_members WHERE id = $1::uuid`, erpUserID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.companies WHERE id = $1`, companyID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.tenants WHERE id = $1::uuid`, tenantID)
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM identity.users WHERE id = ANY($1::uuid[])`, []string{memberID, ownerID})
+			_, _ = tx.Exec(cleanCtx, `DELETE FROM erp.tenants WHERE owner_profile_id = ANY($1::uuid[])`, []string{memberID, ownerID})
 			return nil
 		})
 	})
@@ -461,8 +460,8 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 		if err := json.Unmarshal(raw, &presence); err != nil {
 			t.Fatal(err)
 		}
-		if presence.PersonalTenantID == "" {
-			t.Fatalf("expected auto-provisioned personalTenantId on /api/people/me, got %+v", presence)
+		if presence.PersonalTenantID != "" {
+			t.Fatalf("expected no auto-provisioned personalTenantId in v2, got %q", presence.PersonalTenantID)
 		}
 		if !presence.ERP.Available || len(presence.ERP.Workspaces) == 0 {
 			t.Fatalf("expected ERP workspaces on /api/people/me, got %+v", presence.ERP)
@@ -529,8 +528,8 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 		if err := json.Unmarshal(raw, &overviewResp); err != nil {
 			t.Fatal(err)
 		}
-		if overviewResp.TenantSummary["organization"] < 1 || overviewResp.TenantSummary["personal"] < 1 {
-			t.Fatalf("expected both organization and personal tenants in tenantSummary, got %+v", overviewResp.TenantSummary)
+		if overviewResp.TenantSummary["organization"] < 1 {
+			t.Fatalf("expected organization tenants in tenantSummary, got %+v", overviewResp.TenantSummary)
 		}
 	})
 }
