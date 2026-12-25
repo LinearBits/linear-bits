@@ -39,9 +39,6 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   'src/surfaces/marketing/home/LandingPricing.tsx',
   'src/surfaces/marketing/home/pricingAnchor.ts',
   'src/content/dojo/problem/loadProblemDojoDefinition.ts',
-  // Installed addon inventory and the legacy alias are verified by extensions/addons.test.ts.
-  'src/lib/extensions/addons.ts',
-  'src/lib/_generated/discoveredAddonPacks.ts',
   'src/lib/_generated/discoveredErpPacks.ts',
   // OSS fallback role taxonomy mirror used by siteConfig.test.ts when ../linear-job is absent.
   'src/lib/jobsPlatform/unavailableJobs/shell/jobs/data/roleTaxonomy.ts',
@@ -60,16 +57,8 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   'src/content/itemStatus.ts',
   'src/content/patternQuests/validate.ts',
   'src/content/quizFromApi.ts',
-  // Quiz helpers that no page uses; only their own tests load them.
-  'src/lib/quiz/parseComplexity.ts',
-  'src/lib/quiz/quizReducer.ts',
-  'src/lib/quiz/resolveStudioQuiz.ts',
   'src/domain/learn/rollup.ts',
   'src/surfaces/learning/learn/studio/studioEvidence.ts',
-  // Library table-cell formatters: covered by studioTableCells.test.ts. The
-  // gallery is card-only (no list/table switch), so nothing in the browser
-  // graph imports them yet.
-  'src/store/study/studioTableCells.ts',
   // Statistical-readiness policy: unit-tested after CatalogItemGate took the
   // live path.
   'src/domain/learn/personalizationPolicy.ts',
@@ -78,8 +67,6 @@ const TEST_ONLY_CONTRACT_MODULES = new Set([
   // Pattern-memory music cues: consumed by patternMemoryScenes.test.ts after
   // the notebook scene dialog stopped importing the signature table.
   'src/surfaces/learning/learn/studio/notebook/pattern-memory/patternMusicSignatures.ts',
-  // Terms acceptance contract + endpoint client; exercised by termsAcceptance.test.ts.
-  'src/surfaces/marketing/legal/termsAcceptance.ts',
   // The catalog ../linear-memory-language/docs/TECHNICAL_CAST.md names as owner of its
   // eleven guest sheets. Its public gallery went with the 2026-10-24 private
   // authoring split; memoryLanguageTechnicalCast.test.ts keeps it in step with
@@ -499,6 +486,19 @@ for (const entry of PENDING_WIRE_UP_MODULES) {
   if (!reachable.has(join(root, entry))) continue;
   console.error(
     `✗ pending wire-up entry is now imported from the live tree — delete it from the list: ${entry}`,
+  );
+  staleAllowlist = true;
+}
+
+const suiteStubRoots = suites.map((suite) => `${suite.stubRoot}/`);
+for (const entry of TEST_ONLY_CONTRACT_MODULES) {
+  const fullPath = join(root, entry);
+  // A detached sibling stub may become reachable only when the sibling repo is
+  // attached (via resolveImportVariants), while staying test-only in OSS builds.
+  if (suiteStubRoots.some((stubRoot) => fullPath.startsWith(stubRoot))) continue;
+  if (!reachable.has(fullPath)) continue;
+  console.error(
+    `✗ compatibility-contract entry is now imported from the live tree — delete it from TEST_ONLY_CONTRACT_MODULES: ${entry}`,
   );
   staleAllowlist = true;
 }

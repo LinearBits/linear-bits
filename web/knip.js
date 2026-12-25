@@ -72,7 +72,7 @@ export default {
     'lint-staged',
     // Installed at repo root devDependencies and consumed by web/test/msw.ts.
     'msw',
-    // Referenced via @font-face url(...) in src/modules/sales/price-tags/fontFaces.css (knip ignores .css).
+    // Referenced via @font-face url(...) in ../linear-erp/web/modules/sales/price-tags/fontFaces.css (knip ignores .css).
     '@fontsource/archivo-black',
     '@fontsource/inter',
     ...discoveredPackDeps.filter((name) => name !== '@linearbits/course-math'),
