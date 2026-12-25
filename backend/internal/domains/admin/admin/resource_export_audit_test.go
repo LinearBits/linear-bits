@@ -22,11 +22,11 @@ func TestExportAuditKeepsOnlyFiltersTheListApplies(t *testing.T) {
 	got, err := def.normalizeExportAudit(resourceExportAudit{
 		Format: " CSV ", Rows: 120, Q: "  alice ", Sort: "created_at", Order: "DESC",
 		Filters: map[string]string{
-			"account_status":     "active",
-			"created_at_gte":     "2026-01-01",
-			"bogus_column":       "1;DROP",
-			"email_like":         "",
-			"_start":             "0",
+			"account_status":      "active",
+			"created_at_gte":      "2026-01-01",
+			"bogus_column":        "1;DROP",
+			"email_like":          "",
+			"_start":              "0",
 			"suspended_at_isnull": "true",
 		},
 	})

@@ -8,7 +8,7 @@ import (
 )
 
 // AdminTableCredentials is the canonical table name for the admin resource explorer.
-const AdminTableCredentials = "learn.credentials"
+const AdminTableCredentials = "learn.credentials" //nolint:gosec // table identifier, not a credential
 
 // CountForProfileIfExists returns the profile's credential count, or nil when
 // the table has not been migrated yet.

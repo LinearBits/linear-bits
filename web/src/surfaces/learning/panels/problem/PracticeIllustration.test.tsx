@@ -1,22 +1,32 @@
 /** @vitest-environment happy-dom */
 import { render, screen } from '@testing-library/react';
 import java from '@linearbits/course-java';
+import go from '@linearbits/course-go';
+import python from '@linearbits/course-python';
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@/content';
 import { ProblemIllustration } from './ProblemIllustration';
-import { javaExampleFor } from './illustrations/javaExamples';
+import { practiceExampleFor } from './illustrations/practiceExamples';
 
-describe('Java practice illustrations', () => {
-  it.each(java.problems ?? [])('shows the sample result for $meta.id', ({ meta, study }) => {
+describe('Language practice illustrations', () => {
+  const exercises = [go, java, python].flatMap((pack) => pack.problems ?? []);
+  it.each(exercises)('shows the sample result for $meta.id', ({ meta, study }) => {
     const sample = study?.brief?.example;
-    const example = javaExampleFor(meta.id);
+    const example = practiceExampleFor(meta.id);
     expect(example?.result).toBe(sample?.stdout.trim());
     const { container } = render(
       <ProblemIllustration item={{ ...meta, kind: 'problem' } as Item} input={sample} />,
     );
-    expect(
-      screen.getByRole('img', { name: new RegExp(meta.title) }).classList.contains('java-example'),
-    ).toBe(true);
+    const image = screen.getByRole('img', { name: (name) => name.startsWith(meta.title) });
+    expect(image.classList.contains('practice-example')).toBe(true);
+    expect(image.lastElementChild?.textContent).toBe(
+      example?.display ?? sample?.stdout.trim().replaceAll('\n', '  ·  '),
+    );
+    for (const row of example?.rows ?? []) {
+      for (const index of [...row.focus, ...row.muted]) {
+        expect(row.values[index]).toBeDefined();
+      }
+    }
     expect(container.querySelector('rect, circle')).toBeTruthy();
     expect(container.textContent).not.toContain('undefined');
   });

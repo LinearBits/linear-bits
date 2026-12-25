@@ -125,7 +125,9 @@ func TestBackendReporterRetriesPoolAcquisitionIntegration(t *testing.T) {
 	time.Sleep(1500 * time.Millisecond)
 	conn.Release()
 	reporter.Close()
-	defer pool.Exec(ctx, `delete from platform.client_error_reports where message=$1`, message)
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_reports where message=$1`, message)
+	}()
 	var count int
 	if err := pool.QueryRow(ctx, `select count(*) from platform.client_error_reports where message=$1`, message).Scan(&count); err != nil {
 		t.Fatal(err)
@@ -168,8 +170,12 @@ func TestRecurringReportsReopenResolvedButKeepMuted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `delete from platform.client_error_reports where fingerprint=$1`, report.Fingerprint)
-	defer pool.Exec(ctx, `delete from platform.client_error_triage where fingerprint=$1`, report.Fingerprint)
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_reports where fingerprint=$1`, report.Fingerprint)
+	}()
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_triage where fingerprint=$1`, report.Fingerprint)
+	}()
 	if err := repo.Create(ctx, report, nil, "", ""); err != nil {
 		t.Fatal(err)
 	}

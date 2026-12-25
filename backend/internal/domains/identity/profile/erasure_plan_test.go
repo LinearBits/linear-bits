@@ -194,7 +194,7 @@ var unreferencedProfileColumns = map[tableColumn]string{
 		"copy the booker's contact details; only the appointment names the booker.",
 	{"platform.audit_logs", "before_json"}: "Community moderation rows copy the " +
 		"comment, its author's profileId, address and name included, into the JSON.",
-	{"platform.audit_logs_archive", "before_json"}: "The same rows once archived.",
+	{"platform.audit_logs_archive", "before_json"}:      "The same rows once archived.",
 	{"platform.audit_logs_archive", "actor_profile_id"}: "Historical audit archive actor link.",
 }
 
@@ -539,19 +539,19 @@ func TestEraseProfileDataReachesTheDataThatWasBeingLeftBehind(t *testing.T) {
 		}
 	}
 	for _, want := range append(vault,
-		"delete from jobs.resumes",                             // the CV itself
-		"delete from video.voice_profiles",                     // the voice sample
-		"delete from learn.learning_ai_audit",                  // every prompt they sent
-		"delete from collab.yjs_documents",                     // the bodies of their boards
-		"delete from collab.collab_boards",                     // their canvases and rooms
-		"delete from collab.interview_sessions",                // notes and recommendations
-		"delete from learn.code_drafts",                        // their unsaved code
-		"delete from learn.problem_submissions",                // their solutions
-		"delete from platform.product_feedback_screenshots",     // a picture of their screen
-		"set contact_email = '', allow_contact = false",        // the address they typed
-		"invitee_name = '', invitee_email = ''",                // their details on another calendar
-		"client_ip = '', user_agent = ''",                      // their IP on a crash report
-		"deleted_at = coalesce(deleted_at, now())",             // their public comments
+		"delete from jobs.resumes",                          // the CV itself
+		"delete from video.voice_profiles",                  // the voice sample
+		"delete from learn.learning_ai_audit",               // every prompt they sent
+		"delete from collab.yjs_documents",                  // the bodies of their boards
+		"delete from collab.collab_boards",                  // their canvases and rooms
+		"delete from collab.interview_sessions",             // notes and recommendations
+		"delete from learn.code_drafts",                     // their unsaved code
+		"delete from learn.problem_submissions",             // their solutions
+		"delete from platform.product_feedback_screenshots", // a picture of their screen
+		"set contact_email = '', allow_contact = false",     // the address they typed
+		"invitee_name = '', invitee_email = ''",             // their details on another calendar
+		"client_ip = '', user_agent = ''",                   // their IP on a crash report
+		"deleted_at = coalesce(deleted_at, now())",          // their public comments
 	) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("erasure did not run %q", want)

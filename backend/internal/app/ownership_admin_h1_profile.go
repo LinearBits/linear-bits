@@ -79,7 +79,9 @@ func (a adminProfileAdapter) GetProfileXPAndTerms(ctx context.Context, uid pgtyp
 	return xp, terms, true, nil
 }
 
-func (a adminProfileAdapter) ProfileSummariesByIDs(ctx context.Context, q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) }, ids []string) (map[string]admin.H1ProfileSummary, error) {
+func (a adminProfileAdapter) ProfileSummariesByIDs(ctx context.Context, q interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}, ids []string) (map[string]admin.H1ProfileSummary, error) {
 	rows, err := profile.ProfileSummariesByIDs(ctx, q.(profile.AdminQueryer), ids)
 	if err != nil {
 		return nil, err

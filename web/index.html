@@ -367,8 +367,14 @@
   <link rel="dns-prefetch" href="__LINEAR_LEARN_ASSETS_URL__" />
   <style>
     :root {
+      --_t: var(--text, light-dark(#171717, #f2f2f2));
+      --_m: var(--text-2, light-dark(#525252, #b4b4b4));
+      --_a: var(--accent, light-dark(#06734d, #3ecf8e));
+      --_ac: var(--accent-contrast, light-dark(#fff, #09271a));
+      --_s: var(--surface, light-dark(#fff, #1f1f1f));
+      --_b: var(--border, light-dark(#e6e6e6, #2e2e2e));
       color-scheme: light;
-      color: var(--text, light-dark(#171717, #f2f2f2));
+      color: var(--_t);
       background: var(--bg, light-dark(#fcfcfc, #171717));
     }
 
@@ -381,6 +387,13 @@
       min-height: 100vh;
       min-height: 100dvh;
       margin: 0;
+      font-family:
+        'DM Sans',
+        ui-sans-serif,
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        sans-serif;
     }
 
     .boot-shell {
@@ -390,20 +403,10 @@
       min-height: 100%;
       overflow: auto;
       padding: clamp(7rem, 16vh, 9rem) 1rem 2rem;
-      font-family:
-        'DM Sans',
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        sans-serif;
-      color: var(--text, light-dark(#171717, #f2f2f2));
+      color: var(--_t);
     }
 
-    html[data-consent-visible='false'] #consent-root {
-      display: none;
-    }
-
+    html[data-consent-visible='false'] #consent-root,
     html:not([data-consent-due]) #consent-root {
       display: none;
     }
@@ -430,8 +433,8 @@
       box-sizing: border-box;
       padding: 6px 10px;
       border-radius: 12px;
-      background: var(--surface, light-dark(#fff, #1f1f1f));
-      color: var(--text, light-dark(#171717, #f2f2f2));
+      background: var(--_s);
+      color: var(--_t);
       pointer-events: auto
     }
 
@@ -467,18 +470,8 @@
     }
 
     [data-boot-consent] button:last-child {
-      background: var(--accent, light-dark(#06734d, #3ecf8e));
-      color: var(--accent-contrast, light-dark(#fff, #09271a))
-    }
-
-    .cookie-consent-shell {
-      font-family:
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        'Segoe UI',
-        sans-serif;
+      background: var(--_a);
+      color: var(--_ac)
     }
 
     .boot-route {
@@ -522,7 +515,7 @@
     }
 
     .boot-route__nav{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:24px;font-size:.875rem}
-    .boot-route__nav a{color:var(--text-2,light-dark(#525252,#b4b4b4));text-decoration:none}
+    .boot-route__nav a{color:var(--_m);text-decoration:none}
     .boot-route__nav a:hover{text-decoration:underline}
 
     .boot-route__link {
@@ -531,9 +524,9 @@
       min-height: 44px;
       margin-top: 0.5rem;
       padding: 0 1.1rem;
-      border: 1px solid var(--border, light-dark(#e6e6e6, #2e2e2e));
+      border: 1px solid var(--_b);
       border-radius: 14px;
-      color: var(--text, light-dark(#171717, #f2f2f2));
+      color: var(--_t);
       font-weight: 600;
       text-decoration: none;
     }
@@ -561,7 +554,7 @@
 
     .boot-route__eyebrow {
       margin: 0 0 0.75rem;
-      color: var(--text-2, light-dark(#525252, #b4b4b4));
+      color: var(--_m);
       font-size: 0.75rem;
       font-weight: 700;
       letter-spacing: 0.12em;
@@ -580,7 +573,7 @@
     .boot-route__summary {
       max-width: 34rem;
       margin: 1.1rem 0 0;
-      color: var(--text-2, light-dark(#525252, #b4b4b4));
+      color: var(--_m);
       font-size: 1rem;
       line-height: 1.5;
     }
@@ -597,11 +590,11 @@
       box-sizing: border-box;
       padding: 16px 28px;
       border-radius: 14px;
-      background: var(--accent, light-dark(#06734d, #3ecf8e));
+      background: var(--_a);
       box-shadow:
         0 1px 0 rgba(0, 0, 0, 0.12),
         0 8px 20px -10px rgba(47, 118, 96, 0.9);
-      color: var(--accent-contrast, light-dark(#fff, #09271a));
+      color: var(--_ac);
       font-size: 1.0625rem;
       font-weight: 650;
       text-decoration: none;
@@ -614,7 +607,7 @@
     }
 
     .boot-route__cta:focus-visible {
-      outline: 2px solid var(--focus-ring, light-dark(#06734d, #3ecf8e));
+      outline: 2px solid var(--focus-ring, var(--_a));
       outline-offset: 3px;
     }
 
@@ -631,7 +624,7 @@
     .seo-prerender {
       width: min(100%, 64rem);
       margin: 0 auto;
-      color: var(--text, light-dark(#171717, #f2f2f2));
+      color: var(--_t);
       line-height: 1.5;
     }
 
@@ -658,7 +651,7 @@
     }
 
     .seo-prerender a {
-      color: var(--accent-text, light-dark(#06734d, #3ecf8e));
+      color: var(--accent-text, var(--_a));
       font-weight: 700;
     }
 
@@ -676,9 +669,9 @@
       width: min(100%, 32rem);
       margin: 0 auto;
       padding: 1.75rem;
-      border: 1px solid var(--border, light-dark(#e6e6e6, #2e2e2e));
+      border: 1px solid var(--_b);
       border-radius: 1.25rem;
-      background: var(--surface, light-dark(#fff, #1f1f1f));
+      background: var(--_s);
       box-shadow: 0 18px 48px -28px rgba(15, 41, 38, 0.45);
       text-align: center;
     }
@@ -692,7 +685,7 @@
 
     .boot-card p {
       margin: 0.6rem 0 0;
-      color: var(--text-2, light-dark(#525252, #b4b4b4));
+      color: var(--_m);
       font-size: 0.95rem;
       line-height: 1.5;
     }
@@ -703,8 +696,8 @@
       height: 2.75rem;
       place-items: center;
       border-radius: 0.9rem;
-      background: var(--accent, light-dark(#06734d, #3ecf8e));
-      color: var(--accent-contrast, light-dark(#fff, #09271a));
+      background: var(--_a);
+      color: var(--_ac);
       font-size: 0.95rem;
       font-weight: 700;
       letter-spacing: 0.02em;
@@ -718,7 +711,7 @@
 
     .boot-card__detail summary {
       cursor: pointer;
-      color: var(--text-2, light-dark(#525252, #b4b4b4));
+      color: var(--_m);
     }
 
     .boot-card__detail code {
@@ -736,8 +729,8 @@
       padding: 0.6rem 1.25rem;
       border: 0;
       border-radius: 999px;
-      background: var(--accent, light-dark(#06734d, #3ecf8e));
-      color: var(--accent-contrast, light-dark(#fff, #09271a));
+      background: var(--_a);
+      color: var(--_ac);
       font: inherit;
       font-weight: 600;
       cursor: pointer;
@@ -750,14 +743,7 @@
       min-height: 100dvh;
       place-items: center;
       padding: 2rem;
-      font-family:
-        'DM Sans',
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        sans-serif;
-      color: var(--text, light-dark(#171717, #f2f2f2));
+      color: var(--_t);
       text-align: center;
     }
 
@@ -765,9 +751,9 @@
       box-sizing: border-box;
       width: min(100%, 30rem);
       padding: 2rem;
-      border: 1px solid var(--border, light-dark(#e6e6e6, #2e2e2e));
+      border: 1px solid var(--_b);
       border-radius: 1.5rem;
-      background: var(--surface, light-dark(#fff, #1f1f1f));
+      background: var(--_s);
       box-shadow: 0 2rem 5rem rgba(15, 41, 38, 0.1);
       backdrop-filter: blur(18px);
     }
@@ -780,7 +766,7 @@
 
     .noscript-card p {
       margin: 0;
-      color: var(--text-2, light-dark(#525252, #b4b4b4));
+      color: var(--_m);
     }
   </style>
 </head>
@@ -806,17 +792,11 @@
                all. They now drive the same `window.__lpConsent` bootstrap the
                React banner uses, and hide the banner immediately. -->
         <div class="flex shrink-0 gap-1.5">
-          <button type="button" onclick="
-                window.__lpConsent && window.__lpConsent.set(false);
-                document.documentElement.setAttribute('data-consent-visible', 'false');
-              "
+          <button type="button" onclick="window.__lpConsent&&window.__lpConsent.set(false);document.documentElement.setAttribute('data-consent-visible','false')"
             class="whitespace-nowrap rounded-full border border-edge px-2.5 py-1 text-xs font-medium text-ink2 transition hover:border-accent hover:text-accent">
             Reject
           </button>
-          <button type="button" onclick="
-                window.__lpConsent && window.__lpConsent.set(true);
-                document.documentElement.setAttribute('data-consent-visible', 'false');
-              "
+          <button type="button" onclick="window.__lpConsent&&window.__lpConsent.set(true);document.documentElement.setAttribute('data-consent-visible','false')"
             class="whitespace-nowrap rounded-full bg-accent px-2.5 py-1 text-xs font-semibold text-[var(--accent-contrast)] transition hover:opacity-90">
             Accept
           </button>
