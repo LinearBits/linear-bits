@@ -191,15 +191,39 @@ apply_seed() {
   } | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v name="$name" -v checksum="$checksum" -1 -f -
 }
 
-echo "==> Synchronizing achievements..."
-apply_seed achievements "$BACKEND_ROOT/db/seeds/achievement_seed.sql" "select count(*)::bigint from learn.achievements"
+module_enabled() {
+  local want="$1"
+  local raw="${MIGRATION_MODULES:-}"
+  raw="$(printf '%s' "$raw" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+  case "$raw" in
+    '' | all) return 0 ;;
+    shop)
+      case "$want" in
+        base | identity | platform | erp) return 0 ;;
+        *) return 1 ;;
+      esac
+      ;;
+    *)
+      [ "$want" = base ] && return 0
+      case ",$raw," in
+        *",$want,"*) return 0 ;;
+        *) return 1 ;;
+      esac
+      ;;
+  esac
+}
 
-if [[ -f "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" ]]; then
+if module_enabled learn; then
+  echo "==> Synchronizing achievements..."
+  apply_seed achievements "$BACKEND_ROOT/db/seeds/achievement_seed.sql" "select count(*)::bigint from learn.achievements"
+fi
+
+if module_enabled jobs && [[ -f "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" ]]; then
   echo "==> Synchronizing Linear Pad curated companies..."
   apply_seed jobtrace_companies "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" "select count(*)::bigint from jobs.jobtrace_companies"
 fi
 
-if [[ "${SEED_CONTENT:-}" == "1" || "${SEED_CONTENT:-}" == "true" ]]; then
+if module_enabled learn && [[ "${SEED_CONTENT:-}" == "1" || "${SEED_CONTENT:-}" == "true" ]]; then
   if [[ -f "$BACKEND_ROOT/db/seeds/content_seed.sql" ]]; then
     echo "==> Reconciling learning content seed..."
     apply_seed content "$BACKEND_ROOT/db/seeds/content_seed.sql" "select count(*)::bigint from learn.courses"

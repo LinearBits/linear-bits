@@ -248,6 +248,43 @@ run_schema_audit() {
   fi
 }
 
+run_shop_modules_check() {
+  local shop_db="cutover_shop_chk_$$"
+  local base="${ADMIN_URL%/*}"
+  local query=""
+  if [[ "$ADMIN_URL" == *"?"* ]]; then query="?${ADMIN_URL#*\?}"; fi
+  local shop_url="${base}/${shop_db}${query}"
+  db_psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$shop_db\" WITH (FORCE)" >/dev/null 2>&1 || true
+  db_psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$shop_db\""
+  local status=0
+  (
+    cd "$ROOT/backend" && isolated DATABASE_URL="$shop_url" MIGRATIONS_DIR="$ROOT/backend/db/migrations" \
+      MIGRATION_MODULES=shop go run ./cmd/migrate
+  ) || status=1
+  if (( status == 0 )); then
+    local unexpected
+    unexpected="$(db_psql "$shop_url" -At -c "
+      SELECT string_agg(nspname, ',') FROM pg_namespace
+      WHERE nspname IN ('billing', 'learn', 'jobs', 'collab', 'video')
+    ")"
+    if [[ -n "$unexpected" ]]; then
+      echo "shop modules unexpectedly created non-shop schemas: $unexpected" >&2
+      status=1
+    fi
+    local missing
+    missing="$(db_psql "$shop_url" -At -c "
+      SELECT string_agg(req, ',') FROM unnest(ARRAY['identity', 'platform', 'erp']) AS req
+      WHERE NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = req)
+    ")"
+    if [[ -n "$missing" ]]; then
+      echo "shop modules missing required schemas: $missing" >&2
+      status=1
+    fi
+  fi
+  db_psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS \"$shop_db\" WITH (FORCE)" >/dev/null 2>&1 || true
+  return "$status"
+}
+
 echo "v1 -> v2 schema cutover rehearsal"
 run_step postgres-up       postgres_up
 run_step v1-source-fixture prepare_v1_source
@@ -258,6 +295,7 @@ run_step v2-migrate        v2_migrate
 run_step cutover           run_cutover
 run_step verify-v2         run_verify
 run_step schema-audit      run_schema_audit
+run_step shop-modules-chk  run_shop_modules_check
 
 echo
 echo "Durations"

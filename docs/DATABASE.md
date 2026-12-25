@@ -90,7 +90,7 @@ and fails on any gap; run it against a disposable database after writing a migra
 `public.schema_migrations.version` records each migration as `<module>/<filename>` (for example
 `identity/001_identity_schema`), with its SHA-256 in `checksum`, ordered by dependency module
 (`base` → `identity` → `platform` → `billing` → `learn` → `jobs` → `erp` → `collab` → `video`).
-`MIGRATION_MODULES` selects either `shop` (`base`, `identity`, `erp`) or `all` (every business module):
+`MIGRATION_MODULES` selects either `shop` (`base`, `identity`, `platform`, `erp`) or `all` (every business module):
 
 - `base/001_extensions_and_ledger.sql` — extensions (`pgcrypto`, `pg_trgm`, `btree_gist`, and `vector` where available) and `touch_updated_at()`.
 - `identity/001_identity_schema.sql` — `identity.users`, sessions, OAuth/SSO identities, `user_roles`, `platform_owner_policy`, `user_files`.
@@ -396,7 +396,7 @@ Run it twice against a fresh disposable database when validating lifecycle chang
 
 Every ERP table lives directly in the unified `erp` schema (`backend/db/migrations/erp/`). `internal/quality/table_ownership_test.go` replays the ERP migrations and fails on a table without an owner or on SQL accessing another module's unowned table. Data crosses ERP domain modules strictly through Go ports, with zero multi-schema suite relocation (`ERP_SUITE_SCHEMAS`, `suiteschema`, and `refguard` are retired) and single-schema intra-ERP foreign keys.
 
-Pad and ERP share PostgreSQL 18 (`DATABASE_URL`, one `*pgxpool.Pool`), while `MIGRATION_MODULES` selects `shop` (`base`, `identity`, `erp`) or `all` (every business schema). `erp.workspace_members` uses a `uuid` PK with nullable `user_id uuid` linking to `identity.users(id)` without a cross-schema FK (`erp.user_roles` references `member_id uuid` and carries `user_id`), and `erp.ml_predictions` holds ERP ML predictions inside `erp`.
+Pad and ERP share PostgreSQL 18 (`DATABASE_URL`, one `*pgxpool.Pool`), while `MIGRATION_MODULES` selects `shop` (`base`, `identity`, `platform`, `erp`) or `all` (every business schema). `erp.workspace_members` uses a `uuid` PK with nullable `user_id uuid` linking to `identity.users(id)` without a cross-schema FK (`erp.user_roles` references `member_id uuid` and carries `user_id`), and `erp.ml_predictions` holds ERP ML predictions inside `erp`.
 - **Documents booked from another system**: `erp.invoices` (`external_source`, `external_ref`) ensure a Linear Learn Stripe charge or refund books one invoice or credit note idempotently.
 - **Pad → ERP bridge ledgers**: `platform.erp_learning_sync_watermarks` tracks Learn progress and HR certification catch-up (`erp.employee_certifications`), and `billing.erp_revenue_postings` tracks billing money movements booked in the ERP. `billing.unified_revenue_ledger` provides a unified view across Pad Stripe revenue and ERP SaaS invoices for `GET /api/admin/billing/unified-ledger`.
 - **Unified webhook ledger**: `billing.stripe_webhook_events` holds Stripe webhook receipts across Pad and ERP (`source_domain` discriminator).
@@ -492,7 +492,7 @@ See the [database restore runbook](RUNBOOK-DB-RESTORE.md#enabling-the-pre-deploy
 
 `server --migrate-only` applies pending migrations from the new image and exits. Railway runs it as the app service's pre-deploy command (`preDeploy` in linear-private's `railway.ts`), before any traffic moves. It applies them behind `MIGRATIONS_APPROVED_THROUGH`, runs the embedded ERP's suite reconcile, the achievement seed and the enabled content and Jobs seeds, and grants the runtime roles. A failure stops the deploy, and the previous release keeps serving. With `RUN_MIGRATIONS=false` the server only checks the ledger: in production it refuses to start while a migration is pending. With `RUN_MIGRATIONS=true` boot repeats the step, which is how local development and single-unit installs migrate.
 
-Migrations run while the previous API keeps serving, and its Jobs workers keep writing `linear_job` tables. A migration that locks such tables takes every table lock it needs first, in the strongest mode it will need, so nothing is upgraded later (an `EXCLUSIVE` lock upgraded by `ALTER TABLE` deadlocked against an ingest upsert). Take it with a short `lock_timeout` wait and retry on `lock_not_available` or `deadlock_detected`, with a short retry loop around the lock; `NOWAIT` never makes autovacuum yield. Put a slow backfill in its own migration under `EXCLUSIVE`, so reads continue while it runs. The backend health check allows 300 seconds for boot. Time a backfill on a restored snapshot before release.
+Migrations run while the previous API keeps serving, and its Jobs workers keep writing `jobs.*` tables. A migration that locks such tables takes every table lock it needs first, in the strongest mode it will need, so nothing is upgraded later (an `EXCLUSIVE` lock upgraded by `ALTER TABLE` deadlocked against an ingest upsert). Take it with a short `lock_timeout` wait and retry on `lock_not_available` or `deadlock_detected`, with a short retry loop around the lock; `NOWAIT` never makes autovacuum yield. Put a slow backfill in its own migration under `EXCLUSIVE`, so reads continue while it runs. The backend health check allows 300 seconds for boot. Time a backfill on a restored snapshot before release.
 
 ### Production migration approval
 
@@ -549,8 +549,8 @@ After the backend deployment reaches `SUCCESS`, the release gate waits for API `
 
 ## Verified résumé object sources
 
-A verified private object in media storage (`public.user_files`, linked from
-`linear_job.resumes.original_file_id`) may replace `resumes.file_bytes` while `file_size_bytes` is
+A verified private object in media storage (`identity.user_files`, linked from
+`jobs.resumes.original_file_id`) may replace `resumes.file_bytes` while `file_size_bytes` is
 kept; `original_file_verified_at` and its partial index bound the backfill. The application
 releases bytes only after an authenticated object read verifies size and checksum against the
 matching database row; no ad-hoc SQL compaction is safe. Retain and test private-object recovery

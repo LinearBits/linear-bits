@@ -162,6 +162,7 @@ cmd_init() {
     echo "RUN_RESULT_VERIFY_KEYS=$judge_kid:$(openssl pkey -in "$work/judge.pem" -pubout -outform DER | raw)"
     echo "CODE_RUNNER_DISABLED=true"
     echo "TENANT_TOGGLEABLE_PLUGINS=${TENANT_TOGGLEABLE_PLUGINS:-*}"
+    echo "MIGRATION_MODULES=${MIGRATION_MODULES:-shop}"
     echo "TRUST_PROXY_HEADERS=false"
   } >"$env_file.new"
   mv "$env_file.new" "$env_file"
