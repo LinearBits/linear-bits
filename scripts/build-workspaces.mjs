@@ -261,7 +261,12 @@ export function ensureSiblingCourseBuilds({ repoRoot = defaultRepoRoot, force = 
   if (coursesDir) {
     const nm = join(coursesDir, 'node_modules');
     const katex = join(nm, 'katex');
-    if (!existsSync(katex)) ensureSymlink(katex, join(repoRoot, 'node_modules/katex'));
+    const hostKatex = [
+      join(repoRoot, 'node_modules/katex'),
+      join(repoRoot, 'web/node_modules/katex'),
+      join(repoRoot, 'node_modules/mermaid/node_modules/katex'),
+    ].find((candidate) => existsSync(candidate));
+    if (!existsSync(katex) && hostKatex) ensureSymlink(katex, hostKatex);
     ensureSymlink(join(nm, '@linearbits/sdk'), join(repoRoot, 'packages/sdk'));
     ensureSymlink(join(nm, '@linearbits/runtime'), join(repoRoot, 'packages/anim-runtime'));
     ensureSymlink(join(nm, '@linear-anim/runtime'), join(repoRoot, 'packages/anim-runtime'));
