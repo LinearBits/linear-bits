@@ -282,7 +282,7 @@ test('new-extension --backend scaffolds a full-stack module behind one switch', 
   assert.match(registration, /Flag:     featureflags\.Key\(ext_crm_invoices\.FeatureFlagKey\),/);
   assert.doesNotMatch(registration, /Requires:/, 'neither required module has a Go module in the fixture');
   assert.match(result.stderr, /--requires "contacts": it has no Go module/);
-  const migrations = readdirSync(join(fixture.cwd, 'backend/db/migrations'));
+  const migrations = readdirSync(join(fixture.cwd, 'backend/db/migrations/platform'));
   assert.equal(migrations.length, 1);
   assert.match(migrations[0], /^\d{14}_ext_crm_invoices\.sql$/);
   assert.equal(existsSync(join(fixture.cwd, 'db/migrations')), false);
@@ -356,7 +356,7 @@ test('new-backend-module --dry-run emits Go handler, test, privacy, flag, and ex
   assert.match(out, /const FeatureFlagKey = "ext_demo_ext_enabled"/);
   assert.match(out, /MustRegisterExtensionFlag/);
   assert.match(out, /RegisterModule\(ModuleSpec\{\n\t\tName:     "demo-ext",/);
-  assert.match(out, /create table if not exists public\.ext_demo_ext_entries/);
+  assert.match(out, /create table if not exists platform\.ext_demo_ext_entries/);
   assert.match(out, /if key == ext_demo_ext\.FeatureFlagKey \{\n\t+return deps\.Enabled\(ctx\)/);
   assert.match(out, /ext_demo_ext\.NewHandler\(deps\.Sessions, deps\.Events, gate\)/);
   assert.match(out, /domainevents\.Subscribe\(events, domainevents\.ProblemVerified/);

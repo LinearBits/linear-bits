@@ -15,7 +15,7 @@ fi
 result="$(psql "$DATABASE_URL" -X -qAt -F ' ' -v ON_ERROR_STOP=1 <<'SQL'
 begin read only;
 set local row_security = off;
-set local search_path to public, kernel, commerce, supply, finance, people, crm_ops, analytics, automation;
+set local search_path to public, identity, platform, erp, billing, learn, jobs, collab, video;
 with rules(name, relation, columns, rule) as (values
   ('company_accounts_currency_check', 'billing.company_accounts', '{currency}',
     $$currency IS NULL OR currency ~ '^[a-z]{3}$'$$),
@@ -31,13 +31,13 @@ with rules(name, relation, columns, rule) as (values
     $$accepted_at IS NULL OR revoked_at IS NULL$$),
   ('company_invitations_expires_after_created_check', 'billing.company_invitations', '{expires_at,created_at}',
     $$expires_at > created_at$$),
-  ('mcp_oauth_clients_secret_required_check', 'public.mcp_oauth_clients', '{token_endpoint_auth_method,client_secret_hash}',
+  ('mcp_oauth_clients_secret_required_check', 'platform.mcp_oauth_clients', '{token_endpoint_auth_method,client_secret_hash}',
     $$token_endpoint_auth_method = 'none' OR length(btrim(client_secret_hash)) > 0$$),
-  ('mcp_external_servers_secret_required_check', 'public.mcp_external_servers', '{auth_type,secret_enc}',
+  ('mcp_external_servers_secret_required_check', 'platform.mcp_external_servers', '{auth_type,secret_enc}',
     $$auth_type = 'none' OR secret_enc IS NOT NULL$$),
-  ('interview_sessions_status_check', 'public.interview_sessions', '{status}',
+  ('interview_sessions_status_check', 'collab.interview_sessions', '{status}',
     $$status IN ('active', 'ended')$$),
-  ('pos_modifier_groups_min_max_check', 'pos_modifier_groups', '{max_select,min_select}',
+  ('pos_modifier_groups_min_max_check', 'erp.pos_modifier_groups', '{max_select,min_select}',
     $$max_select IS NULL OR max_select >= min_select$$)
 ), present as (
   select rules.*, to_regclass(relation) as target, (

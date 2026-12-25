@@ -19,9 +19,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const repositoryRoot = fileURLToPath(new URL('..', import.meta.url));
-const REPORT_MIGRATION = 'backend/db/migrations/009_platform_defaults_and_cms.sql';
+const REPORT_MIGRATION = 'backend/db/migrations/platform/002_platform_defaults.sql';
 const BACKEND_GO_MOD = 'backend/go.mod';
-const PUBLIC_REPORT_SHA = '78c3d2609d86feed7655d8b5f7503801252939080667962889880dcfe62520ad';
+const PUBLIC_REPORT_SHA = 'cd70c5db68b6eecb0ccb6682565943b11d555dde5ac4b289bfbe5c2157e84a7c';
 export const REQUIRED_SOURCE_TERMS = [
   'LICENSE',
   'LICENSE-AGPL',
@@ -97,7 +97,7 @@ function sha256(bytes) {
 export function sanitizeReportMigration(bytes) {
   const checksum = sha256(bytes);
   if (checksum === PUBLIC_REPORT_SHA) return bytes;
-  throw new Error('Unexpected platform report migration 009 revision. Review the export before updating its accepted digest.');
+  throw new Error('Unexpected platform report migration (platform/002_platform_defaults.sql) revision. Review the export before updating its accepted digest.');
 }
 
 export function assertPublicReportMigrations(root) {

@@ -41,14 +41,14 @@ query() { psql -v ON_ERROR_STOP=1 -qAt "$@"; }
 
 # Counts of what a shop cannot lose, in the order companies, sales, journals.
 counts() {
-  query -d "$1" -F ' ' -c "SET search_path TO public, kernel, commerce, finance;
+  query -d "$1" -F ' ' -c "SET search_path TO erp, public;
     SELECT (SELECT count(*) FROM companies), (SELECT count(*) FROM sales), (SELECT count(*) FROM journals)"
 }
 
 # record <ok> <started, seconds> <size> <location> <error>
 record() {
   query -v ok="$1" -v started="$2" -v size="$3" -v location="$4" -v problem="$5" >/dev/null <<'SQL' ||
-SET search_path TO public, kernel;
+SET search_path TO erp, public;
 INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location, error)
 VALUES ('nightly', to_timestamp(:'started'::bigint), now(), :'ok'::boolean, :'ok'::boolean,
         :'size'::bigint, NULLIF(:'location', ''), NULLIF(left(:'problem', 500), ''));
@@ -163,7 +163,7 @@ rest() { sleep "$1" & wait $! || true; }
 wait_for_tables() {
   local i
   for i in $(seq 1 60); do
-    [ "$(query -c "SET search_path TO public, kernel; SELECT to_regclass('backup_runs') IS NOT NULL" 2>/dev/null)" = t ] && return 0
+    [ "$(query -c "SET search_path TO erp, public; SELECT to_regclass('backup_runs') IS NOT NULL" 2>/dev/null)" = t ] && return 0
     rest 15
   done
   say "the app has not made its tables yet; backing up all the same" >&2

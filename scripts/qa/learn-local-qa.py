@@ -137,25 +137,25 @@ def api(cookie: str | None, path: str, method: str = "GET", body=None, expect=No
 
 def profile_id(email: str) -> str:
     safe = email.replace("'", "''")
-    return psql(f"SELECT id FROM profiles WHERE lower(email)=lower('{safe}');")
+    return psql(f"SELECT id FROM identity.users WHERE lower(email)=lower('{safe}');")
 
 
 def seed_cert_evidence(pid: str) -> None:
     psql(
         f"""
-        DELETE FROM credentials WHERE profile_id='{pid}' AND subject_kind='certification';
-        DELETE FROM problem_progress WHERE profile_id='{pid}';
-        DELETE FROM lesson_reads WHERE profile_id='{pid}';
-        DELETE FROM assessment_results WHERE profile_id='{pid}';
-        DELETE FROM learning_daily_completions WHERE profile_id='{pid}';
-        DELETE FROM problem_attempts WHERE profile_id='{pid}';
+        DELETE FROM learn.credentials WHERE profile_id='{pid}' AND subject_kind='certification';
+        DELETE FROM learn.problem_progress WHERE profile_id='{pid}';
+        DELETE FROM learn.lesson_reads WHERE profile_id='{pid}';
+        DELETE FROM learn.assessment_results WHERE profile_id='{pid}';
+        DELETE FROM learn.learning_daily_completions WHERE profile_id='{pid}';
+        DELETE FROM learn.problem_attempts WHERE profile_id='{pid}';
         """
     )
 
     problems = psql(
         """
         SELECT coalesce(nullif(problem_id,''), id)
-        FROM items
+        FROM learn.items
         WHERE kind='problem' AND archived_at IS NULL AND published_at IS NOT NULL
         LIMIT 260;
         """
@@ -168,7 +168,7 @@ def seed_cert_evidence(pid: str) -> None:
         passed_at = (now - timedelta(days=i % 45)).isoformat()
         batch.append(f"('{pid}','{problem.replace(chr(39), chr(39)*2)}',true,'1.0.0','{passed_at}')")
     psql(
-        "INSERT INTO problem_progress (profile_id, problem_id, run_passed, run_passed_version, run_passed_at) VALUES "
+        "INSERT INTO learn.problem_progress (profile_id, problem_id, run_passed, run_passed_version, run_passed_at) VALUES "
         + ",".join(batch)
         + " ON CONFLICT (profile_id, problem_id) DO UPDATE SET run_passed=EXCLUDED.run_passed,"
         " run_passed_version=EXCLUDED.run_passed_version, run_passed_at=EXCLUDED.run_passed_at;"
@@ -178,7 +178,7 @@ def seed_cert_evidence(pid: str) -> None:
         rows = psql(
             f"""
             SELECT i.id, i.kind, coalesce(i.problem_id,''), coalesce(i.content_version,'1'), coalesce(i.pass_pct,100)
-            FROM items i
+            FROM learn.items i
             WHERE i.course_id='{course_id}' AND i.archived_at IS NULL AND i.published_at IS NOT NULL
               AND coalesce(i.curriculum_role, case when i.kind='reading' then 'core'
                 when i.kind='quiz' then 'assessment' else 'core' end) <> 'reference';
@@ -191,30 +191,30 @@ def seed_cert_evidence(pid: str) -> None:
             item_id = item_id.replace("'", "''")
             if kind == "reading":
                 psql(
-                    f"INSERT INTO lesson_reads (profile_id, item_id, read_at) VALUES "
+                    f"INSERT INTO learn.lesson_reads (profile_id, item_id, read_at) VALUES "
                     f"('{pid}','{item_id}', now()) ON CONFLICT DO NOTHING;"
                 )
             elif kind == "quiz":
                 psql(
-                    f"INSERT INTO assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at) "
+                    f"INSERT INTO learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at) "
                     f"VALUES ('{pid}','{item_id}', {pass_pct}, 1, now()) "
                     f"ON CONFLICT (profile_id, checkpoint_id) DO UPDATE SET best_pct=EXCLUDED.best_pct, passed_at=now();"
                 )
             elif kind == "problem":
                 version = version.replace("'", "''")
                 psql(
-                    f"INSERT INTO problem_progress (profile_id, problem_id, run_passed, run_passed_version, run_passed_at) "
+                    f"INSERT INTO learn.problem_progress (profile_id, problem_id, run_passed, run_passed_version, run_passed_at) "
                     f"VALUES ('{pid}','{item_id}', true, '{version}', now()) "
                     f"ON CONFLICT (profile_id, problem_id) DO UPDATE SET run_passed=true, "
                     f"run_passed_version=EXCLUDED.run_passed_version, run_passed_at=now();"
                 )
 
     for d in psql(
-        "SELECT challenge_date::text FROM learning_daily_challenges ORDER BY challenge_date;"
+        "SELECT challenge_date::text FROM learn.learning_daily_challenges ORDER BY challenge_date;"
     ).splitlines():
         if d:
             psql(
-                f"INSERT INTO learning_daily_completions (challenge_date, profile_id, item_id) "
+                f"INSERT INTO learn.learning_daily_completions (challenge_date, profile_id, item_id) "
                 f"VALUES ('{d}', '{pid}', '') ON CONFLICT DO NOTHING;"
             )
 
@@ -224,7 +224,7 @@ def seed_cert_evidence(pid: str) -> None:
         read_at = datetime(day.year, day.month, day.day, 12, 0, tzinfo=timezone.utc).isoformat()
         aid = str(uuid.uuid4())
         psql(
-            f"INSERT INTO problem_attempts (id, profile_id, problem_id, kind, correct, detail, created_at) "
+            f"INSERT INTO learn.problem_attempts (id, profile_id, problem_id, kind, correct, detail, created_at) "
             f"VALUES ('{aid}', '{pid}', 'binary-search', 'learning_event', true, "
             f"'{{\"fsrsGrade\":3}}'::jsonb, '{read_at}');"
         )
@@ -232,7 +232,7 @@ def seed_cert_evidence(pid: str) -> None:
     for n in range(100):
         aid = str(uuid.uuid4())
         psql(
-            f"INSERT INTO problem_attempts (id, profile_id, problem_id, kind, correct, detail, created_at) "
+            f"INSERT INTO learn.problem_attempts (id, profile_id, problem_id, kind, correct, detail, created_at) "
             f"VALUES ('{aid}', '{pid}', 'binary-search', 'learning_event', true, "
             f"'{{\"fsrsGrade\":3}}'::jsonb, now() - interval '{n} hours');"
         )
@@ -257,11 +257,23 @@ def main() -> int:
 
     psql(
         """
-        UPDATE profiles SET plan_id='free', subscription_status='none', current_period_end=NULL
-        WHERE lower(email)='test1@linearbits.com';
-        UPDATE profiles SET plan_id='pro', subscription_status='active', billing_interval='month',
-          billing_price_book='standard', current_period_end=now() + interval '30 days'
-        WHERE lower(email)='test2@linearbits.com';
+        INSERT INTO billing.accounts (user_id, plan_id, subscription_status, current_period_end)
+        SELECT id, 'free', 'none', NULL FROM identity.users WHERE lower(email)='test1@linearbits.com'
+        ON CONFLICT (user_id) DO UPDATE SET
+          plan_id=EXCLUDED.plan_id,
+          subscription_status=EXCLUDED.subscription_status,
+          current_period_end=EXCLUDED.current_period_end;
+        INSERT INTO billing.accounts (
+          user_id, plan_id, subscription_status, billing_interval, billing_price_book, current_period_end
+        )
+        SELECT id, 'pro', 'active', 'month', 'standard', now() + interval '30 days'
+        FROM identity.users WHERE lower(email)='test2@linearbits.com'
+        ON CONFLICT (user_id) DO UPDATE SET
+          plan_id=EXCLUDED.plan_id,
+          subscription_status=EXCLUDED.subscription_status,
+          billing_interval=EXCLUDED.billing_interval,
+          billing_price_book=EXCLUDED.billing_price_book,
+          current_period_end=EXCLUDED.current_period_end;
         """
     )
 

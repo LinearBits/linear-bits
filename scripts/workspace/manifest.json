@@ -107,6 +107,18 @@
       "path": "../linear-mcp",
       "description": "Official LinearBits MCP CLI (@linearbits/mcp): zero-dependency stdio-to-Streamable-HTTP OAuth 2.1 bridge, universal LLM client auto-installer, registry/plugin manifests, and .mcpb bundle (MIT).",
       "verifyCommands": [["npm", "run", "check"]]
+    },
+    {
+      "id": "linear-video",
+      "role": "studio",
+      "path": "../linear-video",
+      "description": "Remotion video studio and Postgres-backed render pipeline (LinearBits Video Studio).",
+      "verifyCommands": [
+        ["npm", "exec", "tsc", "--", "--noEmit"],
+        ["npm", "exec", "tsc", "--", "-p", "tsconfig.creatives.json", "--noEmit"],
+        ["npm", "--prefix", "voice", "exec", "tsc", "--", "--noEmit"],
+        ["node", "--test", "test/videoPg.test.mjs"]
+      ]
     }
   ]
 }

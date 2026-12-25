@@ -807,7 +807,7 @@ seed_audit_embeddings() {
   count="$(run_isolated "${pg_connection[@]}" psql -X -U postgres --dbname="$database" \
     --tuples-only --no-align --set ON_ERROR_STOP=1 --command="
       with seeded as (
-        update public.items
+        update learn.items
         set embedding = case id
               when 'binary-search' then array[1,0]::float8[]
               when 'max-subarray-sum-k' then array[0.8,0.2]::float8[]
@@ -904,7 +904,7 @@ wait_http 'Pad API readiness' "$AUDIT_API_ORIGIN/readyz" 180
 updated_profiles="$(run_isolated env PGPASSFILE="$PGPASS_FILE" psql \
   --host 127.0.0.1 --port "$PG_PORT" --username postgres --dbname linear_learn_audit \
   --tuples-only --no-align --set ON_ERROR_STOP=1 \
-  --command "update public.profiles set plan_id='pro', subscription_status='active', billing_interval='month', billing_price_book='standard' where lower(email)='test2@linearbits.com'; select concat(count(*) filter (where lower(email)='test1@linearbits.com' and is_test and coalesce(plan_id, 'free') <> 'pro' and coalesce(subscription_status, '') not in ('active', 'trialing')), '|', count(*) filter (where lower(email)='test2@linearbits.com' and is_test and plan_id='pro' and subscription_status='active')) from public.profiles where lower(email) in ('test1@linearbits.com', 'test2@linearbits.com');")"
+  --command "insert into billing.accounts (user_id, plan_id, subscription_status, billing_interval, billing_price_book) select id, 'pro', 'active', 'month', 'standard' from identity.users where lower(email)='test2@linearbits.com' on conflict (user_id) do update set plan_id=excluded.plan_id, subscription_status=excluded.subscription_status, billing_interval=excluded.billing_interval, billing_price_book=excluded.billing_price_book; select concat(count(*) filter (where lower(u.email)='test1@linearbits.com' and u.is_test and coalesce(ba.plan_id, 'free') <> 'pro' and coalesce(ba.subscription_status, '') not in ('active', 'trialing')), '|', count(*) filter (where lower(u.email)='test2@linearbits.com' and u.is_test and ba.plan_id='pro' and ba.subscription_status='active')) from identity.users u left join billing.accounts ba on ba.user_id = u.id where lower(u.email) in ('test1@linearbits.com', 'test2@linearbits.com');")"
 if [[ "${updated_profiles##*$'\n'}" != '1|1' ]]; then
   printf 'Unable to prove distinct disposable Free and Pro profiles (counts: %s).\n' "${updated_profiles##*$'\n'}" >&2
   exit 1
@@ -968,12 +968,21 @@ seed_engagement_integration_profiles() {
     --host 127.0.0.1 --port "$PG_PORT" --username postgres --dbname linear_learn_audit_test \
     --no-psqlrc --set ON_ERROR_STOP=1 \
     --command "
-      insert into public.profiles
-        (email, display_name, is_anonymous, is_test, plan_id, email_verified_at)
-      values
-        ('audit-integration-free@example.invalid', 'Audit Integration Free', false, false, 'free', now()),
-        ('audit-integration-pro@example.invalid', 'Audit Integration Pro', false, false, 'pro', now());
-      insert into public.profiles (display_name, is_anonymous, is_test)
+      with free_u as (
+        insert into identity.users (email, display_name, is_anonymous, is_test, email_verified_at)
+        values ('audit-integration-free@example.invalid', 'Audit Integration Free', false, false, now())
+        returning id
+      ), pro_u as (
+        insert into identity.users (email, display_name, is_anonymous, is_test, email_verified_at)
+        values ('audit-integration-pro@example.invalid', 'Audit Integration Pro', false, false, now())
+        returning id
+      ), ins_accounts as (
+        insert into billing.accounts (user_id, plan_id)
+        select id, 'free' from free_u
+        union all
+        select id, 'pro' from pro_u
+      )
+      insert into identity.users (display_name, is_anonymous, is_test)
       values ('Audit Integration Guest', true, false);
     " >/dev/null
 }
@@ -1027,7 +1036,7 @@ run_backend_integration() {
   seed_audit_embeddings "$learn_database" || return 1
   integration_owner_count="$(run_isolated "${pg_connection[@]}" psql -X -U postgres \
     --dbname="$learn_database" --tuples-only --no-align \
-    --command="select count(*) from public.profiles where admin_role = 'owner'")" || return 1
+    --command="select count(*) from identity.user_roles where role = 'owner'")" || return 1
   [[ "$integration_owner_count" == 0 ]] || die 'Backend integration database already has an owner fixture'
   seed_engagement_integration_profiles || return 1
 
