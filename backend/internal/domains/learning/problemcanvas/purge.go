@@ -15,9 +15,9 @@ func PurgeVersions(ctx context.Context, db *database.DB, cutoff time.Time, limit
 		return 0, errors.New("database pool unavailable")
 	}
 	tag, err := pool.Exec(ctx, `
-delete from public.problem_canvas_versions
+delete from learn.problem_canvas_versions
 where ctid in (
-  select ctid from public.problem_canvas_versions
+  select ctid from learn.problem_canvas_versions
   where captured_at < $1
   limit $2
 )`, cutoff, limit)

@@ -30,15 +30,15 @@ func TestActivationRedeemsTokenWithMatchingProfile(t *testing.T) {
 	ctx := context.Background()
 	const email = "activation-probe@linearbits.com"
 	if _, err := db.ExecContext(ctx, `
-insert into public.profiles (id, display_name, avatar_seed, email, is_anonymous)
+insert into identity.users (id, display_name, avatar_seed, email, is_anonymous)
 values ($1::uuid, 'Activation Probe', 'probe', $2, false)
 on conflict (id) do update set email = excluded.email, email_verified_at = null`, activationProbeID, email); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.ExecContext(ctx, `delete from public.profiles where id = $1::uuid`, activationProbeID)
+		_, _ = db.ExecContext(ctx, `delete from identity.users where id = $1::uuid`, activationProbeID)
 	})
-	if _, err := db.ExecContext(ctx, `delete from public.email_activation_tokens where profile_id = $1::uuid`, activationProbeID); err != nil {
+	if _, err := db.ExecContext(ctx, `delete from identity.email_activation_tokens where profile_id = $1::uuid`, activationProbeID); err != nil {
 		t.Fatal(err)
 	}
 	handler := &Handler{sqlDB: db, profileAuth: testProfileAuth}
@@ -50,14 +50,14 @@ on conflict (id) do update set email = excluded.email, email_verified_at = null`
 	}
 	issue := func(token string) {
 		if _, err := db.ExecContext(ctx, `
-insert into public.email_activation_tokens (profile_id, email, token_hash, expires_at)
+insert into identity.email_activation_tokens (profile_id, email, token_hash, expires_at)
 values ($1::uuid, $2, $3, $4)`, activationProbeID, email, hashPasswordResetToken(token), time.Now().Add(time.Hour)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	used := func(token string) bool {
 		var value bool
-		if err := db.QueryRowContext(ctx, `select used_at is not null from public.email_activation_tokens where token_hash = $1`, hashPasswordResetToken(token)).Scan(&value); err != nil {
+		if err := db.QueryRowContext(ctx, `select used_at is not null from identity.email_activation_tokens where token_hash = $1`, hashPasswordResetToken(token)).Scan(&value); err != nil {
 			t.Fatal(err)
 		}
 		return value
@@ -68,7 +68,7 @@ values ($1::uuid, $2, $3, $4)`, activationProbeID, email, hashPasswordResetToken
 		t.Fatalf("matching token status=%d used=%v", code, used("activation-probe-valid"))
 	}
 	var verified bool
-	if err := db.QueryRowContext(ctx, `select email_verified_at is not null from public.profiles where id = $1::uuid`, activationProbeID).Scan(&verified); err != nil || !verified {
+	if err := db.QueryRowContext(ctx, `select email_verified_at is not null from identity.users where id = $1::uuid`, activationProbeID).Scan(&verified); err != nil || !verified {
 		t.Fatalf("matching token verified=%v err=%v", verified, err)
 	}
 	if code := activate("activation-probe-valid"); code != http.StatusBadRequest {
@@ -76,13 +76,13 @@ values ($1::uuid, $2, $3, $4)`, activationProbeID, email, hashPasswordResetToken
 	}
 
 	issue("activation-probe-stale-email")
-	if _, err := db.ExecContext(ctx, `update public.profiles set email = 'changed@linearbits.com', email_verified_at = null where id = $1::uuid`, activationProbeID); err != nil {
+	if _, err := db.ExecContext(ctx, `update identity.users set email = 'changed@linearbits.com', email_verified_at = null where id = $1::uuid`, activationProbeID); err != nil {
 		t.Fatal(err)
 	}
 	if code := activate("activation-probe-stale-email"); code != http.StatusBadRequest || used("activation-probe-stale-email") {
 		t.Fatalf("stale email status=%d used=%v", code, used("activation-probe-stale-email"))
 	}
-	if _, err := db.ExecContext(ctx, `update public.profiles set email = $2 where id = $1::uuid`, activationProbeID, email); err != nil {
+	if _, err := db.ExecContext(ctx, `update identity.users set email = $2 where id = $1::uuid`, activationProbeID, email); err != nil {
 		t.Fatal(err)
 	}
 	if code := activate("activation-probe-stale-email"); code != http.StatusOK || !used("activation-probe-stale-email") {

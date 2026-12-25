@@ -11,9 +11,8 @@ func (r *Repository) DailyProductFeedbackCounts(ctx context.Context, from, to ti
 	rows, err := r.db.Pool().Query(ctx, `
 select to_char((f.created_at at time zone 'UTC')::date, 'YYYY-MM-DD'),
        count(*)::float8
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback'
-  and f.created_at >= ($1::date)::timestamp at time zone 'UTC'
+from platform.feedback_tickets f
+where f.created_at >= ($1::date)::timestamp at time zone 'UTC'
   and f.created_at < ($2::date + 1)::timestamp at time zone 'UTC'
 group by 1`,
 		from.UTC().Format(time.DateOnly), to.UTC().Format(time.DateOnly))
@@ -44,9 +43,8 @@ func (r *Repository) ProductFeedbackCountsByProfiles(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select f.reporter_profile_id::text, count(*)::int
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback'
-  and f.reporter_profile_id = any($1::uuid[])
+from platform.feedback_tickets f
+where f.reporter_profile_id = any($1::uuid[])
   and not f.is_internal
   and f.created_at >= $2
   and f.created_at < $3

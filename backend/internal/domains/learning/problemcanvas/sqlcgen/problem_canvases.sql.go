@@ -13,7 +13,7 @@ import (
 
 const countProblemCanvases = `-- name: CountProblemCanvases :one
 select count(*)::bigint
-from public.problem_canvases
+from learn.problem_canvases
 where profile_id = $1::uuid
 `
 
@@ -26,7 +26,7 @@ func (q *Queries) CountProblemCanvases(ctx context.Context, profileID pgtype.UUI
 
 const getProblemCanvas = `-- name: GetProblemCanvas :one
 select item_id, doc, updated_at, reset_at
-from public.problem_canvases
+from learn.problem_canvases
 where profile_id = $1::uuid and item_id = $2
 `
 
@@ -57,7 +57,7 @@ func (q *Queries) GetProblemCanvas(ctx context.Context, arg GetProblemCanvasPara
 const listProblemCanvases = `-- name: ListProblemCanvases :many
 
 select item_id, updated_at, reset_at
-from public.problem_canvases
+from learn.problem_canvases
 where profile_id = $1::uuid
 order by updated_at desc, item_id
 limit $2::int
@@ -99,7 +99,7 @@ func (q *Queries) ListProblemCanvases(ctx context.Context, arg ListProblemCanvas
 
 const problemCanvasUpdatedAt = `-- name: ProblemCanvasUpdatedAt :one
 select pc.updated_at
-from public.problem_canvases pc
+from learn.problem_canvases pc
 where pc.profile_id = $1::uuid and pc.item_id = $2::text
 `
 
@@ -116,7 +116,7 @@ func (q *Queries) ProblemCanvasUpdatedAt(ctx context.Context, arg ProblemCanvasU
 }
 
 const upsertProblemCanvas = `-- name: UpsertProblemCanvas :one
-insert into public.problem_canvases as pc (profile_id, item_id, doc, reset_at)
+insert into learn.problem_canvases as pc (profile_id, item_id, doc, reset_at)
 select
   $1::uuid,
   $2::text,
@@ -124,11 +124,11 @@ select
   case when $4::boolean then now() end
 where (
   exists (
-    select 1 from public.problem_canvases
+    select 1 from learn.problem_canvases
     where profile_id = $1::uuid and item_id = $2::text
   )
   or (
-    select count(*) from public.problem_canvases
+    select count(*) from learn.problem_canvases
     where profile_id = $1::uuid
   ) < $5::bigint
 )

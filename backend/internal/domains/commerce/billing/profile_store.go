@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -17,28 +16,9 @@ import (
 var ErrProfileStoreUnavailable = errors.New("billing: profile store is not configured")
 
 // ProfileStore is the single-owner identity/profile port commerce/billing uses
-// for all public.profiles reads and writes. Every method accepts database.DBTX
-// so transactional updates keep full atomicity inside a single pgx.Tx.
+// for all identity.users reads. Every method accepts database.DBTX
+// so transactional reads keep full atomicity inside a single pgx.Tx.
 type ProfileStore interface {
-	GetBillingStateByProfileID(ctx context.Context, q database.DBTX, uid pgtype.UUID) (*billingkit.BillingState, error)
-	GetBillingStateByStripeCustomerID(ctx context.Context, q database.DBTX, customerID string) (*billingkit.BillingState, error)
-	SaveStripeCustomerID(ctx context.Context, q database.DBTX, uid pgtype.UUID, customerID string) (saved bool, current string, found bool, err error)
-	UpdateSubscription(ctx context.Context, q database.DBTX, uid pgtype.UUID, planID, status, subscriptionID string, periodEnd *time.Time) error
-	UpdateSubscriptionWithPriceBook(ctx context.Context, q database.DBTX, uid pgtype.UUID, planID, status, subscriptionID string, periodEnd *time.Time, priceBook, interval string) (bool, error)
-	RevokePeriodAccess(ctx context.Context, q database.DBTX, uid pgtype.UUID, through time.Time) error
-	ClearSubscription(ctx context.Context, q database.DBTX, uid pgtype.UUID) error
-	ClearPlanSubscription(ctx context.Context, q database.DBTX, uid pgtype.UUID, subscriptionID string) (bool, error)
-	SaveSubscriptionCancellation(ctx context.Context, q database.DBTX, uid pgtype.UUID, subscriptionID string, atPeriodEnd bool, cancelAt *time.Time) error
-	SaveSubscriptionPriceBook(ctx context.Context, q database.DBTX, uid pgtype.UUID, priceBook string) error
-	StripeSubscriptionEventAt(ctx context.Context, q database.DBTX, uid pgtype.UUID) (pgtype.Timestamptz, bool, error)
-	MarkSubscriptionEventApplied(ctx context.Context, q database.DBTX, uid pgtype.UUID, eventAt time.Time) error
-	LockSubscriptionEvent(ctx context.Context, q database.DBTX, uid pgtype.UUID, subscriptionID string) (last, mark pgtype.Timestamptz, found bool, err error)
-	AdvanceSubscriptionEventMarks(ctx context.Context, q database.DBTX, uid pgtype.UUID, subscriptionID string, eventAt time.Time) error
-	ListStaleSubscriptions(ctx context.Context, q database.DBTX, quietSince time.Time, limit int) ([]billingkit.StaleSubscription, error)
-	DeferSubscriptionReconcile(ctx context.Context, q database.DBTX, uid pgtype.UUID, base, maxDelay time.Duration) error
-	ClearSubscriptionReconcileRetry(ctx context.Context, q database.DBTX, uid pgtype.UUID) error
-	BillingSubscriptionSnapshot(ctx context.Context, q database.DBTX, uid pgtype.UUID) (subID, status string, found bool, err error)
-	BillingInterval(ctx context.Context, q database.DBTX, uid pgtype.UUID) (string, error)
 	ProfileExists(ctx context.Context, q database.DBTX, uid pgtype.UUID) (bool, error)
 	ProfileContactsByIDs(ctx context.Context, q database.DBTX, ids []string) (map[string]billingkit.ProfileContact, error)
 	ActiveProfileIDs(ctx context.Context, q database.DBTX, ids []string) (map[string]bool, error)
@@ -48,7 +28,7 @@ type ProfileStore interface {
 // RepositoryOption configures optional Repository dependencies.
 type RepositoryOption func(*Repository)
 
-// WithProfileStore injects the identity/profile port for public.profiles access.
+// WithProfileStore injects the identity/profile port for identity.users access.
 func WithProfileStore(store ProfileStore) RepositoryOption {
 	return func(r *Repository) { r.profiles = store }
 }
@@ -90,7 +70,7 @@ func WithPromoPurchaseHistory(fn PurchaseHistoryFunc) PromoCodeStoreOption {
 
 // EraseUnclaimedCompanyInvitationsByEmail deletes open company invitations
 // matching verifiedEmail inside the account-erasure transaction before
-// public.profiles clears the account's email address.
+// identity.users clears the account's email address.
 func EraseUnclaimedCompanyInvitationsByEmail(ctx context.Context, db interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }, verifiedEmail string) error {

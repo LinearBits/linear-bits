@@ -11,7 +11,7 @@ from typing import Any, Protocol
 from linearml_news.rank.features import FEATURE_NAMES
 
 FEATURE_SCHEMA_VERSION = 1
-IMPRESSION_FEATURE_TABLE = "public.linearml_news_impression_features"
+IMPRESSION_FEATURE_TABLE = "platform.linearml_news_impression_features"
 
 
 class ImpressionFeatureConflictError(RuntimeError):

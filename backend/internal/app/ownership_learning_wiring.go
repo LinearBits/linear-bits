@@ -28,13 +28,14 @@ func GamesOwnership(profiles *profile.Repository, learningRepo *learning.Reposit
 		games.WithProfileLookup(gamesProfileAdapter{profiles: profiles}),
 		games.WithAchievementStore(learningRepo),
 		games.WithDojoProgressStore(learningRepo),
+		games.WithLearnerScoreStore(gamesLearningAdapter{learning: learningRepo}),
 	}
 }
 
 func DripOwnership(db *database.DB, profiles *profile.Repository) []learndrip.WorkerOption {
 	return []learndrip.WorkerOption{
 		learndrip.WithOwnershipPorts(
-			learndripProfileAdapter{repo: profiles},
+			learndripProfileAdapter{repo: profiles, db: db},
 			learndripAuthAdapter{db: db},
 			learndripLearningAdapter{db: db},
 		),
@@ -46,7 +47,7 @@ func DripOwnership(db *database.DB, profiles *profile.Repository) []learndrip.Wo
 }
 
 func ReminderOwnership(db *database.DB, profiles *profile.Repository) (reminders.ProfilePort, reminders.AuthPort, reminders.LearningPort) {
-	return remindersProfileAdapter{repo: profiles}, remindersAuthAdapter{db: db}, remindersLearningAdapter{db: db}
+	return remindersProfileAdapter{repo: profiles, db: db}, remindersAuthAdapter{db: db}, remindersLearningAdapter{db: db}
 }
 
 // NewPrepRepository returns a prep repository that resolves template items

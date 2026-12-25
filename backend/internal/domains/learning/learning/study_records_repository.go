@@ -182,7 +182,7 @@ func (r *Repository) listCompletedRecallProblemIDs(ctx context.Context, ownerID 
 	}
 	r.recallDojos.load()
 	rows, err := r.reader().Query(ctx, `
-		select checkpoint_id from public.assessment_results
+		select checkpoint_id from learn.assessment_results
 		where profile_id = $1 and checkpoint_id = any($2)
 		  and best_pct = 100 and passed_at is not null`, uid, r.recallDojos.checkpointIDs)
 	if err != nil {
@@ -227,7 +227,7 @@ func (r *Repository) GetAssessmentForGrade(
 	)
 	err = r.db.Pool().QueryRow(ctx, `
 select checkpoint_id, best_pct, attempts, passed_at, updated_at, correct_question_ids
-from public.assessment_results
+from learn.assessment_results
 where profile_id = $1 and checkpoint_id = $2`,
 		uid, checkpointID,
 	).Scan(

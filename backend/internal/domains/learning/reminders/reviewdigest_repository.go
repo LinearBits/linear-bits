@@ -50,7 +50,7 @@ func (r *ReminderRepository) Get(
 		  coalesce(nullif(btrim(timezone), ''), 'UTC'),
 		  coalesce(to_char(quiet_hours_start, 'HH24:MI'), ''),
 		  coalesce(to_char(quiet_hours_end, 'HH24:MI'), '')
-		from public.learning_reminder_preferences
+		from learn.learning_reminder_preferences
 		where profile_id=$1::uuid`,
 		profileID,
 	).Scan(
@@ -96,13 +96,13 @@ func (r *ReminderRepository) Save(
 		return in, pgx.ErrNoRows
 	}
 	var previousOptedIn bool
-	previousErr := tx.QueryRow(ctx, `select opted_in from public.learning_reminder_preferences where profile_id=$1::uuid for update`, profileID).Scan(&previousOptedIn)
+	previousErr := tx.QueryRow(ctx, `select opted_in from learn.learning_reminder_preferences where profile_id=$1::uuid for update`, profileID).Scan(&previousOptedIn)
 	if previousErr != nil && !errors.Is(previousErr, pgx.ErrNoRows) {
 		return in, previousErr
 	}
 	var saved ReminderPreferences
 	err = tx.QueryRow(ctx, `
-		insert into public.learning_reminder_preferences (
+		insert into learn.learning_reminder_preferences (
 		  profile_id, opted_in, cadence, timezone,
 		  quiet_hours_start, quiet_hours_end, unsubscribe_token,
 		  opted_in_at, opted_out_at
@@ -143,7 +143,7 @@ func (r *ReminderRepository) Save(
 	if (previousErr == nil && previousOptedIn != saved.OptedIn) ||
 		(errors.Is(previousErr, pgx.ErrNoRows) && saved.OptedIn) {
 		if _, err = tx.Exec(ctx, `
-insert into public.learning_email_preference_changes (profile_id,category,opted_in,source)
+insert into learn.learning_email_preference_changes (profile_id,category,opted_in,source)
 values ($1::uuid,'review_digest',$2,'profile')`, profileID, saved.OptedIn); err != nil {
 			return in, err
 		}
@@ -165,7 +165,7 @@ func (r *ReminderRepository) OptOutByToken(ctx context.Context, token string) (b
 	defer tx.Rollback(ctx)
 	var profileID string
 	err = tx.QueryRow(ctx, `
-		update public.learning_reminder_preferences
+		update learn.learning_reminder_preferences
 		set opted_in=false, opted_out_at=now(), updated_at=now()
 		where unsubscribe_token=$1 and opted_in
 		returning profile_id::text`, token).Scan(&profileID)
@@ -176,7 +176,7 @@ func (r *ReminderRepository) OptOutByToken(ctx context.Context, token string) (b
 		return false, err
 	}
 	if _, err = tx.Exec(ctx, `
-insert into public.learning_email_preference_changes (profile_id,category,opted_in,source)
+insert into learn.learning_email_preference_changes (profile_id,category,opted_in,source)
 values ($1::uuid,'review_digest',false,'unsubscribe')`, profileID); err != nil {
 		return false, err
 	}

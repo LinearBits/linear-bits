@@ -12,7 +12,7 @@ import (
 )
 
 const consumeNativeOAuthCode = `-- name: ConsumeNativeOAuthCode :one
-delete from public.auth_native_exchange_codes
+delete from identity.auth_native_exchange_codes
 where code_hash = $1
   and code_challenge = $2
   and client_id = $3
@@ -52,7 +52,7 @@ func (q *Queries) ConsumeNativeOAuthCode(ctx context.Context, arg ConsumeNativeO
 }
 
 const pruneNativeOAuthCodes = `-- name: PruneNativeOAuthCodes :exec
-delete from public.auth_native_exchange_codes where expires_at <= now()
+delete from identity.auth_native_exchange_codes where expires_at <= now()
 `
 
 func (q *Queries) PruneNativeOAuthCodes(ctx context.Context) error {
@@ -61,7 +61,7 @@ func (q *Queries) PruneNativeOAuthCodes(ctx context.Context) error {
 }
 
 const saveNativeOAuthCode = `-- name: SaveNativeOAuthCode :exec
-insert into public.auth_native_exchange_codes (
+insert into identity.auth_native_exchange_codes (
   code_hash, profile_id, client_id, code_challenge, session_epoch, account_created, expires_at, sign_in_method
 ) values (
   $1, $2, $3,

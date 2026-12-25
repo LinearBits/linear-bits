@@ -117,8 +117,10 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2, 5)`, offerID, priceID); e
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id = 'pro', subscription_status = 'active',
-  stripe_subscription_id = $2 where id = $1::uuid`, profileID, "sub_plan_"+profileID); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id)
+values ($1::uuid, 'pro', 'active', $2)
+on conflict (user_id) do update
+set plan_id = 'pro', subscription_status = 'active', stripe_subscription_id = $2`, profileID, "sub_plan_"+profileID); err != nil {
 		t.Fatal(err)
 	}
 	var updates atomic.Int32
@@ -329,8 +331,10 @@ values ($1, 'addon_recurring', 'Test add-on', 300, $2)`, id, "price_"+id); err !
 	})
 	planSub, addonSub := "sub_plan_"+profileID, "sub_addon_"+profileID
 	if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id = 'pro', subscription_status = 'active',
-  stripe_subscription_id = $2 where id = $1::uuid`, profileID, planSub); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id)
+values ($1::uuid, 'pro', 'active', $2)
+on conflict (user_id) do update
+set plan_id = 'pro', subscription_status = 'active', stripe_subscription_id = $2`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
 	engine := newOwnedEngine(database.NewDB(pool))
@@ -388,8 +392,10 @@ values ($1, 'addon_recurring', 'Test add-on', 300, $2)`, offerID, "price_"+offer
 			})
 			planSub, addonSub := "sub_plan_"+profileID, "sub_addon_"+profileID
 			if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id = 'pro', subscription_status = 'active',
-  stripe_subscription_id = $2 where id = $1::uuid`, profileID, planSub); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id)
+values ($1::uuid, 'pro', 'active', $2)
+on conflict (user_id) do update
+set plan_id = 'pro', subscription_status = 'active', stripe_subscription_id = $2`, profileID, planSub); err != nil {
 				t.Fatal(err)
 			}
 			engine := newOwnedEngine(database.NewDB(pool))
@@ -528,9 +534,11 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, offerID, priceID); err 
 	})
 	planSub := "sub_trial_plan_" + profileID
 	if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id = 'pro', subscription_status = 'trialing',
-  stripe_subscription_id = $2, current_period_end = now() + interval '7 days'
-where id = $1::uuid`, profileID, planSub); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id, current_period_end)
+values ($1::uuid, 'pro', 'trialing', $2, now() + interval '7 days')
+on conflict (user_id) do update
+set plan_id = 'pro', subscription_status = 'trialing',
+  stripe_subscription_id = $2, current_period_end = now() + interval '7 days'`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
 	installStripeTestBackend(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -590,16 +598,19 @@ values ($1, 'addon_recurring', 'Test add-on', 500, $2)`, offerID, priceID); err 
 		_, _ = pool.Exec(bg, `delete from billing.purchases where profile_id = $1::uuid`, profileID)
 		_, _ = pool.Exec(bg, `delete from billing.subscription_items where profile_id = $1::uuid`, profileID)
 		_, _ = pool.Exec(bg, `delete from billing.offers where id = $1`, offerID)
-		_, _ = pool.Exec(bg, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(bg, `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(bg, `delete from identity.users where id = $1::uuid`, profileID)
 		_, _ = pool.Exec(bg, `delete from billing.entitlements where key = $1`, meterKey)
 		_, _ = pool.Exec(bg, `delete from billing.services where id = $1`, serviceID)
 	})
 	planEnd := time.Now().UTC().Add(20 * 24 * time.Hour).Truncate(time.Second)
 	addonEnd := time.Now().UTC().Add(29 * 24 * time.Hour).Truncate(time.Second)
 	if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id = 'pro', subscription_status = 'active',
-  stripe_subscription_id = $2, current_period_end = $3
-where id = $1::uuid`, profileID, "sub_plan_"+profileID, planEnd); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id, current_period_end)
+values ($1::uuid, 'pro', 'active', $2, $3)
+on conflict (user_id) do update
+set plan_id = 'pro', subscription_status = 'active',
+  stripe_subscription_id = $2, current_period_end = $3`, profileID, "sub_plan_"+profileID, planEnd); err != nil {
 		t.Fatal(err)
 	}
 	engine := newOwnedEngine(database.NewDB(pool))
@@ -666,9 +677,11 @@ values ($1, 'addon_recurring', 'Test add-on', 300, $2)`, id, "price_"+id); err !
 	})
 	planSub, ownSub := "sub_plan_"+profileID, "sub_own_"+profileID
 	if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id = 'pro', subscription_status = 'active',
-  stripe_subscription_id = $2, current_period_end = now() + interval '20 days'
-where id = $1::uuid`, profileID, planSub); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id, current_period_end)
+values ($1::uuid, 'pro', 'active', $2, now() + interval '20 days')
+on conflict (user_id) do update
+set plan_id = 'pro', subscription_status = 'active',
+  stripe_subscription_id = $2, current_period_end = now() + interval '20 days'`, profileID, planSub); err != nil {
 		t.Fatal(err)
 	}
 	engine := newOwnedEngine(database.NewDB(pool))

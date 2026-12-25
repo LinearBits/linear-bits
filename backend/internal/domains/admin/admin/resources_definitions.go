@@ -5,44 +5,27 @@ func buildResources() []resourceDef {
 		// ---------------- Users ----------------
 		{
 			Name: "profiles", Label: "Profiles", Group: "Users", Icon: "Users",
-			Description: "User accounts, roles, XP, and billing state.",
+			Description: "User accounts and account status.",
 			PK:          "id", PKType: ftUUID,
 			DefaultSort: "created_at", DefaultOrder: "desc",
-			Searchable:   []string{"email", "display_name", "personal_room_code"},
+			Searchable:   []string{"email", "display_name", "username"},
 			Perm:         permAdmin,
 			MutationMode: mutationDomainOnly, ManagedBy: "Accounts",
 			Fields: []resourceField{
 				ro("id", ftUUID),
-				// Email is the account-recovery identifier, so it is a privileged
-				// mutation exactly like the role columns below. Editable here, the
-				// support role could repoint a full admin's address at itself and
-				// take the account over through POST /api/auth/forgot-password —
-				// escalating without ever touching is_admin/admin_role.
+				// Email is the account-recovery identifier, so it stays read-only
+				// in the generic resource registry.
 				ro("email", ftText),
+				ro("username", ftText),
 				ed("display_name", ftText),
-				// Role and billing columns are read-only here: they are privileged
-				// mutations that must flow through the purpose-built, full-admin-gated
-				// endpoints (Users role editor, Billing overrides) — never the raw
-				// generic PATCH.
-				ro("is_admin", ftBool),
 				ro("is_test", ftBool),
-				ro("admin_role", ftText),
-				ro("plan_id", ftText),
-				ro("subscription_status", ftText),
 				ro("account_status", ftText),
 				ro("suspended_at", ftTime),
 				ro("suspension_reason", ftText),
-				ro("suspended_by_profile_id", ftUUID),
+				ro("suspended_by_user_id", ftUUID),
 				// is_anonymous is privileged: flipping it true on an admin locks
-				// them out of every adminProfile check (and signed-in learning).
-				// Support reaches this generic PATCH, so keep it read-only.
+				// them out of signed-in routes, so keep it read-only.
 				ro("is_anonymous", ftBool),
-				ed("xp", ftInt),
-				ro("level", ftInt),
-				ro("personal_room_code", ftText),
-				ro("stripe_customer_id", ftText),
-				ro("stripe_subscription_id", ftText),
-				ro("current_period_end", ftTime),
 				ed("settings", ftJSON),
 				ro("created_at", ftTime),
 				ro("updated_at", ftTime),

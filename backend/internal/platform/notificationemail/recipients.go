@@ -9,8 +9,8 @@ type RecipientStatus struct {
 	Eligible      bool
 }
 
-// RecipientPort abstracts reads of public.profiles (owned by identity/profile)
-// and public.auth_identities (owned by identity/auth) so platform/notificationemail
+// RecipientPort abstracts reads of identity.users (owned by identity/profile)
+// and identity.auth_identities (owned by identity/auth) so platform/notificationemail
 // never imports domain packages or touches their tables directly.
 type RecipientPort interface {
 	ResolveEmail(ctx context.Context, db DBTX, profileID string) (email string, ok bool, err error)

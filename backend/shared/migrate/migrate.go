@@ -86,6 +86,9 @@ type Rules struct {
 	Decide map[string]func(ctx context.Context, conn *pgxpool.Conn, m Migration) (Action, error)
 	// Before runs in a pending migration's transaction ahead of its SQL.
 	Before map[string]func(ctx context.Context, tx pgx.Tx, m Migration) error
+	// Modules optionally restricts modular migrations (<module>/<file>.sql) to
+	// the named subdirectories in canonical order. Empty selects all modules.
+	Modules []string
 }
 
 // Runner applies one migration tree: the *.sql files at the root of its FS.
@@ -143,16 +146,30 @@ func sortRank(version string) int {
 	return 0
 }
 
-// CompareVersions orders migration versions the way they are applied.
+// CompareVersions orders migration versions the way they are applied:
+// first by canonical schema module order (if modular), then legacy 3-digit
+// before 14-digit timestamped prefixes.
 func CompareVersions(a, b string) int {
-	ra, rb := sortRank(a), sortRank(b)
+	ma, fa := cutModule(a)
+	mb, fb := cutModule(b)
+	if ma != mb {
+		ra, rb := moduleRank(ma), moduleRank(mb)
+		if ra < rb {
+			return -1
+		}
+		if ra > rb {
+			return 1
+		}
+		return strings.Compare(ma, mb)
+	}
+	ra, rb := sortRank(fa), sortRank(fb)
 	if ra != rb {
 		if ra < rb {
 			return -1
 		}
 		return 1
 	}
-	return strings.Compare(a, b)
+	return strings.Compare(fa, fb)
 }
 
 // Checksum is the ledger checksum of a migration file.
@@ -177,15 +194,42 @@ func Body(body []byte) string {
 	return strings.Join(out, "\n")
 }
 
-// Versions lists the tree's migrations in apply order.
+// Versions lists the tree's migrations in apply order. Supports both modular
+// subdirectories (<module>/*.sql) and flat test trees (*.sql).
 func (r *Runner) Versions() ([]string, error) {
-	names, err := fs.Glob(r.fsys, "*.sql")
+	modNames, err := fs.Glob(r.fsys, "*/*.sql")
 	if err != nil {
 		return nil, err
 	}
-	versions := make([]string, len(names))
-	for i, name := range names {
-		versions[i] = strings.TrimSuffix(name, ".sql")
+	rootNames, err := fs.Glob(r.fsys, "*.sql")
+	if err != nil {
+		return nil, err
+	}
+
+	var versions []string
+	if len(modNames) > 0 {
+		allowed := map[string]bool(nil)
+		if len(r.rules.Modules) > 0 {
+			allowed = make(map[string]bool, len(r.rules.Modules))
+			for _, m := range r.rules.Modules {
+				allowed[m] = true
+			}
+		}
+		for _, name := range modNames {
+			v := strings.TrimSuffix(name, ".sql")
+			mod, _ := cutModule(v)
+			if moduleRank(mod) >= len(ModuleOrder) {
+				return nil, fmt.Errorf("unknown migration module directory %q in %s", mod, name)
+			}
+			if allowed != nil && !allowed[mod] {
+				continue
+			}
+			versions = append(versions, v)
+		}
+	} else {
+		for _, name := range rootNames {
+			versions = append(versions, strings.TrimSuffix(name, ".sql"))
+		}
 	}
 	sort.Slice(versions, func(i, j int) bool { return CompareVersions(versions[i], versions[j]) < 0 })
 	return versions, nil
@@ -495,76 +539,4 @@ func (r *Runner) Migrate(ctx context.Context, pool *pgxpool.Pool, approval Appro
 		}
 	}
 	return nil
-}
-
-// Inspect compares a database's ledger with the tree without changing either.
-func (r *Runner) Inspect(ctx context.Context, pool *pgxpool.Pool) (Status, error) {
-	versions, err := r.Versions()
-	if err != nil {
-		return Status{}, err
-	}
-	status := Status{TotalCount: len(versions)}
-	if len(versions) > 0 {
-		status.LatestVersion = versions[len(versions)-1]
-	}
-	status.ChecksumTracking, err = checksumColumnExists(ctx, pool)
-	if err != nil {
-		return status, err
-	}
-
-	applied, err := loadApplied(ctx, pool, status.ChecksumTracking)
-	if err != nil {
-		return status, err
-	}
-
-	expected, err := r.checksums()
-	if err != nil {
-		return status, err
-	}
-	for _, version := range versions {
-		recorded, ok := applied[version]
-		if !ok {
-			status.Pending = append(status.Pending, version)
-			continue
-		}
-		status.AppliedVersion = version
-		status.AppliedCount++
-		if recorded == "" {
-			status.Unverified = append(status.Unverified, version)
-			continue
-		}
-		if recorded != expected[version] {
-			status.Drifted = append(status.Drifted, version)
-		}
-	}
-	for version := range applied {
-		if CompareVersions(version, status.DatabaseVersion) > 0 {
-			status.DatabaseVersion = version
-		}
-		if _, retired := r.rules.Retired[version]; retired {
-			status.Retired = append(status.Retired, version)
-			continue
-		}
-		if _, known := expected[version]; !known {
-			status.Unexpected = append(status.Unexpected, version)
-		}
-	}
-	sort.Strings(status.Retired)
-	sort.Strings(status.Unexpected)
-	return status, nil
-}
-
-// RevokeLedgerWrites revokes DML privileges on public.schema_migrations from
-// runtimeRole so a compromised runtime session cannot tamper with the ledger.
-func RevokeLedgerWrites(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string) error {
-	runtimeRole = strings.TrimSpace(runtimeRole)
-	if ownerPool == nil || runtimeRole == "" {
-		return nil
-	}
-	roleIdent := pgx.Identifier{runtimeRole}.Sanitize()
-	_, err := ownerPool.Exec(ctx,
-		"DO $$ BEGIN IF to_regclass('public.schema_migrations') IS NOT NULL THEN "+
-			"EXECUTE 'REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON TABLE public.schema_migrations FROM "+
-			strings.ReplaceAll(roleIdent, "'", "''")+"'; END IF; END $$")
-	return err
 }

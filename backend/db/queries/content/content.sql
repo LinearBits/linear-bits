@@ -16,12 +16,12 @@ select
   c.sort_order,
   (c.archived_at is not null)::boolean as archived,
   coalesce(pc.problem_count, 0)::int as problem_count
-from public.courses c
+from learn.courses c
 left join (
   select i.course_id, count(*)::int as problem_count
-  from public.items i
-  join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-  join public.problems p on p.id = i.problem_id and p.archived_at is null
+  from learn.items i
+  join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+  join learn.problems p on p.id = i.problem_id and p.archived_at is null
   where i.kind = 'problem'
     and i.archived_at is null
     and i.published_at is not null
@@ -30,9 +30,9 @@ left join (
 where c.archived_at is null
   and exists (
     select 1
-    from public.items i
-    join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-    left join public.problems p on p.id = i.problem_id
+    from learn.items i
+    join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+    left join learn.problems p on p.id = i.problem_id
     where i.course_id = c.id
       and i.archived_at is null
       and i.published_at is not null
@@ -46,13 +46,13 @@ select
   coalesce(t.summary, '') as summary,
   t.sort_order,
   (t.archived_at is not null)::boolean as archived
-from public.topics t
-join public.courses c on c.id = t.course_id and c.archived_at is null
+from learn.topics t
+join learn.courses c on c.id = t.course_id and c.archived_at is null
 where t.archived_at is null
   and exists (
     select 1
-    from public.items i
-    left join public.problems p on p.id = i.problem_id
+    from learn.items i
+    left join learn.problems p on p.id = i.problem_id
     where i.topic_id = t.id
       and i.course_id = t.course_id
       and i.archived_at is null
@@ -97,10 +97,10 @@ select
   coalesce(i.icon, '') as icon,
   coalesce(p.plugin_id, i.problem_id, '') as plugin_id,
   (i.archived_at is not null)::boolean as archived
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+left join learn.problems p on p.id = i.problem_id
 where i.archived_at is null
   and i.published_at is not null
   and (
@@ -140,14 +140,14 @@ select
   i.sort_order,
   coalesce(i.svg, '') as svg, coalesce(i.icon, '') as icon,
   i.lesson_body, (i.archived_at is not null)::boolean as archived
-from public.items i
-join public.courses c
+from learn.items i
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
  and t.course_id = i.course_id
-left join public.problems p
+left join learn.problems p
   on p.id = i.problem_id
 where i.id = sqlc.arg(id)
   and i.archived_at is null
@@ -185,17 +185,17 @@ select
   coalesce(p.gist, '') as gist,
   p.extra,
   (p.archived_at is not null)::boolean as archived
-from public.problems p
-left join public.story_regions r on r.id = p.region_id
+from learn.problems p
+left join learn.story_regions r on r.id = p.region_id
 where p.id = sqlc.arg(id)
   and p.archived_at is null
   and exists (
     select 1
-    from public.items i
-    join public.courses c
+    from learn.items i
+    join learn.courses c
       on c.id = i.course_id
      and c.archived_at is null
-    left join public.topics t
+    left join learn.topics t
       on t.id = i.topic_id
      and t.course_id = i.course_id
      and t.archived_at is null
@@ -207,7 +207,7 @@ where p.id = sqlc.arg(id)
 
 -- name: ContentProblemTags :many
 select tag_id
-from public.problem_tags
+from learn.problem_tags
 where problem_id = sqlc.arg(problem_id)
 order by tag_id;
 
@@ -231,17 +231,17 @@ select
   coalesce(p.plugin_id, p.id) as plugin_id,
   coalesce(p.gist, '') as gist,
   (p.archived_at is not null)::boolean as archived
-from public.problems p
-left join public.story_regions r on r.id = p.region_id
+from learn.problems p
+left join learn.story_regions r on r.id = p.region_id
 where p.id = sqlc.arg(id)
   and p.archived_at is null
   and exists (
     select 1
-    from public.items i
-    join public.courses c
+    from learn.items i
+    join learn.courses c
       on c.id = i.course_id
      and c.archived_at is null
-    left join public.topics t
+    left join learn.topics t
       on t.id = i.topic_id
      and t.course_id = i.course_id
      and t.archived_at is null
@@ -258,7 +258,7 @@ select id::text as id, language, file, code, is_primary, sort_order,
   coalesce(method_space_complexity, '') as method_space_complexity,
   coalesce(approach_id, '') as approach_id,
   coalesce(approach_label, '') as approach_label
-from public.solutions
+from learn.solutions
 where problem_id = sqlc.arg(problem_id)
 order by is_primary desc, language, sort_order;
 
@@ -270,23 +270,23 @@ select
   sort_order,
   (archived_at is not null)::boolean as archived,
   coalesce(difficulty, '') as difficulty
-from public.quiz_questions
+from learn.quiz_questions
 where problem_id = sqlc.arg(problem_id)
   and archived_at is null
 order by sort_order, id;
 
 -- name: ContentProblemQuizChoices :many
 select ch.id, ch.question_id, ch.label, ch.is_correct, ch.sort_order
-from public.quiz_choices ch
-join public.quiz_questions q on q.id = ch.question_id
+from learn.quiz_choices ch
+join learn.quiz_questions q on q.id = ch.question_id
 where q.problem_id = sqlc.arg(problem_id)
   and q.archived_at is null
 order by ch.question_id, ch.sort_order;
 
 -- name: AdminContentProblemQuizChoices :many
 select ch.id, ch.question_id, ch.label, ch.is_correct, ch.sort_order
-from public.quiz_choices ch
-join public.quiz_questions q on q.id = ch.question_id
+from learn.quiz_choices ch
+join learn.quiz_questions q on q.id = ch.question_id
 where q.problem_id = sqlc.arg(problem_id)
 order by ch.question_id, ch.sort_order;
 
@@ -305,10 +305,10 @@ select
   c.sort_order,
   (c.archived_at is not null)::boolean as archived,
   coalesce(pc.problem_count, 0)::int as problem_count
-from public.courses c
+from learn.courses c
 left join (
   select i.course_id, count(*)::int as problem_count
-  from public.items i
+  from learn.items i
   where i.kind = 'problem'
   group by i.course_id
 ) pc on pc.course_id = c.id
@@ -320,7 +320,7 @@ select
   coalesce(summary, '') as summary,
   sort_order,
   (archived_at is not null)::boolean as archived
-from public.topics
+from learn.topics
 order by course_id, sort_order, id;
 
 -- name: AdminContentItems :many
@@ -359,8 +359,8 @@ select
   coalesce(p.plugin_id, i.problem_id, '') as plugin_id,
   -- lesson_body omitted: lazy-load via AdminContentItemByID / GET item.
   (i.archived_at is not null)::boolean as archived
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 order by i.topic_id, i.sort_order, i.id;
 
 -- name: AdminContentItemByID :one
@@ -402,8 +402,8 @@ select
   coalesce(p.plugin_id, i.problem_id, '') as plugin_id,
   i.lesson_body,
   (i.archived_at is not null)::boolean as archived
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 where i.id = sqlc.arg(id);
 
 -- name: AdminContentProblemByID :one
@@ -425,8 +425,8 @@ select
   coalesce(p.plugin_id, p.id) as plugin_id,
   p.extra,
   (p.archived_at is not null)::boolean as archived
-from public.problems p
-left join public.story_regions r on r.id = p.region_id
+from learn.problems p
+left join learn.story_regions r on r.id = p.region_id
 where p.id = sqlc.arg(id);
 
 -- name: AdminContentProblemQuizQuestions :many
@@ -437,7 +437,7 @@ select
   sort_order,
   (archived_at is not null)::boolean as archived,
   coalesce(difficulty, '') as difficulty
-from public.quiz_questions
+from learn.quiz_questions
 where problem_id = sqlc.arg(problem_id)
 order by sort_order, id;
 
@@ -446,7 +446,7 @@ order by sort_order, id;
 -- ============================================================
 
 -- name: UpsertCourse :one
-insert into public.courses (id, title, summary, icon, "group", family, sort_order)
+insert into learn.courses (id, title, summary, icon, "group", family, sort_order)
 values (
   sqlc.arg(id),
   sqlc.arg(title),
@@ -469,7 +469,7 @@ returning
   "group", family, sort_order, (archived_at is not null)::boolean as archived;
 
 -- name: UpdateCourse :one
-update public.courses
+update learn.courses
 set
   title = coalesce(sqlc.narg(title), title),
   summary = coalesce(sqlc.narg(summary), summary),
@@ -484,37 +484,37 @@ returning
   "group", family, sort_order, (archived_at is not null)::boolean as archived;
 
 -- name: ArchiveCourse :execrows
-update public.courses set archived_at = now(), updated_at = now()
+update learn.courses set archived_at = now(), updated_at = now()
 where id = sqlc.arg(id) and archived_at is null;
 
 -- name: ArchiveTopicsByCourse :execrows
-update public.topics set archived_at = now()
+update learn.topics set archived_at = now()
 where course_id = sqlc.arg(course_id) and archived_at is null;
 
 -- name: ArchiveItemsByCourse :execrows
 -- Rows are locked in global id order (collate "C"), the order every
 -- multi-item writer uses, so this cannot deadlock against a publish.
-update public.items set archived_at = now(), updated_at = now()
+update learn.items set archived_at = now(), updated_at = now()
 where id in (
-  select l.id from public.items l
+  select l.id from learn.items l
   where l.course_id = sqlc.arg(course_id) and l.archived_at is null
   order by l.id collate "C"
   for update
 );
 
 -- name: UnarchiveCourse :execrows
-update public.courses set archived_at = null, updated_at = now()
+update learn.courses set archived_at = null, updated_at = now()
 where id = sqlc.arg(id) and archived_at is not null;
 
 -- name: DeleteCourse :execrows
-delete from public.courses where id = sqlc.arg(id);
+delete from learn.courses where id = sqlc.arg(id);
 
 -- ============================================================
 -- Topics CRUD
 -- ============================================================
 
 -- name: UpsertTopic :one
-insert into public.topics (id, course_id, title, summary, sort_order)
+insert into learn.topics (id, course_id, title, summary, sort_order)
 values (
   sqlc.arg(id),
   sqlc.arg(course_id),
@@ -532,7 +532,7 @@ returning
   (archived_at is not null)::boolean as archived;
 
 -- name: UpdateTopic :one
-update public.topics
+update learn.topics
 set
   title = coalesce(sqlc.narg(title), title),
   summary = coalesce(sqlc.narg(summary), summary),
@@ -544,33 +544,33 @@ returning
   (archived_at is not null)::boolean as archived;
 
 -- name: ArchiveTopic :execrows
-update public.topics set archived_at = now()
+update learn.topics set archived_at = now()
 where id = sqlc.arg(id) and archived_at is null;
 
 -- name: ArchiveItemsByTopic :execrows
 -- Rows are locked in global id order (collate "C"), the order every
 -- multi-item writer uses, so this cannot deadlock against a publish.
-update public.items set archived_at = now(), updated_at = now()
+update learn.items set archived_at = now(), updated_at = now()
 where id in (
-  select l.id from public.items l
+  select l.id from learn.items l
   where l.topic_id = sqlc.arg(topic_id) and l.archived_at is null
   order by l.id collate "C"
   for update
 );
 
 -- name: UnarchiveTopic :execrows
-update public.topics set archived_at = null
+update learn.topics set archived_at = null
 where id = sqlc.arg(id) and archived_at is not null;
 
 -- name: DeleteTopic :execrows
-delete from public.topics where id = sqlc.arg(id);
+delete from learn.topics where id = sqlc.arg(id);
 
 -- ============================================================
 -- Items CRUD
 -- ============================================================
 
 -- name: UpsertItem :one
-insert into public.items (
+insert into learn.items (
   id, course_id, topic_id, problem_id, kind, title, summary, difficulty,
   estimated_minutes, prereqs, curriculum_role, required_for_completion,
   skill_ids, learning_objectives, content_version, pass_pct,
@@ -646,7 +646,7 @@ returning
   lesson_body, (archived_at is not null)::boolean as archived;
 
 -- name: UpdateItem :one
-update public.items
+update learn.items
 set
   course_id = coalesce(sqlc.narg(course_id), course_id),
   topic_id = coalesce(sqlc.narg(topic_id), topic_id),
@@ -699,19 +699,19 @@ returning
   lesson_body, (archived_at is not null)::boolean as archived;
 
 -- name: ArchiveItem :execrows
-update public.items set archived_at = now(), updated_at = now()
+update learn.items set archived_at = now(), updated_at = now()
 where id = sqlc.arg(id) and archived_at is null;
 
 -- name: UnarchiveItem :execrows
-update public.items set archived_at = null, updated_at = now()
+update learn.items set archived_at = null, updated_at = now()
 where id = sqlc.arg(id) and archived_at is not null;
 
 -- name: DeleteItem :execrows
-delete from public.items where id = sqlc.arg(id);
+delete from learn.items where id = sqlc.arg(id);
 
 -- name: ItemTopicAndProblem :one
 select id, topic_id, problem_id, kind
-from public.items
+from learn.items
 where id = sqlc.arg(id);
 
 -- name: GetItemByID :one
@@ -740,23 +740,23 @@ select
   sort_order,
   coalesce(svg, '') as svg, coalesce(icon, '') as icon,
   lesson_body, (archived_at is not null)::boolean as archived
-from public.items
+from learn.items
 where id = sqlc.arg(id);
 
 -- name: ListTopicItemSortOrders :many
 select id, sort_order
-from public.items
+from learn.items
 where topic_id = sqlc.arg(topic_id)
 order by sort_order, id;
 
 -- name: SetItemSortOrder :execrows
-update public.items
+update learn.items
 set sort_order = sqlc.arg(sort_order), updated_at = now()
 where id = sqlc.arg(id);
 
 -- name: CountOtherActiveItemsForProblem :one
 select count(*)::int as count
-from public.items
+from learn.items
 where problem_id = sqlc.arg(problem_id)
   and archived_at is null
   and id <> sqlc.arg(exclude_id);
@@ -766,7 +766,7 @@ where problem_id = sqlc.arg(problem_id)
 -- ============================================================
 
 -- name: UpsertProblem :one
-insert into public.problems (
+insert into learn.problems (
   id, title, difficulty, summary, pattern, visual,
   time_complexity, space_complexity, source_url, region_id, narrative,
   svg, icon, plugin_id, extra
@@ -821,7 +821,7 @@ returning
   (archived_at is not null)::boolean as archived;
 
 -- name: UpdateProblem :one
-update public.problems
+update learn.problems
 set
   title = coalesce(sqlc.narg(title), title),
   difficulty = coalesce(sqlc.narg(difficulty), difficulty),
@@ -856,42 +856,42 @@ returning
   (archived_at is not null)::boolean as archived;
 
 -- name: ArchiveProblem :execrows
-update public.problems set archived_at = now(), updated_at = now()
+update learn.problems set archived_at = now(), updated_at = now()
 where id = sqlc.arg(id) and archived_at is null;
 
 -- name: ArchiveQuestionsByProblem :execrows
-update public.quiz_questions set archived_at = now()
+update learn.quiz_questions set archived_at = now()
 where problem_id = sqlc.arg(problem_id) and archived_at is null;
 
 -- name: UnarchiveProblem :execrows
-update public.problems set archived_at = null, updated_at = now()
+update learn.problems set archived_at = null, updated_at = now()
 where id = sqlc.arg(id) and archived_at is not null;
 
 -- name: DeleteProblem :execrows
-delete from public.problems where id = sqlc.arg(id);
+delete from learn.problems where id = sqlc.arg(id);
 
 -- ============================================================
 -- Tags / solutions helpers for problem editor
 -- ============================================================
 
 -- name: UpsertTag :exec
-insert into public.tags (id, label, color)
+insert into learn.tags (id, label, color)
 values (sqlc.arg(id), sqlc.narg(label), sqlc.narg(color))
 on conflict (id) do update set
-  label = coalesce(excluded.label, public.tags.label),
-  color = coalesce(excluded.color, public.tags.color);
+  label = coalesce(excluded.label, learn.tags.label),
+  color = coalesce(excluded.color, learn.tags.color);
 
 -- name: SetProblemTags :exec
 -- caller deletes then inserts; this is the insert
-insert into public.problem_tags (problem_id, tag_id)
+insert into learn.problem_tags (problem_id, tag_id)
 values (sqlc.arg(problem_id), sqlc.arg(tag_id))
 on conflict do nothing;
 
 -- name: ClearProblemTags :exec
-delete from public.problem_tags where problem_id = sqlc.arg(problem_id);
+delete from learn.problem_tags where problem_id = sqlc.arg(problem_id);
 
 -- name: UpsertSolution :one
-insert into public.solutions (
+insert into learn.solutions (
   problem_id, language, file, code, is_primary, sort_order,
   method_summary, method_time_complexity, method_space_complexity,
   approach_id, approach_label
@@ -926,17 +926,17 @@ returning id::text as id, language, file, code, is_primary, sort_order,
   coalesce(approach_label, '') as approach_label;
 
 -- name: DeleteSolution :execrows
-delete from public.solutions where id = sqlc.arg(id)::uuid;
+delete from learn.solutions where id = sqlc.arg(id)::uuid;
 
 -- name: ClearProblemSolutions :exec
-delete from public.solutions where problem_id = sqlc.arg(problem_id);
+delete from learn.solutions where problem_id = sqlc.arg(problem_id);
 
 -- ============================================================
 -- Problem animation variants CRUD
 -- ============================================================
 
 -- name: UpsertProblemAnimation :exec
-insert into public.problem_animations (problem_id, animation_id, label, is_default, sort_order)
+insert into learn.problem_animations (problem_id, animation_id, label, is_default, sort_order)
 values (
   sqlc.arg(problem_id),
   sqlc.arg(animation_id),
@@ -950,14 +950,14 @@ on conflict (problem_id, animation_id) do update set
   sort_order = excluded.sort_order;
 
 -- name: ClearProblemAnimations :exec
-delete from public.problem_animations where problem_id = sqlc.arg(problem_id);
+delete from learn.problem_animations where problem_id = sqlc.arg(problem_id);
 
 -- ============================================================
 -- Quiz questions + choices CRUD
 -- ============================================================
 
 -- name: UpsertQuizQuestion :one
-insert into public.quiz_questions (id, problem_id, prompt, explain, sort_order, difficulty)
+insert into learn.quiz_questions (id, problem_id, prompt, explain, sort_order, difficulty)
 values (
   sqlc.arg(id),
   sqlc.narg(problem_id),
@@ -978,7 +978,7 @@ returning
   coalesce(difficulty, '') as difficulty;
 
 -- name: UpdateQuizQuestion :one
-update public.quiz_questions
+update learn.quiz_questions
 set
   prompt = coalesce(sqlc.narg(prompt), prompt),
   explain = coalesce(sqlc.narg(explain), explain),
@@ -992,18 +992,18 @@ returning
   coalesce(difficulty, '') as difficulty;
 
 -- name: ArchiveQuizQuestion :execrows
-update public.quiz_questions set archived_at = now()
+update learn.quiz_questions set archived_at = now()
 where id = sqlc.arg(id) and archived_at is null;
 
 -- name: UnarchiveQuizQuestion :execrows
-update public.quiz_questions set archived_at = null
+update learn.quiz_questions set archived_at = null
 where id = sqlc.arg(id) and archived_at is not null;
 
 -- name: DeleteQuizQuestion :execrows
-delete from public.quiz_questions where id = sqlc.arg(id);
+delete from learn.quiz_questions where id = sqlc.arg(id);
 
 -- name: UpsertQuizChoice :one
-insert into public.quiz_choices (id, question_id, label, is_correct, sort_order)
+insert into learn.quiz_choices (id, question_id, label, is_correct, sort_order)
 values (
   sqlc.arg(id),
   sqlc.arg(question_id),
@@ -1020,13 +1020,13 @@ where quiz_choices.question_id = excluded.question_id
 returning id, question_id, label, is_correct, sort_order;
 
 -- name: DeleteQuizChoice :execrows
-delete from public.quiz_choices where id = sqlc.arg(id);
+delete from learn.quiz_choices where id = sqlc.arg(id);
 
 -- name: ClearQuizChoices :exec
-delete from public.quiz_choices where question_id = sqlc.arg(question_id);
+delete from learn.quiz_choices where question_id = sqlc.arg(question_id);
 
 -- name: ListQuizChoices :many
 select id, question_id, label, is_correct, sort_order
-from public.quiz_choices
+from learn.quiz_choices
 where question_id = sqlc.arg(question_id)
 order by sort_order, id;

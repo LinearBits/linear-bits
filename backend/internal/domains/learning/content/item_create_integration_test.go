@@ -31,15 +31,15 @@ func TestCreateItemWithProblemAtomicPostgres(t *testing.T) {
 	itemID := "atomic-item-test"
 	failedID := "atomic-item-failed-test"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id=$1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id=$1 or id=$2`, itemID, failedID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id=$1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id=$1 or id=$2`, itemID, failedID)
 		// A created problem opens as Pro, so it leaves a paywall row behind.
 		_, _ = pool.Exec(context.Background(), `delete from billing.paywalls where ref_type='problem' and (ref_id=$1 or ref_id=$2)`, itemID, failedID)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Atomic item test')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Atomic item test')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, 'Topic')`, topicID, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, 'Topic')`, topicID, courseID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -55,7 +55,7 @@ func TestCreateItemWithProblemAtomicPostgres(t *testing.T) {
 		t.Fatal("expected item FK failure")
 	}
 	var failedProblemCount int
-	if err := pool.QueryRow(ctx, `select count(*) from public.problems where id=$1`, failedID).Scan(&failedProblemCount); err != nil || failedProblemCount != 0 {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.problems where id=$1`, failedID).Scan(&failedProblemCount); err != nil || failedProblemCount != 0 {
 		t.Fatalf("failed problem rows=%d err=%v", failedProblemCount, err)
 	}
 
@@ -68,7 +68,7 @@ func TestCreateItemWithProblemAtomicPostgres(t *testing.T) {
 		t.Fatalf("created item=%+v err=%v", item, err)
 	}
 	var pluginID string
-	if err := pool.QueryRow(ctx, `select plugin_id from public.problems where id=$1`, itemID).Scan(&pluginID); err != nil || pluginID != itemID {
+	if err := pool.QueryRow(ctx, `select plugin_id from learn.problems where id=$1`, itemID).Scan(&pluginID); err != nil || pluginID != itemID {
 		t.Fatalf("problem plugin=%q err=%v", pluginID, err)
 	}
 	adminCatalog, err := repo.AdminContentCatalog(ctx)

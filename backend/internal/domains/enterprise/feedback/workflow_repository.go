@@ -23,8 +23,8 @@ func (r *Repository) workflowStats(ctx context.Context, out *Stats) error {
 	var avg *float64
 	if err := r.db.Pool().QueryRow(ctx, `
 select count(*), avg(csat)::float8, count(*) filter (where csat >= 4)
-from crm_ops.tickets
-where ticket_origin = 'product_feedback' and csat is not null and csat_at > now() - interval '90 days'`,
+from platform.feedback_tickets
+where csat is not null and csat_at > now() - interval '90 days'`,
 	).Scan(&out.CSAT.Count, &avg, &out.CSAT.Positive); err != nil {
 		return err
 	}
@@ -37,8 +37,8 @@ select target_type, target_id,
        (array_agg(target_label order by created_at desc))[1],
        count(*) filter (where status in ('new', 'triaged', 'planned', 'in_progress')),
        count(*)
-from crm_ops.tickets
-where ticket_origin = 'product_feedback' and target_type <> ''
+from platform.feedback_tickets
+where target_type <> ''
 group by target_type, target_id
 order by 4 desc, 5 desc
 limit 8`)
@@ -73,8 +73,7 @@ func (r *Repository) TagCounts(ctx context.Context, limit int) ([]TagCount, erro
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select t.tag, count(*) filter (where f.status in ('new', 'triaged', 'planned', 'in_progress'))
-from crm_ops.tickets f, unnest(f.tags) as t(tag)
-where f.ticket_origin = 'product_feedback'
+from platform.feedback_tickets f, unnest(f.tags) as t(tag)
 group by t.tag
 order by 2 desc, t.tag
 limit $1`, limit)
@@ -182,7 +181,7 @@ func (r *Repository) Merge(
 
 	var before []byte
 	if err := tx.QueryRow(ctx,
-		`select to_jsonb(f) from crm_ops.tickets f where id = $1 and ticket_origin = 'product_feedback' for update`, childStr,
+		`select to_jsonb(f) from platform.feedback_tickets f where id = $1 for update`, childStr,
 	).Scan(&before); err != nil {
 		if database.IsNoRows(err) {
 			return nil, nil
@@ -195,8 +194,8 @@ func (r *Repository) Merge(
 	var parentDup *string
 	if err := tx.QueryRow(ctx, `
 select id::text, coalesce(reference, ''), duplicate_of::text
-from crm_ops.tickets
-where ticket_origin = 'product_feedback' and `+match+`
+from platform.feedback_tickets
+where `+match+`
 for update`, arg).Scan(&parentID, &parentRef, &parentDup); err != nil {
 		if database.IsNoRows(err) {
 			return nil, errMergeTarget
@@ -205,7 +204,7 @@ for update`, arg).Scan(&parentID, &parentRef, &parentDup); err != nil {
 	}
 	if parentDup != nil && *parentDup != "" {
 		if err := tx.QueryRow(ctx,
-			`select id::text, coalesce(reference, '') from crm_ops.tickets where id = $1 for update`, *parentDup,
+			`select id::text, coalesce(reference, '') from platform.feedback_tickets where id = $1 for update`, *parentDup,
 		).Scan(&parentID, &parentRef); err != nil {
 			return nil, err
 		}
@@ -215,20 +214,20 @@ for update`, arg).Scan(&parentID, &parentRef, &parentDup); err != nil {
 	}
 
 	if _, err := tx.Exec(ctx, `
-update crm_ops.tickets
+update platform.feedback_tickets
 set duplicate_of = $2, updated_at = now()
-where duplicate_of = $1 and ticket_origin = 'product_feedback'`, childStr, parentID); err != nil {
+where duplicate_of = $1`, childStr, parentID); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `
-update crm_ops.tickets
+update platform.feedback_tickets
 set status = 'duplicate',
     duplicate_of = $2,
     resolution = case when coalesce(resolution, '') = '' then $3 else resolution end,
     resolved_at = coalesce(resolved_at, now()),
     resolved_by_profile_id = coalesce(resolved_by_profile_id, $4::uuid),
     updated_at = now()
-where id = $1 and ticket_origin = 'product_feedback'`, childStr, parentID, "Merged into "+parentRef, actor.ID); err != nil {
+where id = $1`, childStr, parentID, "Merged into "+parentRef, actor.ID); err != nil {
 		return nil, err
 	}
 	item, err := scanRow(tx.QueryRow(ctx, `select`+selectColumns+fromClause+` where f.id = $1`, childStr))
@@ -237,7 +236,7 @@ where id = $1 and ticket_origin = 'product_feedback'`, childStr, parentID, "Merg
 	}
 	var after []byte
 	if err := tx.QueryRow(ctx,
-		`select to_jsonb(f) from crm_ops.tickets f where id = $1`, childStr,
+		`select to_jsonb(f) from platform.feedback_tickets f where id = $1`, childStr,
 	).Scan(&after); err != nil {
 		return nil, err
 	}
@@ -260,17 +259,16 @@ func (r *Repository) Rate(ctx context.Context, id, profileID string, score int, 
 	}
 	item, err := scanRow(r.db.Pool().QueryRow(ctx, `
 with updated as (
-  update crm_ops.tickets
+  update platform.feedback_tickets
   set csat = $3, csat_comment = $4, csat_at = now()
   where id = $1 and reporter_profile_id = $2::uuid
-    and ticket_origin = 'product_feedback'
     and status in ('resolved', 'declined', 'duplicate')
     and not is_internal
   returning *
 )
 select`+selectColumns+`
 from updated f
-left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`,
+left join platform.product_feedback_screenshots s on s.feedback_id = f.id`,
 		database.PgUUIDString(uid), profileID, score, comment))
 	if err != nil {
 		if database.IsNoRows(err) {
@@ -401,7 +399,7 @@ func (r *Repository) labelActivityIDs(ctx context.Context, events []Activity) er
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select f.id::text, coalesce(f.reference, '')
-from crm_ops.tickets f where f.id = any($1::text[]) and f.ticket_origin = 'product_feedback'`, keys)
+from platform.feedback_tickets f where f.id = any($1::text[])`, keys)
 	if err != nil {
 		return err
 	}
@@ -495,7 +493,7 @@ type SavedReply struct {
 func (r *Repository) SavedReplies(ctx context.Context) ([]SavedReply, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, title, body, use_count, updated_at
-from crm_ops.feedback_saved_replies
+from platform.feedback_saved_replies
 order by use_count desc, lower(title)
 limit 200`)
 	if err != nil {
@@ -518,7 +516,7 @@ func (r *Repository) SaveReply(ctx context.Context, id, title, body, actorID str
 	var err error
 	if id == "" {
 		err = r.db.Pool().QueryRow(ctx, `
-insert into crm_ops.feedback_saved_replies (title, body, created_by)
+insert into platform.feedback_saved_replies (title, body, created_by)
 values ($1, $2, nullif($3, '')::uuid)
 returning id::text, title, body, use_count, updated_at`, title, body, actorID,
 		).Scan(&s.ID, &s.Title, &s.Body, &s.UseCount, &s.UpdatedAt)
@@ -528,7 +526,7 @@ returning id::text, title, body, use_count, updated_at`, title, body, actorID,
 			return nil, nil
 		}
 		err = r.db.Pool().QueryRow(ctx, `
-update crm_ops.feedback_saved_replies
+update platform.feedback_saved_replies
 set title = $2, body = $3, updated_at = now()
 where id = $1
 returning id::text, title, body, use_count, updated_at`, uid, title, body,
@@ -548,7 +546,7 @@ func (r *Repository) DeleteSavedReply(ctx context.Context, id string) (bool, err
 	if err != nil {
 		return false, nil
 	}
-	tag, err := r.db.Pool().Exec(ctx, `delete from crm_ops.feedback_saved_replies where id = $1`, uid)
+	tag, err := r.db.Pool().Exec(ctx, `delete from platform.feedback_saved_replies where id = $1`, uid)
 	if err != nil {
 		return false, err
 	}
@@ -561,6 +559,6 @@ func (r *Repository) MarkSavedReplyUsed(ctx context.Context, id string) error {
 		return nil
 	}
 	_, err = r.db.Pool().Exec(ctx,
-		`update crm_ops.feedback_saved_replies set use_count = use_count + 1 where id = $1`, uid)
+		`update platform.feedback_saved_replies set use_count = use_count + 1 where id = $1`, uid)
 	return err
 }

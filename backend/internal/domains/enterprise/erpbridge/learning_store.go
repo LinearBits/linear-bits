@@ -12,7 +12,7 @@ import (
 )
 
 // LearnProgress is a member's enrolment in one Linear Learn course
-// (public.course_enrollments).
+// (learn.course_enrollments).
 type LearnProgress struct {
 	ProfileID   string
 	CourseID    string
@@ -77,7 +77,7 @@ func (r *Repository) LearnProgressFor(ctx context.Context, pairs []erp.LearnAssi
 // its first run.
 func (r *Repository) SyncWatermark(ctx context.Context, source string) (time.Time, bool, error) {
 	var at time.Time
-	err := r.db.Pool().QueryRow(ctx, `SELECT watermark FROM public.erp_learning_sync_watermarks WHERE source = $1`, source).Scan(&at)
+	err := r.db.Pool().QueryRow(ctx, `SELECT watermark FROM platform.erp_learning_sync_watermarks WHERE source = $1`, source).Scan(&at)
 	if database.IsNoRows(err) {
 		return time.Time{}, false, nil
 	}
@@ -90,7 +90,7 @@ func (r *Repository) SyncWatermark(ctx context.Context, source string) (time.Tim
 // SaveSyncWatermark records how far the named catch-up has read.
 func (r *Repository) SaveSyncWatermark(ctx context.Context, source string, at time.Time) error {
 	_, err := r.db.Pool().Exec(ctx, `
-		INSERT INTO public.erp_learning_sync_watermarks (source, watermark, updated_at)
+		INSERT INTO platform.erp_learning_sync_watermarks (source, watermark, updated_at)
 		VALUES ($1, $2, now())
 		ON CONFLICT (source) DO UPDATE SET watermark = excluded.watermark, updated_at = now()`, source, at)
 	return err

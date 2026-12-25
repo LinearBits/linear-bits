@@ -15,9 +15,9 @@ import (
 // Canonical schema-qualified table names owned by domains/learning/prep for
 // the admin resource explorer.
 const (
-	AdminTablePrepPlans         = "public.prep_plans"
-	AdminTablePlanTemplates     = "public.plan_templates"
-	AdminTablePlanTemplateItems = "public.plan_template_items"
+	AdminTablePrepPlans         = "learn.prep_plans"
+	AdminTablePlanTemplates     = "learn.plan_templates"
+	AdminTablePlanTemplateItems = "learn.plan_template_items"
 )
 
 // AdminPlanTemplateQuerier is satisfied by both *pgxpool.Pool and pgx.Tx.
@@ -93,10 +93,10 @@ select
   t.sort_order, t.is_free_set, t.published_at, t.archived_at,
   t.created_at, t.updated_at, t.version,
   coalesce(rc.referenced_plan_count, 0)::int
-from public.plan_templates t
+from learn.plan_templates t
 left join (
   select source_template_id as template_id, count(*)::int as referenced_plan_count
-  from public.prep_plans
+  from learn.prep_plans
   where source_template_id is not null
   group by source_template_id
 ) rc on rc.template_id = t.id`
@@ -130,7 +130,7 @@ func LoadAdminPlanTemplate(ctx context.Context, q AdminPlanTemplateQuerier, id s
 	}
 	rows, err := q.Query(ctx, `
 select ti.item_id, ti.position
-from public.plan_template_items ti
+from learn.plan_template_items ti
 where ti.template_id = $1
 order by ti.position asc, ti.item_id asc`, id)
 	if err != nil {
@@ -158,7 +158,7 @@ func ListAdminPlanTemplateItemIDs(ctx context.Context, q AdminPlanTemplateQuerie
 	}
 	rows, err := q.Query(ctx, `
 select template_id, item_id, position
-from public.plan_template_items
+from learn.plan_template_items
 where template_id = any($1::text[])
 order by template_id asc, position asc, item_id asc`, templateIDs)
 	if err != nil {
@@ -213,14 +213,14 @@ func ListAdminPlanTemplates(ctx context.Context, q AdminPlanTemplateQuerier, lik
 
 // ReplaceAdminPlanTemplateItemsTx replaces the ordered item list for template id.
 func ReplaceAdminPlanTemplateItemsTx(ctx context.Context, tx pgx.Tx, id string, itemIDs []string) error {
-	if _, err := tx.Exec(ctx, `delete from public.plan_template_items where template_id = $1`, id); err != nil {
+	if _, err := tx.Exec(ctx, `delete from learn.plan_template_items where template_id = $1`, id); err != nil {
 		return err
 	}
 	if len(itemIDs) == 0 {
 		return nil
 	}
 	_, err := tx.Exec(ctx, `
-insert into public.plan_template_items (template_id, item_id, position)
+insert into learn.plan_template_items (template_id, item_id, position)
 select $1, item_id, (ordinality - 1)::int
 from unnest($2::text[]) with ordinality as authored(item_id, ordinality)`, id, itemIDs)
 	return err
@@ -229,14 +229,14 @@ from unnest($2::text[]) with ordinality as authored(item_id, ordinality)`, id, i
 // LockAdminPlanTemplateTx locks a template row and returns its current version.
 func LockAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, id string) (int64, error) {
 	var version int64
-	err := tx.QueryRow(ctx, `select version from public.plan_templates where id = $1 for update`, id).Scan(&version)
+	err := tx.QueryRow(ctx, `select version from learn.plan_templates where id = $1 for update`, id).Scan(&version)
 	return version, err
 }
 
 // CreateAdminPlanTemplateTx inserts a new draft template row inside tx.
 func CreateAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, in AdminPlanTemplateInput) error {
 	_, err := tx.Exec(ctx, `
-insert into public.plan_templates
+insert into learn.plan_templates
   (id, title, tagline, icon, accent, target_minutes, sort_order, published_at, archived_at, version, updated_at)
 values ($1, $2, $3, $4, $5, $6, $7, null, null, 1, now())`,
 		in.ID, in.Title, in.Tagline, in.Icon, in.Accent, in.TargetMinutes, in.SortOrder)
@@ -246,7 +246,7 @@ values ($1, $2, $3, $4, $5, $6, $7, null, null, 1, now())`,
 // UpdateAdminPlanTemplateTx updates mutable fields and bumps version inside tx.
 func UpdateAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, id string, in AdminPlanTemplateInput) error {
 	_, err := tx.Exec(ctx, `
-update public.plan_templates
+update learn.plan_templates
 set title = $2, tagline = $3, icon = $4, accent = $5, target_minutes = $6,
     sort_order = $7, updated_at = now(), version = version + 1
 where id = $1`, id, in.Title, in.Tagline, in.Icon, in.Accent, in.TargetMinutes, in.SortOrder)
@@ -256,7 +256,7 @@ where id = $1`, id, in.Title, in.Tagline, in.Icon, in.Accent, in.TargetMinutes, 
 // PublishAdminPlanTemplateTx marks a template published inside tx.
 func PublishAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, id string) error {
 	_, err := tx.Exec(ctx, `
-update public.plan_templates
+update learn.plan_templates
 set published_at = now(), archived_at = null, updated_at = now(), version = version + 1
 where id = $1`, id)
 	return err
@@ -265,7 +265,7 @@ where id = $1`, id)
 // ArchiveAdminPlanTemplateTx marks a template archived inside tx.
 func ArchiveAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, id string) error {
 	_, err := tx.Exec(ctx, `
-update public.plan_templates
+update learn.plan_templates
 set published_at = null, archived_at = now(), updated_at = now(), version = version + 1
 where id = $1`, id)
 	return err
@@ -274,7 +274,7 @@ where id = $1`, id)
 // RestoreAdminPlanTemplateTx clears archived_at inside tx.
 func RestoreAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, id string) error {
 	_, err := tx.Exec(ctx, `
-update public.plan_templates
+update learn.plan_templates
 set archived_at = null, updated_at = now(), version = version + 1
 where id = $1`, id)
 	return err
@@ -282,13 +282,13 @@ where id = $1`, id)
 
 // DeleteAdminPlanTemplateTx deletes a template row inside tx.
 func DeleteAdminPlanTemplateTx(ctx context.Context, tx pgx.Tx, id string) error {
-	_, err := tx.Exec(ctx, `delete from public.plan_templates where id = $1`, id)
+	_, err := tx.Exec(ctx, `delete from learn.plan_templates where id = $1`, id)
 	return err
 }
 
 // LockAllAdminPlanTemplatesForReorderTx locks all templates for atomic reordering.
 func LockAllAdminPlanTemplatesForReorderTx(ctx context.Context, tx pgx.Tx) ([]AdminPlanTemplateOrderRow, error) {
-	rows, err := tx.Query(ctx, `select id, version, sort_order from public.plan_templates order by id for update`)
+	rows, err := tx.Query(ctx, `select id, version, sort_order from learn.plan_templates order by id for update`)
 	if err != nil {
 		return nil, err
 	}
@@ -309,7 +309,7 @@ func ReorderAdminPlanTemplatesTx(ctx context.Context, tx pgx.Tx, orderedIDs []st
 	batch := &pgx.Batch{}
 	for i, id := range orderedIDs {
 		batch.Queue(`
-update public.plan_templates
+update learn.plan_templates
 set sort_order = $2, updated_at = now(), version = version + 1
 where id = $1`, id, i*10)
 	}
@@ -320,14 +320,14 @@ where id = $1`, id, i*10)
 // when the table has not been migrated yet.
 func CountPlansForProfileIfExists(ctx context.Context, pool *pgxpool.Pool, uid pgtype.UUID) (*int, error) {
 	var exists bool
-	if err := pool.QueryRow(ctx, `select to_regclass('public.prep_plans') is not null`).Scan(&exists); err != nil {
+	if err := pool.QueryRow(ctx, `select to_regclass('learn.prep_plans') is not null`).Scan(&exists); err != nil {
 		return nil, err
 	}
 	if !exists {
 		return nil, nil
 	}
 	var n int
-	if err := pool.QueryRow(ctx, `select count(*)::int from public.prep_plans where owner_profile_id = $1`, uid).Scan(&n); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*)::int from learn.prep_plans where owner_profile_id = $1`, uid).Scan(&n); err != nil {
 		return nil, err
 	}
 	return &n, nil
@@ -336,6 +336,6 @@ func CountPlansForProfileIfExists(ctx context.Context, pool *pgxpool.Pool, uid p
 // CountPlansForExport counts prep_plans rows owned by uid.
 func CountPlansForExport(ctx context.Context, pool *pgxpool.Pool, uid pgtype.UUID) (int64, error) {
 	var n int64
-	err := pool.QueryRow(ctx, `select count(*) from public.prep_plans where owner_profile_id = $1`, uid).Scan(&n)
+	err := pool.QueryRow(ctx, `select count(*) from learn.prep_plans where owner_profile_id = $1`, uid).Scan(&n)
 	return n, err
 }

@@ -12,7 +12,7 @@ import (
 
 func (h *Handler) loadCompPreviewByToken(ctx context.Context, tokenHash string) (planID, duration, note string, err error) {
 	err = h.db.Pool().QueryRow(ctx, `
-select plan_id, duration, note from public.comp_invitations
+select plan_id, duration, note from platform.comp_invitations
 where token_hash = $1 and redeemed_at is null and revoked_at is null and expires_at > now()`,
 		tokenHash,
 	).Scan(&planID, &duration, &note)
@@ -22,7 +22,7 @@ where token_hash = $1 and redeemed_at is null and revoked_at is null and expires
 func (h *Handler) lookupActiveCompEmailByToken(ctx context.Context, tokenHash string) (string, error) {
 	var invitedFor string
 	err := h.db.Pool().QueryRow(ctx,
-		`select email from public.comp_invitations
+		`select email from platform.comp_invitations
 		 where token_hash = $1 and redeemed_at is null and revoked_at is null and expires_at > now()`,
 		tokenHash,
 	).Scan(&invitedFor)
@@ -63,7 +63,7 @@ func (h *Handler) redeemCompTx(
 				return errCompUnverifiedEmail
 			}
 			claimErr := tx.QueryRow(ctx, `
-update public.comp_invitations
+update platform.comp_invitations
 set redeemed_at = now(), redeemed_by_profile_id = $2::uuid
 where token_hash = $1 and redeemed_at is null and revoked_at is null and expires_at > now()
   and lower(email) = lower($3)
@@ -82,7 +82,7 @@ returning id::text, email, plan_id, duration, note`,
 			}
 			res.Until = window.Until
 			_, grantErr = tx.Exec(ctx,
-				`update public.comp_invitations set granted_until = $2, granted_from = $3 where id = $1::uuid`,
+				`update platform.comp_invitations set granted_until = $2, granted_from = $3 where id = $1::uuid`,
 				res.ID, window.Until, window.From)
 			return grantErr
 		})

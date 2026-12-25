@@ -23,11 +23,11 @@ func planSortOrder(id string) int {
 	}
 }
 
-// LoadCatalog seeds public.plan_catalog from the built-in default when empty.
+// LoadCatalog seeds billing.plan_catalog from the built-in default when empty.
 // Runtime pricing reads go through the entitlement engine registry. db must be non-nil.
 func LoadCatalog(ctx context.Context, db *database.DB) error {
 	var count int
-	if err := db.Pool().QueryRow(ctx, `select count(*) from public.plan_catalog`).Scan(&count); err != nil {
+	if err := db.Pool().QueryRow(ctx, `select count(*) from billing.plan_catalog`).Scan(&count); err != nil {
 		return err
 	}
 	if count > 0 {
@@ -35,7 +35,7 @@ func LoadCatalog(ctx context.Context, db *database.DB) error {
 	}
 	for _, p := range defaultCatalog() {
 		if _, err := db.Pool().Exec(ctx, `
-insert into public.plan_catalog (id, name, price_cents, description, features, sort_order)
+insert into billing.plan_catalog (id, name, price_cents, description, features, sort_order)
 values ($1, $2, $3, $4, $5, $6) on conflict (id) do nothing`,
 			p.ID, p.Name, p.PriceCents, p.Description, p.Features, planSortOrder(p.ID)); err != nil {
 			slog.Warn("billing: seed plan catalog row failed", "plan", p.ID, "error", err)
@@ -57,7 +57,7 @@ func learnCatalogFeatures(features []string) []string {
 	return out
 }
 
-// StartCatalogRefresh ensures public.plan_catalog is seeded, retrying in the
+// StartCatalogRefresh ensures billing.plan_catalog is seeded, retrying in the
 // background until the table is populated or ctx is canceled.
 func StartCatalogRefresh(ctx context.Context, db *database.DB) {
 	StartCatalogRefreshWG(ctx, db, nil)

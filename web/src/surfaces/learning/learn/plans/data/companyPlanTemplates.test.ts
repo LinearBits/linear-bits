@@ -58,13 +58,13 @@ describe('company interview practices', () => {
   });
 
   it('matches the database seed of every company practice, in authored order', () => {
-    const seededTemplates = migrationSeedRows('public.plan_templates').filter((row) =>
+    const seededTemplates = migrationSeedRows('learn.plan_templates').filter((row) =>
       String(row.id).startsWith('company-'),
     );
     expect(seededTemplates.map((row) => row.id).sort()).toEqual(
       COMPANY_PLAN_TEMPLATES.map((template) => template.id).sort(),
     );
-    const seededItems = migrationSeedRows('public.plan_template_items');
+    const seededItems = migrationSeedRows('learn.plan_template_items');
     // The seed holds canonical item ids; a practice may still name a legacy
     // alias, which Learn resolves on read.
     for (const template of COMPANY_PLAN_TEMPLATES) {

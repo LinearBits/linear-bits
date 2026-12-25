@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Idle-close policy for public.interview_sessions.
+// Idle-close policy for collab.interview_sessions.
 //
 // A session stays `active` until someone ends it. Hosts forget, tabs die, and
 // the guest token plus room code keep working — that is how the admin Sessions
@@ -160,7 +160,7 @@ func idleCloseWhere(alias, cutoffParam, bookedParam string) string {
   ` + alias + `.status = 'active'
   and ` + alias + `.updated_at < ` + cutoffParam + `
   and not exists (
-    select 1 from public.interview_participants p
+    select 1 from collab.interview_participants p
     where p.session_id = ` + alias + `.id
       and p.admission_status = 'approved'
       and p.last_seen_at >= ` + cutoffParam + `
@@ -236,7 +236,7 @@ func (r *Repository) endIdleSession(ctx context.Context, id string, cutoff time.
 		return nil, err
 	}
 	row := r.db.Pool().QueryRow(ctx, `
-update public.interview_sessions s
+update collab.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.id = $1
   and `+idleCloseWhere("s", "$2", "$4")+idleCloseActiveDocsClause("s", "$3")+`
@@ -263,10 +263,10 @@ func (r *Repository) EndSessionsIdleSince(
 		return 0, err
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-update public.interview_sessions s
+update collab.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.ctid = any (array(
-  select cand.ctid from public.interview_sessions cand
+  select cand.ctid from collab.interview_sessions cand
   where `+idleCloseWhere("cand", "$1", "$4")+idleCloseActiveDocsClause("cand", "$3")+`
   order by cand.updated_at
   limit $2

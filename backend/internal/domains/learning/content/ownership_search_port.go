@@ -17,7 +17,7 @@ type SearchHitRow struct {
 	Score    float64
 }
 
-// SearchCatalogCourses searches live courses in public.courses.
+// SearchCatalogCourses searches live courses in learn.courses.
 func SearchCatalogCourses(
 	ctx context.Context,
 	q database.DBTX,
@@ -36,7 +36,7 @@ select 'course'::text as kind,
          similarity(title, $1::text),
          case when lower(title) = lower($1::text) then 0.95 when title ilike $2 escape '\' then 0.68 else 0.45 end
        )::float8 as score
-from public.courses
+from learn.courses
 where archived_at is null
   and (title ilike $2 escape '\' or summary ilike $2 escape '\')
 order by 7 desc, 4 asc
@@ -56,7 +56,7 @@ limit $3`, query, likePattern, limit, titlesOnly)
 	return out, rows.Err()
 }
 
-// SearchCatalogItems searches live published items in public.items.
+// SearchCatalogItems searches live published items in learn.items.
 func SearchCatalogItems(
 	ctx context.Context,
 	q database.DBTX,
@@ -75,7 +75,7 @@ select case when kind = 'lesson' then 'lesson' else 'problem' end as kind,
          similarity(coalesce(title, ''), $1::text),
          case when lower(title) = lower($1::text) then 0.94 when title ilike $2 escape '\' then 0.64 else 0.40 end
        )::float8 as score
-from public.items
+from learn.items
 where archived_at is null
   and published_at is not null
   and (title ilike $2 escape '\' or summary ilike $2 escape '\')

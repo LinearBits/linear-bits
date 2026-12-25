@@ -12,7 +12,7 @@ import (
 )
 
 // PlatformAISettingsStore reads and writes the singleton
-// public.platform_ai_settings row owned by admin/admin.
+// platform.platform_ai_settings row owned by admin/admin.
 type PlatformAISettingsStore struct {
 	db *database.DB
 }
@@ -30,7 +30,7 @@ func (s *PlatformAISettingsStore) GetPlatformAISettings(ctx context.Context) (ai
 	var updatedAt time.Time
 	err := s.db.Pool().QueryRow(ctx, `
 		select platform_fallback_enabled, disabled_providers, updated_at
-		from public.platform_ai_settings
+		from platform.platform_ai_settings
 		where id = true
 	`).Scan(&settings.PlatformFallbackEnabled, &settings.DisabledProviders, &updatedAt)
 	if err != nil {
@@ -62,7 +62,7 @@ func (s *PlatformAISettingsStore) UpdatePlatformAISettings(ctx context.Context, 
 		validated = []string{}
 	}
 	_, err := s.db.Pool().Exec(ctx, `
-		insert into public.platform_ai_settings (id, platform_fallback_enabled, disabled_providers, updated_at)
+		insert into platform.platform_ai_settings (id, platform_fallback_enabled, disabled_providers, updated_at)
 		values (true, $1, $2, now())
 		on conflict (id) do update set
 			platform_fallback_enabled = excluded.platform_fallback_enabled,

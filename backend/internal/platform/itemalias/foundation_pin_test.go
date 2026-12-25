@@ -12,7 +12,7 @@ import (
 
 var (
 	foundationExport = regexp.MustCompile(`(?s)export const FOUNDATION_ITEM_ALIASES[^=]*=\s*(\{.*?\});`)
-	seedAliasInsert  = regexp.MustCompile(`(?is)insert\s+into\s+public\.item_aliases\s*\(\s*retired_id\s*,\s*canonical_id\s*\)\s*values(.*?)on\s+conflict`)
+	seedAliasInsert  = regexp.MustCompile(`(?is)insert\s+into\s+learn\.item_aliases\s*\(\s*retired_id\s*,\s*canonical_id\s*\)\s*values(.*?)on\s+conflict`)
 )
 
 // TestFoundationMatchesCatalog pins foundation to the Learn catalog's
@@ -50,7 +50,7 @@ func TestFoundationMatchesContentSeed(t *testing.T) {
 	}
 	block := seedAliasInsert.FindSubmatch(raw)
 	if block == nil {
-		t.Fatalf("%s: no `insert into public.item_aliases (retired_id, canonical_id) values … on conflict` block", path)
+		t.Fatalf("%s: no `insert into learn.item_aliases (retired_id, canonical_id) values … on conflict` block", path)
 	}
 	got := map[string]string{}
 	for _, m := range migrationTuple.FindAllStringSubmatch(string(block[1]), -1) {

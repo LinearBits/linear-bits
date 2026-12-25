@@ -23,8 +23,8 @@ type Store interface {
 	UpsertPreferences(ctx context.Context, profileID string, prefs []Preference) ([]Preference, error)
 }
 
-// Repository persists unified notifications in kernel.notifications and
-// kernel.notification_preferences.
+// Repository persists unified notifications in platform.notifications and
+// platform.notification_preferences.
 type Repository struct {
 	db *database.DB
 }
@@ -48,7 +48,7 @@ func (r *Repository) CountUnread(ctx context.Context, profileID, sourceModule, s
 	var unread int
 	if err := pool.QueryRow(ctx, `
 		SELECT count(*)
-		  FROM kernel.notifications
+		  FROM platform.notifications
 		 WHERE profile_id = $1
 		   AND deleted_at IS NULL
 		   AND NOT archived
@@ -110,7 +110,7 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 			             OR ($4 = 'learn' AND source_module NOT IN ('erp', 'jobs')))
 			           AND (NOT $3 OR NOT is_read)
 			       )
-			  FROM kernel.notifications
+			  FROM platform.notifications
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
 			   AND NOT archived`,
@@ -123,7 +123,7 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 	})
 	batch.Queue(`
 			SELECT id,
-			       tenant_id::text,
+			       COALESCE(tenant_id::text, ''),
 			       COALESCE(company_id, ''),
 			       profile_id::text,
 			       source_module,
@@ -140,7 +140,7 @@ func (r *Repository) List(ctx context.Context, profileID string, filter ListFilt
 			       COALESCE(entity_name, ''),
 			       metadata,
 			       created_at
-			  FROM kernel.notifications
+			  FROM platform.notifications
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
 			   AND NOT archived
@@ -234,14 +234,14 @@ func (r *Repository) Create(ctx context.Context, in CreateInput) (*Notification,
 	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		var metaOut []byte
 		err := tx.QueryRow(ctx, `
-			INSERT INTO kernel.notifications (
+			INSERT INTO platform.notifications (
 				tenant_id, company_id, profile_id, source_module, event_type, dedupe_key,
 				title, message, type, priority, status, is_read,
 				action_url, entity_type, entity_id, entity_name, metadata
 			)
 			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'unread', false, $11, $12, $13, $14, $15::jsonb)
 			ON CONFLICT (profile_id, dedupe_key) WHERE profile_id IS NOT NULL AND dedupe_key IS NOT NULL DO NOTHING
-			RETURNING id, tenant_id::text, COALESCE(company_id, ''), profile_id::text,
+			RETURNING id, COALESCE(tenant_id::text, ''), COALESCE(company_id, ''), profile_id::text,
 			          source_module, event_type, COALESCE(title, ''), COALESCE(message, ''),
 			          COALESCE(type, 'info'), COALESCE(priority, 'normal'), is_read, read_at,
 			          COALESCE(action_url, ''), COALESCE(entity_type, ''), COALESCE(entity_id, ''),
@@ -296,7 +296,7 @@ func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID str
 	var unread int
 	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `
-			UPDATE kernel.notifications
+			UPDATE platform.notifications
 			   SET is_read = true,
 			       status = 'read',
 			       read_at = COALESCE(read_at, now()),
@@ -311,7 +311,7 @@ func (r *Repository) MarkRead(ctx context.Context, profileID, notificationID str
 		found = tag.RowsAffected() > 0
 		return tx.QueryRow(ctx, `
 			SELECT count(*)
-			  FROM kernel.notifications
+			  FROM platform.notifications
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
 			   AND NOT archived
@@ -331,7 +331,7 @@ func (r *Repository) MarkAllRead(ctx context.Context, profileID, sourceModule st
 	var updated, unread int
 	err = database.WithBypassRLSTx(ctx, r.db, func(tx pgx.Tx) error {
 		tag, err := tx.Exec(ctx, `
-			UPDATE kernel.notifications
+			UPDATE platform.notifications
 			   SET is_read = true,
 			       status = 'read',
 			       read_at = COALESCE(read_at, now()),
@@ -347,7 +347,7 @@ func (r *Repository) MarkAllRead(ctx context.Context, profileID, sourceModule st
 		updated = int(tag.RowsAffected())
 		return tx.QueryRow(ctx, `
 			SELECT count(*)
-			  FROM kernel.notifications
+			  FROM platform.notifications
 			 WHERE profile_id = $1
 			   AND deleted_at IS NULL
 			   AND NOT archived

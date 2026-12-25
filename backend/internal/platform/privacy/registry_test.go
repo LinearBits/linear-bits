@@ -20,11 +20,11 @@ func extensionPlan(t *testing.T, module string) Plan {
 		Owner: ExtensionOwner(module),
 		Scope: scope,
 		ErasureRules: []ErasureRule{
-			{Table: "public.ext_demo_notes", Column: "profile_id", Action: ErasureDelete},
+			{Table: "learn.ext_demo_notes", Column: "profile_id", Action: ErasureDelete},
 		},
 		ExportQueries: []ExportQuery{{
-			Key: "ext_demo_notes", Table: "public.ext_demo_notes",
-			SQL: "select body from public.ext_demo_notes where profile_id = $1",
+			Key: "ext_demo_notes", Table: "learn.ext_demo_notes",
+			SQL: "select body from learn.ext_demo_notes where profile_id = $1",
 		}},
 	}
 }
@@ -37,16 +37,16 @@ func TestExtensionScopeKeepsAModuleInsideItsNamespace(t *testing.T) {
 		t.Fatalf("a well-formed module plan was refused: %v", err)
 	}
 	for name, mutate := range map[string]func(*Plan){
-		"core table":        func(p *Plan) { p.ErasureRules[0].Table = "public.profiles" },
+		"core table":        func(p *Plan) { p.ErasureRules[0].Table = "identity.users" },
 		"no column":         func(p *Plan) { p.ErasureRules[0].Column = "" },
 		"unreasoned scrub":  func(p *Plan) { p.ErasureRules[0].Action = ErasureScrub },
 		"unknown action":    func(p *Plan) { p.ErasureRules[0].Action = "forget" },
 		"core export key":   func(p *Plan) { p.ExportQueries[0].Key = "learning_progress" },
-		"export elsewhere":  func(p *Plan) { p.ExportQueries[0].Table = "public.bookmarks" },
-		"unscoped export":   func(p *Plan) { p.ExportQueries[0].SQL = "select body from public.ext_demo_notes" },
+		"export elsewhere":  func(p *Plan) { p.ExportQueries[0].Table = "learn.bookmarks" },
+		"unscoped export":   func(p *Plan) { p.ExportQueries[0].SQL = "select body from learn.ext_demo_notes" },
 		"limited export":    func(p *Plan) { p.ExportQueries[0].SQL += " limit 10" },
-		"foreign exemption": func(p *Plan) { p.ExportExempt = map[string]string{"public.bookmarks": "no"} },
-		"bare exemption":    func(p *Plan) { p.ExportExempt = map[string]string{"public.ext_demo_nonces": " "} },
+		"foreign exemption": func(p *Plan) { p.ExportExempt = map[string]string{"learn.bookmarks": "no"} },
+		"bare exemption":    func(p *Plan) { p.ExportExempt = map[string]string{"learn.ext_demo_nonces": " "} },
 	} {
 		plan := extensionPlan(t, "demo")
 		mutate(&plan)
@@ -61,9 +61,9 @@ func TestExtensionScopeKeepsAModuleInsideItsNamespace(t *testing.T) {
 
 func TestSchemaScopeConfinesStatementsToTheirOwnTable(t *testing.T) {
 	t.Parallel()
-	plan := Plan{Owner: "jobs", Scope: SchemaScope("linear_job"), ErasureRules: []ErasureRule{{
-		Table: "linear_job.resumes", Column: "owner_profile_id", Action: ErasureDelete,
-		SQL: "delete from public.user_files where owner_profile_id = $1",
+	plan := Plan{Owner: "jobs", Scope: SchemaScope("jobs"), ErasureRules: []ErasureRule{{
+		Table: "jobs.resumes", Column: "owner_profile_id", Action: ErasureDelete,
+		SQL: "delete from identity.user_files where owner_profile_id = $1",
 	}}}
 	if err := plan.Validate(); err == nil || !strings.Contains(err.Error(), "its own table") {
 		t.Fatalf("a statement outside its table was accepted: %v", err)
@@ -83,7 +83,7 @@ func TestRegisterIsIdempotentPerOwnerAndRefusesConflicts(t *testing.T) {
 		t.Fatalf("the same plan registered twice: %v", err)
 	}
 	other := extensionPlan(t, "demo")
-	other.ErasureRules[0].Table = "public.ext_demo_other"
+	other.ErasureRules[0].Table = "learn.ext_demo_other"
 	if err := registry.Register(other); err == nil {
 		t.Fatal("a different plan under the same owner was accepted")
 	}

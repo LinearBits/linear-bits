@@ -116,24 +116,29 @@ func TestYouTubeResourceWritesAreAuditedPostgres(t *testing.T) {
 	const operatorID = "52000000-0000-4000-8000-000000000401"
 	const seedID = "audit-seed-link"
 	var priorSeededAt *time.Time
-	_ = pool.QueryRow(ctx, `SELECT seeded_at FROM public.youtube_studio_resource_meta WHERE singleton`).Scan(&priorSeededAt)
+	_ = pool.QueryRow(ctx, `SELECT seeded_at FROM learn.article_resource_meta WHERE singleton`).Scan(&priorSeededAt)
 	created := ""
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_studio_resources WHERE id = ANY($1)`, []string{seedID, created})
-		_, _ = pool.Exec(ctx, `DELETE FROM kernel.audit_logs WHERE actor_profile_id = $1`, operatorID)
-		_, _ = pool.Exec(ctx, `DELETE FROM public.profiles WHERE id = $1`, operatorID)
+		_, _ = pool.Exec(ctx, `DELETE FROM learn.article_resources WHERE id = ANY($1)`, []string{seedID, created})
+		_, _ = pool.Exec(ctx, `DELETE FROM platform.audit_logs WHERE actor_profile_id = $1`, operatorID)
+		_, _ = pool.Exec(ctx, `DELETE FROM identity.user_roles WHERE user_id = $1`, operatorID)
+		_, _ = pool.Exec(ctx, `DELETE FROM identity.users WHERE id = $1`, operatorID)
 	}
 	cleanup()
 	t.Cleanup(func() {
 		cleanup()
-		_, _ = pool.Exec(ctx, `UPDATE public.youtube_studio_resource_meta SET seeded_at = $1 WHERE singleton`, priorSeededAt)
+		_, _ = pool.Exec(ctx, `UPDATE learn.article_resource_meta SET seeded_at = $1 WHERE singleton`, priorSeededAt)
 	})
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'yt-resource-op-401@example.com', 'Resource Op', false, false, 'admin', 'free', 'none')`, operatorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'yt-resource-op-401@example.com', 'Resource Op', false)`, operatorID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `UPDATE public.youtube_studio_resource_meta SET seeded_at = NULL WHERE singleton`); err != nil {
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, operatorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE learn.article_resource_meta SET seeded_at = NULL WHERE singleton`); err != nil {
 		t.Fatal(err)
 	}
 	h := &Handler{db: database.NewDB(pool), auth: bookAuth{profile: &identitykit.Profile{
@@ -169,7 +174,7 @@ values ($1, 'yt-resource-op-401@example.com', 'Resource Op', false, false, 'admi
 	}
 
 	rows, err := pool.Query(ctx, `
-select action, coalesce(record_id, '') from kernel.audit_logs
+select action, coalesce(record_id, '') from platform.audit_logs
 where actor_profile_id = $1 and resource = 'youtube_studio_resources' order by seq_id`, operatorID)
 	if err != nil {
 		t.Fatal(err)

@@ -28,10 +28,10 @@ func (h *Handler) updateReferralSettingsTx(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	if _, err := tx.Exec(ctx,
-		`insert into public.referral_program (id) values (true) on conflict (id) do nothing`); err != nil {
+		`insert into platform.referral_program (id) values (true) on conflict (id) do nothing`); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `select 1 from public.referral_program where id for update`); err != nil {
+	if _, err := tx.Exec(ctx, `select 1 from platform.referral_program where id for update`); err != nil {
 		return err
 	}
 	current, err := loadReferralProgram(ctx, tx)
@@ -47,7 +47,7 @@ func (h *Handler) updateReferralSettingsTx(
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-update public.referral_program
+update platform.referral_program
 set enabled = $1, referee_reward = $2, referrer_reward = $3, reward_cap = $4,
     reward_window_days = $5, milestones = $6::jsonb, share_message = $7,
     updated_at = now(), updated_by_profile_id = $8::uuid
@@ -82,7 +82,7 @@ func (h *Handler) setReferralCodeDisabledTx(
 	var ownerID string
 	var wasDisabled *time.Time
 	if err := tx.QueryRow(ctx, `
-select profile_id::text, disabled_at from public.referral_codes where code = $1 for update`, code,
+select profile_id::text, disabled_at from platform.referral_codes where code = $1 for update`, code,
 	).Scan(&ownerID, &wasDisabled); err != nil {
 		if database.IsNoRows(err) {
 			return nil, nil, errReferralCodeNotFound
@@ -91,13 +91,13 @@ select profile_id::text, disabled_at from public.referral_codes where code = $1 
 	}
 	if disable {
 		err = tx.QueryRow(ctx, `
-update public.referral_codes
+update platform.referral_codes
 set disabled_at = coalesce(disabled_at, now()), disabled_reason = $2
 where code = $1
 returning disabled_at, disabled_reason`, code, reason).Scan(&disabledAt, &disabledReason)
 	} else {
 		_, err = tx.Exec(ctx, `
-update public.referral_codes set disabled_at = null, disabled_reason = null where code = $1`, code)
+update platform.referral_codes set disabled_at = null, disabled_reason = null where code = $1`, code)
 	}
 	if err != nil {
 		return nil, nil, err

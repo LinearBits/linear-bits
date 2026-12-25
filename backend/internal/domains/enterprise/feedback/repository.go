@@ -45,8 +45,8 @@ const selectColumns = `
   ''::text, ''::text,
   (s.feedback_id is not null), f.is_internal,
   f.target_type, f.target_id, f.target_label, f.tags, f.duplicate_of::text,
-  coalesce((select d.reference from crm_ops.tickets d where d.id = f.duplicate_of), ''),
-  (select count(*) from crm_ops.tickets c where c.duplicate_of = f.id),
+  coalesce((select d.reference from platform.feedback_tickets d where d.id = f.duplicate_of), ''),
+  (select count(*) from platform.feedback_tickets c where c.duplicate_of = f.id),
   f.csat, f.csat_comment, f.csat_at,
   f.last_reply_at`
 
@@ -62,7 +62,7 @@ const selectColumnsList = `
   ''::text, ''::text,
   (s.feedback_id is not null), f.is_internal,
   f.target_type, f.target_id, f.target_label, f.tags, f.duplicate_of::text,
-  coalesce((select d.reference from crm_ops.tickets d where d.id = f.duplicate_of), ''),
+  coalesce((select d.reference from platform.feedback_tickets d where d.id = f.duplicate_of), ''),
   0,
   f.csat, f.csat_comment, f.csat_at,
   f.last_reply_at`
@@ -123,8 +123,8 @@ func listOrder(sort string) string {
 
 // fromClause joins only the screenshot satellite table (same owner).
 const fromClause = `
-from crm_ops.tickets f
-left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`
+from platform.feedback_tickets f
+left join platform.product_feedback_screenshots s on s.feedback_id = f.id`
 
 func scanRow(row pgx.Row) (Item, error) {
 	var (
@@ -212,21 +212,20 @@ func (r *Repository) Create(
 		reference := newReference()
 		row := r.db.Pool().QueryRow(ctx, `
 with inserted as (
-  insert into crm_ops.tickets
-    (tenant_id, company_id, ticket_origin, reference, reporter_profile_id, kind, severity, rating, subject, description, contact_email,
+  insert into platform.feedback_tickets
+    (reference, reporter_profile_id, kind, severity, rating, subject, description, contact_email,
      allow_contact, app, route, path, page_title, app_version, context, user_agent, client_ip,
      priority, status, assignee_profile_id, admin_note, is_internal,
      target_type, target_id, target_label)
   values (
-     kernel.system_tenant_id(), kernel.system_company_id(),
-     'product_feedback', $1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17,
+     $1, $2::uuid, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $16, $17,
      coalesce(nullif($18, ''), 'normal'), coalesce(nullif($19, ''), 'new'), $20::uuid, $21, $22,
      $28, $29, $30)
   returning *
 ), shot as (
-  insert into crm_ops.product_feedback_screenshots
-    (tenant_id, feedback_id, mime, width, height, bytes, data)
-  select f.tenant_id, f.id, $23, $24, $25, $26, $27::bytea
+  insert into platform.product_feedback_screenshots
+    (feedback_id, mime, width, height, bytes, data)
+  select f.id, $23, $24, $25, $26, $27::bytea
   from inserted f
   where $27::bytea is not null
   returning feedback_id
@@ -279,7 +278,7 @@ func (r *Repository) Screenshot(ctx context.Context, id string) (string, []byte,
 	)
 	err = r.db.Pool().QueryRow(ctx, `
 select mime, data
-from crm_ops.product_feedback_screenshots
+from platform.product_feedback_screenshots
 where feedback_id = $1`, database.PgUUIDString(uid)).Scan(&mime, &data)
 	if err != nil {
 		if database.IsNoRows(err) {
@@ -297,7 +296,7 @@ func (r *Repository) ListForProfile(ctx context.Context, profileID string, limit
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select`+selectColumns+fromClause+`
-where f.ticket_origin = 'product_feedback' and f.reporter_profile_id = $1::uuid
+where f.reporter_profile_id = $1::uuid
 order by f.created_at desc, f.id desc
 limit $2`, profileID, limit)
 	if err != nil {
@@ -332,7 +331,7 @@ var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 // user-controlled value travels as a bind parameter; only fixed column names
 // are interpolated.
 func buildWhere(f ListFilter, matchedProfileIDs ...[]string) (string, []any) {
-	where := []string{"f.ticket_origin = 'product_feedback'"}
+	where := []string{"true"}
 	args := []any{}
 	add := func(clause string, value any) {
 		args = append(args, value)
@@ -432,7 +431,7 @@ func (r *Repository) List(ctx context.Context, filter ListFilter) ([]Item, int, 
 
 	var total int
 	if err := r.db.Pool().QueryRow(ctx,
-		`select count(*) from crm_ops.tickets f where `+whereSQL, args...,
+		`select count(*) from platform.feedback_tickets f where `+whereSQL, args...,
 	).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -466,9 +465,8 @@ offset $%d limit $%d`, whereSQL, listOrder(f.Sort), len(args)+1, len(args)+2), p
 
 const attachDuplicateCountsSQL = `
 select duplicate_of::text, count(*)::int
-from crm_ops.tickets
+from platform.feedback_tickets
 where duplicate_of = any($1::text[])
-  and ticket_origin = 'product_feedback'
 group by duplicate_of`
 
 func (r *Repository) attachDuplicateCounts(ctx context.Context, items []Item) error {
@@ -506,7 +504,7 @@ func (r *Repository) Get(ctx context.Context, id string) (*Item, error) {
 		return nil, nil
 	}
 	item, err := scanRow(r.db.Pool().QueryRow(ctx,
-		`select`+selectColumns+fromClause+` where f.id = $1 and f.ticket_origin = 'product_feedback'`, database.PgUUIDString(uid)))
+		`select`+selectColumns+fromClause+` where f.id = $1`, database.PgUUIDString(uid)))
 	if err != nil {
 		if database.IsNoRows(err) {
 			return nil, nil

@@ -163,33 +163,33 @@ func outboxWindow() time.Duration {
 	return days("NOTIFICATION_OUTBOX_RETENTION_DAYS", defaultOutboxDays, 30, 3_650)
 }
 
+// ContactLeadsTarget sweeps expired contact-form submissions owned by
+// domains/career/company after CONTACT_LEAD_RETENTION_DAYS (default 365, at least 90).
+func ContactLeadsTarget(purge PurgeFunc) Target {
+	return Target{
+		Name:        "company_contact_leads",
+		Window:      days("CONTACT_LEAD_RETENTION_DAYS", defaultContactLeadDays, 90, 3_650),
+		Purge:       purge,
+		StopOnShort: true,
+	}
+}
+
 func coreTargets(purgeGuests PurgeFunc) []Target {
 	guestWindow := days("GUEST_PROFILE_RETENTION_DAYS", defaultGuestDays, minGuestDays, 3_650)
-	leadWindow := days("CONTACT_LEAD_RETENTION_DAYS", defaultContactLeadDays, 90, 3_650)
-	targets := []Target{
-		{
-			// A contact-form lead keeps a visitor's name, address and message
-			// and links to no profile, so account erasure never reaches it.
-			Name:   "company_contact_leads",
-			Table:  "public.company_contact_leads",
-			Where:  "created_at < $1",
-			Window: leadWindow,
-		},
+	if purgeGuests == nil {
+		return nil
 	}
-	if purgeGuests != nil {
-		// Every first visit creates a guest profile and nothing removed one,
-		// so profiles grew without bound. The purge decides which guests are
-		// abandoned and erases each through the account erasure plan.
-		perPass := envInt("GUEST_PURGE_MAX_PER_PASS", defaultGuestsPerPass, guestBatchSize, 100_000)
-		targets = append(targets, Target{
-			Name:       guestTargetName,
-			Window:     guestWindow,
-			Limit:      guestBatchSize,
-			MaxBatches: (perPass + guestBatchSize - 1) / guestBatchSize,
-			Purge:      purgeGuests,
-		})
-	}
-	return targets
+	// Every first visit creates a guest profile and nothing removed one,
+	// so profiles grew without bound. The purge decides which guests are
+	// abandoned and erases each through the account erasure plan.
+	perPass := envInt("GUEST_PURGE_MAX_PER_PASS", defaultGuestsPerPass, guestBatchSize, 100_000)
+	return []Target{{
+		Name:       guestTargetName,
+		Window:     guestWindow,
+		Limit:      guestBatchSize,
+		MaxBatches: (perPass + guestBatchSize - 1) / guestBatchSize,
+		Purge:      purgeGuests,
+	}}
 }
 
 // jobsTable is a table in the Jobs schema; DeleteBatch writes the name into
@@ -226,8 +226,8 @@ func (p postgres) DeleteBatch(ctx context.Context, t Target, cutoff time.Time, l
 	if t.Purge != nil {
 		return t.Purge(ctx, p.db, cutoff, limit)
 	}
-	// Declarative targets only sweep public.company_contact_leads and
-	// linear_job.* tables, none of which use tenant RLS.
+	// Declarative targets only sweep jobs.* tables, none of which use tenant RLS;
+	// domain-owned tables (such as company_contact_leads) run through Purge funcs.
 	pool := p.db.Pool()
 	if pool == nil {
 		return 0, errors.New("database pool unavailable")

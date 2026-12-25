@@ -17,7 +17,7 @@ func (h *Handler) pageBySlug(ctx context.Context, slug string, includeUnpublishe
 	}
 	q := `
 select id::text, slug, title, coalesce(summary,''), content, published, created_at, updated_at
-from public.pages where slug = $1`
+from platform.pages where slug = $1`
 	if !includeUnpublished {
 		q += ` and published = true`
 	}
@@ -31,7 +31,7 @@ func (h *Handler) pageByID(ctx context.Context, id string) (*PageRecord, error) 
 	}
 	return scanPage(h.db.Pool().QueryRow(ctx, `
 select id::text, slug, title, coalesce(summary,''), content, published, created_at, updated_at
-from public.pages where id = $1`, uid))
+from platform.pages where id = $1`, uid))
 }
 
 func pageByIDForUpdate(ctx context.Context, tx pgx.Tx, id string) (*PageRecord, error) {
@@ -41,7 +41,7 @@ func pageByIDForUpdate(ctx context.Context, tx pgx.Tx, id string) (*PageRecord, 
 	}
 	return scanPage(tx.QueryRow(ctx, `
 select id::text, slug, title, coalesce(summary,''), content, published, created_at, updated_at
-from public.pages where id = $1
+from platform.pages where id = $1
 for update`, uid))
 }
 
@@ -63,7 +63,7 @@ func (h *Handler) listPages(ctx context.Context) ([]PageRecord, error) {
 	// the detail GET is the only route that returns real content.
 	rows, err := h.db.Pool().Query(ctx, `
 select id::text, slug, title, coalesce(summary,''), '{}'::jsonb as content, published, created_at, updated_at
-from public.pages order by updated_at desc`)
+from platform.pages order by updated_at desc`)
 	if err != nil {
 		return nil, err
 	}
@@ -95,7 +95,7 @@ func createPage(ctx context.Context, tx pgx.Tx, in pageInput) (*PageRecord, erro
 		return nil, pageInputErrorf("%v", err)
 	}
 	return scanPage(tx.QueryRow(ctx, `
-insert into public.pages (slug, title, summary, content, published)
+insert into platform.pages (slug, title, summary, content, published)
 values ($1, $2, $3, $4::jsonb, $5)
 returning id::text, slug, title, coalesce(summary,''), content, published, created_at, updated_at`,
 		slug, title, strings.TrimSpace(in.Summary), content, false,
@@ -120,7 +120,7 @@ func updatePage(ctx context.Context, tx pgx.Tx, id string, in pageInput) (*PageR
 		return nil, pageInputErrorf("%v", err)
 	}
 	return scanPage(tx.QueryRow(ctx, `
-update public.pages set
+update platform.pages set
 	slug = $2, title = $3, summary = $4, content = $5::jsonb,
 	updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond')
 where id = $1 and published = false and updated_at = $6
@@ -134,7 +134,7 @@ func deletePage(ctx context.Context, tx pgx.Tx, id string, expectedUpdatedAt tim
 	if err != nil {
 		return false, err
 	}
-	tag, err := tx.Exec(ctx, `delete from public.pages where id = $1 and updated_at = $2`, uid, expectedUpdatedAt)
+	tag, err := tx.Exec(ctx, `delete from platform.pages where id = $1 and updated_at = $2`, uid, expectedUpdatedAt)
 	if err != nil {
 		return false, err
 	}
@@ -147,7 +147,7 @@ func setPagePublished(ctx context.Context, tx pgx.Tx, id string, published bool,
 		return nil, err
 	}
 	return scanPage(tx.QueryRow(ctx, `
-update public.pages set
+update platform.pages set
 	published = $2,
 	updated_at = greatest(clock_timestamp(), updated_at + interval '1 microsecond')
 where id = $1 and updated_at = $3

@@ -253,7 +253,7 @@ func assertProjectedProPrices(t *testing.T, ctx context.Context, tx pgx.Tx, want
 	if err := tx.QueryRow(ctx, `
 select p.price_cents, c.price_cents
 from billing.plans p
-join public.plan_catalog c on c.id = p.id
+join billing.plan_catalog c on c.id = p.id
 where p.id = 'pro'`).Scan(&plan, &public); err != nil {
 		t.Fatal(err)
 	}

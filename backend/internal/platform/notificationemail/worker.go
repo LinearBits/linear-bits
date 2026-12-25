@@ -367,7 +367,7 @@ func (s *postgresStore) Claim(ctx context.Context, now time.Time) (*delivery, er
 	err = s.pool.QueryRow(ctx, `
 		with due as (
 		  select id
-		  from kernel.notification_email_outbox
+		  from platform.notification_email_outbox
 		  where delivered_at is null
 		    and dead_lettered_at is null
 		    and suppressed_at is null
@@ -377,7 +377,7 @@ func (s *postgresStore) Claim(ctx context.Context, now time.Time) (*delivery, er
 		  for update skip locked
 		  limit 1
 		)
-		update kernel.notification_email_outbox outbox
+		update platform.notification_email_outbox outbox
 		set attempts=outbox.attempts+1,
 		  lease_token=$2,
 		  lease_expires_at=$3,
@@ -467,7 +467,7 @@ func (s *postgresStore) Defer(
 	nextAttempt time.Time,
 ) (bool, error) {
 	tag, err := s.pool.Exec(ctx, `
-		update kernel.notification_email_outbox
+		update platform.notification_email_outbox
 		set attempts=greatest(attempts-1, 0),
 		  next_attempt_at=$3,
 		  lease_token='',
@@ -488,7 +488,7 @@ func (s *postgresStore) Suppress(
 ) (bool, error) {
 	var updated bool
 	err := s.pool.QueryRow(ctx, `
-		update kernel.notification_email_outbox
+		update platform.notification_email_outbox
 		set suppressed_at=now(),
 		  lease_token='',
 		  lease_expires_at=null,
@@ -510,7 +510,7 @@ func (s *postgresStore) MarkDelivered(
 ) (bool, error) {
 	var updated bool
 	err := s.pool.QueryRow(ctx, `
-		update kernel.notification_email_outbox
+		update platform.notification_email_outbox
 		set delivered_at=now(),
 		  provider_id=$3,
 		  lease_token='',
@@ -536,7 +536,7 @@ func (s *postgresStore) Reschedule(
 	deadLettered := item.Attempts >= maxAttempts
 	var updated bool
 	err := s.pool.QueryRow(ctx, `
-		update kernel.notification_email_outbox
+		update platform.notification_email_outbox
 		set next_attempt_at=case when $4 then next_attempt_at else $3 end,
 		  dead_lettered_at=case when $4 then now() else null end,
 		  lease_token='',

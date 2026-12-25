@@ -39,7 +39,7 @@ func TestApplyChangesRejectsAStaleVersionAfterAReset(t *testing.T) {
 	key := Scenes
 	def, _ := DefinitionFor(key)
 	clear := func() {
-		if _, err := pool.Exec(ctx, `delete from public.feature_flag_overrides where key=$1`, string(key)); err != nil {
+		if _, err := pool.Exec(ctx, `delete from platform.feature_flag_overrides where key=$1`, string(key)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -134,7 +134,7 @@ func TestApplyChangesRejectsAStaleVersionAfterAReset(t *testing.T) {
 	}
 	var storedEnabled bool
 	if err := pool.QueryRow(ctx,
-		`select enabled from public.feature_flag_overrides where key=$1`, string(key),
+		`select enabled from platform.feature_flag_overrides where key=$1`, string(key),
 	).Scan(&storedEnabled); err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestApplyChangesRejectsAStaleVersionAfterAReset(t *testing.T) {
 	// ...and a set written by that older binary, which knows nothing about
 	// reset_to_default, must come back as a live override, not a tombstone.
 	if _, err := pool.Exec(ctx, `
-update public.feature_flag_overrides
+update platform.feature_flag_overrides
 set enabled=$2, version=version+1, reason='legacy writer', updated_at=now()
 where key=$1`, string(key), flip); err != nil {
 		t.Fatal(err)

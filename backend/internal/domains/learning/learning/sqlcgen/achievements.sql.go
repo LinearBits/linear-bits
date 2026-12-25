@@ -13,7 +13,7 @@ import (
 
 const listAchievements = `-- name: ListAchievements :many
 select id, title, description, icon, points, sort_order
-from public.achievements
+from learn.achievements
 where scope = 'arcade'
 order by sort_order
 `
@@ -60,7 +60,7 @@ func (q *Queries) ListAchievements(ctx context.Context) ([]ListAchievementsRow, 
 }
 
 const unlockAchievement = `-- name: UnlockAchievement :exec
-select public.unlock_achievement($1::uuid, $2)
+select learn.unlock_achievement($1::uuid, $2)
 `
 
 type UnlockAchievementParams struct {
@@ -75,7 +75,7 @@ func (q *Queries) UnlockAchievement(ctx context.Context, arg UnlockAchievementPa
 
 const unlockedAchievementIDs = `-- name: UnlockedAchievementIDs :many
 select achievement_id
-from public.profile_achievements
+from learn.profile_achievements
 where profile_id = $1::uuid
 `
 

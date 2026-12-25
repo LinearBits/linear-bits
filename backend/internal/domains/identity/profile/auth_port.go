@@ -17,7 +17,7 @@ import (
 // existing database/sql transaction when its current email matches email.
 func MarkProfileEmailVerifiedSQLTx(ctx context.Context, tx *sql.Tx, profileID, email string) (int64, error) {
 	result, err := tx.ExecContext(ctx, `
-update public.profiles
+update identity.users
 set email_verified_at = coalesce(email_verified_at, now()), updated_at = now()
 where id = $1::uuid and lower(coalesce(email, '')) = lower($2)`,
 		profileID, email)
@@ -30,8 +30,10 @@ where id = $1::uuid and lower(coalesce(email, '')) = lower($2)`,
 // AccountFlagsByIDSQL reads admin_modules, email_verified_at, and terms_version.
 func AccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) (raw []byte, verifiedAt sql.NullTime, termsVersion sql.NullString, found bool, err error) {
 	err = db.QueryRowContext(ctx,
-		`select coalesce(admin_modules, '{}'::jsonb), email_verified_at, terms_version
-		 from public.profiles where id = $1::uuid`,
+		`select coalesce(ur.granted_modules, '{}'::jsonb), u.email_verified_at, u.terms_version
+		 from identity.users u
+		 left join identity.user_roles ur on ur.user_id = u.id
+		 where u.id = $1::uuid`,
 		profileID,
 	).Scan(&raw, &verifiedAt, &termsVersion)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -46,8 +48,10 @@ func AccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) (raw
 // EpochAndAccountFlagsByIDSQL reads session_epoch, admin_modules, email_verified_at, and terms_version.
 func EpochAndAccountFlagsByIDSQL(ctx context.Context, db *sql.DB, profileID string) (epoch int, raw []byte, verifiedAt sql.NullTime, termsVersion sql.NullString, found bool, err error) {
 	err = db.QueryRowContext(ctx,
-		`select coalesce(session_epoch, 0), coalesce(admin_modules, '{}'::jsonb), email_verified_at, terms_version
-		 from public.profiles where id = $1::uuid`,
+		`select coalesce(u.session_epoch, 0), coalesce(ur.granted_modules, '{}'::jsonb), u.email_verified_at, u.terms_version
+		 from identity.users u
+		 left join identity.user_roles ur on ur.user_id = u.id
+		 where u.id = $1::uuid`,
 		profileID,
 	).Scan(&epoch, &raw, &verifiedAt, &termsVersion)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -76,20 +80,16 @@ func CreateExternalProfileTx(
 		if err != nil {
 			return "", false, err
 		}
-		code, err := database.NewPersonalRoomCode()
-		if err != nil {
-			return "", false, err
-		}
 		var profileID string
 		err = tx.QueryRow(ctx, `
-			insert into public.profiles (
-				session_token, is_anonymous, personal_room_code, email, display_name,
+			insert into identity.users (
+				session_token, is_anonymous, email, display_name,
 				email_verified_at
-			) values ($1, false, $2, nullif($3, ''), $4,
-				case when $5 and $3 <> '' then now() end)
+			) values ($1, false, nullif($2, ''), $3,
+				case when $4 and $2 <> '' then now() end)
 			on conflict do nothing
 			returning id::text
-		`, token, code, email, name, emailVerified).Scan(&profileID)
+		`, token, email, name, emailVerified).Scan(&profileID)
 		if err == nil {
 			return profileID, false, nil
 		}
@@ -99,7 +99,7 @@ func CreateExternalProfileTx(
 		if email != "" {
 			var emailProfileID string
 			emailErr := tx.QueryRow(ctx, `
-				select id::text from public.profiles where lower(email) = lower($1)
+				select id::text from identity.users where lower(email) = lower($1)
 			`, email).Scan(&emailProfileID)
 			if emailErr == nil {
 				return "", true, nil
@@ -109,13 +109,13 @@ func CreateExternalProfileTx(
 			}
 		}
 	}
-	return "", false, fmt.Errorf("could not allocate personal room code")
+	return "", false, fmt.Errorf("could not allocate unique session token")
 }
 
 // ProfileAuthStatusTx reads is_anonymous and account_status inside tx.
 func ProfileAuthStatusTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (isAnonymous bool, accountStatus string, found bool, err error) {
 	err = tx.QueryRow(ctx,
-		`select is_anonymous, coalesce(account_status, '') from public.profiles where id = $1`, uid,
+		`select is_anonymous, coalesce(account_status, '') from identity.users where id = $1`, uid,
 	).Scan(&isAnonymous, &accountStatus)
 	if database.IsNoRows(err) {
 		return false, "", false, nil
@@ -130,7 +130,7 @@ func ProfileAuthStatusTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (isAno
 func ProfileIDByEmailTx(ctx context.Context, tx pgx.Tx, email string) (string, bool, error) {
 	var id string
 	err := tx.QueryRow(ctx,
-		`select id::text from public.profiles where lower(email) = lower($1)`, email,
+		`select id::text from identity.users where lower(email) = lower($1)`, email,
 	).Scan(&id)
 	if database.IsNoRows(err) {
 		return "", false, nil
@@ -144,7 +144,7 @@ func ProfileIDByEmailTx(ctx context.Context, tx pgx.Tx, email string) (string, b
 // MarkEmailVerifiedByIDTx stamps email_verified_at if unset inside tx.
 func MarkEmailVerifiedByIDTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) error {
 	_, err := tx.Exec(ctx, `
-		update public.profiles
+		update identity.users
 		set email_verified_at = coalesce(email_verified_at, now()),
 			updated_at = now()
 		where id = $1
@@ -158,7 +158,7 @@ func ProfileEmailUnconfirmedTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) 
 	var unconfirmed bool
 	err := tx.QueryRow(ctx, `
 		select email is not null and email_verified_at is null
-		from public.profiles where id = $1
+		from identity.users where id = $1
 	`, uid).Scan(&unconfirmed)
 	if database.IsNoRows(err) {
 		return false, nil
@@ -176,7 +176,7 @@ func PromoteOrFillProfileEmailTx(
 	emailVerified bool,
 ) error {
 	_, err := tx.Exec(ctx, `
-		update public.profiles
+		update identity.users
 		set is_anonymous = false,
 			email_verified_at = case
 				when email is null and $2 <> '' and $3 then now()
@@ -202,7 +202,7 @@ func LockProfileForResetTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (Res
 	var email *string
 	err := tx.QueryRow(ctx, `
 		select account_status, is_anonymous, email, email_verified_at is not null
-		from public.profiles
+		from identity.users
 		where id = $1
 		for update
 	`, uid).Scan(&out.AccountStatus, &out.IsAnonymous, &email, &out.EmailVerified)
@@ -222,7 +222,7 @@ func LockProfileForResetTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (Res
 // verifies email if set inside tx.
 func UpdateResetPasswordTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, passwordHash string) (int64, error) {
 	tag, err := tx.Exec(ctx, `
-		update public.profiles
+		update identity.users
 		set password_hash = $2, session_epoch = session_epoch + 1,
 			email_verified_at = case
 				when email is not null then coalesce(email_verified_at, now())

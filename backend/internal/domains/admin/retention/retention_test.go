@@ -38,6 +38,7 @@ func (f *fakeExec) DeleteBatch(_ context.Context, t Target, cutoff time.Time, li
 
 func testTargets() []Target {
 	return append(Targets(stubGuestPurge),
+		ContactLeadsTarget(stubGuestPurge),
 		AuthTokenTarget("password_reset_tokens", stubGuestPurge),
 		AuthTokenTarget("email_activation_tokens", stubGuestPurge),
 		AuthTokenTarget("daily_challenge_attempts", stubGuestPurge),
@@ -200,16 +201,16 @@ func TestOwnedTargetsAreSweptWithTheTokenWindow(t *testing.T) {
 // Contact-form leads were kept forever, and erasure keyed on a profile never
 // reaches them; they now age out after a year unless configured otherwise.
 func TestContactLeadsAgeOut(t *testing.T) {
-	leads := targetNamed(t, "company_contact_leads")
-	if leads.Window != defaultContactLeadDays*24*time.Hour || leads.Where != "created_at < $1" {
+	leads := ContactLeadsTarget(stubGuestPurge)
+	if leads.Window != defaultContactLeadDays*24*time.Hour || leads.Purge == nil {
 		t.Fatalf("lead target = %+v", leads)
 	}
 	t.Setenv("CONTACT_LEAD_RETENTION_DAYS", "7")
-	if got := targetNamed(t, "company_contact_leads").Window; got != defaultContactLeadDays*24*time.Hour {
+	if got := ContactLeadsTarget(stubGuestPurge).Window; got != defaultContactLeadDays*24*time.Hour {
 		t.Fatalf("out-of-range lead window = %v, want the default", got)
 	}
 	t.Setenv("CONTACT_LEAD_RETENTION_DAYS", "730")
-	if got := targetNamed(t, "company_contact_leads").Window; got != 730*24*time.Hour {
+	if got := ContactLeadsTarget(stubGuestPurge).Window; got != 730*24*time.Hour {
 		t.Fatalf("configured lead window = %v", got)
 	}
 }
@@ -228,14 +229,14 @@ func TestJobsRetentionComesFromTheJobsPlan(t *testing.T) {
 
 	restore()
 	restore = jobcontract.SwapPrivacyPlanForTest(&jobcontract.PrivacyPlan{Retention: []jobcontract.RetentionRule{
-		{Name: "jobs_cache", Table: "linear_job.cache", Where: "created_at < $1", Window: 14 * 24 * time.Hour},
-		{Name: "outside", Table: "public.profiles", Where: "created_at < $1", Window: time.Hour},
-		{Name: "injected", Table: "linear_job.cache; drop table x", Where: "created_at < $1", Window: time.Hour},
-		{Name: "unbounded", Table: "linear_job.cache", Where: "true", Window: time.Hour},
-		{Name: "no_window", Table: "linear_job.cache", Where: "created_at < $1"},
+		{Name: "jobs_cache", Table: "jobs.cache", Where: "created_at < $1", Window: 14 * 24 * time.Hour},
+		{Name: "outside", Table: "identity.users", Where: "created_at < $1", Window: time.Hour},
+		{Name: "injected", Table: "jobs.cache; drop table x", Where: "created_at < $1", Window: time.Hour},
+		{Name: "unbounded", Table: "jobs.cache", Where: "true", Window: time.Hour},
+		{Name: "no_window", Table: "jobs.cache", Where: "created_at < $1"},
 	}})
 	got := targetNamed(t, "jobs_cache")
-	if got.Table != "linear_job.cache" || got.Where != "created_at < $1" || got.Window != 14*24*time.Hour {
+	if got.Table != "jobs.cache" || got.Where != "created_at < $1" || got.Window != 14*24*time.Hour {
 		t.Fatalf("Jobs target = %+v", got)
 	}
 	for _, target := range Targets(stubGuestPurge) {
@@ -254,7 +255,7 @@ func TestResumeAICacheAgesOutWithItsTTL(t *testing.T) {
 		t.Skip("Jobs is not compiled into this test binary (-tags jobs_embedded)")
 	}
 	cache := targetNamed(t, "resume_ai_cache")
-	if cache.Table != "linear_job.resume_ai_cache" || cache.Where != "created_at < $1" || cache.Window != 14*24*time.Hour {
+	if cache.Table != "jobs.resume_ai_cache" || cache.Where != "created_at < $1" || cache.Window != 14*24*time.Hour {
 		t.Fatalf("resume AI cache target = %+v", cache)
 	}
 }

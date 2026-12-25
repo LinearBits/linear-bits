@@ -66,7 +66,7 @@ type CategoryInput struct {
 func (r *Repository) SkillExists(ctx context.Context, id string) (bool, error) {
 	var exists bool
 	err := r.db.Pool().QueryRow(ctx,
-		`select exists(select 1 from public.tech_skills where id = $1)`, id).Scan(&exists)
+		`select exists(select 1 from learn.tech_skills where id = $1)`, id).Scan(&exists)
 	return exists, err
 }
 
@@ -74,7 +74,7 @@ func (r *Repository) SkillExists(ctx context.Context, id string) (bool, error) {
 func (r *Repository) CategoryExists(ctx context.Context, id string) (bool, error) {
 	var exists bool
 	err := r.db.Pool().QueryRow(ctx,
-		`select exists(select 1 from public.tech_skill_categories where id = $1)`, id).Scan(&exists)
+		`select exists(select 1 from learn.tech_skill_categories where id = $1)`, id).Scan(&exists)
 	return exists, err
 }
 
@@ -102,8 +102,8 @@ func (r *Repository) SeedCatalogIfEmpty(ctx context.Context, catalog *Catalog) e
 	}
 	var existingSkills, existingCategories int
 	if err := tx.QueryRow(ctx, `
-		select (select count(*) from public.tech_skills),
-		       (select count(*) from public.tech_skill_categories)`).Scan(
+		select (select count(*) from learn.tech_skills),
+		       (select count(*) from learn.tech_skill_categories)`).Scan(
 		&existingSkills, &existingCategories,
 	); err != nil {
 		return err
@@ -304,7 +304,7 @@ func prepareSkill(in SkillInput) (preparedSkill, error) {
 }
 
 const skillInsertSQL = `
-	insert into public.tech_skills
+	insert into learn.tech_skills
 	  (id, name, lexicon_name, kind, aliases, summary, description,
 	   when_to_use, when_not, pitfalls, interview_angles,
 	   interview_questions, resume_signals, cheat_sheet, docs_url,
@@ -345,7 +345,7 @@ const skillUpsertSQL = skillInsertSQL + `
 	  updated_at = now()`
 
 const skillUpdateSQL = `
-	update public.tech_skills set
+	update learn.tech_skills set
 	  name = $2,
 	  lexicon_name = nullif($3, ''),
 	  kind = $4,
@@ -436,19 +436,19 @@ func (r *Repository) writeSkill(ctx context.Context, in SkillInput, mode skillWr
 func replaceSkillLinks(ctx context.Context, tx pgx.Tx, in SkillInput) error {
 	// One round trip for the whole replace instead of one per row.
 	batch := &pgx.Batch{}
-	batch.Queue(`delete from public.tech_skill_category_map where skill_id = $1`, in.ID)
+	batch.Queue(`delete from learn.tech_skill_category_map where skill_id = $1`, in.ID)
 	for i, cid := range in.CategoryIDs {
 		if cid == "" {
 			continue
 		}
 		batch.Queue(`
-			insert into public.tech_skill_category_map (skill_id, category_id, sort_order)
+			insert into learn.tech_skill_category_map (skill_id, category_id, sort_order)
 			values ($1, $2, $3)
 			on conflict (skill_id, category_id) do update set sort_order = excluded.sort_order`,
 			in.ID, cid, i)
 	}
 
-	batch.Queue(`delete from public.tech_skill_relations where from_id = $1`, in.ID)
+	batch.Queue(`delete from learn.tech_skill_relations where from_id = $1`, in.ID)
 	for i, rel := range in.Related {
 		if rel.ToID == "" {
 			continue
@@ -458,7 +458,7 @@ func replaceSkillLinks(ctx context.Context, tx pgx.Tx, in SkillInput) error {
 			kind = "related"
 		}
 		batch.Queue(`
-			insert into public.tech_skill_relations (from_id, to_id, kind, sort_order)
+			insert into learn.tech_skill_relations (from_id, to_id, kind, sort_order)
 			values ($1, $2, $3, $4)
 			on conflict (from_id, to_id, kind) do update set sort_order = excluded.sort_order`,
 			in.ID, rel.ToID, kind, i)
@@ -468,7 +468,7 @@ func replaceSkillLinks(ctx context.Context, tx pgx.Tx, in SkillInput) error {
 
 // DeleteSkill removes a skill (category map + relations cascade).
 func (r *Repository) DeleteSkill(ctx context.Context, id string) (bool, error) {
-	tag, err := r.db.Pool().Exec(ctx, `delete from public.tech_skills where id = $1`, id)
+	tag, err := r.db.Pool().Exec(ctx, `delete from learn.tech_skills where id = $1`, id)
 	if err != nil {
 		return false, err
 	}
@@ -485,7 +485,7 @@ func (r *Repository) CreateCategory(ctx context.Context, in CategoryInput) (*Cat
 	}
 	var category Category
 	err := r.db.Pool().QueryRow(ctx, `
-		insert into public.tech_skill_categories (id, title, summary, icon, sort_order)
+		insert into learn.tech_skill_categories (id, title, summary, icon, sort_order)
 		values ($1, $2, nullif($3, ''), nullif($4, ''), $5)
 		on conflict (id) do nothing
 		returning id, title, coalesce(summary, ''), coalesce(icon, ''), sort_order,
@@ -510,7 +510,7 @@ func (r *Repository) UpsertCategory(ctx context.Context, in CategoryInput) (*Cat
 	}
 	var category Category
 	err := r.db.Pool().QueryRow(ctx, `
-		insert into public.tech_skill_categories (id, title, summary, icon, sort_order)
+		insert into learn.tech_skill_categories (id, title, summary, icon, sort_order)
 		values ($1, $2, nullif($3, ''), nullif($4, ''), $5)
 		on conflict (id) do update set
 		  title = excluded.title,
@@ -535,7 +535,7 @@ func upsertCategoryRow(ctx context.Context, tx pgx.Tx, in CategoryInput) error {
 		sortOrder = *in.SortOrder
 	}
 	_, err := tx.Exec(ctx, `
-		insert into public.tech_skill_categories (id, title, summary, icon, sort_order)
+		insert into learn.tech_skill_categories (id, title, summary, icon, sort_order)
 		values ($1, $2, nullif($3, ''), nullif($4, ''), $5)
 		on conflict (id) do update set
 		  title = excluded.title,
@@ -556,9 +556,9 @@ func (r *Repository) DeleteCategory(ctx context.Context, id string) (bool, error
 	var deleted bool
 	err := r.db.Pool().QueryRow(ctx, `
 		with linked as (
-		  select count(*)::int as n from public.tech_skill_category_map where category_id = $1
+		  select count(*)::int as n from learn.tech_skill_category_map where category_id = $1
 		), del as (
-		  delete from public.tech_skill_categories
+		  delete from learn.tech_skill_categories
 		  where id = $1 and (select n from linked) = 0
 		  returning 1
 		)

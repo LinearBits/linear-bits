@@ -37,7 +37,7 @@ select
  count(*) filter (where e.name in ('animation_started','dojo_started','similarity_opened',
    'explanation_requested','room_3d_activated','library_viewed','big_o_viewed','alphabet_viewed')
    and e.created_at < $2)::int
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $3
 group by e.profile_id`,
 		w.PreviousFrom, w.From, w.To)

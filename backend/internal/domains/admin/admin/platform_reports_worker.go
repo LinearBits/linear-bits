@@ -205,7 +205,7 @@ func optionalSeconds(value *float64) string {
 }
 
 const terminalizeIneligiblePlatformReportDeliveriesQuery = `
-update public.admin_platform_report_deliveries d
+update platform.admin_platform_report_deliveries d
 set status='failed', attempts=$1,
     last_error=case
       when d.status='sending' and d.attempts >= $1
@@ -213,7 +213,7 @@ set status='failed', attempts=$1,
       else 'delivery is no longer allowed by the current report policy'
     end,
     lease_token='', lease_expires_at=null, updated_at=now()
-from public.admin_platform_report_runs r, public.admin_platform_report_settings s
+from platform.admin_platform_report_runs r, platform.admin_platform_report_settings s
 where d.run_id=r.id and s.singleton=true
   and (
     d.status in ('pending', 'failed')
@@ -236,9 +236,9 @@ returning d.run_id`
 
 const duePlatformReportRunsQuery = `
 select distinct d.run_id
-from public.admin_platform_report_deliveries d
-join public.admin_platform_report_runs r on r.id=d.run_id
-cross join public.admin_platform_report_settings s
+from platform.admin_platform_report_deliveries d
+join platform.admin_platform_report_runs r on r.id=d.run_id
+cross join platform.admin_platform_report_settings s
 where s.singleton=true
   and d.attempts < $1 and d.next_attempt_at <= now()
   and (d.status in ('pending', 'failed') or (d.status='sending' and d.lease_expires_at <= now()))
@@ -249,10 +249,10 @@ order by d.run_id limit 10`
 
 const reconcilePlatformReportRunsQuery = `
 select r.id
-from public.admin_platform_report_runs r
+from platform.admin_platform_report_runs r
 where r.status in ('queued', 'sending', 'retrying')
   and not exists (
-    select 1 from public.admin_platform_report_deliveries d
+    select 1 from platform.admin_platform_report_deliveries d
     where d.run_id=r.id and (
       (d.status in ('pending', 'failed') and d.attempts < $1)
       or (d.status='sending' and (

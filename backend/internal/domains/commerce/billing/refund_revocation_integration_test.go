@@ -19,17 +19,17 @@ func TestRefundedPeriodStaysRevokedAcrossSyncsPostgres(t *testing.T) {
 	reset := func() {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `
-update public.profiles
+update billing.accounts
 set plan_id='pro', subscription_status='active', stripe_subscription_id='sub_refunded',
     current_period_end=$2, access_revoked_through=null
-where id=$1::uuid`, profileID, periodEnd); err != nil {
+where user_id=$1::uuid`, profileID, periodEnd); err != nil {
 			t.Fatal(err)
 		}
 	}
 	state := func() (status string, end time.Time) {
 		t.Helper()
 		if err := pool.QueryRow(ctx,
-			`select subscription_status, current_period_end from public.profiles where id=$1::uuid`, profileID,
+			`select subscription_status, current_period_end from billing.accounts where user_id=$1::uuid`, profileID,
 		).Scan(&status, &end); err != nil {
 			t.Fatal(err)
 		}
@@ -84,8 +84,8 @@ where id=$1::uuid`, profileID, periodEnd); err != nil {
 			} {
 				// Put the refunded state back before each case.
 				if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id='pro', subscription_status='past_due',
-  stripe_subscription_id='sub_refunded', current_period_end=now() where id=$1::uuid`, profileID); err != nil {
+update billing.accounts set plan_id='pro', subscription_status='past_due',
+  stripe_subscription_id='sub_refunded', current_period_end=now() where user_id=$1::uuid`, profileID); err != nil {
 					t.Fatal(err)
 				}
 				if err := sync(c.plan, c.status, c.sub, c.end); err != nil {
@@ -100,8 +100,8 @@ update public.profiles set plan_id='pro', subscription_status='past_due',
 			// renewals, reconciler). The marker belonged to the refunded one, so
 			// the second write must not re-revoke the new paid plan.
 			if _, err := pool.Exec(ctx, `
-update public.profiles set plan_id='pro', subscription_status='past_due',
-  stripe_subscription_id='sub_refunded', current_period_end=now() where id=$1::uuid`, profileID); err != nil {
+update billing.accounts set plan_id='pro', subscription_status='past_due',
+  stripe_subscription_id='sub_refunded', current_period_end=now() where user_id=$1::uuid`, profileID); err != nil {
 				t.Fatal(err)
 			}
 			for i := 0; i < 2; i++ {

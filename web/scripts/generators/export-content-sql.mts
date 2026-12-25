@@ -383,7 +383,7 @@ const insert = (
 };
 
 insert(
-  'public.courses',
+  'learn.courses',
   'id, title, summary, icon, "group", family, sort_order',
   courseRows.map(
     (c) =>
@@ -394,7 +394,7 @@ insert(
 );
 
 insert(
-  'public.story_regions',
+  'learn.story_regions',
   'id, course_id, code_name, title, subtitle, blurb, sort_order',
   storyRegionRows.map(
     (r) =>
@@ -403,7 +403,7 @@ insert(
 );
 
 insert(
-  'public.topics',
+  'learn.topics',
   'id, course_id, title, summary, sort_order',
   topicRows.map(
     (t) => `(${q(t.id)}, ${q(t.courseId)}, ${q(t.title)}, ${q(t.summary)}, ${num(t.sort)})`,
@@ -416,7 +416,7 @@ where topics.extension_pack_id is null`,
 );
 
 insert(
-  'public.problems',
+  'learn.problems',
   'id, title, difficulty, summary, source_url, region_id, narrative, time_complexity, space_complexity, plugin_id',
   problemRows.map(
     (p) =>
@@ -439,7 +439,7 @@ insert(
 );
 
 insert(
-  'public.problem_animations',
+  'learn.problem_animations',
   'problem_id, animation_id, label, is_default, sort_order',
   animRows.map(
     (a) =>
@@ -449,20 +449,20 @@ insert(
 );
 
 insert(
-  'public.tags',
+  'learn.tags',
   'id, label',
   [...tagSet].sort().map((t) => `(${q(t)}, ${q(t)})`),
 );
 
 insert(
-  'public.problem_tags',
+  'learn.problem_tags',
   'problem_id, tag_id',
   problemTagRows.map((pt) => `(${q(pt.problemId)}, ${q(pt.tagId)})`),
   'problem_id, tag_id',
 );
 
 insert(
-  'public.solutions',
+  'learn.solutions',
   'problem_id, language, file, code, is_primary, sort_order',
   solRows.map(
     (s) =>
@@ -474,7 +474,7 @@ insert(
 emitSolutionReconciliationSql(L, solRows);
 
 insert(
-  'public.quiz_questions',
+  'learn.quiz_questions',
   'id, problem_id, prompt, explain, sort_order, difficulty',
   quizQRows.map(
     (qq) =>
@@ -483,7 +483,7 @@ insert(
 );
 
 insert(
-  'public.quiz_choices',
+  'learn.quiz_choices',
   'id, question_id, label, is_correct, sort_order',
   choiceRows.map(
     (c) => `(${q(c.id)}, ${q(c.questionId)}, ${q(c.label)}, ${bool(c.correct)}, ${num(c.sort)})`,
@@ -493,7 +493,7 @@ insert(
 emitLegacyQuizCorrectionsSql(L, quizQRows, choiceRows);
 
 const sourceManagedItem = `not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )`;
 
@@ -516,7 +516,7 @@ const sourceAuthoredBodyBackfill = `items.kind in ('reading', 'quiz')
       and excluded.lesson_body is not null`;
 
 insert(
-  'public.items',
+  'learn.items',
   'id, course_id, topic_id, problem_id, kind, title, summary, difficulty, estimated_minutes, prereqs, curriculum_role, required_for_completion, skill_ids, learning_objectives, content_version, pass_pct, lesson_body, published_at, sort_order',
   itemRows.map(
     (it) =>
@@ -571,7 +571,7 @@ insert(
       and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
       and items.pass_pct is null
       and not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )
       then excluded.curriculum_role
@@ -595,7 +595,7 @@ insert(
       and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
       and items.pass_pct is null
       and not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )
       then excluded.required_for_completion
@@ -621,7 +621,7 @@ insert(
     when items.content_version = '1'
       and excluded.content_version <> '1'
       and not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )
       then excluded.content_version
@@ -656,7 +656,7 @@ where items.extension_pack_id is null and (
     and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
     and items.pass_pct is null
     and not exists (
-      select 1 from public.content_item_revisions r
+      select 1 from learn.content_item_revisions r
       where r.item_id = items.id and r.action not in ('created', 'source-sync')
     )
   )
@@ -674,7 +674,7 @@ where items.extension_pack_id is null and (
     and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
     and items.pass_pct is null
     and not exists (
-      select 1 from public.content_item_revisions r
+      select 1 from learn.content_item_revisions r
       where r.item_id = items.id and r.action not in ('created', 'source-sync')
     )
   )
@@ -694,7 +694,7 @@ where items.extension_pack_id is null and (
     items.content_version = '1'
     and excluded.content_version <> '1'
     and not exists (
-      select 1 from public.content_item_revisions r
+      select 1 from learn.content_item_revisions r
       where r.item_id = items.id and r.action not in ('created', 'source-sync')
     )
   )
@@ -712,7 +712,7 @@ emitLessonAndSkillReconciliationSql(L, itemRows);
 // retired nothing. That is how the trailing-hyphen twin of
 // `prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation`
 // stayed published (see db/migrations/205).
-L.push(`update public.items as items
+L.push(`update learn.items as items
 set archived_at = coalesce(archived_at, now()),
     published_at = null
 where items.id = any(${idArr(Object.keys(LEGACY_ITEM_ALIASES))});`);
@@ -721,7 +721,7 @@ L.push('');
 // The built-in packs' navigation aliases, for the API's alias resolver
 // (backend/internal/platform/itemalias/foundation.go pins these rows).
 insert(
-  'public.item_aliases',
+  'learn.item_aliases',
   'retired_id, canonical_id',
   Object.entries(FOUNDATION_ITEM_ALIASES)
     .sort(([a], [b]) => a.localeCompare(b))
@@ -764,11 +764,11 @@ begin
     select 1
     from unnest(${idArr(problemRows.map((problem) => problem.id))}) as seeded(problem_id)
     where not exists (
-      select 1 from public.solutions
+      select 1 from learn.solutions
       where problem_id = seeded.problem_id and language = 'java'
     )
     or not exists (
-      select 1 from public.solutions
+      select 1 from learn.solutions
       where problem_id = seeded.problem_id and language = 'python'
     )
   ) then

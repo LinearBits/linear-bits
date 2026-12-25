@@ -50,7 +50,7 @@ type Preference struct {
 }
 
 // Enqueue queues one email. prefs answers for the events a domain keeps its
-// own opt-in for; nil leaves every event to kernel.notification_preferences.
+// own opt-in for; nil leaves every event to platform.notification_preferences.
 func Enqueue(ctx context.Context, db DBTX, params Params, prefs PreferenceSource) (bool, error) {
 	params, err := normalizeParams(params)
 	if err != nil {
@@ -103,7 +103,7 @@ func Enqueue(ctx context.Context, db DBTX, params Params, prefs PreferenceSource
 
 	var id int64
 	err = db.QueryRow(ctx, `
-		insert into kernel.notification_email_outbox(
+		insert into platform.notification_email_outbox(
 		  profile_id, organization_id, workspace, event, dedupe_key,
 		  to_address, subject, body_text, list_unsubscribe_url,
 		  employer_message_id, cadence,
@@ -137,7 +137,7 @@ type ResolvedEntry struct {
 }
 
 // EnqueueResolvedBatch validates and inserts a batch of already-resolved
-// candidate notification rows into kernel.notification_email_outbox in one
+// candidate notification rows into platform.notification_email_outbox in one
 // SQL round-trip using unnest.
 func EnqueueResolvedBatch(ctx context.Context, db DBTX, entries []ResolvedEntry) (int, error) {
 	if len(entries) == 0 {
@@ -243,7 +243,7 @@ func EnqueueResolvedBatch(ctx context.Context, db DBTX, entries []ResolvedEntry)
 	cadences = cadences[:w]
 	scheduledFors = scheduledFors[:w]
 	tag, err := db.Exec(ctx, `
-		insert into kernel.notification_email_outbox(
+		insert into platform.notification_email_outbox(
 		  profile_id, organization_id, workspace, event, dedupe_key,
 		  to_address, subject, body_text, list_unsubscribe_url,
 		  employer_message_id, cadence,
@@ -278,7 +278,7 @@ func listEmailPreferences(ctx context.Context, db DBTX, params Params) ([]Prefer
 		select event, cadence, enabled, coalesce(nullif(timezone, ''), 'UTC'),
 		  coalesce(to_char(quiet_hours_start, 'HH24:MI'), ''),
 		  coalesce(to_char(quiet_hours_end, 'HH24:MI'), '')
-		from kernel.notification_preferences
+		from platform.notification_preferences
 		where profile_id=$1::uuid
 		  and organization_id is not distinct from nullif($2, '')::uuid
 		  and workspace=$3
@@ -442,7 +442,7 @@ func validateListUnsubscribeURLForEvent(value, event string) error {
 func QueuedProfiles(ctx context.Context, db DBTX, event, dedupeKey string, profileIDs []string) (map[string]bool, error) {
 	rows, err := db.Query(ctx, `
 select distinct profile_id::text
-from kernel.notification_email_outbox
+from platform.notification_email_outbox
 where profile_id = any($1::uuid[])
   and workspace = $2
   and event = $3

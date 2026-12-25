@@ -12,7 +12,7 @@ import (
 )
 
 const clearVoiceJobCleanupPending = `-- name: ClearVoiceJobCleanupPending :exec
-update public.voice_jobs
+update video.voice_jobs
 set cleanup_pending = false
 where id = $1::uuid
 `
@@ -23,7 +23,7 @@ func (q *Queries) ClearVoiceJobCleanupPending(ctx context.Context, id pgtype.UUI
 }
 
 const completeVoiceJob = `-- name: CompleteVoiceJob :execrows
-update public.voice_jobs
+update video.voice_jobs
 set
   output_path = $1,
   output_mime = $2,
@@ -57,7 +57,7 @@ func (q *Queries) CompleteVoiceJob(ctx context.Context, arg CompleteVoiceJobPara
 
 const countActiveVoiceJobsForOwner = `-- name: CountActiveVoiceJobsForOwner :one
 select count(*)::int
-from public.voice_jobs
+from video.voice_jobs
 where owner_key = $1
   and status in ('queued', 'running')
 `
@@ -71,7 +71,7 @@ func (q *Queries) CountActiveVoiceJobsForOwner(ctx context.Context, ownerKey str
 
 const countActiveVoiceJobsForProfile = `-- name: CountActiveVoiceJobsForProfile :one
 select count(*)::int
-from public.voice_jobs
+from video.voice_jobs
 where profile_id = $1::uuid
   and owner_key = $2
   and status in ('queued', 'running')
@@ -90,7 +90,7 @@ func (q *Queries) CountActiveVoiceJobsForProfile(ctx context.Context, arg CountA
 }
 
 const createVoiceJob = `-- name: CreateVoiceJob :one
-insert into public.voice_jobs (
+insert into video.voice_jobs (
   id,
   owner_key,
   profile_id,
@@ -118,7 +118,7 @@ type CreateVoiceJobParams struct {
 	SourceAudioPath pgtype.Text `json:"source_audio_path"`
 }
 
-func (q *Queries) CreateVoiceJob(ctx context.Context, arg CreateVoiceJobParams) (VoiceJob, error) {
+func (q *Queries) CreateVoiceJob(ctx context.Context, arg CreateVoiceJobParams) (VideoVoiceJob, error) {
 	row := q.db.QueryRow(ctx, createVoiceJob,
 		arg.ID,
 		arg.OwnerKey,
@@ -127,7 +127,7 @@ func (q *Queries) CreateVoiceJob(ctx context.Context, arg CreateVoiceJobParams) 
 		arg.Text,
 		arg.SourceAudioPath,
 	)
-	var i VoiceJob
+	var i VideoVoiceJob
 	err := row.Scan(
 		&i.ID,
 		&i.OwnerKey,
@@ -147,7 +147,7 @@ func (q *Queries) CreateVoiceJob(ctx context.Context, arg CreateVoiceJobParams) 
 }
 
 const createVoiceProfile = `-- name: CreateVoiceProfile :one
-insert into public.voice_profiles (
+insert into video.voice_profiles (
   owner_key,
   name,
   sample_path,
@@ -174,7 +174,7 @@ type CreateVoiceProfileParams struct {
 	ConsentVersion pgtype.Text `json:"consent_version"`
 }
 
-func (q *Queries) CreateVoiceProfile(ctx context.Context, arg CreateVoiceProfileParams) (VoiceProfile, error) {
+func (q *Queries) CreateVoiceProfile(ctx context.Context, arg CreateVoiceProfileParams) (VideoVoiceProfile, error) {
 	row := q.db.QueryRow(ctx, createVoiceProfile,
 		arg.OwnerKey,
 		arg.Name,
@@ -182,7 +182,7 @@ func (q *Queries) CreateVoiceProfile(ctx context.Context, arg CreateVoiceProfile
 		arg.SampleMime,
 		arg.ConsentVersion,
 	)
-	var i VoiceProfile
+	var i VideoVoiceProfile
 	err := row.Scan(
 		&i.ID,
 		&i.OwnerKey,
@@ -202,7 +202,7 @@ func (q *Queries) CreateVoiceProfile(ctx context.Context, arg CreateVoiceProfile
 }
 
 const deleteVoiceProfile = `-- name: DeleteVoiceProfile :execrows
-delete from public.voice_profiles
+delete from video.voice_profiles
 where id = $1::uuid
   and owner_key = $2
 `
@@ -222,7 +222,7 @@ func (q *Queries) DeleteVoiceProfile(ctx context.Context, arg DeleteVoiceProfile
 
 const failInterruptedVoiceWork = `-- name: FailInterruptedVoiceWork :exec
 with failed_profiles as (
-  update public.voice_profiles
+  update video.voice_profiles
   set
     status = 'failed',
     error = 'Voice processing was interrupted. Clone this sample again.',
@@ -230,7 +230,7 @@ with failed_profiles as (
   where status = 'pending'
   returning id
 )
-update public.voice_jobs
+update video.voice_jobs
 set
   status = 'failed',
   error = 'Voice processing was interrupted. Start this dub again.',
@@ -244,7 +244,7 @@ func (q *Queries) FailInterruptedVoiceWork(ctx context.Context) error {
 }
 
 const failVoiceJob = `-- name: FailVoiceJob :execrows
-update public.voice_jobs
+update video.voice_jobs
 set
   status = 'failed',
   error = $1,
@@ -270,7 +270,7 @@ func (q *Queries) FailVoiceJob(ctx context.Context, arg FailVoiceJobParams) (int
 
 const getVoiceJobByIDForOwner = `-- name: GetVoiceJobByIDForOwner :one
 select id, owner_key, profile_id, mode, text, source_audio_path, output_path, output_mime, status, error, created_at, updated_at, cleanup_pending
-from public.voice_jobs
+from video.voice_jobs
 where id = $1::uuid
   and owner_key = $2
 `
@@ -280,9 +280,9 @@ type GetVoiceJobByIDForOwnerParams struct {
 	OwnerKey string      `json:"owner_key"`
 }
 
-func (q *Queries) GetVoiceJobByIDForOwner(ctx context.Context, arg GetVoiceJobByIDForOwnerParams) (VoiceJob, error) {
+func (q *Queries) GetVoiceJobByIDForOwner(ctx context.Context, arg GetVoiceJobByIDForOwnerParams) (VideoVoiceJob, error) {
 	row := q.db.QueryRow(ctx, getVoiceJobByIDForOwner, arg.ID, arg.OwnerKey)
-	var i VoiceJob
+	var i VideoVoiceJob
 	err := row.Scan(
 		&i.ID,
 		&i.OwnerKey,
@@ -303,7 +303,7 @@ func (q *Queries) GetVoiceJobByIDForOwner(ctx context.Context, arg GetVoiceJobBy
 
 const getVoiceProfileByIDForOwner = `-- name: GetVoiceProfileByIDForOwner :one
 select id, owner_key, name, sample_path, artifact_path, duration_ms, sample_mime, status, error, created_at, updated_at, consent_version, consent_at
-from public.voice_profiles
+from video.voice_profiles
 where id = $1::uuid
   and owner_key = $2
 `
@@ -313,9 +313,9 @@ type GetVoiceProfileByIDForOwnerParams struct {
 	OwnerKey string      `json:"owner_key"`
 }
 
-func (q *Queries) GetVoiceProfileByIDForOwner(ctx context.Context, arg GetVoiceProfileByIDForOwnerParams) (VoiceProfile, error) {
+func (q *Queries) GetVoiceProfileByIDForOwner(ctx context.Context, arg GetVoiceProfileByIDForOwnerParams) (VideoVoiceProfile, error) {
 	row := q.db.QueryRow(ctx, getVoiceProfileByIDForOwner, arg.ID, arg.OwnerKey)
-	var i VoiceProfile
+	var i VideoVoiceProfile
 	err := row.Scan(
 		&i.ID,
 		&i.OwnerKey,
@@ -338,8 +338,8 @@ const listFailedVoiceJobsPendingCleanup = `-- name: ListFailedVoiceJobsPendingCl
 select
   jobs.id,
   profiles.sample_path
-from public.voice_jobs jobs
-join public.voice_profiles profiles on profiles.id = jobs.profile_id
+from video.voice_jobs jobs
+join video.voice_profiles profiles on profiles.id = jobs.profile_id
 where jobs.status = 'failed'
   and jobs.cleanup_pending
 order by jobs.created_at asc
@@ -377,8 +377,8 @@ const listVoiceJobsForCleanup = `-- name: ListVoiceJobsForCleanup :many
 select
   jobs.id,
   profiles.sample_path
-from public.voice_jobs jobs
-join public.voice_profiles profiles on profiles.id = jobs.profile_id
+from video.voice_jobs jobs
+join video.voice_profiles profiles on profiles.id = jobs.profile_id
 where jobs.status in ('queued', 'running')
 order by jobs.created_at asc
 limit 500
@@ -411,21 +411,21 @@ func (q *Queries) ListVoiceJobsForCleanup(ctx context.Context) ([]ListVoiceJobsF
 
 const listVoiceProfilesByOwner = `-- name: ListVoiceProfilesByOwner :many
 select id, owner_key, name, sample_path, artifact_path, duration_ms, sample_mime, status, error, created_at, updated_at, consent_version, consent_at
-from public.voice_profiles
+from video.voice_profiles
 where owner_key = $1
 order by created_at desc
 limit 100
 `
 
-func (q *Queries) ListVoiceProfilesByOwner(ctx context.Context, ownerKey string) ([]VoiceProfile, error) {
+func (q *Queries) ListVoiceProfilesByOwner(ctx context.Context, ownerKey string) ([]VideoVoiceProfile, error) {
 	rows, err := q.db.Query(ctx, listVoiceProfilesByOwner, ownerKey)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []VoiceProfile{}
+	items := []VideoVoiceProfile{}
 	for rows.Next() {
-		var i VoiceProfile
+		var i VideoVoiceProfile
 		if err := rows.Scan(
 			&i.ID,
 			&i.OwnerKey,
@@ -461,7 +461,7 @@ func (q *Queries) LockVoiceJobOwner(ctx context.Context, ownerKey string) error 
 }
 
 const markVoiceJobCleanupPending = `-- name: MarkVoiceJobCleanupPending :exec
-update public.voice_jobs
+update video.voice_jobs
 set cleanup_pending = true
 where id = $1::uuid
 `
@@ -472,7 +472,7 @@ func (q *Queries) MarkVoiceJobCleanupPending(ctx context.Context, id pgtype.UUID
 }
 
 const markVoiceJobRunning = `-- name: MarkVoiceJobRunning :execrows
-update public.voice_jobs
+update video.voice_jobs
 set
   status = 'running',
   error = null,
@@ -496,7 +496,7 @@ func (q *Queries) MarkVoiceJobRunning(ctx context.Context, arg MarkVoiceJobRunni
 }
 
 const markVoiceProfileFailed = `-- name: MarkVoiceProfileFailed :execrows
-update public.voice_profiles
+update video.voice_profiles
 set
   status = 'failed',
   error = $1,
@@ -521,7 +521,7 @@ func (q *Queries) MarkVoiceProfileFailed(ctx context.Context, arg MarkVoiceProfi
 }
 
 const markVoiceProfileReady = `-- name: MarkVoiceProfileReady :execrows
-update public.voice_profiles
+update video.voice_profiles
 set
   artifact_path = $1,
   duration_ms = $2,

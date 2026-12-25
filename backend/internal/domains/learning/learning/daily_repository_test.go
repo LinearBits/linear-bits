@@ -164,22 +164,22 @@ func TestDailyPoolSiblingPaywallsTrackCatalogVisibility(t *testing.T) {
 	courseIDs := []string{liveCourseID, archivedCourseID}
 	cleanup := func() {
 		_, _ = pool.Exec(context.Background(), `delete from billing.paywalls where ref_type = 'item' and ref_id = any($1::text[])`, itemIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.items where id = any($1::text[])`, itemIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where id = any($1::text[])`, topicIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = any($1::text[])`, courseIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, problemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where id = any($1::text[])`, itemIDs)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where id = any($1::text[])`, topicIDs)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = any($1::text[])`, courseIDs)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)
 	}
 	cleanup()
 	defer cleanup()
 
 	if _, err := pool.Exec(ctx, `
-insert into public.courses (id, title, archived_at) values
+insert into learn.courses (id, title, archived_at) values
   ($1, 'Daily live course', null),
   ($2, 'Daily archived course', now())`, liveCourseID, archivedCourseID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.topics (id, course_id, title, archived_at) values
+insert into learn.topics (id, course_id, title, archived_at) values
   ($1, $4, 'Daily live topic', null),
   ($2, $4, 'Daily archived topic', now()),
   ($3, $5, 'Daily archived parent topic', null)`,
@@ -187,12 +187,12 @@ insert into public.topics (id, course_id, title, archived_at) values
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problems (id, title, difficulty)
+insert into learn.problems (id, title, difficulty)
 values ($1, 'Daily stale sibling problem', 'Easy')`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, problem_id, kind, title, published_at, sort_order) values
+insert into learn.items (id, course_id, topic_id, problem_id, kind, title, published_at, sort_order) values
   ($1, $4, $5, $7, 'problem', 'Daily live item', now(), 0),
   ($2, $8, $6, $7, 'problem', 'Daily archived-course sibling', now(), 0),
   ($3, $4, $9, $7, 'problem', 'Daily archived-topic sibling', now(), 0)`,
@@ -225,7 +225,7 @@ insert into billing.paywalls (ref_type, ref_id, preview) values
 	}
 
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, problem_id, kind, title, published_at, sort_order)
+insert into learn.items (id, course_id, topic_id, problem_id, kind, title, published_at, sort_order)
 values ($1, $2, $3, $4, 'problem', 'Daily live paywalled sibling', now(), 1)`,
 		liveSiblingItemID, liveCourseID, liveTopicID, problemID); err != nil {
 		t.Fatal(err)

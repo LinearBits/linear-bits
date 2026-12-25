@@ -140,16 +140,17 @@ func seedDripAccount(t *testing.T, pool *pgxpool.Pool, rank int, verified bool) 
 		verifiedAt = time.Now().UTC()
 	}
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, email, is_anonymous, email_verified_at)
+insert into identity.users (display_name, email, is_anonymous, email_verified_at)
 values ('Drip test', 'drip-' || gen_random_uuid()::text || '@example.test', false, $1)
 returning id::text, email`, verifiedAt).Scan(&acct.id, &acct.email); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, acct.id)
+		_, _ = pool.Exec(context.Background(), `delete from billing.accounts where user_id = $1::uuid`, acct.id)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, acct.id)
 	})
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_onboarding_drip (profile_id, started_at, recall_due_at, timeline_due_at)
+insert into learn.learning_onboarding_drip (profile_id, started_at, recall_due_at, timeline_due_at)
 values ($1::uuid, now(), now() - interval '1 hour' + $2 * interval '1 second',
         now() + interval '47 hours' + $2 * interval '1 second')`, acct.id, rank); err != nil {
 		// day7/day14 stay NULL here: these tests exercise the first two steps.
@@ -162,7 +163,7 @@ values ($1::uuid, now(), now() - interval '1 hour' + $2 * interval '1 second',
 func linkGoogle(t *testing.T, pool *pgxpool.Pool, profileID, email string) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(), `
-insert into public.auth_identities (profile_id, provider, provider_subject, email, email_verified)
+insert into identity.auth_identities (profile_id, provider, provider_subject, email, email_verified)
 values ($1::uuid, 'google', 'drip-sub-' || gen_random_uuid()::text, $2, true)`, profileID, email); err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +175,7 @@ values ($1::uuid, 'google', 'drip-sub-' || gen_random_uuid()::text, $2, true)`, 
 func timelineDue(t *testing.T, pool *pgxpool.Pool, profileID string) {
 	t.Helper()
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip
+update learn.learning_onboarding_drip
 set recall_sent_at = case when recall_sent_at is null then null
                           else least(recall_sent_at, now() - interval '2 days') end,
     timeline_due_at = now() - interval '1 hour'
@@ -187,7 +188,7 @@ func sentAt(t *testing.T, pool *pgxpool.Pool, profileID, column string) bool {
 	t.Helper()
 	var sent bool
 	if err := pool.QueryRow(context.Background(), fmt.Sprintf(`
-select %s is not null from public.learning_onboarding_drip where profile_id = $1::uuid`, column),
+select %s is not null from learn.learning_onboarding_drip where profile_id = $1::uuid`, column),
 		profileID).Scan(&sent); err != nil {
 		t.Fatal(err)
 	}
@@ -266,7 +267,7 @@ insert into billing.subscription_events (
 			t.Fatal(err)
 		}
 		if rank < settled {
-			if _, err := pool.Exec(ctx, `insert into public.learning_winback_offer (profile_id, sent_at) values ($1::uuid, now() - interval '30 days')`, id); err != nil {
+			if _, err := pool.Exec(ctx, `insert into learn.learning_winback_offer (profile_id, sent_at) values ($1::uuid, now() - interval '30 days')`, id); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -278,7 +279,7 @@ insert into billing.subscription_events (
 	if got := mailer.deliveries(last.email, title); got != 1 {
 		t.Errorf("cancel offer behind %d mailed accounts was delivered %d times, want 1", settled, got)
 	}
-	if _, err := pool.Exec(ctx, `delete from public.learning_winback_offer where profile_id = $1::uuid`, last.id); err != nil {
+	if _, err := pool.Exec(ctx, `delete from learn.learning_winback_offer where profile_id = $1::uuid`, last.id); err != nil {
 		t.Fatal(err)
 	}
 	if err := worker.sendStep(ctx, "recall"); err != nil {
@@ -423,7 +424,7 @@ func TestDripMailsOnlyAddressesTheAccountHasProved(t *testing.T) {
 
 	// Activation is what unlocks the mail, and nothing was marked in the meantime.
 	if _, err := pool.Exec(context.Background(),
-		`update public.profiles set email_verified_at = now() where id = $1::uuid`, unverified.id); err != nil {
+		`update identity.users set email_verified_at = now() where id = $1::uuid`, unverified.id); err != nil {
 		t.Fatal(err)
 	}
 	w.sendDue(context.Background())
@@ -474,7 +475,7 @@ func TestAFailingRecipientIsGivenUpOnAfterTheAttemptCap(t *testing.T) {
 	// One mailbox per step, so neither step's attempts depend on the other's.
 	bad := seedDripAccount(t, pool, 0, true)
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip set timeline_due_at = now() + interval '30 days'
+update learn.learning_onboarding_drip set timeline_due_at = now() + interval '30 days'
 where profile_id = $1::uuid`, bad.id); err != nil {
 		t.Fatal(err)
 	}
@@ -547,10 +548,11 @@ func TestYearOfferFollowsTheSameGates(t *testing.T) {
 	seedWeekly := func(rank int, verified bool) dripAccount {
 		acct := seedDripAccount(t, pool, rank, verified)
 		if _, err := pool.Exec(context.Background(), `
-update public.profiles
-set plan_id = 'pro', subscription_status = 'active', billing_interval = 'week',
-    current_period_end = now() + interval '1 day' + $2 * interval '1 second'
-where id = $1::uuid`, acct.id, rank); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, billing_interval, current_period_end)
+values ($1::uuid, 'pro', 'active', 'week', now() + interval '1 day' + $2 * interval '1 second')
+on conflict (user_id) do update set
+  plan_id = excluded.plan_id, subscription_status = excluded.subscription_status,
+  billing_interval = excluded.billing_interval, current_period_end = excluded.current_period_end`, acct.id, rank); err != nil {
 			t.Fatal(err)
 		}
 		return acct
@@ -559,14 +561,14 @@ where id = $1::uuid`, acct.id, rank); err != nil {
 	unproved := seedWeekly(1, false)
 	expired := seedWeekly(2, true)
 	if _, err := pool.Exec(context.Background(), `
-update public.profiles set current_period_end = now() - interval '1 day'
-where id = $1::uuid`, expired.id); err != nil {
+update billing.accounts set current_period_end = now() - interval '1 day'
+where user_id = $1::uuid`, expired.id); err != nil {
 		t.Fatal(err)
 	}
 	cancelling := seedWeekly(3, true)
 	if _, err := pool.Exec(context.Background(), `
-update public.profiles set subscription_cancel_at_period_end = true
-where id = $1::uuid`, cancelling.id); err != nil {
+update billing.accounts set subscription_cancel_at_period_end = true
+where user_id = $1::uuid`, cancelling.id); err != nil {
 		t.Fatal(err)
 	}
 
@@ -598,7 +600,7 @@ where id = $1::uuid`, cancelling.id); err != nil {
 	}
 	var latched int
 	if err := pool.QueryRow(context.Background(), `
-select count(*) from public.learning_year_offer where profile_id = any($1::uuid[])`,
+select count(*) from learn.learning_year_offer where profile_id = any($1::uuid[])`,
 		[]string{proved.id, unproved.id, expired.id, cancelling.id}).Scan(&latched); err != nil || latched != 1 {
 		t.Errorf("year-offer latches = %d err=%v, want only the mailed subscriber", latched, err)
 	}
@@ -644,7 +646,7 @@ func TestAnUnsubscribedRecipientGetsNoFurtherDripMail(t *testing.T) {
 
 	// Only the recall mail is due; the timeline mail is held back for later.
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip set timeline_due_at = now() + interval '1 day'
+update learn.learning_onboarding_drip set timeline_due_at = now() + interval '1 day'
 where profile_id = $1::uuid`, acct.id); err != nil {
 		t.Fatal(err)
 	}
@@ -667,13 +669,16 @@ where profile_id = $1::uuid`, acct.id); err != nil {
 
 	// The timeline mail falls due, and the weekly-to-year offer would too.
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip set timeline_due_at = now() - interval '1 hour'
+update learn.learning_onboarding_drip set timeline_due_at = now() - interval '1 hour'
 where profile_id = $1::uuid`, acct.id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(), `
-update public.profiles set billing_interval = 'week', plan_id = 'pro', subscription_status = 'active',
-  current_period_end = now() + interval '1 day' where id = $1::uuid`, acct.id); err != nil {
+insert into billing.accounts (user_id, billing_interval, plan_id, subscription_status, current_period_end)
+values ($1::uuid, 'week', 'pro', 'active', now() + interval '1 day')
+on conflict (user_id) do update set
+  billing_interval = excluded.billing_interval, plan_id = excluded.plan_id,
+  subscription_status = excluded.subscription_status, current_period_end = excluded.current_period_end`, acct.id); err != nil {
 		t.Fatal(err)
 	}
 	w.sendDue(context.Background())
@@ -709,8 +714,11 @@ func TestAnExpiredCompIsMailedLikeAFreeLearner(t *testing.T) {
 		current.id: "now() + interval '5 days'",
 	} {
 		if _, err := pool.Exec(context.Background(), `
-update public.profiles set plan_id = 'pro', subscription_status = 'comp',
-  current_period_end = `+end+` where id = $1::uuid`, id); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, current_period_end)
+values ($1::uuid, 'pro', 'comp', `+end+`)
+on conflict (user_id) do update set
+  plan_id = excluded.plan_id, subscription_status = excluded.subscription_status,
+  current_period_end = excluded.current_period_end`, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -734,7 +742,7 @@ func TestAStepLongPastItsDueIsNotSentLate(t *testing.T) {
 	freshTimeline := seedDripAccount(t, pool, 2, true)
 	timelineDue(t, pool, freshTimeline.id)
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip
+update learn.learning_onboarding_drip
 set recall_due_at = now() - interval '90 days', timeline_due_at = now() - interval '88 days'
 where profile_id = $1::uuid`, stale.id); err != nil {
 		t.Fatal(err)
@@ -767,13 +775,13 @@ func TestRecallAndTimelineDueTogetherSendOneMail(t *testing.T) {
 	acct := seedDripAccount(t, pool, 0, false)
 	// Signed up 100 hours ago; the address is proved only now.
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip
+update learn.learning_onboarding_drip
 set recall_due_at = now() - interval '52 hours', timeline_due_at = now() - interval '4 hours'
 where profile_id = $1::uuid`, acct.id); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(context.Background(),
-		`update public.profiles set email_verified_at = now() where id = $1::uuid`, acct.id); err != nil {
+		`update identity.users set email_verified_at = now() where id = $1::uuid`, acct.id); err != nil {
 		t.Fatal(err)
 	}
 
@@ -806,7 +814,7 @@ func TestTheTimelineWaitsForTheNextDayAfterTheRecall(t *testing.T) {
 	acct := seedDripAccount(t, pool, 0, true)
 	clock := time.Now().UTC()
 	if _, err := pool.Exec(context.Background(), `
-update public.learning_onboarding_drip
+update learn.learning_onboarding_drip
 set recall_sent_at = $2, timeline_due_at = $2::timestamptz - interval '1 minute'
 where profile_id = $1::uuid`, acct.id, clock); err != nil {
 		t.Fatal(err)
@@ -829,19 +837,19 @@ func TestWinbackReachesALearnerWhoReturnedOnTheMailDayAndWentQuietAgain(t *testi
 	pool := dripTestPool(t)
 	ctx := context.Background()
 	acct := seedDripAccount(t, pool, 0, true)
-	if _, err := pool.Exec(ctx, `delete from public.learning_onboarding_drip where profile_id = $1::uuid`, acct.id); err != nil {
+	if _, err := pool.Exec(ctx, `delete from learn.learning_onboarding_drip where profile_id = $1::uuid`, acct.id); err != nil {
 		t.Fatal(err)
 	}
 	// Win-back sent eleven days ago at 01:00 UTC; the learner answered it the
 	// same day at 02:00, then went quiet past the ten-day threshold.
 	mailDay := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -11)
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_lifecycle_mail (profile_id, kind, sent_on, sent_at)
+insert into learn.learning_lifecycle_mail (profile_id, kind, sent_on, sent_at)
 values ($1::uuid, 'winback', $2::date, $3)`, acct.id, mailDay, mailDay.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_activity_days (profile_id, day, kind, first_at, last_at, count)
+insert into learn.learning_activity_days (profile_id, day, kind, first_at, last_at, count)
 values ($1::uuid, $2::date, 'recall', $3, $3, 1)`, acct.id, mailDay, mailDay.Add(2*time.Hour)); err != nil {
 		t.Fatal(err)
 	}

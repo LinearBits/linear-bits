@@ -335,7 +335,7 @@ func TestUpsertRoom_RejectsAnonymous(t *testing.T) {
 	}
 }
 
-// public.rooms has no length checks and GET /api/rooms/public hands the 20 most
+// learn.rooms has no length checks and GET /api/rooms/public hands the 20 most
 // recent public rows to anyone without signing in. Any free account could store a
 // title just under the 2 MiB body cap, so 20 rooms made every lobby view ~38 MB.
 func TestUpsertRoom_RejectsOversizeFields(t *testing.T) {

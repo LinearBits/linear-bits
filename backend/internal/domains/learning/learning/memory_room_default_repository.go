@@ -26,7 +26,7 @@ func (r *Repository) SaveDefaultMemoryRoom(
 	if err != nil {
 		return nil, err
 	}
-	var target *sqlcgen.MemoryRoomOverride
+	var target *sqlcgen.LearnMemoryRoomOverride
 	before := make([]memoryRoomOverrideRow, 0, len(current))
 	for i := range current {
 		before = append(before, memoryRoomOverrideRowFromDB(current[i]))
@@ -88,7 +88,7 @@ func (r *Repository) SaveDefaultMemoryRoom(
 	return after, nil
 }
 
-func existingSortOrderValue(row *sqlcgen.MemoryRoomOverride) pgtype.Int4 {
+func existingSortOrderValue(row *sqlcgen.LearnMemoryRoomOverride) pgtype.Int4 {
 	if row == nil {
 		return pgtype.Int4{}
 	}

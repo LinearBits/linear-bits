@@ -58,7 +58,7 @@ func TestActivityDayIdentityIsDeterministicAndRequiresARealCalendarDate(t *testi
 
 func TestSkillMasteryReadsProjectedEvidence(t *testing.T) {
 	for _, required := range []string{
-		"from public.learning_skill_evidence",
+		"from learn.learning_skill_evidence",
 		"where profile_id = $1 and created_at >= $3",
 		"round(avg(score))",
 		"cross join lateral",
@@ -87,7 +87,7 @@ func TestPublishedCatalogItemIDsRejectsArchivedProblems(t *testing.T) {
 	}
 	query := src[idx:]
 	for _, required := range []string{
-		"left join public.problems p",
+		"left join learn.problems p",
 		"p.id is not null",
 		"p.archived_at is null",
 	} {

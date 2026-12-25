@@ -62,11 +62,12 @@ func normalizeApproval(raw string) string {
 	return strings.TrimSuffix(through, ".sql")
 }
 
-// Number is the numeric prefix of a migration version.
+// Number is the numeric prefix of a migration version (within its module if modular).
 func Number(version string) (int, bool) {
-	digits := version
-	if i := strings.IndexByte(version, '_'); i >= 0 {
-		digits = version[:i]
+	_, file := cutModule(version)
+	digits := file
+	if i := strings.IndexByte(file, '_'); i >= 0 {
+		digits = file[:i]
 	}
 	if digits == "" {
 		return 0, false
@@ -103,19 +104,20 @@ func (a Approval) check(pending, versions []string) error {
 			}
 		}
 	} else {
-		known := false
-		for _, version := range versions {
+		throughIdx := -1
+		pos := make(map[string]int, len(versions))
+		for i, version := range versions {
+			pos[version] = i
 			if version == through {
-				known = true
-				break
+				throughIdx = i
 			}
 		}
-		if !known {
+		if throughIdx < 0 {
 			// A typo must not approve by accident of sort order.
 			return a.refusal(pending, fmt.Sprintf("is %q, which is not a migration in this release", through))
 		}
 		for _, version := range pending {
-			if CompareVersions(version, through) > 0 {
+			if p, ok := pos[version]; !ok || p > throughIdx {
 				unapproved = append(unapproved, version)
 			}
 		}

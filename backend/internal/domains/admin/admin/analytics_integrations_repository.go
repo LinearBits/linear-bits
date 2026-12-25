@@ -183,7 +183,7 @@ func (h *Handler) loadCachedIntegrations(ctx context.Context) map[string]analyti
 select provider, display_name, enabled, public_identifier, sample_rate::float8,
        consent_required, debug_mode, notes,
        to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-from public.analytics_integration_configs`)
+from platform.analytics_integration_configs`)
 		if err != nil {
 			return h.cacheIntegrationFallback(checkNow, defaults), nil
 		}
@@ -392,7 +392,7 @@ func (h *Handler) queryCoalescedTelemetryAlerts(
 	sqlText := pgkit.JoinFragments([]pgkit.SafeFragment{
 		pgkit.LiteralSQL("select "),
 		pgkit.JoinFragments(exprs, ", "),
-		pgkit.LiteralSQL(" from public.analytics_telemetry_logs where created_at >= now() - ($1::int * interval '1 hour')"),
+		pgkit.LiteralSQL(" from platform.analytics_telemetry_logs where created_at >= now() - ($1::int * interval '1 hour')"),
 	}, "").SQL()
 	if err := h.db.Pool().QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
 		return
@@ -456,7 +456,7 @@ func (h *Handler) insertTelemetryLogs(ctx context.Context, rows []telemetryLogRo
 		metadata = append(metadata, string(row.Metadata))
 	}
 	_, err := h.db.Pool().Exec(ctx, `
-insert into public.analytics_telemetry_logs (
+insert into platform.analytics_telemetry_logs (
   category, event_name, outcome, plan_id, feature_key, meter_key, metadata
 )
 select category, event_name, outcome, plan_id, feature_key, meter_key, metadata::jsonb
@@ -469,9 +469,9 @@ order by n`, category, eventName, outcome, planID, featureKey, meterKey, metadat
 func (h *Handler) pruneTelemetryLogs(ctx context.Context) error {
 	for batches := 0; batches < maxTelemetryLogPruneBatches; batches++ {
 		tag, err := h.db.Pool().Exec(ctx, `
-delete from public.analytics_telemetry_logs
+delete from platform.analytics_telemetry_logs
 where id in (
-  select id from public.analytics_telemetry_logs
+  select id from platform.analytics_telemetry_logs
   where created_at < now() - ($1::int * interval '1 day')
   limit $2
 )`, telemetryLogRetentionDays, telemetryLogPruneBatch)

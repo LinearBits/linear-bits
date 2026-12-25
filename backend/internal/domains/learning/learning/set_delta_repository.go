@@ -45,14 +45,14 @@ func (r *Repository) ApplyBookmarkDelta(
 	}
 	if len(remove) > 0 {
 		if _, err := tx.Exec(ctx, `
-delete from public.bookmarks
+delete from learn.bookmarks
 where profile_id = $1::uuid and item_id = any($2::text[])`, uid, textArray(remove)); err != nil {
 			return nil, err
 		}
 	}
 	if len(add) > 0 {
 		tag, err := tx.Exec(ctx, `
-insert into public.bookmarks (profile_id, item_id)
+insert into learn.bookmarks (profile_id, item_id)
 select $1::uuid, unnest($2::text[])
 on conflict (profile_id, item_id) do nothing`, uid, textArray(add))
 		if err != nil {
@@ -61,7 +61,7 @@ on conflict (profile_id, item_id) do nothing`, uid, textArray(add))
 		if tag.RowsAffected() > 0 {
 			var count int
 			if err := tx.QueryRow(ctx, `
-select count(*) from public.bookmarks where profile_id = $1::uuid`, uid).Scan(&count); err != nil {
+select count(*) from learn.bookmarks where profile_id = $1::uuid`, uid).Scan(&count); err != nil {
 				return nil, err
 			}
 			if count > maxBookmarks {
@@ -107,7 +107,7 @@ func (r *Repository) ApplyProblemTagDelta(
 	upserts, deletes := planProblemTagDelta(current, add, remove)
 	if len(deletes) > 0 {
 		if _, err := tx.Exec(ctx, `
-delete from public.learner_problem_tags
+delete from learn.learner_problem_tags
 where profile_id = $1::uuid and item_id = any($2::text[])`, uid, deletes); err != nil {
 			return nil, err
 		}
@@ -127,7 +127,7 @@ where profile_id = $1::uuid and item_id = any($2::text[])`, uid, deletes); err !
 		if created {
 			var count int
 			if err := tx.QueryRow(ctx, `
-select count(*) from public.learner_problem_tags where profile_id = $1::uuid`, uid).Scan(&count); err != nil {
+select count(*) from learn.learner_problem_tags where profile_id = $1::uuid`, uid).Scan(&count); err != nil {
 				return nil, err
 			}
 			if count > maxProblemTagItems {
@@ -173,7 +173,7 @@ func lockedProblemTagRows(
 	}
 	rows, err := tx.Query(ctx, `
 select item_id, tags
-from public.learner_problem_tags
+from learn.learner_problem_tags
 where profile_id = $1::uuid and item_id = any($2::text[])
 for update`, uid, ids)
 	if err != nil {

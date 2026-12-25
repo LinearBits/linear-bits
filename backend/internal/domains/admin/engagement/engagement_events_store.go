@@ -8,7 +8,7 @@ import (
 )
 
 const insertEngagementSQL = `
-insert into public.product_engagement_events (
+insert into platform.product_engagement_events (
  id, profile_id, session_id, name, section, feature, action, outcome,
  problem_id, room_id, plan_id, pattern, content_id, plan_id_at_event
 ) values ($1::uuid, $2::uuid, $3::uuid, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)

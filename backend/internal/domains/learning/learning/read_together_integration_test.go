@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
@@ -44,7 +45,8 @@ func countedLearningDB(t *testing.T) (*pgxpool.Pool, *dbtest.RoundTrips) {
 func TestSyncPullsReadRowsAndDeleteRecordsInOneRoundTrip(t *testing.T) {
 	pool, trips := countedLearningDB(t)
 	ctx := context.Background()
-	owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	owner := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, owner, "free")
 	repo := TestRepository(database.NewDB(pool))
 	at := time.Now().UTC().Add(-time.Hour)
 	if _, err := repo.UpsertNotes(ctx, owner, []NoteDTO{
@@ -117,7 +119,8 @@ func TestSyncPullsReadRowsAndDeleteRecordsInOneRoundTrip(t *testing.T) {
 func TestRewardEvidenceTakesOneRoundTripAndARecomputeServesTheNextRead(t *testing.T) {
 	pool, trips := countedLearningDB(t)
 	ctx := context.Background()
-	owner := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
+	owner := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, owner, "pro")
 	repo := TestRepository(database.NewDB(pool))
 	h := NewHandler(repo, coachingTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "pro"}})
 	mux := http.NewServeMux()
@@ -161,7 +164,8 @@ func TestRewardStreakMatchesTheStreakRouteInEveryZone(t *testing.T) {
 	repo := TestRepository(database.NewDB(pool))
 	for _, zone := range []string{"", "UTC", "Pacific/Kiritimati", "Pacific/Pago_Pago", "Asia/Kolkata"} {
 		for _, hour := range []int{0, 9, 10, 11, 14, 23} {
-			owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+			owner := profiletest.EngagementProfile(t, ctx, pool, false)
+			billingtest.SeedAccountPlan(t, ctx, pool, owner, "free")
 			now := time.Date(2026, 12, 20, hour, 30, 0, 0, time.UTC)
 			if zone != "" {
 				if err := repo.SaveActivityTimeZone(ctx, owner, zone); err != nil {
@@ -175,7 +179,7 @@ func TestRewardStreakMatchesTheStreakRouteInEveryZone(t *testing.T) {
 				}
 			}
 			for _, back := range []int{3, streakWindowDays, streakWindowDays + 1, streakWindowDays + 2} {
-				if _, err := pool.Exec(ctx, `insert into public.learning_streak_freezes (profile_id, freeze_date, source) values ($1, $2::date, 'manual')`,
+				if _, err := pool.Exec(ctx, `insert into learn.learning_streak_freezes (profile_id, freeze_date, source) values ($1, $2::date, 'manual')`,
 					owner, now.AddDate(0, 0, -back)); err != nil {
 					t.Fatal(err)
 				}

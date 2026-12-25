@@ -128,7 +128,7 @@ func (r *Repository) LookupGuestImportReplay(
 	var raw []byte
 	err = r.db.Pool().QueryRow(ctx, `
 select body_hash, payload
-  from public.learning_guest_import_replays
+  from learn.learning_guest_import_replays
  where profile_id = $1 and idempotency_key = $2`, uid, key).Scan(&bodyHash, &raw)
 	if err != nil {
 		if database.IsNoRows(err) {
@@ -270,7 +270,7 @@ func (r *Repository) importGuestSnapshot(
 			return nil, err
 		}
 		if _, err := tx.Exec(ctx, `
-insert into public.learning_guest_import_replays (
+insert into learn.learning_guest_import_replays (
   profile_id, idempotency_key, body_hash, payload
 ) values ($1, $2, $3, $4::jsonb)`, uid, replay.Key, replay.BodyHash, raw); err != nil {
 			return nil, err

@@ -20,7 +20,7 @@ func TestEraseProfileDataRunsTheSchemaFallbackInTheJobsSlot(t *testing.T) {
 	position := func(fragment string) int {
 		return slices.IndexFunc(rec.statements, func(stmt string) bool { return strings.Contains(stmt, fragment) })
 	}
-	resumes, files, voice := position("delete from linear_job.resumes"), position("delete from public.user_files"), position("public.voice_profiles")
+	resumes, files, voice := position("delete from jobs.resumes"), position("delete from identity.user_files"), position("video.voice_profiles")
 	if resumes < 0 || voice < 0 || files < 0 || !(voice < resumes && resumes < files) {
 		t.Fatalf("voice at %d, résumés at %d, stored files at %d; want voice, then résumés, then files", voice, resumes, files)
 	}

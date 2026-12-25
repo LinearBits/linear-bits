@@ -104,9 +104,7 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	default:
-		// Moved to the Jobs schema by migration 044; that schema is dropped once
-		// the Jobs cutover empties it, so either location (or neither) is normal.
-		table, err = h.firstExistingTable(ctx, "public.resend_webhook_events", jobcontract.ResendWebhookEventsTable)
+		table, err = h.firstExistingTable(ctx, jobcontract.ResendWebhookEventsTable)
 		statusExpr, errorExpr = "'processed'", "''"
 	}
 	if err != nil {

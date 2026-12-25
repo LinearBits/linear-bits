@@ -163,7 +163,7 @@ func (e *learnerEvidence) readsFor(ctx context.Context, profileID pgtype.UUID, c
 		},
 		func(r *Repository) error {
 			rows, err := r.reader().Query(ctx,
-				`select item_id, coalesce(content_version, ''), read_at from public.lesson_reads where profile_id = $1`, profileID)
+				`select item_id, coalesce(content_version, ''), read_at from learn.lesson_reads where profile_id = $1`, profileID)
 			if err != nil {
 				return err
 			}
@@ -177,7 +177,7 @@ func (e *learnerEvidence) readsFor(ctx context.Context, profileID pgtype.UUID, c
 			rows, err := r.reader().Query(ctx, `
 select checkpoint_id, coalesce(best_pct, 0), coalesce(passed_content_version, ''),
        coalesce(best_pct = 100 and passed_at is not null, false)
-from public.assessment_results where profile_id = $1`, profileID)
+from learn.assessment_results where profile_id = $1`, profileID)
 			if err != nil {
 				return err
 			}
@@ -197,7 +197,7 @@ from public.assessment_results where profile_id = $1`, profileID)
 			rows, err := r.reader().Query(ctx, `
 select problem_id, coalesce(run_passed_version, ''), coalesce(run_passed, false),
        coalesce(run_passed_assisted, false), coalesce(run_passed or mastered, false)
-from public.problem_progress where profile_id = $1`, profileID)
+from learn.problem_progress where profile_id = $1`, profileID)
 			if err != nil {
 				return err
 			}
@@ -316,7 +316,7 @@ func (r *Repository) CourseEvidence(ctx context.Context, ownerID, courseID strin
 	out.Complete = courseItemsComplete(out.Items)
 	var completedAt pgtype.Timestamptz
 	if err := r.db.Pool().QueryRow(ctx, `
-		select completed_at from public.course_enrollments
+		select completed_at from learn.course_enrollments
 		where profile_id = $1 and course_id = $2`, uid, courseID,
 	).Scan(&completedAt); err != nil && !database.IsNoRows(err) {
 		return CourseEvidence{}, err
@@ -368,12 +368,12 @@ func (r *Repository) CompleteCourseIfEligible(
 		outCourseID string
 	)
 	err = r.db.Pool().QueryRow(ctx, `
-		insert into public.course_enrollments
+		insert into learn.course_enrollments
 		  (profile_id, course_id, progress, completed_at, updated_at)
 		values ($1, $2, 1, now(), now())
 		on conflict (profile_id, course_id) do update set
 		  progress = 1,
-		  completed_at = coalesce(public.course_enrollments.completed_at, now()),
+		  completed_at = coalesce(learn.course_enrollments.completed_at, now()),
 		  updated_at = now()
 		returning course_id, enrolled_at, last_item_id, progress, completed_at, updated_at`,
 		uid, courseID,

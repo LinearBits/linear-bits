@@ -32,9 +32,9 @@ func TestMemoryRoomOverridesInsertOnFirstWriteThenCASConflict(t *testing.T) {
 	itemID := fmt.Sprintf("memory-room-override-cas-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-editor@example.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_room_overrides where item_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_room_overrides where item_id = $1`, itemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
+delete from platform.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
 	})
 
 	rows, err := repo.PutMemoryRoomOverrides(ctx, itemID, []memoryRoomOverrideWrite{
@@ -77,7 +77,7 @@ delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1
 
 	var updateAudits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_rooms' and record_id = $1 and action = 'update'`, itemID,
 	).Scan(&updateAudits); err != nil {
 		t.Fatal(err)
@@ -95,9 +95,9 @@ func TestMemoryRoomOverridesOneDefaultPerItemIsEnforcedByTheDatabase(t *testing.
 	itemID := fmt.Sprintf("memory-room-override-default-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-default@example.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_room_overrides where item_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_room_overrides where item_id = $1`, itemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
+delete from platform.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
 	})
 
 	// The handler-level validator (validateMemoryRoomOverridesWrite) rejects a
@@ -155,9 +155,9 @@ func TestMemoryRoomOverridesDeleteForItemRemovesAllRowsAndAudits(t *testing.T) {
 	itemID := fmt.Sprintf("memory-room-override-delete-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "room-delete@example.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_room_overrides where item_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_room_overrides where item_id = $1`, itemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
+delete from platform.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
 	})
 
 	if _, err := repo.PutMemoryRoomOverrides(ctx, itemID, []memoryRoomOverrideWrite{
@@ -190,7 +190,7 @@ delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1
 
 	var resetAudits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_rooms' and record_id = $1 and action = 'reset'`, itemID,
 	).Scan(&resetAudits); err != nil {
 		t.Fatal(err)
@@ -209,9 +209,9 @@ func TestMemoryRoomPublishStatusTransitionDropsTheDefaultAndAuditsByAction(t *te
 	audit := memoryRoomOverrideTestAudit(actorID, "room-editor@example.com")
 	audit.Reason = "second pass on the art"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_room_overrides where item_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_room_overrides where item_id = $1`, itemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
+delete from platform.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
 	})
 
 	// Pin the room as the item's default while it is published…
@@ -272,7 +272,7 @@ delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1
 	for action, want := range map[string]int{"review": 1, "publish": 1, "update": 1} {
 		var got int
 		if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_rooms' and record_id = $1 and action = $2`, itemID, action,
 		).Scan(&got); err != nil {
 			t.Fatal(err)

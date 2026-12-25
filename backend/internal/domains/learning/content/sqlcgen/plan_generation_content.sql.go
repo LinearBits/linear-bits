@@ -17,10 +17,10 @@ select
   coalesce(i.estimated_minutes, 0) as estimated_minutes,
   coalesce(i.skill_ids, '{}'::text[]) as skill_ids,
   i.prereqs
-from public.items i
-join public.problems p on p.id = i.problem_id and p.archived_at is null
-join public.topics t on t.id = i.topic_id and t.archived_at is null
-join public.courses c on c.id = i.course_id and c.archived_at is null
+from learn.items i
+join learn.problems p on p.id = i.problem_id and p.archived_at is null
+join learn.topics t on t.id = i.topic_id and t.archived_at is null
+join learn.courses c on c.id = i.course_id and c.archived_at is null
 where i.kind = 'problem' and i.archived_at is null and i.published_at is not null
   and i.topic_id is not null
   and ($1::text[] is null or i.course_id = any ($1::text[]))

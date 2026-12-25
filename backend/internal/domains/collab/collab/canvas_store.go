@@ -45,8 +45,8 @@ type CanvasSummary struct {
 	ArchivedAt *string
 }
 
-// CanvasBoardStore persists canvas rows in crm_ops.collab_boards and purges
-// minted public.yjs_documents atomically inside the same transaction.
+// CanvasBoardStore persists canvas rows in collab.collab_boards and purges
+// minted collab.yjs_documents atomically inside the same transaction.
 type CanvasBoardStore struct {
 	db     *database.DB
 	q      *sqlcgen.Queries
@@ -59,9 +59,6 @@ func NewCanvasBoardStore(db *database.DB, guards RoomClaimGuards) *CanvasBoardSt
 }
 
 func (s *CanvasBoardStore) CreateCanvasWithLimit(ctx context.Context, ownerID, title string, doc json.RawMessage, roomCode *string, maxCanvases int) (string, time.Time, error) {
-	if s.guards.PersonalTenantID == nil {
-		return "", time.Time{}, errRoomClaimGuardsUnavailable
-	}
 	uid, err := database.ParseUUID(ownerID)
 	if err != nil {
 		return "", time.Time{}, err
@@ -74,15 +71,10 @@ func (s *CanvasBoardStore) CreateCanvasWithLimit(ctx context.Context, ownerID, t
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('canvas-create:' || $1::uuid::text, 0))`, uid); err != nil {
 		return "", time.Time{}, err
 	}
-	tenantID, err := s.guards.PersonalTenantID(ctx, tx, ownerID)
-	if err != nil {
-		return "", time.Time{}, err
-	}
 	if len(doc) == 0 {
 		doc = json.RawMessage("{}")
 	}
 	row, err := s.q.WithTx(tx).CreateCanvas(ctx, sqlcgen.CreateCanvasParams{
-		TenantID:       tenantID,
 		OwnerProfileID: uid,
 		Title:          title,
 		Doc:            []byte(doc),
@@ -131,7 +123,7 @@ func (s *CanvasBoardStore) GetCanvas(ctx context.Context, id string) (*CanvasRec
 }
 
 const updateCanvasBoardQuery = `
-update crm_ops.collab_boards
+update collab.collab_boards
 set doc = coalesce($1::jsonb, doc),
     title = coalesce($2, title),
     room_code = coalesce($3, room_code),
@@ -167,7 +159,7 @@ func (s *CanvasBoardStore) UpdateCanvas(ctx context.Context, id, ownerID string,
 		}
 		var current pgtype.Timestamptz
 		err = s.db.Pool().QueryRow(ctx,
-			`select updated_at from crm_ops.collab_boards where id = $1::uuid and owner_profile_id = $2::uuid and board_kind = 'canvas'`,
+			`select updated_at from collab.collab_boards where id = $1::uuid and owner_profile_id = $2::uuid and board_kind = 'canvas'`,
 			canvasID, ownerUUID).Scan(&current)
 		if database.IsNoRows(err) {
 			return time.Time{}, false, nil
@@ -185,7 +177,7 @@ func (s *CanvasBoardStore) UpdateCanvas(ctx context.Context, id, ownerID string,
 
 const listCanvasBoardsPageQuery = `
 select id::text, title, room_code, updated_at, archived_at
-from crm_ops.collab_boards
+from collab.collab_boards
 where owner_profile_id = $1::uuid
   and board_kind = 'canvas'
   and ($2::timestamptz is null or (updated_at, id) < ($2::timestamptz, $3::uuid))
@@ -241,7 +233,7 @@ func (s *CanvasBoardStore) DeleteCanvasAndPurgedDoc(ctx context.Context, id, own
 	if err != nil {
 		return false, "", err
 	}
-	if s.guards.InterviewRoomClaimed == nil || s.guards.PersonalRoomClaimedByOther == nil {
+	if s.guards.InterviewRoomClaimed == nil {
 		return false, "", errRoomClaimGuardsUnavailable
 	}
 	tx, err := s.db.Pool().Begin(ctx)
@@ -253,7 +245,7 @@ func (s *CanvasBoardStore) DeleteCanvasAndPurgedDoc(ctx context.Context, id, own
 	var roomCode pgtype.Text
 	var minted bool
 	err = tx.QueryRow(ctx, `
-delete from crm_ops.collab_boards
+delete from collab.collab_boards
 where id = $1::uuid and owner_profile_id = $2::uuid and board_kind = 'canvas'
 returning id::text, room_code, room_code_minted`, canvasID, ownerUUID).Scan(&deletedID, &roomCode, &minted)
 	if database.IsNoRows(err) {
@@ -266,7 +258,7 @@ returning id::text, room_code, room_code_minted`, canvasID, ownerUUID).Scan(&del
 	if roomCode.Valid && minted {
 		var otherBoard bool
 		if err := tx.QueryRow(ctx, `
-select exists (select 1 from crm_ops.collab_boards where room_code = $1)`, roomCode.String).Scan(&otherBoard); err != nil {
+select exists (select 1 from collab.collab_boards where room_code = $1)`, roomCode.String).Scan(&otherBoard); err != nil {
 			return false, "", err
 		}
 		if !otherBoard {
@@ -274,13 +266,13 @@ select exists (select 1 from crm_ops.collab_boards where room_code = $1)`, roomC
 			if err != nil {
 				return false, "", err
 			}
-			claimedByProfile, err := s.guards.PersonalRoomClaimedByOther(ctx, tx, roomCode.String, "")
+			claimedByProfile, err := PersonalRoomCodeClaimedByOther(ctx, tx, roomCode.String, "")
 			if err != nil {
 				return false, "", err
 			}
 			if !claimedByInterview && !claimedByProfile {
 				err = tx.QueryRow(ctx, `
-delete from public.yjs_documents
+delete from collab.yjs_documents
 where name = $1
 returning name`, roomCode.String).Scan(&purgedDoc)
 				if err != nil && !database.IsNoRows(err) {

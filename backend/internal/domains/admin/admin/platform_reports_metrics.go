@@ -167,7 +167,7 @@ func (h *Handler) platformReportDashboard(ctx context.Context) (reportDashboard,
 	if err != nil {
 		return reportDashboard{}, err
 	}
-	if err := h.db.Pool().QueryRow(ctx, `select count(*)::int from public.pages where published`).Scan(&out.PagesPublished); err != nil {
+	if err := h.db.Pool().QueryRow(ctx, `select count(*)::int from platform.pages where published`).Scan(&out.PagesPublished); err != nil {
 		return reportDashboard{}, err
 	}
 	out.AuditEstimated, err = audit.EstimatedRowCount(ctx, h.db.Pool())

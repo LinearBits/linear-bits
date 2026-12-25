@@ -136,25 +136,39 @@ func TestBillingOverridesAndAuditCommitTogether(t *testing.T) {
 
 	const actorID = "52000000-0000-4000-8000-000000000178"
 	const targetID = "52000000-0000-4000-8000-000000000179"
-	const missingActorID = "52000000-0000-4000-8000-000000000180"
+	const missingActorID = "not-a-uuid"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1 or record_id = $2`, actorID, targetID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1 or record_id = $2`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from learn.prep_plans where owner_profile_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from learn.review_schedule where profile_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_attempts where profile_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.subscription_events where profile_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, actorID, targetID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
+insert into identity.users (id, email, display_name, is_anonymous)
 values
-  ($1, 'billing-admin@example.com', 'Billing Admin', false, true, 'admin', 'free', 'none'),
-  ($2, 'billing-target@example.com', 'Billing Target', false, false, null, 'free', 'none')`,
+  ($1, 'billing-admin@example.com', 'Billing Admin', false),
+  ($2, 'billing-target@example.com', 'Billing Target', false)`,
 		actorID, targetID,
 	); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, actorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none'), ($2, 'free', 'none')`, actorID, targetID); err != nil {
+		t.Fatal(err)
+	}
 	db := database.NewDB(pool)
-	profiles := profile.NewRepository(db, nil)
+	profiles := profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...)
 	billingRepo := app.NewBillingRepository(db)
 	engine := app.NewEntitlementEngine(db)
 	request := func(handler http.Handler, method, path, body, requestID string) *httptest.ResponseRecorder {
@@ -282,12 +296,12 @@ values
 	}
 	var completedRows, reviewRows int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.prep_plan_items
+select count(*) from learn.prep_plan_items
 where plan_id = $1::uuid and item_id = $2 and completed`, plan.ID, premiumItemID).Scan(&completedRows); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.review_schedule
+select count(*) from learn.review_schedule
 where profile_id = $1::uuid and problem_id = 'two-sum-sorted'`, targetID).Scan(&reviewRows); err != nil {
 		t.Fatal(err)
 	}
@@ -300,10 +314,10 @@ where profile_id = $1::uuid and problem_id = 'two-sum-sorted'`, targetID).Scan(&
 	}
 	var auditRows int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where actor_profile_id = $1 and record_id = $2 and action = 'billing_change'
   and before_json is not null and after_json is not null
-  and request_id in ('billing-patch-178', 'billing-clear-178')`, actorID, targetID).Scan(&auditRows); err != nil || auditRows != 2 {
+  and metadata->>'request_id' in ('billing-patch-178', 'billing-clear-178')`, actorID, targetID).Scan(&auditRows); err != nil || auditRows != 2 {
 		t.Fatalf("audit rows=%d err=%v", auditRows, err)
 	}
 }

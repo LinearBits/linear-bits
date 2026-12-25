@@ -14,7 +14,7 @@ type TenantQueryer interface {
 }
 
 // TenantDirectory resolves ERP tenant display names and name searches on
-// kernel.tenants without host code naming ERP-owned tables directly.
+// erp.tenants without host code naming ERP-owned tables directly.
 type TenantDirectory interface {
 	TenantNamesByIDs(ctx context.Context, q TenantQueryer, ids []string) (map[string]string, error)
 	SearchTenantIDsByName(ctx context.Context, q TenantQueryer, pattern string) ([]string, error)

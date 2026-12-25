@@ -45,15 +45,15 @@ func TestNewProblemPaywallRowsPostgres(t *testing.T) {
 	cleanup := func() {
 		bg := context.Background()
 		_, _ = pool.Exec(bg, `delete from billing.paywalls where ref_type = 'problem' and ref_id = any($1)`, ids)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = any($1)`, ids)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = any($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'New access test')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'New access test')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, 'Topic')`, topicID, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, 'Topic')`, topicID, courseID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -149,15 +149,15 @@ func TestDifficultyChangeSyncsPaywallAndPreservesManualOverridePostgres(t *testi
 	cleanup := func() {
 		bg := context.Background()
 		_, _ = pool.Exec(bg, `delete from billing.paywalls where ref_type = 'problem' and ref_id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = $1`, problemID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Diff sync test')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Diff sync test')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, 'Topic')`, topicID, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, 'Topic')`, topicID, courseID); err != nil {
 		t.Fatal(err)
 	}
 

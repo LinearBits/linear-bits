@@ -88,7 +88,7 @@ func TestExportOfflineFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, "public.json"), publicBytes, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "learn.json"), publicBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	t.Logf("wrote fixture to %s (kid=%s)", dir, s.KID())

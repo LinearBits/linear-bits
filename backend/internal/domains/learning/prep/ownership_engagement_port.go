@@ -29,7 +29,7 @@ type EngagementPrepPlan struct {
 func ListPublishedPlanTemplates(ctx context.Context, q database.DBTX) ([]EngagementPlanTemplate, error) {
 	rows, err := q.Query(ctx, `
 select t.id, t.title
-from public.plan_templates t
+from learn.plan_templates t
 where t.published_at is not null and t.archived_at is null`)
 	if err != nil {
 		return nil, err
@@ -60,8 +60,8 @@ select p.id::text, p.owner_profile_id::text, p.source_template_id,
        coalesce(array_agg(i.item_id) filter (where i.item_id is not null), '{}'::text[]),
        count(i.item_id)::int,
        count(i.item_id) filter (where i.completed)::int
-from public.prep_plans p
-left join public.prep_plan_items i on i.plan_id = p.id
+from learn.prep_plans p
+left join learn.prep_plan_items i on i.plan_id = p.id
 where p.source_template_id is not null
   and p.created_at < $1
   and ($2 = '' or p.source_template_id = $2 or p.id::text = $2)

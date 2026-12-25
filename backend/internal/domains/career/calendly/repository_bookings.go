@@ -77,8 +77,8 @@ func (r *Repository) ConfirmedBookingsInRange(ctx context.Context, ownerID strin
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select b.appointment_start, b.appointment_end, coalesce(et.buffer_before_min, 0), coalesce(et.buffer_after_min, 0)
-from crm_ops.appointments b
-left join crm_ops.calendly_event_types et on et.id = b.event_type_id
+from collab.appointments b
+left join collab.calendly_event_types et on et.id = b.event_type_id
 where b.owner_profile_id = $1
   and b.event_type_id is not null
   and b.status = 'confirmed'
@@ -126,8 +126,8 @@ func countBufferedCalendlyOverlap(
 	var cnt int64
 	err := tx.QueryRow(ctx, `
 select count(*)
-from crm_ops.appointments b
-left join crm_ops.calendly_event_types et on et.id = b.event_type_id
+from collab.appointments b
+left join collab.calendly_event_types et on et.id = b.event_type_id
 where b.owner_profile_id = $1
   and b.event_type_id is not null
   and b.status = 'confirmed'
@@ -180,13 +180,7 @@ func (r *Repository) createBooking(ctx context.Context, in BookingInput, effects
 			return nil, err
 		}
 	}
-	tenantID, companyID, err := r.tenantScope(ctx, tx, ownerUUID)
-	if err != nil {
-		return nil, err
-	}
 	row, err := qtx.CreateCalendlyBooking(ctx, sqlcgen.CreateCalendlyBookingParams{
-		TenantID:        tenantID,
-		CompanyID:       companyID,
 		EventTypeID:     etID,
 		OwnerID:         ownerUUID,
 		BookerID:        optUUID(in.BookerID),
@@ -345,7 +339,7 @@ func (r *Repository) LinkBookingJob(ctx context.Context, id, ownerID, jobID, app
 		return nil, false, err
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.appointments
+update collab.appointments
 set job_id = $1, application_id = $2
 where id = $3::uuid::text and owner_profile_id = $4`,
 		optUUID(jobID), optUUID(applicationID), bid, oid)
@@ -369,7 +363,7 @@ func (r *Repository) LinkBookingInterview(ctx context.Context, id, ownerID, inte
 		return nil, false, err
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.appointments
+update collab.appointments
 set interview_session_id = $1
 where id = $2::uuid::text and owner_profile_id = $3`,
 		optUUID(interviewSessionID), bid, oid)
@@ -475,7 +469,7 @@ func (r *Repository) ClaimedReminderLeads(ctx context.Context, bookingIDs []stri
 		ids = append(ids, database.PgUUIDString(u))
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-select booking_id::text, lead_min from crm_ops.calendly_booking_reminders
+select booking_id::text, lead_min from collab.calendly_booking_reminders
 where booking_id = any($1::text[])`, ids)
 	if err != nil {
 		return nil, err

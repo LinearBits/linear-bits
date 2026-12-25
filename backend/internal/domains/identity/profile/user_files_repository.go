@@ -15,7 +15,7 @@ import (
 // storage_key already belongs to a different owner profile.
 var ErrUserFileKeyOwnedElsewhere = errors.New("user file: storage key belongs to another owner")
 
-// UserFile is one row in public.user_files.
+// UserFile is one row in identity.user_files.
 type UserFile struct {
 	ID             string
 	OwnerProfileID string
@@ -42,7 +42,7 @@ func (r *Repository) UpsertResumeOriginalFileTx(ctx context.Context, tx pgx.Tx, 
 	}
 	var fileID string
 	err = tx.QueryRow(ctx, `
-		insert into public.user_files
+		insert into identity.user_files
 			(owner_profile_id, purpose, storage_key, file_name, content_type, size_bytes, sha256)
 		values ($1, $2, $3, $4, $5, $6, $7)
 		on conflict (storage_key) do update
@@ -50,7 +50,7 @@ func (r *Repository) UpsertResumeOriginalFileTx(ctx context.Context, tx pgx.Tx, 
 		       content_type = excluded.content_type,
 		       size_bytes = excluded.size_bytes,
 		       sha256 = excluded.sha256
-		 where public.user_files.owner_profile_id = excluded.owner_profile_id
+		 where identity.user_files.owner_profile_id = excluded.owner_profile_id
 		returning id::text`,
 		uid, purpose, file.StorageKey, file.FileName,
 		file.ContentType, file.SizeBytes, file.SHA256,
@@ -64,7 +64,7 @@ func (r *Repository) UpsertResumeOriginalFileTx(ctx context.Context, tx pgx.Tx, 
 	return fileID, nil
 }
 
-// GetUserFileByIDAndOwner returns one public.user_files row owned by ownerID, or nil.
+// GetUserFileByIDAndOwner returns one identity.user_files row owned by ownerID, or nil.
 func (r *Repository) GetUserFileByIDAndOwner(ctx context.Context, fileID, ownerID string) (*UserFile, error) {
 	fid, ok := database.ResourceUUID(fileID)
 	if !ok {
@@ -79,7 +79,7 @@ func (r *Repository) GetUserFileByIDAndOwner(ctx context.Context, fileID, ownerI
 	err = r.db.Pool().QueryRow(ctx, `
 		select id::text, owner_profile_id::text, purpose, storage_key, file_name,
 		       content_type, size_bytes, sha256, created_at
-		from public.user_files
+		from identity.user_files
 		where id = $1 and owner_profile_id = $2`,
 		fid, uid,
 	).Scan(
@@ -96,7 +96,7 @@ func (r *Repository) GetUserFileByIDAndOwner(ctx context.Context, fileID, ownerI
 	return &file, nil
 }
 
-// GetUserFileByIDAndOwnerTx fetches and locks a public.user_files row FOR SHARE
+// GetUserFileByIDAndOwnerTx fetches and locks a identity.user_files row FOR SHARE
 // inside tx so concurrent deletes/replacements serialize cleanly.
 func (r *Repository) GetUserFileByIDAndOwnerTx(ctx context.Context, tx pgx.Tx, fileID, ownerID string) (*UserFile, error) {
 	fid, ok := database.ResourceUUID(fileID)
@@ -112,7 +112,7 @@ func (r *Repository) GetUserFileByIDAndOwnerTx(ctx context.Context, tx pgx.Tx, f
 	err = tx.QueryRow(ctx, `
 		select id::text, owner_profile_id::text, purpose, storage_key, file_name,
 		       content_type, size_bytes, sha256, created_at
-		from public.user_files
+		from identity.user_files
 		where id = $1 and owner_profile_id = $2
 		for share`,
 		fid, uid,
@@ -130,7 +130,7 @@ func (r *Repository) GetUserFileByIDAndOwnerTx(ctx context.Context, tx pgx.Tx, f
 	return &file, nil
 }
 
-// DeleteUserFile removes one of ownerID's public.user_files rows.
+// DeleteUserFile removes one of ownerID's identity.user_files rows.
 func (r *Repository) DeleteUserFile(ctx context.Context, fileID, ownerID string) error {
 	fid, ok := database.ResourceUUID(fileID)
 	if !ok {
@@ -141,13 +141,13 @@ func (r *Repository) DeleteUserFile(ctx context.Context, fileID, ownerID string)
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx,
-		`delete from public.user_files where id = $1 and owner_profile_id = $2`,
+		`delete from identity.user_files where id = $1 and owner_profile_id = $2`,
 		fid, uid,
 	)
 	return err
 }
 
-// DeleteUserFileTx deletes one of ownerID's public.user_files rows inside tx
+// DeleteUserFileTx deletes one of ownerID's identity.user_files rows inside tx
 // and returns its storage key when a row was deleted.
 func (r *Repository) DeleteUserFileTx(ctx context.Context, tx pgx.Tx, fileID, ownerID string) (string, bool, error) {
 	fid, ok := database.ResourceUUID(fileID)
@@ -160,7 +160,7 @@ func (r *Repository) DeleteUserFileTx(ctx context.Context, tx pgx.Tx, fileID, ow
 	}
 	var key string
 	err = tx.QueryRow(ctx, `
-		delete from public.user_files
+		delete from identity.user_files
 		where id = $1 and owner_profile_id = $2
 		returning storage_key`,
 		fid, uid,
@@ -181,7 +181,7 @@ func (r *Repository) ListUserFileKeysByOwner(ctx context.Context, ownerID string
 		return nil, err
 	}
 	rows, err := r.db.Pool().Query(ctx,
-		`select storage_key from public.user_files where owner_profile_id = $1 order by created_at`,
+		`select storage_key from identity.user_files where owner_profile_id = $1 order by created_at`,
 		uid,
 	)
 	if err != nil {
@@ -199,7 +199,7 @@ func (r *Repository) ListUserFileKeysByOwner(ctx context.Context, ownerID string
 	return keys, rows.Err()
 }
 
-// ListUserFilesByPurposeBefore pages public.user_files rows matching purpose
+// ListUserFilesByPurposeBefore pages identity.user_files rows matching purpose
 // created before before, ordered by ID after afterID.
 func (r *Repository) ListUserFilesByPurposeBefore(
 	ctx context.Context,
@@ -222,7 +222,7 @@ func (r *Repository) ListUserFilesByPurposeBefore(
 	rows, err := r.db.Pool().Query(ctx, `
 		select id::text, owner_profile_id::text, purpose, storage_key,
 		       file_name, content_type, size_bytes, sha256, created_at
-		from public.user_files
+		from identity.user_files
 		where purpose = $1
 		  and created_at < $2
 		  and ($3::uuid is null or id > $3::uuid)
@@ -250,7 +250,7 @@ func (r *Repository) ListUserFilesByPurposeBefore(
 	return out, rows.Err()
 }
 
-// LockAndPurgeUserFile locks a single public.user_files row FOR UPDATE SKIP LOCKED
+// LockAndPurgeUserFile locks a single identity.user_files row FOR UPDATE SKIP LOCKED
 // in a Read Committed transaction, lets checkAndRemove verify foreign references
 // and delete the backing object, and removes the metadata row only if allowed.
 func (r *Repository) LockAndPurgeUserFile(
@@ -274,7 +274,7 @@ func (r *Repository) LockAndPurgeUserFile(
 	err = tx.QueryRow(ctx, `
 		select id::text, owner_profile_id::text, purpose, storage_key,
 		       file_name, content_type, size_bytes, sha256, created_at
-		from public.user_files
+		from identity.user_files
 		where id = $1 and purpose = $2 and created_at < $3
 		for update skip locked`,
 		fid, purpose, before.UTC(),
@@ -294,7 +294,7 @@ func (r *Repository) LockAndPurgeUserFile(
 	if err != nil || !shouldDelete {
 		return false, err
 	}
-	if _, err := tx.Exec(ctx, `delete from public.user_files where id = $1`, fid); err != nil {
+	if _, err := tx.Exec(ctx, `delete from identity.user_files where id = $1`, fid); err != nil {
 		return false, err
 	}
 	if err := tx.Commit(ctx); err != nil {

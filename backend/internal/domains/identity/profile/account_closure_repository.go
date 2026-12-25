@@ -57,7 +57,7 @@ func (r *Repository) AnonymizeProfile(ctx context.Context, profileID string) (bo
 	defer tx.Rollback(ctx) //nolint:errcheck
 	var isAnon bool
 	var accountStatus string
-	if err := tx.QueryRow(ctx, `select is_anonymous, account_status from public.profiles where id = $1 for update`, uid).Scan(&isAnon, &accountStatus); err != nil {
+	if err := tx.QueryRow(ctx, `select is_anonymous, account_status from identity.users where id = $1 for update`, uid).Scan(&isAnon, &accountStatus); err != nil {
 		if database.IsNoRows(err) {
 			return false, nil
 		}
@@ -72,20 +72,19 @@ func (r *Repository) AnonymizeProfile(ctx context.Context, profileID string) (bo
 	if err := r.plan.EraseBeforeProfileScrub(ctx, tx, uid); err != nil {
 		return false, err
 	}
+	if _, err := tx.Exec(ctx, `delete from identity.user_roles where user_id = $1`, uid); err != nil {
+		return false, err
+	}
 	if _, err := tx.Exec(ctx, `
-update public.profiles
+update identity.users
 set email = null, username = null, display_name = 'Deleted user', password_hash = null,
     openai_api_key_enc = null, session_token = null, settings = '{}'::jsonb,
-    is_admin = false, admin_role = null, admin_modules = '{}'::jsonb, is_anonymous = true,
-    email_verified_at = null, stripe_customer_id = null, stripe_subscription_id = null,
-    plan_id = 'free', subscription_status = 'none', current_period_end = null,
-    billing_price_book = 'standard', billing_interval = null,
-    subscription_cancel_at_period_end = false, subscription_cancel_at = null,
-    access_revoked_through = null, company_access_until = null,
+    is_anonymous = true,
+    email_verified_at = null,
     terms_version = null, terms_accepted_at = null,
-    avatar_seed = md5(random()::text), personal_tenant_id = kernel.system_tenant_id(),
+    avatar_seed = md5(random()::text),
     account_status = 'suspended', suspended_at = now(),
-    suspension_reason = 'Self-service GDPR erasure', suspended_by_profile_id = null,
+    suspension_reason = 'Self-service GDPR erasure', suspended_by_user_id = null,
     session_epoch = session_epoch + 1, updated_at = now()
 where id = $1`, uid); err != nil {
 		return false, err
@@ -133,20 +132,39 @@ func (r *Repository) ExportProfileData(ctx context.Context, profileID string) (m
 	out := map[string]any{}
 
 	var (
-		email, displayName, planID, subStatus string
-		xp, level                             int
-		createdAt                             any
-		settings                              []byte
-		emailVerified                         bool
+		email, displayName string
+		createdAt          any
+		settings           []byte
+		emailVerified      bool
 	)
 	if err := pool.QueryRow(ctx, `
-select coalesce(email, ''), coalesce(display_name, ''), coalesce(plan_id, 'free'),
-       coalesce(subscription_status, 'none'), coalesce(xp, 0), coalesce(level, 0),
+select coalesce(email, ''), coalesce(display_name, ''),
        created_at, coalesce(settings, '{}'::jsonb), email_verified_at is not null
-from public.profiles where id = $1`, uid).Scan(
-		&email, &displayName, &planID, &subStatus, &xp, &level, &createdAt, &settings,
-		&emailVerified); err != nil {
+from identity.users where id = $1`, uid).Scan(
+		&email, &displayName, &createdAt, &settings, &emailVerified); err != nil {
 		return nil, err
+	}
+	planID, subStatus := "free", "none"
+	if r.hydrators.LoadBilling != nil {
+		views, err := r.hydrators.LoadBilling(ctx, []string{profileID})
+		if err != nil {
+			return nil, err
+		}
+		if v, ok := views[profileID]; ok {
+			planID = normalizePlanID(v.PlanID)
+			subStatus = normalizeSubscriptionStatus(v.SubscriptionStatus)
+		}
+	}
+	xp, level := 0, 1
+	if r.hydrators.LoadLearning != nil {
+		balances, err := r.hydrators.LoadLearning(ctx, []string{profileID})
+		if err != nil {
+			return nil, err
+		}
+		if b, ok := balances[profileID]; ok {
+			xp = b.XP
+			level = b.Level
+		}
 	}
 	out["account"] = map[string]any{
 		"email": email, "display_name": displayName, "created_at": createdAt,

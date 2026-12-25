@@ -23,10 +23,10 @@ select
   c.sort_order,
   (c.archived_at is not null)::boolean as archived,
   coalesce(pc.problem_count, 0)::int as problem_count
-from public.courses c
+from learn.courses c
 left join (
   select i.course_id, count(*)::int as problem_count
-  from public.items i
+  from learn.items i
   where i.kind = 'problem'
   group by i.course_id
 ) pc on pc.course_id = c.id
@@ -114,8 +114,8 @@ select
   coalesce(p.plugin_id, i.problem_id, '') as plugin_id,
   i.lesson_body,
   (i.archived_at is not null)::boolean as archived
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 where i.id = $1
 `
 
@@ -217,8 +217,8 @@ select
   coalesce(p.plugin_id, i.problem_id, '') as plugin_id,
   -- lesson_body omitted: lazy-load via AdminContentItemByID / GET item.
   (i.archived_at is not null)::boolean as archived
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 order by i.topic_id, i.sort_order, i.id
 `
 
@@ -311,8 +311,8 @@ select
   coalesce(p.plugin_id, p.id) as plugin_id,
   p.extra,
   (p.archived_at is not null)::boolean as archived
-from public.problems p
-left join public.story_regions r on r.id = p.region_id
+from learn.problems p
+left join learn.story_regions r on r.id = p.region_id
 where p.id = $1
 `
 
@@ -363,21 +363,21 @@ func (q *Queries) AdminContentProblemByID(ctx context.Context, id string) (Admin
 
 const adminContentProblemQuizChoices = `-- name: AdminContentProblemQuizChoices :many
 select ch.id, ch.question_id, ch.label, ch.is_correct, ch.sort_order
-from public.quiz_choices ch
-join public.quiz_questions q on q.id = ch.question_id
+from learn.quiz_choices ch
+join learn.quiz_questions q on q.id = ch.question_id
 where q.problem_id = $1
 order by ch.question_id, ch.sort_order
 `
 
-func (q *Queries) AdminContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]QuizChoice, error) {
+func (q *Queries) AdminContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]LearnQuizChoice, error) {
 	rows, err := q.db.Query(ctx, adminContentProblemQuizChoices, problemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []QuizChoice{}
+	items := []LearnQuizChoice{}
 	for rows.Next() {
-		var i QuizChoice
+		var i LearnQuizChoice
 		if err := rows.Scan(
 			&i.ID,
 			&i.QuestionID,
@@ -403,7 +403,7 @@ select
   sort_order,
   (archived_at is not null)::boolean as archived,
   coalesce(difficulty, '') as difficulty
-from public.quiz_questions
+from learn.quiz_questions
 where problem_id = $1
 order by sort_order, id
 `
@@ -450,7 +450,7 @@ select
   coalesce(summary, '') as summary,
   sort_order,
   (archived_at is not null)::boolean as archived
-from public.topics
+from learn.topics
 order by course_id, sort_order, id
 `
 
@@ -491,7 +491,7 @@ func (q *Queries) AdminContentTopics(ctx context.Context) ([]AdminContentTopicsR
 }
 
 const archiveCourse = `-- name: ArchiveCourse :execrows
-update public.courses set archived_at = now(), updated_at = now()
+update learn.courses set archived_at = now(), updated_at = now()
 where id = $1 and archived_at is null
 `
 
@@ -504,7 +504,7 @@ func (q *Queries) ArchiveCourse(ctx context.Context, id string) (int64, error) {
 }
 
 const archiveItem = `-- name: ArchiveItem :execrows
-update public.items set archived_at = now(), updated_at = now()
+update learn.items set archived_at = now(), updated_at = now()
 where id = $1 and archived_at is null
 `
 
@@ -517,9 +517,9 @@ func (q *Queries) ArchiveItem(ctx context.Context, id string) (int64, error) {
 }
 
 const archiveItemsByCourse = `-- name: ArchiveItemsByCourse :execrows
-update public.items set archived_at = now(), updated_at = now()
+update learn.items set archived_at = now(), updated_at = now()
 where id in (
-  select l.id from public.items l
+  select l.id from learn.items l
   where l.course_id = $1 and l.archived_at is null
   order by l.id collate "C"
   for update
@@ -537,9 +537,9 @@ func (q *Queries) ArchiveItemsByCourse(ctx context.Context, courseID string) (in
 }
 
 const archiveItemsByTopic = `-- name: ArchiveItemsByTopic :execrows
-update public.items set archived_at = now(), updated_at = now()
+update learn.items set archived_at = now(), updated_at = now()
 where id in (
-  select l.id from public.items l
+  select l.id from learn.items l
   where l.topic_id = $1 and l.archived_at is null
   order by l.id collate "C"
   for update
@@ -557,7 +557,7 @@ func (q *Queries) ArchiveItemsByTopic(ctx context.Context, topicID pgtype.Text) 
 }
 
 const archiveProblem = `-- name: ArchiveProblem :execrows
-update public.problems set archived_at = now(), updated_at = now()
+update learn.problems set archived_at = now(), updated_at = now()
 where id = $1 and archived_at is null
 `
 
@@ -570,7 +570,7 @@ func (q *Queries) ArchiveProblem(ctx context.Context, id string) (int64, error) 
 }
 
 const archiveQuestionsByProblem = `-- name: ArchiveQuestionsByProblem :execrows
-update public.quiz_questions set archived_at = now()
+update learn.quiz_questions set archived_at = now()
 where problem_id = $1 and archived_at is null
 `
 
@@ -583,7 +583,7 @@ func (q *Queries) ArchiveQuestionsByProblem(ctx context.Context, problemID pgtyp
 }
 
 const archiveQuizQuestion = `-- name: ArchiveQuizQuestion :execrows
-update public.quiz_questions set archived_at = now()
+update learn.quiz_questions set archived_at = now()
 where id = $1 and archived_at is null
 `
 
@@ -596,7 +596,7 @@ func (q *Queries) ArchiveQuizQuestion(ctx context.Context, id string) (int64, er
 }
 
 const archiveTopic = `-- name: ArchiveTopic :execrows
-update public.topics set archived_at = now()
+update learn.topics set archived_at = now()
 where id = $1 and archived_at is null
 `
 
@@ -609,7 +609,7 @@ func (q *Queries) ArchiveTopic(ctx context.Context, id string) (int64, error) {
 }
 
 const archiveTopicsByCourse = `-- name: ArchiveTopicsByCourse :execrows
-update public.topics set archived_at = now()
+update learn.topics set archived_at = now()
 where course_id = $1 and archived_at is null
 `
 
@@ -622,7 +622,7 @@ func (q *Queries) ArchiveTopicsByCourse(ctx context.Context, courseID string) (i
 }
 
 const clearProblemAnimations = `-- name: ClearProblemAnimations :exec
-delete from public.problem_animations where problem_id = $1
+delete from learn.problem_animations where problem_id = $1
 `
 
 func (q *Queries) ClearProblemAnimations(ctx context.Context, problemID string) error {
@@ -631,7 +631,7 @@ func (q *Queries) ClearProblemAnimations(ctx context.Context, problemID string) 
 }
 
 const clearProblemSolutions = `-- name: ClearProblemSolutions :exec
-delete from public.solutions where problem_id = $1
+delete from learn.solutions where problem_id = $1
 `
 
 func (q *Queries) ClearProblemSolutions(ctx context.Context, problemID string) error {
@@ -640,7 +640,7 @@ func (q *Queries) ClearProblemSolutions(ctx context.Context, problemID string) e
 }
 
 const clearProblemTags = `-- name: ClearProblemTags :exec
-delete from public.problem_tags where problem_id = $1
+delete from learn.problem_tags where problem_id = $1
 `
 
 func (q *Queries) ClearProblemTags(ctx context.Context, problemID string) error {
@@ -649,7 +649,7 @@ func (q *Queries) ClearProblemTags(ctx context.Context, problemID string) error 
 }
 
 const clearQuizChoices = `-- name: ClearQuizChoices :exec
-delete from public.quiz_choices where question_id = $1
+delete from learn.quiz_choices where question_id = $1
 `
 
 func (q *Queries) ClearQuizChoices(ctx context.Context, questionID string) error {
@@ -670,12 +670,12 @@ select
   c.sort_order,
   (c.archived_at is not null)::boolean as archived,
   coalesce(pc.problem_count, 0)::int as problem_count
-from public.courses c
+from learn.courses c
 left join (
   select i.course_id, count(*)::int as problem_count
-  from public.items i
-  join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-  join public.problems p on p.id = i.problem_id and p.archived_at is null
+  from learn.items i
+  join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+  join learn.problems p on p.id = i.problem_id and p.archived_at is null
   where i.kind = 'problem'
     and i.archived_at is null
     and i.published_at is not null
@@ -684,9 +684,9 @@ left join (
 where c.archived_at is null
   and exists (
     select 1
-    from public.items i
-    join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-    left join public.problems p on p.id = i.problem_id
+    from learn.items i
+    join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+    left join learn.problems p on p.id = i.problem_id
     where i.course_id = c.id
       and i.archived_at is null
       and i.published_at is not null
@@ -777,10 +777,10 @@ select
   coalesce(i.icon, '') as icon,
   coalesce(p.plugin_id, i.problem_id, '') as plugin_id,
   (i.archived_at is not null)::boolean as archived
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+left join learn.problems p on p.id = i.problem_id
 where i.archived_at is null
   and i.published_at is not null
   and (
@@ -885,17 +885,17 @@ select
   coalesce(p.gist, '') as gist,
   p.extra,
   (p.archived_at is not null)::boolean as archived
-from public.problems p
-left join public.story_regions r on r.id = p.region_id
+from learn.problems p
+left join learn.story_regions r on r.id = p.region_id
 where p.id = $1
   and p.archived_at is null
   and exists (
     select 1
-    from public.items i
-    join public.courses c
+    from learn.items i
+    join learn.courses c
       on c.id = i.course_id
      and c.archived_at is null
-    left join public.topics t
+    left join learn.topics t
       on t.id = i.topic_id
      and t.course_id = i.course_id
      and t.archived_at is null
@@ -955,22 +955,22 @@ func (q *Queries) ContentProblemByID(ctx context.Context, id string) (ContentPro
 
 const contentProblemQuizChoices = `-- name: ContentProblemQuizChoices :many
 select ch.id, ch.question_id, ch.label, ch.is_correct, ch.sort_order
-from public.quiz_choices ch
-join public.quiz_questions q on q.id = ch.question_id
+from learn.quiz_choices ch
+join learn.quiz_questions q on q.id = ch.question_id
 where q.problem_id = $1
   and q.archived_at is null
 order by ch.question_id, ch.sort_order
 `
 
-func (q *Queries) ContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]QuizChoice, error) {
+func (q *Queries) ContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]LearnQuizChoice, error) {
 	rows, err := q.db.Query(ctx, contentProblemQuizChoices, problemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []QuizChoice{}
+	items := []LearnQuizChoice{}
 	for rows.Next() {
-		var i QuizChoice
+		var i LearnQuizChoice
 		if err := rows.Scan(
 			&i.ID,
 			&i.QuestionID,
@@ -996,7 +996,7 @@ select
   sort_order,
   (archived_at is not null)::boolean as archived,
   coalesce(difficulty, '') as difficulty
-from public.quiz_questions
+from learn.quiz_questions
 where problem_id = $1
   and archived_at is null
 order by sort_order, id
@@ -1045,7 +1045,7 @@ select id::text as id, language, file, code, is_primary, sort_order,
   coalesce(method_space_complexity, '') as method_space_complexity,
   coalesce(approach_id, '') as approach_id,
   coalesce(approach_label, '') as approach_label
-from public.solutions
+from learn.solutions
 where problem_id = $1
 order by is_primary desc, language, sort_order
 `
@@ -1114,17 +1114,17 @@ select
   coalesce(p.plugin_id, p.id) as plugin_id,
   coalesce(p.gist, '') as gist,
   (p.archived_at is not null)::boolean as archived
-from public.problems p
-left join public.story_regions r on r.id = p.region_id
+from learn.problems p
+left join learn.story_regions r on r.id = p.region_id
 where p.id = $1
   and p.archived_at is null
   and exists (
     select 1
-    from public.items i
-    join public.courses c
+    from learn.items i
+    join learn.courses c
       on c.id = i.course_id
      and c.archived_at is null
-    left join public.topics t
+    left join learn.topics t
       on t.id = i.topic_id
      and t.course_id = i.course_id
      and t.archived_at is null
@@ -1182,7 +1182,7 @@ func (q *Queries) ContentProblemStatementByID(ctx context.Context, id string) (C
 
 const contentProblemTags = `-- name: ContentProblemTags :many
 select tag_id
-from public.problem_tags
+from learn.problem_tags
 where problem_id = $1
 order by tag_id
 `
@@ -1213,13 +1213,13 @@ select
   coalesce(t.summary, '') as summary,
   t.sort_order,
   (t.archived_at is not null)::boolean as archived
-from public.topics t
-join public.courses c on c.id = t.course_id and c.archived_at is null
+from learn.topics t
+join learn.courses c on c.id = t.course_id and c.archived_at is null
 where t.archived_at is null
   and exists (
     select 1
-    from public.items i
-    left join public.problems p on p.id = i.problem_id
+    from learn.items i
+    left join learn.problems p on p.id = i.problem_id
     where i.topic_id = t.id
       and i.course_id = t.course_id
       and i.archived_at is null
@@ -1267,7 +1267,7 @@ func (q *Queries) ContentTopics(ctx context.Context) ([]ContentTopicsRow, error)
 
 const countOtherActiveItemsForProblem = `-- name: CountOtherActiveItemsForProblem :one
 select count(*)::int as count
-from public.items
+from learn.items
 where problem_id = $1
   and archived_at is null
   and id <> $2
@@ -1286,7 +1286,7 @@ func (q *Queries) CountOtherActiveItemsForProblem(ctx context.Context, arg Count
 }
 
 const deleteCourse = `-- name: DeleteCourse :execrows
-delete from public.courses where id = $1
+delete from learn.courses where id = $1
 `
 
 func (q *Queries) DeleteCourse(ctx context.Context, id string) (int64, error) {
@@ -1298,7 +1298,7 @@ func (q *Queries) DeleteCourse(ctx context.Context, id string) (int64, error) {
 }
 
 const deleteItem = `-- name: DeleteItem :execrows
-delete from public.items where id = $1
+delete from learn.items where id = $1
 `
 
 func (q *Queries) DeleteItem(ctx context.Context, id string) (int64, error) {
@@ -1310,7 +1310,7 @@ func (q *Queries) DeleteItem(ctx context.Context, id string) (int64, error) {
 }
 
 const deleteProblem = `-- name: DeleteProblem :execrows
-delete from public.problems where id = $1
+delete from learn.problems where id = $1
 `
 
 func (q *Queries) DeleteProblem(ctx context.Context, id string) (int64, error) {
@@ -1322,7 +1322,7 @@ func (q *Queries) DeleteProblem(ctx context.Context, id string) (int64, error) {
 }
 
 const deleteQuizChoice = `-- name: DeleteQuizChoice :execrows
-delete from public.quiz_choices where id = $1
+delete from learn.quiz_choices where id = $1
 `
 
 func (q *Queries) DeleteQuizChoice(ctx context.Context, id string) (int64, error) {
@@ -1334,7 +1334,7 @@ func (q *Queries) DeleteQuizChoice(ctx context.Context, id string) (int64, error
 }
 
 const deleteQuizQuestion = `-- name: DeleteQuizQuestion :execrows
-delete from public.quiz_questions where id = $1
+delete from learn.quiz_questions where id = $1
 `
 
 func (q *Queries) DeleteQuizQuestion(ctx context.Context, id string) (int64, error) {
@@ -1346,7 +1346,7 @@ func (q *Queries) DeleteQuizQuestion(ctx context.Context, id string) (int64, err
 }
 
 const deleteSolution = `-- name: DeleteSolution :execrows
-delete from public.solutions where id = $1::uuid
+delete from learn.solutions where id = $1::uuid
 `
 
 func (q *Queries) DeleteSolution(ctx context.Context, id pgtype.UUID) (int64, error) {
@@ -1358,7 +1358,7 @@ func (q *Queries) DeleteSolution(ctx context.Context, id pgtype.UUID) (int64, er
 }
 
 const deleteTopic = `-- name: DeleteTopic :execrows
-delete from public.topics where id = $1
+delete from learn.topics where id = $1
 `
 
 func (q *Queries) DeleteTopic(ctx context.Context, id string) (int64, error) {
@@ -1395,7 +1395,7 @@ select
   sort_order,
   coalesce(svg, '') as svg, coalesce(icon, '') as icon,
   lesson_body, (archived_at is not null)::boolean as archived
-from public.items
+from learn.items
 where id = $1
 `
 
@@ -1458,7 +1458,7 @@ func (q *Queries) GetItemByID(ctx context.Context, id string) (GetItemByIDRow, e
 
 const itemTopicAndProblem = `-- name: ItemTopicAndProblem :one
 select id, topic_id, problem_id, kind
-from public.items
+from learn.items
 where id = $1
 `
 
@@ -1483,20 +1483,20 @@ func (q *Queries) ItemTopicAndProblem(ctx context.Context, id string) (ItemTopic
 
 const listQuizChoices = `-- name: ListQuizChoices :many
 select id, question_id, label, is_correct, sort_order
-from public.quiz_choices
+from learn.quiz_choices
 where question_id = $1
 order by sort_order, id
 `
 
-func (q *Queries) ListQuizChoices(ctx context.Context, questionID string) ([]QuizChoice, error) {
+func (q *Queries) ListQuizChoices(ctx context.Context, questionID string) ([]LearnQuizChoice, error) {
 	rows, err := q.db.Query(ctx, listQuizChoices, questionID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []QuizChoice{}
+	items := []LearnQuizChoice{}
 	for rows.Next() {
-		var i QuizChoice
+		var i LearnQuizChoice
 		if err := rows.Scan(
 			&i.ID,
 			&i.QuestionID,
@@ -1516,7 +1516,7 @@ func (q *Queries) ListQuizChoices(ctx context.Context, questionID string) ([]Qui
 
 const listTopicItemSortOrders = `-- name: ListTopicItemSortOrders :many
 select id, sort_order
-from public.items
+from learn.items
 where topic_id = $1
 order by sort_order, id
 `
@@ -1572,14 +1572,14 @@ select
   i.sort_order,
   coalesce(i.svg, '') as svg, coalesce(i.icon, '') as icon,
   i.lesson_body, (i.archived_at is not null)::boolean as archived
-from public.items i
-join public.courses c
+from learn.items i
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
  and t.course_id = i.course_id
-left join public.problems p
+left join learn.problems p
   on p.id = i.problem_id
 where i.id = $1
   and i.archived_at is null
@@ -1657,7 +1657,7 @@ func (q *Queries) PublicContentItemByID(ctx context.Context, id string) (PublicC
 }
 
 const setItemSortOrder = `-- name: SetItemSortOrder :execrows
-update public.items
+update learn.items
 set sort_order = $1, updated_at = now()
 where id = $2
 `
@@ -1676,7 +1676,7 @@ func (q *Queries) SetItemSortOrder(ctx context.Context, arg SetItemSortOrderPara
 }
 
 const setProblemTags = `-- name: SetProblemTags :exec
-insert into public.problem_tags (problem_id, tag_id)
+insert into learn.problem_tags (problem_id, tag_id)
 values ($1, $2)
 on conflict do nothing
 `
@@ -1693,7 +1693,7 @@ func (q *Queries) SetProblemTags(ctx context.Context, arg SetProblemTagsParams) 
 }
 
 const unarchiveCourse = `-- name: UnarchiveCourse :execrows
-update public.courses set archived_at = null, updated_at = now()
+update learn.courses set archived_at = null, updated_at = now()
 where id = $1 and archived_at is not null
 `
 
@@ -1706,7 +1706,7 @@ func (q *Queries) UnarchiveCourse(ctx context.Context, id string) (int64, error)
 }
 
 const unarchiveItem = `-- name: UnarchiveItem :execrows
-update public.items set archived_at = null, updated_at = now()
+update learn.items set archived_at = null, updated_at = now()
 where id = $1 and archived_at is not null
 `
 
@@ -1719,7 +1719,7 @@ func (q *Queries) UnarchiveItem(ctx context.Context, id string) (int64, error) {
 }
 
 const unarchiveProblem = `-- name: UnarchiveProblem :execrows
-update public.problems set archived_at = null, updated_at = now()
+update learn.problems set archived_at = null, updated_at = now()
 where id = $1 and archived_at is not null
 `
 
@@ -1732,7 +1732,7 @@ func (q *Queries) UnarchiveProblem(ctx context.Context, id string) (int64, error
 }
 
 const unarchiveQuizQuestion = `-- name: UnarchiveQuizQuestion :execrows
-update public.quiz_questions set archived_at = null
+update learn.quiz_questions set archived_at = null
 where id = $1 and archived_at is not null
 `
 
@@ -1745,7 +1745,7 @@ func (q *Queries) UnarchiveQuizQuestion(ctx context.Context, id string) (int64, 
 }
 
 const unarchiveTopic = `-- name: UnarchiveTopic :execrows
-update public.topics set archived_at = null
+update learn.topics set archived_at = null
 where id = $1 and archived_at is not null
 `
 
@@ -1758,7 +1758,7 @@ func (q *Queries) UnarchiveTopic(ctx context.Context, id string) (int64, error) 
 }
 
 const updateCourse = `-- name: UpdateCourse :one
-update public.courses
+update learn.courses
 set
   title = coalesce($1, title),
   summary = coalesce($2, summary),
@@ -1819,7 +1819,7 @@ func (q *Queries) UpdateCourse(ctx context.Context, arg UpdateCourseParams) (Upd
 }
 
 const updateItem = `-- name: UpdateItem :one
-update public.items
+update learn.items
 set
   course_id = coalesce($1, course_id),
   topic_id = coalesce($2, topic_id),
@@ -1974,7 +1974,7 @@ func (q *Queries) UpdateItem(ctx context.Context, arg UpdateItemParams) (UpdateI
 }
 
 const updateProblem = `-- name: UpdateProblem :one
-update public.problems
+update learn.problems
 set
   title = coalesce($1, title),
   difficulty = coalesce($2, difficulty),
@@ -2087,7 +2087,7 @@ func (q *Queries) UpdateProblem(ctx context.Context, arg UpdateProblemParams) (U
 }
 
 const updateQuizQuestion = `-- name: UpdateQuizQuestion :one
-update public.quiz_questions
+update learn.quiz_questions
 set
   prompt = coalesce($1, prompt),
   explain = coalesce($2, explain),
@@ -2143,7 +2143,7 @@ func (q *Queries) UpdateQuizQuestion(ctx context.Context, arg UpdateQuizQuestion
 }
 
 const updateTopic = `-- name: UpdateTopic :one
-update public.topics
+update learn.topics
 set
   title = coalesce($1, title),
   summary = coalesce($2, summary),
@@ -2194,7 +2194,7 @@ func (q *Queries) UpdateTopic(ctx context.Context, arg UpdateTopicParams) (Updat
 
 const upsertCourse = `-- name: UpsertCourse :one
 
-insert into public.courses (id, title, summary, icon, "group", family, sort_order)
+insert into learn.courses (id, title, summary, icon, "group", family, sort_order)
 values (
   $1,
   $2,
@@ -2267,7 +2267,7 @@ func (q *Queries) UpsertCourse(ctx context.Context, arg UpsertCourseParams) (Ups
 
 const upsertItem = `-- name: UpsertItem :one
 
-insert into public.items (
+insert into learn.items (
   id, course_id, topic_id, problem_id, kind, title, summary, difficulty,
   estimated_minutes, prereqs, curriculum_role, required_for_completion,
   skill_ids, learning_objectives, content_version, pass_pct,
@@ -2449,7 +2449,7 @@ func (q *Queries) UpsertItem(ctx context.Context, arg UpsertItemParams) (UpsertI
 
 const upsertProblem = `-- name: UpsertProblem :one
 
-insert into public.problems (
+insert into learn.problems (
   id, title, difficulty, summary, pattern, visual,
   time_complexity, space_complexity, source_url, region_id, narrative,
   svg, icon, plugin_id, extra
@@ -2586,7 +2586,7 @@ func (q *Queries) UpsertProblem(ctx context.Context, arg UpsertProblemParams) (U
 
 const upsertProblemAnimation = `-- name: UpsertProblemAnimation :exec
 
-insert into public.problem_animations (problem_id, animation_id, label, is_default, sort_order)
+insert into learn.problem_animations (problem_id, animation_id, label, is_default, sort_order)
 values (
   $1,
   $2,
@@ -2623,7 +2623,7 @@ func (q *Queries) UpsertProblemAnimation(ctx context.Context, arg UpsertProblemA
 }
 
 const upsertQuizChoice = `-- name: UpsertQuizChoice :one
-insert into public.quiz_choices (id, question_id, label, is_correct, sort_order)
+insert into learn.quiz_choices (id, question_id, label, is_correct, sort_order)
 values (
   $1,
   $2,
@@ -2648,7 +2648,7 @@ type UpsertQuizChoiceParams struct {
 	SortOrder  interface{} `json:"sort_order"`
 }
 
-func (q *Queries) UpsertQuizChoice(ctx context.Context, arg UpsertQuizChoiceParams) (QuizChoice, error) {
+func (q *Queries) UpsertQuizChoice(ctx context.Context, arg UpsertQuizChoiceParams) (LearnQuizChoice, error) {
 	row := q.db.QueryRow(ctx, upsertQuizChoice,
 		arg.ID,
 		arg.QuestionID,
@@ -2656,7 +2656,7 @@ func (q *Queries) UpsertQuizChoice(ctx context.Context, arg UpsertQuizChoicePara
 		arg.IsCorrect,
 		arg.SortOrder,
 	)
-	var i QuizChoice
+	var i LearnQuizChoice
 	err := row.Scan(
 		&i.ID,
 		&i.QuestionID,
@@ -2669,7 +2669,7 @@ func (q *Queries) UpsertQuizChoice(ctx context.Context, arg UpsertQuizChoicePara
 
 const upsertQuizQuestion = `-- name: UpsertQuizQuestion :one
 
-insert into public.quiz_questions (id, problem_id, prompt, explain, sort_order, difficulty)
+insert into learn.quiz_questions (id, problem_id, prompt, explain, sort_order, difficulty)
 values (
   $1,
   $2,
@@ -2735,7 +2735,7 @@ func (q *Queries) UpsertQuizQuestion(ctx context.Context, arg UpsertQuizQuestion
 }
 
 const upsertSolution = `-- name: UpsertSolution :one
-insert into public.solutions (
+insert into learn.solutions (
   problem_id, language, file, code, is_primary, sort_order,
   method_summary, method_time_complexity, method_space_complexity,
   approach_id, approach_label
@@ -2831,11 +2831,11 @@ func (q *Queries) UpsertSolution(ctx context.Context, arg UpsertSolutionParams) 
 
 const upsertTag = `-- name: UpsertTag :exec
 
-insert into public.tags (id, label, color)
+insert into learn.tags (id, label, color)
 values ($1, $2, $3)
 on conflict (id) do update set
-  label = coalesce(excluded.label, public.tags.label),
-  color = coalesce(excluded.color, public.tags.color)
+  label = coalesce(excluded.label, learn.tags.label),
+  color = coalesce(excluded.color, learn.tags.color)
 `
 
 type UpsertTagParams struct {
@@ -2854,7 +2854,7 @@ func (q *Queries) UpsertTag(ctx context.Context, arg UpsertTagParams) error {
 
 const upsertTopic = `-- name: UpsertTopic :one
 
-insert into public.topics (id, course_id, title, summary, sort_order)
+insert into learn.topics (id, course_id, title, summary, sort_order)
 values (
   $1,
   $2,

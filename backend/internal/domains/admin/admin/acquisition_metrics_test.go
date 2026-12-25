@@ -13,10 +13,10 @@ func TestAcquisitionMetricsUseAuthoritativeAccountActivity(t *testing.T) {
 	}
 	querySrc := string(queryBytes)
 	for _, table := range []string{
-		"public.problem_submissions",
-		"public.problem_attempts",
-		"public.problem_progress",
-		"public.learning_activity_days",
+		"learn.problem_submissions",
+		"learn.problem_attempts",
+		"learn.problem_progress",
+		"learn.learning_activity_days",
 	} {
 		if !strings.Contains(querySrc, table) {
 			t.Fatalf("acquisition query is missing %s", table)
@@ -26,7 +26,7 @@ func TestAcquisitionMetricsUseAuthoritativeAccountActivity(t *testing.T) {
 	if strings.Contains(sqlOnly, "analytics") {
 		t.Fatal("retention must not depend on consent-gated browser analytics")
 	}
-	if strings.Contains(querySrc, "select profile_id, created_at from public.problem_submissions") {
+	if strings.Contains(querySrc, "select profile_id, created_at from learn.problem_submissions") {
 		t.Fatal("submission retention activity must use server-stamped ingested_at")
 	}
 	srcBytes, err := os.ReadFile("acquisition_metrics.go")

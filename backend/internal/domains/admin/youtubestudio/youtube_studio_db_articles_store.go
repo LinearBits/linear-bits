@@ -18,11 +18,8 @@ func (h *Handler) loadArticlesFromDB(ctx context.Context) ([]*StudioArticleRecor
 		       read_minutes, featured, is_bookmarked, summary, invariant,
 		       active_version_number, tags_json, article_json, coalesce(review_notes, ''),
 		       published_at, created_at, updated_at
-		FROM crm_ops.documents
-		WHERE tenant_id = kernel.system_tenant_id()
-		  AND doc_kind = 'studio_article'
-		  AND not coalesce(archived, false)
-		  AND deleted_at IS NULL
+		FROM learn.articles
+		WHERE deleted_at IS NULL
 		ORDER BY featured DESC, updated_at DESC, slug ASC
 	`)
 	if err != nil {
@@ -60,8 +57,8 @@ func (h *Handler) loadArticlesFromDB(ctx context.Context) ([]*StudioArticleRecor
 	// reading every body made each library load grow without bound.
 	vRows, err := pool.Query(ctx, `
 		SELECT id, article_slug, version_seq, version_label, status, coalesce(title, ''), notes, created_at
-		FROM crm_ops.document_versions
-		WHERE article_slug IS NOT NULL AND version_seq IS NOT NULL AND deleted_at IS NULL
+		FROM learn.article_versions
+		WHERE article_slug IS NOT NULL AND version_seq IS NOT NULL
 		ORDER BY article_slug ASC, version_seq ASC
 	`)
 	if err := collectStudioRows(vRows, err, func(rows pgx.Rows) error {
@@ -80,7 +77,7 @@ func (h *Handler) loadArticlesFromDB(ctx context.Context) ([]*StudioArticleRecor
 
 const articleVersionsSelect = `
 		SELECT id, article_slug, version_seq, version_label, status, coalesce(title, ''), content, notes, created_at
-		FROM crm_ops.document_versions`
+		FROM learn.article_versions`
 
 func scanArticleVersion(rows pgx.Rows) (StudioArticleVersion, error) {
 	var v StudioArticleVersion
@@ -101,11 +98,8 @@ func loadArticleBySlug(ctx context.Context, pool studioQuerier, slug string) (*S
 		       read_minutes, featured, is_bookmarked, summary, invariant,
 		       active_version_number, tags_json, article_json, coalesce(review_notes, ''),
 		       published_at, created_at, updated_at
-		FROM crm_ops.documents
-		WHERE tenant_id = kernel.system_tenant_id()
-		  AND doc_kind = 'studio_article'
-		  AND slug = $1
-		  AND not coalesce(archived, false)
+		FROM learn.articles
+		WHERE slug = $1
 		  AND deleted_at IS NULL
 	`, slug).Scan(
 		&rec.Slug, &rec.Title, &rec.Subtitle, &rec.Status, &rec.Category, &rec.Difficulty, &rec.Pattern,
@@ -119,7 +113,7 @@ func loadArticleBySlug(ctx context.Context, pool studioQuerier, slug string) (*S
 	hydrateArticleJSONStaged(rec)
 
 	vRows, err := pool.Query(ctx, articleVersionsSelect+`
-		WHERE article_slug = $1 AND version_seq IS NOT NULL AND deleted_at IS NULL
+		WHERE article_slug = $1 AND version_seq IS NOT NULL
 		ORDER BY version_seq ASC
 	`, slug)
 	if err := collectStudioRows(vRows, err, func(rows pgx.Rows) error {
@@ -172,20 +166,20 @@ func writeArticleRecord(ctx context.Context, tx studioQuerier, rec *StudioArticl
 
 	var docID string
 	err := tx.QueryRow(ctx, `
-		INSERT INTO crm_ops.documents (
-			tenant_id, company_id, doc_kind, is_public,
-			slug, title, subtitle, status, category, difficulty, pattern,
-			read_minutes, featured, is_bookmarked, summary, invariant,
+		INSERT INTO learn.articles (
+			is_public,
+			slug, title, subtitle, category, difficulty, pattern,
+			read_minutes, featured, is_bookmarked, status, summary, invariant,
 			active_version_number, tags_json, article_json, review_notes,
 			published_at, created_at, updated_at
 		) VALUES (
-			kernel.system_tenant_id(), kernel.system_company_id(), 'studio_article', ($4 = 'published'),
-			$1, $2, $3, $4, $5, $6, $7,
-			$8, $9, $10, $11, $12,
+			($4 = 'published'),
+			$1, $2, $3, $5, $6, $7,
+			$8, $9, $10, $4, $11, $12,
 			$13, $14, $15, $16,
 			$17, $18, $19
 		)
-		ON CONFLICT (tenant_id, slug) WHERE slug IS NOT NULL AND deleted_at IS NULL DO UPDATE SET
+		ON CONFLICT (slug) WHERE deleted_at IS NULL DO UPDATE SET
 			title = EXCLUDED.title,
 			subtitle = EXCLUDED.subtitle,
 			status = EXCLUDED.status,
@@ -204,7 +198,6 @@ func writeArticleRecord(ctx context.Context, tx studioQuerier, rec *StudioArticl
 			review_notes = EXCLUDED.review_notes,
 			published_at = EXCLUDED.published_at,
 			updated_at = EXCLUDED.updated_at
-		WHERE crm_ops.documents.doc_kind = 'studio_article'
 		RETURNING id
 	`,
 		rec.Slug, rec.Title, rec.Subtitle, rec.Status, rec.Category, rec.Difficulty, rec.Pattern,
@@ -245,21 +238,21 @@ func writeArticleRecord(ctx context.Context, tx studioQuerier, rec *StudioArticl
 			v.CreatedAt = rec.UpdatedAt
 		}
 		_, err = tx.Exec(ctx, `
-			INSERT INTO crm_ops.document_versions (
-				tenant_id, company_id, document_id,
-				id, article_slug, version_seq, version_number, version_label, status, title, content, notes, created_at
+			INSERT INTO learn.article_versions (
+				article_id,
+				id, article_slug, version_seq, version_label, status, title, content, notes, created_at
 			) VALUES (
-				kernel.system_tenant_id(), kernel.system_company_id(), $10,
-				$1, $2, $3, $11, $4, $5, $6, $7, $8, $9
+				$10,
+				$1, $2, $3, $4, $5, $6, $7, $8, $9
 			)
-			ON CONFLICT (article_slug, version_seq) WHERE article_slug IS NOT NULL AND version_seq IS NOT NULL DO UPDATE SET
-				document_id = EXCLUDED.document_id,
+			ON CONFLICT (article_slug, version_seq) DO UPDATE SET
+				article_id = EXCLUDED.article_id,
 				version_label = EXCLUDED.version_label,
 				status = EXCLUDED.status,
 				title = EXCLUDED.title,
 				content = EXCLUDED.content,
 				notes = EXCLUDED.notes
-		`, v.ID, v.ArticleSlug, v.VersionNumber, v.VersionLabel, v.Status, v.Title, v.ArticleJSON, v.Notes, v.CreatedAt, docID, fmt.Sprintf("%d", v.VersionNumber))
+		`, v.ID, v.ArticleSlug, v.VersionNumber, v.VersionLabel, v.Status, v.Title, v.ArticleJSON, v.Notes, v.CreatedAt, docID)
 		if err != nil {
 			return err
 		}
@@ -285,16 +278,13 @@ const publicArticlesSelectSQL = `
 		       CASE WHEN coalesce(status, 'published') = 'published' THEN tags_json ELSE '[]'::jsonb END,
 		       CASE WHEN coalesce(status, 'published') = 'published' THEN article_json ELSE '{}'::jsonb END,
 		       updated_at
-		FROM crm_ops.documents
-		WHERE tenant_id = kernel.system_tenant_id()
-		  AND doc_kind = 'studio_article'
-		  AND not coalesce(archived, false)
-		  AND deleted_at IS NULL
+		FROM learn.articles
+		WHERE deleted_at IS NULL
 		ORDER BY featured DESC, updated_at DESC, slug ASC
 	`
 
 // loadPublicArticlesFromDB fetches public status flags and ONLY published article bodies
-// from crm_ops.documents, skipping draft article_json payloads and crm_ops.document_versions.
+// from learn.articles, skipping draft article_json payloads and learn.article_versions.
 func (h *Handler) loadPublicArticlesFromDB(ctx context.Context) ([]publicStudioArticle, map[string]string, error) {
 	rows, err := h.db.Pool().Query(ctx, publicArticlesSelectSQL)
 	if err != nil {
@@ -336,11 +326,8 @@ func (h *Handler) loadPublicArticlesFromDB(ctx context.Context) ([]publicStudioA
 func (h *Handler) loadExistingArticleSlugsFromDB(ctx context.Context) (map[string]bool, error) {
 	rows, err := h.db.Pool().Query(ctx, `
 		SELECT slug
-		FROM crm_ops.documents
-		WHERE tenant_id = kernel.system_tenant_id()
-		  AND doc_kind = 'studio_article'
-		  AND slug IS NOT NULL
-		  AND deleted_at IS NULL
+		FROM learn.articles
+		WHERE deleted_at IS NULL
 	`)
 	out := make(map[string]bool)
 	err = collectStudioRows(rows, err, func(rows pgx.Rows) error {
@@ -515,7 +502,7 @@ func (h *Handler) findArticleRecordIn(ctx context.Context, q studioQuerier, slug
 
 func deleteArticleRecordIn(ctx context.Context, q studioQuerier, slug string) (bool, error) {
 	if q != nil {
-		tag, err := q.Exec(ctx, `DELETE FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = $1`, slug)
+		tag, err := q.Exec(ctx, `DELETE FROM learn.articles WHERE slug = $1`, slug)
 		if err != nil {
 			return false, err
 		}

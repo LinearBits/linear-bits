@@ -39,11 +39,11 @@ type TermsAcceptance struct {
 
 const recordTermsAcceptanceQuery = `
 with ins as (
-  insert into public.terms_acceptances (profile_id, version, surface)
+  insert into identity.terms_acceptances (profile_id, version, surface)
   values ($1::uuid, $3, $2)
   returning version, accepted_at
 ), stamped as (
-  update public.profiles p
+  update identity.users p
      set terms_accepted_at = ins.accepted_at, terms_version = ins.version, updated_at = now()
     from ins where p.id = $1::uuid
   returning p.id

@@ -22,7 +22,7 @@ func (testGuestPurgeFailures) SkippedIDs(ctx context.Context, db interface {
 	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
 }, maxAttempts int, retryAfter time.Duration) ([]pgtype.UUID, error) {
 	rows, err := db.Query(ctx, `
-select profile_id from public.guest_purge_failures
+select profile_id from platform.guest_purge_failures
  where attempts >= $1 or last_failed_at > now() - $2::int * interval '1 second'`,
 		maxAttempts, int(retryAfter/time.Second))
 	if err != nil {
@@ -35,7 +35,7 @@ func (testGuestPurgeFailures) RecordFailure(ctx context.Context, db interface {
 	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
 }, id pgtype.UUID, cause error) error {
 	_, err := db.Exec(ctx, `
-insert into public.guest_purge_failures (profile_id, last_error) values ($1, $2)
+insert into platform.guest_purge_failures (profile_id, last_error) values ($1, $2)
 on conflict (profile_id) do update
    set attempts = guest_purge_failures.attempts + 1, last_failed_at = now(), last_error = excluded.last_error`,
 		id, audit.ClipUTF8(cause.Error(), 500))
@@ -65,11 +65,11 @@ func TestGuestPurgeSkipsAGuestWhoseErasureFails(t *testing.T) {
 	seed := func(created time.Time) string {
 		t.Helper()
 		var id string
-		if err := pool.QueryRow(ctx, `insert into public.profiles (display_name, is_anonymous, created_at, updated_at)
+		if err := pool.QueryRow(ctx, `insert into identity.users (display_name, is_anonymous, created_at, updated_at)
 values ('guest-purge-it', true, $1, $1) returning id::text`, created).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, id) })
+		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, id) })
 		return id
 	}
 	stuck := seed(time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC))
@@ -78,21 +78,21 @@ values ('guest-purge-it', true, $1, $1) returning id::text`, created).Scan(&id);
 
 	plan := privacy.NewRegistry()
 	if err := plan.Register(privacy.Plan{Owner: "test", ErasureRules: []privacy.ErasureRule{{
-		Table: "public.profiles", Column: "id", Action: privacy.ErasureScrub, Reason: "fails for one guest",
+		Table: "identity.users", Column: "id", Action: privacy.ErasureScrub, Reason: "fails for one guest",
 		SQL: `select 1 / (case when $1::uuid = '` + stuck + `'::uuid then 0 else 1 end)`,
 	}}}); err != nil {
 		t.Fatal(err)
 	}
 	present := func(id string) bool {
 		var n int
-		if err := pool.QueryRow(ctx, `select count(*) from public.profiles where id = $1::uuid`, id).Scan(&n); err != nil {
+		if err := pool.QueryRow(ctx, `select count(*) from identity.users where id = $1::uuid`, id).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		return n == 1
 	}
 	attempts := func() int {
 		var n int
-		if err := pool.QueryRow(ctx, `select coalesce((select attempts from public.guest_purge_failures
+		if err := pool.QueryRow(ctx, `select coalesce((select attempts from platform.guest_purge_failures
 where profile_id = $1::uuid), 0)`, stuck).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
@@ -114,7 +114,7 @@ where profile_id = $1::uuid), 0)`, stuck).Scan(&n); err != nil {
 	}
 
 	// After the window it is retried; a batch in which every guest failed is an error.
-	if _, err := pool.Exec(ctx, `update public.guest_purge_failures set last_failed_at = now() - interval '2 days'
+	if _, err := pool.Exec(ctx, `update platform.guest_purge_failures set last_failed_at = now() - interval '2 days'
 where profile_id = $1::uuid`, stuck); err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ where profile_id = $1::uuid`, stuck); err != nil {
 	}
 
 	// After the last attempt it is left for an operator.
-	if _, err := pool.Exec(ctx, `update public.guest_purge_failures
+	if _, err := pool.Exec(ctx, `update platform.guest_purge_failures
 set attempts = $2, last_failed_at = now() - interval '30 days' where profile_id = $1::uuid`,
 		stuck, guestPurgeMaxAttempts); err != nil {
 		t.Fatal(err)

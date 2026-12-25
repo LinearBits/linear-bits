@@ -10,8 +10,8 @@ func PrivacyPlan() privacy.Plan {
 		Owner: "admin/clienterror",
 		ErasureRules: []privacy.ErasureRule{
 			{
-				Table: "public.client_error_reports", Column: "profile_id", Action: privacy.ErasureScrub,
-				SQL: `update public.client_error_reports
+				Table: "platform.client_error_reports", Column: "profile_id", Action: privacy.ErasureScrub,
+				SQL: `update platform.client_error_reports
 		   set profile_id = null, client_ip = '', user_agent = ''
 		 where profile_id = $1`,
 				Reason: "The crash is still worth fixing. The IP address and user agent are " +

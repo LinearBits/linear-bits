@@ -189,9 +189,9 @@ func (r *Repository) DeleteScreenshotsOlderThan(
 	limit int,
 ) (int64, error) {
 	tag, err := r.db.Pool().Exec(ctx, `
-delete from crm_ops.product_feedback_screenshots
+delete from platform.product_feedback_screenshots
 where ctid = any (array(
-  select ctid from crm_ops.product_feedback_screenshots
+  select ctid from platform.product_feedback_screenshots
   where created_at < $1
   order by created_at
   limit $2
@@ -210,11 +210,10 @@ func (r *Repository) ScrubRequestMetadataOlderThan(
 	limit int,
 ) (int64, error) {
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.tickets set client_ip = '', user_agent = ''
+update platform.feedback_tickets set client_ip = '', user_agent = ''
 where ctid = any (array(
-  select ctid from crm_ops.tickets
-  where ticket_origin = 'product_feedback'
-    and created_at < $1 and (client_ip <> '' or user_agent <> '')
+  select ctid from platform.feedback_tickets
+  where created_at < $1 and (client_ip <> '' or user_agent <> '')
   order by created_at
   limit $2
 ))`, cutoff, limit)

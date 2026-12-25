@@ -66,9 +66,9 @@ func TestPostgresReservationsAcrossReplicas(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, path := range []string{
-		"../../../db/migrations/001_platform_extensions_and_schemas.sql",
-		"../../../db/migrations/002_erp_enterprise_schema.sql",
-		"../../../db/migrations/003_identity_and_access.sql",
+		"../../../db/migrations/base/001_extensions_and_schemas.sql",
+		"../../../db/migrations/identity/001_identity_schema.sql",
+		"../../../db/migrations/platform/001_platform_schema.sql",
 	} {
 		migration, err := os.ReadFile(path)
 		if err != nil {
@@ -100,7 +100,7 @@ func TestPostgresReservationsAcrossReplicas(t *testing.T) {
 		t.Fatalf("held=%v err=%v", spent, err)
 	}
 	var id int64
-	if err := pool.QueryRow(ctx, `select min(id) from public.ai_usage_ledger`).Scan(&id); err != nil {
+	if err := pool.QueryRow(ctx, `select min(id) from platform.ai_usage_ledger`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	if err := first.Settle(ctx, id, Usage{PromptTokens: 1000}, .25, true); err != nil {

@@ -16,9 +16,9 @@ func PurgeEmailPreferenceChanges(ctx context.Context, db *database.DB, cutoff ti
 		return 0, errors.New("database pool unavailable")
 	}
 	tag, err := pool.Exec(ctx, `
-delete from public.learning_email_preference_changes
+delete from learn.learning_email_preference_changes
 where ctid in (
-  select ctid from public.learning_email_preference_changes
+  select ctid from learn.learning_email_preference_changes
   where created_at < $1
   limit $2
 )`, cutoff, limit)

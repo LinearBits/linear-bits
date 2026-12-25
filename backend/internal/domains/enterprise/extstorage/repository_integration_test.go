@@ -38,13 +38,14 @@ func openExtStorageTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *Reposi
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, []string{extStorageOwnerID, extStorageOtherID})
+		_, _ = pool.Exec(ctx, `delete from platform.extension_account_storage where profile_id = any($1::uuid[])`, []string{extStorageOwnerID, extStorageOtherID})
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, []string{extStorageOwnerID, extStorageOtherID})
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	for _, id := range []string{extStorageOwnerID, extStorageOtherID} {
 		if _, err := pool.Exec(ctx,
-			`insert into public.profiles (id, email, display_name) values ($1, $2, 'Extension Storage')`,
+			`insert into identity.users (id, email, display_name) values ($1, $2, 'Extension Storage')`,
 			id, id+"@example.test"); err != nil {
 			t.Fatal(err)
 		}
@@ -112,7 +113,7 @@ func TestRepositoryKeyCapHoldsUnderConcurrency(t *testing.T) {
 		}
 	}
 	var stored int
-	if err := pool.QueryRow(ctx, `select count(*) from public.extension_account_storage where profile_id = $1`, extStorageOwnerID).Scan(&stored); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.extension_account_storage where profile_id = $1`, extStorageOwnerID).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	if saved != limit || limited != 20-limit || stored != limit {
@@ -130,7 +131,7 @@ func TestSchemaRejectsOversizedValuesAndBadIdentifiers(t *testing.T) {
 		"huge value":     {"acme", "k", fmt.Sprintf(`"%070000d"`, 0)},
 	} {
 		_, err := pool.Exec(ctx, `
-insert into public.extension_account_storage (profile_id, extension_id, key, value)
+insert into platform.extension_account_storage (profile_id, extension_id, key, value)
 values ($1, $2, $3, $4::jsonb)`, append([]any{extStorageOwnerID}, args...)...)
 		if err == nil {
 			t.Fatalf("%s: insert succeeded", name)

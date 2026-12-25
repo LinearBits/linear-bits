@@ -6,10 +6,10 @@ import (
 	"testing"
 )
 
-// Regression test (F001): core article search runs on the Pad pool (system
-// tenant) and must restrict crm_ops.documents strictly to public published
-// platform studio articles. Tenant-scoped ERP knowledge base documents belong
-// exclusively to h.erp.SearchERP.
+// Regression test (F001): core article search runs on the Pad pool and must
+// restrict learn.articles strictly to public published platform studio
+// articles. Tenant-scoped ERP knowledge base documents belong exclusively to
+// h.erp.SearchERP.
 func TestSearchSQLRestrictsDocumentsToPublicStudioArticles(t *testing.T) {
 	body, err := os.ReadFile("../../admin/youtubestudio/ownership_search_port.go")
 	if err != nil {
@@ -18,21 +18,21 @@ func TestSearchSQLRestrictsDocumentsToPublicStudioArticles(t *testing.T) {
 	lower := strings.ToLower(string(body))
 
 	for _, want := range []string{
-		"from crm_ops.documents",
-		"tenant_id = kernel.system_tenant_id()",
-		"doc_kind = 'studio_article'",
-		"and is_public",
-		"not coalesce(archived, false)",
+		"from learn.articles",
+		"where is_public",
 		"deleted_at is null",
 		"status = 'published'",
 		"nullif(slug, '') is not null",
 		"'/articles/' || slug",
 	} {
 		if !strings.Contains(lower, want) {
-			t.Errorf("crm_ops.documents search branch missing required guard %q:\n%s", want, lower)
+			t.Errorf("learn.articles search branch missing required guard %q:\n%s", want, lower)
 		}
 	}
 
+	if strings.Contains(lower, "tenant_id") {
+		t.Error("learn.articles search port must not filter on tenant_id")
+	}
 	if strings.Contains(lower, "/erp/knowledge/documents/") {
 		t.Error("article search port must not retain the /erp/knowledge/documents/ URL fallback")
 	}

@@ -93,7 +93,7 @@ export function createDocumentPersistence({
     observed.set(documentName, session);
     try {
       const res = await withTimeout(
-        pool.query('SELECT data FROM yjs_documents WHERE name = $1', [documentName]),
+        pool.query('SELECT data FROM collab.yjs_documents WHERE name = $1', [documentName]),
         fetchTimeoutMs,
         'Postgres fetch',
       );
@@ -153,13 +153,13 @@ export function createDocumentPersistence({
         const written =
           remembered === ABSENT
             ? await query(
-                `INSERT INTO yjs_documents (name, data, updated_at)
+                `INSERT INTO collab.yjs_documents (name, data, updated_at)
                  VALUES ($1, $2, now())
                  ON CONFLICT (name) DO NOTHING`,
                 [documentName, bytes],
               )
             : await query(
-                `UPDATE yjs_documents SET data = $2, updated_at = now()
+                `UPDATE collab.yjs_documents SET data = $2, updated_at = now()
                  WHERE name = $1 AND ${ROW_DIGEST} = $3`,
                 [documentName, bytes, remembered],
               );
@@ -172,7 +172,7 @@ export function createDocumentPersistence({
         const lockRow = () =>
           query(
             `SELECT CASE WHEN ${ROW_DIGEST} IS DISTINCT FROM $2::text THEN data END AS data
-             FROM yjs_documents WHERE name = $1 FOR UPDATE`,
+             FROM collab.yjs_documents WHERE name = $1 FOR UPDATE`,
             [documentName, remembered ?? null],
           );
         let res = await lockRow();
@@ -180,7 +180,7 @@ export function createDocumentPersistence({
         if (res.rows.length === 0) {
           // Concurrent creators cannot both INSERT; whoever loses re-reads the row it lost to.
           const created = await query(
-            `INSERT INTO yjs_documents (name, data, updated_at)
+            `INSERT INTO collab.yjs_documents (name, data, updated_at)
              VALUES ($1, $2, now())
              ON CONFLICT (name) DO NOTHING`,
             [documentName, bytes],
@@ -213,7 +213,7 @@ export function createDocumentPersistence({
             inTransaction = false;
             return;
           }
-          await query('UPDATE yjs_documents SET data = $2, updated_at = now() WHERE name = $1', [
+          await query('UPDATE collab.yjs_documents SET data = $2, updated_at = now() WHERE name = $1', [
             documentName,
             bufferView(next),
           ]);

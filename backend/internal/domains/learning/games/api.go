@@ -292,7 +292,7 @@ func (h *Handler) handleAchievementAction(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, achievementsResponse{Unlocked: granted})
 }
 
-// Bounds on the free-text columns of public.rooms and public.matches, neither of
+// Bounds on the free-text columns of learn.rooms and learn.matches, neither of
 // which has a length check. A room code is at most hub.MaxRoomCodeLength
 // characters because that is as many as the realtime hub will keep (a longer one
 // could never be joined); titles and game ids sit well above anything the lobby
@@ -311,8 +311,8 @@ func storableText(s string) bool {
 	return utf8.ValidString(s) && !strings.ContainsRune(s, 0)
 }
 
-// validMatchMode mirrors the mode check constraint shared by public.rooms and
-// public.matches.
+// validMatchMode mirrors the mode check constraint shared by learn.rooms and
+// learn.matches.
 func validMatchMode(mode string) bool {
 	switch mode {
 	case "duel", "ffa", "tournament":

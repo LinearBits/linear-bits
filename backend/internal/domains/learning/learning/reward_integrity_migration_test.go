@@ -49,7 +49,7 @@ func TestNoGrantReadsAMirrorSyncClockAsEvidenceOfTodaysWork(t *testing.T) {
 				// A timed mock grades passes made before it began.
 				"and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%'",
 				// Memory-house client grades must not mint problem_solved XP.
-				"(exists (select 1 from public.problem_progress p\n     where p.profile_id = $1 and p.run_passed and p.run_passed_at >= $2)),",
+				"(exists (select 1 from learn.problem_progress p\n     where p.profile_id = $1 and p.run_passed and p.run_passed_at >= $2)),",
 			},
 		},
 		{
@@ -93,7 +93,7 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 	}
 	src := string(body)
 	for _, banned := range []string{
-		"from public.problem_submissions s",
+		"from learn.problem_submissions s",
 		"a.kind = 'recall' and a.correct",
 		`{"typealong_run",`,
 	} {
@@ -111,7 +111,7 @@ func TestRewardEvidenceRejectsClientReportedWork(t *testing.T) {
 			t.Errorf("reward evidence is missing trust gate %q", required)
 		}
 	}
-	attemptReads := nearbySQLBlocks(src, "from public.problem_attempts a", 320)
+	attemptReads := nearbySQLBlocks(src, "from learn.problem_attempts a", 320)
 	if len(attemptReads) == 0 {
 		t.Fatal("reward evidence has no problem-attempt read")
 	}
@@ -178,7 +178,7 @@ func nearbySQLBlocks(src, needle string, size int) []string {
 }
 
 func TestRewardIntegrityAndProblemStatsMigrationContracts(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/004_learning_and_content.sql")
+	body, err := embeddeddb.Migrations.ReadFile("migrations/learn/001_learn_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,14 +186,14 @@ func TestRewardIntegrityAndProblemStatsMigrationContracts(t *testing.T) {
 	for _, contract := range []string{
 		"ingested_at timestamp with time zone default now() not null",
 		"problem_submissions_ingested_idx",
-		"create table public.problem_stats",
+		"create table learn.problem_stats",
 		"primary key (problem_id, language)",
 		"runtime_ladder_ms integer[] default '{}'::integer[] not null",
-		"create table public.problem_stats_refresh",
+		"create table learn.problem_stats_refresh",
 		"watermark timestamp with time zone default '-infinity'::timestamp with time zone not null",
 	} {
 		if !strings.Contains(sql, contract) {
-			t.Errorf("004_learning_and_content.sql is missing contract %q", contract)
+			t.Errorf("learn/001_learn_schema.sql is missing contract %q", contract)
 		}
 	}
 }
@@ -201,7 +201,7 @@ func TestRewardIntegrityAndProblemStatsMigrationContracts(t *testing.T) {
 // The named check constraints on problem_stats must not collide across inline
 // and table-level checks.
 func TestProblemStatsConstraintNamesDoNotCollideWithGeneratedOnes(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/004_learning_and_content.sql")
+	body, err := embeddeddb.Migrations.ReadFile("migrations/learn/001_learn_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestProblemStatsConstraintNamesDoNotCollideWithGeneratedOnes(t *testing.T) 
 		"CONSTRAINT problem_stats_solvers_lte_attempters",
 	} {
 		if !strings.Contains(sql, want) {
-			t.Errorf("004_learning_and_content.sql is missing %q", want)
+			t.Errorf("learn/001_learn_schema.sql is missing %q", want)
 		}
 	}
 }

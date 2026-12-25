@@ -17,7 +17,7 @@ type SearchHitRow struct {
 	Score    float64
 }
 
-// SearchPublishedArticles searches public studio_article rows in crm_ops.documents.
+// SearchPublishedArticles searches public studio articles in learn.articles.
 func SearchPublishedArticles(
 	ctx context.Context,
 	q database.DBTX,
@@ -30,17 +30,14 @@ select 'article'::text as kind,
        'knowledge'::text as category,
        slug as id,
        coalesce(nullif(title, ''), slug) as title,
-       case when $4::bool then '' else left(coalesce(nullif(summary, ''), nullif(subtitle, ''), doc_kind), 120) end as subtitle,
+       case when $4::bool then '' else left(coalesce(nullif(summary, ''), nullif(subtitle, ''), 'article'), 120) end as subtitle,
        ('/articles/' || slug) as url,
        greatest(
          similarity(coalesce(title, ''), $1::text),
          case when title ilike $2 escape '\' then 0.66 else 0.44 end
        )::float8 as score
-from crm_ops.documents
-where tenant_id = kernel.system_tenant_id()
-  and doc_kind = 'studio_article'
-  and is_public
-  and not coalesce(archived, false)
+from learn.articles
+where is_public
   and deleted_at is null
   and status = 'published'
   and nullif(slug, '') is not null

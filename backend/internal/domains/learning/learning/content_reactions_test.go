@@ -220,18 +220,20 @@ func TestContentReactionsRepositoryAggregatesSceneBook(t *testing.T) {
 		sceneID   = "state-workshop"
 		entityID  = problemID + ":" + sceneID
 	)
+	_, _ = pool.Exec(ctx, `delete from learn.content_reactions where entity_id in ($1, 'climbing-stairs')`, entityID)
+	_, _ = pool.Exec(ctx, `delete from learn.memory_scene_preferences where problem_id = $1`, problemID)
 
 	if _, err := pool.Exec(ctx, `
-insert into public.memory_scene_preferences
+insert into learn.memory_scene_preferences
   (profile_id, problem_id, scene_id, reaction, is_default)
 values ($1::uuid, $2, $3, 'hard-to-picture', false)`, alice, problemID, sceneID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.content_reactions
+insert into learn.content_reactions
   (profile_id, entity_type, entity_id, reaction, created_at, updated_at)
 select profile_id, 'scene', problem_id || ':' || scene_id, reaction, created_at, updated_at
-from public.memory_scene_preferences
+from learn.memory_scene_preferences
 where reaction <> ''
 on conflict (profile_id, entity_type, entity_id) do nothing`); err != nil {
 		t.Fatal(err)
@@ -423,7 +425,7 @@ func TestContentReactionsRepositoryCapsVotesPerAccount(t *testing.T) {
 	owner := memoryRoomTestOwner(t, pool, "Content reaction cap")
 	repo := TestRepository(database.NewDB(pool))
 	if _, err := pool.Exec(ctx, `
-insert into public.content_reactions (profile_id, entity_type, entity_id, reaction)
+insert into learn.content_reactions (profile_id, entity_type, entity_id, reaction)
 select $1::uuid, 'game', 'cap-' || n, 'locks-in'
 from generate_series(1, $2::int) as n`, owner, maxContentReactionsPerAccount); err != nil {
 		t.Fatal(err)
@@ -440,7 +442,7 @@ from generate_series(1, $2::int) as n`, owner, maxContentReactionsPerAccount); e
 	}
 	var copied int
 	if err := pool.QueryRow(ctx, `
-select count(*)::int from public.content_reactions
+select count(*)::int from learn.content_reactions
 where profile_id = $1::uuid and entity_type = 'scene' and entity_id = 'two-sum-sorted:cap-copied'`, owner).Scan(&copied); err != nil || copied != 0 {
 		t.Fatalf("preference push copied a vote past the cap: rows=%d err=%v", copied, err)
 	}
@@ -462,11 +464,11 @@ func TestContentReactionTargetLookupPostgres(t *testing.T) {
 	const problemID = "reaction-target-problem"
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.memory_scene_overrides where problem_id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.memory_scene_retirements where problem_id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.memory_scene_overrides where problem_id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.memory_scene_retirements where problem_id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = $1`, problemID)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.problems (id, title, difficulty, plugin_id) values ($1, 'Target', 'Easy', $1)`, problemID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.problems (id, title, difficulty, plugin_id) values ($1, 'Target', 'Easy', $1)`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	for id, want := range map[string]bool{problemID: true, "reaction-target-missing": false} {
@@ -479,14 +481,14 @@ func TestContentReactionTargetLookupPostgres(t *testing.T) {
 		t.Fatalf("KnownProblemPlugins = %v, %v", got, err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.memory_scene_overrides
+insert into learn.memory_scene_overrides
   (topic_id, problem_id, scene_id, source, title, trigger_text, story, art_src, motif_ids)
 values ('arrays', $1, 'made-here', $2, 'Made here', 'Trigger', 'A story long enough to keep.',
         '/scenes/made-here.webp', array['pointer'])`, problemID, memorySceneSourceCreated); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.memory_scene_retirements (topic_id, problem_id, scene_id)
+insert into learn.memory_scene_retirements (topic_id, problem_id, scene_id)
 values ('arrays', $1, 'retired-here')`, problemID); err != nil {
 		t.Fatal(err)
 	}
@@ -518,7 +520,7 @@ func TestSceneReactionTallyCanUseTheTallyIndex(t *testing.T) {
 	rows, err := tx.Query(ctx, `
 explain (format text)
 select split_part(entity_id, ':', 1), split_part(entity_id, ':', 2), reaction, count(*)::int
-from public.content_reactions
+from learn.content_reactions
 where entity_type = 'scene'
   and reaction <> ''
   and split_part(entity_id, ':', 2) <> ''

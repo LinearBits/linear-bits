@@ -10,7 +10,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/extkit"
 )
 
-// Repository delegates public.extension_account_storage operations to
+// Repository delegates platform.extension_account_storage operations to
 // shared/extkit, which owns the table.
 type Repository struct {
 	kv *extkit.AccountKVStore

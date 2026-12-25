@@ -26,16 +26,17 @@ func TestBillingValueStreakCountsDaysNotAnswers(t *testing.T) {
 		t.Fatal(err)
 	}
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (display_name, is_anonymous) values ('Value streak', false) returning id::text`).Scan(&profileID); err != nil {
+	if err := pool.QueryRow(ctx, `insert into identity.users (display_name, is_anonymous) values ('Value streak', false) returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.learning_activity_days where profile_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, profileID)
 	})
 	for _, insert := range []string{
-		`insert into public.learning_activity_days(profile_id,day,kind)
+		`insert into learn.learning_activity_days(profile_id,day,kind)
  select $1::uuid, current_date - n, kind from unnest(array[0,1,2,5]) n cross join unnest(array['run','recall']) kind`,
-		`insert into public.learning_activity_days(profile_id,day,kind) values ($1::uuid,current_date+1,'run')`,
+		`insert into learn.learning_activity_days(profile_id,day,kind) values ($1::uuid,current_date+1,'run')`,
 	} {
 		if _, err := pool.Exec(ctx, insert, profileID); err != nil {
 			t.Fatal(err)

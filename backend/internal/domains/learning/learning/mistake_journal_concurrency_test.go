@@ -16,11 +16,11 @@ func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	owner, id := uuid.NewString(), uuid.NewString()
-	if _, err := pool.Exec(ctx, `insert into public.profiles(id) values ($1)`, owner); err != nil {
+	if _, err := pool.Exec(ctx, `insert into identity.users(id) values ($1)`, owner); err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(context.Background(), `delete from public.profiles where id=$1`, owner)
-	if _, err := pool.Exec(ctx, `insert into public.learning_mistake_journal(id,profile_id,title,source_kind,root_cause,confidence,next_review_at) values ($1,$2,'Review test','problem','other',3,now())`, id, owner); err != nil {
+	defer pool.Exec(context.Background(), `delete from identity.users where id=$1`, owner)
+	if _, err := pool.Exec(ctx, `insert into learn.learning_mistake_journal(id,profile_id,title,source_kind,root_cause,confidence,next_review_at) values ($1,$2,'Review test','problem','other',3,now())`, id, owner); err != nil {
 		t.Fatal(err)
 	}
 	repo := TestRepository(database.NewDB(pool))
@@ -29,7 +29,7 @@ func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer lock.Rollback(context.Background())
-	if _, err := lock.Exec(ctx, `select id from public.learning_mistake_journal where id=$1 for update`, id); err != nil {
+	if _, err := lock.Exec(ctx, `select id from learn.learning_mistake_journal where id=$1 for update`, id); err != nil {
 		t.Fatal(err)
 	}
 	results := make(chan error, 8)
@@ -64,7 +64,7 @@ func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {
 		}
 	}
 	var count int
-	if err := pool.QueryRow(ctx, `select review_count from public.learning_mistake_journal where id=$1`, id).Scan(&count); err != nil {
+	if err := pool.QueryRow(ctx, `select review_count from learn.learning_mistake_journal where id=$1`, id).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 4 {

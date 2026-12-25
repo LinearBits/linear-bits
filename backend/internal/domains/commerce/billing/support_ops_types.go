@@ -29,7 +29,7 @@ type RefundRecord struct {
 
 // SupportAuditEntry is the audit trail row written for every money-touching
 // support action. Kept structurally identical to admin.auditEntry so both land
-// in public.admin_audit_log; billing cannot import admin without a cycle.
+// in platform.audit_logs; billing cannot import admin without a cycle.
 type SupportAuditEntry struct {
 	ActorProfileID string
 	ActorEmail     string

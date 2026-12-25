@@ -13,13 +13,13 @@ import (
 
 const getRoom = `-- name: GetRoom :one
 select code, host_profile_id, title, game_id, mode, capacity, is_public, created_at, last_active_at
-from public.rooms
+from learn.rooms
 where code = $1
 `
 
-func (q *Queries) GetRoom(ctx context.Context, code string) (Room, error) {
+func (q *Queries) GetRoom(ctx context.Context, code string) (LearnRoom, error) {
 	row := q.db.QueryRow(ctx, getRoom, code)
-	var i Room
+	var i LearnRoom
 	err := row.Scan(
 		&i.Code,
 		&i.HostProfileID,
@@ -36,21 +36,21 @@ func (q *Queries) GetRoom(ctx context.Context, code string) (Room, error) {
 
 const listPublicRooms = `-- name: ListPublicRooms :many
 select code, host_profile_id, title, game_id, mode, capacity, is_public, created_at, last_active_at
-from public.rooms
+from learn.rooms
 where is_public = true
 order by last_active_at desc
 limit $1
 `
 
-func (q *Queries) ListPublicRooms(ctx context.Context, rowLimit int32) ([]Room, error) {
+func (q *Queries) ListPublicRooms(ctx context.Context, rowLimit int32) ([]LearnRoom, error) {
 	rows, err := q.db.Query(ctx, listPublicRooms, rowLimit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Room{}
+	items := []LearnRoom{}
 	for rows.Next() {
-		var i Room
+		var i LearnRoom
 		if err := rows.Scan(
 			&i.Code,
 			&i.HostProfileID,
@@ -73,7 +73,7 @@ func (q *Queries) ListPublicRooms(ctx context.Context, rowLimit int32) ([]Room, 
 }
 
 const touchRoom = `-- name: TouchRoom :exec
-update public.rooms
+update learn.rooms
 set last_active_at = now()
 where code = $1
 `
@@ -84,7 +84,7 @@ func (q *Queries) TouchRoom(ctx context.Context, code string) error {
 }
 
 const upsertRoom = `-- name: UpsertRoom :one
-insert into public.rooms (code, host_profile_id, title, game_id, mode, capacity, is_public, last_active_at)
+insert into learn.rooms (code, host_profile_id, title, game_id, mode, capacity, is_public, last_active_at)
 values (
   $1,
   $2::uuid,
@@ -96,15 +96,15 @@ values (
   now()
 )
 on conflict (code) do update set
-  host_profile_id = coalesce(excluded.host_profile_id, public.rooms.host_profile_id),
-  title = coalesce(excluded.title, public.rooms.title),
-  game_id = coalesce(excluded.game_id, public.rooms.game_id),
-  mode = coalesce($5::text, public.rooms.mode),
-  capacity = coalesce($6::int, public.rooms.capacity),
-  is_public = coalesce($7::bool, public.rooms.is_public),
+  host_profile_id = coalesce(excluded.host_profile_id, learn.rooms.host_profile_id),
+  title = coalesce(excluded.title, learn.rooms.title),
+  game_id = coalesce(excluded.game_id, learn.rooms.game_id),
+  mode = coalesce($5::text, learn.rooms.mode),
+  capacity = coalesce($6::int, learn.rooms.capacity),
+  is_public = coalesce($7::bool, learn.rooms.is_public),
   last_active_at = now()
-where public.rooms.host_profile_id is null
-   or public.rooms.host_profile_id = excluded.host_profile_id
+where learn.rooms.host_profile_id is null
+   or learn.rooms.host_profile_id = excluded.host_profile_id
 returning code, host_profile_id, title, game_id, mode, capacity, is_public, created_at, last_active_at
 `
 
@@ -123,7 +123,7 @@ type UpsertRoomParams struct {
 // the insert defaults, so the update reads the arguments themselves).
 // Host-only overwrite, enforced here so a concurrent claim of the same code
 // cannot slip between the handler's host check and this write.
-func (q *Queries) UpsertRoom(ctx context.Context, arg UpsertRoomParams) (Room, error) {
+func (q *Queries) UpsertRoom(ctx context.Context, arg UpsertRoomParams) (LearnRoom, error) {
 	row := q.db.QueryRow(ctx, upsertRoom,
 		arg.Code,
 		arg.HostProfileID,
@@ -133,7 +133,7 @@ func (q *Queries) UpsertRoom(ctx context.Context, arg UpsertRoomParams) (Room, e
 		arg.Capacity,
 		arg.IsPublic,
 	)
-	var i Room
+	var i LearnRoom
 	err := row.Scan(
 		&i.Code,
 		&i.HostProfileID,

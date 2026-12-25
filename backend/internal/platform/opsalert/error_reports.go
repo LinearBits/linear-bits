@@ -51,7 +51,7 @@ func (p triagedErrorReportCounts) RecentErrors(ctx context.Context) (browser, ba
 	if p.pool != nil {
 		rows, err := p.pool.Query(ctx, `
 select fingerprint, status
-from public.client_error_triage
+from platform.client_error_triage
 where fingerprint = any($1::text[])`, fps)
 		if err != nil {
 			return 0, 0, err

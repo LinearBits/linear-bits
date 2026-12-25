@@ -14,7 +14,7 @@ import (
 func TestCreateCanvasLimitIsAtomic(t *testing.T) {
 	ctx, pool, repo := openCanvasTestDB(t)
 	if _, err := pool.Exec(ctx, `
-insert into crm_ops.collab_boards (owner_profile_id, title, doc)
+insert into collab.collab_boards (owner_profile_id, title, doc)
 select $1::uuid, 'existing', '{}'::jsonb from generate_series(1, $2::int)`,
 		yjsCanvasOwnerID, MaxCanvasesPerProfile-1); err != nil {
 		t.Fatal(err)
@@ -35,12 +35,12 @@ select $1::uuid, 'existing', '{}'::jsonb from generate_series(1, $2::int)`,
 	if _, err := pool.Exec(ctx, `
 create function public.audit_canvas_creation_delay() returns trigger language plpgsql as $$
 begin perform pg_sleep(0.1); return new; end $$;
-create trigger audit_canvas_creation_delay before insert on crm_ops.collab_boards
+create trigger audit_canvas_creation_delay before insert on collab.collab_boards
 for each row execute function public.audit_canvas_creation_delay()`); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(ctx, `drop trigger audit_canvas_creation_delay on crm_ops.collab_boards;
+		if _, err := pool.Exec(ctx, `drop trigger audit_canvas_creation_delay on collab.collab_boards;
 drop function public.audit_canvas_creation_delay()`); err != nil {
 			t.Error(err)
 		}
@@ -72,7 +72,7 @@ drop function public.audit_canvas_creation_delay()`); err != nil {
 		t.Fatalf("one remaining canvas slot admitted %d concurrent saves", accepted)
 	}
 	var count int
-	if err := pool.QueryRow(ctx, `select count(*) from crm_ops.collab_boards where owner_profile_id=$1`, yjsCanvasOwnerID).Scan(&count); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from collab.collab_boards where owner_profile_id=$1`, yjsCanvasOwnerID).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != MaxCanvasesPerProfile {

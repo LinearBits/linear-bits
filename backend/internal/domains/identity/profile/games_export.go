@@ -32,25 +32,6 @@ func (r *Repository) ProfileAnonymousStatus(ctx context.Context, id string) (exi
 	return true, row.IsAnonymous, nil
 }
 
-// LeaderboardGlobalAccounts returns top non-anonymous profiles ordered by XP.
-func (r *Repository) LeaderboardGlobalAccounts(ctx context.Context, limit int) ([]LeaderboardProfile, error) {
-	rows, err := r.q.LeaderboardGlobalAccounts(ctx, int32(limit))
-	if err != nil {
-		return nil, err
-	}
-	out := make([]LeaderboardProfile, len(rows))
-	for i, row := range rows {
-		out[i] = LeaderboardProfile{
-			ID:          database.PgUUIDString(row.ProfileID),
-			DisplayName: row.DisplayName,
-			AvatarSeed:  row.AvatarSeed,
-			Level:       database.PgInt4Int(row.Level),
-			XP:          int64(row.Xp),
-		}
-	}
-	return out, nil
-}
-
 // LeaderboardProfilesByIDs batch-loads display fields for the requested profile IDs.
 func (r *Repository) LeaderboardProfilesByIDs(ctx context.Context, ids []string) (map[string]LeaderboardProfile, error) {
 	out := make(map[string]LeaderboardProfile, len(ids))
@@ -58,12 +39,14 @@ func (r *Repository) LeaderboardProfilesByIDs(ctx context.Context, ids []string)
 		return out, nil
 	}
 	uuids := make([]pgtype.UUID, 0, len(ids))
+	validIDs := make([]string, 0, len(ids))
 	for _, id := range ids {
 		uid, err := database.ParseUUID(id)
 		if err != nil {
 			continue
 		}
 		uuids = append(uuids, uid)
+		validIDs = append(validIDs, database.PgUUIDString(uid))
 	}
 	if len(uuids) == 0 {
 		return out, nil
@@ -78,7 +61,20 @@ func (r *Repository) LeaderboardProfilesByIDs(ctx context.Context, ids []string)
 			ID:          pid,
 			DisplayName: row.DisplayName,
 			AvatarSeed:  row.AvatarSeed,
-			Level:       database.PgInt4Int(row.Level),
+			Level:       1,
+		}
+	}
+	if r != nil && r.hydrators.LoadLearning != nil {
+		balances, err := r.hydrators.LoadLearning(ctx, validIDs)
+		if err != nil {
+			return nil, err
+		}
+		for pid, p := range out {
+			if b, ok := balances[pid]; ok {
+				p.Level = b.Level
+				p.XP = int64(b.XP)
+				out[pid] = p
+			}
 		}
 	}
 	return out, nil

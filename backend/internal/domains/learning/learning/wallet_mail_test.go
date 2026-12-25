@@ -294,7 +294,7 @@ func TestWalletMailRecipientAppliesTheDripGatesAgainstPostgres(t *testing.T) {
 	repo, pool, ownerID := rewardEvidenceTestOwner(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-update public.profiles set email = 'wallet-' || id::text || '@example.com' where id = $1::uuid`,
+update identity.users set email = 'wallet-' || id::text || '@example.com' where id = $1::uuid`,
 		ownerID); err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ update public.profiles set email = 'wallet-' || id::text || '@example.com' where
 		t.Fatalf("unproved address: ok=%v err=%v, want no recipient", ok, err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.profiles set email_verified_at = now() where id = $1::uuid`, ownerID); err != nil {
+update identity.users set email_verified_at = now() where id = $1::uuid`, ownerID); err != nil {
 		t.Fatal(err)
 	}
 	email, token, ok, err := repo.WalletMailRecipient(ctx, ownerID)
@@ -313,7 +313,7 @@ update public.profiles set email_verified_at = now() where id = $1::uuid`, owner
 		t.Fatalf("token changed between notices: %q then %q", token, again)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.learning_drip_preferences set opted_out_at = now() where profile_id = $1::uuid`,
+update learn.learning_drip_preferences set opted_out_at = now() where profile_id = $1::uuid`,
 		ownerID); err != nil {
 		t.Fatal(err)
 	}

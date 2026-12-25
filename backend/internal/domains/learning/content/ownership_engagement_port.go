@@ -11,7 +11,7 @@ func ProblemIDsByTag(ctx context.Context, q database.DBTX, tagID string) ([]stri
 	if tagID == "" {
 		return []string{}, nil
 	}
-	rows, err := q.Query(ctx, `select problem_id from public.problem_tags where tag_id = $1`, tagID)
+	rows, err := q.Query(ctx, `select problem_id from learn.problem_tags where tag_id = $1`, tagID)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +39,7 @@ func ProblemTagsForProblems(
 	}
 	rows, err := q.Query(ctx, `
 select pt.problem_id, pt.tag_id
-from public.problem_tags pt
+from learn.problem_tags pt
 where pt.problem_id = any($1::text[])
   and pt.tag_id = any($2::text[])`, problemIDs, tagFilter)
 	if err != nil {
@@ -65,11 +65,11 @@ func PublishedMemoryRoomIDs(
 ) ([]string, error) {
 	rows, err := q.Query(ctx, `
 select distinct s.item_id
-from public.memory_room_specs s
-join public.items i on i.id = s.item_id and i.published_at is not null and i.archived_at is null
+from learn.memory_room_specs s
+join learn.items i on i.id = s.item_id and i.published_at is not null and i.archived_at is null
 where ($1 = '' or s.item_id = $1)
   and ($2 = '' or exists (
-    select 1 from public.problem_tags pt where pt.problem_id = s.item_id and pt.tag_id = $2
+    select 1 from learn.problem_tags pt where pt.problem_id = s.item_id and pt.tag_id = $2
   ))`, problemID, tagID)
 	if err != nil {
 		return nil, err

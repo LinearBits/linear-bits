@@ -53,13 +53,21 @@ func TestWalletMetricsCountThePeriodsWalletsSpendersAndLevels(t *testing.T) {
 	newMember := func(name string, test bool) string {
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous, is_test)
+insert into identity.users (display_name, is_anonymous, is_test)
 values ($1, false, $2)
 returning id::text`, name, test).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none')`, id); err != nil {
+			t.Fatal(err)
+		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `delete from billing.meter_ledger where profile_id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `delete from billing.meter_balances where profile_id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `delete from billing.accounts where user_id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, id)
 		})
 		return id
 	}

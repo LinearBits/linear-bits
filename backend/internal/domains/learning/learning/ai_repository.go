@@ -45,7 +45,7 @@ func insertPendingLearningAIAudit(
 ) error {
 	var insertedRequestID string
 	err := tx.QueryRow(ctx, `
-insert into public.learning_ai_audit as audit (
+insert into learn.learning_ai_audit as audit (
   profile_id, request_id, mode, item_id, hint_level, policy_version,
   provider, fallback, fallback_reason, citation_ids, requested_at
 )
@@ -88,7 +88,7 @@ func lockedLearningAIHintLevel(
 	var highest int
 	err := tx.QueryRow(ctx, `
 select highest_hint_level
-from public.learning_ai_hint_progress
+from learn.learning_ai_hint_progress
 where profile_id = $1 and item_id = $2
 for update`, owner, itemID).Scan(&highest)
 	if database.IsNoRows(err) {
@@ -112,12 +112,12 @@ func advanceLearningAIHintLevel(
 	hintLevel int,
 ) error {
 	_, err := tx.Exec(ctx, `
-insert into public.learning_ai_hint_progress
+insert into learn.learning_ai_hint_progress
   (profile_id, item_id, highest_hint_level, updated_at)
 values ($1, $2, $3, now())
 on conflict (profile_id, item_id) do update set
   highest_hint_level = greatest(
-    public.learning_ai_hint_progress.highest_hint_level,
+    learn.learning_ai_hint_progress.highest_hint_level,
     excluded.highest_hint_level
   ),
   updated_at = now()`, owner, itemID, hintLevel)
@@ -206,7 +206,7 @@ func (r *Repository) ReleaseLearningAIReservation(
 	var requestedAt time.Time
 	err = tx.QueryRow(ctx, `
 select quota_consumed, requested_at
-from public.learning_ai_audit
+from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2
   and provider = 'pending' and completed_at is null
 for update`, owner, record.RequestID).Scan(&consumed, &requestedAt)
@@ -218,14 +218,14 @@ for update`, owner, record.RequestID).Scan(&consumed, &requestedAt)
 	}
 	if consumed {
 		if _, err := tx.Exec(ctx, `
-update public.learning_ai_daily_usage
+update learn.learning_ai_daily_usage
 set request_count = greatest(request_count - 1, 0), updated_at = now()
 where profile_id = $1 and usage_day = $2::date`, owner, requestedAt.UTC()); err != nil {
 			return err
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-delete from public.learning_ai_audit
+delete from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2`, owner, record.RequestID); err != nil {
 		return err
 	}
@@ -247,7 +247,7 @@ func (r *Repository) RemainingLearningAIQuota(
 	err = r.db.Pool().QueryRow(ctx, `
 select coalesce((
   select request_count
-  from public.learning_ai_daily_usage
+  from learn.learning_ai_daily_usage
   where profile_id = $1 and usage_day = $2::date
 ), 0)`, owner, at.UTC()).Scan(&used)
 	if err != nil {
@@ -289,7 +289,7 @@ func (r *Repository) ReserveLearningAIRequest(
 
 	var used int
 	err = tx.QueryRow(ctx, `
-insert into public.learning_ai_daily_usage as usage
+insert into learn.learning_ai_daily_usage as usage
   (profile_id, usage_day, request_count, updated_at)
 select $1, $2::date, 1, now()
 where $3::int > 0
@@ -300,7 +300,7 @@ where usage.request_count < $3::int
 returning request_count`, owner, requestedAt, limit).Scan(&used)
 	if database.IsNoRows(err) {
 		if _, updateErr := tx.Exec(ctx, `
-update public.learning_ai_audit
+update learn.learning_ai_audit
 set provider = 'deterministic', fallback = true, fallback_reason = 'quota_exceeded',
     completed_at = now(), updated_at = now()
 where profile_id = $1 and request_id = $2`, owner, record.RequestID); updateErr != nil {
@@ -317,7 +317,7 @@ where profile_id = $1 and request_id = $2`, owner, record.RequestID); updateErr 
 
 	// Hint advancement waits for provider success (CommitLearningAIHints).
 	if _, err := tx.Exec(ctx, `
-update public.learning_ai_audit
+update learn.learning_ai_audit
 set quota_consumed = true, fallback = false, fallback_reason = null, updated_at = now()
 where profile_id = $1 and request_id = $2`, owner, record.RequestID); err != nil {
 		return 0, false, err
@@ -351,7 +351,7 @@ func recordLearningAIAudit(
 	}
 	requestedAt := record.RequestedAt.UTC()
 	tag, err := execer.Exec(ctx, `
-insert into public.learning_ai_audit as audit (
+insert into learn.learning_ai_audit as audit (
   profile_id, request_id, mode, item_id, hint_level, policy_version,
   provider, fallback, fallback_reason, citation_ids, requested_at, completed_at
 )

@@ -173,7 +173,7 @@ func TestRetentionConfigFromEnvClampsAndFallsBack(t *testing.T) {
 }
 
 func TestRetentionSweepsOnTheIndexedServerClock(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/003_identity_and_access.sql")
+	body, err := embeddeddb.Migrations.ReadFile("migrations/platform/001_platform_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestRetentionSweepsOnTheIndexedServerClock(t *testing.T) {
 	// have no index behind it.
 	if !strings.Contains(sql, "client_error_reports_received_idx") ||
 		!strings.Contains(sql, "(received_at desc)") {
-		t.Fatal("retention index on received_at is missing from migration 003")
+		t.Fatal("retention index on received_at is missing from platform migration")
 	}
 }
 

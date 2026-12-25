@@ -13,9 +13,8 @@ import (
 
 func profileFromCreateGuestRow(row sqlcgen.CreateGuestProfileRow) identitykit.Profile {
 	return profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -23,9 +22,8 @@ func profileFromCreateGuestRow(row sqlcgen.CreateGuestProfileRow) identitykit.Pr
 
 func profileFromCreateEmailRow(row sqlcgen.CreateEmailProfileRow) identitykit.Profile {
 	return profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -41,7 +39,7 @@ func (r *Repository) GetProfileSettings(ctx context.Context, profileID string) (
 	}
 	var raw []byte
 	err = r.db.Pool().QueryRow(ctx,
-		`select coalesce(settings, '{}'::jsonb) from public.profiles where id = $1`,
+		`select coalesce(settings, '{}'::jsonb) from identity.users where id = $1`,
 		uid,
 	).Scan(&raw)
 	if database.IsNoRows(err) {
@@ -73,7 +71,7 @@ func (r *Repository) SaveProfileSettings(ctx context.Context, profileID string, 
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx,
-		`update public.profiles set settings = $1::jsonb, updated_at = now() where id = $2`,
+		`update identity.users set settings = $1::jsonb, updated_at = now() where id = $2`,
 		[]byte(settings),
 		uid,
 	)
@@ -98,7 +96,7 @@ func (r *Repository) MergeProfileSettings(ctx context.Context, profileID string,
 	defer tx.Rollback(ctx)
 	var raw []byte
 	err = tx.QueryRow(ctx,
-		`select coalesce(settings, '{}'::jsonb) from public.profiles where id = $1 for update`,
+		`select coalesce(settings, '{}'::jsonb) from identity.users where id = $1 for update`,
 		uid,
 	).Scan(&raw)
 	if err != nil && !database.IsNoRows(err) {
@@ -116,7 +114,7 @@ func (r *Repository) MergeProfileSettings(ctx context.Context, profileID string,
 		return nil, fmt.Errorf("settings must be a JSON object: %w", err)
 	}
 	if _, err := tx.Exec(ctx,
-		`update public.profiles set settings = $1::jsonb, updated_at = now() where id = $2`,
+		`update identity.users set settings = $1::jsonb, updated_at = now() where id = $2`,
 		[]byte(out),
 		uid,
 	); err != nil {

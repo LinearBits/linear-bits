@@ -38,7 +38,7 @@ const (
 	defaultStripeFeeBps    = 290
 	defaultStripeFeeFixed  = 30
 	defaultResendCentsPerK = 0
-	costMailSendsQuery = `select coalesce((select sum(count) from public.mail_send_days
+	costMailSendsQuery = `select coalesce((select sum(count) from platform.mail_send_days
              where day >= date_trunc('month', now() at time zone 'utc')::date), 0)::int as sends_mtd`
 )
 

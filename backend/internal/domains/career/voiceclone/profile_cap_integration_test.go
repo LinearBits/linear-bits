@@ -35,7 +35,7 @@ func TestRepositoryCapsProfilesPerOwnerUnderConcurrencyIntegration(t *testing.T)
 	const owner = "profile-cap-integration-owner"
 	const other = "profile-cap-integration-other"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.voice_profiles where owner_key in ($1, $2)`, owner, other)
+		_, _ = pool.Exec(ctx, `delete from video.voice_profiles where owner_key in ($1, $2)`, owner, other)
 	}
 	cleanup()
 	t.Cleanup(cleanup)

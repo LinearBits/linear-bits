@@ -245,11 +245,12 @@ func TestClearPlanSubscriptionReportsOnlyTheWriterThatClearedItPostgres(t *testi
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-update public.profiles
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id, current_period_end, billing_interval, subscription_cancel_at_period_end)
+values ($1::uuid, 'pro', 'active', 'sub_once', now() + interval '20 days', 'month', true)
+on conflict (user_id) do update
 set plan_id = 'pro', subscription_status = 'active', stripe_subscription_id = 'sub_once',
     current_period_end = now() + interval '20 days', billing_interval = 'month',
-    subscription_cancel_at_period_end = true
-where id = $1::uuid`, profileID); err != nil {
+    subscription_cancel_at_period_end = true`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	if cleared, err := repo.ClearPlanSubscription(ctx, profileID, "sub_other"); err != nil || cleared {

@@ -19,13 +19,13 @@ type AdminLifecycleMailRow struct {
 func LifecycleMailCounts7d(ctx context.Context, pool *pgxpool.Pool) (map[string]int64, error) {
 	out := map[string]int64{}
 	var exists bool
-	if err := pool.QueryRow(ctx, `select to_regclass('public.learning_lifecycle_mail') is not null`).Scan(&exists); err != nil {
+	if err := pool.QueryRow(ctx, `select to_regclass('learn.learning_lifecycle_mail') is not null`).Scan(&exists); err != nil {
 		return nil, err
 	}
 	if !exists {
 		return out, nil
 	}
-	rows, err := pool.Query(ctx, `select kind, count(*) from public.learning_lifecycle_mail
+	rows, err := pool.Query(ctx, `select kind, count(*) from learn.learning_lifecycle_mail
   where sent_at >= now() - interval '7 days' group by kind`)
 	if err != nil {
 		return nil, err
@@ -48,14 +48,14 @@ func GetAdminDripPreferenceForProfile(
 	pool *pgxpool.Pool,
 	uid pgtype.UUID,
 ) (optedOutAt *time.Time, createdAt time.Time, found, available bool, err error) {
-	if err = pool.QueryRow(ctx, `select to_regclass('public.learning_drip_preferences') is not null`).Scan(&available); err != nil {
+	if err = pool.QueryRow(ctx, `select to_regclass('learn.learning_drip_preferences') is not null`).Scan(&available); err != nil {
 		return nil, time.Time{}, false, false, err
 	}
 	if !available {
 		return nil, time.Time{}, false, false, nil
 	}
 	err = pool.QueryRow(ctx, `
-select opted_out_at, created_at from public.learning_drip_preferences where profile_id = $1`, uid).
+select opted_out_at, created_at from learn.learning_drip_preferences where profile_id = $1`, uid).
 		Scan(&optedOutAt, &createdAt)
 	if database.IsNoRows(err) {
 		return nil, time.Time{}, false, true, nil
@@ -74,14 +74,14 @@ func ListRecentLifecycleMailForProfile(
 	limit int,
 ) ([]AdminLifecycleMailRow, bool, error) {
 	var available bool
-	if err := pool.QueryRow(ctx, `select to_regclass('public.learning_lifecycle_mail') is not null`).Scan(&available); err != nil {
+	if err := pool.QueryRow(ctx, `select to_regclass('learn.learning_lifecycle_mail') is not null`).Scan(&available); err != nil {
 		return nil, false, err
 	}
 	if !available {
 		return nil, false, nil
 	}
 	rows, err := pool.Query(ctx, `
-select kind, sent_at from public.learning_lifecycle_mail
+select kind, sent_at from learn.learning_lifecycle_mail
 where profile_id = $1 order by sent_at desc limit $2`, uid, limit)
 	if err != nil {
 		return nil, true, err

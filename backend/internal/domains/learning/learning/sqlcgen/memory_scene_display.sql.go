@@ -12,7 +12,7 @@ import (
 )
 
 const clearMemorySceneDefault = `-- name: ClearMemorySceneDefault :exec
-update public.memory_scene_display
+update learn.memory_scene_display
 set is_default = false,
     version = version + 1,
     updated_at = now(),
@@ -42,20 +42,20 @@ func (q *Queries) ClearMemorySceneDefault(ctx context.Context, arg ClearMemorySc
 
 const listMemorySceneDisplayForProblem = `-- name: ListMemorySceneDisplayForProblem :many
 select topic_id, problem_id, scene_id, sort_order, is_default, version, updated_at, updated_by_profile_id, updated_by_email
-from public.memory_scene_display
+from learn.memory_scene_display
 where problem_id = $1
 order by coalesce(sort_order, 2147483647), scene_id
 `
 
-func (q *Queries) ListMemorySceneDisplayForProblem(ctx context.Context, problemID string) ([]MemorySceneDisplay, error) {
+func (q *Queries) ListMemorySceneDisplayForProblem(ctx context.Context, problemID string) ([]LearnMemorySceneDisplay, error) {
 	rows, err := q.db.Query(ctx, listMemorySceneDisplayForProblem, problemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemorySceneDisplay{}
+	items := []LearnMemorySceneDisplay{}
 	for rows.Next() {
-		var i MemorySceneDisplay
+		var i LearnMemorySceneDisplay
 		if err := rows.Scan(
 			&i.TopicID,
 			&i.ProblemID,
@@ -79,7 +79,7 @@ func (q *Queries) ListMemorySceneDisplayForProblem(ctx context.Context, problemI
 
 const listMemorySceneDisplayForProblemForUpdate = `-- name: ListMemorySceneDisplayForProblemForUpdate :many
 select topic_id, problem_id, scene_id, sort_order, is_default, version, updated_at, updated_by_profile_id, updated_by_email
-from public.memory_scene_display
+from learn.memory_scene_display
 where problem_id = $1
 order by coalesce(sort_order, 2147483647), scene_id
 for update
@@ -90,15 +90,15 @@ for update
 // lock here for a scene with no display row yet, and that lock already
 // serializes every other memory-scene admin write (content, retire/restore)
 // for the same problem.
-func (q *Queries) ListMemorySceneDisplayForProblemForUpdate(ctx context.Context, problemID string) ([]MemorySceneDisplay, error) {
+func (q *Queries) ListMemorySceneDisplayForProblemForUpdate(ctx context.Context, problemID string) ([]LearnMemorySceneDisplay, error) {
 	rows, err := q.db.Query(ctx, listMemorySceneDisplayForProblemForUpdate, problemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemorySceneDisplay{}
+	items := []LearnMemorySceneDisplay{}
 	for rows.Next() {
-		var i MemorySceneDisplay
+		var i LearnMemorySceneDisplay
 		if err := rows.Scan(
 			&i.TopicID,
 			&i.ProblemID,
@@ -121,7 +121,7 @@ func (q *Queries) ListMemorySceneDisplayForProblemForUpdate(ctx context.Context,
 }
 
 const upsertMemorySceneDisplay = `-- name: UpsertMemorySceneDisplay :one
-insert into public.memory_scene_display
+insert into learn.memory_scene_display
   (topic_id, problem_id, scene_id, sort_order, is_default, version,
    updated_by_profile_id, updated_by_email)
 values
@@ -149,7 +149,7 @@ type UpsertMemorySceneDisplayParams struct {
 	UpdatedByEmail     pgtype.Text `json:"updated_by_email"`
 }
 
-func (q *Queries) UpsertMemorySceneDisplay(ctx context.Context, arg UpsertMemorySceneDisplayParams) (MemorySceneDisplay, error) {
+func (q *Queries) UpsertMemorySceneDisplay(ctx context.Context, arg UpsertMemorySceneDisplayParams) (LearnMemorySceneDisplay, error) {
 	row := q.db.QueryRow(ctx, upsertMemorySceneDisplay,
 		arg.TopicID,
 		arg.ProblemID,
@@ -160,7 +160,7 @@ func (q *Queries) UpsertMemorySceneDisplay(ctx context.Context, arg UpsertMemory
 		arg.UpdatedByProfileID,
 		arg.UpdatedByEmail,
 	)
-	var i MemorySceneDisplay
+	var i LearnMemorySceneDisplay
 	err := row.Scan(
 		&i.TopicID,
 		&i.ProblemID,

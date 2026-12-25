@@ -49,7 +49,7 @@ func (r *Repository) ListParticipantRoster(ctx context.Context, sessionID string
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select profile_id::text, role, admission_status, display_name, first_joined_at, last_seen_at
-from public.interview_participants
+from collab.interview_participants
 where session_id = $1
 order by
   case admission_status when 'pending' then 0 when 'approved' then 1 else 2 end,
@@ -80,7 +80,7 @@ select
   count(*) filter (where admission_status = 'pending')::int,
   count(*) filter (where admission_status = 'approved')::int,
   count(*) filter (where admission_status = 'kicked')::int
-from public.interview_participants
+from collab.interview_participants
 where session_id = $1 and role <> 'host'`, sid).Scan(&counts.Pending, &counts.Approved, &counts.Kicked)
 	return out, counts, err
 }
@@ -140,31 +140,31 @@ func (r *Repository) UpsertJoinRequestWithLimit(
 		outProfileID         string
 	)
 	err = tx.QueryRow(ctx, `
-insert into public.interview_participants (
+insert into collab.interview_participants (
   session_id, profile_id, role, admission_status, display_name
 )
 select $1::uuid, $2::uuid, 'guest', 'pending', $3
 where exists (
-    select 1 from public.interview_participants existing
+    select 1 from collab.interview_participants existing
     where existing.session_id = $1::uuid and existing.profile_id = $2::uuid
   )
   or (
-    select count(*) from public.interview_participants waiting
+    select count(*) from collab.interview_participants waiting
     where waiting.session_id = $1::uuid and waiting.admission_status = 'pending'
   ) < $4::int
 on conflict (session_id, profile_id) do update set
   -- Kicked guests cannot overwrite their display name or keep an idle session alive.
   display_name = case
-    when public.interview_participants.admission_status = 'kicked' then public.interview_participants.display_name
+    when collab.interview_participants.admission_status = 'kicked' then collab.interview_participants.display_name
     else excluded.display_name
   end,
   last_seen_at = case
-    when public.interview_participants.admission_status = 'kicked' then public.interview_participants.last_seen_at
+    when collab.interview_participants.admission_status = 'kicked' then collab.interview_participants.last_seen_at
     else now()
   end,
   admission_status = case
-    when public.interview_participants.admission_status = 'kicked' then 'kicked'
-    when public.interview_participants.admission_status = 'approved' then 'approved'
+    when collab.interview_participants.admission_status = 'kicked' then 'kicked'
+    when collab.interview_participants.admission_status = 'approved' then 'approved'
     else 'pending'
   end
 returning profile_id::text, role, admission_status, display_name, first_joined_at, last_seen_at`,
@@ -272,7 +272,7 @@ func (r *Repository) ApproveParticipantWithinLimit(
 		)
 		if err := tx.QueryRow(ctx, `
 select count(*)::int, coalesce(bool_or(profile_id = $2), false)
-from public.interview_participants
+from collab.interview_participants
 where session_id = $1 and role <> 'host' and admission_status = 'approved'`, sid, pid).Scan(&approved, &alreadyApproved); err != nil {
 			return err
 		}

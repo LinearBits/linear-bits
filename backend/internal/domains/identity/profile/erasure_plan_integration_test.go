@@ -154,9 +154,13 @@ type erasureCase struct {
 func (e *erasureEnv) seedAccount(t *testing.T, a erasureAccount) {
 	t.Helper()
 	e.exec(t, `
-insert into public.profiles (id, email, username, display_name, personal_room_code, is_anonymous)
-values ($1, $2, $3, $4, $5, false)
-on conflict (id) do nothing`, a.id, a.email, fmt.Sprintf("erasure_it_%d", a.n), a.name, a.personalCode())
+insert into identity.users (id, email, username, display_name, is_anonymous)
+values ($1, $2, $3, $4, false)
+on conflict (id) do nothing`, a.id, a.email, fmt.Sprintf("erasure_it_%d", a.n), a.name)
+	e.exec(t, `
+insert into collab.collab_profiles (user_id, personal_room_code)
+values ($1, $2)
+on conflict (user_id) do update set personal_room_code = excluded.personal_room_code`, a.id, a.personalCode())
 }
 
 // seedCalendar creates the one calendar every account books a slot on. It is
@@ -165,14 +169,14 @@ on conflict (id) do nothing`, a.id, a.email, fmt.Sprintf("erasure_it_%d", a.n), 
 func (e *erasureEnv) seedCalendar(t *testing.T) {
 	t.Helper()
 	e.exec(t, `
-insert into crm_ops.calendly_event_types (id, owner_profile_id, public_token)
+insert into collab.calendly_event_types (id, owner_profile_id, public_token)
 values ($1, $2, 'erasure-it-event')
 on conflict (id) do nothing`, erasureTestID(erasureEventTypeID), erasureAccountN(3).id)
 }
 
 func (e *erasureEnv) seedMatch(t *testing.T) {
 	t.Helper()
-	e.exec(t, `insert into public.matches (id, game_id) values ($1, 'erasure-it') on conflict (id) do nothing`,
+	e.exec(t, `insert into learn.matches (id, game_id) values ($1, 'erasure-it') on conflict (id) do nothing`,
 		erasureTestID(erasureMatchID))
 }
 
@@ -180,15 +184,15 @@ var erasureCases = []erasureCase{
 	{
 		name: "account AI spend tally",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
-			e.exec(t, `insert into public.ai_account_spend_days (profile_id, spend_date, cost_cents)
+			e.exec(t, `insert into platform.ai_account_spend_days (profile_id, spend_date, cost_cents)
 values ($1, current_date, 3)`, a.id)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"public.ai_account_spend_days", "profile_id", a.id}}
+			return []erasureRow{{"platform.ai_account_spend_days", "profile_id", a.id}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var exists bool
-			e.scan(t, `select exists (select 1 from public.ai_account_spend_days where profile_id=$1)`, []any{a.id}, &exists)
+			e.scan(t, `select exists (select 1 from platform.ai_account_spend_days where profile_id=$1)`, []any{a.id}, &exists)
 			if exists {
 				t.Error("the account's AI spend tally survived erasure")
 			}
@@ -196,17 +200,17 @@ values ($1, current_date, 3)`, a.id)
 	},
 	{
 		name:     "apply identity retry timestamp",
-		requires: "linear_job.jobtrace_apply_identity_attempts",
+		requires: "jobs.jobtrace_apply_identity_attempts",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
-			e.exec(t, `insert into linear_job.jobtrace_apply_identity_attempts (profile_id, attempted_at)
+			e.exec(t, `insert into jobs.jobtrace_apply_identity_attempts (profile_id, attempted_at)
 values ($1, now())`, a.id)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"linear_job.jobtrace_apply_identity_attempts", "profile_id", a.id}}
+			return []erasureRow{{"jobs.jobtrace_apply_identity_attempts", "profile_id", a.id}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var exists bool
-			e.scan(t, `select exists (select 1 from linear_job.jobtrace_apply_identity_attempts where profile_id=$1)`, []any{a.id}, &exists)
+			e.scan(t, `select exists (select 1 from jobs.jobtrace_apply_identity_attempts where profile_id=$1)`, []any{a.id}, &exists)
 			if exists {
 				t.Error("the account's apply identity retry timestamp survived erasure")
 			}
@@ -217,7 +221,7 @@ values ($1, now())`, a.id)
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.seedCalendar(t)
 			e.exec(t, `
-insert into crm_ops.appointments
+insert into collab.appointments
   (id, booking_origin, status, event_type_id, owner_profile_id, booker_profile_id, appointment_start, appointment_end,
    invitee_name, invitee_email, invitee_phone, invitee_notes, manage_token)
 values ($1, 'calendly', 'confirmed', $2, $3, $4, now() + make_interval(days => $5), now() + make_interval(days => $5, mins => 30),
@@ -226,7 +230,7 @@ values ($1, 'calendly', 'confirmed', $2, $3, $4, now() + make_interval(days => $
 				a.name, a.email, a.token("manage"))
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"crm_ops.appointments", "id", a.rowID(2)}}
+			return []erasureRow{{"collab.appointments", "id", a.rowID(2)}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var booker *string
@@ -234,7 +238,7 @@ values ($1, 'calendly', 'confirmed', $2, $3, $4, now() + make_interval(days => $
 			e.scan(t, `
 select booker_profile_id::text, owner_profile_id::text, invitee_name, invitee_email,
        invitee_phone, invitee_notes, manage_token
-from crm_ops.appointments where id = $1`, []any{a.rowID(2)},
+from collab.appointments where id = $1`, []any{a.rowID(2)},
 				&booker, &owner, &name, &email, &phone, &notes, &token)
 			if booker != nil || name != "" || email != "" || phone != "" || notes != "" {
 				t.Errorf("invitee details survived: booker=%s name=%q email=%q phone=%q notes=%q",
@@ -253,16 +257,16 @@ from crm_ops.appointments where id = $1`, []any{a.rowID(2)},
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.seedMatch(t)
 			e.exec(t, `
-insert into public.match_participants (id, match_id, profile_id, display_name, placement)
+insert into learn.match_participants (id, match_id, profile_id, display_name, placement)
 values ($1, $2, $3, $4, $5)`, a.rowID(3), erasureTestID(erasureMatchID), a.id, a.name, a.n)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"public.match_participants", "id", a.rowID(3)}}
+			return []erasureRow{{"learn.match_participants", "id", a.rowID(3)}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var profileID *string
 			var name string
-			e.scan(t, `select profile_id::text, display_name from public.match_participants where id = $1`,
+			e.scan(t, `select profile_id::text, display_name from learn.match_participants where id = $1`,
 				[]any{a.rowID(3)}, &profileID, &name)
 			if profileID != nil || name != "" {
 				t.Errorf("the match still names the person: profile=%s display_name=%q", show(profileID), name)
@@ -273,16 +277,16 @@ values ($1, $2, $3, $4, $5)`, a.rowID(3), erasureTestID(erasureMatchID), a.id, a
 		name: "client crash report",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into public.client_error_reports (id, profile_id, fingerprint, client_ip, user_agent)
+insert into platform.client_error_reports (id, profile_id, fingerprint, client_ip, user_agent)
 values ($1, $2, $3, '203.0.113.7', 'Mozilla/5.0 (erasure test)')`, a.rowID(4), a.id, a.token("fingerprint"))
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"public.client_error_reports", "id", a.rowID(4)}}
+			return []erasureRow{{"platform.client_error_reports", "id", a.rowID(4)}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var profileID *string
 			var ip, agent string
-			e.scan(t, `select profile_id::text, client_ip, user_agent from public.client_error_reports where id = $1`,
+			e.scan(t, `select profile_id::text, client_ip, user_agent from platform.client_error_reports where id = $1`,
 				[]any{a.rowID(4)}, &profileID, &ip, &agent)
 			if profileID != nil || ip != "" || agent != "" {
 				t.Errorf("the crash report still identifies the person: profile=%s ip=%q user_agent=%q",
@@ -294,20 +298,20 @@ values ($1, $2, $3, '203.0.113.7', 'Mozilla/5.0 (erasure test)')`, a.rowID(4), a
 		name: "redeemed comp invitation",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (id, email, duration, token_hash, note, expires_at, redeemed_at, redeemed_by_profile_id, granted_until)
 values ($1, $2, 'month', $3, $4, now() + interval '30 days', now(), $5, now() + interval '30 days')`,
 				a.rowID(5), a.email, a.token("comp"), "welcome aboard, "+a.name, a.id)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"public.comp_invitations", "id", a.rowID(5)}}
+			return []erasureRow{{"platform.comp_invitations", "id", a.rowID(5)}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var email, note string
 			var tokenHash, redeemedBy *string
 			e.scan(t, `
 select email, note, token_hash, redeemed_by_profile_id::text
-from public.comp_invitations where id = $1`, []any{a.rowID(5)}, &email, &note, &tokenHash, &redeemedBy)
+from platform.comp_invitations where id = $1`, []any{a.rowID(5)}, &email, &note, &tokenHash, &redeemedBy)
 			if email != "" || note != "" || tokenHash != nil {
 				t.Errorf("the invitation still carries the person: email=%q note=%q token_hash=%s",
 					email, note, show(tokenHash))
@@ -321,11 +325,11 @@ from public.comp_invitations where id = $1`, []any{a.rowID(5)}, &email, &note, &
 	},
 	{
 		name:         "pre-cutover applicant vault",
-		requires:     "linear_job.jobtrace_applicant_profile",
+		requires:     "jobs.jobtrace_applicant_profile",
 		jobsPlanOnly: true,
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into linear_job.jobtrace_applicant_profile
+insert into jobs.jobtrace_applicant_profile
   (profile_id, full_name, email, phone, location, address, linkedin_url, github_url,
    portfolio_url, gender, veteran_status, disability_status)
 values ($1, $2, $3, '+15125550100', 'Austin, TX', '1 Main Street', 'https://linkedin.example/in/x',
@@ -333,7 +337,7 @@ values ($1, $2, $3, '+15125550100', 'Austin, TX', '1 Main Street', 'https://link
 				a.id, a.name, a.email)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"linear_job.jobtrace_applicant_profile", "profile_id", a.id}}
+			return []erasureRow{{"jobs.jobtrace_applicant_profile", "profile_id", a.id}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var left string
@@ -341,7 +345,7 @@ values ($1, $2, $3, '+15125550100', 'Austin, TX', '1 Main Street', 'https://link
 select concat_ws('|', nullif(full_name, ''), nullif(email, ''), nullif(phone, ''), nullif(location, ''),
        nullif(address, ''), nullif(linkedin_url, ''), nullif(github_url, ''), nullif(portfolio_url, ''),
        nullif(gender, ''), nullif(veteran_status, ''), nullif(disability_status, ''))
-from linear_job.jobtrace_applicant_profile where profile_id = $1`, []any{a.id}, &left)
+from jobs.jobtrace_applicant_profile where profile_id = $1`, []any{a.id}, &left)
 			if left != "" {
 				t.Errorf("applicant vault columns survived: %s", left)
 			}
@@ -351,23 +355,23 @@ from linear_job.jobtrace_applicant_profile where profile_id = $1`, []any{a.id}, 
 		name: "operator audit trail entry",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into kernel.audit_logs (actor_profile_id, actor_email, user_name, actor_role, action, resource, record_id)
-values ($1, $2, $3, 'owner', 'erasure_it', 'erasure_it', $4)`, a.id, a.email, a.name, a.token("audit"))
+insert into platform.audit_logs (actor_profile_id, actor_email, actor_role, action, resource, record_id)
+values ($1, $2, 'owner', 'erasure_it', 'erasure_it', $3)`, a.id, a.email, a.token("audit"))
 			e.exec(t, `
-insert into kernel.audit_logs (actor_profile_id, actor_email, user_name, actor_role, action, resource, record_id, created_at)
-values ($1, $2, $3, 'owner', 'erasure_it', 'erasure_it', $4, now() - interval '3 years')`, a.id, a.email, a.name, a.token("audit"))
-			e.exec(t, `select public.archive_audit_logs(365)`)
+insert into platform.audit_logs (actor_profile_id, actor_email, actor_role, action, resource, record_id, created_at)
+values ($1, $2, 'owner', 'erasure_it', 'erasure_it', $3, now() - interval '3 years')`, a.id, a.email, a.token("audit"))
+			e.exec(t, `select platform.archive_audit_logs(365, 100000)`)
 		},
 		rows: func(a erasureAccount) []erasureRow {
 			return []erasureRow{
-				{"kernel.audit_logs", "record_id", a.token("audit")},
-				{"kernel.audit_logs_archive", "record_id", a.token("audit")},
+				{"platform.audit_logs", "record_id", a.token("audit")},
+				{"platform.audit_logs_archive", "record_id", a.token("audit")},
 			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
-			for _, table := range []string{"kernel.audit_logs", "kernel.audit_logs_archive"} {
+			for _, table := range []string{"platform.audit_logs", "platform.audit_logs_archive"} {
 				var person, actor *string
-				e.scan(t, `select coalesce(actor_email, user_name), actor_profile_id::text from `+table+` where record_id = $1`,
+				e.scan(t, `select actor_email, actor_profile_id::text from `+table+` where record_id = $1`,
 					[]any{a.token("audit")}, &person, &actor)
 				if person != nil {
 					t.Errorf("%s still names the actor: %q", table, *person)
@@ -383,25 +387,25 @@ values ($1, $2, $3, 'owner', 'erasure_it', 'erasure_it', $4, now() - interval '3
 		name: "community comment and its moderation audit copy",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into public.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body)
+insert into learn.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body)
 values ($1, 'item', 'erasure-it', $2, 'locks-in', 'signed, ' || $3)`, a.rowID(60), a.id, a.name)
 			comment := fmt.Sprintf(`{"id": %q, "profileId": %q, "authorEmail": %q, "authorName": %q, "body": "signed, %s"}`,
 				a.rowID(60), a.id, a.email, a.name, a.name)
 			e.exec(t, `
-insert into kernel.audit_logs (action, resource, record_id, before_json, after_json)
+insert into platform.audit_logs (action, resource, record_id, before_json, after_json)
 values ('community.comment_delete', 'orbit_comments', $1, $2::jsonb,
         jsonb_build_object('comment', $2::jsonb, 'reason', 'spam'))`, a.rowID(60), comment)
 		},
 		rows: func(a erasureAccount) []erasureRow {
 			return []erasureRow{
-				{"kernel.audit_logs", "record_id", a.rowID(60)},
-				{"public.orbit_comments", "id", a.rowID(60)},
+				{"platform.audit_logs", "record_id", a.rowID(60)},
+				{"learn.orbit_comments", "id", a.rowID(60)},
 			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var body string
 			var author *string
-			e.scan(t, `select body, profile_id::text from public.orbit_comments where id = $1`,
+			e.scan(t, `select body, profile_id::text from learn.orbit_comments where id = $1`,
 				[]any{a.rowID(60)}, &body, &author)
 			if body != "[erased]" || author != nil {
 				t.Errorf("the comment kept its words or author: body=%q author=%s", body, show(author))
@@ -412,7 +416,7 @@ values ('community.comment_delete', 'orbit_comments', $1, $2::jsonb,
 select concat_ws('|', before_json ->> 'authorEmail', before_json ->> 'authorName', before_json ->> 'body',
        after_json #>> '{comment,authorEmail}', after_json #>> '{comment,authorName}', after_json #>> '{comment,body}'),
        before_json ->> 'profileId'
-from kernel.audit_logs where record_id = $1`, []any{a.rowID(60)}, &copied, &profileID)
+from platform.audit_logs where record_id = $1`, []any{a.rowID(60)}, &copied, &profileID)
 			if copied != "" {
 				t.Errorf("the moderation audit row still carries the author's details: %s", copied)
 			}
@@ -425,16 +429,16 @@ from kernel.audit_logs where record_id = $1`, []any{a.rowID(60)}, &copied, &prof
 		name: "memory room annotation byline",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into public.memory_room_annotations
+insert into learn.memory_room_annotations
   (id, item_id, room_id, asset_key, spec_grammar, updated_by_profile_id, updated_by_email)
 values ($1, 'erasure-it', 'problem', $2, 'grammar', $3, $4)`, a.rowID(7), a.token("asset"), a.id, a.email)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"public.memory_room_annotations", "id", a.rowID(7)}}
+			return []erasureRow{{"learn.memory_room_annotations", "id", a.rowID(7)}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var profileID, email *string
-			e.scan(t, `select updated_by_profile_id::text, updated_by_email from public.memory_room_annotations where id = $1`,
+			e.scan(t, `select updated_by_profile_id::text, updated_by_email from learn.memory_room_annotations where id = $1`,
 				[]any{a.rowID(7)}, &profileID, &email)
 			if profileID != nil || email != nil {
 				t.Errorf("the annotation still carries its author: profile=%s email=%s", show(profileID), show(email))
@@ -445,16 +449,16 @@ values ($1, 'erasure-it', 'problem', $2, 'grammar', $3, $4)`, a.rowID(7), a.toke
 		name: "scene image byline",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into public.memory_scene_images
+insert into learn.memory_scene_images
   (sha256, mime, width, height, byte_size, data, created_by_profile_id, created_by_email)
 values ($1, 'image/png', 1, 1, 4, '\x89504e47'::bytea, $2, $3)`, a.sha("image"), a.id, a.email)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"public.memory_scene_images", "sha256", a.sha("image")}}
+			return []erasureRow{{"learn.memory_scene_images", "sha256", a.sha("image")}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var profileID, email *string
-			e.scan(t, `select created_by_profile_id::text, created_by_email from public.memory_scene_images where sha256 = $1`,
+			e.scan(t, `select created_by_profile_id::text, created_by_email from learn.memory_scene_images where sha256 = $1`,
 				[]any{a.sha("image")}, &profileID, &email)
 			if profileID != nil || email != nil {
 				t.Errorf("the image still carries its uploader: profile=%s email=%s", show(profileID), show(email))
@@ -468,13 +472,13 @@ values ($1, 'image/png', 1, 1, 4, '\x89504e47'::bytea, $2, $3)`, a.sha("image"),
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			other := erasureAccountN(3)
 			e.exec(t, `
-insert into public.memory_room_overrides (id, item_id, room_id, updated_by_profile_id, updated_by_email)
+insert into learn.memory_room_overrides (id, item_id, room_id, updated_by_profile_id, updated_by_email)
 values ($1, $2, 'problem', $3, $4)`, a.rowID(11), a.token("room"), a.id, a.email)
 			e.exec(t, `
-insert into public.memory_scene_display (topic_id, problem_id, scene_id, updated_by_profile_id, updated_by_email)
+insert into learn.memory_scene_display (topic_id, problem_id, scene_id, updated_by_profile_id, updated_by_email)
 values ('erasure-it', $1, 'erasure-it-scene', $2, $3)`, a.token("display"), a.id, a.email)
 			override := `
-insert into public.memory_scene_overrides
+insert into learn.memory_scene_overrides
   (topic_id, problem_id, scene_id, source, title, trigger_text, story, motif_ids,
    created_by_profile_id, created_by_email, updated_by_profile_id, updated_by_email)
 values ('erasure-it', $1, 'erasure-it-scene', 'embedded_override', 'Erasure test', 'trigger',
@@ -482,25 +486,25 @@ values ('erasure-it', $1, 'erasure-it-scene', 'embedded_override', 'Erasure test
 			e.exec(t, override, a.token("created"), a.id, a.email, other.id, other.email)
 			e.exec(t, override, a.token("updated"), other.id, other.email, a.id, a.email)
 			e.exec(t, `
-insert into public.memory_scene_retirements (topic_id, problem_id, scene_id, retired_by_profile_id, retired_by_email)
+insert into learn.memory_scene_retirements (topic_id, problem_id, scene_id, retired_by_profile_id, retired_by_email)
 values ('erasure-it', $1, 'erasure-it-scene', $2, $3)`, a.token("retired"), a.id, a.email)
 		},
 		rows: func(a erasureAccount) []erasureRow {
 			return []erasureRow{
-				{"public.memory_room_overrides", "id", a.rowID(11)},
-				{"public.memory_scene_display", "problem_id", a.token("display")},
-				{"public.memory_scene_overrides", "problem_id", a.token("created")},
-				{"public.memory_scene_overrides", "problem_id", a.token("updated")},
-				{"public.memory_scene_retirements", "problem_id", a.token("retired")},
+				{"learn.memory_room_overrides", "id", a.rowID(11)},
+				{"learn.memory_scene_display", "problem_id", a.token("display")},
+				{"learn.memory_scene_overrides", "problem_id", a.token("created")},
+				{"learn.memory_scene_overrides", "problem_id", a.token("updated")},
+				{"learn.memory_scene_retirements", "problem_id", a.token("retired")},
 			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			other := erasureAccountN(3)
 			var profileID, email *string
 			for _, single := range []struct{ what, query, key string }{
-				{"room override", `select updated_by_profile_id::text, updated_by_email from public.memory_room_overrides where id = $1`, a.rowID(11)},
-				{"scene display", `select updated_by_profile_id::text, updated_by_email from public.memory_scene_display where problem_id = $1`, a.token("display")},
-				{"scene retirement", `select retired_by_profile_id::text, retired_by_email from public.memory_scene_retirements where problem_id = $1`, a.token("retired")},
+				{"room override", `select updated_by_profile_id::text, updated_by_email from learn.memory_room_overrides where id = $1`, a.rowID(11)},
+				{"scene display", `select updated_by_profile_id::text, updated_by_email from learn.memory_scene_display where problem_id = $1`, a.token("display")},
+				{"scene retirement", `select retired_by_profile_id::text, retired_by_email from learn.memory_scene_retirements where problem_id = $1`, a.token("retired")},
 			} {
 				e.scan(t, single.query, []any{single.key}, &profileID, &email)
 				if profileID != nil || email != nil {
@@ -509,7 +513,7 @@ values ('erasure-it', $1, 'erasure-it-scene', $2, $3)`, a.token("retired"), a.id
 			}
 			var createdBy, createdEmail, updatedBy, updatedEmail *string
 			const both = `select created_by_profile_id::text, created_by_email, updated_by_profile_id::text, updated_by_email
-from public.memory_scene_overrides where problem_id = $1`
+from learn.memory_scene_overrides where problem_id = $1`
 			e.scan(t, both, []any{a.token("created")}, &createdBy, &createdEmail, &updatedBy, &updatedEmail)
 			if createdBy != nil || createdEmail != nil {
 				t.Errorf("the override still names its author: profile=%s email=%s", show(createdBy), show(createdEmail))
@@ -531,41 +535,41 @@ from public.memory_scene_overrides where problem_id = $1`
 		// plan connects a board body to the person who drew it.
 		name: "collaborative room bodies",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
-			e.exec(t, `insert into crm_ops.collab_boards (id, owner_profile_id, board_kind, room_code, room_code_minted, title) values ($1, $2, 'canvas', $3, true, 'Board')`,
+			e.exec(t, `insert into collab.collab_boards (id, owner_profile_id, board_kind, room_code, room_code_minted, title) values ($1, $2, 'canvas', $3, true, 'Board')`,
 				a.rowID(12), a.id, a.token("canvas-room"))
 			// A legacy canvas names a room its client was in; that board is shared.
-			e.exec(t, `insert into crm_ops.collab_boards (id, owner_profile_id, board_kind, room_code, title) values ($1, $2, 'canvas', 'erasure-it-legacy-room', 'Legacy')`,
+			e.exec(t, `insert into collab.collab_boards (id, owner_profile_id, board_kind, room_code, title) values ($1, $2, 'canvas', 'erasure-it-legacy-room', 'Legacy')`,
 				a.rowID(14), a.id)
 			e.exec(t, `
-insert into public.yjs_documents (name, data) values ('erasure-it-legacy-room', '\x0102'::bytea)
+insert into collab.yjs_documents (name, data) values ('erasure-it-legacy-room', '\x0102'::bytea)
 on conflict (name) do nothing`)
-			e.exec(t, `insert into public.interview_sessions (id, owner_profile_id, guest_token) values ($1, $2, $3)`,
+			e.exec(t, `insert into collab.interview_sessions (id, owner_profile_id, guest_token) values ($1, $2, $3)`,
 				a.rowID(13), a.id, a.token("guest"))
 			for _, name := range a.yjsNames() {
-				e.exec(t, `insert into public.yjs_documents (name, data) values ($1, '\x0102'::bytea)`, name)
+				e.exec(t, `insert into collab.yjs_documents (name, data) values ($1, '\x0102'::bytea)`, name)
 			}
 			e.exec(t, `
-insert into public.yjs_documents (name, data) values ('erasure-it-unrelated-room', '\x0102'::bytea)
+insert into collab.yjs_documents (name, data) values ('erasure-it-unrelated-room', '\x0102'::bytea)
 on conflict (name) do nothing`)
 		},
 		rows: func(a erasureAccount) []erasureRow {
 			rows := []erasureRow{
-				{"crm_ops.collab_boards", "id", a.rowID(12)},
-				{"crm_ops.collab_boards", "id", a.rowID(14)},
-				{"public.interview_sessions", "id", a.rowID(13)},
-				{"public.yjs_documents", "name", "erasure-it-unrelated-room"},
-				{"public.yjs_documents", "name", "erasure-it-legacy-room"},
+				{"collab.collab_boards", "id", a.rowID(12)},
+				{"collab.collab_boards", "id", a.rowID(14)},
+				{"collab.interview_sessions", "id", a.rowID(13)},
+				{"collab.yjs_documents", "name", "erasure-it-unrelated-room"},
+				{"collab.yjs_documents", "name", "erasure-it-legacy-room"},
 			}
 			for _, name := range a.yjsNames() {
-				rows = append(rows, erasureRow{"public.yjs_documents", "name", name})
+				rows = append(rows, erasureRow{"collab.yjs_documents", "name", name})
 			}
 			return rows
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var bodies, canvases, sessions int
-			e.scan(t, `select count(*) from public.yjs_documents where name = any($1)`, []any{a.yjsNames()}, &bodies)
-			e.scan(t, `select count(*) from crm_ops.collab_boards where id = $1`, []any{a.rowID(12)}, &canvases)
-			e.scan(t, `select count(*) from public.interview_sessions where id = $1`, []any{a.rowID(13)}, &sessions)
+			e.scan(t, `select count(*) from collab.yjs_documents where name = any($1)`, []any{a.yjsNames()}, &bodies)
+			e.scan(t, `select count(*) from collab.collab_boards where id = $1`, []any{a.rowID(12)}, &canvases)
+			e.scan(t, `select count(*) from collab.interview_sessions where id = $1`, []any{a.rowID(13)}, &sessions)
 			if bodies != 0 {
 				t.Errorf("%d of the person's board bodies (canvas, interview, personal room) survived erasure", bodies)
 			}
@@ -573,19 +577,19 @@ on conflict (name) do nothing`)
 				t.Errorf("canvases=%d interview sessions=%d survived erasure", canvases, sessions)
 			}
 			var unrelated int
-			e.scan(t, `select count(*) from public.yjs_documents where name = 'erasure-it-unrelated-room'`, nil, &unrelated)
+			e.scan(t, `select count(*) from collab.yjs_documents where name = 'erasure-it-unrelated-room'`, nil, &unrelated)
 			if unrelated != 1 {
 				t.Errorf("erasure deleted a document that is nobody's: %d left", unrelated)
 			}
 			var legacy int
-			e.scan(t, `select count(*) from public.yjs_documents where name = 'erasure-it-legacy-room'`, nil, &legacy)
+			e.scan(t, `select count(*) from collab.yjs_documents where name = 'erasure-it-legacy-room'`, nil, &legacy)
 			if legacy != 1 {
 				t.Errorf("erasure deleted the shared room a legacy canvas named: %d left", legacy)
 			}
 			// The code is a capability: knowing it is enough to join and write in
 			// the owner's room, and the anonymised row used to keep it.
 			var code *string
-			e.scan(t, `select personal_room_code from public.profiles where id = $1`, []any{a.id}, &code)
+			e.scan(t, `select personal_room_code from collab.collab_profiles where user_id = $1`, []any{a.id}, &code)
 			if code == nil || *code == a.personalCode() || !roomCodePattern.MatchString(*code) {
 				t.Errorf("personal_room_code = %s, want a fresh code instead of %q", show(code), a.personalCode())
 			}
@@ -598,29 +602,29 @@ on conflict (name) do nothing`)
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			operator := erasureAccountN(3)
 			e.exec(t, `
-insert into crm_ops.tickets
-  (id, ticket_origin, status, priority, reference, reporter_profile_id, kind, description, contact_email, allow_contact, client_ip, user_agent)
-values ($1, 'product_feedback', 'new', 'normal', $2, $3, 'bug', 'the run button does nothing', $4, true, '203.0.113.9', 'Mozilla/5.0 (erasure test)')`,
+insert into platform.feedback_tickets
+  (id, status, priority, reference, reporter_profile_id, kind, description, contact_email, allow_contact, client_ip, user_agent)
+values ($1, 'new', 'normal', $2, $3, 'bug', 'the run button does nothing', $4, true, '203.0.113.9', 'Mozilla/5.0 (erasure test)')`,
 				a.rowID(14), "ER-"+a.token("report"), a.id, a.email)
 			e.exec(t, `
-insert into crm_ops.ticket_comments (id, ticket_id, author_role, author_profile_id, author_name, body)
+insert into platform.feedback_ticket_comments (id, ticket_id, author_role, author_profile_id, author_name, body)
 values ($1, $2, 'reporter', $3, $4, 'still broken for me')`, a.rowID(15), a.rowID(14), a.id, a.name)
 			e.exec(t, `
-insert into crm_ops.ticket_comments (id, ticket_id, author_role, author_profile_id, author_name, body)
+insert into platform.feedback_ticket_comments (id, ticket_id, author_role, author_profile_id, author_name, body)
 values ($1, $2, 'operator', $3, $4, 'looking into it')`, a.rowID(16), a.rowID(14), operator.id, operator.name)
 		},
 		rows: func(a erasureAccount) []erasureRow {
 			return []erasureRow{
-				{"crm_ops.ticket_comments", "id", a.rowID(15)},
-				{"crm_ops.ticket_comments", "id", a.rowID(16)},
-				{"crm_ops.tickets", "id", a.rowID(14)},
+				{"platform.feedback_ticket_comments", "id", a.rowID(15)},
+				{"platform.feedback_ticket_comments", "id", a.rowID(16)},
+				{"platform.feedback_tickets", "id", a.rowID(14)},
 			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			operator := erasureAccountN(3)
 			var contact, ip, agent, message string
 			var allow bool
-			e.scan(t, `select contact_email, allow_contact, client_ip, user_agent, description from crm_ops.tickets where id = $1`,
+			e.scan(t, `select contact_email, allow_contact, client_ip, user_agent, description from platform.feedback_tickets where id = $1`,
 				[]any{a.rowID(14)}, &contact, &allow, &ip, &agent, &message)
 			if contact != "" || allow || ip != "" || agent != "" {
 				t.Errorf("the report still identifies the person: contact_email=%q allow_contact=%v client_ip=%q user_agent=%q",
@@ -631,12 +635,12 @@ values ($1, $2, 'operator', $3, $4, 'looking into it')`, a.rowID(16), a.rowID(14
 			}
 			var author *string
 			var name string
-			e.scan(t, `select author_profile_id::text, author_name from crm_ops.ticket_comments where id = $1`,
+			e.scan(t, `select author_profile_id::text, author_name from platform.feedback_ticket_comments where id = $1`,
 				[]any{a.rowID(15)}, &author, &name)
 			if author != nil || name != "" {
 				t.Errorf("the person's own reply still names them: profile=%s author_name=%q", show(author), name)
 			}
-			e.scan(t, `select author_profile_id::text, author_name from crm_ops.ticket_comments where id = $1`,
+			e.scan(t, `select author_profile_id::text, author_name from platform.feedback_ticket_comments where id = $1`,
 				[]any{a.rowID(16)}, &author, &name)
 			if author == nil || *author != operator.id || name != operator.name {
 				t.Errorf("another person's reply on the same report was changed: profile=%s author_name=%q", show(author), name)
@@ -650,11 +654,11 @@ values ($1, $2, 'operator', $3, $4, 'looking into it')`, a.rowID(16), a.rowID(14
 		name: "operator attribution on other people's rows",
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into public.profiles
-  (id, email, username, display_name, personal_room_code, is_anonymous, account_status, suspended_at, suspended_by_profile_id)
-values ($1, $2, $3, 'Subject', $4, false, 'suspended', now(), $5)`,
+insert into identity.users
+  (id, email, username, display_name, is_anonymous, account_status, suspended_at, suspended_by_user_id)
+values ($1, $2, $3, 'Subject', false, 'suspended', now(), $4)`,
 				a.subject(), fmt.Sprintf("erasure-it-subject-%d@example.test", a.n), fmt.Sprintf("erasure_it_s%d", a.n),
-				fmt.Sprintf("ERSS%02d", a.n), a.id)
+				a.id)
 			e.exec(t, `
 insert into billing.grants (id, profile_id, source_kind, revoked_at, revocation_reason, revoked_by_profile_id)
 values ($1, $2, 'admin', now(), 'erasure test', $3)`, a.rowID(17), a.subject(), a.id)
@@ -662,13 +666,13 @@ values ($1, $2, 'admin', now(), 'erasure test', $3)`, a.rowID(17), a.subject(), 
 		rows: func(a erasureAccount) []erasureRow {
 			return []erasureRow{
 				{"billing.grants", "id", a.rowID(17)},
-				{"public.profiles", "id", a.subject()},
+				{"identity.users", "id", a.subject()},
 			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var suspendedBy *string
 			var status string
-			e.scan(t, `select suspended_by_profile_id::text, account_status from public.profiles where id = $1`,
+			e.scan(t, `select suspended_by_user_id::text, account_status from identity.users where id = $1`,
 				[]any{a.subject()}, &suspendedBy, &status)
 			if suspendedBy != nil || status != "suspended" {
 				t.Errorf("subject: suspended_by_profile_id=%s account_status=%q, want the operator dropped and the suspension kept",
@@ -686,21 +690,21 @@ values ($1, $2, 'admin', now(), 'erasure test', $3)`, a.rowID(17), a.subject(), 
 	},
 	{
 		name:         "credit restoration audit note",
-		requires:     "linear_job.jobtrace_email_apply_resolution_audit",
+		requires:     "jobs.jobtrace_email_apply_resolution_audit",
 		jobsPlanOnly: true,
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into linear_job.jobtrace_email_apply_resolution_audit
+insert into jobs.jobtrace_email_apply_resolution_audit
   (operation_id, application_id, profile_id, resolution, note)
 values ($1, $2, $3, 'confirmed_sent', $4)`, a.rowID(9), a.rowID(10), a.id, "restored for "+a.name)
 		},
 		rows: func(a erasureAccount) []erasureRow {
-			return []erasureRow{{"linear_job.jobtrace_email_apply_resolution_audit", "operation_id", a.rowID(9)}}
+			return []erasureRow{{"jobs.jobtrace_email_apply_resolution_audit", "operation_id", a.rowID(9)}}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var note, profileID string
 			e.scan(t, `
-select note, profile_id::text from linear_job.jobtrace_email_apply_resolution_audit where operation_id = $1`,
+select note, profile_id::text from jobs.jobtrace_email_apply_resolution_audit where operation_id = $1`,
 				[]any{a.rowID(9)}, &note, &profileID)
 			if note != "" || profileID != a.id {
 				t.Errorf("credit audit note=%q profile=%q, want the note cleared and the record kept", note, profileID)
@@ -715,14 +719,14 @@ select note, profile_id::text from linear_job.jobtrace_email_apply_resolution_au
 		// rather than surfacing three canonical duplicates or dropping the
 		// sightings with the clip.
 		name:         "private clip parenting public postings",
-		requires:     "linear_job.jobtrace_jobs",
+		requires:     "jobs.jobtrace_jobs",
 		jobsPlanOnly: true,
 		seed: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			e.exec(t, `
-insert into linear_job.jobtrace_companies (id, name, slug, ats_provider, board_token)
+insert into jobs.jobtrace_companies (id, name, slug, ats_provider, board_token)
 values ($1, $2, $3, 'manual', $3)`, a.rowID(40), a.name+" Co", a.token("company"))
 			e.exec(t, `
-insert into linear_job.jobtrace_jobs (id, company_id, external_id, title, owner_profile_id, is_canonical)
+insert into jobs.jobtrace_jobs (id, company_id, external_id, title, owner_profile_id, is_canonical)
 values ($1, $2, 'clip', 'Clipped role', $3, true)`, a.rowID(41), a.rowID(40), a.id)
 			for _, child := range []struct {
 				kind     int
@@ -735,29 +739,29 @@ values ($1, $2, 'clip', 'Clipped role', $3, true)`, a.rowID(41), a.rowID(40), a.
 				{44, "gone", 100, 0},  // highest priority, but no longer active
 			} {
 				e.exec(t, `
-insert into linear_job.jobtrace_jobs
+insert into jobs.jobtrace_jobs
   (id, company_id, external_id, title, status, source_priority, last_seen_at, canonical_job_id, is_canonical)
 values ($1, $2, $3, 'Public role', $4, $5, now() - make_interval(days => $6), $7, false)`,
 					a.rowID(child.kind), a.rowID(40), fmt.Sprintf("public-%d", child.kind),
 					child.status, child.priority, child.seenAgo, a.rowID(41))
 			}
 			e.exec(t, `
-insert into linear_job.jobtrace_job_sources (canonical_job_id, source_job_id, source)
-select $1::uuid, j.id, 'manual' from linear_job.jobtrace_jobs j where j.id in ($1, $2, $3, $4)`,
+insert into jobs.jobtrace_job_sources (canonical_job_id, source_job_id, source)
+select $1::uuid, j.id, 'manual' from jobs.jobtrace_jobs j where j.id in ($1, $2, $3, $4)`,
 				a.rowID(41), a.rowID(42), a.rowID(43), a.rowID(44))
 		},
 		rows: func(a erasureAccount) []erasureRow {
 			return []erasureRow{
-				{"linear_job.jobtrace_jobs", "id", a.rowID(42)},
-				{"linear_job.jobtrace_jobs", "id", a.rowID(43)},
-				{"linear_job.jobtrace_jobs", "id", a.rowID(44)},
-				{"linear_job.jobtrace_jobs", "id", a.rowID(41)},
-				{"linear_job.jobtrace_companies", "id", a.rowID(40)},
+				{"jobs.jobtrace_jobs", "id", a.rowID(42)},
+				{"jobs.jobtrace_jobs", "id", a.rowID(43)},
+				{"jobs.jobtrace_jobs", "id", a.rowID(44)},
+				{"jobs.jobtrace_jobs", "id", a.rowID(41)},
+				{"jobs.jobtrace_companies", "id", a.rowID(40)},
 			}
 		},
 		check: func(e *erasureEnv, t *testing.T, a erasureAccount) {
 			var clips int
-			e.scan(t, `select count(*) from linear_job.jobtrace_jobs where owner_profile_id = $1 or id = $2`,
+			e.scan(t, `select count(*) from jobs.jobtrace_jobs where owner_profile_id = $1 or id = $2`,
 				[]any{a.id, a.rowID(41)}, &clips)
 			if clips != 0 {
 				t.Errorf("the private clip survived erasure (%d rows)", clips)
@@ -768,7 +772,7 @@ select $1::uuid, j.id, 'manual' from linear_job.jobtrace_jobs j where j.id in ($
 			e.scan(t, `
 select count(*) filter (where is_canonical),
        coalesce(bool_or(id = $4 and is_canonical and canonical_job_id is null), false)
-from linear_job.jobtrace_jobs where id in ($1, $2, $3)`,
+from jobs.jobtrace_jobs where id in ($1, $2, $3)`,
 				[]any{a.rowID(42), a.rowID(43), a.rowID(44), winner}, &canonical, &winnerCanonical)
 			if canonical != 1 || !winnerCanonical {
 				t.Errorf("canonical public postings = %d (winner canonical=%v), want exactly the "+
@@ -776,7 +780,7 @@ from linear_job.jobtrace_jobs where id in ($1, $2, $3)`,
 			}
 			var parented int
 			e.scan(t, `
-select count(*) from linear_job.jobtrace_jobs
+select count(*) from jobs.jobtrace_jobs
 where id in ($1, $2) and canonical_job_id = $3 and not is_canonical`,
 				[]any{a.rowID(42), a.rowID(44), winner}, &parented)
 			if parented != 2 {
@@ -784,7 +788,7 @@ where id in ($1, $2) and canonical_job_id = $3 and not is_canonical`,
 			}
 			var sightings int
 			e.scan(t, `
-select count(*) from linear_job.jobtrace_job_sources
+select count(*) from jobs.jobtrace_job_sources
 where canonical_job_id = $1 and source_job_id in ($2, $3, $4)`,
 				[]any{winner, a.rowID(42), a.rowID(43), a.rowID(44)}, &sightings)
 			if sightings != 3 {
@@ -804,10 +808,11 @@ func (e *erasureEnv) cleanup(accounts []erasureAccount, cases []erasureCase) {
 			}
 		}
 	}
-	_, _ = e.pool.Exec(e.ctx, `delete from crm_ops.calendly_event_types where id = $1`, erasureTestID(erasureEventTypeID))
-	_, _ = e.pool.Exec(e.ctx, `delete from public.matches where id = $1`, erasureTestID(erasureMatchID))
+	_, _ = e.pool.Exec(e.ctx, `delete from collab.calendly_event_types where id = $1`, erasureTestID(erasureEventTypeID))
+	_, _ = e.pool.Exec(e.ctx, `delete from learn.matches where id = $1`, erasureTestID(erasureMatchID))
 	for _, a := range accounts {
-		_, _ = e.pool.Exec(e.ctx, `delete from public.profiles where id = $1`, a.id)
+		_, _ = e.pool.Exec(e.ctx, `delete from collab.collab_profiles where user_id = $1`, a.id)
+		_, _ = e.pool.Exec(e.ctx, `delete from identity.users where id = $1`, a.id)
 	}
 }
 
@@ -899,7 +904,7 @@ func TestAnonymizeProfileErasesOnePopulatedAccountCompletely(t *testing.T) {
 // The migration scan in erasure_plan_test.go reads the SQL text, so it can only
 // find the forms of foreign key it knows how to parse. The catalogue of the
 // migrated database has no such blind spot: every foreign key that points at
-// public.profiles is a place a profile id is stored, whichever way a migration
+// identity.users is a place a profile id is stored, whichever way a migration
 // declared it, and the plan has to say what happens to each.
 func TestEveryProfileForeignKeyInTheCatalogIsClassified(t *testing.T) {
 	e := newErasureEnv(t)
@@ -909,7 +914,7 @@ from pg_constraint c
 join pg_class cl on cl.oid = c.conrelid
 join pg_namespace n on n.oid = cl.relnamespace
 join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
-where c.contype = 'f' and c.confrelid = 'public.profiles'::regclass
+where c.contype = 'f' and c.confrelid = 'identity.users'::regclass
 order by 1, 2`)
 	if err != nil {
 		t.Fatal(err)
@@ -924,14 +929,14 @@ order by 1, 2`)
 		}
 		found++
 		if !classified[tableColumn{table, column}] {
-			t.Errorf("%s.%s references public.profiles and has no erasure rule; add it to erasureRules", table, column)
+			t.Errorf("%s.%s references identity.users and has no erasure rule; add it to erasureRules", table, column)
 		}
 	}
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if found < 100 {
-		t.Fatalf("only %d foreign keys point at public.profiles; the query is broken, not the schema", found)
+	if found < 15 {
+		t.Fatalf("only %d foreign keys point at identity.users; the query is broken, not the schema", found)
 	}
 }
 

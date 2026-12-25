@@ -35,26 +35,32 @@ func TestMemberYouTubeScriptCapHoldsUnderConcurrentCreatesPostgres(t *testing.T)
 	}
 	const owner = "54000000-0000-4000-8000-000000000015"
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.member_youtube_scripts where owner_profile_id = $1`, owner)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, owner)
+		_, _ = pool.Exec(ctx, `delete from video.member_youtube_scripts where owner_profile_id = $1`, owner)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, owner)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, owner)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status)
-values ($1, 'studio-cap-015@example.com', 'Studio', false, 'pro', 'active')`, owner); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'studio-cap-015@example.com', 'Studio', false)`, owner); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'pro', 'active')`, owner); err != nil {
 		t.Fatal(err)
 	}
 	seed := func(n int, prefix string) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `
-insert into public.member_youtube_scripts (owner_profile_id, script_id, document)
+insert into video.member_youtube_scripts (owner_profile_id, script_id, document)
 select $1, $2 || g, '{}'::jsonb from generate_series(1, $3) g`, owner, prefix, n); err != nil {
 			t.Fatal(err)
 		}
 	}
 	count := func() (n int) {
-		if err := pool.QueryRow(ctx, `select count(*) from public.member_youtube_scripts where owner_profile_id = $1`, owner).Scan(&n); err != nil {
+		if err := pool.QueryRow(ctx, `select count(*) from video.member_youtube_scripts where owner_profile_id = $1`, owner).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		return n
@@ -92,7 +98,7 @@ select $1, $2 || g, '{}'::jsonb from generate_series(1, $3) g`, owner, prefix, n
 
 	// A list response stays inside its byte budget, newest scripts first.
 	if _, err := pool.Exec(ctx, `
-update public.member_youtube_scripts
+update video.member_youtube_scripts
 set document = jsonb_build_object('body', repeat('x', 900000)), updated_at = now()
 where owner_profile_id = $1 and script_id like 'seed-%'`, owner); err != nil {
 		t.Fatal(err)

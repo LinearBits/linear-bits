@@ -21,7 +21,7 @@ func (h *Handler) queryEngagementRoomJourneys(ctx context.Context, w engagementW
 	rows, err := h.db.Pool().Query(ctx, `
 with visits as (
   select e.profile_id, e.problem_id, min(e.created_at) first_room
-  from public.product_engagement_events e
+  from platform.product_engagement_events e
   where e.name='room_opened' and e.problem_id<>''
     and e.created_at >= $1 and e.created_at < $2
     and ($3='' or e.problem_id=$3)
@@ -29,7 +29,7 @@ with visits as (
   group by e.profile_id, e.problem_id
 )
 select v.profile_id::text, v.problem_id, v.first_room,
-  exists (select 1 from public.product_engagement_events e
+  exists (select 1 from platform.product_engagement_events e
     where e.profile_id=v.profile_id and e.problem_id=v.problem_id
       and e.name='editor_action' and e.action in ('run','submit')
       and e.created_at > v.first_room and e.created_at < least(v.first_room+interval '7 days',$2)) to_coding

@@ -32,10 +32,10 @@ func cleanupMemoryRoomAnnotations(t *testing.T, pool *pgxpool.Pool, itemID strin
 	t.Cleanup(func() {
 		ctx := context.Background()
 		_, _ = pool.Exec(
-			ctx, `delete from public.memory_room_annotations where item_id = $1`, itemID,
+			ctx, `delete from learn.memory_room_annotations where item_id = $1`, itemID,
 		)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs
+delete from platform.audit_logs
 where resource = 'memory_room_annotations' and record_id = $1`, itemID)
 	})
 }
@@ -122,17 +122,17 @@ func TestMemoryRoomAnnotationsCASAndPerPlateRevisionIsolation(t *testing.T) {
 	// superseded revision (newest write) must not put its dots back on the
 	// public mirror.
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.memory_room_specs where item_id = $1`, itemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.memory_room_specs where item_id = $1`, itemID)
 	})
 	if _, err := pool.Exec(ctx, `
-insert into public.memory_room_specs
+insert into learn.memory_room_specs
   (item_id, setting, kit, register, intensity, climb, climb_key, rug_color, rug_stripes,
    turn, oddity, probe, spec_grammar, source_digest)
 values ($1, 's', 'k', 'r', 'i', 'c', 'ck', 'green', 1, 't', 'o', '{}', 'v2.0', 'test')`, itemID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.memory_room_assets
+insert into learn.memory_room_assets
   (item_id, room_id, logical_path, asset_key, sha256, source_image_path)
 values ($1, 'problem', $2, $3, $4, $5)`,
 		itemID, "memory-scenes/problems/arrays/"+itemID+".webp", newPlate, strings.Repeat("b", 64),
@@ -172,7 +172,7 @@ values ($1, 'problem', $2, $3, $4, $5)`,
 
 	var annotateAudits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_room_annotations' and record_id = $1 and action = 'annotate'`, itemID,
 	).Scan(&annotateAudits); err != nil {
 		t.Fatal(err)
@@ -216,7 +216,7 @@ func TestMemoryRoomAnnotationsClearRemovesEveryRevisionAndAudits(t *testing.T) {
 
 	var remaining int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.memory_room_annotations
+select count(*) from learn.memory_room_annotations
 where item_id = $1 and room_id = 'problem'`, itemID).Scan(&remaining); err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ where item_id = $1 and room_id = 'problem'`, itemID).Scan(&remaining); err != ni
 	}
 	var sibling int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.memory_room_annotations
+select count(*) from learn.memory_room_annotations
 where item_id = $1 and room_id = 'problem-lighthouse'`, itemID).Scan(&sibling); err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ where item_id = $1 and room_id = 'problem-lighthouse'`, itemID).Scan(&sibling); 
 	// entry has to carry what was there.
 	var summary, beforePayload string
 	if err := pool.QueryRow(ctx, `
-select summary, before_json::text from kernel.audit_logs
+select summary, before_json::text from platform.audit_logs
 where resource = 'memory_room_annotations' and record_id = $1 and action = 'clear'`, itemID,
 	).Scan(&summary, &beforePayload); err != nil {
 		t.Fatal(err)
@@ -262,7 +262,7 @@ where resource = 'memory_room_annotations' and record_id = $1 and action = 'clea
 	// writing again.
 	var updatePayload string
 	if err := pool.QueryRow(ctx, `
-select before_json::text from kernel.audit_logs
+select before_json::text from platform.audit_logs
 where resource = 'memory_room_annotations' and record_id = $1 and action <> 'clear'
 order by created_at limit 1`, itemID,
 	).Scan(&updatePayload); err == nil && strings.Contains(updatePayload, `"placements"`) {
@@ -300,7 +300,7 @@ func TestMemoryRoomAnnotationsConstraintsAreEnforcedByTheDatabase(t *testing.T) 
 	}
 	for name, tc := range cases {
 		_, err := pool.Exec(ctx, `
-insert into public.memory_room_annotations
+insert into learn.memory_room_annotations
   (item_id, room_id, asset_key, placements, spec_grammar, plate_aligned)
 values ($1, $2, 'memory-scenes/problems/arrays/x.aaaaaaaaaaaa.webp', $3::jsonb, 'v2.0', $4)`,
 			itemID, tc.roomID, tc.placements, tc.plateAligned)

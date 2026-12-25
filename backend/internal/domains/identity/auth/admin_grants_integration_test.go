@@ -33,16 +33,22 @@ func TestHydrateAccountFlagsPutsGrantsAndVerificationOnTheProfile(t *testing.T) 
 	ctx := context.Background()
 
 	if _, err := db.ExecContext(ctx, `
-insert into public.profiles (id, display_name, avatar_seed, email, is_anonymous, admin_role, admin_modules)
-values ($1::uuid, 'Grant Probe', 'probe', 'grant-probe@linearbits.com', false, 'admin',
-        '{"content":"manage","flags":"view","nope":"manage","users":"wat"}'::jsonb)
-on conflict (id) do update set admin_role = excluded.admin_role,
-                               admin_modules = excluded.admin_modules`,
+insert into identity.users (id, display_name, avatar_seed, email, is_anonymous)
+values ($1::uuid, 'Grant Probe', 'probe', 'grant-probe@linearbits.com', false)
+on conflict (id) do nothing`,
+		grantProbeID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, `
+insert into identity.user_roles (user_id, role, granted_modules)
+values ($1::uuid, 'admin', '{"content":"manage","flags":"view","nope":"manage","users":"wat"}'::jsonb)
+on conflict (user_id) do update set role = excluded.role,
+                                    granted_modules = excluded.granted_modules`,
 		grantProbeID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.ExecContext(ctx, `delete from public.profiles where id = $1::uuid`, grantProbeID)
+		_, _ = db.ExecContext(ctx, `delete from identity.users where id = $1::uuid`, grantProbeID)
 	})
 
 	handler := &Handler{sqlDB: db, profileAuth: testProfileAuth}

@@ -90,13 +90,13 @@ func (h *Handler) systemMailSummary(ctx context.Context, hasOutbox bool) (map[st
 	}
 
 	sends := []systemDayCount{}
-	sendsTable, err := h.firstExistingTable(ctx, "public.mail_send_days")
+	sendsTable, err := h.firstExistingTable(ctx, "platform.mail_send_days")
 	if err != nil {
 		return nil, err
 	}
 	if sendsTable != "" {
 		rows, err := h.db.Pool().Query(ctx, `select to_char(day, 'YYYY-MM-DD'), count::bigint
-  from public.mail_send_days where day >= (now() at time zone 'utc')::date - 6 order by day desc`)
+  from platform.mail_send_days where day >= (now() at time zone 'utc')::date - 6 order by day desc`)
 		if err != nil {
 			return nil, err
 		}

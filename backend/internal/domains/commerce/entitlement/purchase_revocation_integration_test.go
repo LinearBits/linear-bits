@@ -38,7 +38,7 @@ func seedOfferRevocationCatalog(t *testing.T, e *Engine, ctx context.Context, pr
 	}
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(bg, `delete from identity.users where id = $1::uuid`, profileID)
 		_, _ = pool.Exec(bg, `delete from billing.grant_rules where source_kind = 'offer' and source_id = $1`, c.oneTimeOffer)
 		_, _ = pool.Exec(bg, `delete from billing.offers where id = any($1::text[])`, []string{c.oneTimeOffer, c.addon})
 		_, _ = pool.Exec(bg, `delete from billing.entitlements where key = any($1::text[])`, []string{c.meterA, c.meterB})
@@ -92,12 +92,12 @@ func TestRefundedOneTimePurchaseLosesOfferAccessPostgres(t *testing.T) {
 	// Another profile's refund cannot close this purchase.
 	var stranger string
 	if err := e.db.Pool().QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('revocation stranger', false)
+insert into identity.users (display_name, is_anonymous) values ('revocation stranger', false)
 returning id::text`).Scan(&stranger); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = e.db.Pool().Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, stranger)
+		_, _ = e.db.Pool().Exec(context.Background(), `delete from identity.users where id = $1::uuid`, stranger)
 	})
 	if n, err := e.MarkPurchasesRefunded(ctx, stranger, c.oneTimeSession); err != nil || n != 0 {
 		t.Fatalf("stranger refund closed %d rows (err=%v)", n, err)

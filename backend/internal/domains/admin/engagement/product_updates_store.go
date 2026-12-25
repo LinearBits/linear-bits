@@ -114,7 +114,7 @@ func (h *Handler) productUpdateView(ctx context.Context) (productUpdateView, err
 
 	rows, err := h.db.Pool().Query(ctx, `
 select c.id::text,c.subject,c.body,c.status,c.created_at,c.last_error
-from public.admin_product_update_campaigns c order by c.created_at desc limit 20`)
+from platform.admin_product_update_campaigns c order by c.created_at desc limit 20`)
 	if err != nil {
 		return out, err
 	}
@@ -162,7 +162,7 @@ func (h *Handler) createProductUpdateCampaign(
 	}
 	defer tx.Rollback(ctx)
 	tag, err := tx.Exec(ctx, `
-insert into public.admin_product_update_campaigns (id,subject,body,created_by)
+insert into platform.admin_product_update_campaigns (id,subject,body,created_by)
 values ($1::uuid,$2,$3,$4::uuid) on conflict (id) do nothing`,
 		in.ID, in.Subject, in.Body, actor.ID)
 	if err != nil {
@@ -170,7 +170,7 @@ values ($1::uuid,$2,$3,$4::uuid) on conflict (id) do nothing`,
 	}
 	err = tx.QueryRow(ctx, `
 select id::text,subject,body,status,created_at,last_error
-from public.admin_product_update_campaigns where id=$1::uuid`, in.ID).Scan(
+from platform.admin_product_update_campaigns where id=$1::uuid`, in.ID).Scan(
 		&stored.ID, &stored.Subject, &stored.Body, &stored.Status, &stored.CreatedAt, &stored.LastError)
 	if err != nil {
 		return stored, err
@@ -197,12 +197,12 @@ func (h *Handler) claimProductCampaign(ctx context.Context) (productCampaignClai
 	var c productCampaignClaim
 	err := h.db.Pool().QueryRow(ctx, `
 with candidate as (
- select id from public.admin_product_update_campaigns
+ select id from platform.admin_product_update_campaigns
  where attempts<5 and next_attempt_at<=now()
    and (status='queued' or (status='preparing' and lease_until<now()))
  order by created_at for update skip locked limit 1
 )
-update public.admin_product_update_campaigns c
+update platform.admin_product_update_campaigns c
 set status='preparing',lease_token=gen_random_uuid(),lease_until=now()+interval '3 minutes',
     attempts=c.attempts+1,updated_at=now()
 from candidate x where c.id=x.id
@@ -254,7 +254,7 @@ func (h *Handler) enqueueProductCampaignBatch(ctx context.Context, batch []notif
 
 func (h *Handler) markProductCampaignPrepared(ctx context.Context, id, leaseToken string) error {
 	tag, err := h.db.Pool().Exec(ctx, `
-update public.admin_product_update_campaigns
+update platform.admin_product_update_campaigns
 set status='prepared',lease_token=null,lease_until=null,updated_at=now(),last_error=''
 where id=$1::uuid and lease_token=$2::uuid`, id, leaseToken)
 	if err != nil {
@@ -268,7 +268,7 @@ where id=$1::uuid and lease_token=$2::uuid`, id, leaseToken)
 
 func (h *Handler) advanceProductCampaignCursor(ctx context.Context, id, leaseToken, cursor string) error {
 	tag, err := h.db.Pool().Exec(ctx, `
-update public.admin_product_update_campaigns
+update platform.admin_product_update_campaigns
 set cursor_profile_id=$3::uuid,lease_until=now()+interval '3 minutes',
     attempts=0,updated_at=now()
 where id=$1::uuid and lease_token=$2::uuid`, id, leaseToken, cursor)
@@ -283,7 +283,7 @@ where id=$1::uuid and lease_token=$2::uuid`, id, leaseToken, cursor)
 
 func (h *Handler) requeueProductCampaign(ctx context.Context, id, leaseToken string) error {
 	_, err := h.db.Pool().Exec(ctx, `
-update public.admin_product_update_campaigns
+update platform.admin_product_update_campaigns
 set status='queued',lease_token=null,lease_until=null,next_attempt_at=now()+interval '10 seconds',updated_at=now()
 where id=$1::uuid and lease_token=$2::uuid`, id, leaseToken)
 	return err
@@ -295,7 +295,7 @@ func (h *Handler) failProductCampaign(ctx context.Context, c productCampaignClai
 		status = "failed"
 	}
 	_, err := h.db.Pool().Exec(ctx, `
-update public.admin_product_update_campaigns
+update platform.admin_product_update_campaigns
 set status=$3,lease_token=null,lease_until=null,
     next_attempt_at=now()+interval '2 minutes',last_error=$4,updated_at=now()
 where id=$1::uuid and lease_token=$2::uuid`,

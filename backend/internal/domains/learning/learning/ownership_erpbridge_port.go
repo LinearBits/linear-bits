@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// EnrollmentProgressRow is one row of public.course_enrollments exposed to erpbridge.
+// EnrollmentProgressRow is one row of learn.course_enrollments exposed to erpbridge.
 type EnrollmentProgressRow struct {
 	ProfileID   string
 	CourseID    string
@@ -33,7 +33,7 @@ func (r *Repository) EnrollmentProgressOf(ctx context.Context, profileID, course
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		SELECT `+enrollmentProgressCols+`
-		  FROM public.course_enrollments
+		  FROM learn.course_enrollments
 		 WHERE profile_id = $1::uuid AND course_id = $2`, profileID, courseID)
 	if err != nil {
 		return nil, err
@@ -61,7 +61,7 @@ func (r *Repository) EnrollmentProgressChangedAfter(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		SELECT `+enrollmentProgressCols+`
-		  FROM public.course_enrollments
+		  FROM learn.course_enrollments
 		 WHERE profile_id = ANY($1::uuid[])
 		   AND (updated_at, profile_id, course_id) > ($2, $3::uuid, $4)
 		 ORDER BY updated_at, profile_id, course_id
@@ -82,7 +82,7 @@ func (r *Repository) EnrollmentProgressFor(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		SELECT e.profile_id::text, e.course_id, e.enrolled_at, e.completed_at, e.updated_at
-		  FROM public.course_enrollments e
+		  FROM learn.course_enrollments e
 		  JOIN unnest($1::uuid[], $2::text[]) AS want(profile_id, course_id)
 		    ON want.profile_id = e.profile_id AND want.course_id = e.course_id`, profileIDs, courseIDs)
 	if err != nil {

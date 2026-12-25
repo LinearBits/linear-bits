@@ -8,10 +8,10 @@ func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
 		Owner: "enterprise/notifications",
 		ErasureRules: []privacy.ErasureRule{
-			{Table: "kernel.notifications", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "platform.notifications", Column: "profile_id", Action: privacy.ErasureDelete},
 		},
 		ExportExempt: map[string]string{
-			"kernel.notifications": "In-app notification inbox; underlying domain records are exported.",
+			"platform.notifications": "In-app notification inbox; underlying domain records are exported.",
 		},
 	}
 }

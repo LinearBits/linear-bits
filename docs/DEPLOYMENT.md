@@ -418,7 +418,7 @@ The production API also has a server-side migration approval check; see
 Media storage routes (`/v1/objects/*`, `/v1/files/*`, `/v1/plugins/*`, `/uploads/public/*`)
 mount on the Pad API when `LINEAR_ASSET_SERVICE_TOKEN` and `SIGNING_SECRET` are set.
 They stay outside the learner session. The same store keeps Jobs résumé originals under
-`private/resumes/` (`public.user_files`): S3 when `STORAGE_PROVIDER=s3` or the `S3_*` bucket
+`private/resumes/` (`public.user_files` (retired; see `identity.user_files` in current releases)): S3 when `STORAGE_PROVIDER=s3` or the `S3_*` bucket
 settings are complete, otherwise disk under `FILE_UPLOAD_DIR`. Without the two secrets nothing
 mounts and résumés stay in the database only. Animation packages ship inside the Learn
 bundle. The separate media service and the `linear-pad-animations-*` services are
@@ -512,7 +512,7 @@ of each document. Drain and stop the old standalone relay before enabling this w
 The ERP itself can run in several processes on one database: see "Several servers on one
 database" in the ERP's `docs/CONFIGURATION.md`. A second replica needs the relay moved out first.
 
-Set `HOCUSPOCUS_DATABASE_URL` to a dedicated role with DML only on `public.yjs_documents`;
+Set `HOCUSPOCUS_DATABASE_URL` to a dedicated role with DML only on `collab.yjs_documents`;
 `DATABASE_URL` remains the API role and `OWNER_DATABASE_URL` never reaches the relay child.
 For PostgreSQL endpoints using libpq's encrypted, unverified `sslmode=require` semantics,
 Node pg requires `sslmode=require&uselibpqcompat=true`; use verified certificates with
@@ -560,17 +560,15 @@ registered through the `backend/shared/erpcontract` plugin seam via
 `backend/internal/app/subsystem_erp_embedded.go`; build with `-tags no_erp` to
 compile the standalone Pad API with zero ERP code linked, see
 [ARCHITECTURE.md](ARCHITECTURE.md)) on the Pad database. Its schema is part of
-`backend/db/migrations` (the ERP baseline and later `erp_` migrations), so the release
+`backend/db/migrations/erp/` (and later `erp_` migrations), so the release
 step (`server --migrate-only`) applies it with Pad's and `/readyz` reports
-it with every other migration; see [DATABASE.md](DATABASE.md#embedded-linear-erp-schema).
-In the default auto mode the ERP mounts when the database holds its tables. The
-release step reconciles the suite layout right after migrating. When it mounts, a failed
+it with every other module migration (controlled by `MIGRATION_MODULES`: `shop` or `all`); see [DATABASE.md](DATABASE.md#embedded-linear-erp-schema).
+In the default auto mode the ERP mounts when the database holds the `erp` schema. When it mounts, a failed
 boot stops the API; only a build without ERP code starts without it. Jobs
 behaves the same way. `ERP_ENABLED=true` also refuses a build or database without
-ERP, and `/readyz` waits for ERP health. `ERP_ENABLED=false` keeps the runtime off; the
-tables still exist. A boot that still sets the retired `ERP_DATABASE_URL` is
-refused unless `ERP_ENABLED=false`; `RUN_ERP_MIGRATIONS`, `ERP_MIGRATIONS_DIR`
-and `ERP_MIGRATIONS_TABLE` are ignored with a warning. Production and staging
+ERP, and `/readyz` waits for ERP health. `ERP_ENABLED=false` keeps the runtime off. A boot that still sets the retired `ERP_DATABASE_URL` is
+refused unless `ERP_ENABLED=false`; `RUN_ERP_MIGRATIONS`, `ERP_MIGRATIONS_DIR`,
+`ERP_MIGRATIONS_TABLE`, `ERP_SUITE_SCHEMAS`, and `ERP_DECOUPLE_SUITE_FKS` are ignored. Production and staging
 require `JWT_SECRET` and a matching RSA PEM pair in `JWT_PRIVATE_KEY` and
 `JWT_PUBLIC_KEY`. Every environment requires `APP_ENV` and
 `APP_ENCRYPTION_KEY`; the ERP no longer falls back to a key derived from
@@ -643,7 +641,7 @@ role and credentials in its Postgres environment. The gate checks the database
 OID on both connections and verifies the downloaded archive by restoring it
 through the tunnel into a temporary database. Set `BACKUP_DATABASE_EXCLUDE_TABLE_DATA`
 to a comma-separated list of table patterns (for example
-`linear_job.jobtrace_observations,legacy_linear_job.*`) to preserve schema while
+`jobs.jobtrace_observations,legacy_jobs.*,legacy_linear_job.*`) to preserve schema while
 excluding large historical or retired table payloads from the stream. A failed
 stream stops the release.
 The gate never retries with a full client-side export.

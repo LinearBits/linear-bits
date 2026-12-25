@@ -57,11 +57,6 @@ func ApplyTenantRLS(ctx context.Context, tx pgx.Tx, tenantID string) error {
 	if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, tid); err != nil {
 		return fmt.Errorf("apply tenant rls (%s): %w", tid, err)
 	}
-	if tid != SystemTenantID {
-		if _, err := tx.Exec(ctx, `SELECT set_config($1, 'off', true)`, PadSessionParam); err != nil {
-			return fmt.Errorf("clear pad session marker: %w", err)
-		}
-	}
 	return nil
 }
 

@@ -36,36 +36,36 @@ func TestUnarchiveRestoresWhatTheArchiveCascaded(t *testing.T) {
 	cascadedQuestion := problem + "::q1"
 	ownQuestion := problem + "::q2"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, course)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, course)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, problem)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problem)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Course')`, course); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Course')`, course); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.problems (id, title, difficulty) values ($1, 'Problem', 'Easy')`, problem); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.problems (id, title, difficulty) values ($1, 'Problem', 'Easy')`, problem); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.quiz_questions (id, problem_id, prompt) values ($1, $3, 'q1'), ($2, $3, 'q2')`,
+insert into learn.quiz_questions (id, problem_id, prompt) values ($1, $3, 'q1'), ($2, $3, 'q2')`,
 		cascadedQuestion, ownQuestion, problem); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, problem_id, kind, title, published_at)
+insert into learn.items (id, course_id, problem_id, kind, title, published_at)
 values ($1, $2, $3, 'problem', 'Item', now())`, item, course, problem); err != nil {
 		t.Fatal(err)
 	}
 	// Archived on its own before the item archive, so neither restore may touch it.
 	if _, err := pool.Exec(ctx,
-		`update public.quiz_questions set archived_at = now() - interval '1 day' where id = $1`, ownQuestion); err != nil {
+		`update learn.quiz_questions set archived_at = now() - interval '1 day' where id = $1`, ownQuestion); err != nil {
 		t.Fatal(err)
 	}
 	repo := TestRepository(database.NewDB(pool))
 	archived := func(table, id string) bool {
 		t.Helper()
 		var at *time.Time
-		if err := pool.QueryRow(ctx, `select archived_at from public.`+table+` where id = $1`, id).Scan(&at); err != nil {
+		if err := pool.QueryRow(ctx, `select archived_at from learn.`+table+` where id = $1`, id).Scan(&at); err != nil {
 			t.Fatal(err)
 		}
 		return at != nil
@@ -110,7 +110,7 @@ values ($1, $2, $3, 'problem', 'Item', now())`, item, course, problem); err != n
 	if ok, err := repo.ArchiveProblem(ctx, problem); err != nil || !ok {
 		t.Fatalf("archive problem again ok=%v err=%v", ok, err)
 	}
-	if _, err := pool.Exec(ctx, `update public.items set archived_at = now() - interval '1 hour' where id = $1`, item); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.items set archived_at = now() - interval '1 hour' where id = $1`, item); err != nil {
 		t.Fatal(err)
 	}
 	if ok, err := repo.UnarchiveItem(ctx, item); err != nil || !ok {
@@ -142,22 +142,22 @@ func TestUnarchiveCourseAndTopicRestoreWhatTheArchiveCascaded(t *testing.T) {
 	liveTopic, ownTopic := course+"-live", course+"-own"
 	itemA, itemB, ownItem, ownTopicItem := course+"-a", course+"-b", course+"-own-item", course+"-own-topic-item"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, course)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where course_id = $1`, course)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where course_id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, course)
 	})
 	for _, step := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Course')`, []any{course}},
-		{`insert into public.topics (id, course_id, title) values ($1, $3, 'Live'), ($2, $3, 'Own')`, []any{liveTopic, ownTopic, course}},
-		{`insert into public.items (id, course_id, topic_id, kind, title) values
+		{`insert into learn.courses (id, title) values ($1, 'Course')`, []any{course}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $3, 'Live'), ($2, $3, 'Own')`, []any{liveTopic, ownTopic, course}},
+		{`insert into learn.items (id, course_id, topic_id, kind, title) values
   ($1, $5, $6, 'reading', 'A'), ($2, $5, $6, 'reading', 'B'), ($3, $5, $6, 'reading', 'Own'), ($4, $5, $7, 'reading', 'Own topic')`,
 			[]any{itemA, itemB, ownItem, ownTopicItem, course, liveTopic, ownTopic}},
 		// Archived on their own before the course archive.
-		{`update public.topics set archived_at = now() - interval '1 day' where id = $1`, []any{ownTopic}},
-		{`update public.items set archived_at = now() - interval '1 day' where id in ($1, $2)`, []any{ownItem, ownTopicItem}},
+		{`update learn.topics set archived_at = now() - interval '1 day' where id = $1`, []any{ownTopic}},
+		{`update learn.items set archived_at = now() - interval '1 day' where id in ($1, $2)`, []any{ownItem, ownTopicItem}},
 	} {
 		if _, err := pool.Exec(ctx, step.sql, step.args...); err != nil {
 			t.Fatalf("%v\n%s", err, step.sql)
@@ -167,7 +167,7 @@ func TestUnarchiveCourseAndTopicRestoreWhatTheArchiveCascaded(t *testing.T) {
 	archived := func(table, id string) bool {
 		t.Helper()
 		var at *time.Time
-		if err := pool.QueryRow(ctx, `select archived_at from public.`+table+` where id = $1`, id).Scan(&at); err != nil {
+		if err := pool.QueryRow(ctx, `select archived_at from learn.`+table+` where id = $1`, id).Scan(&at); err != nil {
 			t.Fatal(err)
 		}
 		return at != nil

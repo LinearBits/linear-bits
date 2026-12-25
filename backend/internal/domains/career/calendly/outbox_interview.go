@@ -21,7 +21,7 @@ func (r *Repository) endBookingInterview(ctx context.Context, q database.DBTX, b
 	var linkedSessionID string
 	err := q.QueryRow(ctx, `
 select coalesce(interview_session_id::text, '')
-from crm_ops.appointments
+from collab.appointments
 where id = $1::uuid::text`, bookingID).Scan(&linkedSessionID)
 	if err != nil && !database.IsNoRows(err) {
 		return nil, err

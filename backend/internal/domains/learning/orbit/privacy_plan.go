@@ -13,10 +13,10 @@ func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
 		Owner: "learning/orbit",
 		ErasureRules: []privacy.ErasureRule{
-			{Table: "public.orbit_reactions", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "learn.orbit_reactions", Column: "profile_id", Action: privacy.ErasureDelete},
 			{
-				Table: "public.orbit_comments", Column: "profile_id", Action: privacy.ErasureScrub,
-				SQL: `update public.orbit_comments
+				Table: "learn.orbit_comments", Column: "profile_id", Action: privacy.ErasureScrub,
+				SQL: `update learn.orbit_comments
 		   set profile_id = null, body = '` + erasedCommentBody + `',
 		       deleted_at = coalesce(deleted_at, now())
 		 where profile_id = $1`,
@@ -27,23 +27,23 @@ func PrivacyPlan() privacy.Plan {
 					"moderation trail still add up; identity/profile scrubs the author fields " +
 					"the moderation audit rows copied.",
 			},
-			{Table: "public.orbit_comments", Column: "deleted_by_profile_id", Action: privacy.ErasureScrub,
+			{Table: "learn.orbit_comments", Column: "deleted_by_profile_id", Action: privacy.ErasureScrub,
 				Reason: "Moderator attribution on somebody else's comment."},
 		},
 		ExportQueries: []privacy.ExportQuery{
 			{
 				// How each problem landed for them, in the grader's own words.
-				Key: "orbit_reactions", Table: "public.orbit_reactions",
+				Key: "orbit_reactions", Table: "learn.orbit_reactions",
 				SQL: `select entity_type, entity_id, reaction, created_at, updated_at
-		                from public.orbit_reactions where profile_id = $1
+		                from learn.orbit_reactions where profile_id = $1
 		                order by updated_at desc`,
 			},
 			{
 				// Their own remarks beneath the atom. Erasure overwrites the words
 				// after this export has read them.
-				Key: "orbit_comments", Table: "public.orbit_comments",
+				Key: "orbit_comments", Table: "learn.orbit_comments",
 				SQL: `select entity_type, entity_id, reaction, body, created_at, edited_at
-		                from public.orbit_comments where profile_id = $1 and deleted_at is null
+		                from learn.orbit_comments where profile_id = $1 and deleted_at is null
 		                order by created_at desc`,
 			},
 		},

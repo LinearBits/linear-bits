@@ -45,11 +45,9 @@ func (r *Repository) AddReply(ctx context.Context, feedbackID string, rp Reply) 
 	// concurrent duplicate waits on the unique index and lands here too.
 	tid := database.PgUUIDString(fid)
 	err = tx.QueryRow(ctx, `
-insert into crm_ops.ticket_comments
-  (tenant_id, company_id, ticket_id, author_role, author_profile_id, author_name, body, idempotency_key)
+insert into platform.feedback_ticket_comments
+  (ticket_id, author_role, author_profile_id, author_name, body, idempotency_key)
 values (
-  coalesce((select t.tenant_id from crm_ops.tickets t where t.id = $1), kernel.system_tenant_id()),
-  kernel.system_company_id(),
   $1, $2, $3, $4, $5, $6
 )
 on conflict (ticket_id, author_role, idempotency_key) where idempotency_key is not null do nothing
@@ -74,7 +72,7 @@ returning id::text, created_at`,
 }
 
 const addReplyRefreshTicketSQL = `
-update crm_ops.tickets
+update platform.feedback_tickets
 set reply_count = reply_count + 1,
     last_reply_at = now(),
     last_reply_role = $2,
@@ -99,7 +97,7 @@ set reply_count = reply_count + 1,
       else duplicate_of
     end,
     updated_at = now()
-where id = $1 and ticket_origin = 'product_feedback'`
+where id = $1`
 
 // replayReply returns the reply an earlier request stored under the same key.
 // The same key with a different message, or from a different author, is a
@@ -111,7 +109,7 @@ func (r *Repository) replayReply(ctx context.Context, tx pgx.Tx, fid any, rp Rep
 	err := tx.QueryRow(ctx, `
 select id::text, ticket_id::text, author_role, coalesce(author_name, ''), coalesce(body, ''),
        author_profile_id::text, email_sent_at, coalesce(email_error, ''), created_at
-from crm_ops.ticket_comments
+from platform.feedback_ticket_comments
 where ticket_id = $1 and author_role = $2 and idempotency_key = $3`,
 		fid, rp.AuthorRole, rp.idempotencyKey).Scan(&prior.ID, &prior.FeedbackID, &prior.AuthorRole,
 		&prior.AuthorName, &prior.Body, &priorAuthor, &sentAt, &prior.EmailError, &prior.CreatedAt)
@@ -152,13 +150,8 @@ func (r *Repository) ListReplies(ctx context.Context, feedbackIDs []string) (map
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, ticket_id::text, author_role, coalesce(author_name, ''), coalesce(body, ''),
        email_sent_at, coalesce(email_error, ''), created_at
-from crm_ops.ticket_comments
+from platform.feedback_ticket_comments
 where ticket_id = any($1::text[])
-  -- ERP operators share this table: an internal note, or a comment they
-  -- voided or archived, is not part of the reporter's conversation.
-  and not coalesce(internal, false)
-  and not coalesce(voided, false)
-  and not coalesce(archived, false)
 order by created_at asc`, ids)
 	if err != nil {
 		return nil, err
@@ -184,7 +177,7 @@ func (r *Repository) MarkReplyDelivery(ctx context.Context, replyID string, sent
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-update crm_ops.ticket_comments
+update platform.feedback_ticket_comments
 set email_sent_at = $2, email_error = $3
 where id = $1`, database.PgUUIDString(rid), sentAt, clip(deliveryErr, 500))
 	return err
@@ -197,9 +190,9 @@ func (r *Repository) ReopenForReporterReply(ctx context.Context, feedbackID stri
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-update crm_ops.tickets
+update platform.feedback_tickets
 set status = 'in_progress', resolved_at = null, resolved_by_profile_id = null, duplicate_of = null, updated_at = now()
-where id = $1 and ticket_origin = 'product_feedback' and status in ('resolved', 'declined', 'duplicate')`, database.PgUUIDString(fid))
+where id = $1 and status in ('resolved', 'declined', 'duplicate')`, database.PgUUIDString(fid))
 	return err
 }
 
@@ -218,9 +211,8 @@ func (r *Repository) SupportSLASnapshot(ctx context.Context) (SupportSLA, error)
 	err := r.db.Pool().QueryRow(ctx, `
 with open_rows as (
   select created_at, first_response_at, last_reply_role
-  from crm_ops.tickets
-  where ticket_origin = 'product_feedback'
-    and status not in ('resolved', 'declined', 'duplicate', 'closed')
+  from platform.feedback_tickets
+  where status not in ('resolved', 'declined', 'duplicate', 'closed')
 )
 select
   (select count(*) from open_rows),
@@ -232,9 +224,8 @@ select
      from open_rows where first_response_at is null),
   (select percentile_cont(0.5) within group (
      order by extract(epoch from (first_response_at - created_at)) / 3600.0)
-   from crm_ops.tickets
-   where ticket_origin = 'product_feedback'
-     and first_response_at is not null and created_at > now() - interval '30 days')`,
+   from platform.feedback_tickets
+   where first_response_at is not null and created_at > now() - interval '30 days')`,
 	).Scan(&s.Open, &s.AwaitingUs, &s.NeverAnswered, &s.OldestWaitingDays, &s.MedianFirstReplyH)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return s, nil

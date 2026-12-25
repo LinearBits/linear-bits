@@ -3,7 +3,7 @@ package itemalias
 // foundation maps the item ids the built-in course packs (algorithms,
 // data-structures, design) retired onto the lesson or problem that replaced
 // them: the packs' navigation.json aliases, which the Learn catalog exports as
-// FOUNDATION_ITEM_ALIASES and the content seed stores in public.item_aliases.
+// FOUNDATION_ITEM_ALIASES and the content seed stores in learn.item_aliases.
 // foundation_pin_test.go holds the three equal.
 var foundation = map[string]string{
 	"prep-strings-is-palindrome":                   "valid-palindrome-core",

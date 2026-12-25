@@ -54,7 +54,7 @@ func (h *Handler) queryEngagementMonetization(ctx context.Context, w engagementW
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.name, coalesce(e.outcome, ''), coalesce(e.feature, ''),
        coalesce(nullif(e.plan_id_at_event, ''), 'free'), coalesce(e.section, '')
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2
   and ($3 = '' or e.problem_id = $3)
   and ($4 = '' or e.pattern = $4 or e.problem_id = any($6::text[]))

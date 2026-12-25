@@ -12,7 +12,7 @@ import (
 )
 
 const consumeRunChallenge = `-- name: ConsumeRunChallenge :execrows
-update public.learning_run_challenges
+update learn.learning_run_challenges
 set consumed_at = $1::timestamptz,
     result_jti = $2,
     result_token_hash = $3::bytea,
@@ -46,7 +46,7 @@ func (q *Queries) ConsumeRunChallenge(ctx context.Context, arg ConsumeRunChallen
 
 const countPendingRunChallenges = `-- name: CountPendingRunChallenges :one
 select count(*)::int
-from public.learning_run_challenges
+from learn.learning_run_challenges
 where profile_id = $1::uuid
   and consumed_at is null
   and expires_at > $2::timestamptz
@@ -65,7 +65,7 @@ func (q *Queries) CountPendingRunChallenges(ctx context.Context, arg CountPendin
 }
 
 const deleteExpiredRunChallengesForProfile = `-- name: DeleteExpiredRunChallengesForProfile :exec
-delete from public.learning_run_challenges
+delete from learn.learning_run_challenges
 where profile_id = $1::uuid
   and consumed_at is null
   and expires_at <= $2::timestamptz
@@ -85,7 +85,7 @@ const getRunChallengeForUpdate = `-- name: GetRunChallengeForUpdate :one
 select profile_id::text as profile_id, problem_id, content_version,
        policy_version, language, issued_at, expires_at, consumed_at,
        result_jti, result_token_hash, source_hash
-from public.learning_run_challenges
+from learn.learning_run_challenges
 where nonce_hash = $1::bytea
 for update
 `
@@ -124,7 +124,7 @@ func (q *Queries) GetRunChallengeForUpdate(ctx context.Context, nonceHash []byte
 }
 
 const insertRunChallenge = `-- name: InsertRunChallenge :exec
-insert into public.learning_run_challenges (
+insert into learn.learning_run_challenges (
   nonce_hash, profile_id, problem_id, content_version, policy_version,
   language, issued_at, expires_at
 ) values (

@@ -25,6 +25,10 @@ type MigrateJob struct {
 	TimeoutInvalid string
 	// Approval is MIGRATIONS_APPROVED_THROUGH and whether it is required.
 	Approval migrate.Approval
+	// Modules is the parsed MIGRATION_MODULES list (default: all).
+	Modules []string
+	// ModulesInvalid holds MIGRATION_MODULES when invalid.
+	ModulesInvalid error
 }
 
 // DefaultMigrateTimeout bounds a migration run when MIGRATE_TIMEOUT is unset.
@@ -38,6 +42,12 @@ func loadMigrateJob(get Lookup) MigrateJob {
 		Dir:      strings.TrimSpace(get("MIGRATIONS_DIR")),
 		Timeout:  DefaultMigrateTimeout,
 		Approval: migrate.ApprovalFrom(get),
+	}
+	mods, err := migrate.ParseModules(get(migrate.ModulesEnv))
+	if err != nil {
+		job.ModulesInvalid = err
+	} else {
+		job.Modules = mods
 	}
 	job.DSN = strings.TrimSpace(get("OWNER_DATABASE_URL"))
 	if job.DSN == "" {
@@ -69,6 +79,9 @@ func (m MigrateJob) Validate() error {
 	}
 	if m.TimeoutInvalid != "" {
 		return fmt.Errorf("MIGRATE_TIMEOUT must be a positive duration (e.g. 45m), got %q", m.TimeoutInvalid)
+	}
+	if m.ModulesInvalid != nil {
+		return fmt.Errorf("%s: %w", migrate.ModulesEnv, m.ModulesInvalid)
 	}
 	return nil
 }

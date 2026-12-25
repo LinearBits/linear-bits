@@ -39,7 +39,7 @@ func TestInsertBindsActorRequestAndSnapshots(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Insert: %v", err)
 	}
-	if !strings.Contains(exec.sql, "insert into kernel.audit_logs") {
+	if !strings.Contains(exec.sql, "insert into platform.audit_logs") {
 		t.Fatalf("unexpected sql: %s", exec.sql)
 	}
 	if len(exec.args) != 12 {
@@ -147,8 +147,8 @@ func TestInsertViewOnceIsKeyedOnActorSubjectAndBlock(t *testing.T) {
 	}
 	flat := strings.Join(strings.Fields(exec.sql), " ")
 	for _, want := range []string{
-		"insert into kernel.audit_logs",
-		"'view', $4, $5, $5, $6, $7::jsonb",
+		"insert into platform.audit_logs",
+		"'view', $4, $5, $6, $7::jsonb",
 		"where not exists (",
 		"resource = $4 and record_id = $5 and action = 'view'",
 		"actor_profile_id = $1::uuid and after_json ->> 'block' = $11",

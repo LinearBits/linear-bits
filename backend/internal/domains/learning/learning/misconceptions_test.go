@@ -52,15 +52,19 @@ func TestProblemMistakesSamplesOneAnswerPerLearner(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
+	_, _ = pool.Exec(ctx, `delete from learn.problem_attempts where problem_id = 'misconception-privacy-item'`)
 	profileIDs := make([]string, 0, 6)
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, profileIDs)
+		bg := context.Background()
+		for _, id := range profileIDs {
+			_ = eraseLearningTestAccount(bg, pool, id)
+		}
 	}()
 	insertProfile := func() string {
 		t.Helper()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Misconception test learner', false)
 returning id::text`).Scan(&id); err != nil {
 			t.Fatal(err)
@@ -71,7 +75,7 @@ returning id::text`).Scan(&id); err != nil {
 	insertAttempt := func(profileID, picked string, at time.Time) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts
+insert into learn.problem_attempts
   (id, profile_id, problem_id, kind, correct, detail, created_at)
 values (gen_random_uuid(), $1, 'misconception-privacy-item', 'quiz', false,
         jsonb_build_object('picked', $2::text), $3)`, profileID, picked, at); err != nil {

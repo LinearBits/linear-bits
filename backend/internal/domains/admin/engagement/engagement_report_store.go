@@ -130,7 +130,7 @@ func (h *Handler) queryEngagementOverview(ctx context.Context, w engagementWindo
 
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.session_id::text, e.name, e.created_at
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2`, minAt, w.To)
 	if err != nil {
 		return fmt.Errorf("engagement overview: %w", err)
@@ -261,7 +261,7 @@ where e.created_at >= $1 and e.created_at < $2`, minAt, w.To)
 func (h *Handler) queryEngagementEventAndFeatureCounts(ctx context.Context, w engagementWindow, patternProblemIDs []string, out *engagementReport) error {
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.session_id::text, e.name, e.feature, e.action, e.outcome
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2
   and ($3='' or e.problem_id=$3)
   and ($4='' or e.pattern=$4 or e.problem_id = any($6::text[]))

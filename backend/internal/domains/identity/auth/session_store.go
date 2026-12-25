@@ -145,7 +145,7 @@ func (s *ctxSessionStore) FindCtx(ctx context.Context, token string) ([]byte, bo
 	defer cancel()
 	var data []byte
 	err := s.db.QueryRowContext(ctx,
-		`SELECT data FROM public.sessions WHERE token = $1 AND current_timestamp < expiry`,
+		`SELECT data FROM identity.sessions WHERE token = $1 AND current_timestamp < expiry`,
 		token,
 	).Scan(&data)
 	if err == sql.ErrNoRows {
@@ -161,7 +161,7 @@ func (s *ctxSessionStore) CommitCtx(ctx context.Context, token string, b []byte,
 	ctx, cancel := context.WithTimeout(ctx, sessionStoreTimeout)
 	defer cancel()
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO public.sessions (token, data, expiry) VALUES ($1, $2, $3)
+		`INSERT INTO identity.sessions (token, data, expiry) VALUES ($1, $2, $3)
 		 ON CONFLICT (token) DO UPDATE SET data = EXCLUDED.data, expiry = EXCLUDED.expiry`,
 		token, b, expiry,
 	)
@@ -171,7 +171,7 @@ func (s *ctxSessionStore) CommitCtx(ctx context.Context, token string, b []byte,
 func (s *ctxSessionStore) DeleteCtx(ctx context.Context, token string) error {
 	ctx, cancel := context.WithTimeout(ctx, sessionStoreTimeout)
 	defer cancel()
-	_, err := s.db.ExecContext(ctx, `DELETE FROM public.sessions WHERE token = $1`, token)
+	_, err := s.db.ExecContext(ctx, `DELETE FROM identity.sessions WHERE token = $1`, token)
 	return err
 }
 
@@ -182,9 +182,9 @@ const (
 	sessionCleanupBatchSize  = 5000
 	sessionCleanupMaxBatches = 100
 	sessionCleanupBatchSQL   = `
-DELETE FROM public.sessions
+DELETE FROM identity.sessions
 WHERE token IN (
-	SELECT token FROM public.sessions
+	SELECT token FROM identity.sessions
 	WHERE expiry < current_timestamp
 	LIMIT 5000
 )`

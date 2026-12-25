@@ -29,34 +29,39 @@ func TestItemPublishingAndAuditCommitTogether(t *testing.T) {
 	}
 
 	const actorID = "53000000-0000-4000-8000-000000000178"
-	const missingActorID = "53000000-0000-4000-8000-000000000179"
+	const missingActorID = "not-a-uuid"
 	const courseID = "audit-publish-course-178"
 	const topicID = "audit-publish-topic-178"
 	const itemID = "audit-publish-item-178"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where record_id = $1 or actor_profile_id = $2`, itemID, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.courses where id = $1`, courseID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where record_id = $1 or actor_profile_id = $2`, itemID, actorID)
+		_, _ = pool.Exec(ctx, `delete from learn.courses where id = $1`, courseID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, 'content-admin@example.com', 'Content Admin', false, true, 'admin')`, actorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'content-admin@example.com', 'Content Admin', false)`, actorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx,
-		`insert into public.courses (id, title) values ($1, 'Audit Publish Course')`, courseID,
+		`insert into learn.courses (id, title) values ($1, 'Audit Publish Course')`, courseID,
 	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx,
-		`insert into public.topics (id, course_id, title) values ($1, $2, 'Audit Publish Topic')`, topicID, courseID,
+		`insert into learn.topics (id, course_id, title) values ($1, $2, 'Audit Publish Topic')`, topicID, courseID,
 	); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (
+insert into learn.items (
   id, course_id, topic_id, kind, title, curriculum_role, required_for_completion, lesson_body
 ) values (
   $1, $2, $3, 'reading', 'Audit Publish Item', 'reference', false,
@@ -75,7 +80,7 @@ insert into public.items (
 		t.Fatalf("missing actor publish=%+v err=%v", item, err)
 	}
 	var published bool
-	if err := pool.QueryRow(ctx, `select published_at is not null from public.items where id = $1`, itemID).Scan(&published); err != nil || published {
+	if err := pool.QueryRow(ctx, `select published_at is not null from learn.items where id = $1`, itemID).Scan(&published); err != nil || published {
 		t.Fatalf("published after audit rollback=%v err=%v", published, err)
 	}
 
@@ -97,11 +102,11 @@ insert into public.items (
 
 	var auditRows int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where actor_profile_id = $1 and resource = 'items' and record_id = $2
   and action in ('publish', 'unpublish')
   and before_json is not null and after_json is not null
-  and request_id in ('content-publish-178', 'content-unpublish-178')`, actorID, itemID).Scan(&auditRows); err != nil || auditRows != 2 {
+  and metadata ->> 'request_id' in ('content-publish-178', 'content-unpublish-178')`, actorID, itemID).Scan(&auditRows); err != nil || auditRows != 2 {
 		t.Fatalf("audit rows=%d err=%v", auditRows, err)
 	}
 }

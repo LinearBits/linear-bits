@@ -29,7 +29,7 @@ type Repository struct {
 type RepositoryOption func(*Repository)
 
 // WithBookedSessionLookup wires calendly-owned confirmed appointment lookups
-// so interview spares upcoming booked sessions without reading crm_ops.appointments.
+// so interview spares upcoming booked sessions without reading collab.appointments.
 func WithBookedSessionLookup(fn func(ctx context.Context, q database.DBTX, minEnd time.Time) ([]string, error)) RepositoryOption {
 	return func(r *Repository) {
 		r.bookedSessionIDs = fn
@@ -132,7 +132,7 @@ func ProvisionBookingBoard(ctx context.Context, tx pgx.Tx, bookingID, ownerID, t
 		return "", err
 	}
 	var existing string
-	err = tx.QueryRow(ctx, `select id::text from public.interview_sessions where calendly_booking_id = $1`, database.PgUUIDString(bid)).Scan(&existing)
+	err = tx.QueryRow(ctx, `select id::text from collab.interview_sessions where calendly_booking_id = $1`, database.PgUUIDString(bid)).Scan(&existing)
 	if err == nil {
 		return existing, nil
 	}
@@ -152,7 +152,7 @@ func createBookingBoard(ctx context.Context, q sqlcgen.DBTX, bid, uid pgtype.UUI
 	}
 	var id string
 	err = q.QueryRow(ctx, `
-insert into public.interview_sessions (owner_profile_id, title, guest_token, calendly_booking_id)
+insert into collab.interview_sessions (owner_profile_id, title, guest_token, calendly_booking_id)
 values ($1::uuid, $2, $3, $4::uuid)
 on conflict (calendly_booking_id) do update
 set calendly_booking_id = excluded.calendly_booking_id
@@ -163,7 +163,7 @@ returning id::text`, uid, title, token, bid).Scan(&id)
 // All live boards count, including personal-room and booking-provisioned boards.
 // The board being reopened is excluded so it never counts against itself.
 const activeBoardsSQL = `
-select count(*)::int from public.interview_sessions
+select count(*)::int from collab.interview_sessions
 where owner_profile_id = $1 and status <> 'ended' and id is distinct from $2::uuid`
 
 // ErrBoardLimitReached means the owner already holds their interview_boards
@@ -403,7 +403,7 @@ func (r *Repository) GetInterviewSessionAccess(ctx context.Context, id string) (
 		return nil, nil
 	}
 	s, err := scanSessionAccess(r.db.Pool().QueryRow(ctx,
-		`select `+sessionAccessCols+` from public.interview_sessions where id = $1`, uid))
+		`select `+sessionAccessCols+` from collab.interview_sessions where id = $1`, uid))
 	if err != nil || s == nil {
 		return nil, err
 	}
@@ -418,7 +418,7 @@ func (r *Repository) GetInterviewSessionAccessByRoomCodeAny(ctx context.Context,
 		return nil, nil
 	}
 	s, err := scanSessionAccess(r.db.Pool().QueryRow(ctx,
-		`select `+sessionAccessCols+` from public.interview_sessions where room_code = $1
+		`select `+sessionAccessCols+` from collab.interview_sessions where room_code = $1
 		order by (status = 'active') desc, updated_at desc, id desc limit 1`, code))
 	if err != nil || s == nil {
 		return nil, err
@@ -439,7 +439,7 @@ func (r *Repository) GetInterviewSessionByToken(ctx context.Context, token strin
 	err := r.db.Pool().QueryRow(ctx, `
 select id::text, owner_profile_id::text, room_code, status, guest_token,
   guest_link_enabled, canvas_locked, updated_at, title, purpose
-from public.interview_sessions where guest_token = $1`, token).Scan(
+from collab.interview_sessions where guest_token = $1`, token).Scan(
 		&s.ID, &s.OwnerProfileID, &s.RoomCode, &s.Status, &s.GuestToken,
 		&s.GuestLinkEnabled, &s.CanvasLocked, &updated, &s.Title, &s.Purpose)
 	if database.IsNoRows(err) {
@@ -524,7 +524,7 @@ func (r *Repository) DeleteInterviewSession(ctx context.Context, id, ownerID str
 
 // ListActiveBookedDocNames returns Yjs document names bound to confirmed
 // upcoming appointments (`appointment_end >= now()`) so collab's retention
-// sweeper spares them without querying crm_ops.appointments directly.
+// sweeper spares them without querying collab.appointments directly.
 func (r *Repository) ListActiveBookedDocNames(ctx context.Context) ([]string, error) {
 	sessionIDs, err := r.loadBookedSessionIDs(ctx, time.Now().UTC())
 	if err != nil {
@@ -535,7 +535,7 @@ func (r *Repository) ListActiveBookedDocNames(ctx context.Context) ([]string, er
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, room_code
-from public.interview_sessions
+from collab.interview_sessions
 where id = any($1::uuid[])`, sessionIDs)
 	if err != nil {
 		return nil, err

@@ -6,7 +6,7 @@ import (
 )
 
 func TestClosureAuditInsertSQLOmitsDirectIdentifiers(t *testing.T) {
-	if !strings.Contains(closureAuditInsertSQL, "$1::uuid, $1::text, null, null, 'self', 'self'") {
+	if !strings.Contains(closureAuditInsertSQL, "$1::uuid, null, 'self'") {
 		t.Fatalf("closure audit row stores an actor_email: %s", closureAuditInsertSQL)
 	}
 	if !strings.Contains(closureAuditInsertSQL, "$3, null, null)") {

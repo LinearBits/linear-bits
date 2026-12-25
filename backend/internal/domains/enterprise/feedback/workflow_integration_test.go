@@ -33,17 +33,22 @@ func TestWorkflowRepositoryAgainstPostgres(t *testing.T) {
 	const actorID = "51000000-0000-4000-8000-000000000302"
 	const reporterID = "51000000-0000-4000-8000-000000000303"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where ticket_origin = 'product_feedback' and (reporter_profile_id = $1 or description like 'wf302 %')`, reporterID)
-		_, _ = pool.Exec(ctx, `delete from crm_ops.feedback_saved_replies where created_by = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, actorID, reporterID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where (reporter_profile_id = $1 or description like 'wf302 %')`, reporterID)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_saved_replies where created_by = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, actorID, reporterID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, actorID, reporterID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, 'wf-admin@example.com', 'WF Admin', false, true, 'admin'),
-       ($2, 'wf-reporter@example.com', 'WF Reporter', false, false, null)`, actorID, reporterID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'wf-admin@example.com', 'WF Admin', false),
+       ($2, 'wf-reporter@example.com', 'WF Reporter', false)`, actorID, reporterID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	actor := &identitykit.Profile{ID: actorID, Email: "wf-admin@example.com", AdminRole: "admin"}

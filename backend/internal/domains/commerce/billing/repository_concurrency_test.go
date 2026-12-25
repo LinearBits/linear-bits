@@ -49,13 +49,19 @@ func billingIntegrationRepository(t *testing.T) (*Repository, *pgxpool.Pool, str
 	}
 	var profileID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name)
+insert into identity.users (display_name)
 values ('Billing concurrency test')
 returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1::uuid, 'free', 'none')`, profileID); err != nil {
+		t.Fatal(err)
+	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, profileID)
 	})
 	return newOwnedRepository(database.NewDB(pool)), pool, profileID
 }
@@ -234,8 +240,8 @@ func TestSubscriptionEventTransactionRejectsOlderConcurrentSnapshotPostgres(t *t
 	var marker time.Time
 	if err := pool.QueryRow(ctx, `
 select subscription_status, stripe_subscription_id, stripe_subscription_event_at
-from public.profiles
-where id = $1::uuid`, profileID).Scan(&status, &subscriptionID, &marker); err != nil {
+from billing.accounts
+where user_id = $1::uuid`, profileID).Scan(&status, &subscriptionID, &marker); err != nil {
 		t.Fatal(err)
 	}
 	if status != "active" || subscriptionID != "sub_new" || !marker.Equal(newerAt) {
@@ -276,7 +282,8 @@ values ($1, 'addon_recurring', 'Serializer FK offer', false)`, offerID); err != 
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, profileID)
 		_, _ = pool.Exec(cleanupCtx, `delete from billing.offers where id = $1`, offerID)
 		_, _ = pool.Exec(cleanupCtx, `delete from billing.entitlements where key = $1`, meterKey)
 		_, _ = pool.Exec(cleanupCtx, `delete from billing.services where id = $1`, serviceID)
@@ -329,10 +336,15 @@ func TestClearSubscriptionResetsCycleAndCancellationPostgres(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-update public.profiles
-set plan_id = 'pro', subscription_status = 'active', stripe_subscription_id = 'sub_clear',
-    billing_interval = 'year', subscription_cancel_at_period_end = true, subscription_cancel_at = now() + interval '3 days'
-where id = $1::uuid`, profileID); err != nil {
+insert into billing.accounts (user_id, plan_id, subscription_status, stripe_subscription_id, billing_interval, subscription_cancel_at_period_end, subscription_cancel_at)
+values ($1::uuid, 'pro', 'active', 'sub_clear', 'year', true, now() + interval '3 days')
+on conflict (user_id) do update
+set plan_id = excluded.plan_id,
+    subscription_status = excluded.subscription_status,
+    stripe_subscription_id = excluded.stripe_subscription_id,
+    billing_interval = excluded.billing_interval,
+    subscription_cancel_at_period_end = excluded.subscription_cancel_at_period_end,
+    subscription_cancel_at = excluded.subscription_cancel_at`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.ClearSubscription(ctx, profileID); err != nil {
@@ -344,7 +356,7 @@ where id = $1::uuid`, profileID); err != nil {
 	var cancelAt *time.Time
 	if err := pool.QueryRow(ctx, `
 select plan_id, billing_interval, subscription_cancel_at_period_end, subscription_cancel_at
-from public.profiles where id = $1::uuid`, profileID).Scan(&plan, &interval, &cancelAtPeriodEnd, &cancelAt); err != nil {
+from billing.accounts where user_id = $1::uuid`, profileID).Scan(&plan, &interval, &cancelAtPeriodEnd, &cancelAt); err != nil {
 		t.Fatal(err)
 	}
 	if plan != "free" || interval != nil || cancelAtPeriodEnd || cancelAt != nil {

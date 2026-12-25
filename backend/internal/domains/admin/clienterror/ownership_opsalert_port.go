@@ -17,7 +17,7 @@ type ErrorReportSample struct {
 func (r *Repository) RecentErrorReportSamples(ctx context.Context, since time.Time) ([]ErrorReportSample, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select r.fingerprint, r.app
-from public.client_error_reports r
+from platform.client_error_reports r
 where r.received_at > $1`, since.UTC())
 	if err != nil {
 		return nil, err

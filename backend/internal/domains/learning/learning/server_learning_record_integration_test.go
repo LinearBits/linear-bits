@@ -24,17 +24,17 @@ func TestUpsertReadsReportingInsertedNamesNewReadsAndTheirCourse(t *testing.T) {
 	courseID, topicID, readingID := "reads-course-"+suffix, "reads-topic-"+suffix, "reads-reading-"+suffix
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Reads course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Reads topic')`, []any{topicID, courseID}},
-		{`insert into public.items (id, course_id, topic_id, kind, title, published_at, content_version, sort_order)
+		{`insert into learn.courses (id, title) values ($1, 'Reads course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Reads topic')`, []any{topicID, courseID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, title, published_at, content_version, sort_order)
 		  values ($1, $2, $3, 'reading', 'Reads reading', now(), '1', 1)`, []any{readingID, courseID, topicID}},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {
@@ -193,7 +193,7 @@ func TestRunChallengeStatesBindReleaseAndAssisted(t *testing.T) {
 		t.Fatalf("assisted before any view = %v err=%v", assisted, err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_progress (profile_id, problem_id, solution_viewed_at, updated_at)
+insert into learn.problem_progress (profile_id, problem_id, solution_viewed_at, updated_at)
 values ($1::uuid, 'two-sum', $2, now())`, owner, now.Add(-time.Minute)); err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestRecordPracticeAnswerStoresAQuizAttempt(t *testing.T) {
 	var kind, source string
 	var correct bool
 	if err := pool.QueryRow(ctx, `
-select kind, correct, coalesce(detail->>'source', '') from public.problem_attempts
+select kind, correct, coalesce(detail->>'source', '') from learn.problem_attempts
 where profile_id = $1::uuid and id = $2::uuid`, owner, mustPracticeAnswerAttemptID(t, owner, answer.AttemptID)).Scan(&kind, &correct, &source); err != nil {
 		t.Fatal(err)
 	}

@@ -16,13 +16,12 @@ var (
 	errBookingSessionEnderUnavailable = errors.New("calendly: booking session ender is not configured")
 )
 
-// ProfilePort provides single-owner public.profiles lookups for calendly.
+// ProfilePort provides single-owner identity.users lookups for calendly.
 // Every method accepts database.DBTX so reads execute inside the caller's tx.
 type ProfilePort interface {
 	ProfileExists(ctx context.Context, q database.DBTX, uid pgtype.UUID) (bool, error)
 	ProfileContactsByIDs(ctx context.Context, q database.DBTX, ids []string) (map[string]billingkit.ProfileContact, error)
 	SearchProfileIDs(ctx context.Context, q database.DBTX, escapedQuery string) ([]string, error)
-	PersonalTenantScope(ctx context.Context, q database.DBTX, uid pgtype.UUID) (tenantID pgtype.UUID, companyID string, err error)
 }
 
 // PhoneVerifier reports whether profileID verified phoneE164 via OTP auth.
@@ -37,7 +36,7 @@ type EndedSessionRef struct {
 // BookingSessionEnder ends interview sessions linked to bookingID inside q.
 type BookingSessionEnder func(ctx context.Context, q database.DBTX, bookingID, linkedSessionID string) ([]EndedSessionRef, error)
 
-// WithProfilePort wires the identity/profile port for public.profiles access.
+// WithProfilePort wires the identity/profile port for identity.users access.
 func WithProfilePort(p ProfilePort) RepositoryOption {
 	return func(r *Repository) { r.profiles = p }
 }
@@ -57,18 +56,6 @@ func (r *Repository) profileExists(ctx context.Context, q database.DBTX, uid pgt
 		return false, errProfilePortUnavailable
 	}
 	return r.profiles.ProfileExists(ctx, q, uid)
-}
-
-func (r *Repository) tenantScope(ctx context.Context, q database.DBTX, uid pgtype.UUID) (pgtype.UUID, string, error) {
-	if r == nil || r.profiles == nil {
-		return pgtype.UUID{}, "", errProfilePortUnavailable
-	}
-	return r.profiles.PersonalTenantScope(ctx, q, uid)
-}
-
-func (r *Repository) tenantID(ctx context.Context, q database.DBTX, uid pgtype.UUID) (pgtype.UUID, error) {
-	tenantID, _, err := r.tenantScope(ctx, q, uid)
-	return tenantID, err
 }
 
 func (r *Repository) searchProfileIDs(ctx context.Context, q database.DBTX, escapedQuery string) ([]string, error) {
@@ -145,7 +132,7 @@ func (r *Repository) hydrateAdminEventTypes(ctx context.Context, q database.DBTX
 func ListConfirmedBookingSessionIDs(ctx context.Context, q database.DBTX, minEnd time.Time) ([]string, error) {
 	rows, err := q.Query(ctx, `
 select distinct interview_session_id::text
-from crm_ops.appointments
+from collab.appointments
 where status = 'confirmed'
   and appointment_end >= $1
   and interview_session_id is not null`, minEnd)

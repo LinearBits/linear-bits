@@ -9,12 +9,12 @@ import (
 func (r *Repository) RecordActivityDay(ctx context.Context, profileID string, kind ActivityDayKind, at time.Time) error {
 	day := utcDay(at)
 	_, err := r.db.Pool().Exec(ctx, `
-insert into public.learning_activity_days (profile_id, day, kind, first_at, last_at, count)
+insert into learn.learning_activity_days (profile_id, day, kind, first_at, last_at, count)
 values ($1::uuid, $2::date, $3, $4, $4, 1)
 on conflict (profile_id, day, kind) do update
-  set count = public.learning_activity_days.count + 1,
-      first_at = least(public.learning_activity_days.first_at, excluded.first_at),
-      last_at = greatest(public.learning_activity_days.last_at, excluded.last_at)`,
+  set count = learn.learning_activity_days.count + 1,
+      first_at = least(learn.learning_activity_days.first_at, excluded.first_at),
+      last_at = greatest(learn.learning_activity_days.last_at, excluded.last_at)`,
 		profileID, day, string(kind), at.UTC())
 	return err
 }
@@ -60,7 +60,7 @@ func (r *Repository) activitySpans(ctx context.Context, profileID string, since 
 	// A local date can sit in the UTC day before it, hence the extra day.
 	rows, err := r.reader().Query(ctx, `
 select first_at, coalesce(last_at, first_at), count
-from public.learning_activity_days
+from learn.learning_activity_days
 where profile_id = $1::uuid and day >= $2::date`, profileID, utcDay(since).AddDate(0, 0, -1))
 	if err != nil {
 		return nil, err

@@ -59,7 +59,7 @@ func (s *reviewDigestPostgresStore) ListRecipients(
 			  coalesce(nullif(btrim(pref.timezone), ''), 'UTC'),
 			  coalesce(to_char(pref.quiet_hours_start, 'HH24:MI'), ''),
 			  coalesce(to_char(pref.quiet_hours_end, 'HH24:MI'), '')
-			from public.learning_reminder_preferences pref
+			from learn.learning_reminder_preferences pref
 			where pref.opted_in
 			  and ($1 = '' or pref.profile_id > $1::uuid)
 			order by pref.profile_id
@@ -180,7 +180,7 @@ func (s *reviewDigestPostgresStore) Signal(
 	}
 	var firstRunSent bool
 	if err := s.pool.QueryRow(ctx, `
-		select exists(select 1 from public.learning_reminder_digests d
+		select exists(select 1 from learn.learning_reminder_digests d
 		  where d.profile_id=$1::uuid and d.reason='unfinished_first_run' and d.outcome='queued')`,
 		profileID,
 	).Scan(&firstRunSent); err != nil {
@@ -205,7 +205,7 @@ func (s *reviewDigestPostgresStore) Decided(
 ) (bool, error) {
 	var decided bool
 	err := s.pool.QueryRow(ctx, `
-		select exists(select 1 from public.learning_reminder_digests
+		select exists(select 1 from learn.learning_reminder_digests
 		  where profile_id=$1::uuid and local_date=$2::date)`,
 		profileID, localDate.Format("2006-01-02"),
 	).Scan(&decided)
@@ -228,7 +228,7 @@ func (s *reviewDigestPostgresStore) DecidedBatch(
 	}
 	rows, err := s.pool.Query(ctx, `
 		select d.profile_id::text, to_char(d.local_date, 'YYYY-MM-DD')
-		  from public.learning_reminder_digests d
+		  from learn.learning_reminder_digests d
 		  join unnest($1::uuid[], $2::date[]) as k(profile_id, local_date)
 		    on d.profile_id = k.profile_id and d.local_date = k.local_date`,
 		profileIDs, dates,
@@ -271,7 +271,7 @@ func (s *reviewDigestPostgresStore) Record(
 
 func recordDigestDecision(ctx context.Context, db notificationemail.DBTX, profileID string, localDate time.Time, outcome string, dueCount int, reason reviewDigestReason) (bool, error) {
 	tag, err := db.Exec(ctx, `
-		insert into public.learning_reminder_digests
+		insert into learn.learning_reminder_digests
 		  (profile_id, local_date, outcome, due_count, reason)
 		values ($1::uuid, $2::date, $3, $4, $5)
 		on conflict (profile_id, local_date) do nothing`,
@@ -295,7 +295,7 @@ func (s *reviewDigestPostgresStore) QueueDigest(ctx context.Context, date time.T
 			return err
 		}
 		_, err = tx.Exec(ctx, `
-			update public.learning_reminder_digests set outcome='skipped'
+			update learn.learning_reminder_digests set outcome='skipped'
 			where profile_id=$1::uuid and local_date=$2::date`,
 			params.ProfileID, date.Format("2006-01-02"))
 		return err
@@ -310,7 +310,7 @@ func (s *reviewDigestPostgresStore) UnsubscribeToken(
 	var token string
 	err := s.pool.QueryRow(ctx, `
 		select unsubscribe_token
-		from public.learning_reminder_preferences
+		from learn.learning_reminder_preferences
 		where profile_id=$1::uuid and opted_in`,
 		profileID,
 	).Scan(&token)
@@ -323,9 +323,9 @@ func (s *reviewDigestPostgresStore) PruneLedger(
 	limit int,
 ) (int64, error) {
 	tag, err := s.pool.Exec(ctx, `
-		delete from public.learning_reminder_digests
+		delete from learn.learning_reminder_digests
 		where ctid = any (array(
-		  select ctid from public.learning_reminder_digests
+		  select ctid from learn.learning_reminder_digests
 		  where created_at < $1 and reason <> 'unfinished_first_run'
 		  order by created_at
 		  limit $2

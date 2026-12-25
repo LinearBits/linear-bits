@@ -129,7 +129,7 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 	defer tx.Rollback(ctx)
 	var profileID string
 	err = tx.QueryRow(ctx, `
-		update public.password_reset_tokens
+		update identity.password_reset_tokens
 		set used_at = now()
 		where token_hash = $1 and used_at is null and expires_at > now()
 		returning profile_id::text
@@ -163,7 +163,7 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 	// signs straight back in through it.
 	if locked.Email != "" && !locked.EmailVerified {
 		if _, err := tx.Exec(ctx, `
-			delete from public.auth_identities ai
+			delete from identity.auth_identities ai
 			where ai.profile_id = $1
 			  and not (ai.email_verified and lower(ai.email) = lower($2))
 		`, uid, locked.Email); err != nil {
@@ -178,7 +178,7 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 		return "", fmt.Errorf("password reset profile not found")
 	}
 	if _, err := tx.Exec(ctx, `
-		update public.password_reset_tokens
+		update identity.password_reset_tokens
 		set used_at = coalesce(used_at, now())
 		where profile_id = $1 and used_at is null
 	`, uid); err != nil {

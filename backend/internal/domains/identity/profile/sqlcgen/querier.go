@@ -11,11 +11,8 @@ import (
 )
 
 type Querier interface {
-	ClearSubscription(ctx context.Context, id pgtype.UUID) error
 	CreateEmailProfile(ctx context.Context, arg CreateEmailProfileParams) (CreateEmailProfileRow, error)
-	CreateGuestProfile(ctx context.Context, arg CreateGuestProfileParams) (CreateGuestProfileRow, error)
-	GetBillingByProfileID(ctx context.Context, id pgtype.UUID) (GetBillingByProfileIDRow, error)
-	GetBillingByStripeCustomerID(ctx context.Context, stripeCustomerID pgtype.Text) (GetBillingByStripeCustomerIDRow, error)
+	CreateGuestProfile(ctx context.Context, sessionToken pgtype.Text) (CreateGuestProfileRow, error)
 	GetProfileByEmail(ctx context.Context, email string) (GetProfileByEmailRow, error)
 	GetProfileByID(ctx context.Context, id pgtype.UUID) (GetProfileByIDRow, error)
 	GetProfileByIdentifier(ctx context.Context, identifier string) (GetProfileByIdentifierRow, error)
@@ -24,26 +21,15 @@ type Querier interface {
 	// GetProfileByID plus the columns the auth cache needs (session epoch, admin
 	// module grants, email verification), so an auth cache miss is one round trip.
 	GetProfileWithAuthFieldsByID(ctx context.Context, id pgtype.UUID) (GetProfileWithAuthFieldsByIDRow, error)
-	LeaderboardGlobal(ctx context.Context, rowLimit int32) ([]LeaderboardGlobalRow, error)
-	// Global XP board, accounts only. Anonymous guest profiles are throwaway, so
-	// ranking them lets one person farm the board from a fresh session each time.
-	LeaderboardGlobalAccounts(ctx context.Context, rowLimit int32) ([]LeaderboardGlobalAccountsRow, error)
 	LeaderboardProfilesByIDs(ctx context.Context, ids []pgtype.UUID) ([]LeaderboardProfilesByIDsRow, error)
 	ListProfilesByIDs(ctx context.Context, ids []pgtype.UUID) ([]ListProfilesByIDsRow, error)
 	RotateSessionToken(ctx context.Context, arg RotateSessionTokenParams) (RotateSessionTokenRow, error)
 	SetAdminByEmail(ctx context.Context, email string) (int64, error)
-	SetStripeCustomerID(ctx context.Context, arg SetStripeCustomerIDParams) (int64, error)
 	UpdatePasswordHashByEmail(ctx context.Context, arg UpdatePasswordHashByEmailParams) (int64, error)
 	UpdatePasswordHashByID(ctx context.Context, arg UpdatePasswordHashByIDParams) (int64, error)
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (UpdateProfileRow, error)
-	// Null narg values mean "leave as-is" (COALESCE). Explicit clears use
-	// ClearSubscription or a dedicated UPDATE that sets the column to null.
-	// A sync of the same subscription and plan inside a fully refunded period stays
-	// past_due with the period already ended (see access_revoked_through, migration 254).
-	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) error
 	// Adopts the caller's anonymous profile as their new email/password account,
-	// the way resolveIdentityTx already does for OAuth and phone. Creating a fresh
-	// row instead orphaned every bit of server-side guest progress. Guarded on
+	// the way resolveIdentityTx already does for OAuth and phone. Guarded on
 	// is_anonymous so it can never overwrite a real account.
 	UpgradeGuestToEmailProfile(ctx context.Context, arg UpgradeGuestToEmailProfileParams) (UpgradeGuestToEmailProfileRow, error)
 }

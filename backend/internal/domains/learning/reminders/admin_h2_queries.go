@@ -27,7 +27,7 @@ func GetAdminPreferenceForProfile(
 	pool *pgxpool.Pool,
 	uid pgtype.UUID,
 ) (view AdminReminderPrefView, found, available bool, err error) {
-	if err = pool.QueryRow(ctx, `select to_regclass('public.learning_reminder_preferences') is not null`).Scan(&available); err != nil {
+	if err = pool.QueryRow(ctx, `select to_regclass('learn.learning_reminder_preferences') is not null`).Scan(&available); err != nil {
 		return view, false, false, err
 	}
 	if !available {
@@ -36,7 +36,7 @@ func GetAdminPreferenceForProfile(
 	err = pool.QueryRow(ctx, `
 select opted_in, cadence, timezone, quiet_hours_start::text, quiet_hours_end::text,
        opted_in_at, opted_out_at, updated_at
-from public.learning_reminder_preferences where profile_id = $1`, uid).
+from learn.learning_reminder_preferences where profile_id = $1`, uid).
 		Scan(&view.OptedIn, &view.Cadence, &view.Timezone, &view.QuietHoursStart,
 			&view.QuietHoursEnd, &view.OptedInAt, &view.OptedOutAt, &view.UpdatedAt)
 	if database.IsNoRows(err) {

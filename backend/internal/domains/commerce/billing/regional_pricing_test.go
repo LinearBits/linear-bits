@@ -995,11 +995,11 @@ func TestPortalRejectsImpossibleAccessNonProState(t *testing.T) {
 }
 
 func TestRegionalAccessMigrationCountrySnapshot(t *testing.T) {
-	schemaBody, err := embeddeddb.Migrations.ReadFile("migrations/005_billing_and_revenue.sql")
+	schemaBody, err := embeddeddb.Migrations.ReadFile("migrations/billing/001_billing_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	seedBody, err := embeddeddb.Migrations.ReadFile("migrations/009_platform_defaults_and_cms.sql")
+	seedBody, err := embeddeddb.Migrations.ReadFile("migrations/billing/002_billing_defaults.sql")
 	if err != nil {
 		t.Fatal(err)
 	}

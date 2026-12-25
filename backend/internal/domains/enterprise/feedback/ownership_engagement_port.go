@@ -67,8 +67,8 @@ select
  count(*) filter (where f.created_at >= $3 and f.created_at < $1)::int,
  count(*) filter (where f.created_at >= $1 and f.created_at < $2 and f.severity='critical')::int,
  count(*) filter (where f.created_at >= $1 and f.created_at < $2 and f.status not in ('resolved','declined','duplicate'))::int
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback' and not f.is_internal and f.created_at >= $3 and f.created_at < $2
+from platform.feedback_tickets f
+where not f.is_internal and f.created_at >= $3 and f.created_at < $2
   and ($4='' or (f.target_type='problem' and f.target_id=$4))
   and ($5='' or (f.target_type='plan' and f.target_id=$5))
   and ($6='' or $6=any(f.tags))`, f.From, f.To, f.PreviousFrom, f.ProblemID, f.PlanID, f.Pattern).Scan(
@@ -80,8 +80,8 @@ where f.ticket_origin = 'product_feedback' and not f.is_internal and f.created_a
 // EngagementFeedbackKindsQuery returns product_feedback counts grouped by kind.
 func EngagementFeedbackKindsQuery(ctx context.Context, q database.DBTX, f EngagementFeedbackFilter) ([]EngagementFeedbackCount, error) {
 	rows, err := q.Query(ctx, `
-select f.kind, count(*)::int from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback' and not f.is_internal and f.created_at >= $1 and f.created_at < $2
+select f.kind, count(*)::int from platform.feedback_tickets f
+where not f.is_internal and f.created_at >= $1 and f.created_at < $2
   and ($3='' or (f.target_type='problem' and f.target_id=$3))
   and ($4='' or (f.target_type='plan' and f.target_id=$4))
   and ($5='' or $5=any(f.tags))
@@ -107,8 +107,8 @@ func EngagementFeedbackRecordsQuery(ctx context.Context, q database.DBTX, f Enga
 select f.id::text, coalesce(f.reference,''), f.kind, coalesce(f.severity,''), f.status,
        coalesce(f.target_type,''), coalesce(f.target_id,''), coalesce(f.target_label,''),
        coalesce(f.subject,''), coalesce(f.description,''), coalesce(f.tags,'{}'::text[]), f.created_at
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback' and not f.is_internal and f.created_at >= $1 and f.created_at < $2
+from platform.feedback_tickets f
+where not f.is_internal and f.created_at >= $1 and f.created_at < $2
   and ($3='' or (f.target_type='problem' and f.target_id=$3))
   and ($4='' or (f.target_type='plan' and f.target_id=$4))
   and ($5='' or $5=any(f.tags))
@@ -140,9 +140,9 @@ select coalesce(root.id, f.id)::text id,
        max(coalesce(root.status, f.status)) status,
        coalesce(max(coalesce(nullif(root.target_label,''), nullif(f.target_label,''), nullif(root.target_id,''), nullif(f.target_id,''))), '') target,
        count(*)::int reports
-from crm_ops.tickets f
-left join crm_ops.tickets root on root.id=f.duplicate_of
-where f.ticket_origin = 'product_feedback' and not f.is_internal and f.created_at >= $1 and f.created_at < $2
+from platform.feedback_tickets f
+left join platform.feedback_tickets root on root.id=f.duplicate_of
+where not f.is_internal and f.created_at >= $1 and f.created_at < $2
   and ($3='' or (f.target_type='problem' and f.target_id=$3))
   and ($4='' or (f.target_type='plan' and f.target_id=$4))
   and ($5='' or $5=any(f.tags))
@@ -168,8 +168,8 @@ order by max(case f.severity when 'critical' then 4 when 'high' then 3 when 'med
 func EngagementDailyFeedbackCounts(ctx context.Context, q database.DBTX, from, to time.Time) (map[string]int, error) {
 	rows, err := q.Query(ctx, `
 select (f.created_at at time zone 'UTC')::date, count(*)::int
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback' and not f.is_internal
+from platform.feedback_tickets f
+where not f.is_internal
   and f.created_at >= $1 and f.created_at < $2
 group by 1`, from, to)
 	if err != nil {

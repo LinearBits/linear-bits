@@ -76,17 +76,17 @@ func adoptLanguagePack(ctx context.Context, tx pgx.Tx, packID string, course ext
 		}
 	}
 	for _, table := range []string{"courses", "browse_tracks"} {
-		if _, err := tx.Exec(ctx, `update public.`+table+` set extension_pack_id = $2
+		if _, err := tx.Exec(ctx, `update learn.`+table+` set extension_pack_id = $2
 			where id = $1 and extension_pack_id is null`, course.ID, packID); err != nil {
 			return nil, err
 		}
 	}
-	if _, err := tx.Exec(ctx, `update public.topics set extension_pack_id = $2
+	if _, err := tx.Exec(ctx, `update learn.topics set extension_pack_id = $2
 		where course_id = $1 and extension_pack_id is null and id = any($3::text[])`,
 		course.ID, packID, topics); err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `update public.items set extension_pack_id = $2
+	rows, err := tx.Query(ctx, `update learn.items set extension_pack_id = $2
 		where course_id = $1 and extension_pack_id is null
 		  and ((kind = 'reading' and id = any($3::text[])) or (kind = 'quiz' and id = any($4::text[])))
 		returning id`, course.ID, packID, readings, quizzes)
@@ -101,10 +101,10 @@ func adoptLanguagePack(ctx context.Context, tx pgx.Tx, packID string, course ext
 	for _, id := range itemIDs {
 		adopted[id] = true
 	}
-	_, err = tx.Exec(ctx, `update public.browse_categories c set extension_pack_id = $2
+	_, err = tx.Exec(ctx, `update learn.browse_categories c set extension_pack_id = $2
 		where c.extension_pack_id is null and c.id = any($3::text[])
-		  and exists (select 1 from public.browse_category_sources s where s.category_id = c.id and s.course_id = $1)
-		  and not exists (select 1 from public.browse_category_sources s where s.category_id = c.id and s.course_id <> $1)`,
+		  and exists (select 1 from learn.browse_category_sources s where s.category_id = c.id and s.course_id = $1)
+		  and not exists (select 1 from learn.browse_category_sources s where s.category_id = c.id and s.course_id <> $1)`,
 		course.ID, packID, categories)
 	return adopted, err
 }

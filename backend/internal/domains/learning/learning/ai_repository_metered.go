@@ -24,7 +24,7 @@ func (r *Repository) prepareLearningAIMeteredRequest(
 	defer func() { _ = tx.Rollback(ctx) }()
 	var requestID string
 	err = tx.QueryRow(ctx, `
-insert into public.learning_ai_audit as audit (
+insert into learn.learning_ai_audit as audit (
   profile_id, request_id, mode, item_id, hint_level, policy_version,
   provider, fallback, fallback_reason, citation_ids, requested_at
 )
@@ -89,7 +89,7 @@ func (r *Repository) finishLearningAIMeteredRequest(
 	var found bool
 	err = tx.QueryRow(ctx, `
 select true
-from public.learning_ai_audit
+from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2
   and provider = $3 and fallback_reason = 'in_progress'
 for update`, owner, record.RequestID, token).Scan(&found)
@@ -104,7 +104,7 @@ for update`, owner, record.RequestID, token).Scan(&found)
 	}
 	if !allowed {
 		if _, err := tx.Exec(ctx, `
-update public.learning_ai_audit
+update learn.learning_ai_audit
 set provider = 'deterministic', fallback = true,
     fallback_reason = 'quota_exceeded', completed_at = now(), updated_at = now()
 where profile_id = $1 and request_id = $2 and provider = $3`, owner, record.RequestID, token); err != nil {
@@ -123,7 +123,7 @@ where profile_id = $1 and request_id = $2 and provider = $3`, owner, record.Requ
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-update public.learning_ai_audit
+update learn.learning_ai_audit
 set provider = 'pending', quota_consumed = true, fallback = false,
     fallback_reason = null, updated_at = now()
 where profile_id = $1 and request_id = $2 and provider = $3`, owner, record.RequestID, token); err != nil {
@@ -139,7 +139,7 @@ func (r *Repository) releaseLearningAIMeteredRequest(
 	token string,
 ) error {
 	_, err := r.db.Pool().Exec(ctx, `
-delete from public.learning_ai_audit
+delete from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2 and provider = $3
   and fallback_reason = 'in_progress'`, owner, requestID, token)
 	return err
@@ -213,7 +213,7 @@ func (r *Repository) ReleaseLearningAIMeteredRequest(
 	var pending bool
 	err = r.db.Pool().QueryRow(ctx, `
 select provider = 'pending' and completed_at is null
-from public.learning_ai_audit
+from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2`, owner, record.RequestID).Scan(&pending)
 	if database.IsNoRows(err) {
 		return nil
@@ -230,7 +230,7 @@ where profile_id = $1 and request_id = $2`, owner, record.RequestID).Scan(&pendi
 		}
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-delete from public.learning_ai_audit
+delete from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2
   and provider = 'pending' and completed_at is null`, owner, record.RequestID)
 	return err

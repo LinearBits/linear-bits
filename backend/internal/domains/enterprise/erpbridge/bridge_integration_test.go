@@ -110,11 +110,11 @@ func newProfile(ctx context.Context, t *testing.T, pool *pgxpool.Pool) (string, 
 	email := "bridge-" + strings.ToLower(uuid.NewString()[:8]) + "@example.com"
 	var id string
 	if err := pool.QueryRow(ctx, `
-		INSERT INTO public.profiles (display_name, email, email_verified_at) VALUES ('Bridge Member', $1, now())
+		INSERT INTO identity.users (display_name, email, email_verified_at) VALUES ('Bridge Member', $1, now())
 		RETURNING id::text`, email).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM public.profiles WHERE id = $1::uuid`, id) })
+	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM identity.users WHERE id = $1::uuid`, id) })
 	return id, email
 }
 
@@ -364,7 +364,7 @@ func TestLearnCatchUpCompletesAssignedTrainingAfterADroppedEvent(t *testing.T) {
 
 	// Learn records the completion; its course.completed event never arrives.
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO public.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
+		INSERT INTO learn.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
 		VALUES ($1::uuid, $2, now() - interval '3 days', 1, now() - interval '1 hour', now())`, profileID, learnID); err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +384,7 @@ func TestLearnCatchUpCompletesAssignedTrainingAfterADroppedEvent(t *testing.T) {
 	// assignment pass completes it.
 	older := "bridge-it-old-" + uuid.NewString()[:8]
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO public.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
+		INSERT INTO learn.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
 		VALUES ($1::uuid, $2, now() - interval '90 days', 1, now() - interval '60 days', now() - interval '60 days')`, profileID, older); err != nil {
 		t.Fatal(err)
 	}

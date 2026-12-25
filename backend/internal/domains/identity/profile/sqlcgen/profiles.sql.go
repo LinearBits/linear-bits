@@ -12,8 +12,8 @@ import (
 )
 
 const createEmailProfile = `-- name: CreateEmailProfile :one
-insert into public.profiles (
-  session_token, is_anonymous, personal_room_code, email, username, password_hash, display_name
+insert into identity.users (
+  session_token, is_anonymous, email, username, password_hash, display_name
 )
 values (
   $1,
@@ -21,58 +21,42 @@ values (
   $2,
   $3,
   $4,
-  $5,
-  $6
+  $5
 )
 returning
   id::text,
   display_name,
   avatar_seed,
-  personal_room_code,
   email,
   username,
-  is_admin,
-  admin_role,
+  false::bool as is_admin,
+  null::text as admin_role,
   is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
+  coalesce(suspended_by_user_id::text, '')::text as suspended_by_profile_id,
   created_at,
   updated_at
 `
 
 type CreateEmailProfileParams struct {
-	SessionToken     pgtype.Text `json:"session_token"`
-	PersonalRoomCode pgtype.Text `json:"personal_room_code"`
-	Email            pgtype.Text `json:"email"`
-	Username         pgtype.Text `json:"username"`
-	PasswordHash     pgtype.Text `json:"password_hash"`
-	DisplayName      string      `json:"display_name"`
+	SessionToken pgtype.Text `json:"session_token"`
+	Email        pgtype.Text `json:"email"`
+	Username     pgtype.Text `json:"username"`
+	PasswordHash pgtype.Text `json:"password_hash"`
+	DisplayName  string      `json:"display_name"`
 }
 
 type CreateEmailProfileRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -84,7 +68,6 @@ type CreateEmailProfileRow struct {
 func (q *Queries) CreateEmailProfile(ctx context.Context, arg CreateEmailProfileParams) (CreateEmailProfileRow, error) {
 	row := q.db.QueryRow(ctx, createEmailProfile,
 		arg.SessionToken,
-		arg.PersonalRoomCode,
 		arg.Email,
 		arg.Username,
 		arg.PasswordHash,
@@ -95,18 +78,11 @@ func (q *Queries) CreateEmailProfile(ctx context.Context, arg CreateEmailProfile
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -118,53 +94,34 @@ func (q *Queries) CreateEmailProfile(ctx context.Context, arg CreateEmailProfile
 }
 
 const createGuestProfile = `-- name: CreateGuestProfile :one
-insert into public.profiles (session_token, is_anonymous, personal_room_code)
-values ($1, true, $2)
+insert into identity.users (session_token, is_anonymous)
+values ($1, true)
 returning
   id::text,
   display_name,
   avatar_seed,
-  personal_room_code,
   email,
   username,
-  is_admin,
-  admin_role,
+  false::bool as is_admin,
+  null::text as admin_role,
   is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
   account_status,
   suspended_at,
   suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
+  coalesce(suspended_by_user_id::text, '')::text as suspended_by_profile_id,
   created_at,
   updated_at
 `
-
-type CreateGuestProfileParams struct {
-	SessionToken     pgtype.Text `json:"session_token"`
-	PersonalRoomCode pgtype.Text `json:"personal_room_code"`
-}
 
 type CreateGuestProfileRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -173,25 +130,18 @@ type CreateGuestProfileRow struct {
 	UpdatedAt            pgtype.Timestamptz `json:"updated_at"`
 }
 
-func (q *Queries) CreateGuestProfile(ctx context.Context, arg CreateGuestProfileParams) (CreateGuestProfileRow, error) {
-	row := q.db.QueryRow(ctx, createGuestProfile, arg.SessionToken, arg.PersonalRoomCode)
+func (q *Queries) CreateGuestProfile(ctx context.Context, sessionToken pgtype.Text) (CreateGuestProfileRow, error) {
+	row := q.db.QueryRow(ctx, createGuestProfile, sessionToken)
 	var i CreateGuestProfileRow
 	err := row.Scan(
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -204,48 +154,35 @@ func (q *Queries) CreateGuestProfile(ctx context.Context, arg CreateGuestProfile
 
 const getProfileByEmail = `-- name: GetProfileByEmail :one
 select
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at,
-  password_hash
-from public.profiles
-where lower(email) = lower($1)
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at,
+  u.password_hash
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where lower(u.email) = lower($1)
 `
 
 type GetProfileByEmailRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -262,18 +199,11 @@ func (q *Queries) GetProfileByEmail(ctx context.Context, email string) (GetProfi
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -287,49 +217,36 @@ func (q *Queries) GetProfileByEmail(ctx context.Context, email string) (GetProfi
 
 const getProfileByID = `-- name: GetProfileByID :one
 select
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  is_test,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at
-from public.profiles
-where id = $1::uuid
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  u.is_test,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where u.id = $1::uuid
 `
 
 type GetProfileByIDRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	IsTest               bool               `json:"is_test"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -345,19 +262,12 @@ func (q *Queries) GetProfileByID(ctx context.Context, id pgtype.UUID) (GetProfil
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.IsTest,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -370,31 +280,25 @@ func (q *Queries) GetProfileByID(ctx context.Context, id pgtype.UUID) (GetProfil
 
 const getProfileByIdentifier = `-- name: GetProfileByIdentifier :one
 select
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at,
-  password_hash
-from public.profiles
-where lower(email) = lower($1)
-   or lower(username) = lower($1)
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at,
+  u.password_hash
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where lower(u.email) = lower($1)
+   or lower(u.username) = lower($1)
 limit 1
 `
 
@@ -402,18 +306,11 @@ type GetProfileByIdentifierRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -430,18 +327,11 @@ func (q *Queries) GetProfileByIdentifier(ctx context.Context, identifier string)
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -455,47 +345,34 @@ func (q *Queries) GetProfileByIdentifier(ctx context.Context, identifier string)
 
 const getProfileByToken = `-- name: GetProfileByToken :one
 select
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at
-from public.profiles
-where session_token = $1
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where u.session_token = $1
 `
 
 type GetProfileByTokenRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -511,18 +388,11 @@ func (q *Queries) GetProfileByToken(ctx context.Context, sessionToken pgtype.Tex
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -535,7 +405,7 @@ func (q *Queries) GetProfileByToken(ctx context.Context, sessionToken pgtype.Tex
 
 const getProfileOpenAIKeyEnc = `-- name: GetProfileOpenAIKeyEnc :one
 select openai_api_key_enc
-from public.profiles
+from identity.users
 where id = $1::uuid
 `
 
@@ -548,53 +418,40 @@ func (q *Queries) GetProfileOpenAIKeyEnc(ctx context.Context, id pgtype.UUID) ([
 
 const getProfileWithAuthFieldsByID = `-- name: GetProfileWithAuthFieldsByID :one
 select
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  is_test,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at,
-  coalesce(session_epoch, 0)::int as session_epoch,
-  coalesce(admin_modules, '{}'::jsonb)::jsonb as admin_modules,
-  email_verified_at,
-  coalesce(terms_version, '')::text as terms_version
-from public.profiles
-where id = $1::uuid
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  u.is_test,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at,
+  coalesce(u.session_epoch, 0)::int as session_epoch,
+  coalesce(ur.granted_modules, '{}'::jsonb)::jsonb as admin_modules,
+  u.email_verified_at,
+  coalesce(u.terms_version, '')::text as terms_version
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where u.id = $1::uuid
 `
 
 type GetProfileWithAuthFieldsByIDRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	IsTest               bool               `json:"is_test"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -616,19 +473,12 @@ func (q *Queries) GetProfileWithAuthFieldsByID(ctx context.Context, id pgtype.UU
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.IsTest,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -645,47 +495,34 @@ func (q *Queries) GetProfileWithAuthFieldsByID(ctx context.Context, id pgtype.UU
 
 const listProfilesByIDs = `-- name: ListProfilesByIDs :many
 select
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at
-from public.profiles
-where id = any($1::uuid[])
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where u.id = any($1::uuid[])
 `
 
 type ListProfilesByIDsRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -707,18 +544,11 @@ func (q *Queries) ListProfilesByIDs(ctx context.Context, ids []pgtype.UUID) ([]L
 			&i.ID,
 			&i.DisplayName,
 			&i.AvatarSeed,
-			&i.PersonalRoomCode,
 			&i.Email,
 			&i.Username,
 			&i.IsAdmin,
 			&i.AdminRole,
 			&i.IsAnonymous,
-			&i.Xp,
-			&i.Level,
-			&i.PlanID,
-			&i.SubscriptionStatus,
-			&i.CurrentPeriodEnd,
-			&i.CompanyAccessUntil,
 			&i.AccountStatus,
 			&i.SuspendedAt,
 			&i.SuspensionReason,
@@ -737,31 +567,30 @@ func (q *Queries) ListProfilesByIDs(ctx context.Context, ids []pgtype.UUID) ([]L
 }
 
 const rotateSessionToken = `-- name: RotateSessionToken :one
-update public.profiles
-set session_token = $1
-where id = $2::uuid
-returning
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at
+with updated as (
+  update identity.users
+  set session_token = $1
+  where id = $2::uuid
+  returning id, session_token, display_name, avatar_seed, avatar_url, is_anonymous, is_test, email, email_verified_at, username, password_hash, openai_api_key_enc, settings, session_epoch, account_status, suspended_at, suspension_reason, suspended_by_user_id, registered_at, terms_accepted_at, terms_version, developer_mode, created_at, updated_at
+)
+select
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  coalesce(ur.role in ('owner', 'admin'), false)::bool as is_admin,
+  ur.role as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at
+from updated u
+left join identity.user_roles ur on ur.user_id = u.id
+where exists (select 1 from updated) or true
 `
 
 type RotateSessionTokenParams struct {
@@ -773,18 +602,11 @@ type RotateSessionTokenRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
 	AdminRole            pgtype.Text        `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -800,18 +622,11 @@ func (q *Queries) RotateSessionToken(ctx context.Context, arg RotateSessionToken
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -823,12 +638,17 @@ func (q *Queries) RotateSessionToken(ctx context.Context, arg RotateSessionToken
 }
 
 const setAdminByEmail = `-- name: SetAdminByEmail :execrows
-update public.profiles
-set is_admin = true, admin_role = 'owner', admin_modules = '{}'::jsonb, updated_at = now()
+insert into identity.user_roles (user_id, role, granted_modules)
+select id, 'owner', '{}'::jsonb
+from identity.users
 where lower(email) = lower($1)
   and account_status = 'active'
   and is_anonymous = false
   and email_verified_at is not null
+on conflict (user_id) do update
+set role = 'owner',
+    granted_modules = '{}'::jsonb,
+    updated_at = now()
 `
 
 func (q *Queries) SetAdminByEmail(ctx context.Context, email string) (int64, error) {
@@ -840,7 +660,7 @@ func (q *Queries) SetAdminByEmail(ctx context.Context, email string) (int64, err
 }
 
 const updatePasswordHashByEmail = `-- name: UpdatePasswordHashByEmail :execrows
-update public.profiles
+update identity.users
 set password_hash = $1
 where lower(email) = lower($2)
 `
@@ -859,7 +679,7 @@ func (q *Queries) UpdatePasswordHashByEmail(ctx context.Context, arg UpdatePassw
 }
 
 const updatePasswordHashByID = `-- name: UpdatePasswordHashByID :execrows
-update public.profiles
+update identity.users
 set password_hash = $1
 where id = $2::uuid
 `
@@ -878,33 +698,26 @@ func (q *Queries) UpdatePasswordHashByID(ctx context.Context, arg UpdatePassword
 }
 
 const updateProfile = `-- name: UpdateProfile :one
-update public.profiles
+update identity.users as u
 set
-  display_name = coalesce($1, display_name),
-  avatar_seed = coalesce($2, avatar_seed)
-where id = $3::uuid
+  display_name = coalesce($1, u.display_name),
+  avatar_seed = coalesce($2, u.avatar_seed)
+where u.id = $3::uuid
 returning
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  exists(select 1 from identity.user_roles ur where ur.user_id = u.id and ur.role in ('owner', 'admin'))::bool as is_admin,
+  coalesce((select ur.role from identity.user_roles ur where ur.user_id = u.id limit 1), '')::text as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at
 `
 
 type UpdateProfileParams struct {
@@ -917,18 +730,11 @@ type UpdateProfileRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
-	AdminRole            pgtype.Text        `json:"admin_role"`
+	AdminRole            string             `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -944,18 +750,11 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,
@@ -967,37 +766,30 @@ func (q *Queries) UpdateProfile(ctx context.Context, arg UpdateProfileParams) (U
 }
 
 const upgradeGuestToEmailProfile = `-- name: UpgradeGuestToEmailProfile :one
-update public.profiles
+update identity.users as u
 set session_token = $1,
     is_anonymous = false,
     email = $2,
-    username = coalesce($3, username),
+    username = coalesce($3, u.username),
     password_hash = $4,
     display_name = $5,
     updated_at = now()
-where id = $6::uuid and is_anonymous = true
+where u.id = $6::uuid and u.is_anonymous = true
 returning
-  id::text,
-  display_name,
-  avatar_seed,
-  personal_room_code,
-  email,
-  username,
-  is_admin,
-  admin_role,
-  is_anonymous,
-  xp,
-  level,
-  plan_id,
-  subscription_status,
-  current_period_end,
-  company_access_until,
-  account_status,
-  suspended_at,
-  suspension_reason,
-  coalesce(suspended_by_profile_id::text, '')::text as suspended_by_profile_id,
-  created_at,
-  updated_at
+  u.id::text as id,
+  u.display_name,
+  u.avatar_seed,
+  u.email,
+  u.username,
+  exists(select 1 from identity.user_roles ur where ur.user_id = u.id and ur.role in ('owner', 'admin'))::bool as is_admin,
+  coalesce((select ur.role from identity.user_roles ur where ur.user_id = u.id limit 1), '')::text as admin_role,
+  u.is_anonymous,
+  u.account_status,
+  u.suspended_at,
+  u.suspension_reason,
+  coalesce(u.suspended_by_user_id::text, '')::text as suspended_by_profile_id,
+  u.created_at,
+  u.updated_at
 `
 
 type UpgradeGuestToEmailProfileParams struct {
@@ -1013,18 +805,11 @@ type UpgradeGuestToEmailProfileRow struct {
 	ID                   string             `json:"id"`
 	DisplayName          string             `json:"display_name"`
 	AvatarSeed           string             `json:"avatar_seed"`
-	PersonalRoomCode     pgtype.Text        `json:"personal_room_code"`
 	Email                pgtype.Text        `json:"email"`
 	Username             pgtype.Text        `json:"username"`
 	IsAdmin              bool               `json:"is_admin"`
-	AdminRole            pgtype.Text        `json:"admin_role"`
+	AdminRole            string             `json:"admin_role"`
 	IsAnonymous          bool               `json:"is_anonymous"`
-	Xp                   int32              `json:"xp"`
-	Level                pgtype.Int4        `json:"level"`
-	PlanID               string             `json:"plan_id"`
-	SubscriptionStatus   string             `json:"subscription_status"`
-	CurrentPeriodEnd     pgtype.Timestamptz `json:"current_period_end"`
-	CompanyAccessUntil   pgtype.Timestamptz `json:"company_access_until"`
 	AccountStatus        string             `json:"account_status"`
 	SuspendedAt          pgtype.Timestamptz `json:"suspended_at"`
 	SuspensionReason     pgtype.Text        `json:"suspension_reason"`
@@ -1034,8 +819,7 @@ type UpgradeGuestToEmailProfileRow struct {
 }
 
 // Adopts the caller's anonymous profile as their new email/password account,
-// the way resolveIdentityTx already does for OAuth and phone. Creating a fresh
-// row instead orphaned every bit of server-side guest progress. Guarded on
+// the way resolveIdentityTx already does for OAuth and phone. Guarded on
 // is_anonymous so it can never overwrite a real account.
 func (q *Queries) UpgradeGuestToEmailProfile(ctx context.Context, arg UpgradeGuestToEmailProfileParams) (UpgradeGuestToEmailProfileRow, error) {
 	row := q.db.QueryRow(ctx, upgradeGuestToEmailProfile,
@@ -1051,18 +835,11 @@ func (q *Queries) UpgradeGuestToEmailProfile(ctx context.Context, arg UpgradeGue
 		&i.ID,
 		&i.DisplayName,
 		&i.AvatarSeed,
-		&i.PersonalRoomCode,
 		&i.Email,
 		&i.Username,
 		&i.IsAdmin,
 		&i.AdminRole,
 		&i.IsAnonymous,
-		&i.Xp,
-		&i.Level,
-		&i.PlanID,
-		&i.SubscriptionStatus,
-		&i.CurrentPeriodEnd,
-		&i.CompanyAccessUntil,
 		&i.AccountStatus,
 		&i.SuspendedAt,
 		&i.SuspensionReason,

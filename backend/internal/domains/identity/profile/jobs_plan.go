@@ -12,7 +12,7 @@ import (
 //
 // linear-job owns the knowledge of its tables and registers it with
 // shared/jobcontract from init() (github.com/LinearBits/linear-job/privacy).
-// JobsPrivacyPlan confines that plan to the linear_job schema. A binary built
+// JobsPrivacyPlan confines that plan to the jobs schema. A binary built
 // without Jobs (-tags no_jobs) has no plan but still has the schema, because
 // core migrations create it, so the block is then read from the foreign keys
 // the schema declares (privacy.SchemaFallback).
@@ -21,7 +21,7 @@ import (
 const JobsPrivacyOwner = "jobs"
 
 // accountsTable is the table every erased profile id points at.
-const accountsTable = "public.profiles"
+const accountsTable = "identity.users"
 
 // registeredJobsPlan is the plan this binary was built with, or nil.
 func registeredJobsPlan() *jobcontract.PrivacyPlan {

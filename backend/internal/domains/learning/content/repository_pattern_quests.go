@@ -29,11 +29,11 @@ func (r *Repository) ListPatternQuests(ctx context.Context) ([]ContentPatternQue
 		    else -1
 		  end as draw_count,
 		  coalesce(jsonb_array_length(coalesce(i.lesson_body->'questions', '[]'::jsonb)), 0)
-		from public.items i
-		join public.courses c
+		from learn.items i
+		join learn.courses c
 		  on c.id = i.course_id
 		 and c.archived_at is null
-		left join public.topics t
+		left join learn.topics t
 		  on t.id = i.topic_id
 		 and t.course_id = i.course_id
 		 and t.archived_at is null

@@ -62,7 +62,7 @@ func (r *Repository) withBookingLinkSlot(ctx context.Context, ownerID, activatin
 	)
 	if err := tx.QueryRow(ctx, `
 select count(*)::int, coalesce(bool_or(id = $2::uuid), false)
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where owner_profile_id = $1::uuid and status = 'active'`, ownerUUID, activatingUUID).Scan(&active, &alreadyActive); err != nil {
 		return err
 	}

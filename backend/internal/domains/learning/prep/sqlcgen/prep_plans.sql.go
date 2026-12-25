@@ -12,7 +12,7 @@ import (
 )
 
 const createPrepPlan = `-- name: CreatePrepPlan :one
-insert into public.prep_plans (owner_profile_id, title, origin, source_template_id, generation_params)
+insert into learn.prep_plans (owner_profile_id, title, origin, source_template_id, generation_params)
 values (
   $1::uuid,
   $2,
@@ -76,7 +76,7 @@ func (q *Queries) CreatePrepPlan(ctx context.Context, arg CreatePrepPlanParams) 
 }
 
 const deletePrepPlan = `-- name: DeletePrepPlan :execrows
-delete from public.prep_plans
+delete from learn.prep_plans
 where id = $1::uuid and owner_profile_id = $2::uuid
 `
 
@@ -94,7 +94,7 @@ func (q *Queries) DeletePrepPlan(ctx context.Context, arg DeletePrepPlanParams) 
 }
 
 const deletePrepPlanItems = `-- name: DeletePrepPlanItems :exec
-delete from public.prep_plan_items
+delete from learn.prep_plan_items
 where plan_id = $1::uuid
 `
 
@@ -115,7 +115,7 @@ select
   created_at,
   updated_at,
   archived_at
-from public.prep_plans
+from learn.prep_plans
 where id = $1::uuid and owner_profile_id = $2::uuid
 `
 
@@ -156,7 +156,7 @@ func (q *Queries) GetPrepPlanHeader(ctx context.Context, arg GetPrepPlanHeaderPa
 }
 
 const insertPrepPlanItem = `-- name: InsertPrepPlanItem :exec
-insert into public.prep_plan_items (plan_id, item_id, position, completed)
+insert into learn.prep_plan_items (plan_id, item_id, position, completed)
 values ($1::uuid, $2, $3, $4)
 `
 
@@ -178,7 +178,7 @@ func (q *Queries) InsertPrepPlanItem(ctx context.Context, arg InsertPrepPlanItem
 }
 
 const insertPrepPlanItems = `-- name: InsertPrepPlanItems :exec
-insert into public.prep_plan_items (plan_id, item_id, position, completed)
+insert into learn.prep_plan_items (plan_id, item_id, position, completed)
 select
   $1::uuid,
   item_id,
@@ -231,8 +231,8 @@ select
     ) filter (where i.item_id is not null),
     '[]'::json
   )::jsonb as items
-from public.prep_plans p
-left join public.prep_plan_items i on i.plan_id = p.id
+from learn.prep_plans p
+left join learn.prep_plan_items i on i.plan_id = p.id
 where p.owner_profile_id = $1::uuid
 group by
   p.id, p.owner_profile_id, p.title, p.notes, p.origin,
@@ -290,7 +290,7 @@ func (q *Queries) ListFullPrepPlans(ctx context.Context, ownerProfileID pgtype.U
 
 const listPrepPlanItems = `-- name: ListPrepPlanItems :many
 select item_id, position, completed
-from public.prep_plan_items
+from learn.prep_plan_items
 where plan_id = $1::uuid
 order by position asc
 limit 1000
@@ -333,8 +333,8 @@ select
   count(i.item_id)::int as item_count,
   count(i.item_id) filter (where i.completed = true)::int as completed_count,
   coalesce(array_agg(i.item_id order by i.position, i.item_id) filter (where i.item_id is not null), '{}'::text[])::text[] as item_ids
-from public.prep_plans p
-left join public.prep_plan_items i on i.plan_id = p.id
+from learn.prep_plans p
+left join learn.prep_plan_items i on i.plan_id = p.id
 where p.owner_profile_id = $1::uuid
 group by p.id, p.title, p.origin, p.source_template_id, p.updated_at, p.archived_at
 order by (p.archived_at is not null), p.created_at desc
@@ -385,7 +385,7 @@ func (q *Queries) ListPrepPlanSummaries(ctx context.Context, ownerProfileID pgty
 }
 
 const setPrepPlanArchived = `-- name: SetPrepPlanArchived :one
-update public.prep_plans
+update learn.prep_plans
 set archived_at = case when $1::boolean then coalesce(archived_at, now()) else null end
 where id = $2::uuid and owner_profile_id = $3::uuid
 returning archived_at
@@ -407,7 +407,7 @@ func (q *Queries) SetPrepPlanArchived(ctx context.Context, arg SetPrepPlanArchiv
 }
 
 const updatePrepPlanMeta = `-- name: UpdatePrepPlanMeta :one
-update public.prep_plans
+update learn.prep_plans
 set
   title = coalesce($1, title),
   notes = coalesce($2, notes),

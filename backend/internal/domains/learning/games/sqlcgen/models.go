@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type DailyChallenge struct {
+type LearnDailyChallenge struct {
 	ChallengeDate pgtype.Date        `json:"challenge_date"`
 	GameID        string             `json:"game_id"`
 	Seed          string             `json:"seed"`
@@ -16,7 +16,7 @@ type DailyChallenge struct {
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
 }
 
-type GameStat struct {
+type LearnGameStat struct {
 	ProfileID     pgtype.UUID        `json:"profile_id"`
 	GameID        string             `json:"game_id"`
 	Mmr           int32              `json:"mmr"`
@@ -29,7 +29,7 @@ type GameStat struct {
 	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
 }
 
-type Room struct {
+type LearnRoom struct {
 	Code          string             `json:"code"`
 	HostProfileID pgtype.UUID        `json:"host_profile_id"`
 	Title         pgtype.Text        `json:"title"`

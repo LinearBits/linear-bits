@@ -82,14 +82,18 @@ func TestStampedSubscriptionLeavesTheStaleWindowPostgres(t *testing.T) {
 		{&fiveDays, ptrTime(now.Add(-5 * 24 * time.Hour))},
 	} {
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, stripe_subscription_id, subscription_status, stripe_subscription_event_at)
-values ('Reconcile paging test', 'sub_page_' || gen_random_uuid()::text, 'active', $1)
-returning id::text`, row.eventAt).Scan(row.id); err != nil {
+insert into identity.users (display_name) values ('Reconcile paging test') returning id::text`).Scan(row.id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, stripe_subscription_id, subscription_status, stripe_subscription_event_at)
+values ($1::uuid, 'sub_page_' || gen_random_uuid()::text, 'active', $2)`, *row.id, row.eventAt); err != nil {
 			t.Fatal(err)
 		}
 		id := *row.id
 		t.Cleanup(func() {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, id)
+			_, _ = pool.Exec(context.Background(), `delete from billing.accounts where user_id = $1::uuid`, id)
+			_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, id)
 		})
 	}
 	mine := map[string]bool{never: true, tenDays: true, fiveDays: true}
@@ -179,13 +183,17 @@ func TestFailingSubscriptionsDoNotBlockNewerStaleOnePostgres(t *testing.T) {
 		t.Helper()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, stripe_customer_id, stripe_subscription_id, subscription_status, plan_id, stripe_subscription_event_at)
-values ('Reconcile backoff test', nullif($1, ''), $2, 'active', 'pro', $3)
-returning id::text`, customer, sub, eventAt).Scan(&id); err != nil {
+insert into identity.users (display_name) values ('Reconcile backoff test') returning id::text`).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, stripe_customer_id, stripe_subscription_id, subscription_status, plan_id, stripe_subscription_event_at)
+values ($1::uuid, nullif($2, ''), $3, 'active', 'pro', $4)`, id, customer, sub, eventAt); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, id)
+			_, _ = pool.Exec(context.Background(), `delete from billing.accounts where user_id = $1::uuid`, id)
+			_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, id)
 		})
 		return id
 	}
@@ -208,7 +216,7 @@ returning id::text`, customer, sub, eventAt).Scan(&id); err != nil {
 	var newerStamp *time.Time
 	var newerRetry *time.Time
 	if err := pool.QueryRow(ctx, `
-select stripe_subscription_event_at, stripe_reconcile_retry_at from public.profiles where id = $1::uuid`,
+select stripe_subscription_event_at, stripe_reconcile_retry_at from billing.accounts where user_id = $1::uuid`,
 		newerID).Scan(&newerStamp, &newerRetry); err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +231,7 @@ select stripe_subscription_event_at, stripe_reconcile_retry_at from public.profi
 		var failures int
 		if err := pool.QueryRow(ctx, `
 select stripe_subscription_event_at, stripe_reconcile_retry_at, stripe_reconcile_failures
-from public.profiles where id = $1::uuid`, id).Scan(&eventAt, &retryAt, &failures); err != nil {
+from billing.accounts where user_id = $1::uuid`, id).Scan(&eventAt, &retryAt, &failures); err != nil {
 			t.Fatal(err)
 		}
 		want := oldest.Add(time.Duration(i) * time.Minute)
@@ -243,7 +251,7 @@ from public.profiles where id = $1::uuid`, id).Scan(&eventAt, &retryAt, &failure
 	var secs float64
 	if err := pool.QueryRow(ctx, `
 select extract(epoch from stripe_reconcile_retry_at - now())::float8
-from public.profiles where id = $1::uuid`, failingIDs[0]).Scan(&secs); err != nil {
+from billing.accounts where user_id = $1::uuid`, failingIDs[0]).Scan(&secs); err != nil {
 		t.Fatal(err)
 	}
 	delay = time.Duration(secs * float64(time.Second))
@@ -253,12 +261,12 @@ from public.profiles where id = $1::uuid`, failingIDs[0]).Scan(&secs); err != ni
 
 	// A due retry queues behind a row that has never failed.
 	if _, err := pool.Exec(ctx, `
-update public.profiles set stripe_reconcile_retry_at = now() - interval '1 minute' where id = $1::uuid`,
+update billing.accounts set stripe_reconcile_retry_at = now() - interval '1 minute' where user_id = $1::uuid`,
 		failingIDs[1]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.profiles set stripe_subscription_event_at = now() - interval '5 days' where id = $1::uuid`,
+update billing.accounts set stripe_subscription_event_at = now() - interval '5 days' where user_id = $1::uuid`,
 		newerID); err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +291,7 @@ update public.profiles set stripe_subscription_event_at = now() - interval '5 da
 	var cleared *time.Time
 	var failures int
 	if err := pool.QueryRow(ctx, `
-select stripe_reconcile_retry_at, stripe_reconcile_failures from public.profiles where id = $1::uuid`,
+select stripe_reconcile_retry_at, stripe_reconcile_failures from billing.accounts where user_id = $1::uuid`,
 		failingIDs[1]).Scan(&cleared, &failures); err != nil {
 		t.Fatal(err)
 	}

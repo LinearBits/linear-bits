@@ -9,7 +9,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// PostgresLedger writes public.ai_usage_ledger (migration 286).
+// PostgresLedger writes platform.ai_usage_ledger.
 type PostgresLedger struct{ pool *pgxpool.Pool }
 
 // NewPostgresLedger wraps a pool.
@@ -36,7 +36,7 @@ func (l *PostgresLedger) Append(ctx context.Context, u Usage, costCents float64,
 	}
 	defer tx.Rollback(ctx)
 	if _, err := tx.Exec(ctx, `
-insert into public.ai_usage_ledger
+insert into platform.ai_usage_ledger
   (occurred_at, provider, model, kind, prompt_tokens, completion_tokens, cost_cents, source)
 values ($1, $2, $3, $4, $5, $6, $7, $8)`,
 		at.UTC(), provider, u.Model, kind, max(u.PromptTokens, 0), max(u.CompletionTokens, 0), costCents, u.Source); err != nil {
@@ -45,10 +45,10 @@ values ($1, $2, $3, $4, $5, $6, $7, $8)`,
 	if costCents > 0 {
 		month := monthStart(at).UTC().Format(time.DateOnly)
 		if _, err := tx.Exec(ctx, `
-insert into public.ai_spend_months (spend_month, cost_cents, updated_at)
+insert into platform.ai_spend_months (spend_month, cost_cents, updated_at)
 values ($1::date, $2::numeric, now())
 on conflict (spend_month) do update
-set cost_cents = public.ai_spend_months.cost_cents + excluded.cost_cents,
+set cost_cents = platform.ai_spend_months.cost_cents + excluded.cost_cents,
     updated_at = now()`, month, costCents); err != nil {
 			return err
 		}
@@ -63,7 +63,7 @@ func (l *PostgresLedger) MonthToDateCents(ctx context.Context, monthStart time.T
 	}
 	var cents float64
 	err := l.pool.QueryRow(ctx,
-		`select coalesce(sum(cost_cents), 0)::float8 from public.ai_usage_ledger where occurred_at >= $1 and occurred_at < $2`,
+		`select coalesce(sum(cost_cents), 0)::float8 from platform.ai_usage_ledger where occurred_at >= $1 and occurred_at < $2`,
 		monthStart.UTC(), monthStart.UTC().AddDate(0, 1, 0)).Scan(&cents)
 	return cents, err
 }
@@ -76,7 +76,7 @@ func (l *PostgresLedger) ReserveAccountDay(ctx context.Context, account string, 
 		return ErrAccountDailyCeiling
 	}
 	tag, err := l.pool.Exec(ctx, `
-insert into public.ai_account_spend_days (profile_id, spend_date, cost_cents)
+insert into platform.ai_account_spend_days (profile_id, spend_date, cost_cents)
 values ($1::uuid, $2::date, $3::numeric)
 on conflict (profile_id, spend_date) do update
 set cost_cents = ai_account_spend_days.cost_cents + excluded.cost_cents
@@ -96,7 +96,7 @@ func (l *PostgresLedger) AdjustAccountDay(ctx context.Context, account string, d
 		return errNoPool
 	}
 	_, err := l.pool.Exec(ctx, `
-update public.ai_account_spend_days set cost_cents = greatest(0, cost_cents + $3::numeric)
+update platform.ai_account_spend_days set cost_cents = greatest(0, cost_cents + $3::numeric)
 where profile_id = $1::uuid and spend_date = $2::date`, account, day.UTC().Format(time.DateOnly), delta)
 	return err
 }
@@ -111,7 +111,7 @@ func (l *PostgresLedger) AccountDayCents(ctx context.Context, account string, da
 	}
 	var cents float64
 	err := l.pool.QueryRow(ctx, `
-select coalesce(sum(cost_cents), 0)::float8 from public.ai_account_spend_days
+select coalesce(sum(cost_cents), 0)::float8 from platform.ai_account_spend_days
 where profile_id = $1::uuid and spend_date = $2::date`, account, day.UTC().Format(time.DateOnly)).Scan(&cents)
 	return cents, err
 }

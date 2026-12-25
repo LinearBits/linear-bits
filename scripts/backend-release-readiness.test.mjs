@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -129,11 +129,19 @@ test('backend readiness accepts only the exact source, migration, and required s
 });
 
 test('backend readiness derives migration and Memory Room seed contracts from canonical inputs', () => {
-  const latestMigration = readdirSync(resolve(repoRoot, 'backend/db/migrations'))
-    .map((name) => name.match(/^(\d+_[^.]+)\.sql$/)?.[1])
-    .filter(Boolean)
-    .sort((left, right) => Number(left.split('_', 1)[0]) - Number(right.split('_', 1)[0]))
-    .at(-1);
+  const moduleOrder = ['base', 'identity', 'platform', 'erp', 'billing', 'learn', 'jobs', 'collab', 'video'];
+  const migrations = [];
+  for (const mod of moduleOrder) {
+    const dir = resolve(repoRoot, 'backend/db/migrations', mod);
+    if (!existsSync(dir)) continue;
+    for (const name of readdirSync(dir)
+      .map((f) => f.match(/^(\d+_[^.]+)\.sql$/)?.[1])
+      .filter(Boolean)
+      .sort((a, b) => Number(a.split('_', 1)[0]) - Number(b.split('_', 1)[0]) || a.localeCompare(b))) {
+      migrations.push(`${mod}/${name}`);
+    }
+  }
+  const latestMigration = migrations.at(-1);
   const memoryRoomSeed = readFileSync(resolve(repoRoot, 'backend/db/seeds/memory_room_seed.sql'));
   const sourceDigest = memoryRoomSeed
     .toString('utf8')

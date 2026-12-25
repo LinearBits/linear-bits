@@ -36,12 +36,12 @@ func newWaitingRoomProfile(t *testing.T, pool *pgxpool.Pool, name string) string
 	t.Helper()
 	var id string
 	if err := pool.QueryRow(context.Background(), `
-		insert into public.profiles (display_name, is_anonymous) values ($1, true)
+		insert into identity.users (display_name, is_anonymous) values ($1, true)
 		returning id::text`, name).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, id)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, id)
 	})
 	return id
 }
@@ -53,7 +53,7 @@ func TestUpdateReturnsTheVersionItReplaced(t *testing.T) {
 	ctx := context.Background()
 	owner := newWaitingRoomProfile(t, pool, "Version owner")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.interview_sessions where owner_profile_id = $1::uuid`, owner)
+		_, _ = pool.Exec(context.Background(), `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, owner)
 	})
 	session, err := repo.CreateInterviewSession(ctx, owner, "Versions", "interview")
 	if err != nil {
@@ -104,7 +104,7 @@ func TestWaitingRoomCapsNewJoinRequests(t *testing.T) {
 	ctx := context.Background()
 	owner := newWaitingRoomProfile(t, pool, "Cap owner")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.interview_sessions where owner_profile_id = $1::uuid`, owner)
+		_, _ = pool.Exec(context.Background(), `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, owner)
 	})
 	session, err := repo.CreateInterviewSession(ctx, owner, "Cap", "interview")
 	if err != nil {

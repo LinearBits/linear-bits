@@ -18,7 +18,7 @@ type SearchHitRow struct {
 	Score    float64
 }
 
-// SearchTickets searches a reporter's product_feedback tickets in crm_ops.tickets.
+// SearchTickets searches a reporter's product feedback tickets in platform.feedback_tickets.
 func SearchTickets(
 	ctx context.Context,
 	q database.DBTX,
@@ -35,11 +35,8 @@ select 'ticket'::text as kind,
        case when $4::bool then '' else concat_ws(' · ', nullif(reference, ''), nullif(status, ''), nullif(kind, '')) end as subtitle,
        '/feedback'::text as url,
        case when reference ilike $2 escape '\' then 0.88 else 0.58 end::float8 as score
-from crm_ops.tickets
-where not coalesce(archived, false)
-  and not coalesce(voided, false)
-  and ticket_origin = 'product_feedback'
-  and reporter_profile_id = $1
+from platform.feedback_tickets
+where reporter_profile_id = $1
   and (not $4::bool or coalesce(nullif(subject, ''), reference) ilike $2 escape '\')
   and (
     subject ilike $2 escape '\'

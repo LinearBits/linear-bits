@@ -421,13 +421,13 @@ func TestRunDailyAllowanceClaimsOncePerDayPostgres(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('run daily allowance test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	}()
 
 	meter := engineRunQuotaMeter{e: TestEngine(database.NewDB(pool))}
@@ -531,14 +531,20 @@ func TestHostedRunAndDebugAllowancesByPlanPostgres(t *testing.T) {
 		t.Helper()
 		var ownerID string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous, plan_id, subscription_status)
-values ('hosted runner allowance test', false, $1, $2)
-returning id::text`, auth.profile.PlanID, auth.profile.SubscriptionStatus).Scan(&ownerID); err != nil {
+insert into identity.users (display_name, is_anonymous)
+values ('hosted runner allowance test', false)
+returning id::text`).Scan(&ownerID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1::uuid, $2, $3)`, ownerID, auth.profile.PlanID, auth.profile.SubscriptionStatus); err != nil {
 			t.Fatal(err)
 		}
 		auth.profile.ID = ownerID
 		t.Cleanup(func() {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+			_, _ = pool.Exec(context.Background(), `delete from billing.accounts where user_id = $1::uuid`, ownerID)
+			_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 		})
 		return quotaMux(t, auth, engine, engineRunQuotaMeter{e: engine})
 	}

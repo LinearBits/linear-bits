@@ -237,8 +237,8 @@ func TestCourseCompletionUsesCanonicalAuthoritativeEvidence(t *testing.T) {
 	cat := strings.ToLower(string(b))
 	for _, required := range []string{
 		"case when i.kind = 'quiz' then 100",
-		"left join public.problems p",
-		"left join public.topics t",
+		"left join learn.problems p",
+		"left join learn.topics t",
 		"t.id is not null and t.archived_at is null",
 		"p.archived_at is null",
 	} {
@@ -270,7 +270,7 @@ func TestTypeAlongWritesRequirePublicProblemVisibility(t *testing.T) {
 	}
 	query := strings.ToLower(src[idx:])
 	for _, required := range []string{
-		"left join public.problems p",
+		"left join learn.problems p",
 		"p.id is not null",
 		"p.archived_at is null",
 	} {

@@ -1,4 +1,4 @@
--- Calendly scheduling domain queries backed by unified crm_ops.appointments and crm_ops.calendly_*.
+-- Calendly scheduling domain queries backed by collab.appointments and collab.calendly_*.
 -- Owner-scoped queries always filter on owner_profile_id; public (token) queries
 -- gate on the capability token instead. Times are UTC timestamptz.
 
@@ -30,7 +30,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and status = 'active'
 order by updated_at desc
@@ -60,7 +60,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where id = sqlc.arg(id)::uuid and owner_profile_id = sqlc.arg(owner_id)::uuid;
 
 -- name: GetCalendlyEventTypeByToken :one
@@ -87,7 +87,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where public_token = sqlc.arg(public_token);
 
 -- name: GetCalendlyEventTypeByID :one
@@ -114,16 +114,15 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where id = sqlc.arg(id)::uuid;
 
 -- name: CreateCalendlyEventType :one
-insert into crm_ops.calendly_event_types (
-  tenant_id, owner_profile_id, public_token, title, description, duration_minutes,
+insert into collab.calendly_event_types (
+  owner_profile_id, public_token, title, description, duration_minutes,
   buffer_before_min, buffer_after_min, min_notice_min, max_advance_days,
   timezone, location, color, kind, job_id, application_id, job_title, job_company
 ) values (
-  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid, sqlc.arg(public_token), sqlc.arg(title),
   sqlc.arg(description), sqlc.arg(duration_minutes), sqlc.arg(buffer_before_min),
   sqlc.arg(buffer_after_min), sqlc.arg(min_notice_min), sqlc.arg(max_advance_days),
@@ -156,7 +155,7 @@ returning
   updated_at;
 
 -- name: RotateCalendlyEventTypeToken :one
-update crm_ops.calendly_event_types
+update collab.calendly_event_types
 set public_token = sqlc.arg(public_token), updated_at = now()
 where id = sqlc.arg(id)::uuid and owner_profile_id = sqlc.arg(owner_id)::uuid
 returning
@@ -184,7 +183,7 @@ returning
   updated_at;
 
 -- name: UpdateCalendlyEventType :one
-update crm_ops.calendly_event_types
+update collab.calendly_event_types
 set
   title             = coalesce(sqlc.narg(title), title),
   description       = coalesce(sqlc.narg(description), description),
@@ -226,7 +225,7 @@ returning
   updated_at;
 
 -- name: DeleteCalendlyEventType :execrows
-update crm_ops.calendly_event_types
+update collab.calendly_event_types
 set link_enabled = false,
     status = 'archived',
     updated_at = now()
@@ -240,25 +239,23 @@ where id = sqlc.arg(id)::uuid
 
 -- name: ListCalendlyRules :many
 select id::text, day_of_week, start_minute, end_minute
-from crm_ops.calendly_availability_rules
+from collab.calendly_availability_rules
 where owner_profile_id = sqlc.arg(owner_id)::uuid
 order by day_of_week, start_minute;
 
 -- name: DeleteCalendlyRulesForOwner :exec
-delete from crm_ops.calendly_availability_rules
+delete from collab.calendly_availability_rules
 where owner_profile_id = sqlc.arg(owner_id)::uuid;
 
 -- name: InsertCalendlyRule :exec
-insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
+insert into collab.calendly_availability_rules (owner_profile_id, day_of_week, start_minute, end_minute)
 values (
-  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid, sqlc.arg(day_of_week), sqlc.arg(start_minute), sqlc.arg(end_minute)
 );
 
 -- name: InsertCalendlyRules :exec
-insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
+insert into collab.calendly_availability_rules (owner_profile_id, day_of_week, start_minute, end_minute)
 select
-  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid,
   day_of_week,
   start_minute,
@@ -272,15 +269,14 @@ from (
 
 -- name: ListCalendlyOverridesForOwner :many
 select id::text, on_date, available, start_minute, end_minute
-from crm_ops.calendly_availability_overrides
+from collab.calendly_availability_overrides
 where owner_profile_id = sqlc.arg(owner_id)::uuid
 order by on_date
 limit 500;
 
 -- name: UpsertCalendlyOverride :one
-insert into crm_ops.calendly_availability_overrides (tenant_id, owner_profile_id, on_date, available, start_minute, end_minute)
+insert into collab.calendly_availability_overrides (owner_profile_id, on_date, available, start_minute, end_minute)
 values (
-  sqlc.arg(tenant_id)::uuid,
   sqlc.arg(owner_id)::uuid, sqlc.arg(on_date), sqlc.arg(available), sqlc.narg(start_minute), sqlc.narg(end_minute)
 )
 on conflict (owner_profile_id, on_date) do update
@@ -290,11 +286,11 @@ on conflict (owner_profile_id, on_date) do update
 returning id::text, on_date, available, start_minute, end_minute;
 
 -- name: DeleteCalendlyOverride :execrows
-delete from crm_ops.calendly_availability_overrides
+delete from collab.calendly_availability_overrides
 where id = sqlc.arg(id)::uuid and owner_profile_id = sqlc.arg(owner_id)::uuid;
 
 -- ---------------------------------------------------------------------------
--- Bookings (unified in crm_ops.appointments)
+-- Bookings (unified in collab.appointments)
 -- ---------------------------------------------------------------------------
 
 -- name: ListCalendlyBookingsForOwner :many
@@ -317,7 +313,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null
 order by appointment_start desc
@@ -343,7 +339,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where id = sqlc.arg(id)::uuid::text
   and owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null;
@@ -368,13 +364,13 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where manage_token = sqlc.arg(manage_token)::text
   and event_type_id is not null;
 
 -- name: ListCalendlyConfirmedBookingsInRange :many
 select id::text, appointment_start as starts_at, appointment_end as ends_at
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null
   and status = 'confirmed'
@@ -384,7 +380,7 @@ limit 500;
 
 -- name: CountCalendlyOverlap :one
 select count(*)::int
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null
   and status = 'confirmed'
@@ -392,7 +388,7 @@ where owner_profile_id = sqlc.arg(owner_id)::uuid
 
 -- name: CountCalendlyOverlapExcluding :one
 select count(*)::int
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null
   and status = 'confirmed'
@@ -400,14 +396,12 @@ where owner_profile_id = sqlc.arg(owner_id)::uuid
   and appointment_start < sqlc.arg(ends_at) and appointment_end > sqlc.arg(starts_at);
 
 -- name: CreateCalendlyBooking :one
-insert into crm_ops.appointments (
-  tenant_id, company_id, booking_origin, status,
+insert into collab.appointments (
+  booking_origin, status,
   event_type_id, owner_profile_id, booker_profile_id, appointment_start, appointment_end,
   invitee_name, invitee_email, invitee_phone, invitee_notes, invitee_timezone,
   manage_token, job_id, application_id
 ) values (
-  sqlc.arg(tenant_id)::uuid,
-  sqlc.arg(company_id)::text,
   'calendly', 'confirmed',
   sqlc.arg(event_type_id)::uuid, sqlc.narg(owner_id)::uuid, sqlc.narg(booker_id)::uuid,
   sqlc.arg(starts_at), sqlc.arg(ends_at),
@@ -436,7 +430,7 @@ returning
   updated_at;
 
 -- name: CancelCalendlyBooking :execrows
-update crm_ops.appointments
+update collab.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
 where id = sqlc.arg(id)::uuid::text
   and owner_profile_id = sqlc.arg(owner_id)::uuid
@@ -444,14 +438,14 @@ where id = sqlc.arg(id)::uuid::text
   and status = 'confirmed';
 
 -- name: CancelCalendlyBookingByToken :execrows
-update crm_ops.appointments
+update collab.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
 where manage_token = sqlc.arg(manage_token)::text
   and event_type_id is not null
   and status = 'confirmed';
 
 -- name: RescheduleCalendlyBookingByToken :one
-update crm_ops.appointments
+update collab.appointments
 set appointment_start = sqlc.arg(starts_at), appointment_end = sqlc.arg(ends_at), updated_at = now()
 where manage_token = sqlc.arg(manage_token)::text
   and event_type_id is not null
@@ -477,7 +471,7 @@ returning
   updated_at;
 
 -- name: LinkCalendlyBookingJob :one
-update crm_ops.appointments
+update collab.appointments
 set job_id = sqlc.narg(job_id)::uuid, application_id = sqlc.narg(application_id)::uuid
 where id = sqlc.arg(id)::uuid::text
   and owner_profile_id = sqlc.arg(owner_id)::uuid
@@ -503,7 +497,7 @@ returning
   updated_at;
 
 -- name: LinkCalendlyBookingInterview :one
-update crm_ops.appointments
+update collab.appointments
 set interview_session_id = sqlc.narg(interview_session_id)::uuid
 where id = sqlc.arg(id)::uuid::text
   and owner_profile_id = sqlc.arg(owner_id)::uuid
@@ -529,7 +523,7 @@ returning
   updated_at;
 
 -- name: SetCalendlyBookingStatus :execrows
-update crm_ops.appointments
+update collab.appointments
 set status = sqlc.arg(status), updated_at = now()
 where id = sqlc.arg(id)::uuid::text
   and owner_profile_id = sqlc.arg(owner_id)::uuid
@@ -560,7 +554,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where event_type_id is not null
   and status = 'confirmed'
   and appointment_start > now()
@@ -572,7 +566,7 @@ where event_type_id is not null
       and appointments.appointment_start - make_interval(mins => lead.lead_min) >= appointments.updated_at
       and not exists (
         select 1
-        from crm_ops.calendly_booking_reminders r
+        from collab.calendly_booking_reminders r
         where r.booking_id = appointments.id
           and r.lead_min = lead.lead_min
       )
@@ -581,16 +575,16 @@ order by appointment_start
 limit 500;
 
 -- name: ClaimCalendlyReminder :execrows
-insert into crm_ops.calendly_booking_reminders (booking_id, lead_min)
+insert into collab.calendly_booking_reminders (booking_id, lead_min)
 values (sqlc.arg(booking_id)::uuid::text, sqlc.arg(lead_min))
 on conflict (booking_id, lead_min) do nothing;
 
 -- name: ReleaseCalendlyReminder :exec
-delete from crm_ops.calendly_booking_reminders
+delete from collab.calendly_booking_reminders
 where booking_id = sqlc.arg(booking_id)::uuid::text and lead_min = sqlc.arg(lead_min);
 
 -- name: DeleteCalendlyRemindersForBooking :exec
-delete from crm_ops.calendly_booking_reminders
+delete from collab.calendly_booking_reminders
 where booking_id = sqlc.arg(booking_id)::uuid::text;
 
 -- ---------------------------------------------------------------------------
@@ -606,7 +600,7 @@ select
   count(*) filter (where status = 'no_show')::int as no_show,
   count(*) filter (where status = 'confirmed' and appointment_start > now())::int as upcoming,
   count(*) filter (where created_at > now() - interval '30 days')::int as last30
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null;
 
@@ -614,7 +608,7 @@ where owner_profile_id = sqlc.arg(owner_id)::uuid
 select
   (appointment_start at time zone sqlc.arg(tz)::text)::date as day,
   count(*)::int as count
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = sqlc.arg(owner_id)::uuid
   and event_type_id is not null
   and status not in ('canceled', 'cancelled')

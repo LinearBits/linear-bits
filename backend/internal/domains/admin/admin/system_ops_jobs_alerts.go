@@ -93,7 +93,7 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reports := systemPlatformReportsState{Available: false, Runs: []systemReportRun{}, Deliveries: map[string]int64{}}
-	if t, err := h.firstExistingTable(ctx, "public.admin_platform_report_runs"); err != nil {
+	if t, err := h.firstExistingTable(ctx, "platform.admin_platform_report_runs"); err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "jobs lookup failed")
 		return
 	} else if t != "" {

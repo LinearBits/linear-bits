@@ -50,7 +50,7 @@ func inspectFreePracticeContractTest(ctx context.Context, pool *pgxpool.Pool) (F
 	var status FreePracticeContractStatus
 	if err := pool.QueryRow(ctx, `
 select exists (
-  select 1 from public.plan_templates
+  select 1 from learn.plan_templates
   where id = 'free-practice'
     and is_free_set
     and published_at is not null
@@ -70,7 +70,7 @@ select coalesce((
     and coalesce(jsonb_array_length(value -> 'rules' -> 'courseIds'), 0) = 0
     and coalesce(value -> 'rules' -> 'courseDifficulties', '{}'::jsonb) = '{}'::jsonb
     and coalesce((value -> 'rules' ->> 'guestPreview')::boolean, false) = true
-  from public.site_config
+  from platform.site_config
   where key = 'freeAccess'
 ), false)`, CanonicalFreePracticeGuestTasteCount)).Scan(&status.ConfigCurrent); err != nil {
 		return status, fmt.Errorf("inspect free-practice config: %w", err)
@@ -79,26 +79,26 @@ select coalesce((
 select count(*)::int,
        count(distinct item_id)::int,
        coalesce(array_agg(item_id order by position), '{}'::text[])
-from public.plan_template_items
+from learn.plan_template_items
 where template_id = 'free-practice'`).Scan(&status.ItemCount, &status.UniqueCount, &status.ItemIDs); err != nil {
 		return status, fmt.Errorf("inspect free-practice items: %w", err)
 	}
 	if err := pool.QueryRow(ctx, `
 select count(*)::int,
        coalesce(array_agg(distinct i.course_id order by i.course_id), '{}'::text[])
-from public.plan_template_items pti
-join public.items i
+from learn.plan_template_items pti
+join learn.items i
   on i.id = pti.item_id
  and i.kind = 'problem'
  and i.published_at is not null
  and i.archived_at is null
-join public.problems p
+join learn.problems p
   on p.id = i.problem_id
  and p.archived_at is null
-join public.courses c
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
 where pti.template_id = 'free-practice'
   and (i.topic_id is null or (t.id is not null and t.archived_at is null))`).Scan(&status.PublishedCount, &status.CourseIDs); err != nil {

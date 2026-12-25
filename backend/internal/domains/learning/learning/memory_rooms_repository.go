@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func memoryRoomChoiceFromRow(row sqlcgen.MemoryRoomChoice) MemoryRoomChoiceDTO {
+func memoryRoomChoiceFromRow(row sqlcgen.LearnMemoryRoomChoice) MemoryRoomChoiceDTO {
 	return MemoryRoomChoiceDTO{
 		ItemID:    row.ItemID,
 		RoomID:    row.RoomID,
@@ -65,10 +65,10 @@ func (r *Repository) UpsertMemoryRoomChoices(
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `
-delete from public.memory_room_choices c
+delete from learn.memory_room_choices c
 using (
   select item_id
-  from public.memory_room_choices
+  from learn.memory_room_choices
   where profile_id = $1
   order by chosen_at desc, updated_at desc, item_id
   offset $2

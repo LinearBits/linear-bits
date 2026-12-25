@@ -14,7 +14,7 @@ import (
 )
 
 // PGKVResourceStore stores generic JSON entity records inside the shared
-// public.extension_account_storage table, giving any module durable PostgreSQL
+// platform.extension_account_storage table, giving any module durable PostgreSQL
 // CRUD + GDPR cascade without creating custom SQL tables or migrations.
 type PGKVResourceStore struct {
 	pool        *pgxpool.Pool
@@ -61,7 +61,7 @@ func lockAndCheckStorageQuota(
 select count(*) filter (where extension_id = $2),
        count(*),
        coalesce(sum(octet_length(value::text)), 0)
-from public.extension_account_storage
+from platform.extension_account_storage
 where profile_id = $1`, uid, extensionID).Scan(&extKeys, &totalKeys, &totalBytes); err != nil {
 			return err
 		}
@@ -72,7 +72,7 @@ where profile_id = $1`, uid, extensionID).Scan(&extKeys, &totalKeys, &totalBytes
 	}
 	if err := tx.QueryRow(ctx, `
 select coalesce(sum(octet_length(value::text)), 0)
-from public.extension_account_storage
+from platform.extension_account_storage
 where profile_id = $1 and not (extension_id = $2 and key = $3)`, uid, extensionID, existingKey).Scan(&totalBytes); err != nil {
 		return err
 	}
@@ -96,7 +96,7 @@ func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPa
 	}
 	rows, err := s.pool.Query(ctx, `
 select value
-from public.extension_account_storage
+from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key like $3 || '%' escape '\'
 order by updated_at desc
 limit 1000`, uid, s.extensionID, escapeLikePrefix(s.keyPrefix))
@@ -133,7 +133,7 @@ func (s *PGKVResourceStore) Get(ctx context.Context, viewerID, id string) (map[s
 	var raw []byte
 	err = s.pool.QueryRow(ctx, `
 select value
-from public.extension_account_storage
+from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key = $3`,
 		uid, s.extensionID, s.storageKey(id)).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -195,7 +195,7 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 		return nil, err
 	}
 	tag, err := tx.Exec(ctx, `
-insert into public.extension_account_storage (profile_id, extension_id, key, value, updated_at)
+insert into platform.extension_account_storage (profile_id, extension_id, key, value, updated_at)
 values ($1, $2, $3, $4::jsonb, now())
 on conflict do nothing`, uid, s.extensionID, s.storageKey(id), string(safeJSON))
 	if err != nil {
@@ -242,7 +242,7 @@ func (s *PGKVResourceStore) Update(
 	var raw []byte
 	err = tx.QueryRow(ctx, `
 select value
-from public.extension_account_storage
+from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key = $3
 for update`,
 		uid, s.extensionID, storageKey).Scan(&raw)
@@ -288,7 +288,7 @@ for update`,
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `
-update public.extension_account_storage
+update platform.extension_account_storage
 set value = $4::jsonb, updated_at = now()
 where profile_id = $1 and extension_id = $2 and key = $3`,
 		uid, s.extensionID, storageKey, string(safeJSON)); err != nil {
@@ -309,7 +309,7 @@ func (s *PGKVResourceStore) Delete(ctx context.Context, viewerID, id string) err
 		return err
 	}
 	tag, err := s.pool.Exec(ctx, `
-delete from public.extension_account_storage
+delete from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key = $3`,
 		uid, s.extensionID, s.storageKey(id))
 	if err != nil {

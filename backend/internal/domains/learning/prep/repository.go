@@ -491,12 +491,12 @@ func (r *Repository) ApplyPrepPlanCompletion(
 			remove = []string{}
 		}
 		if _, err := tx.Exec(ctx, `
-update public.prep_plan_items i
+update learn.prep_plan_items i
 set completed = (i.item_id = any($3::text[]))
 where i.plan_id = $1::uuid
   and (i.item_id = any($3::text[]) or i.item_id = any($4::text[]))
   and exists (
-    select 1 from public.prep_plans p
+    select 1 from learn.prep_plans p
     where p.id = i.plan_id and p.owner_profile_id = $2::uuid
   )`, planID, ownerUUID, add, remove); err != nil {
 			return nil, false, err

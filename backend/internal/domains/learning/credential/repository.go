@@ -100,7 +100,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 
 	var evidenceID pgtype.UUID
 	const upsertEvidence = `
-		insert into public.credential_evidence
+		insert into learn.credential_evidence
 			(profile_id, subject_kind, subject_id, content_version, evidence, evidence_hash)
 		values ($1, $2, $3, $4, $5::jsonb, $6)
 		on conflict (profile_id, subject_kind, subject_id, content_version)
@@ -125,7 +125,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 	)
 	const selectCredential = `
 		select id::text, public_slug, status, attested_by_profile_id, issued_at, revoked_at
-		from public.credentials
+		from learn.credentials
 		where profile_id = $1 and evidence_id = $2
 		for update`
 	existing := true
@@ -153,7 +153,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 
 	if existing {
 		const updateCredential = `
-			update public.credentials
+			update learn.credentials
 			set jws = $2,
 			    signing_key_id = $3,
 			    attested_by_profile_id = coalesce($4, attested_by_profile_id)
@@ -164,7 +164,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 		}
 	} else {
 		const insertCredential = `
-			insert into public.credentials
+			insert into learn.credentials
 				(id, profile_id, evidence_id, subject_kind, public_slug, jws, signing_key_id,
 				 attested_by_profile_id, issued_at)
 			values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -207,8 +207,8 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 const credentialColumns = `
 		select c.id::text, c.subject_kind, ce.subject_id, ce.content_version, c.status,
 		       c.public_slug, c.signing_key_id, c.attested_by_profile_id, c.issued_at, c.revoked_at
-		from public.credentials c
-		join public.credential_evidence ce on ce.id = c.evidence_id`
+		from learn.credentials c
+		join learn.credential_evidence ce on ce.id = c.evidence_id`
 
 func scanCredential(row interface{ Scan(...any) error }, profileID string) (Credential, error) {
 	var (
@@ -289,11 +289,11 @@ func (r *Repository) GetPublic(ctx context.Context, slug string) (*PublicCredent
 		       c.revoked_at, c.signing_key_id, ce.evidence_hash, c.jws,
 		       ce.evidence, c.profile_id::text,
 		       ca.merkle_root, ca.tx_hash, ca.status, ca.chain_id, cal.leaf_index, cal.proof
-		from public.credentials c
-		join public.credential_evidence ce on ce.id = c.evidence_id
-		left join public.credential_anchor_leaves cal
+		from learn.credentials c
+		join learn.credential_evidence ce on ce.id = c.evidence_id
+		left join learn.credential_anchor_leaves cal
 		  on cal.credential_id = c.id and cal.evidence_hash = ce.evidence_hash
-		left join public.credential_anchors ca on ca.id = cal.anchor_id
+		left join learn.credential_anchors ca on ca.id = cal.anchor_id
 		where c.public_slug = $1`
 	var (
 		pc           PublicCredential
@@ -400,9 +400,9 @@ func (r *Repository) Revoke(ctx context.Context, id, actorProfileID, reason stri
 		reasonArg = pgtype.Text{String: reason, Valid: true}
 	}
 	const q = `
-		update public.credentials c
+		update learn.credentials c
 		set status = 'revoked', revoked_at = now(), revocation_reason = $3
-		from public.credential_evidence ce
+		from learn.credential_evidence ce
 		where c.id = $1 and ce.id = c.evidence_id
 		  and c.status = 'issued'
 		  and (c.profile_id = $2 or c.attested_by_profile_id = $2)
@@ -431,9 +431,9 @@ func (r *Repository) RotateSlug(ctx context.Context, id, holderProfileID, newSlu
 		return nil, false, err
 	}
 	const q = `
-		update public.credentials c
+		update learn.credentials c
 		set public_slug = $3
-		from public.credential_evidence ce
+		from learn.credential_evidence ce
 		where c.id = $1 and c.profile_id = $2 and ce.id = c.evidence_id
 		returning c.id::text, c.subject_kind, ce.subject_id, ce.content_version, c.status,
 		          c.public_slug, c.signing_key_id, c.attested_by_profile_id, c.issued_at, c.revoked_at`

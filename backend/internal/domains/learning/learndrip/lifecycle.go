@@ -77,7 +77,7 @@ func (w *Worker) sendWinback(ctx context.Context) error {
 	}
 	rows, err := w.pool.Query(ctx, `
 select m.profile_id::text, max(m.sent_at)
-from public.learning_lifecycle_mail m
+from learn.learning_lifecycle_mail m
 where m.profile_id = any($1::uuid[]) and m.kind = 'winback'
 group by m.profile_id`, candIDs)
 	if err != nil {
@@ -114,7 +114,7 @@ group by m.profile_id`, candIDs)
 	}
 	recipients := toRecipients(eligible, true)
 	return w.deliver(ctx, stepWinback, now, recipients, winbackCopy, `
-insert into public.learning_lifecycle_mail (profile_id, kind, sent_on, sent_at)
+insert into learn.learning_lifecycle_mail (profile_id, kind, sent_on, sent_at)
 values ($1::uuid, 'winback', ($2::timestamptz at time zone 'utc')::date, $2)
 on conflict (profile_id, kind, sent_on) do nothing`)
 }
@@ -137,7 +137,7 @@ func (w *Worker) sendQuotaExhausted(ctx context.Context) error {
 		func(ids []string) ([]string, error) {
 			return w.without(ctx, ids, `
 select m.profile_id::text
-from public.learning_lifecycle_mail m
+from learn.learning_lifecycle_mail m
 where m.profile_id = any($1::uuid[]) and m.kind = 'quota'
   and m.sent_on = ($2::timestamptz at time zone 'utc')::date`, now)
 		}, true, true)
@@ -146,7 +146,7 @@ where m.profile_id = any($1::uuid[]) and m.kind = 'quota'
 	}
 	recipients := toRecipients(eligible, true)
 	return w.deliver(ctx, stepQuota, now, recipients, quotaExhaustedCopy, `
-insert into public.learning_lifecycle_mail (profile_id, kind, sent_on, sent_at)
+insert into learn.learning_lifecycle_mail (profile_id, kind, sent_on, sent_at)
 values ($1::uuid, 'quota', ($2::timestamptz at time zone 'utc')::date, $2)
 on conflict (profile_id, kind, sent_on) do nothing`)
 }
@@ -178,14 +178,14 @@ func (w *Worker) sendCancelOffer(ctx context.Context) error {
 		},
 		func(ids []string) ([]string, error) {
 			return w.without(ctx, ids,
-				`select o.profile_id::text from public.learning_winback_offer o where o.profile_id = any($1::uuid[])`)
+				`select o.profile_id::text from learn.learning_winback_offer o where o.profile_id = any($1::uuid[])`)
 		}, true, true)
 	if err != nil {
 		return err
 	}
 	recipients := toRecipients(eligible, true)
 	return w.deliver(ctx, stepCancelOffer, now, recipients, cancelOfferCopy, `
-insert into public.learning_winback_offer (profile_id, sent_at)
+insert into learn.learning_winback_offer (profile_id, sent_at)
 values ($1::uuid, $2)
 on conflict (profile_id) do nothing`)
 }

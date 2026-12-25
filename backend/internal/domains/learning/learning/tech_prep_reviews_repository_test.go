@@ -30,13 +30,13 @@ func TestTechPrepReviewRepositoryKeepsOneSchedulePerQuestion(t *testing.T) {
 	var owner, other string
 	for _, id := range []*string{&owner, &other} {
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Question review owner', false) returning id::text`).Scan(id); err != nil {
 			t.Fatal(err)
 		}
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, []string{owner, other})
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = any($1::uuid[])`, []string{owner, other})
 	}()
 	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Microsecond)

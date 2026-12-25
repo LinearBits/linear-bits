@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -22,7 +23,8 @@ import (
 func TestMintingARunTokenTakesThreeRoundTripsPostgres(t *testing.T) {
 	pool, trips := countedLearningDB(t)
 	ctx := context.Background()
-	owner := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	owner := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, owner, "free")
 	db := database.NewDB(pool)
 	repo := TestRepository(db)
 	h := NewHandler(repo, coachingTestAuth{profile: &identitykit.Profile{ID: owner, PlanID: "free"}})
@@ -55,9 +57,9 @@ func TestMintingARunTokenTakesThreeRoundTripsPostgres(t *testing.T) {
 	}
 	var days, mints, everyone int
 	if err := pool.QueryRow(ctx, `
-select (select count from public.learning_activity_days where profile_id = $1::uuid and kind = 'run'),
-       (select count from public.run_token_mints where profile_id = $1::uuid),
-       (select count from public.run_token_mint_days where day = $2::date)`,
+select (select count from learn.learning_activity_days where profile_id = $1::uuid and kind = 'run'),
+       (select count from learn.run_token_mints where profile_id = $1::uuid),
+       (select count from learn.run_token_mint_days where day = $2::date)`,
 		owner, time.Now().UTC()).Scan(&days, &mints, &everyone); err != nil {
 		t.Fatal(err)
 	}
@@ -71,11 +73,16 @@ func TestRefusedMintLeavesBothCountsAlonePostgres(t *testing.T) {
 	ctx := context.Background()
 	store := NewRunMintStore(database.NewDB(pool))
 	day := time.Date(2198, 1, 1, 0, 0, 0, 0, time.UTC)
-	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.run_token_mint_days where day = $1`, day)
-	})
-	one := profiletest.EngagementProfile(t, ctx, pool, "free", false)
-	two := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	cleanDay := func() {
+		_, _ = pool.Exec(context.Background(), `delete from learn.run_token_mint_days where day = $1`, day)
+		_, _ = pool.Exec(context.Background(), `delete from learn.run_token_mints where day = $1`, day)
+	}
+	cleanDay()
+	t.Cleanup(cleanDay)
+	one := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, one, "free")
+	two := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, two, "free")
 	want := func(step, owner string, perUser, global int, want RunMintVerdict) {
 		t.Helper()
 		got, err := store.RecordRunMint(ctx, owner, day, perUser, global)

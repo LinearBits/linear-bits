@@ -323,19 +323,19 @@ func (h *Handler) learningIdentitiesBlock(ctx context.Context, uid pgtype.UUID) 
 // ---- referral ---------------------------------------------------------------
 
 func (h *Handler) learningReferralBlock(ctx context.Context, uid pgtype.UUID) (map[string]any, error) {
-	ok, err := h.tableExists(ctx, "public.referral_codes")
+	ok, err := h.tableExists(ctx, "platform.referral_codes")
 	if err != nil || !ok {
 		return unavailableBlock(), err
 	}
 	var code *string
-	err = h.db.Pool().QueryRow(ctx, `select code from public.referral_codes where profile_id = $1`, uid).Scan(&code)
+	err = h.db.Pool().QueryRow(ctx, `select code from platform.referral_codes where profile_id = $1`, uid).Scan(&code)
 	if err != nil && !database.IsNoRows(err) {
 		return nil, err
 	}
 	var claims, rewarded int
 	if err := h.db.Pool().QueryRow(ctx, `
 select count(*)::int, count(*) filter (where referrer_rewarded_at is not null)::int
-from public.comp_invitations
+from platform.comp_invitations
 where source = 'referral' and referrer_profile_id = $1`, uid).Scan(&claims, &rewarded); err != nil {
 		return nil, err
 	}

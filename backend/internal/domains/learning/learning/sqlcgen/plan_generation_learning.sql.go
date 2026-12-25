@@ -14,7 +14,7 @@ import (
 const listSessionProblemProgress = `-- name: ListSessionProblemProgress :many
 select problem_id, attempts, correct, streak, mastered,
        run_passed, run_passed_at, last_attempt_at
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1::uuid
   -- Arcade and memory-house rows share the table but are never session items;
   -- counted against the limit they pushed real problems out of the read.

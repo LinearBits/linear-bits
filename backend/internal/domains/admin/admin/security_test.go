@@ -55,7 +55,7 @@ func TestProfilesSensitiveColumnsReadOnly(t *testing.T) {
 	// the support role repoint a full admin's address and take the account over
 	// via forgot-password — the same self-escalation, one indirection away.
 	sensitive := []string{
-		"email", "is_admin", "is_test", "admin_role", "plan_id", "subscription_status", "current_period_end",
+		"email", "username", "is_test", "is_anonymous", "account_status", "suspended_at", "suspension_reason", "suspended_by_user_id",
 	}
 	for _, name := range sensitive {
 		f, ok := def.field(name)
@@ -65,6 +65,11 @@ func TestProfilesSensitiveColumnsReadOnly(t *testing.T) {
 		}
 		if f.Editable {
 			t.Errorf("profiles.%s must be read-only (self-escalation risk)", name)
+		}
+	}
+	for _, removed := range []string{"is_admin", "admin_role", "plan_id", "subscription_status", "current_period_end"} {
+		if _, ok := def.field(removed); ok {
+			t.Errorf("profiles.%s should not exist on identity.users", removed)
 		}
 	}
 }

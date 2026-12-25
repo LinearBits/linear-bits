@@ -145,7 +145,7 @@ func scanCalendarConnection(row pgx.Row) (*calendarConnection, error) {
 func (r *Repository) CalendarConnections(ctx context.Context, profileID string) ([]calendarConnection, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select `+calendarConnectionColumns+`
-from crm_ops.calendly_calendar_connections c where c.profile_id = $1::uuid order by c.provider`, profileID)
+from collab.calendly_calendar_connections c where c.profile_id = $1::uuid order by c.provider`, profileID)
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +159,7 @@ from crm_ops.calendly_calendar_connections c where c.profile_id = $1::uuid order
 func (r *Repository) CalendarConnection(ctx context.Context, profileID, provider string) (*calendarConnection, error) {
 	return scanCalendarConnection(r.db.Pool().QueryRow(ctx, `
 select `+calendarConnectionColumns+`
-from crm_ops.calendly_calendar_connections c where c.profile_id = $1::uuid and c.provider = $2`, profileID, provider))
+from collab.calendly_calendar_connections c where c.profile_id = $1::uuid and c.provider = $2`, profileID, provider))
 }
 
 // SaveCalendarConnection stores a fresh grant and queues the availability
@@ -167,7 +167,7 @@ from crm_ops.calendly_calendar_connections c where c.profile_id = $1::uuid and c
 // account starts from the defaults, since its calendar ids mean nothing here.
 func (r *Repository) SaveCalendarConnection(ctx context.Context, c calendarConnection) error {
 	_, err := r.db.Pool().Exec(ctx, `
-insert into crm_ops.calendly_calendar_connections as cur
+insert into collab.calendly_calendar_connections as cur
   (profile_id, provider, account_email, credentials_enc, scopes, status, availability_sync_due_at)
 values ($1::uuid, $2, $3, $4, $5, 'active', now())
 on conflict (profile_id, provider) do update set
@@ -196,7 +196,7 @@ on conflict (profile_id, provider) do update set
 // overwrite the newer grant.
 func (r *Repository) UpdateCalendarCredential(ctx context.Context, profileID, provider string, previous, next []byte) error {
 	_, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_calendar_connections
+update collab.calendly_calendar_connections
 set credentials_enc = $4, updated_at = now()
 where profile_id = $1::uuid and provider = $2 and credentials_enc = $3`, profileID, provider, previous, next)
 	return err
@@ -204,7 +204,7 @@ where profile_id = $1::uuid and provider = $2 and credentials_enc = $3`, profile
 
 func (r *Repository) MarkCalendarReauth(ctx context.Context, profileID, provider, message string) error {
 	_, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_calendar_connections
+update collab.calendly_calendar_connections
 set status = 'reauth_required', last_error = left($3, 500), updated_at = now()
 where profile_id = $1::uuid and provider = $2`, profileID, provider, message)
 	return err
@@ -217,7 +217,7 @@ func (r *Repository) UpdateCalendarSettings(ctx context.Context, profileID, prov
 	}
 	availabilityChanged := p.SyncAvailability != nil || p.AvailabilityCalendarID != nil
 	return scanCalendarConnection(r.db.Pool().QueryRow(ctx, `
-update crm_ops.calendly_calendar_connections c set
+update collab.calendly_calendar_connections c set
   check_conflicts = coalesce($3, c.check_conflicts),
   conflict_calendar_ids = case when $4 then $5::text[] else c.conflict_calendar_ids end,
   add_bookings = coalesce($6, c.add_bookings),
@@ -238,7 +238,7 @@ returning `+calendarConnectionColumns,
 // caller can clear its events and revoke the token.
 func (r *Repository) DeleteCalendarConnection(ctx context.Context, profileID, provider string) (*calendarConnection, error) {
 	return scanCalendarConnection(r.db.Pool().QueryRow(ctx, `
-delete from crm_ops.calendly_calendar_connections c where c.profile_id = $1::uuid and c.provider = $2
+delete from collab.calendly_calendar_connections c where c.profile_id = $1::uuid and c.provider = $2
 returning `+calendarConnectionColumns, profileID, provider))
 }
 
@@ -246,15 +246,15 @@ func (r *Repository) SaveCalendarOAuthState(ctx context.Context, stateHash []byt
 	return pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
 		// A profile holds a handful of live attempts at most; expired ones go here.
 		if _, err := tx.Exec(ctx, `
-delete from crm_ops.calendly_calendar_oauth_states
+delete from collab.calendly_calendar_oauth_states
 where expires_at < now()
    or (profile_id = $1::uuid and state_hash not in (
-     select state_hash from crm_ops.calendly_calendar_oauth_states
+     select state_hash from collab.calendly_calendar_oauth_states
      where profile_id = $1::uuid order by created_at desc limit 4))`, s.ProfileID); err != nil {
 			return err
 		}
 		_, err := tx.Exec(ctx, `
-insert into crm_ops.calendly_calendar_oauth_states (state_hash, profile_id, provider, verifier_enc, return_to, expires_at)
+insert into collab.calendly_calendar_oauth_states (state_hash, profile_id, provider, verifier_enc, return_to, expires_at)
 values ($1, $2::uuid, $3, $4, $5, $6)`, stateHash, s.ProfileID, s.Provider, s.VerifierEnc, s.ReturnTo, s.ExpiresAt)
 		return err
 	})
@@ -265,7 +265,7 @@ values ($1, $2::uuid, $3, $4, $5, $6)`, stateHash, s.ProfileID, s.Provider, s.Ve
 func (r *Repository) ConsumeCalendarOAuthState(ctx context.Context, stateHash []byte) (*calendarOAuthState, error) {
 	var s calendarOAuthState
 	err := r.db.Pool().QueryRow(ctx, `
-delete from crm_ops.calendly_calendar_oauth_states
+delete from collab.calendly_calendar_oauth_states
 where state_hash = $1 and expires_at > now()
 returning profile_id::text, provider, verifier_enc, return_to, expires_at`, stateHash).
 		Scan(&s.ProfileID, &s.Provider, &s.VerifierEnc, &s.ReturnTo, &s.ExpiresAt)
@@ -280,7 +280,7 @@ returning profile_id::text, provider, verifier_enc, return_to, expires_at`, stat
 
 const calendarLinkSelect = `
 select profile_id::text, provider, kind, source_key, account_email, calendar_id, event_id, fingerprint
-from crm_ops.calendly_calendar_links where profile_id = $1::uuid and provider = $2 and kind = $3`
+from collab.calendly_calendar_links where profile_id = $1::uuid and provider = $2 and kind = $3`
 
 func scanCalendarLink(row pgx.CollectableRow) (calendarLink, error) {
 	var l calendarLink
@@ -313,7 +313,7 @@ func (r *Repository) CalendarLink(ctx context.Context, profileID, provider strin
 
 func (r *Repository) SaveCalendarLink(ctx context.Context, l calendarLink) error {
 	_, err := r.db.Pool().Exec(ctx, `
-insert into crm_ops.calendly_calendar_links
+insert into collab.calendly_calendar_links
   (profile_id, provider, kind, source_key, account_email, calendar_id, event_id, fingerprint, updated_at)
 values ($1::uuid, $2, $3, $4, $5, $6, $7, $8, now())
 on conflict (profile_id, provider, kind, source_key) do update set
@@ -325,7 +325,7 @@ on conflict (profile_id, provider, kind, source_key) do update set
 
 func (r *Repository) DeleteCalendarLink(ctx context.Context, l calendarLink) error {
 	_, err := r.db.Pool().Exec(ctx, `
-delete from crm_ops.calendly_calendar_links
+delete from collab.calendly_calendar_links
 where profile_id = $1::uuid and provider = $2 and kind = $3 and source_key = $4`,
 		l.ProfileID, l.Provider, l.Kind, l.SourceKey)
 	return err
@@ -335,14 +335,14 @@ where profile_id = $1::uuid and provider = $2 and kind = $3 and source_key = $4`
 // connect, and canceled ones that still have an event somewhere.
 func (r *Repository) EnqueueUpcomingCalendarSync(ctx context.Context, profileID string, connectedAt time.Time) (int64, error) {
 	tag, err := r.db.Pool().Exec(ctx, `
-insert into crm_ops.calendly_booking_outbox (tenant_id, booking_id, effect_kind, payload, dedupe_key)
-select b.tenant_id, b.id, 'calendar_sync',
+insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
+select b.id, 'calendar_sync',
        jsonb_build_object('booking', jsonb_build_object('id', b.id::text, 'ownerProfileId', b.owner_profile_id::text)),
        b.id::text || ':calendar_sync:connect:' || $2
-from crm_ops.appointments b
+from collab.appointments b
 where b.owner_profile_id = $1::uuid and b.event_type_id is not null and b.appointment_end > now()
   and (b.status = 'confirmed'
-       or exists (select 1 from crm_ops.calendly_calendar_links l
+       or exists (select 1 from collab.calendly_calendar_links l
                   where l.profile_id = b.owner_profile_id and l.kind = 'booking' and l.source_key = b.id))
 order by b.appointment_start
 limit 500
@@ -360,14 +360,14 @@ on conflict (dedupe_key) do nothing`, profileID, connectedAt.UTC().Format(time.R
 func queueEventTypeCalendarSync(ctx context.Context, q sqlcgen.DBTX, ownerID, eventTypeID string, updatedAt time.Time, p EventTypePatch) error {
 	if p.Title != nil || p.Location != nil {
 		if _, err := q.Exec(ctx, `
-insert into crm_ops.calendly_booking_outbox (tenant_id, booking_id, effect_kind, payload, dedupe_key)
-select b.tenant_id, b.id, 'calendar_sync',
+insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
+select b.id, 'calendar_sync',
        jsonb_build_object('booking', jsonb_build_object('id', b.id::text, 'ownerProfileId', b.owner_profile_id::text)),
        b.id::text || ':calendar_sync:event_type:' || $3
-from crm_ops.appointments b
+from collab.appointments b
 where b.owner_profile_id = $1::uuid and b.event_type_id = $2::uuid
   and b.status = 'confirmed' and b.appointment_end > now()
-  and exists (select 1 from crm_ops.calendly_calendar_connections c where c.profile_id = b.owner_profile_id)
+  and exists (select 1 from collab.calendly_calendar_connections c where c.profile_id = b.owner_profile_id)
 order by b.appointment_start
 limit 500
 on conflict (dedupe_key) do nothing`, ownerID, eventTypeID, updatedAt.UTC().Format(time.RFC3339Nano)); err != nil {
@@ -384,7 +384,7 @@ on conflict (dedupe_key) do nothing`, ownerID, eventTypeID, updatedAt.UTC().Form
 // owner sends it to. Call it in the transaction that changes the availability.
 func queueAvailabilitySync(ctx context.Context, q sqlcgen.DBTX, ownerID string) error {
 	_, err := q.Exec(ctx, `
-update crm_ops.calendly_calendar_connections
+update collab.calendly_calendar_connections
 set availability_sync_due_at = clock_timestamp(), availability_sync_attempts = 0
 where profile_id = $1::uuid and sync_availability`, ownerID)
 	return err
@@ -392,7 +392,7 @@ where profile_id = $1::uuid and sync_availability`, ownerID)
 
 func (r *Repository) QueueAvailabilitySync(ctx context.Context, profileID, provider string) error {
 	_, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_calendar_connections
+update collab.calendly_calendar_connections
 set availability_sync_due_at = clock_timestamp(), availability_sync_attempts = 0
 where profile_id = $1::uuid and provider = $2`, profileID, provider)
 	return err
@@ -402,14 +402,14 @@ func (r *Repository) ClaimAvailabilitySyncs(ctx context.Context, limit int, leas
 	rows, err := r.db.Pool().Query(ctx, `
 with due as (
   select profile_id, provider
-  from crm_ops.calendly_calendar_connections
+  from collab.calendly_calendar_connections
   where availability_sync_due_at <= clock_timestamp() and status = 'active'
     and (availability_sync_locked_until is null or availability_sync_locked_until < clock_timestamp())
   order by availability_sync_due_at
   limit $1
   for update skip locked
 )
-update crm_ops.calendly_calendar_connections c
+update collab.calendly_calendar_connections c
 set availability_sync_locked_until = clock_timestamp() + $2::bigint * interval '1 second',
     availability_sync_attempts = c.availability_sync_attempts + 1
 from due where c.profile_id = due.profile_id and c.provider = due.provider
@@ -427,7 +427,7 @@ returning `+calendarConnectionColumns+`,
 
 func (r *Repository) FinishAvailabilitySync(ctx context.Context, s availabilitySync) error {
 	_, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_calendar_connections
+update collab.calendly_calendar_connections
 set availability_sync_due_at = nullif(availability_sync_due_at, $3), availability_sync_locked_until = null,
     availability_sync_attempts = 0, availability_synced_at = now(),
     last_error = case when status = 'active' then null else last_error end
@@ -438,7 +438,7 @@ where profile_id = $1::uuid and provider = $2 and availability_sync_locked_until
 
 func (r *Repository) FailAvailabilitySync(ctx context.Context, s availabilitySync, retryAfter time.Duration, message string) error {
 	_, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_calendar_connections
+update collab.calendly_calendar_connections
 set availability_sync_due_at = case
       when availability_sync_due_at <> $3 then availability_sync_due_at
       when $5::bigint > 0 then clock_timestamp() + $5::bigint * interval '1 second' end,
@@ -455,7 +455,7 @@ where profile_id = $1::uuid and provider = $2 and availability_sync_locked_until
 func (r *Repository) SchedulingTimezone(ctx context.Context, profileID string) (string, error) {
 	var zone string
 	err := r.db.Pool().QueryRow(ctx, `
-select timezone from crm_ops.calendly_event_types
+select timezone from collab.calendly_event_types
 where owner_profile_id = $1::uuid and status = 'active'
 group by timezone order by count(*) desc, max(updated_at) desc limit 1`, profileID).Scan(&zone)
 	if errors.Is(err, pgx.ErrNoRows) {

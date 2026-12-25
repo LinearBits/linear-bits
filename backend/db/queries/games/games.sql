@@ -1,6 +1,6 @@
 -- name: ListActiveGames :many
 select id, title, sort_order, active, created_at
-from public.games
+from learn.games
 where active = true
 order by sort_order, id;
 
@@ -9,13 +9,13 @@ order by sort_order, id;
 -- participant row keeps its profile_id, so this is the caller's accepted
 -- submissions, counted in the table so the cap holds across API replicas.
 select count(*)::int
-from public.match_participants
+from learn.match_participants
 where profile_id = sqlc.arg(profile_id)::uuid
   and created_at > now() - interval '1 day';
 
 -- name: GetGameByID :one
 select id, title, sort_order, active, created_at
-from public.games
+from learn.games
 where id = sqlc.arg(game_id)::text;
 
 -- name: AchievementEvidence :one
@@ -23,29 +23,29 @@ where id = sqlc.arg(game_id)::text;
 -- count comes from a row the caller could not write on its own behalf.
 select
   (
-    select count(*) from public.rooms r
+    select count(*) from learn.rooms r
     where r.host_profile_id = sqlc.arg(profile_id)::uuid
   ) as rooms_hosted,
   (
-    select count(*) from public.daily_challenge_scores d
+    select count(*) from learn.daily_challenge_scores d
     where d.profile_id = sqlc.arg(profile_id)::uuid
   ) as daily_entries,
   (
-    select count(*) from public.friends f
+    select count(*) from learn.friends f
     where (f.profile_id = sqlc.arg(profile_id)::uuid or f.friend_profile_id = sqlc.arg(profile_id)::uuid)
       and f.status = 'accepted'
   ) as accepted_friends;
 
 -- name: AcceptFriendRequest :execrows
 -- Only the addressee of a pending request may accept it.
-update public.friends
+update learn.friends
 set status = 'accepted'
 where profile_id = sqlc.arg(requester_id)::uuid
   and friend_profile_id = sqlc.arg(profile_id)::uuid
   and status = 'pending';
 
 -- name: DeclineFriendRequest :execrows
-delete from public.friends
+delete from learn.friends
 where profile_id = sqlc.arg(requester_id)::uuid
   and friend_profile_id = sqlc.arg(profile_id)::uuid
   and status = 'pending';
@@ -54,21 +54,21 @@ where profile_id = sqlc.arg(requester_id)::uuid
 -- Read-only lookup. get_or_create_daily_challenge inserts, so unauthenticated
 -- callers must never reach it with a caller-supplied date.
 select *
-from public.daily_challenges
+from learn.daily_challenges
 where challenge_date = sqlc.arg(challenge_date)::date;
 
 -- name: StartDailyAttempt :exec
-insert into public.daily_challenge_attempts (nonce, profile_id, challenge_date)
+insert into learn.daily_challenge_attempts (nonce, profile_id, challenge_date)
 values (sqlc.arg(nonce), sqlc.arg(profile_id)::uuid, sqlc.arg(challenge_date)::date);
 
 -- name: DailyAttemptByNonce :one
 select nonce, profile_id, challenge_date, consumed_at
-from public.daily_challenge_attempts
+from learn.daily_challenge_attempts
 where nonce = sqlc.arg(nonce);
 
 -- name: ConsumeDailyAttempt :execrows
 -- Single use: a second submission for the same ticket updates zero rows.
-update public.daily_challenge_attempts
+update learn.daily_challenge_attempts
 set consumed_at = now()
 where nonce = sqlc.arg(nonce)
   and profile_id = sqlc.arg(profile_id)::uuid

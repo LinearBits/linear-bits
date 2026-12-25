@@ -48,14 +48,14 @@ func (r *Repository) GetByProfileID(ctx context.Context, profileID string) (*Bil
 	if err != nil {
 		return nil, err
 	}
-	return r.profiles.GetBillingStateByProfileID(ctx, r.dbtx, uid)
+	return (accountsStore{}).getByUserID(ctx, r.dbtx, r.profiles, uid)
 }
 
 func (r *Repository) GetByStripeCustomerID(ctx context.Context, customerID string) (*BillingState, error) {
 	if r.profiles == nil {
 		return nil, ErrProfileStoreUnavailable
 	}
-	return r.profiles.GetBillingStateByStripeCustomerID(ctx, r.dbtx, customerID)
+	return (accountsStore{}).getByStripeCustomerID(ctx, r.dbtx, customerID)
 }
 
 func (r *Repository) SaveStripeCustomerID(ctx context.Context, profileID, customerID string) error {
@@ -66,7 +66,7 @@ func (r *Repository) SaveStripeCustomerID(ctx context.Context, profileID, custom
 	if err != nil {
 		return err
 	}
-	saved, current, found, err := r.profiles.SaveStripeCustomerID(ctx, r.dbtx, uid, customerID)
+	saved, current, found, err := (accountsStore{}).saveStripeCustomerID(ctx, r.dbtx, r.profiles, uid, customerID)
 	if err != nil {
 		return err
 	}
@@ -93,7 +93,7 @@ func (r *Repository) UpdateSubscription(ctx context.Context, profileID, planID, 
 	if err != nil {
 		return err
 	}
-	return r.profiles.UpdateSubscription(ctx, r.dbtx, uid, planID, status, subscriptionID, periodEnd)
+	return (accountsStore{}).updateSubscription(ctx, r.dbtx, uid, planID, status, subscriptionID, periodEnd)
 }
 
 // UpdateSubscriptionWithPriceBook persists the Stripe subscription, its
@@ -108,7 +108,7 @@ func (r *Repository) UpdateSubscriptionWithPriceBook(ctx context.Context, profil
 	if err != nil {
 		return err
 	}
-	found, err := r.profiles.UpdateSubscriptionWithPriceBook(ctx, r.dbtx, uid, planID, status, subscriptionID, periodEnd, priceBook, interval)
+	found, err := (accountsStore{}).updateSubscriptionWithPriceBook(ctx, r.dbtx, r.profiles, uid, planID, status, subscriptionID, periodEnd, priceBook, interval)
 	if err != nil {
 		return err
 	}
@@ -129,7 +129,7 @@ func (r *Repository) RevokePeriodAccess(ctx context.Context, profileID string, t
 	if err != nil {
 		return err
 	}
-	return r.profiles.RevokePeriodAccess(ctx, r.dbtx, uid, through)
+	return (accountsStore{}).revokePeriodAccess(ctx, r.dbtx, uid, through)
 }
 
 func (r *Repository) ClearSubscription(ctx context.Context, profileID string) error {
@@ -140,7 +140,7 @@ func (r *Repository) ClearSubscription(ctx context.Context, profileID string) er
 	if err != nil {
 		return err
 	}
-	return r.profiles.ClearSubscription(ctx, r.dbtx, uid)
+	return (accountsStore{}).clearSubscription(ctx, r.dbtx, uid)
 }
 
 // ClearPlanSubscription is ClearSubscription for one subscription: it clears
@@ -158,7 +158,7 @@ func (r *Repository) ClearPlanSubscription(ctx context.Context, profileID, subsc
 	if subscriptionID == "" {
 		return false, nil
 	}
-	return r.profiles.ClearPlanSubscription(ctx, r.dbtx, uid, subscriptionID)
+	return (accountsStore{}).clearPlanSubscription(ctx, r.dbtx, uid, subscriptionID)
 }
 
 // planSubscriptionClearer is ClearPlanSubscription, optional on Store so the
@@ -181,7 +181,7 @@ func (r *Repository) SaveSubscriptionCancellation(ctx context.Context, profileID
 	if err != nil {
 		return err
 	}
-	return r.profiles.SaveSubscriptionCancellation(ctx, r.dbtx, uid, subscriptionID, atPeriodEnd, cancelAt)
+	return (accountsStore{}).saveSubscriptionCancellation(ctx, r.dbtx, uid, subscriptionID, atPeriodEnd, cancelAt)
 }
 
 func (r *Repository) SaveSubscriptionPriceBook(ctx context.Context, profileID, priceBook string) error {
@@ -192,7 +192,7 @@ func (r *Repository) SaveSubscriptionPriceBook(ctx context.Context, profileID, p
 	if err != nil {
 		return err
 	}
-	return r.profiles.SaveSubscriptionPriceBook(ctx, r.dbtx, uid, priceBook)
+	return (accountsStore{}).saveSubscriptionPriceBook(ctx, r.dbtx, uid, priceBook)
 }
 
 // ShouldApplySubscriptionEvent reports whether eventAt is strictly newer than
@@ -208,7 +208,7 @@ func (r *Repository) ShouldApplySubscriptionEvent(ctx context.Context, profileID
 	if eventAt.IsZero() {
 		return true, nil
 	}
-	last, found, err := r.profiles.StripeSubscriptionEventAt(ctx, r.dbtx, uid)
+	last, found, err := (accountsStore{}).stripeSubscriptionEventAt(ctx, r.dbtx, r.profiles, uid)
 	if err != nil {
 		return false, err
 	}
@@ -230,5 +230,5 @@ func (r *Repository) MarkSubscriptionEventApplied(ctx context.Context, profileID
 	if eventAt.IsZero() {
 		return nil
 	}
-	return r.profiles.MarkSubscriptionEventApplied(ctx, r.dbtx, uid, eventAt)
+	return (accountsStore{}).markSubscriptionEventApplied(ctx, r.dbtx, uid, eventAt)
 }

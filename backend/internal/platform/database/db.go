@@ -267,7 +267,7 @@ func Open(ctx context.Context, cfg config.Database, opts ...OpenOption) (*DB, er
 		lifecyclePool = ownerPool
 	}
 	if cfg.RunMigrations {
-		if err := MigrateWithApproval(ctx, lifecyclePool, cfg.MigrationApproval); err != nil {
+		if err := MigrateModules(ctx, lifecyclePool, cfg.MigrationApproval, cfg.MigrationModules); err != nil {
 			return nil, err
 		}
 		// An embedded ERP lays out its suite schemas here, before the grants
@@ -399,9 +399,9 @@ func openBypassPool(ctx context.Context, poolCfg *pgxpool.Config, cfg config.Dat
 // the cross-tenant bypass role (and the schema owner) may execute them; the
 // low-privilege runtime role never calls them.
 var privilegedMaintenanceFunctions = []string{
-	"public.archive_audit_logs(integer, integer)",
-	"public.purge_audit_logs(integer, integer)",
-	"public.erase_workspace_rows(uuid, text[], integer)",
+	"erp.archive_audit_logs(integer, integer)",
+	"erp.purge_audit_logs(integer, integer)",
+	"erp.erase_workspace_rows(uuid, text[], integer)",
 }
 
 // grantRuntimeSchemaDML grants least-privilege DML across non-system schemas
@@ -469,11 +469,11 @@ func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Po
 		return err
 	}
 	var seedRunsExists bool
-	if err := ownerPool.QueryRow(ctx, `SELECT to_regclass('public.seed_runs') IS NOT NULL`).Scan(&seedRunsExists); err != nil {
+	if err := ownerPool.QueryRow(ctx, `SELECT to_regclass('platform.seed_runs') IS NOT NULL`).Scan(&seedRunsExists); err != nil {
 		return err
 	}
 	if seedRunsExists {
-		if _, err := ownerPool.Exec(ctx, "REVOKE DELETE, TRUNCATE ON TABLE public.seed_runs FROM "+roleIdent); err != nil {
+		if _, err := ownerPool.Exec(ctx, "REVOKE DELETE, TRUNCATE ON TABLE platform.seed_runs FROM "+roleIdent); err != nil {
 			return err
 		}
 	}
@@ -552,27 +552,12 @@ func applyPoolConfig(cfg *pgxpool.Config, sizes config.Database) {
 	if cfg.ConnConfig.RuntimeParams["app.tenant_id"] == "" {
 		cfg.ConnConfig.RuntimeParams["app.tenant_id"] = SystemTenantID
 	}
-	// Mark the connection as Pad's own. public.pad_platform_session() (the
-	// policy that lets Pad read member rows it stamped with their personal
-	// tenant) requires it beside the system tenant, so an ERP session that
-	// selects the system tenant does not inherit Pad's cross-tenant view:
-	// ERP's RLSPool clears this marker whenever it pins a tenant and RESETs
-	// it on release, restoring this default.
-	if cfg.ConnConfig.RuntimeParams[PadSessionParam] == "" {
-		cfg.ConnConfig.RuntimeParams[PadSessionParam] = "on"
-	}
 }
 
-// PadSessionParam is the session setting that marks a connection as running
-// Pad's own queries (see applyPoolConfig and public.pad_platform_session()).
-const PadSessionParam = "app.pad_session"
-
-// DefaultSearchPath is public (Pad's tables) followed by the embedded ERP's
-// suite schemas, so ERP code on this shared pool finds a suite's tables
-// wherever they live. It mirrors backend/erp's suites.SearchPath (pinned by
-// internal/app's TestPadPoolSearchPathMatchesERPSuites); a schema that does
-// not exist yet is skipped by Postgres.
-const DefaultSearchPath = "public, kernel, commerce, supply, finance, people, crm_ops, analytics, automation"
+// DefaultSearchPath lists every business schema cleanly before public so bare
+// table lookups and postgres sessions resolve across all mounted modules.
+//postgres skips schemas that do not exist in partial installs (e.g. shop-only).
+const DefaultSearchPath = "identity, platform, erp, billing, learn, jobs, collab, video, public"
 
 // Close shuts down the connection pool.
 func (d *DB) Close() {

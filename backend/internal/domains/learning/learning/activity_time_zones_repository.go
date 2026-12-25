@@ -17,7 +17,7 @@ func (r *Repository) ActivityTimeZone(ctx context.Context, profileID string) (st
 	}
 	var zone string
 	err = r.reader().QueryRow(ctx,
-		`select time_zone from public.learning_activity_time_zones where profile_id = $1`, pid).Scan(&zone)
+		`select time_zone from learn.learning_activity_time_zones where profile_id = $1`, pid).Scan(&zone)
 	if database.IsNoRows(err) {
 		return "", nil
 	}
@@ -30,10 +30,10 @@ func (r *Repository) SaveActivityTimeZone(ctx context.Context, profileID, zone s
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-insert into public.learning_activity_time_zones (profile_id, time_zone, updated_at)
+insert into learn.learning_activity_time_zones (profile_id, time_zone, updated_at)
 values ($1, $2, now())
 on conflict (profile_id) do update set time_zone = excluded.time_zone, updated_at = now()
-where public.learning_activity_time_zones.time_zone is distinct from excluded.time_zone`, pid, zone)
+where learn.learning_activity_time_zones.time_zone is distinct from excluded.time_zone`, pid, zone)
 	return err
 }
 

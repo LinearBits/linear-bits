@@ -163,26 +163,26 @@ func TestResolvedFreeSetCountUsesPublicProblemVisibility(t *testing.T) {
 	liveTopic, archivedTopic, archivedCourseTopic := prefix+"-topic", prefix+"-archived-topic", prefix+"-archived-course-topic"
 	liveProblem, archivedProblem := prefix+"-problem", prefix+"-archived-problem"
 	if _, err := tx.Exec(ctx, `
-insert into public.courses (id, title, archived_at) values
+insert into learn.courses (id, title, archived_at) values
   ($1, 'Live course', null), ($2, 'Archived course', now())`, liveCourse, archivedCourse); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.topics (id, course_id, title, archived_at) values
+insert into learn.topics (id, course_id, title, archived_at) values
   ($1, $4, 'Live topic', null),
   ($2, $4, 'Archived topic', now()),
   ($3, $5, 'Archived course topic', null)`, liveTopic, archivedTopic, archivedCourseTopic, liveCourse, archivedCourse); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.problems (id, title, difficulty, archived_at) values
+insert into learn.problems (id, title, difficulty, archived_at) values
   ($1, 'Live problem', 'Easy', null),
   ($2, 'Archived problem', 'Easy', now())`, liveProblem, archivedProblem); err != nil {
 		t.Fatal(err)
 	}
 	ids := []string{prefix + "-live", prefix + "-course-hidden", prefix + "-topic-hidden", prefix + "-problem-hidden", prefix + "-draft", prefix + "-item-hidden"}
 	if _, err := tx.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, problem_id, kind, title, published_at, archived_at, sort_order) values
+insert into learn.items (id, course_id, topic_id, problem_id, kind, title, published_at, archived_at, sort_order) values
   ($1, $7, $8, $9, 'problem', 'Live item', now(), null, 0),
   ($2, $10, $11, $9, 'problem', 'Archived course item', now(), null, 0),
   ($3, $7, $12, $9, 'problem', 'Archived topic item', now(), null, 0),

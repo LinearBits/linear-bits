@@ -87,7 +87,7 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	var coursesBefore int
-	if err := pool.QueryRow(ctx, `select count(*) from public.courses`).Scan(&coursesBefore); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.courses`).Scan(&coursesBefore); err != nil {
 		t.Fatal(err)
 	}
 	if coursesBefore == 0 {
@@ -103,7 +103,7 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 		t.Fatalf("second content seed status = %q, want skipped", secondContent.Status)
 	}
 	var coursesAfter int
-	if err := pool.QueryRow(ctx, `select count(*) from public.courses`).Scan(&coursesAfter); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.courses`).Scan(&coursesAfter); err != nil {
 		t.Fatal(err)
 	}
 	if coursesAfter != coursesBefore {
@@ -132,8 +132,8 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 		t.Fatalf("free-practice contract = %+v", freePractice)
 	}
 	for table, minimum := range map[string]int{
-		"public.achievements":           9,
-		"linear_job.jobtrace_companies": 40,
+		"learn.achievements":      9,
+		"jobs.jobtrace_companies": 40,
 	} {
 		var count int
 		if err := pool.QueryRow(ctx, "select count(*) from "+table).Scan(&count); err != nil {
@@ -320,7 +320,7 @@ func TestMigrationDriftIsRejected(t *testing.T) {
 		_, _ = unlock.Exec(context.Background(), `select pg_advisory_unlock($1)`, migrate.LockKey)
 	}()
 
-	const version = "001_platform_extensions_and_schemas"
+	const version = "base/001_extensions_and_ledger"
 	var original string
 	if err := pool.QueryRow(ctx, `select checksum from public.schema_migrations where version=$1`, version).Scan(&original); err != nil {
 		t.Fatal(err)

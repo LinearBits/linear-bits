@@ -138,7 +138,7 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 
 	var existingProfileID string
 	err = tx.QueryRow(ctx, `
-		select profile_id::text from public.auth_identities
+		select profile_id::text from identity.auth_identities
 		where provider = $1 and provider_subject = $2
 	`, identity.Provider, identity.Subject).Scan(&existingProfileID)
 	if err == nil {
@@ -247,7 +247,7 @@ func (r *CredentialStore) resolveIdentityTx(ctx context.Context, tx pgx.Tx, iden
 		claims = []byte("{}")
 	}
 	_, err = tx.Exec(ctx, `
-		insert into public.auth_identities (
+		insert into identity.auth_identities (
 			profile_id, provider, provider_subject, email, phone_e164,
 			email_verified, phone_verified, claims
 		) values ($1, $2, $3, nullif($4, ''), nullif($5, ''), $6, $7, $8::jsonb)

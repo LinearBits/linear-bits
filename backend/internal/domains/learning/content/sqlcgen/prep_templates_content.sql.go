@@ -25,8 +25,8 @@ select
       or (i.problem_id is not null and p.id is not null and p.archived_at is null)
     )
   ) as resolved
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 where i.id = any($1::text[])
 `
 

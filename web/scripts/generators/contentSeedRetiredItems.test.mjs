@@ -8,10 +8,10 @@ import {
 
 const seed = (ids, retired = []) =>
   [
-    'insert into public.topics (id) values',
+    'insert into learn.topics (id) values',
     "  ('not-an-item', 'x'),",
     'on conflict (id) do nothing;',
-    'insert into public.items (id, course_id) values',
+    'insert into learn.items (id, course_id) values',
     ...ids.map(
       (id, i) => `  ('${id.replaceAll("'", "''")}', 'arrays')${i === ids.length - 1 ? '' : ','}`,
     ),

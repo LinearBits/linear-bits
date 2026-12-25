@@ -6,7 +6,7 @@
 
 begin;
 
-insert into public.courses (id, title, summary, icon, "group", family, sort_order) values
+insert into learn.courses (id, title, summary, icon, "group", family, sort_order) values
   ('arrays', 'Arrays', 'Searching, two pointers, and array manipulation.', 'Table', 'curated', 'DataStructures', 0),
   ('strings', 'Strings', 'Character arrays, parsing, and string algorithms.', 'Type', 'prep', 'DataStructures', 1),
   ('hash-maps', 'Hash Maps', 'Key–value lookups, counting, and frequency maps.', 'Hash', 'prep', 'DataStructures', 2),
@@ -33,13 +33,13 @@ insert into public.courses (id, title, summary, icon, "group", family, sort_orde
   ('pointer-memory-class', 'Two-Pointer Memory Class', 'A short inference course from LCA III through 24 related pointer problems.', 'Waypoints', 'curated', 'Other', 23)
 on conflict (id) do update set sort_order = excluded.sort_order where courses.extension_pack_id is null;
 
-insert into public.story_regions (id, course_id, code_name, title, subtitle, blurb, sort_order) values
+insert into learn.story_regions (id, course_id, code_name, title, subtitle, blurb, sort_order) values
   ('graphs-coast', 'graphs', 'Region 1', 'The Reach Coast', 'BFS · distance rings', 'An island chain where the shortest ferry hops are BFS rings — reach each land by the fewest edges.', 1),
   ('backtracking-choice-grove', 'backtracking', 'Region 1', 'The Choice Grove', 'Decision trees · try & undo', 'A forked grove where every path is a candidate; you walk one branch, mark the trail, and retreat when a constraint fails.', 1),
   ('backtracking-prune-thicket', 'backtracking', 'Region 2', 'The Prune Thicket', 'Constraint pruning', 'Dense undergrowth that vanishes the moment a partial assignment is illegal — pruning keeps the search tractable.', 2)
 on conflict (id) do nothing;
 
-insert into public.topics (id, course_id, title, summary, sort_order) values
+insert into learn.topics (id, course_id, title, summary, sort_order) values
   ('searching', 'arrays', 'Searching', 'Shrink the search space with ordered structure.', 0),
   ('sliding-window', 'arrays', 'Sliding window', 'Slide a contiguous window and maintain a running answer.', 1),
   ('arrays-assessment', 'arrays', 'Checkpoint', 'A graded check — pass to certify the Arrays topic.', 2),
@@ -149,7 +149,7 @@ on conflict (id) do update set
   sort_order = excluded.sort_order
 where topics.extension_pack_id is null;
 
-insert into public.problems (id, title, difficulty, summary, source_url, region_id, narrative, time_complexity, space_complexity, plugin_id) values
+insert into learn.problems (id, title, difficulty, summary, source_url, region_id, narrative, time_complexity, space_complexity, plugin_id) values
   ('binary-search', 'Binary Search', 'Easy', 'Halve a sorted window each step: compare the middle, then keep the side that can contain the target.', null, null, null, 'O(log n)', 'O(1)', 'binary-search'),
   ('binary-search-recursive', 'Binary Search (Recursive)', 'Easy', 'Each call checks the middle, then recurses into the surviving half. An empty window returns -1.', null, null, null, 'O(log n)', 'O(log n)', 'binary-search-recursive'),
   ('bubble-sort', 'Bubble Sort', 'Easy', 'Swap an adjacent pair that is out of order. Each pass locks the next largest value at the end.', null, null, null, 'O(n²)', 'O(1)', 'bubble-sort'),
@@ -555,7 +555,7 @@ on conflict (id) do update set
   space_complexity = coalesce(nullif(btrim(problems.space_complexity), ''), excluded.space_complexity),
   plugin_id = coalesce(nullif(btrim(problems.plugin_id), ''), excluded.plugin_id);
 
-insert into public.problem_animations (problem_id, animation_id, label, is_default, sort_order) values
+insert into learn.problem_animations (problem_id, animation_id, label, is_default, sort_order) values
   ('binary-search', 'binary-search', 'Iterative', true, 0),
   ('binary-search', 'binary-search-recursive', 'Recursive', false, 1),
   ('binary-search-recursive', 'binary-search-recursive', 'Default', true, 0),
@@ -1043,7 +1043,7 @@ insert into public.problem_animations (problem_id, animation_id, label, is_defau
   ('prep-tries-longest-repeated-substring', 'prep-tries-longest-repeated-substring', 'Default', true, 0)
 on conflict (problem_id, animation_id) do nothing;
 
-insert into public.tags (id, label) values
+insert into learn.tags (id, label) values
   ('aggregation', 'aggregation'),
   ('anti-join', 'anti-join'),
   ('array', 'array'),
@@ -1095,7 +1095,7 @@ insert into public.tags (id, label) values
   ('window-functions', 'window-functions')
 on conflict (id) do nothing;
 
-insert into public.problem_tags (problem_id, tag_id) values
+insert into learn.problem_tags (problem_id, tag_id) values
   ('binary-search', 'array'),
   ('binary-search', 'binary-search'),
   ('binary-search-recursive', 'array'),
@@ -1765,7 +1765,7 @@ insert into public.problem_tags (problem_id, tag_id) values
   ('prep-tries-longest-repeated-substring', 'array')
 on conflict (problem_id, tag_id) do nothing;
 
-insert into public.solutions (problem_id, language, file, code, is_primary, sort_order) values
+insert into learn.solutions (problem_id, language, file, code, is_primary, sort_order) values
   ('binary-search', 'go', 'solution.go', 'func search(nums []int, target int) int {
 	lo, hi := 0, len(nums)-1
 	for lo <= hi {
@@ -66677,7 +66677,7 @@ class Solution {
 }', false, 5)
 on conflict (problem_id, language, file) do nothing;
 
-update public.solutions
+update learn.solutions
 set code = 'import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -66756,7 +66756,7 @@ where problem_id = 'imp-3-remove-invalid-parentheses'
   and file = 'variants/stack-index-filter.java'
   and md5(code) = '2828eb757eddb0b144ebe49a8c13dc6f';
 
-update public.solutions
+update learn.solutions
 set code = 'from typing import List, Set
 
 def remove_invalid_parentheses(s: str) -> List[str]:
@@ -66806,7 +66806,7 @@ where problem_id = 'imp-3-remove-invalid-parentheses'
   and file = 'variants/stack-index-filter.py'
   and md5(code) = '23864ec4e0966c59254c3a1454975388';
 
-update public.solutions
+update learn.solutions
 set code = 'package main
 
 func convertDecimalToBaseN(n int, base int) string {
@@ -66836,7 +66836,7 @@ where problem_id = 'prep-math-convert-decimal-to-base-n'
   and file = 'solution.go'
   and md5(code) = '09898dd2e0400dd5e53549aac8eb3083';
 
-update public.solutions
+update learn.solutions
 set code = 'func convertDecimalToBaseN(n int, base int) string {
 	const digits = "0123456789ABCDEF"
 	if n == 0 {
@@ -66867,7 +66867,7 @@ where problem_id = 'prep-math-convert-decimal-to-base-n'
   and file = 'variants/recursive-remainder-builder.go'
   and md5(code) = '74e75e3b6f9be131b150ca6e79b81afc';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     static String convertDecimalToBaseN(long n, long base) {
         if (n == 0) {
@@ -66894,7 +66894,7 @@ where problem_id = 'prep-math-convert-decimal-to-base-n'
   and file = 'Solution.java'
   and md5(code) = 'e724a656931d831c88f82c789ac1bb05';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     static String convertDecimalToBaseN(long n, long base) {
         if (n == 0) {
@@ -66923,7 +66923,7 @@ where problem_id = 'prep-math-convert-decimal-to-base-n'
   and file = 'variants/recursive-remainder-builder.java'
   and md5(code) = 'a40e0e6003ae26762b7e762e65d3b5b1';
 
-update public.solutions
+update learn.solutions
 set code = 'def convert_decimal_to_base_n(n: int, base: int) -> str:
     digits = "0123456789ABCDEF"
     if n == 0:
@@ -66943,7 +66943,7 @@ where problem_id = 'prep-math-convert-decimal-to-base-n'
   and file = 'variants/recursive-remainder-builder.py'
   and md5(code) = '5db08bf84a1e9e3ab7037538bbb7c6b2';
 
-update public.solutions
+update learn.solutions
 set code = 'package main
 
 func sumOfDigits(n int) int {
@@ -66963,7 +66963,7 @@ where problem_id = 'prep-math-sum-of-digits'
   and file = 'solution.go'
   and md5(code) = '795492b72b1b1180f8f4be3191b3c6b9';
 
-update public.solutions
+update learn.solutions
 set code = 'package main
 
 import "strconv"
@@ -66982,7 +66982,7 @@ where problem_id = 'prep-math-sum-of-digits'
   and file = 'variants/string-digit-scan.go'
   and md5(code) = '0af4e5cdd0a473ad58e9213103eb1870';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     long sumOfDigits(long n) {
         long total = 0;
@@ -66999,7 +66999,7 @@ where problem_id = 'prep-math-sum-of-digits'
   and file = 'Solution.java'
   and md5(code) = '0bb856d47b651b2dc7d552c002386c5e';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     long sumOfDigits(long n) {
         long total = 0;
@@ -67016,7 +67016,7 @@ where problem_id = 'prep-math-sum-of-digits'
   and file = 'variants/string-digit-scan.java'
   and md5(code) = '342fe8c279a00939808b502ec027f410';
 
-update public.solutions
+update learn.solutions
 set code = 'package main
 
 func reverseNumber(n int) int {
@@ -67041,7 +67041,7 @@ where problem_id = 'prep-math-reverse-number'
   and file = 'solution.go'
   and md5(code) = '53c1e899ccabcde84bd46c29a0e7193d';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     long reverseNumber(long n) {
         long reversed = 0;
@@ -67066,7 +67066,7 @@ where problem_id = 'prep-math-reverse-number'
   and file = 'Solution.java'
   and md5(code) = 'b6dc9c53f8eba369a9d100a4bb4a004a';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     long reverseNumber(long n) {
         String text = Long.toString(n);
@@ -67085,7 +67085,7 @@ where problem_id = 'prep-math-reverse-number'
   and file = 'variants/string-digit-reversal.java'
   and md5(code) = 'aa7f1abe2d5414d761b3c8397f845898';
 
-update public.solutions
+update learn.solutions
 set code = 'def reverse_number(n: int) -> int:
     negative = n < 0
     remaining = abs(n)
@@ -67103,7 +67103,7 @@ where problem_id = 'prep-math-reverse-number'
   and file = 'solution.py'
   and md5(code) = '92aa9b4859ae122342893ab11efd7712';
 
-update public.solutions
+update learn.solutions
 set code = 'def reverse_number(n: int) -> int:
     text = str(n)
     sign = -1 if text.startswith("-") else 1
@@ -67116,7 +67116,7 @@ where problem_id = 'prep-math-reverse-number'
   and file = 'variants/string-digit-reversal.py'
   and md5(code) = 'a8b285734a905ba02cafa0ec2265cbfd';
 
-update public.solutions
+update learn.solutions
 set code = 'package main
 
 func randomNumber(minVal int, maxVal int, seed int64) int {
@@ -67143,7 +67143,7 @@ where problem_id = 'prep-math-random-number'
   and file = 'variants/seeded-linear-congruential-draw.go'
   and md5(code) = 'c7c6d37f2014c41a769028dc6225e8e5';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     static long randomNumber(long minVal, long maxVal, long seed) {
         if (minVal > maxVal) {
@@ -67170,7 +67170,7 @@ where problem_id = 'prep-math-random-number'
   and file = 'variants/seeded-linear-congruential-draw.java'
   and md5(code) = '3cc9fa53e5979a925f6cc11ab2ea950e';
 
-update public.solutions
+update learn.solutions
 set code = 'def random_number(min_val, max_val, seed):
     if min_val > max_val:
         min_val, max_val = max_val, min_val
@@ -67189,7 +67189,7 @@ where problem_id = 'prep-math-random-number'
   and file = 'variants/seeded-linear-congruential-draw.py'
   and md5(code) = '010c8e08da50b5296eafac91fb685574';
 
-update public.solutions
+update learn.solutions
 set code = 'package main
 
 func randomNumberNotInArray(maxVal int, blocked []int, seed int64) int {
@@ -67240,7 +67240,7 @@ where problem_id = 'prep-math-random-number-not-in-array'
   and file = 'variants/blacklist-remapping.go'
   and md5(code) = 'a74a6d49ebcd9d897150ce561ba8ba58';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.util.*;
 
 class Solution {
@@ -67287,7 +67287,7 @@ where problem_id = 'prep-math-random-number-not-in-array'
   and file = 'variants/blacklist-remapping.java'
   and md5(code) = '084545323c34ace31f9de2e751ece677';
 
-update public.solutions
+update learn.solutions
 set code = 'def random_number_not_in_array(max_val: int, blocked: list[int], seed: int) -> int:
     if max_val < 0:
         return -1
@@ -67320,7 +67320,7 @@ where problem_id = 'prep-math-random-number-not-in-array'
   and file = 'variants/blacklist-remapping.py'
   and md5(code) = '316e2f74f9771b1721cfb99ee8b09fac';
 
-update public.solutions
+update learn.solutions
 set code = 'func findRepeatedSubstringsSizeK(s string, k int) []string {
 	if k <= 0 || len(s) < k {
 		return []string{}
@@ -67361,7 +67361,7 @@ where problem_id = 'prep-strings-find-repeated-substrings-size-k'
   and file = 'variants/rolling-hash.go'
   and md5(code) = 'cbdcbf0b1f5578542859689ae79eeb88';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -67409,7 +67409,7 @@ where problem_id = 'prep-strings-find-repeated-substrings-size-k'
   and file = 'variants/collision-checked-rolling-hash.java'
   and md5(code) = 'deb29005f0d3530580f52d3b5b959d15';
 
-update public.solutions
+update learn.solutions
 set code = 'from typing import Dict, List
 
 def find_repeated_substrings_size_k(s: str, k: int) -> List[str]:
@@ -67443,7 +67443,7 @@ where problem_id = 'prep-strings-find-repeated-substrings-size-k'
   and file = 'variants/collision-checked-rolling-hash.py'
   and md5(code) = '82c7508b970a3931e2b5d72fadde551b';
 
-update public.solutions
+update learn.solutions
 set code = 'import "regexp"
 
 var validNumberPattern = regexp.MustCompile("^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$")
@@ -67457,7 +67457,7 @@ where problem_id = 'prep-strings-valid-number'
   and file = 'variants/regular-expression.go'
   and md5(code) = '73d9d7d8dbcf3f1a3da1325c9963a1d2';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     public boolean isNumber(String s) {
         return s.matches("[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?");
@@ -67468,7 +67468,7 @@ where problem_id = 'prep-strings-valid-number'
   and file = 'variants/regular-expression-validator.java'
   and md5(code) = '179d3e44e7998654ab895008326ce9dd';
 
-update public.solutions
+update learn.solutions
 set code = 'import re
 
 def is_number(s: str) -> bool:
@@ -67479,7 +67479,7 @@ where problem_id = 'prep-strings-valid-number'
   and file = 'variants/regular-expression-validator.py'
   and md5(code) = '2a08a30dcf15fa7ce59f9c83eee25bbe';
 
-update public.solutions
+update learn.solutions
 set code = 'import "strings"
 
 func wordWrap(words []string, maxWidth int) []string {
@@ -67543,7 +67543,7 @@ where problem_id = 'prep-strings-word-wrap'
   and file = 'variants/top-down-dp.go'
   and md5(code) = '47793d44cf17b01e8518b0deaf0004fc';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.nio.charset.StandardCharsets;
 import java.util.*;
 
@@ -67631,7 +67631,7 @@ where problem_id = 'prep-strings-word-wrap'
   and file = 'variants/top-down-layout.java'
   and md5(code) = 'e9a0f990634feab2dfd0d32017fe6297';
 
-update public.solutions
+update learn.solutions
 set code = 'def word_wrap(words, max_width):
     n = len(words)
     if n == 0:
@@ -67679,7 +67679,7 @@ where problem_id = 'prep-strings-word-wrap'
   and file = 'variants/top-down-layout.py'
   and md5(code) = '744fb4aba8f9b5e37fe5dd19d2002609';
 
-update public.solutions
+update learn.solutions
 set code = 'func lastMenStanding(n int, k int) int {
 	survivor := 0
 	for size := 2; size <= n; size++ {
@@ -67692,7 +67692,7 @@ where problem_id = 'prep-linked-lists-last-men-standing'
   and file = 'variants/josephus-recurrence.go'
   and md5(code) = '7650318e3a86e26cb8de306500e72697';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     public int lastMenStanding(int n, int k) {
         int survivor = 0;
@@ -67707,7 +67707,7 @@ where problem_id = 'prep-linked-lists-last-men-standing'
   and file = 'variants/josephus-recurrence.java'
   and md5(code) = '4f24acfd9e508f36e8bff26b55c5d767';
 
-update public.solutions
+update learn.solutions
 set code = 'import "sort"
 
 type Interval struct {
@@ -67759,7 +67759,7 @@ where problem_id = 'prep-intervals-count-intervals-range'
   and file = 'variants/endpoint-event-sweep.go'
   and md5(code) = '4509d95382d5fea52a029b736870c7b1';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -67812,7 +67812,7 @@ where problem_id = 'prep-intervals-count-intervals-range'
   and file = 'variants/inclusive-endpoint-event-sweep.java'
   and md5(code) = 'e24dee74503b2e101d2c36a4bac341bb';
 
-update public.solutions
+update learn.solutions
 set code = 'import "sort"
 
 func arrayManipulation(n int32, queries [][]int32) int64 {
@@ -67852,7 +67852,7 @@ where problem_id = 'prep-prefix-sum-array-manipulation'
   and file = 'variants/event-map-sweep.go'
   and md5(code) = 'b8e6ae17964b9563a2e69a99b0fd53eb';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.util.Map;
 import java.util.TreeMap;
 
@@ -67887,7 +67887,7 @@ where problem_id = 'prep-prefix-sum-array-manipulation'
   and file = 'variants/event-map-sweep.java'
   and md5(code) = 'e390bd82f035b1e1427cd8b1bc12a7a3';
 
-update public.solutions
+update learn.solutions
 set code = 'from typing import Dict, List
 
 def arrayManipulation(n: int, queries: List[List[int]]) -> int:
@@ -67914,7 +67914,7 @@ where problem_id = 'prep-prefix-sum-array-manipulation'
   and file = 'variants/event-map-sweep.py'
   and md5(code) = 'ee739d88167bbeeafc55d70665efb5ed';
 
-update public.solutions
+update learn.solutions
 set code = 'import "sort"
 
 func findYearWithMostPopulation(years [][]int) int {
@@ -67950,7 +67950,7 @@ where problem_id = 'prep-hash-maps-find-year-with-most-population'
   and file = 'variants/birth-death-sweep.go'
   and md5(code) = '69bb343647a197887a1eabc4ec37e2dc';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.util.Arrays;
 
 class Solution {
@@ -67989,7 +67989,7 @@ where problem_id = 'prep-hash-maps-find-year-with-most-population'
   and file = 'variants/separate-birth-death-sweep.java'
   and md5(code) = '044aa1c26325e6956f00090d134a06f1';
 
-update public.solutions
+update learn.solutions
 set code = 'from typing import List
 
 def findYearWithMostPopulation(years: List[List[int]]) -> int:
@@ -68016,7 +68016,7 @@ where problem_id = 'prep-hash-maps-find-year-with-most-population'
   and file = 'variants/separate-birth-death-sweep.py'
   and md5(code) = '0954519091f92b2b6e95c06904ad3a70';
 
-update public.solutions
+update learn.solutions
 set code = 'type Contact struct {
 	ID     int
 	Emails []string
@@ -68065,7 +68065,7 @@ where problem_id = 'prep-hash-maps-remove-duplicate-contacts'
   and file = 'variants/email-component-graph.go'
   and md5(code) = 'af3ae82c53f89498cb92728eae333af1';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -68126,7 +68126,7 @@ where problem_id = 'prep-hash-maps-remove-duplicate-contacts'
   and file = 'variants/email-component-graph-traversal.java'
   and md5(code) = 'd1c7ce9984de353d9cc8e96c8e1991ce';
 
-update public.solutions
+update learn.solutions
 set code = 'from typing import Dict, List
 
 class Contact:
@@ -68170,7 +68170,7 @@ where problem_id = 'prep-hash-maps-remove-duplicate-contacts'
   and file = 'variants/email-component-graph-traversal.py'
   and md5(code) = 'd1c0505f8ac032e39089175081179053';
 
-update public.solutions
+update learn.solutions
 set code = 'import "strings"
 
 func addSpacesAroundParenthesesIn(text string) string {
@@ -68194,7 +68194,7 @@ where problem_id = 'prep-streams-io-add-spaces-around-parentheses-in'
   and file = 'variants/replace-and-collapse-tokens.go'
   and md5(code) = 'e0fedd4b9642640db2816b023137db92';
 
-update public.solutions
+update learn.solutions
 set code = 'class Solution {
     String addSpacesAroundParentheses(String text) {
         String expanded = text.replace("(", " ( ").replace(")", " ) ");
@@ -68206,7 +68206,7 @@ where problem_id = 'prep-streams-io-add-spaces-around-parentheses-in'
   and file = 'variants/replace-and-collapse-tokens.java'
   and md5(code) = '6acd934df95a320a64e86db2113dddf1';
 
-update public.solutions
+update learn.solutions
 set code = 'def add_spaces_around_parentheses(text):
     expanded = text.replace("(", " ( ").replace(")", " ) ")
     return " ".join(piece for piece in expanded.split(" ") if piece)
@@ -68216,7 +68216,7 @@ where problem_id = 'prep-streams-io-add-spaces-around-parentheses-in'
   and file = 'variants/replace-and-collapse-tokens.py'
   and md5(code) = '7a0e2803e8ff166d8cac8cd163323369';
 
-update public.solutions
+update learn.solutions
 set code = 'import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -68244,7 +68244,7 @@ where problem_id = 'prep-streams-io-count-words-in-file'
   and file = 'variants/whole-file-field-split.java'
   and md5(code) = '3001338eaa9b87c230613e50f6a78514';
 
-update public.solutions
+update learn.solutions
 set code = 'import (
 	"os"
 	"path/filepath"
@@ -68279,7 +68279,7 @@ where problem_id = 'prep-streams-io-find-files-size-larger-than-5m'
   and file = 'variants/walk-dir-size-filter.go'
   and md5(code) = 'eb34a1a52c434a5027c3a4a37f71316e';
 
-update public.solutions
+update learn.solutions
 set code = 'import os
 
 def find_files_size_larger_than_5m(root):
@@ -68297,7 +68297,7 @@ where problem_id = 'prep-streams-io-find-files-size-larger-than-5m'
   and file = 'variants/walk-dir-size-filter.py'
   and md5(code) = 'bec6495bd9f46d18d10e73c964a03243';
 
-delete from public.solutions
+delete from learn.solutions
 where problem_id = 'prep-trees-binary-tree-traversal-iteratively'
   and (language, file, md5(code)) in (
     ('go', 'variants/recursive.go', '90904bf82c6742bfe3a594b9eda8a315'),
@@ -69498,7 +69498,7 @@ with authored(problem_id, language, file, approach_id, approach_label) as (value
   ('prep-tries-longest-repeated-substring', 'go', 'variants/descending-window-duplicate-scan.go', 'descending-window-duplicate-scan', 'Descending-window duplicate scan'),
   ('prep-tries-longest-repeated-substring', 'python', 'variants/descending-window-duplicate-scan.py', 'descending-window-duplicate-scan', 'Descending-window duplicate scan'),
   ('prep-tries-longest-repeated-substring', 'java', 'variants/descending-window-duplicate-scan.java', 'descending-window-duplicate-scan', 'Descending-window duplicate scan')
-) update public.solutions as solutions
+) update learn.solutions as solutions
 set approach_id = authored.approach_id,
     approach_label = authored.approach_label
 from authored
@@ -70701,7 +70701,7 @@ with authored_method_guides(problem_id, language, file, approach_id, method_summ
   ('prep-tries-longest-repeated-substring', 'go', 'variants/descending-window-duplicate-scan.go', 'descending-window-duplicate-scan', 'Try window lengths from longest to shortest. At each length, scan all substrings and return the first one already seen at that length; overlapping occurrences count. Rescanning and hashing substrings make this simpler but slower than a suffix structure. Go substring slices share the original string bytes; the set holds references to them.', 'O(n³) worst case', 'O(n) set entries plus input'),
   ('prep-tries-longest-repeated-substring', 'python', 'variants/descending-window-duplicate-scan.py', 'descending-window-duplicate-scan', 'Try window lengths from longest to shortest. At each length, scan all substrings and return the first one already seen at that length; overlapping occurrences count. Rescanning and hashing substrings make this simpler but slower than a suffix structure.', 'O(n³) worst case', 'O(n²) stored substring characters'),
   ('prep-tries-longest-repeated-substring', 'java', 'variants/descending-window-duplicate-scan.java', 'descending-window-duplicate-scan', 'Try window lengths from longest to shortest. At each length, scan all substrings and return the first one already seen at that length; overlapping occurrences count. Rescanning and hashing substrings make this simpler but slower than a suffix structure.', 'O(n³) worst case', 'O(n²) stored substring characters')
-) update public.solutions as solutions
+) update learn.solutions as solutions
 set method_summary = coalesce(nullif(solutions.method_summary, ''), authored_method_guides.method_summary),
     method_time_complexity = coalesce(nullif(solutions.method_time_complexity, ''), authored_method_guides.method_time_complexity),
     method_space_complexity = coalesce(nullif(solutions.method_space_complexity, ''), authored_method_guides.method_space_complexity)
@@ -70740,7 +70740,7 @@ with reviewed_primary_space(problem_id, language, file, code_md5, method_space_c
   ('prep-strings-swap-even-odd', 'java', 'Solution.java', 'cd81ba8b1b35d10d5d01e559fc74aea0', 'O(n)'),
   ('prep-strings-swap-even-odd', 'python', 'solution.py', '23983f7b1f2a61cda0c02fb0c8aa6228', 'O(n)'),
   ('prep-strings-valid-number', 'python', 'solution.py', '6288d26b0c657356c42fd98d4accb104', 'O(n)')
-) update public.solutions as solutions
+) update learn.solutions as solutions
 set method_space_complexity = reviewed_primary_space.method_space_complexity
 from reviewed_primary_space
 where solutions.problem_id = reviewed_primary_space.problem_id
@@ -70749,7 +70749,7 @@ where solutions.problem_id = reviewed_primary_space.problem_id
   and md5(solutions.code) = reviewed_primary_space.code_md5
   and nullif(btrim(solutions.method_space_complexity), '') is null;
 
-insert into public.quiz_questions (id, problem_id, prompt, explain, sort_order, difficulty) values
+insert into learn.quiz_questions (id, problem_id, prompt, explain, sort_order, difficulty) values
   ('binary-search::easy-pattern', 'binary-search', 'The window is [0, 4] on [1, 3, 5, 7, 9], and the target is 5. Mid is 2. What happens?', 'The middle of [0, 4] is index 2, and that cell is the target.', 0, 'Easy'),
   ('binary-search::easy-goal', 'binary-search', 'On [1, 3, 4, 6, 8, 9, 11, 14, 17] the target is 14. Mid is 4 and values[4] is 8. What is next?', '8 is less than 14, so everything through index 4 is too small. lo becomes mid + 1.', 1, 'Easy'),
   ('binary-search::medium-core', 'binary-search', 'On [10, 20, 30, 40, 50] the target is 3. Mid is 30. What must you check?', '30 is greater than 3, so hi becomes mid - 1. Leaving mid in the window can loop.', 2, 'Medium'),
@@ -72420,7 +72420,7 @@ insert into public.quiz_questions (id, problem_id, prompt, explain, sort_order, 
   ('prep-tries-longest-repeated-substring::worked-core', 'prep-tries-longest-repeated-substring', 'Which core step does the Longest repeated substring walkthrough use?', 'Sort all suffixes; the longest common prefix found among adjacent pairs is the repeat.', 3, 'Hard')
 on conflict (id) do nothing;
 
-insert into public.quiz_choices (id, question_id, label, is_correct, sort_order) values
+insert into learn.quiz_choices (id, question_id, label, is_correct, sort_order) values
   ('binary-search::easy-pattern#0', 'binary-search::easy-pattern', 'Keep the right half. 5 might still sit past the middle', false, 0),
   ('binary-search::easy-pattern#1', 'binary-search::easy-pattern', 'Return 2. values[2] is 5', true, 1),
   ('binary-search::easy-pattern#2', 'binary-search::easy-pattern', 'Return 5, the value, instead of the index', false, 2),
@@ -78960,25 +78960,25 @@ insert into public.quiz_choices (id, question_id, label, is_correct, sort_order)
 on conflict (id) do nothing;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'union-find::easy-pattern'
     and questions.problem_id = 'union-find'
     and questions.prompt = 'Which approach fits "Union-Find · Kruskal MST"?'
     and questions.explain = 'Kruskal''s MST driven by a disjoint-set sort edges by weight union endpoints in different sets (add to tree) skip same-set edges (cycle).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'DFS — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Backtracking — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Stack — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Union find — fits this problem' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'DFS — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Backtracking — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Stack — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Union find — fits this problem' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Kruskal accepts edges (0,1,1) and (1,2,2). What does union(0,2) report for the remaining edge?',
       explain = 'The first two unions connect all three vertices. find(0) and find(2) now return the same root; accepting (0,2) would create a cycle.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('union-find::easy-pattern#0', 'True: every weighted edge belongs in an MST.', false), ('union-find::easy-pattern#1', 'True: different endpoint numbers mean different components.', false), ('union-find::easy-pattern#2', 'False: 0 and 2 share a root; this edge creates a cycle.', true), ('union-find::easy-pattern#3', 'False only when the edge weight is negative.', false)) as authored(id, label, is_correct),
@@ -78987,25 +78987,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'union-find::easy-goal'
     and questions.problem_id = 'union-find'
     and questions.prompt = 'What is "Union-Find · Kruskal MST" primarily asking you to do?'
     and questions.explain = 'Kruskal''s MST driven by a disjoint-set sort edges by weight union endpoints in different sets (add to tree) skip same-set edges (cycle).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Kruskal''s MST driven by a disjoint-set — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Kruskal''s MST driven by a disjoint-set — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'How many edges does a spanning tree of five connected vertices contain?',
       explain = 'Every tree with V vertices has V-1 edges. Kruskal can stop after four accepted edges when all five vertices are connected.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('union-find::easy-goal#0', 'Four, connecting every vertex without a cycle.', true), ('union-find::easy-goal#1', 'Five, one for each vertex.', false), ('union-find::easy-goal#2', 'Six, including one edge to test for a cycle.', false), ('union-find::easy-goal#3', 'Any number; a spanning tree has no fixed edge count.', false)) as authored(id, label, is_correct),
@@ -79014,25 +79014,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'union-find::medium-core'
     and questions.problem_id = 'union-find'
     and questions.prompt = 'What should you lock in as the core move for "Union-Find · Kruskal MST"?'
     and questions.explain = 'Kruskal''s MST driven by a disjoint-set sort edges by weight union endpoints in different sets (add to tree) skip same-set edges (cycle).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::medium-core#0' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::medium-core#1' and choice.question_id = questions.id and choice.label = 'Kruskal''s MST driven by a disjoint-set — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::medium-core#0' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::medium-core#1' and choice.question_id = questions.id and choice.label = 'Kruskal''s MST driven by a disjoint-set — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'For edges (0,1,2), (0,3,6), (1,2,3), (1,3,8), (1,4,5), (2,4,7), (3,4,9), what total weight does Kruskal accept?',
       explain = 'Sorted edges first join 0-1 (2), 1-2 (3), 1-4 (5), then 0-3 (6). Four accepted edges connect all five vertices, for total weight 16.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('union-find::medium-core#0', '17: accept weights 2, 3, 5, and 7.', false), ('union-find::medium-core#1', '16: accept weights 2, 3, 5, and 6.', true), ('union-find::medium-core#2', '18: accept weights 2, 3, 5, and 8.', false), ('union-find::medium-core#3', '31: add every edge that touches vertex 1.', false)) as authored(id, label, is_correct),
@@ -79041,25 +79041,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'union-find::hard-pitfall'
     and questions.problem_id = 'union-find'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Union-Find · Kruskal MST"?'
     and questions.explain = 'Kruskal''s MST driven by a disjoint-set sort edges by weight union endpoints in different sets (add to tree) skip same-set edges (cycle).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — common failure mode' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — common failure mode' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'union-find::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'A four-vertex graph has only edges (0,1,1) and (2,3,2). What should Kruskal report?',
       explain = 'The two unions leave {0,1} and {2,3} disconnected. A four-vertex spanning tree needs three accepted edges; Kruskal must distinguish this forest from a full MST.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('union-find::hard-pitfall#0', 'A spanning tree of weight 3 because both edges were accepted.', false), ('union-find::hard-pitfall#1', 'A spanning tree of weight 2 after dropping the heavier edge.', false), ('union-find::hard-pitfall#2', 'A cycle, because the graph has two components.', false), ('union-find::hard-pitfall#3', 'A two-edge forest; no spanning tree exists.', true)) as authored(id, label, is_correct),
@@ -79068,25 +79068,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'linked-list-cycle::easy-pattern'
     and questions.problem_id = 'linked-list-cycle'
     and questions.prompt = 'Which approach fits "Linked list cycle"?'
     and questions.explain = 'Run two pointers — a slow tortoise (1 step) and a fast hare (2 steps). If the hare falls off the end there is no cycle if it ever catches the tortoise the list loops.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Two pointers — fits this problem' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Two pointers — fits this problem' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'The list 3→2→0→−4 loops back to node 2. What observation proves a cycle?',
       explain = 'Pointer identity proves a cycle: with fast moving two links and slow one, they meet inside the loop. Repeated values alone do not prove repeated nodes.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('linked-list-cycle::easy-pattern#0', 'The value 2 appears twice in the traversal.', false), ('linked-list-cycle::easy-pattern#1', 'Slow and fast reach the same node after advancing.', true), ('linked-list-cycle::easy-pattern#2', 'Fast reaches the end of the list.', false), ('linked-list-cycle::easy-pattern#3', 'The list contains a negative value.', false)) as authored(id, label, is_correct),
@@ -79095,25 +79095,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'linked-list-cycle::easy-goal'
     and questions.problem_id = 'linked-list-cycle'
     and questions.prompt = 'What is "Linked list cycle" primarily asking you to do?'
     and questions.explain = 'Run two pointers — a slow tortoise (1 step) and a fast hare (2 steps). If the hare falls off the end there is no cycle if it ever catches the tortoise the list loops.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Run two pointers — a slow tortoise (1 — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Run two pointers — a slow tortoise (1 — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'On 1→2→3→null, when does Floyd’s cycle check return false?',
       explain = 'An acyclic list ends. If fast cannot take its next two-step move, there is no cycle; a finite list lets it run off the tail.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('linked-list-cycle::easy-goal#0', 'When slow reaches the middle node.', false), ('linked-list-cycle::easy-goal#1', 'As soon as slow and fast hold different values.', false), ('linked-list-cycle::easy-goal#2', 'After exactly three slow-pointer steps.', false), ('linked-list-cycle::easy-goal#3', 'When fast or fast.Next is null.', true)) as authored(id, label, is_correct),
@@ -79122,25 +79122,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'linked-list-cycle::medium-core'
     and questions.problem_id = 'linked-list-cycle'
     and questions.prompt = 'What should you lock in as the core move for "Linked list cycle"?'
     and questions.explain = 'Run two pointers — a slow tortoise (1 step) and a fast hare (2 steps). If the hare falls off the end there is no cycle if it ever catches the tortoise the list loops.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#0' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#1' and choice.question_id = questions.id and choice.label = 'Run two pointers — a slow tortoise — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#0' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#1' and choice.question_id = questions.id and choice.label = 'Run two pointers — a slow tortoise — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Inside a cycle of length k, why must slow and fast eventually meet?',
       explain = 'Once both are in the cycle, fast advances one extra link relative to slow on each iteration. Their relative offset visits every residue modulo k, including zero.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('linked-list-cycle::medium-core#0', 'Fast gains one position per iteration modulo k.', true), ('linked-list-cycle::medium-core#1', 'They compare node values, which must repeat.', false), ('linked-list-cycle::medium-core#2', 'Slow pauses whenever fast reaches the tail.', false), ('linked-list-cycle::medium-core#3', 'Both pointers move at the same speed after entering the loop.', false)) as authored(id, label, is_correct),
@@ -79149,25 +79149,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'linked-list-cycle::hard-pitfall'
     and questions.problem_id = 'linked-list-cycle'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Linked list cycle"?'
     and questions.explain = 'Run two pointers — a slow tortoise (1 step) and a fast hare (2 steps). If the hare falls off the end there is no cycle if it ever catches the tortoise the list loops.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Returning early before the full scan — common failure mode' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — less relevant here' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Returning early before the full scan — common failure mode' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'linked-list-cycle::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — less relevant here' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Which loop guard safely lets fast advance two links on an acyclic list?',
       explain = 'Check fast before reading fast.Next, then check fast.Next before advancing to fast.Next.Next. Without both checks, a short acyclic list can dereference null.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('linked-list-cycle::hard-pitfall#0', 'slow != null', false), ('linked-list-cycle::hard-pitfall#1', 'fast.Next.Next != null', false), ('linked-list-cycle::hard-pitfall#2', 'fast != null && fast.Next != null', true), ('linked-list-cycle::hard-pitfall#3', 'slow != fast', false)) as authored(id, label, is_correct),
@@ -79176,25 +79176,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'max-subarray-sum-k::easy-pattern'
     and questions.problem_id = 'max-subarray-sum-k'
     and questions.prompt = 'Which approach fits "Max subarray sum (size k)"?'
     and questions.explain = 'Fixed-size sliding window seed the sum of the first k elements then slide one step at a time adding the entering value and dropping the leaving one to track the best window in O(n).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Two pointers — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Backtracking — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Sliding window — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Dynamic programming — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Two pointers — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Backtracking — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Sliding window — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Dynamic programming — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'The first size-3 window of [2,1,5,1,3,2] sums to 8. What is the next window sum?',
       explain = 'Sliding from [2,1,5] to [1,5,1] removes 2 and adds 1, so the running sum changes from 8 to 7.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('max-subarray-sum-k::easy-pattern#0', '6: subtract 2 but forget the new 1.', false), ('max-subarray-sum-k::easy-pattern#1', '7: subtract 2 and add the next 1.', true), ('max-subarray-sum-k::easy-pattern#2', '9: add 3 before the window reaches it.', false), ('max-subarray-sum-k::easy-pattern#3', '8: keep the previous total unchanged.', false)) as authored(id, label, is_correct),
@@ -79203,25 +79203,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'max-subarray-sum-k::easy-goal'
     and questions.problem_id = 'max-subarray-sum-k'
     and questions.prompt = 'What is "Max subarray sum (size k)" primarily asking you to do?'
     and questions.explain = 'Fixed-size sliding window seed the sum of the first k elements then slide one step at a time adding the entering value and dropping the leaving one to track the best window in O(n).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Serialize the tree into a string — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Fixed-size sliding window seed the sum — matches the problem goal' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Serialize the tree into a string — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Fixed-size sliding window seed the sum — matches the problem goal' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'For [4,2,1] with k=3, how many complete windows must be checked?',
       explain = 'When k equals the array length, the seeded first window is also the last. Its sum is 7; no slide occurs.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('max-subarray-sum-k::easy-goal#0', 'Zero: there is no window until the array has four values.', false), ('max-subarray-sum-k::easy-goal#1', 'Two: one window before and one after a slide.', false), ('max-subarray-sum-k::easy-goal#2', 'Three: start at every index.', false), ('max-subarray-sum-k::easy-goal#3', 'One: the whole array is the only size-3 window.', true)) as authored(id, label, is_correct),
@@ -79230,25 +79230,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'max-subarray-sum-k::medium-core'
     and questions.problem_id = 'max-subarray-sum-k'
     and questions.prompt = 'What should you lock in as the core move for "Max subarray sum (size k)"?'
     and questions.explain = 'Fixed-size sliding window seed the sum of the first k elements then slide one step at a time adding the entering value and dropping the leaving one to track the best window in O(n).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#0' and choice.question_id = questions.id and choice.label = 'Fixed-size sliding window seed the sum — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#1' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#3' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#0' and choice.question_id = questions.id and choice.label = 'Fixed-size sliding window seed the sum — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#1' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::medium-core#3' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'What maximum size-3 sum does [2,1,5,1,3,2] contain?',
       explain = 'The size-3 window totals are 8, 7, 9, and 6. The maximum is 9 from the contiguous window [5,1,3].'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('max-subarray-sum-k::medium-core#0', '8, from the first window [2,1,5].', false), ('max-subarray-sum-k::medium-core#1', '7, from [1,5,1].', false), ('max-subarray-sum-k::medium-core#2', '9, from [5,1,3].', true), ('max-subarray-sum-k::medium-core#3', '10, from a noncontiguous choice of values.', false)) as authored(id, label, is_correct),
@@ -79257,25 +79257,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'max-subarray-sum-k::hard-pitfall'
     and questions.problem_id = 'max-subarray-sum-k'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Max subarray sum (size k)"?'
     and questions.explain = 'Fixed-size sliding window seed the sum of the first k elements then slide one step at a time adding the entering value and dropping the leaving one to track the best window in O(n).'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — common failure mode' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Returning early before the full scan — less relevant here' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — common failure mode' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'max-subarray-sum-k::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Returning early before the full scan — less relevant here' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'For [-8,-3,-6] with k=2, what must the maximum-window routine return?',
       explain = 'The two valid window sums are -11 and -9. Seeding best with the first sum, then comparing after the slide, returns -9; seeding best with zero would be wrong.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('max-subarray-sum-k::hard-pitfall#0', '-9: initialize best from the first valid window.', true), ('max-subarray-sum-k::hard-pitfall#1', '0: initialize best to zero even though no window sums to zero.', false), ('max-subarray-sum-k::hard-pitfall#2', '-3: choose the largest single value.', false), ('max-subarray-sum-k::hard-pitfall#3', '-11: never compare the second window.', false)) as authored(id, label, is_correct),
@@ -79284,25 +79284,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'longest-substring::easy-pattern'
     and questions.problem_id = 'longest-substring'
     and questions.prompt = 'Which approach fits "Longest substring w/o repeat"?'
     and questions.explain = 'A variable-size sliding window expand right over fresh characters and shrink from the left whenever a duplicate appears tracking the longest unique span.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Sliding window — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Union-find — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Greedy — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Sliding window — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Union-find — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Greedy — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'What is the longest duplicate-free substring length in "abcabcbb"?',
       explain = 'The window grows through "abc" and then shrinks when "a" repeats. No duplicate-free window longer than three appears.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('longest-substring::easy-pattern#0', '3: "abc" is one longest unique span.', true), ('longest-substring::easy-pattern#1', '2: stop at the first repeated character.', false), ('longest-substring::easy-pattern#2', '4: include both occurrences of "a".', false), ('longest-substring::easy-pattern#3', '8: use the length of the whole string.', false)) as authored(id, label, is_correct),
@@ -79311,25 +79311,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'longest-substring::easy-goal'
     and questions.problem_id = 'longest-substring'
     and questions.prompt = 'What is "Longest substring w/o repeat" primarily asking you to do?'
     and questions.explain = 'A variable-size sliding window expand right over fresh characters and shrink from the left whenever a duplicate appears tracking the longest unique span.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#1' and choice.question_id = questions.id and choice.label = 'A variable-size sliding window expand — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#1' and choice.question_id = questions.id and choice.label = 'A variable-size sliding window expand — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'For "bbbbb", what longest duplicate-free length should the window report?',
       explain = 'Each new "b" forces the left edge past the previous one, so every valid window has length one.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('longest-substring::easy-goal#0', '0: every character repeats somewhere.', false), ('longest-substring::easy-goal#1', '5: the full string contains five characters.', false), ('longest-substring::easy-goal#2', '1: any single "b" is unique within its window.', true), ('longest-substring::easy-goal#3', '2: keep one old and one new "b".', false)) as authored(id, label, is_correct),
@@ -79338,25 +79338,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'longest-substring::medium-core'
     and questions.problem_id = 'longest-substring'
     and questions.prompt = 'What should you lock in as the core move for "Longest substring w/o repeat"?'
     and questions.explain = 'A variable-size sliding window expand right over fresh characters and shrink from the left whenever a duplicate appears tracking the longest unique span.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::medium-core#0' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::medium-core#1' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::medium-core#2' and choice.question_id = questions.id and choice.label = 'A variable-size sliding window expand — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::medium-core#3' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::medium-core#0' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::medium-core#1' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::medium-core#2' and choice.question_id = questions.id and choice.label = 'A variable-size sliding window expand — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::medium-core#3' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'In "abba", where should left move when the second "b" arrives at index 2?',
       explain = 'The earlier "b" is at index 1. Setting left to 1+1 removes it, leaving the valid window containing the new "b".'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('longest-substring::medium-core#0', '0: keep the original window.', false), ('longest-substring::medium-core#1', '1: move left only one step.', false), ('longest-substring::medium-core#2', '3: skip the new "b" as well.', false), ('longest-substring::medium-core#3', '2: move past the earlier "b" at index 1.', true)) as authored(id, label, is_correct),
@@ -79365,25 +79365,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'longest-substring::hard-pitfall'
     and questions.problem_id = 'longest-substring'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Longest substring w/o repeat"?'
     and questions.explain = 'A variable-size sliding window expand right over fresh characters and shrink from the left whenever a duplicate appears tracking the longest unique span.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — common failure mode' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'longest-substring::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — common failure mode' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'At the final "a" in "abba", its old index is 0 and left is 2. What happens?',
       explain = 'Only a duplicate still inside the current window can advance left. The old "a" at index 0 is behind left=2, so left must never move backward.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('longest-substring::hard-pitfall#0', 'Move left back to 1 to include the old "a".', false), ('longest-substring::hard-pitfall#1', 'Keep left at 2; the old "a" is outside the window.', true), ('longest-substring::hard-pitfall#2', 'Move left to 4 because the new "a" is a duplicate.', false), ('longest-substring::hard-pitfall#3', 'Reset left to 0 and start the scan again.', false)) as authored(id, label, is_correct),
@@ -79392,25 +79392,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'trie::easy-pattern'
     and questions.problem_id = 'trie'
     and questions.prompt = 'Which approach fits "Trie (prefix tree)"?'
     and questions.explain = 'Insert several words into a prefix tree then search one — walking and creating child nodes per character.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Trie — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Sliding window — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Trie — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Sliding window — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'After inserting "cat", "car", and "card", how is their shared "ca" prefix stored?',
       explain = 'All three words reuse root→c→a. The paths branch below a, and "card" extends the existing path for "car".'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('trie::easy-pattern#0', 'Three separate c→a chains, one per word.', false), ('trie::easy-pattern#1', 'One c→a chain shared before the words branch.', true), ('trie::easy-pattern#2', 'One ca node that stores the whole prefix as a single edge.', false), ('trie::easy-pattern#3', 'Only three terminal nodes, with no prefix path.', false)) as authored(id, label, is_correct),
@@ -79419,25 +79419,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'trie::easy-goal'
     and questions.problem_id = 'trie'
     and questions.prompt = 'What is "Trie (prefix tree)" primarily asking you to do?'
     and questions.explain = 'Insert several words into a prefix tree then search one — walking and creating child nodes per character.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Insert several words into a prefix tree — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Insert several words into a prefix tree — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Only "cat" was inserted. What should searching for "ca" return?',
       explain = 'A path proves a prefix exists. Exact-word search also needs the terminal flag, which is set on t for "cat" but not on a for "ca".'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('trie::easy-goal#0', 'Found, because c→a exists.', false), ('trie::easy-goal#1', 'Found, because every prefix is stored as a word.', false), ('trie::easy-goal#2', 'An error, because the search ended early.', false), ('trie::easy-goal#3', 'Not found, because the a node is not a word ending.', true)) as authored(id, label, is_correct),
@@ -79446,25 +79446,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'trie::medium-core'
     and questions.problem_id = 'trie'
     and questions.prompt = 'What should you lock in as the core move for "Trie (prefix tree)"?'
     and questions.explain = 'Insert several words into a prefix tree then search one — walking and creating child nodes per character.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::medium-core#0' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::medium-core#1' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::medium-core#2' and choice.question_id = questions.id and choice.label = 'Insert several words into a prefix tree — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::medium-core#3' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::medium-core#0' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::medium-core#1' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::medium-core#2' and choice.question_id = questions.id and choice.label = 'Insert several words into a prefix tree — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::medium-core#3' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'After inserting "in" and "inn", why does searching for "in" succeed?',
       explain = 'The first n node marks the end of "in"; the next n extends the path for "inn". Terminal nodes can also have children.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('trie::medium-core#0', 'The first n node is terminal even though it has a child.', true), ('trie::medium-core#1', 'Search stops at the shortest word without checking a flag.', false), ('trie::medium-core#2', 'The second n node is removed when "in" is inserted.', false), ('trie::medium-core#3', 'Both words must end at the same leaf.', false)) as authored(id, label, is_correct),
@@ -79473,25 +79473,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'trie::hard-pitfall'
     and questions.problem_id = 'trie'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Trie (prefix tree)"?'
     and questions.explain = 'Insert several words into a prefix tree then search one — walking and creating child nodes per character.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'trie::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — common failure mode' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'trie::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — common failure mode' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'A search walks every character in "car" after only "card" was inserted. What check remains?',
       explain = 'The path for "car" exists as a prefix of "card", but no word ends at r. Exact-word search succeeds only when the final node is terminal.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('trie::hard-pitfall#0', 'Check that the current node has no children.', false), ('trie::hard-pitfall#1', 'Return true because the whole path was traversed.', false), ('trie::hard-pitfall#2', 'Check the current node’s terminal flag.', true), ('trie::hard-pitfall#3', 'Check that this path has the depth of a leaf.', false)) as authored(id, label, is_correct),
@@ -79500,25 +79500,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'insertion-sort::easy-pattern'
     and questions.problem_id = 'insertion-sort'
     and questions.prompt = 'Which approach fits "Insertion sort"?'
     and questions.explain = 'Grow a sorted prefix take each next element as a key shift larger sorted elements right then drop the key into the gap.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'In [2,5,1,4], what is the array just after insertion sort places key=1?',
       explain = 'The sorted prefix [2,5] shifts right while its values exceed the key. After moving 5 and 2, place 1 in the gap at index 0.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('insertion-sort::easy-pattern#0', '[2,1,5,4]: shift only the 5.', false), ('insertion-sort::easy-pattern#1', '[2,5,1,4]: leave the key in place.', false), ('insertion-sort::easy-pattern#2', '[1,2,5,4]: shift both 5 and 2, then insert 1.', true), ('insertion-sort::easy-pattern#3', '[1,5,2,4]: swap 1 directly with 2.', false)) as authored(id, label, is_correct),
@@ -79527,25 +79527,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'insertion-sort::easy-goal'
     and questions.problem_id = 'insertion-sort'
     and questions.prompt = 'What is "Insertion sort" primarily asking you to do?'
     and questions.explain = 'Grow a sorted prefix take each next element as a key shift larger sorted elements right then drop the key into the gap.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Grow a sorted prefix take — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Grow a sorted prefix take — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'How many element shifts does insertion sort perform on [1,2,3,4]?',
       explain = 'The inner condition never finds a larger predecessor, so no elements shift. The algorithm still checks each next key, giving linear best-case work.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('insertion-sort::easy-goal#0', 'Zero: every new key already follows the sorted prefix.', true), ('insertion-sort::easy-goal#1', 'Three: one shift per outer-loop step.', false), ('insertion-sort::easy-goal#2', 'Six: every pair must be moved.', false), ('insertion-sort::easy-goal#3', 'Four: every value moves once.', false)) as authored(id, label, is_correct),
@@ -79554,25 +79554,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'insertion-sort::medium-core'
     and questions.problem_id = 'insertion-sort'
     and questions.prompt = 'What should you lock in as the core move for "Insertion sort"?'
     and questions.explain = 'Grow a sorted prefix take each next element as a key shift larger sorted elements right then drop the key into the gap.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Grow a sorted prefix take — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Grow a sorted prefix take — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why does stable insertion sort shift while nums[j] > key, rather than >= key?',
       explain = 'Stopping at an equal predecessor inserts the new key after earlier equal values. Shifting on >= could reverse their original order.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('insertion-sort::medium-core#0', 'The >= comparison would prevent all shifts.', false), ('insertion-sort::medium-core#1', 'The > comparison makes the worst case linear.', false), ('insertion-sort::medium-core#2', 'The > comparison avoids reading the last element.', false), ('insertion-sort::medium-core#3', 'Equal earlier values stay before the new key.', true)) as authored(id, label, is_correct),
@@ -79581,25 +79581,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'insertion-sort::hard-pitfall'
     and questions.problem_id = 'insertion-sort'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Insertion sort"?'
     and questions.explain = 'Grow a sorted prefix take each next element as a key shift larger sorted elements right then drop the key into the gap.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — common failure mode' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'insertion-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — common failure mode' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'How many shifts does insertion sort need for reverse input [5,4,3,2,1]?',
       explain = 'Each new key is smaller than the entire sorted prefix, so the four passes shift 1, 2, 3, and 4 elements. That totals 10 and illustrates quadratic worst-case work.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('insertion-sort::hard-pitfall#0', 'Four: each key shifts one predecessor.', false), ('insertion-sort::hard-pitfall#1', 'Ten: the keys shift 1+2+3+4 predecessors.', true), ('insertion-sort::hard-pitfall#2', 'Five: one shift per value.', false), ('insertion-sort::hard-pitfall#3', 'Twenty-five: every value crosses every value.', false)) as authored(id, label, is_correct),
@@ -79608,25 +79608,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'selection-sort::easy-pattern'
     and questions.problem_id = 'selection-sort'
     and questions.prompt = 'Which approach fits "Selection sort"?'
     and questions.explain = 'Each round scan the unsorted suffix for its minimum and swap it into the next slot the prefix grows sorted one element at a time.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'After the first selection-sort round on [5,2,8,1], what is the array?',
       explain = 'Scan the whole unsorted suffix to find 1 at index 3, then swap it with 5 at index 0. The sorted prefix is now [1].'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('selection-sort::easy-pattern#0', '[2,5,8,1]: stop scanning at the first smaller value.', false), ('selection-sort::easy-pattern#1', '[1,2,8,5]: swap the suffix minimum into index 0.', true), ('selection-sort::easy-pattern#2', '[1,5,8,2]: swap 1 with the adjacent 2.', false), ('selection-sort::easy-pattern#3', '[5,2,1,8]: move the minimum only one position.', false)) as authored(id, label, is_correct),
@@ -79635,25 +79635,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'selection-sort::easy-goal'
     and questions.problem_id = 'selection-sort'
     and questions.prompt = 'What is "Selection sort" primarily asking you to do?'
     and questions.explain = 'Each round scan the unsorted suffix for its minimum and swap it into the next slot the prefix grows sorted one element at a time.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Solve Selection sort correctly — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Solve Selection sort correctly — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'On already sorted [1,2,3,4], how many value comparisons does selection sort make?',
       explain = 'Selection sort still scans each remaining suffix, even when no swap is needed. For four values it makes 3+2+1=6 comparisons.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('selection-sort::easy-goal#0', 'Zero: sorted input skips every suffix scan.', false), ('selection-sort::easy-goal#1', 'Three: compare only adjacent pairs.', false), ('selection-sort::easy-goal#2', 'Four: compare each value once.', false), ('selection-sort::easy-goal#3', 'Six: scan suffixes of lengths 3, 2, and 1.', true)) as authored(id, label, is_correct),
@@ -79662,25 +79662,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'selection-sort::medium-core'
     and questions.problem_id = 'selection-sort'
     and questions.prompt = 'What should you lock in as the core move for "Selection sort"?'
     and questions.explain = 'Each round scan the unsorted suffix for its minimum and swap it into the next slot the prefix grows sorted one element at a time.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Each round scan the unsorted suffix — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Each round scan the unsorted suffix — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why track minIdx through a round instead of swapping on every new minimum?',
       explain = 'The inner scan only remembers the smallest remaining value. Swapping once after that scan grows the sorted prefix while keeping writes low.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('selection-sort::medium-core#0', 'One final swap places the minimum with fewer writes.', true), ('selection-sort::medium-core#1', 'Each candidate swap would make comparisons impossible.', false), ('selection-sort::medium-core#2', 'The index identifies the array midpoint.', false), ('selection-sort::medium-core#3', 'It changes the comparison count to linear.', false)) as authored(id, label, is_correct),
@@ -79689,25 +79689,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'selection-sort::hard-pitfall'
     and questions.problem_id = 'selection-sort'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Selection sort"?'
     and questions.explain = 'Each round scan the unsorted suffix for its minimum and swap it into the next slot the prefix grows sorted one element at a time.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — common failure mode' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'selection-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — common failure mode' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why is ordinary swap-based selection sort not stable on [2a,2b,1]?',
       explain = 'The first swap turns [2a,2b,1] into [1,2b,2a]. The two equal-key values changed relative order, even though the numeric sort is correct.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('selection-sort::hard-pitfall#0', 'It cannot sort values with equal keys.', false), ('selection-sort::hard-pitfall#1', 'The scan skips the value 1.', false), ('selection-sort::hard-pitfall#2', 'Swapping 1 with 2a leaves 2b before 2a.', true), ('selection-sort::hard-pitfall#3', 'Equal values always swap with each other directly.', false)) as authored(id, label, is_correct),
@@ -79716,25 +79716,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'merge-sort::easy-pattern'
     and questions.problem_id = 'merge-sort'
     and questions.prompt = 'Which approach fits "Merge sort"?'
     and questions.explain = 'Treat each element as a sorted run then repeatedly merge adjacent runs by comparing their fronts and writing the smaller value back doubling run width each pass.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'BFS — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'In the first merge pass on [5,2,8,1], what do the two sorted runs become?',
       explain = 'At width 1, each element is already a sorted run. Merging adjacent singletons yields [2,5] and [1,8]; the next pass combines those runs.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('merge-sort::easy-pattern#0', '[5,2] and [8,1]: merging waits until the final pass.', false), ('merge-sort::easy-pattern#1', '[1,2] and [5,8]: sort the whole array immediately.', false), ('merge-sort::easy-pattern#2', '[2,5] and [1,8]: merge each adjacent pair.', true), ('merge-sort::easy-pattern#3', '[2,1] and [5,8]: compare values across unrelated runs.', false)) as authored(id, label, is_correct),
@@ -79743,25 +79743,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'merge-sort::easy-goal'
     and questions.problem_id = 'merge-sort'
     and questions.prompt = 'What is "Merge sort" primarily asking you to do?'
     and questions.explain = 'Treat each element as a sorted run then repeatedly merge adjacent runs by comparing their fronts and writing the smaller value back doubling run width each pass.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Treat each element as a sorted run — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Treat each element as a sorted run — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'When merging sorted runs [2,5] and [1,8], which value is written first?',
       explain = 'Compare only the fronts of the two sorted runs: 2 versus 1. Write 1, advance the right pointer, and continue merging.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('merge-sort::easy-goal#0', '1: it is the smaller front value.', true), ('merge-sort::easy-goal#1', '2: the left run always writes first.', false), ('merge-sort::easy-goal#2', '5: compare the back of each run first.', false), ('merge-sort::easy-goal#3', '8: write the right run in reverse order.', false)) as authored(id, label, is_correct),
@@ -79770,25 +79770,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'merge-sort::medium-core'
     and questions.problem_id = 'merge-sort'
     and questions.prompt = 'What should you lock in as the core move for "Merge sort"?'
     and questions.explain = 'Treat each element as a sorted run then repeatedly merge adjacent runs by comparing their fronts and writing the smaller value back doubling run width each pass.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Treat each element as a sorted run — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Treat each element as a sorted run — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why does the merge step choose the left value when both fronts are equal?',
       explain = 'Using <= for the left front writes an earlier equal value before a later one. This tie rule keeps merge sort stable.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('merge-sort::medium-core#0', 'It removes duplicate values from the output.', false), ('merge-sort::medium-core#1', 'It lowers the extra space below O(n).', false), ('merge-sort::medium-core#2', 'It prevents a run from having an odd length.', false), ('merge-sort::medium-core#3', 'It preserves the original order of equal values.', true)) as authored(id, label, is_correct),
@@ -79797,25 +79797,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'merge-sort::hard-pitfall'
     and questions.problem_id = 'merge-sort'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Merge sort"?'
     and questions.explain = 'Treat each element as a sorted run then repeatedly merge adjacent runs by comparing their fronts and writing the smaller value back doubling run width each pass.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — common failure mode' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — common failure mode' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Leaking O(n) extra memory unnecessarily — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'merge-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why does merge sort still take O(n log n) time on reverse input [5,4,3,2,1]?',
       explain = 'Each pass merges across the array in linear work. Doubling the run width takes about log₂ n passes, regardless of input order.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('merge-sort::hard-pitfall#0', 'Reverse input skips every merge pass.', false), ('merge-sort::hard-pitfall#1', 'Each pass touches O(n) values and run width doubles.', true), ('merge-sort::hard-pitfall#2', 'Every pair of values is compared once.', false), ('merge-sort::hard-pitfall#3', 'The scratch buffer turns all merges into O(1) work.', false)) as authored(id, label, is_correct),
@@ -79824,25 +79824,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'quick-sort::easy-pattern'
     and questions.problem_id = 'quick-sort'
     and questions.prompt = 'Which approach fits "Quick sort"?'
     and questions.explain = 'Pick a pivot partition smaller values left and larger right with Lomuto seat the pivot then sort each side — driven by an explicit range stack.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Backtracking — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sliding window — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'DFS — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Backtracking — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Sliding window — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'DFS — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Using the last value 2 as pivot, what is [3,1,4,2] after one Lomuto partition?',
       explain = 'Only 1 is smaller than pivot 2, so it moves to the left boundary. Swapping the pivot into the next slot produces [1,2,4,3].'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('quick-sort::easy-pattern#0', '[2,1,4,3]: put the pivot at the first index.', false), ('quick-sort::easy-pattern#1', '[1,2,4,3]: move 1 left, then seat the pivot.', true), ('quick-sort::easy-pattern#2', '[1,3,2,4]: leave 3 before the pivot.', false), ('quick-sort::easy-pattern#3', '[1,2,3,4]: partition also sorts the right side.', false)) as authored(id, label, is_correct),
@@ -79851,25 +79851,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'quick-sort::easy-goal'
     and questions.problem_id = 'quick-sort'
     and questions.prompt = 'What is "Quick sort" primarily asking you to do?'
     and questions.explain = 'Pick a pivot partition smaller values left and larger right with Lomuto seat the pivot then sort each side — driven by an explicit range stack.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Pick a pivot partition smaller values — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Pick a pivot partition smaller values — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'After a Lomuto partition seats pivot 2 at index 1, which ranges still need sorting?',
       explain = 'The pivot is in its final position. Partition guarantees values to its left are smaller and values to its right are not smaller; each side still sorts independently.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('quick-sort::easy-goal#0', 'The whole array, including the seated pivot.', false), ('quick-sort::easy-goal#1', 'Only the left range, because the right is already sorted.', false), ('quick-sort::easy-goal#2', 'Only the right range, because the left is already sorted.', false), ('quick-sort::easy-goal#3', 'The ranges strictly left and right of index 1.', true)) as authored(id, label, is_correct),
@@ -79878,25 +79878,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'quick-sort::medium-core'
     and questions.problem_id = 'quick-sort'
     and questions.prompt = 'What should you lock in as the core move for "Quick sort"?'
     and questions.explain = 'Pick a pivot partition smaller values left and larger right with Lomuto seat the pivot then sort each side — driven by an explicit range stack.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Pick a pivot partition smaller values left — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Pick a pivot partition smaller values left — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'With the last element as pivot, what happens on already sorted [1,2,3,4,5]?',
       explain = 'The last pivot is always the largest remaining value. Each partition scans nearly the whole range but shrinks it by only one, producing quadratic work.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('quick-sort::medium-core#0', 'Every pivot is the maximum, leaving an empty side and O(n²) work.', true), ('quick-sort::medium-core#1', 'Every pivot splits the range in half, giving O(n log n) work.', false), ('quick-sort::medium-core#2', 'No partitions run because the array is sorted.', false), ('quick-sort::medium-core#3', 'The pivot moves to the first index on every pass.', false)) as authored(id, label, is_correct),
@@ -79905,25 +79905,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'quick-sort::hard-pitfall'
     and questions.problem_id = 'quick-sort'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Quick sort"?'
     and questions.explain = 'Pick a pivot partition smaller values left and larger right with Lomuto seat the pivot then sort each side — driven by an explicit range stack.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — common failure mode' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Forgetting an empty or single-element — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — common failure mode' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'quick-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why must the range-stack version skip a range when lo >= hi before reading nums[hi]?',
       explain = 'The initial range for an empty slice is (0,-1). Guarding lo >= hi avoids an invalid pivot read and also skips already sorted singleton ranges.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('quick-sort::hard-pitfall#0', 'It makes every nonempty partition stable.', false), ('quick-sort::hard-pitfall#1', 'It avoids allocating the range stack.', false), ('quick-sort::hard-pitfall#2', 'Empty input has hi=-1; singleton ranges need no partition.', true), ('quick-sort::hard-pitfall#3', 'It prevents equal values from entering the right range.', false)) as authored(id, label, is_correct),
@@ -79932,25 +79932,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'heap-sort::easy-pattern'
     and questions.problem_id = 'heap-sort'
     and questions.prompt = 'Which approach fits "Heap sort"?'
     and questions.explain = 'Read the array as an in-place binary max-heap build it by sifting down then repeatedly swap the root to the tail and re-heapify the shrinking prefix.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Sliding window — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Sorting — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Binary search — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Heap priority queue — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Sliding window — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'After bottom-up max-heap construction on [5,2,8,1], what is the array?',
       explain = 'Sift down the last parent, then the root. The root 5 swaps with its larger child 8, producing max-heap [8,2,5,1].'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('heap-sort::easy-pattern#0', '[5,2,8,1]: leave the largest value at index 2.', false), ('heap-sort::easy-pattern#1', '[8,2,5,1]: sift 8 to the root.', true), ('heap-sort::easy-pattern#2', '[1,2,5,8]: fully sort during heap construction.', false), ('heap-sort::easy-pattern#3', '[8,5,2,1]: sort the remaining values descending.', false)) as authored(id, label, is_correct),
@@ -79959,25 +79959,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'heap-sort::easy-goal'
     and questions.problem_id = 'heap-sort'
     and questions.prompt = 'What is "Heap sort" primarily asking you to do?'
     and questions.explain = 'Read the array as an in-place binary max-heap build it by sifting down then repeatedly swap the root to the tail and re-heapify the shrinking prefix.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Read the array as an in-place binary — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Read the array as an in-place binary — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'From max-heap [8,2,5,1], what becomes fixed after the first root-to-tail swap?',
       explain = 'The max root 8 swaps with the last heap value 1. Index 3 is now a sorted suffix and must stay outside later sifts.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('heap-sort::easy-goal#0', '1 at index 0: the smallest value is already sorted.', false), ('heap-sort::easy-goal#1', '2 at index 1: every heap child is fixed.', false), ('heap-sort::easy-goal#2', '5 at index 2: the larger child is fixed.', false), ('heap-sort::easy-goal#3', '8 at index 3: the maximum enters the sorted tail.', true)) as authored(id, label, is_correct),
@@ -79986,25 +79986,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'heap-sort::medium-core'
     and questions.problem_id = 'heap-sort'
     and questions.prompt = 'What should you lock in as the core move for "Heap sort"?'
     and questions.explain = 'Read the array as an in-place binary max-heap build it by sifting down then repeatedly swap the root to the tail and re-heapify the shrinking prefix.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Read the array as an in-place binary — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::medium-core#0' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::medium-core#1' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::medium-core#2' and choice.question_id = questions.id and choice.label = 'Read the array as an in-place binary — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::medium-core#3' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'After that swap gives [1,2,5,8], how should the size-3 heap be repaired?',
       explain = 'A max-heap parent must be at least as large as both children. Among 2 and 5, choose 5; the heap prefix becomes [5,2,1].'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('heap-sort::medium-core#0', 'Swap 1 with larger child 5, giving [5,2,1,8].', true), ('heap-sort::medium-core#1', 'Swap 1 with smaller child 2, giving [2,1,5,8].', false), ('heap-sort::medium-core#2', 'Compare 1 with the sorted 8 and swap them back.', false), ('heap-sort::medium-core#3', 'Leave 1 at the root because the tail is sorted.', false)) as authored(id, label, is_correct),
@@ -80013,25 +80013,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'heap-sort::hard-pitfall'
     and questions.problem_id = 'heap-sort'
     and questions.prompt = 'Which pitfall most often breaks a solution to "Heap sort"?'
     and questions.explain = 'Read the array as an in-place binary max-heap build it by sifting down then repeatedly swap the root to the tail and re-heapify the shrinking prefix.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — common failure mode' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Off-by-one bounds on the loop — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'heap-sort::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Using the wrong comparison when ties — common failure mode' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Why must siftDown use heap size end after the maximum moves to index end?',
       explain = 'The heap is the prefix [0,end); indices from end onward already hold the largest values in order. Including them could pull a fixed value back into the heap.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('heap-sort::hard-pitfall#0', 'To make heap construction O(1).', false), ('heap-sort::hard-pitfall#1', 'To preserve the original order of equal values.', false), ('heap-sort::hard-pitfall#2', 'To keep the sorted tail out of later heap repairs.', true), ('heap-sort::hard-pitfall#3', 'To skip comparing the heap root with its children.', false)) as authored(id, label, is_correct),
@@ -80040,25 +80040,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'n-queens::easy-pattern'
     and questions.problem_id = 'n-queens'
     and questions.prompt = 'Which approach fits "N-Queens"?'
     and questions.explain = 'Place one queen per row try columns left to right recurse when a spot is safe and backtrack when a row runs out. Stops at the first full solution.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Stack — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'DFS — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Two pointers — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Backtracking — fits this problem' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Stack — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'DFS — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'Two pointers — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Backtracking — fits this problem' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'For n=4, a queen is at row 0, column 0. Which is the first safe column in row 1?',
       explain = 'Column 0 shares a column and column 1 is diagonal to (0,0). Column 2 is the first candidate safe from that queen.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('n-queens::easy-pattern#0', 'Column 0 — reuse the occupied column.', false), ('n-queens::easy-pattern#1', 'Column 2 — avoid the same column and diagonal.', true), ('n-queens::easy-pattern#2', 'Column 1 — adjacent columns cannot attack.', false), ('n-queens::easy-pattern#3', 'No column — every square in row 1 is attacked.', false)) as authored(id, label, is_correct),
@@ -80067,25 +80067,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'n-queens::easy-goal'
     and questions.problem_id = 'n-queens'
     and questions.prompt = 'What is "N-Queens" primarily asking you to do?'
     and questions.explain = 'Place one queen per row try columns left to right recurse when a spot is safe and backtrack when a row runs out. Stops at the first full solution.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Place one queen per row try columns left — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Place one queen per row try columns left — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Remove all duplicates in place — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-goal#2' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Sort the input for free side effects — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'What should a first-solution N-Queens search report for n=3?',
       explain = 'No arrangement of three nonattacking queens exists on a 3×3 board. Backtracking exhausts the branches and reports failure, not a partial solution.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('n-queens::easy-goal#0', 'Attacking queens — three columns can still attack.', false), ('n-queens::easy-goal#1', 'Partial success — a partial board with success true.', false), ('n-queens::easy-goal#2', 'Attempt count — how many placements were tried.', false), ('n-queens::easy-goal#3', 'Failed search — no placement and success false.', true)) as authored(id, label, is_correct),
@@ -80094,25 +80094,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'n-queens::medium-core'
     and questions.problem_id = 'n-queens'
     and questions.prompt = 'What should you lock in as the core move for "N-Queens"?'
     and questions.explain = 'Place one queen per row try columns left to right recurse when a spot is safe and backtrack when a row runs out. Stops at the first full solution.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::medium-core#0' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::medium-core#1' and choice.question_id = questions.id and choice.label = 'Place one queen per row try columns — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::medium-core#0' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::medium-core#1' and choice.question_id = questions.id and choice.label = 'Place one queen per row try columns — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::medium-core#2' and choice.question_id = questions.id and choice.label = 'Brute force every pair — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::medium-core#3' and choice.question_id = questions.id and choice.label = 'Precompute the full answer table — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'A queen is at (row 0, col 1). Is (row 2, col 3) safe from that queen?',
       explain = 'The row difference and absolute column difference are both 2. Equal differences mean the squares share a diagonal.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('n-queens::medium-core#0', 'Diagonal hit — both gaps are 2, so they share a diagonal.', true), ('n-queens::medium-core#1', 'Different cells — a different row and column is enough.', false), ('n-queens::medium-core#2', 'Whole rows — every later row is attacked.', false), ('n-queens::medium-core#3', 'Next row — diagonals reach only one row ahead.', false)) as authored(id, label, is_correct),
@@ -80121,25 +80121,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'n-queens::hard-pitfall'
     and questions.problem_id = 'n-queens'
     and questions.prompt = 'Which pitfall most often breaks a solution to "N-Queens"?'
     and questions.explain = 'Place one queen per row try columns left to right recurse when a spot is safe and backtrack when a row runs out. Stops at the first full solution.'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Returning early before the full scan — common failure mode' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — less relevant here' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#0' and choice.question_id = questions.id and choice.label = 'Mixing up inclusive vs exclusive ranges — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#1' and choice.question_id = questions.id and choice.label = 'Ignoring duplicate values in the input — less relevant here' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#2' and choice.question_id = questions.id and choice.label = 'Returning early before the full scan — common failure mode' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'n-queens::hard-pitfall#3' and choice.question_id = questions.id and choice.label = 'Mutating shared state across iterations — less relevant here' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'A deeper recursive call fails after setting queens[row]=col. What must happen before trying another column?',
       explain = 'Backtracking removes the failed placement before exploring the next choice. Restoring the row to -1 keeps the partial board consistent.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('n-queens::hard-pitfall#0', 'Early success — one filled row means the search is done.', false), ('n-queens::hard-pitfall#1', 'Keep the column — the next trial stacks two queens.', false), ('n-queens::hard-pitfall#2', 'Undo the row — set queens[row] back to -1.', true), ('n-queens::hard-pitfall#3', 'Restart the board — search again from row 0.', false)) as authored(id, label, is_correct),
@@ -80148,25 +80148,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern'
     and questions.problem_id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation'
     and questions.prompt = 'Which approach fits "Number of Steps to Reduce a Number in Binary to One"?'
     and questions.explain = 'See Number Of Steps To Reduce A Number In Binary Representation To One pattern'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Vertical scan — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Right-to-Left with Carry — fits this problem' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'DP reachability — different approach' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Greedy (keep max in group) — different approach' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#0' and choice.question_id = questions.id and choice.label = 'Vertical scan — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#1' and choice.question_id = questions.id and choice.label = 'Right-to-Left with Carry — fits this problem' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#2' and choice.question_id = questions.id and choice.label = 'DP reachability — different approach' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#3' and choice.question_id = questions.id and choice.label = 'Greedy (keep max in group) — different approach' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'The binary string "10" is 2. How many operations reduce it to 1?',
       explain = 'Binary 10 is even. One division removes its trailing zero and leaves binary 1.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#0', 'Zero: the leading 1 means it is already finished.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#1', 'One: divide the even number 2 by 2.', true), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#2', 'Two: add 1 before dividing.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-pattern#3', 'Three: process each character separately.', false)) as authored(id, label, is_correct),
@@ -80175,25 +80175,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal'
     and questions.problem_id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation'
     and questions.prompt = 'What is "Number of Steps to Reduce a Number in Binary to One" primarily asking you to do?'
     and questions.explain = 'See Number Of Steps To Reduce A Number In Binary Representation To One pattern'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#2' and choice.question_id = questions.id and choice.label = 'See Number Of Steps To Reduce A Number — matches the problem goal' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#0' and choice.question_id = questions.id and choice.label = 'Rebuild the graph from scratch — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#1' and choice.question_id = questions.id and choice.label = 'Count every substring length — different problem goal' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#2' and choice.question_id = questions.id and choice.label = 'See Number Of Steps To Reduce A Number — matches the problem goal' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#3' and choice.question_id = questions.id and choice.label = 'Find the median of two arrays — different problem goal' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'Starting from binary "11" (3), which sequence reaches 1?',
       explain = 'Three is odd, so add 1 to make 4. Divide 4 to 2, then 2 to 1: three operations.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#0', '3 → 2 → 1: divide the odd 3 directly.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#1', '3 → 4 → 1: skip a required division.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#2', '3 → 2: stop before reaching 1.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::easy-goal#3', '3 → 4 → 2 → 1: add 1, then divide twice.', true)) as authored(id, label, is_correct),
@@ -80202,25 +80202,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core'
     and questions.problem_id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation'
     and questions.prompt = 'What should you lock in as the core move for "Number of Steps to Reduce a Number in Binary to One"?'
     and questions.explain = 'Number Of Steps To Reduce A Number In Binary Representation To One'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#2' and choice.question_id = questions.id and choice.label = 'Number Of Steps To Reduce A Number — core recall line' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#1' and choice.question_id = questions.id and choice.label = 'Recurse without a base case — not the core move' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#2' and choice.question_id = questions.id and choice.label = 'Number Of Steps To Reduce A Number — core recall line' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#3' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the core move' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'While scanning "1101" from the right, a trailing 1 creates carry=1. What does the next raw bit 0 cost?',
       explain = 'The next effective bit is 0+1=1, which is odd. It costs an addition and a halving, and the carry continues left.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#0', 'Two steps: 0+carry is odd, so add 1 then halve.', true), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#1', 'One step: the raw 0 is even regardless of carry.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#2', 'Zero steps: a carry skips the next bit.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-core#3', 'Three steps: the carry must be added twice.', false)) as authored(id, label, is_correct),
@@ -80229,25 +80229,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge'
     and questions.problem_id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation'
     and questions.prompt = 'Which invariant or edge detail matters most while solving "Number of Steps to Reduce a Number in Binary to One"?'
     and questions.explain = 'See Number Of Steps To Reduce A Number In Binary Representation To One pattern'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the key detail' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#1' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the key detail' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#2' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the key detail' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#3' and choice.question_id = questions.id and choice.label = 'See Number Of Steps To Reduce — keep this invariant' and choice.is_correct = true)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#0' and choice.question_id = questions.id and choice.label = 'Sort then binary search always — not the key detail' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#1' and choice.question_id = questions.id and choice.label = 'Scan every subset exhaustively — not the key detail' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#2' and choice.question_id = questions.id and choice.label = 'Allocate the final answer — not the key detail' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#3' and choice.question_id = questions.id and choice.label = 'See Number Of Steps To Reduce — keep this invariant' and choice.is_correct = true)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'How many operations does the single-bit input "1" need?',
       explain = 'The right-to-left scan stops before index 0. With no carry, the leading 1 is already the destination.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#0', 'One: halve the leading 1.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#1', 'Two: add 1 and halve.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#2', 'Three: every binary string needs three steps.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::medium-edge#3', 'Zero: it already equals the target.', true)) as authored(id, label, is_correct),
@@ -80256,25 +80256,25 @@ where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
 with eligible as (
-  select questions.id from public.quiz_questions as questions
+  select questions.id from learn.quiz_questions as questions
   where questions.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity'
     and questions.problem_id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation'
     and questions.prompt = 'What are the time and space complexities for the standard solution to "Number of Steps to Reduce a Number in Binary to One"?'
     and questions.explain = 'O(n). O(1). Number Of Steps To Reduce A Number In Binary Representation To One'
-    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = 4
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#0' and choice.question_id = questions.id and choice.label = 'O(m·n) time O(n) space — wrong order of growth' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#1' and choice.question_id = questions.id and choice.label = 'O(n) time O(1) space — standard bounds here' and choice.is_correct = true)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#2' and choice.question_id = questions.id and choice.label = 'O(n*m) time O(1) space — wrong order of growth' and choice.is_correct = false)
-    and exists (select 1 from public.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#3' and choice.question_id = questions.id and choice.label = 'O(1) time O(n) space — wrong order of growth' and choice.is_correct = false)
+    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = 4
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#0' and choice.question_id = questions.id and choice.label = 'O(m·n) time O(n) space — wrong order of growth' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#1' and choice.question_id = questions.id and choice.label = 'O(n) time O(1) space — standard bounds here' and choice.is_correct = true)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#2' and choice.question_id = questions.id and choice.label = 'O(n*m) time O(1) space — wrong order of growth' and choice.is_correct = false)
+    and exists (select 1 from learn.quiz_choices as choice where choice.id = 'prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#3' and choice.question_id = questions.id and choice.label = 'O(1) time O(n) space — wrong order of growth' and choice.is_correct = false)
 ), updated_question as (
-  update public.quiz_questions as questions
+  update learn.quiz_questions as questions
   set prompt = 'How many operations reduce binary "1101" (13) to 1?',
       explain = 'The trailing 1 costs two steps, the next 0 with carry costs two, the next 1 with carry costs one, and the leading carry costs one: six total.'
   from eligible
   where questions.id = eligible.id
   returning questions.id
 )
-update public.quiz_choices as choices
+update learn.quiz_choices as choices
 set label = authored.label,
     is_correct = authored.is_correct
 from (values ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#0', 'Four: count only divisions and ignore additions.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#1', 'Five: forget the final halving caused by carry.', false), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#2', 'Six: 13 → 14 → 7 → 8 → 4 → 2 → 1.', true), ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation::hard-complexity#3', 'Seven: add an operation after reaching 1.', false)) as authored(id, label, is_correct),
@@ -80282,7 +80282,7 @@ from (values ('prep-strings-number-of-steps-to-reduce-a-number-in-binary-represe
 where choices.id = authored.id
   and choices.question_id = updated_question.id;
 
-insert into public.items (id, course_id, topic_id, problem_id, kind, title, summary, difficulty, estimated_minutes, prereqs, curriculum_role, required_for_completion, skill_ids, learning_objectives, content_version, pass_pct, lesson_body, published_at, sort_order) values
+insert into learn.items (id, course_id, topic_id, problem_id, kind, title, summary, difficulty, estimated_minutes, prereqs, curriculum_role, required_for_completion, skill_ids, learning_objectives, content_version, pass_pct, lesson_body, published_at, sort_order) values
   ('arrays-dynamic-arrays-amortized', 'arrays', 'searching', null, 'reading', 'Dynamic arrays and amortized append', 'A slice grows by copying into a bigger backing array; growing by a constant factor keeps n appends at O(n) total work.', null, 8, '{}'::text[], 'core', false, array['arrays','slices','amortized-analysis']::text[], array['Explain how a slice’s length, capacity and backing array decide whether append copies.','Use the aggregate argument to show that doubling makes n appends cost O(n) in total, while constant growth costs O(n²).','Spot slices that alias one backing array and break the sharing with a copy or a full slice expression.']::text[], '1.0.0', null, '{"kind":"lesson","contentVersion":"1.0.0","title":"Dynamic arrays and amortized append","summary":"A slice grows by copying into a bigger backing array; growing by a constant factor keeps n appends at O(n) total work.","estimatedMinutes":8,"tags":["arrays","slices","amortized-analysis"],"blocks":[{"kind":"prose","text":"A fixed array has its length in its type: Go’s `[4]int` holds exactly four ints and can never grow. A **dynamic array** keeps the same contiguous layout but can grow by moving to a bigger block. A Go slice is that idea: a small header holding a pointer into a backing array, a length `len` (elements in use) and a capacity `cap` (slots from the slice’s start to the end of the backing array). Indexing is _O(1)_ in both, because element `i` sits at a fixed offset from the start."},{"kind":"heading","level":2,"text":"len, cap and the backing array"},{"kind":"callout","tone":"remember","title":"Keep this true","text":"`0 <= len(s) <= cap(s)`. Elements `s[0:len(s)]` are live; the slots after them, up to `cap(s)`, are spare room in the same backing array. `append` writes into spare room while `len < cap`; only when `len == cap` does it allocate a bigger array and copy every live element across."},{"kind":"steps","steps":[{"title":"Check for room","caption":"If `len < cap`, the new element goes into the next spare slot in _O(1)_."},{"title":"Grow when full","caption":"Otherwise allocate an array a constant factor larger and copy the `len` live elements: _O(len)_."},{"title":"Write and extend","caption":"Store the element and add one to `len`. The old array can be garbage-collected once no slice refers to it."}]},{"kind":"heading","level":2,"text":"Why doubling is amortized O(1)"},{"kind":"prose","text":"Count copies over the whole run instead of per append. Starting empty and doubling when full, the copies happen at sizes 1, 2, 4, …, 2^k with 2^k < n, and 1 + 2 + 4 + … + 2^k = 2^(k+1) − 1 < 2n. So n appends copy fewer than 2n elements in total: _O(1)_ amortized per append, even though the one append that triggers a grow costs _O(n)_. Any constant factor above 1 keeps the total _O(n)_; a factor of 1.5 copies up to about 3n elements but leaves less unused room."},{"kind":"prose","text":"Growing by a constant amount c breaks this. A grow then happens every c appends and copies everything so far: c + 2c + 3c + … is about n²/(2c) copies, so n appends cost _O(n²)_ and each append is _O(n)_ amortized. A bigger constant only divides the quadratic by c."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\n// appendCost simulates n appends to an empty dynamic array. Whenever the array\n// is full, grow picks the new capacity and every live element is copied over.\nfunc appendCost(n int, grow func(capacity int) int) (grows, copies int) {\n\tlength, capacity := 0, 0\n\tfor i := 0; i < n; i++ {\n\t\tif length == capacity {\n\t\t\tcapacity = grow(capacity)\n\t\t\tcopies += length // every live element moves to the new array\n\t\t\tgrows++\n\t\t}\n\t\tlength++ // the write itself is O(1)\n\t}\n\treturn grows, copies\n}\n\nfunc main() {\n\tdouble := func(c int) int {\n\t\tif c == 0 {\n\t\t\treturn 1\n\t\t}\n\t\treturn 2 * c\n\t}\n\tplusFour := func(c int) int { return c + 4 }\n\n\tfmt.Printf(\"%-7s %-6s  %5s  %8s  %8s\\n\", \"n\", \"policy\", \"grows\", \"copies\", \"copies/n\")\n\tfor _, n := range []int{10, 100, 1000, 10000} {\n\t\tg, c := appendCost(n, double)\n\t\tfmt.Printf(\"%-7d double  %5d  %8d  %8.2f\\n\", n, g, c, float64(c)/float64(n))\n\t\tg, c = appendCost(n, plusFour)\n\t\tfmt.Printf(\"%-7d +4      %5d  %8d  %8.2f\\n\", n, g, c, float64(c)/float64(n))\n\t}\n}","caption":"The program simulates both policies and counts their copies. It never prints the Go runtime’s own capacities, whose growth rule differs between Go versions.","run":{"expectedStdout":"n       policy  grows    copies  copies/n\n10      double      5        15      1.50\n10      +4          3        12      1.20\n100     double      8       127      1.27\n100     +4         25      1200     12.00\n1000    double     11      1023      1.02\n1000    +4        250    124500    124.50\n10000   double     15     16383      1.64\n10000   +4       2500  12495000   1249.50\n","challenge":"Change `plusFour` to grow by 1000 and predict whether n = 10000 still copies more than doubling before re-running."}},{"kind":"callout","tone":"note","title":"Interview edge","text":"Amortized is not average-case: the bound holds for every sequence of n appends, with no randomness involved. A single append can still take _O(n)_, which matters in latency-sensitive loops. When n is known, `make([]T, 0, n)` allocates once and the appends copy nothing."},{"kind":"heading","level":2,"text":"The aliasing trap"},{"kind":"prose","text":"Slicing and `append` reuse the backing array whenever it has spare room. Two slices appended from the same base can then write the same slot, and each sees the other’s write. The sharing ends silently the moment an append has to reallocate, so whether two slices alias depends on capacity, not on anything visible in the code."},{"kind":"code","id":"aliasing-lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\tbase := make([]int, 3, 4) // len 3, cap 4: one spare slot\n\tcopy(base, []int{1, 2, 3})\n\n\ta := append(base, 10) // fits in the spare slot: no new array\n\tb := append(base, 20) // same slot again: overwrites a[3]\n\tfmt.Println(\"a:\", a, \"b:\", b)\n\n\tc := append(a, 30) // a is full (len 4 == cap 4): append must move to a new array\n\tc[0] = 99\n\tfmt.Println(\"a:\", a, \"c:\", c)\n\n\tsafe := base[:3:3] // cap trimmed to len: the next append has to copy\n\td := append(safe, 40)\n\td[1] = 77\n\tfmt.Println(\"base:\", base, \"d:\", d)\n\n\tout := make([]int, 0, 5) // reserve room once: five appends, no regrowth\n\tfor i := 1; i <= 5; i++ {\n\t\tout = append(out, i*i)\n\t}\n\tfmt.Println(\"out:\", out, \"len\", len(out), \"cap\", cap(out))\n}","caption":"`make` fixes every capacity here, so each line is deterministic. The full slice expression `base[:3:3]` caps capacity at the length, forcing the next append to copy.","run":{"expectedStdout":"a: [1 2 3 20] b: [1 2 3 20]\na: [1 2 3 20] c: [99 2 3 20 30]\nbase: [1 2 3] d: [1 77 3 40]\nout: [1 4 9 16 25] len 5 cap 5\n","challenge":"Change `make([]int, 3, 4)` to `make([]int, 3, 3)` and predict the first printed line before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"After `b := append(a, x)`, assume nothing about whether `a` and `b` share memory. When both must stay independent, copy into a new slice or append to `a[:len(a):len(a)]`, which has no spare room and so must allocate."},{"kind":"keyPoints","points":["A slice is a pointer, a length and a capacity over a backing array; `append` reallocates only when `len == cap`.","Doubling copies fewer than 2n elements over n appends, so append is amortized _O(1)_; any constant factor above 1 keeps the total _O(n)_.","Growing by a constant amount copies about n²/(2c) elements: _O(n²)_ in total.","Slices sharing a backing array see each other’s writes until one append reallocates; preallocate with `make([]T, 0, n)` and copy when independence matters."]},{"kind":"problemRef","itemId":"two-sum-sorted","note":"Solve it in place: two indices over the given slice, nothing appended, O(1) extra space. Growth only costs when you build a new slice."}],"notebookContent":{"definition":{"keyword":"AMORTIZED APPEND","examples":["len(s) <= cap(s)","if len == cap { cap *= 2 }","make([]int, 0, n)"]},"anatomy":{"title":"Anatomy of one append","lines":[{"code":"for i := 0; i < n; i++ {","note":"n appends in a row","tone":"purple"},{"code":"  if length == capacity {","note":"full: no spare slot","tone":"pink"},{"code":"    capacity = grow(capacity)","note":"double it, never add a constant","tone":"blue"},{"code":"    copies += length","note":"every live element moves","tone":"orange"},{"code":"    grows++"},{"code":"  }"},{"code":"  length++","note":"the O(1) write","tone":"green"}],"caption":"Copies happen only on a grow, and doubling makes grows exponentially rarer, so n appends copy fewer than 2n elements."},"quiz":{"questions":[{"prompt":"An empty dynamic array doubles its capacity whenever it is full. About how many element copies do n appends make in total?","choices":["Fewer than 2n","About n log n","About n²/2","Exactly n"],"answerIndex":0,"explanation":"Copies happen at sizes 1, 2, 4, … below n, and that geometric series sums to less than 2n."},{"prompt":"A slice grows by 4 slots every time it is full. What do n appends cost in total?","choices":["O(n)","O(n log n)","O(n²)","O(1) per append"],"answerIndex":2,"explanation":"Every fourth append copies everything so far: 4 + 8 + 12 + … is about n²/8 copies."},{"prompt":"base := make([]int, 3, 4); a := append(base, 1); b := append(base, 2). What is a[3]?","choices":["1","2","0","It panics"],"answerIndex":1,"explanation":"Both appends fit in base’s single spare slot, so they write the same element; b’s write of 2 comes last."}]}},"notebookComic":{"title":"The shared spare slot","panels":[{"speaker":"a","mood":"smug","code":"a := append(base, 10); b := append(base, 20)","output":"a = [1 2 3 20]","bubble":"Two appends, two new slices. They can’t possibly touch each other!"},{"speaker":"b","mood":"happy","code":"b := append(base[:3:3], 20)","output":"a = [1 2 3 10]  b = [1 2 3 20]","bubble":"base had one spare slot, so both appends wrote it. Capping it with base[:3:3] forces b onto its own array."}]},"lessonBook":{"animation":{"id":"animate","label":"Doubling growth","title":"Count the copies, not the appends","tone":"orange","body":["Appending `1..8` to an empty slice that doubles when full: grows happen at `len = 0, 1, 2, 4`, copying `0 + 1 + 2 + 4 = [[orange|7]]` elements. Every other append writes into spare room for free.","Eight appends, seven copies: fewer than `2n`. The lab shows the same pattern at `n = 10000`: `16383` copies for doubling against `12495000` for `+4`."],"note":"Invariant: len <= cap, and append copies only when len == cap.","scene":{"kind":"array","headline":"Eight appends into an empty doubling slice","rows":[{"label":"backing","values":["","","","","","","",""]}],"frames":[{"hint":"append 1: cap 0 is full, grow to cap 1 and copy 0 elements","values":[[1,"","","","","","",""]],"pointers":[{"at":0,"label":"len=1","tone":"blue"}],"marks":[{"from":0,"to":0,"tone":"blue","style":"bracket"}],"board":[{"label":"cap","value":"0 -> 1","tone":"blue"},{"label":"copies","value":"0","tone":"orange"}],"say":{"text":"The bracket is the capacity; filled boxes are len","tone":"blue"}},{"hint":"append 2: len 1 == cap 1, grow to cap 2 and copy 1 element","values":[[1,2,"","","","","",""]],"pointers":[{"at":1,"label":"len=2","tone":"orange"}],"marks":[{"from":0,"to":1,"tone":"orange","style":"bracket"}],"board":[{"label":"cap","value":"1 -> 2","tone":"orange"},{"label":"copies","value":"0 + 1 = 1","tone":"orange"}]},{"hint":"append 3: len 2 == cap 2, grow to cap 4 and copy 2 elements","values":[[1,2,3,"","","","",""]],"pointers":[{"at":2,"label":"len=3","tone":"orange"}],"marks":[{"from":0,"to":3,"tone":"orange","style":"bracket"}],"board":[{"label":"cap","value":"2 -> 4","tone":"orange"},{"label":"copies","value":"1 + 2 = 3","tone":"orange"}]},{"hint":"append 4: one spare slot left, so the write is O(1) with no copy","values":[[1,2,3,4,"","","",""]],"pointers":[{"at":3,"label":"len=4","tone":"green"}],"marks":[{"from":0,"to":3,"tone":"green","style":"bracket"},{"from":3,"tone":"green","style":"fill"}],"board":[{"label":"cap","value":"4","tone":"green"},{"label":"copies","value":"3","tone":"orange"}],"say":{"text":"Spare room means no copy at all","tone":"green"}},{"hint":"append 5: len 4 == cap 4, grow to cap 8 and copy 4 elements","values":[[1,2,3,4,5,"","",""]],"pointers":[{"at":4,"label":"len=5","tone":"orange"}],"marks":[{"from":0,"to":7,"tone":"orange","style":"bracket"}],"board":[{"label":"cap","value":"4 -> 8","tone":"orange"},{"label":"copies","value":"3 + 4 = 7","tone":"orange"}]},{"hint":"appends 6, 7, 8 fill spare slots: 8 appends cost 7 copies, under 2n = 16","values":[[1,2,3,4,5,6,7,8]],"pointers":[{"at":7,"label":"len=8","tone":"purple"}],"marks":[{"from":0,"to":7,"tone":"purple","style":"bracket"},{"from":5,"to":7,"tone":"green","style":"fill"}],"board":[{"label":"grows","value":"4","tone":"purple"},{"label":"copies","value":"7 < 2n = 16","tone":"purple"}],"say":{"text":"Each grow pays for the free appends that follow it","tone":"purple"}}]}},"doodles":{"title":"Dynamic Arrays and Amortized Append","kicker":"Doubling makes grows rare enough that n appends copy fewer than 2n elements.","steps":[{"id":"concept","label":"Fixed vs dynamic","title":"A slice is a window on a backing array","tone":"orange","body":["A fixed `[4]int` can never grow. A slice header holds a pointer, `len` and `cap`; **append** writes in place while `len < cap` and moves to a bigger array only when the slice is full."],"note":"Both give O(1) indexing: element i sits at a fixed offset.","scene":{"kind":"cards","headline":"FIXED ARRAY VS SLICE","cards":[{"title":"Fixed [4]int","icon":"box","tone":"blue","lines":["Size is in the type","Cannot append","O(1) indexing"]},{"title":"Slice []int","icon":"shelf","tone":"green","wins":true,"lines":["ptr, len, cap","append can grow it","O(1) indexing"]}],"footer":"len counts live elements; cap counts slots."}},{"id":"anatomy","label":"Grow when full","title":"Anatomy of one append","tone":"purple","body":["When `len == cap`, append allocates a bigger array, copies the `len` live elements across, then writes. The copy is the only expensive step, so the **growth rule** decides the total cost."],"scene":{"kind":"cards","headline":"Room left vs full","cards":[{"title":"Room left","icon":"box","tone":"green","lines":["len < cap","write s[len]","O(1), no copy"]},{"title":"Full","icon":"stairs","tone":"orange","lines":["len == cap","allocate 2 * cap","copy len: O(len)"]}],"footer":"Doubling makes each grow twice as far away."}},{"id":"trace","label":"Shared spare slot","title":"Two appends, one spare slot","tone":"teal","body":["`base := make([]int, 3, 4)` leaves one spare slot. `a := append(base, 10)` and `b := append(base, 20)` both fit in it, so they write the **same** element of one backing array."],"note":"The aliasing lab prints a: [1 2 3 20] b: [1 2 3 20].","scene":{"kind":"array","headline":"One backing array, len 3, cap 4","rows":[{"label":"array","values":[1,2,3,""]}],"frames":[{"hint":"base has len 3 and cap 4: slot 3 is spare room","marks":[{"from":0,"to":2,"tone":"blue","style":"bracket"},{"from":3,"tone":"faint","style":"ring"}],"board":[{"label":"len","value":"3","tone":"blue"},{"label":"cap","value":"4","tone":"blue"}]},{"hint":"a := append(base, 10) fits, so it writes slot 3 in place","values":[[1,2,3,10]],"pointers":[{"at":3,"label":"a[3]","tone":"green"}],"marks":[{"from":3,"tone":"green","style":"fill"}],"board":[{"label":"a","value":"[1 2 3 10]","tone":"green"}]},{"hint":"b := append(base, 20) also fits and overwrites the same slot","values":[[1,2,3,20]],"pointers":[{"at":3,"label":"b[3]","tone":"red"}],"marks":[{"from":3,"tone":"red","style":"fill"}],"board":[{"label":"a","value":"[1 2 3 20]","tone":"red"},{"label":"b","value":"[1 2 3 20]","tone":"red"}],"say":{"text":"a changed without anyone writing to a","tone":"red"}}]}},{"id":"contrast","label":"The +4 trap","title":"Constant growth turns O(n) into O(n²)","tone":"red","body":["Growing by 4 copies everything every fourth append: `4 + 8 + 12 + …` is about `n²/8`. At `n = 10000` the lab counts `12495000` copies for `+4` against `16383` for doubling."],"scene":{"kind":"cards","headline":"n = 10000 appends, counted by the lab","cards":[{"title":"Grow by +4","icon":"bomb","tone":"red","lines":["2500 grows","12495000 copies","O(n²) in total"]},{"title":"Double","icon":"trophy","tone":"green","wins":true,"lines":["15 grows","16383 copies","O(n) in total"]}],"footer":"A bigger constant only divides n² by c."}},{"id":"code","label":"Code","title":"Counting copies for two growth policies","tone":"green","body":["`appendCost` replays n appends and adds `length` to `copies` on every grow, so the policy alone decides the total."],"scene":{"kind":"code","code":"package main\n\nimport \"fmt\"\n\n// appendCost simulates n appends to an empty dynamic array. Whenever the array\n// is full, grow picks the new capacity and every live element is copied over.\nfunc appendCost(n int, grow func(capacity int) int) (grows, copies int) {\n\tlength, capacity := 0, 0\n\tfor i := 0; i < n; i++ {\n\t\tif length == capacity {\n\t\t\tcapacity = grow(capacity)\n\t\t\tcopies += length // every live element moves to the new array\n\t\t\tgrows++\n\t\t}\n\t\tlength++ // the write itself is O(1)\n\t}\n\treturn grows, copies\n}\n\nfunc main() {\n\tdouble := func(c int) int {\n\t\tif c == 0 {\n\t\t\treturn 1\n\t\t}\n\t\treturn 2 * c\n\t}\n\tplusFour := func(c int) int { return c + 4 }\n\n\tfmt.Printf(\"%-7s %-6s  %5s  %8s  %8s\\n\", \"n\", \"policy\", \"grows\", \"copies\", \"copies/n\")\n\tfor _, n := range []int{10, 100, 1000, 10000} {\n\t\tg, c := appendCost(n, double)\n\t\tfmt.Printf(\"%-7d double  %5d  %8d  %8.2f\\n\", n, g, c, float64(c)/float64(n))\n\t\tg, c = appendCost(n, plusFour)\n\t\tfmt.Printf(\"%-7d +4      %5d  %8d  %8.2f\\n\", n, g, c, float64(c)/float64(n))\n\t}\n}","notes":[{"match":"if length == capacity {","note":"full: the only time anything is copied","tone":"pink"},{"match":"capacity = grow(capacity)","note":"the policy picks the new capacity","tone":"blue"},{"match":"copies += length","note":"every live element moves","tone":"orange"},{"match":"return 2 * c","note":"doubling: amortized O(1) per append","tone":"green"},{"match":"plusFour := func(c int) int { return c + 4 }","note":"+4: O(n²) copies in total","tone":"red"}],"cost":{"time":"O(n) copies for doubling, O(n²) for +4","space":"O(1): the simulation keeps only counters"}}}]},"game":"running-scan","similar":["two-sum-sorted","prep-arrays-merge-two-sorted-arrays"]}}'::jsonb, now(), 0),
   ('arrays-two-pointer-sorted', 'arrays', 'searching', null, 'reading', 'Two pointers on sorted data', 'When the array is sorted, one pass from both ends beats checking every pair.', null, null, '{}'::text[], 'core', true, array['arrays']::text[], array['Use sorted order to discard impossible pairs with two pointers.']::text[], '1.0.0', null, '{"kind":"lesson","contentVersion":"1.0.0","title":"Two pointers on sorted data","summary":"When the array is sorted, one pass from both ends beats checking every pair.","estimatedMinutes":6,"tags":["arrays","two-pointers","sorted"],"blocks":[{"kind":"prose","text":"Checking every pair for a target sum is _O(n²)_. If the array is **sorted**, moving the endpoints according to their sum throws away whole ranges of impossible pairs and finishes in one _O(n)_ sweep."},{"kind":"heading","level":2,"text":"Converge from both ends"},{"kind":"prose","text":"Put one pointer at the start and one at the end, then read the sum at the two ends. It tells you which pointer to move: too small means you need a bigger value, so raise the low end; too big means the opposite, so lower the high end. Every move permanently rules out a pair that can never work."},{"kind":"code","id":"lab","lang":"go","code":"func twoSum(nums []int, target int) (int, int) {\n\ti, j := 0, len(nums)-1\n\tfor i < j {\n\t\tsum := nums[i] + nums[j]\n\t\tswitch {\n\t\tcase sum == target:\n\t\t\treturn i, j\n\t\tcase sum < target:\n\t\t\ti++ // need a bigger sum: raise the low end\n\t\tdefault:\n\t\t\tj-- // need a smaller sum: lower the high end\n\t\t}\n\t}\n\treturn -1, -1\n}","caption":"Two-sum on a sorted array","run":{"stdin":"{\"nums\":[2,7,11,15],\"target\":9}","expectedStdout":"[0,1]","challenge":"Change `target` to 26 and predict every pointer move before re-running."}},{"kind":"callout","tone":"remember","title":"Why sorting is the whole trick","text":"Sortedness makes the sum **monotonic** as each pointer moves. That is what lets a single comparison discard an entire block of pairs — without it, moving a pointer tells you nothing."},{"kind":"heading","level":2,"text":"Two families of two-pointer"},{"kind":"list","items":["**Converging** — pointers start at opposite ends and move inward. Sorted pair sums use value order to skip candidates; palindrome checks compare mirrored characters; container-with-most-water moves past the shorter side.","**Same-direction** — a slow and a fast pointer both move forward. Use them for in-place removal or partitioning on unsorted data, cycle detection in a linked list, or deduplication of adjacent equal values in sorted data."]},{"kind":"callout","tone":"warn","title":"Watch out","text":"The converging scan is correct only on sorted input, because each move relies on sums growing with i and shrinking with j. On unsorted data, sort first or use a hash map."},{"kind":"keyPoints","points":["Sorted input turns an _O(n²)_ pair search into an _O(n)_ two-pointer sweep.","Each pointer move discards a range of pairs because the sum is monotonic.","Opposite ends → converging; slow/fast in one direction → in-place scanning."]},{"kind":"problemRef","itemId":"two-sum-sorted","note":"Reach for the converging template before peeking at the solution."}],"notebookContent":{"definition":{"keyword":"CONVERGING POINTERS","examples":["i, j := 0, len(nums)-1","sum < target → i++","sum > target → j--"]},"anatomy":{"title":"Anatomy of a converging sweep","lines":[{"code":"i, j := 0, len(nums)-1","note":"smallest and largest candidates","tone":"pink"},{"code":"for i < j {","note":"stop when the pointers meet","tone":"blue"},{"code":"  sum := nums[i] + nums[j]","note":"one pair per step","tone":"orange"},{"code":"  switch {"},{"code":"  case sum == target: return i, j","note":"found the pair","tone":"green"},{"code":"  case sum < target: i++","note":"nums[i] is too small for anyone","tone":"purple"},{"code":"  default: j--","note":"nums[j] is too large for anyone","tone":"pink"}],"caption":"Each move retires one value along with every pair it could still form, so the sweep is O(n)."},"quiz":{"questions":[{"prompt":"On sorted nums, nums[i] + nums[j] is below target. Which move is safe?","choices":["Move j left to shrink the sum","Move i right: no partner left for nums[i] can reach target","Restart both pointers from the middle","Move both pointers inward at once"],"answerIndex":1,"explanation":"nums[j] is the largest partner still available to nums[i]; if even that falls short, nums[i] can go."},{"prompt":"Why does the converging sweep need sorted input?","choices":["Sorting makes the sum monotonic in each pointer, so one comparison discards a block","Sorting removes duplicates, so every pair the sweep checks is distinct","Sorted input lets the loop binary-search each partner instead of scanning","Go reads a slice faster from both ends once its values are ordered"],"answerIndex":0,"explanation":"Without monotonic sums, moving a pointer says nothing about the pairs you skipped."},{"prompt":"How many pointer moves can the sweep make on n elements?","choices":["About n²/2","About n log n","At most n − 1","Exactly 2n"],"answerIndex":2,"explanation":"Every move shrinks the gap j − i by one, and the loop stops when the pointers meet."}]}},"notebookComic":{"title":"The unsorted squeeze","panels":[{"speaker":"a","mood":"smug","code":"twoSum([]int{11, 2, 7, 15}, 9)","output":"-1 -1","bubble":"Two pointers work on any array — just squeeze in from both ends!"},{"speaker":"b","mood":"happy","code":"twoSum([]int{2, 7, 11, 15}, 9)","output":"0 1","bubble":"Each move is safe only because sums grow with i and shrink with j. Sort first, or use a hash map."}]},"lessonBook":{"animation":{"id":"animate","label":"Converging pointers","title":"Each compare retires a full line of pairs","tone":"pink","body":["On sorted `nums = [2, 5, 8, 11, 16]` with `target = 16`, `i = 0` and `j = 4` start at the extremes. First `2 + 16 = 18 > 16`: even with the **smallest** partner, `16` is too big, so `[[pink|j--]]` retires `16` forever.","Next `2 + 11 = 13 < 16`: even with the **largest** remaining partner, `2` is too small, so `[[purple|i++]]` retires `2`. Then `5 + 11 == 16` hits at `(1, 3)`!"],"note":"Invariant: no valid pair uses any retired index left of i or right of j.","scene":{"kind":"array","headline":"nums = [2, 5, 8, 11, 16], target = 16","rows":[{"label":"nums","values":[2,5,8,11,16]}],"frames":[{"hint":"i=0 (2), j=4 (16): sum = 18 > 16 -> 16 is too large for everyone, j--","pointers":[{"at":0,"label":"i","tone":"blue"},{"at":4,"label":"j","tone":"pink"}],"marks":[{"from":4,"tone":"pink","style":"cross"}],"board":[{"label":"sum","value":"2 + 16 = 18","tone":"pink"},{"label":"18 > 16","value":"j--","tone":"pink"}],"say":{"text":"Sorted order makes 16 + anything >= 18","tone":"pink"}},{"hint":"i=0 (2), j=3 (11): sum = 13 < 16 -> 2 is too small for everyone left, i++","pointers":[{"at":0,"label":"i","tone":"purple"},{"at":3,"label":"j","tone":"blue"}],"marks":[{"from":0,"tone":"purple","style":"cross"},{"from":4,"tone":"faint","style":"cross"}],"board":[{"label":"sum","value":"2 + 11 = 13","tone":"purple"},{"label":"13 < 16","value":"i++","tone":"purple"}],"say":{"text":"2 + anything <= 11 stays under 16","tone":"purple"}},{"hint":"i=1 (5), j=3 (11): sum = 5 + 11 = 16 == target -> return (1, 3)!","pointers":[{"at":1,"label":"i","tone":"green"},{"at":3,"label":"j","tone":"green"}],"marks":[{"from":1,"tone":"green","style":"done"},{"from":3,"tone":"green","style":"done"}],"board":[{"label":"sum","value":"5 + 11 = 16","tone":"green"},{"label":"gives","value":"1, 3","tone":"green"}],"say":{"text":"3 checks instead of 10 brute-force pairs","tone":"green"}}]}},"doodles":{"title":"Two Pointers on Sorted Data","kicker":"Each move retires one value and all its remaining pairs, giving an O(n) sweep.","steps":[{"id":"concept","label":"Converging sweep","title":"Turn sorted order into pair elimination","tone":"pink","body":["**CONVERGING POINTERS** start at `0` and `n - 1`. Because sums grow monotonically with `i` and shrink with `j`, every mismatch rules out a whole candidate index."],"note":"At most n - 1 pointer steps can happen before i and j meet.","scene":{"kind":"cards","headline":"CONVERGING POINTERS","cards":[{"title":"All pairs O(n²)","icon":"magnifier","tone":"orange","lines":["Nested i, j loops","Ignores sorted order","n(n-1)/2 checks"]},{"title":"Ends sweep O(n)","icon":"scale","tone":"green","wins":true,"lines":["i, j := 0, len-1","sum < target -> i++","sum > target -> j--"]}],"footer":"Monotonic sums make each inward step irreversible."}},{"id":"anatomy","label":"Three-way switch","title":"Anatomy of a converging sweep","tone":"blue","body":["Each iteration computes `nums[i] + nums[j]` once and takes exactly one branch: return the hit, raise the low end, or lower the high end."],"scene":{"kind":"cards","headline":"Compare sum against target","cards":[{"title":"Too small","icon":"stairs","tone":"purple","lines":["sum < target","nums[i] + max < tgt","Advance i++"]},{"title":"Too large","icon":"mountain","tone":"pink","lines":["sum > target","min + nums[j] > tgt","Retreat j--"]}],"footer":"Loop stops at i == j so an element never pairs with itself."}},{"id":"trace","label":"Target = 26","title":"Climbing from the left on [2, 7, 11, 15]","tone":"orange","body":["Trace `target = 26` on `[2, 7, 11, 15]`: `j` stays anchored at `15` while `i` steps past `2` and `7` until `11 + 15 = 26`."],"scene":{"kind":"array","headline":"[2, 7, 11, 15], target = 26","rows":[{"label":"nums","values":[2,7,11,15]}],"frames":[{"hint":"i=0, j=3: 2 + 15 = 17 < 26 -> raise low end i++","pointers":[{"at":0,"label":"i","tone":"purple"},{"at":3,"label":"j","tone":"blue"}],"board":[{"label":"sum","value":"17 < 26","tone":"purple"},{"label":"move","value":"i = 1","tone":"purple"}]},{"hint":"i=1, j=3: 7 + 15 = 22 < 26 -> raise low end i++","pointers":[{"at":1,"label":"i","tone":"purple"},{"at":3,"label":"j","tone":"blue"}],"board":[{"label":"sum","value":"22 < 26","tone":"purple"},{"label":"move","value":"i = 2","tone":"purple"}]},{"hint":"i=2, j=3: 11 + 15 = 26 == target -> return (2, 3)!","pointers":[{"at":2,"label":"i","tone":"green"},{"at":3,"label":"j","tone":"green"}],"marks":[{"from":2,"to":3,"tone":"green","style":"done"}],"board":[{"label":"sum","value":"26 == 26","tone":"green"},{"label":"gives","value":"2, 3","tone":"green"}]}]}},{"id":"contrast","label":"Unsorted trap","title":"Unsorted data breaks the elimination rule","tone":"red","body":["On unsorted `[11, 2, 7, 15]` with `target = 9`, `11 + 15 = 26 > 9` walks `j` past `7` (`11 + 7 = 18 > 9`) and misses `2 + 7 = 9` completely!"],"scene":{"kind":"cards","headline":"Unsorted squeeze vs sorted sweep","cards":[{"title":"Unsorted array","icon":"bomb","tone":"red","lines":["[11, 2, 7, 15], 9","j skips right past 7","Returns -1, -1!"]},{"title":"Sorted array","icon":"trophy","tone":"green","wins":true,"lines":["[2, 7, 11, 15], 9","Monotonic i & j","Returns 0, 1"]}],"footer":"Need unsorted original indices? Reach for a hash map."}},{"id":"code","label":"Code","title":"Two-sum on a sorted slice","tone":"green","body":["Two indices march inward in `O(n)` time and `O(1)` extra space."],"scene":{"kind":"code","code":"func twoSum(nums []int, target int) (int, int) {\n\ti, j := 0, len(nums)-1\n\tfor i < j {\n\t\tsum := nums[i] + nums[j]\n\t\tswitch {\n\t\tcase sum == target:\n\t\t\treturn i, j\n\t\tcase sum < target:\n\t\t\ti++ // need a bigger sum: raise the low end\n\t\tdefault:\n\t\t\tj-- // need a smaller sum: lower the high end\n\t\t}\n\t}\n\treturn -1, -1\n}","notes":[{"match":"i, j := 0, len(nums)-1","note":"seed pointers at smallest and largest","tone":"pink"},{"match":"case sum < target:","note":"nums[i] is too small for any partner","tone":"purple"},{"match":"j-- // need a smaller sum","note":"nums[j] is too large for any partner","tone":"orange"}],"cost":{"time":"O(n) single converging pass","space":"O(1) extra memory"}}}]},"game":"two-pointers","similar":["two-sum-sorted"]}}'::jsonb, now(), 1),
   ('two-sum-sorted', 'arrays', 'searching', 'two-sum-sorted', 'problem', 'Two Sum II - Input Array Is Sorted', 'Two pointers from both ends of a sorted array; the running sum decides which pointer to move inward.', 'Medium', 15, array['arrays-two-pointer-sorted']::text[], 'practice', true, array['arrays','array','two-pointers']::text[], array['Find a target pair in one converging pass over sorted values.']::text[], '1.0.0', null, null, now(), 2),
@@ -80840,35 +80840,35 @@ insert into public.items (id, course_id, topic_id, problem_id, kind, title, summ
 on conflict (id) do update set
   title = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.title
     else items.title
   end,
   summary = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.summary
     else items.summary
   end,
   difficulty = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.difficulty
     else items.difficulty
   end,
   estimated_minutes = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.estimated_minutes
     else items.estimated_minutes
   end,
   prereqs = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.prereqs
     else items.prereqs
@@ -80878,21 +80878,21 @@ on conflict (id) do update set
       and items.lesson_body is null
       and excluded.lesson_body is not null then excluded.lesson_body
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.lesson_body
     else items.lesson_body
   end,
   sort_order = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.sort_order
     else items.sort_order
   end,
   curriculum_role = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.curriculum_role
     when items.kind = 'problem'
@@ -80911,7 +80911,7 @@ on conflict (id) do update set
       and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
       and items.pass_pct is null
       and not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )
       then excluded.curriculum_role
@@ -80919,7 +80919,7 @@ on conflict (id) do update set
   end,
   required_for_completion = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.required_for_completion
     when items.kind = 'problem'
@@ -80938,7 +80938,7 @@ on conflict (id) do update set
       and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
       and items.pass_pct is null
       and not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )
       then excluded.required_for_completion
@@ -80946,7 +80946,7 @@ on conflict (id) do update set
   end,
   skill_ids = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.skill_ids
     when cardinality(coalesce(items.skill_ids, '{}'::text[])) = 0
@@ -80956,7 +80956,7 @@ on conflict (id) do update set
   end,
   learning_objectives = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.learning_objectives
     when cardinality(coalesce(items.learning_objectives, '{}'::text[])) = 0
@@ -80966,14 +80966,14 @@ on conflict (id) do update set
   end,
   content_version = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.content_version
     when btrim(items.content_version) = '' then excluded.content_version
     when items.content_version = '1'
       and excluded.content_version <> '1'
       and not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       )
       then excluded.content_version
@@ -80981,14 +80981,14 @@ on conflict (id) do update set
   end,
   pass_pct = case
     when not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) then excluded.pass_pct
     else coalesce(items.pass_pct, excluded.pass_pct)
   end
 where items.extension_pack_id is null and (
   (not exists (
-        select 1 from public.content_item_revisions r
+        select 1 from learn.content_item_revisions r
         where r.item_id = items.id and r.action not in ('created', 'source-sync')
       ) and row(
       items.course_id, items.topic_id, items.problem_id, items.kind, items.title,
@@ -81028,7 +81028,7 @@ where items.extension_pack_id is null and (
     and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
     and items.pass_pct is null
     and not exists (
-      select 1 from public.content_item_revisions r
+      select 1 from learn.content_item_revisions r
       where r.item_id = items.id and r.action not in ('created', 'source-sync')
     )
   )
@@ -81046,7 +81046,7 @@ where items.extension_pack_id is null and (
     and coalesce(nullif(btrim(items.content_version), ''), '1') = '1'
     and items.pass_pct is null
     and not exists (
-      select 1 from public.content_item_revisions r
+      select 1 from learn.content_item_revisions r
       where r.item_id = items.id and r.action not in ('created', 'source-sync')
     )
   )
@@ -81066,104 +81066,104 @@ where items.extension_pack_id is null and (
     items.content_version = '1'
     and excluded.content_version <> '1'
     and not exists (
-      select 1 from public.content_item_revisions r
+      select 1 from learn.content_item_revisions r
       where r.item_id = items.id and r.action not in ('created', 'source-sync')
     )
   )
   or (items.pass_pct is null and excluded.pass_pct is not null)
 );
 
-update public.items as items
+update learn.items as items
 set skill_ids = array_append(items.skill_ids, 'two-pointers')
 where items.id in ('prep-arrays-trap-most-water', 'prep-arrays-find-intersection-of-two-sorted', 'prep-arrays-find-duplicate-number', 'prep-arrays-merge-two-sorted-arrays', 'prep-arrays-move-all-zeros-to-end', 'prep-arrays-next-permutation', 'prep-arrays-remove-duplicates-in-place', 'prep-arrays-reverse-array', 'prep-arrays-rotate-array', 'prep-arrays-trap-rain-water')
   and items.kind = 'problem'
   and items.skill_ids = array['arrays', 'array']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['array']::text[]
 where items.id = 'imp-56-squares-of-a-sorted-array'
   and items.kind = 'problem'
   and items.skill_ids = array['binary-search', 'two-pointers']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['intervals', 'union-find']::text[]
 where items.id = 'prep-design-amount-of-new-area-painted-each-day'
   and items.kind = 'problem'
   and items.skill_ids = array['design', 'array']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-design-dot-product-of-two-sparse-vectors'
   and items.kind = 'problem'
   and items.skill_ids = array['design']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['union-find']::text[]
 where items.id = 'prep-hash-maps-remove-duplicate-contacts'
   and items.kind = 'problem'
   and items.skill_ids = array['hash-maps', 'hash-map']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-linked-lists-find-intersection-of-two-lists'
   and items.kind = 'problem'
   and items.skill_ids = array['linked-lists', 'linked-list']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-linked-lists-merge-two-sorted-lists'
   and items.kind = 'problem'
   and items.skill_ids = array['linked-lists', 'linked-list']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers', 'hash-map']::text[]
 where items.id = 'prep-math-is-strobogrammatic-number'
   and items.kind = 'problem'
   and items.skill_ids = array['math']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['bit-manipulation']::text[]
 where items.id = 'prep-math-log-two'
   and items.kind = 'problem'
   and items.skill_ids = array['math']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-math-next-greater-element-iii'
   and items.kind = 'problem'
   and items.skill_ids = array['math']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers', 'sorting']::text[]
 where items.id = 'prep-matrices-min-distance-of-meeting-point'
   and items.kind = 'problem'
   and items.skill_ids = array['matrices', 'grid']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-stacks-queues-trapping-rain-water'
   and items.kind = 'problem'
   and items.skill_ids = array['stacks-queues', 'stack']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-streams-io-reverse-content-of-file-in-place'
   and items.kind = 'problem'
   and items.skill_ids = array['streams-io', 'design']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-strings-longest-palindromic-substring'
   and items.kind = 'problem'
   and items.skill_ids = array['strings', 'string']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-strings-reverse-words'
   and items.kind = 'problem'
   and items.skill_ids = array['strings', 'string']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-strings-reverse-words-in-a-string'
   and items.kind = 'problem'
   and items.skill_ids = array['strings', 'string']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-strings-shortest-way-to-form-string'
   and items.kind = 'problem'
   and items.skill_ids = array['strings', 'string', 'greedy']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-strings-swap-adjacent-in-lr-string'
   and items.kind = 'problem'
   and items.skill_ids = array['strings', 'string']::text[];
-update public.items as items
+update learn.items as items
 set skill_ids = items.skill_ids || array['two-pointers']::text[]
 where items.id = 'prep-trees-lowest-common-ancestor-of-a-binary-tree-iii'
   and items.kind = 'problem'
@@ -81245,7 +81245,7 @@ with historical_lesson_blocks(item_id, prior_md5s, next_blocks) as (values
   ('trees-recursion-subtree', array['528330f23c6d8dc50ef9871c1f509121', '9d888882dacaf5140de24b6cc1b593bd', 'ab805a5c27fd92f94415d9c04e20ddaf']::text[], '[{"kind":"prose","text":"Trees are the place where recursion finally feels obvious. The reason is structural: a binary tree is either **empty**, or a node holding a value and two children — and each child is _itself_ a tree. The left subtree is a smaller tree. The right subtree is a smaller tree. So a function that answers a question about a tree can answer it by asking the same question about its two subtrees."},{"kind":"heading","level":2,"text":"The whole shape in one sentence"},{"kind":"prose","text":"Many recursive tree functions follow one skeleton: handle the empty tree, recurse into the two children, then combine their answers with the current node."},{"kind":"callout","tone":"remember","title":"The base case is the empty tree","text":"`root == nil` is not an edge case you bolt on later — it is the bottom of the recursion. Get its return value right (0, nil, true, an empty slice) and the rest of the function usually writes itself."},{"kind":"heading","level":2,"text":"Three slots to fill"},{"kind":"list","ordered":true,"items":["**Base case** — what is the answer for an empty tree?","**Recurse** — call yourself on `root.Left` and `root.Right`.","**Combine** — fold the two child answers together with `root.Val`."]},{"kind":"code","id":"lab","lang":"go","code":"type TreeNode struct {\n\tVal   int\n\tLeft  *TreeNode\n\tRight *TreeNode\n}\n\nfunc maxDepth(root *TreeNode) int {\n\tif root == nil {\n\t\treturn 0 // base case: an empty tree has depth 0\n\t}\n\tl := maxDepth(root.Left)  // smaller tree\n\tr := maxDepth(root.Right) // smaller tree\n\tif l > r {\n\t\treturn l + 1\n\t}\n\treturn r + 1 // combine: deeper child + this node\n}","caption":"Max depth: base case 0, combine with max + 1","run":{"stdin":"{\"root\":[3,9,20,null,null,15,7]}","expectedStdout":"3","challenge":"Hang a deeper child under 15 and predict the new depth before re-running."}},{"kind":"callout","tone":"warn","title":"Take the leap of faith","text":"Trust that the recursive call already returns the correct answer for the subtree. Your only job is the combine step. If you find yourself reaching past `root.Left` into `root.Left.Left`, you are fighting the recursion instead of using it."},{"kind":"callout","tone":"note","title":"Complexity","text":"A full recursive tree computation visits each of n nodes once, so it takes O(n) time. The call stack holds at most one root-to-leaf path: O(h) space for tree height h, which is O(n) in a fully skewed tree."},{"kind":"keyPoints","points":["A tree is empty, or a node whose two children are themselves trees.","Fill three slots: base case, recurse on both children, combine.","The empty-tree return value anchors the whole recursion.","Assume the recursive call is correct on the subtree — only combine."]},{"kind":"problemRef","itemId":"tree-traversals","note":"Every traversal here is this same skeleton with the ''combine'' step moved around."}]'::jsonb),
   ('trees-trie-tree-of-characters', array['43fcbd30c03e61c529f6f33b9dce95a5', 'c188acd03c41e11a64615f56ac8af8f4']::text[], '[{"kind":"prose","text":"A **trie** (prefix tree) is not a new data structure so much as a tree with a clever labeling: each edge is a character, and the path from the root down to a node _spells a prefix_. Words that share a prefix share a path. That single idea is what makes a trie fast at questions like \"do any stored words start with `app`?\""},{"kind":"heading","level":2,"text":"The node is itself a tree"},{"kind":"code","lang":"go","code":"type Trie struct {\n\tchildren [26]*Trie // children[''a''-''a''] ... children[''z''-''a'']\n\tisWord   bool      // true if a word ends exactly here\n}\n\nfunc Constructor() Trie {\n\treturn Trie{}\n}","caption":"One child slot per lowercase letter, plus an end-of-word flag"},{"kind":"prose","text":"Look at the type: every entry in `children` is another `*Trie`. So a child is a smaller trie — the same _a subtree is a smaller tree_ idea from recursion, now with 26 possible children instead of 2. To descend one character is to move from a tree to one of its subtrees."},{"kind":"callout","tone":"note","title":"Alphabet contract","text":"This fixed-array version accepts lowercase ASCII `a`–`z` only. Other characters need validation or a different child lookup, such as a map keyed by runes."},{"kind":"heading","level":2,"text":"One walk: insert, search, and prefix"},{"kind":"code","lang":"go","code":"func (t *Trie) Insert(word string) {\n\tnode := t\n\tfor i := 0; i < len(word); i++ {\n\t\tc := word[i] - ''a''\n\t\tif node.children[c] == nil {\n\t\t\tnode.children[c] = &Trie{}\n\t\t}\n\t\tnode = node.children[c]\n\t}\n\tnode.isWord = true\n}\n\n// walk follows s and returns the node it lands on, or nil if the path breaks.\nfunc (t *Trie) walk(s string) *Trie {\n\tnode := t\n\tfor i := 0; i < len(s); i++ {\n\t\tc := s[i] - ''a''\n\t\tif node.children[c] == nil {\n\t\t\treturn nil\n\t\t}\n\t\tnode = node.children[c]\n\t}\n\treturn node\n}\n\nfunc (t *Trie) Search(word string) bool {\n\tnode := t.walk(word)\n\treturn node != nil && node.isWord\n}\n\nfunc (t *Trie) StartsWith(prefix string) bool {\n\treturn t.walk(prefix) != nil\n}","caption":"Insert creates missing nodes; walk just follows them"},{"kind":"list","items":["**Search** and **StartsWith** run the _identical_ walk down the tree.","The only difference: search also checks `isWord` — did a word end exactly here, or did we just pass through?","Insert is the same walk, except it creates a child whenever the path is missing."]},{"kind":"callout","tone":"remember","title":"Why bother versus a hash set","text":"A hash set answers \"is this exact word stored?\" in O(len). A trie answers that _and_ \"does any word start with this prefix?\" in O(len) — independent of how many words you stored. Prefix queries are the whole reason a trie exists."},{"kind":"callout","tone":"warn","title":"Watch out","text":"Surviving the walk proves only that the prefix exists. Search must also check the isWord flag on the last node; startsWith is the method that stops at the walk."},{"kind":"keyPoints","points":["A trie is a tree whose edges are characters; a root-to-node path spells a prefix.","Each child is itself a smaller trie — the recursion mindset transfers directly.","Insert, search, and prefix-check are the same downward walk.","`isWord` is what separates a real word from a prefix passed through en route."]},{"kind":"problemRef","itemId":"trie","note":"Build insert / search / startsWith here — they are three views of one walk."}]'::jsonb),
   ('tries-prefix-paths', array['00db23e80acddca1b2bd3d1c11dd3123', '2f739af2fbba3ed644c5a3be829976e5']::text[], '[{"kind":"prose","text":"A trie turns every word into a path of character edges from a root. Words with the same prefix share nodes, so insert and lookup depend on word length rather than the number of stored words."},{"kind":"heading","level":2,"text":"The invariant"},{"kind":"callout","tone":"remember","title":"Keep this true","text":"After consuming the first `i` characters, the current node represents exactly that prefix. A terminal marker answers whether the path is also a complete stored word."},{"kind":"steps","steps":[{"title":"Walk characters","caption":"Follow the child edge for each character in order."},{"title":"Create on insert","caption":"Allocate a missing child only while inserting."},{"title":"Check the right condition","caption":"Prefix lookup needs the path; exact lookup also needs the terminal marker."}]},{"kind":"code","lang":"go","code":"type node struct {\n\tchildren map[rune]*node\n\tterminal bool\n}\n\nfunc (n *node) insert(word string) {\n\tcur := n\n\tfor _, ch := range word {\n\t\tif cur.children[ch] == nil { cur.children[ch] = &node{children: map[rune]*node{}} }\n\t\tcur = cur.children[ch]\n\t}\n\tcur.terminal = true\n}","caption":"Insertion creates only the suffix not already shared."},{"kind":"callout","tone":"note","title":"Interview edge","text":"A path for `app` may exist because `apple` was inserted. Exact search is false until the node for `app` has its own terminal marker."},{"kind":"callout","tone":"warn","title":"Watch out","text":"Create the children map when you create the node. The next character always writes into the node you just made, and writing into a nil map panics."},{"kind":"keyPoints","points":["Trie paths encode prefixes; terminal markers encode complete words.","Insert creates missing edges, while lookup never mutates the trie.","Insert, exact search, and prefix search take O(L) expected time for L encoded input bytes with hash-map children."]},{"kind":"problemRef","itemId":"trie-methods-core","note":"Implement insert, exact search, and starts-with against one shared structure."}]'::jsonb)
-) update public.items as items
+) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks}', historical_lesson_blocks.next_blocks, true),
     updated_at = now()
 from historical_lesson_blocks
@@ -81372,7 +81372,7 @@ with authored_notebook_comics(item_id, source_warning, comic) as (values
   ('pointer-memory-level-one', '{"kind":"callout","tone":"warn","title":"Watch out","text":"When two sorted lists disagree, advance only the side with the smaller value. Advancing both can skip a match that the larger value was about to meet."}'::jsonb, '{"title":"The double skip","panels":[{"speaker":"a","mood":"smug","code":"case a[i] != b[j]: i++; j++","output":"intersection: []","bubble":"Different values can’t match here, so skip both! [1 2 4 5 7] vs [2 3 5 7 9]."},{"speaker":"b","mood":"happy","code":"case a[i] < b[j]: i++\ndefault: j++","output":"intersection: [2 5 7]","bubble":"b’s 2 matched a’s next value! Drop only the smaller side and 2, 5, 7 all survive."}]}'::jsonb),
   ('pointer-memory-level-two', '{"kind":"callout","tone":"warn","title":"Watch out","text":"In Container With Most Water, always move the shorter wall. It caps every narrower container it could still form, so it is the only wall you can discard safely."}'::jsonb, '{"title":"The tall-wall retreat","panels":[{"speaker":"a","mood":"smug","code":"if height[l] < height[r] { r-- }","output":"max area: 8","bubble":"The tall wall hogs all that width. Move it in and keep the short one!"},{"speaker":"b","mood":"happy","code":"if height[l] < height[r] { l++ }","output":"max area: 49","bubble":"The short wall capped every narrower box. Move it instead and the 8–7 pair holds 49."}]}'::jsonb),
   ('pointer-memory-level-three', '{"kind":"callout","tone":"warn","title":"Watch out","text":"In Trapping Rain Water, settle the lower side. Its water level is fixed by its own running max, while the taller side''s level still depends on walls you have not seen."}'::jsonb, '{"title":"The tall-side guess","panels":[{"speaker":"a","mood":"smug","code":"if height[l] > height[r] {","output":"trapped: 14","bubble":"Tall walls hold more water, so I’ll settle whichever side is taller!"},{"speaker":"b","mood":"happy","code":"if height[l] < height[r] {","output":"trapped: 6","bubble":"The taller side’s level still depends on walls beyond it. Settle the lower side: 6 units."}]}'::jsonb)
-) update public.items as items
+) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', authored_notebook_comics.comic, true),
     updated_at = now()
 from authored_notebook_comics
@@ -81392,7 +81392,7 @@ where items.id = authored_notebook_comics.item_id
   ) = jsonb_build_array(authored_notebook_comics.source_warning)
   and not (items.lesson_body ? 'notebookComic');
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,1,text}', '"Measure the answer only while the window is valid. This sum-limit example uses non-negative values and a non-negative limit, so dropping the leftmost value cannot increase the sum; negative values break that monotone argument."'::jsonb, false),
     updated_at = now()
 where items.id = 'pattern-sliding-window'
@@ -81400,7 +81400,7 @@ where items.id = 'pattern-sliding-window'
   and items.lesson_body #>> '{blocks,1,title}' = 'The invariant'
   and items.lesson_body #>> '{blocks,1,text}' = 'Whenever you measure the answer the window is valid — expand freely, but shrink from the left until the constraint holds before `best` is allowed to look.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,6,items,0}', '"**Converging** — pointers start at opposite ends and move inward. Sorted pair sums use value order to skip candidates; palindrome checks compare mirrored characters; container-with-most-water moves past the shorter side."'::jsonb, false),
     updated_at = now()
 where items.id = 'arrays-two-pointer-sorted'
@@ -81408,7 +81408,7 @@ where items.id = 'arrays-two-pointer-sorted'
   and items.lesson_body #>> '{blocks,6,kind}' = 'list'
   and items.lesson_body #>> '{blocks,6,items,0}' = '**Converging** — pointers start at opposite ends and move toward each other. Needs sorted (or otherwise ordered) data: pair sums, palindrome checks, container-with-most-water.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,5,text}', '"For longest windows with an at-most constraint, shrink while invalid and measure after restoring. For shortest windows meeting an at-least constraint, measure and shrink while valid. These rules need a monotone constraint; negative-number sums can break the usual proof."'::jsonb, false),
     updated_at = now()
 where items.id = 'arrays-sliding-window-invariant'
@@ -81416,7 +81416,7 @@ where items.id = 'arrays-sliding-window-invariant'
   and items.lesson_body #>> '{blocks,5,title}' = 'Which direction do you shrink?'
   and items.lesson_body #>> '{blocks,5,text}' = 'The shrink condition decides the problem you are solving. Shrink _while invalid_ to find the **longest** valid window; shrink _while still valid_ to find the **shortest** one. Getting this backwards is the classic sliding-window bug.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,7,items,1}', '"**Shortest / smallest** — for a monotone lower-bound condition, grow until it holds, then measure and shrink while it still holds."'::jsonb, false),
     updated_at = now()
 where items.id = 'arrays-sliding-window-invariant'
@@ -81424,7 +81424,7 @@ where items.id = 'arrays-sliding-window-invariant'
   and items.lesson_body #>> '{blocks,7,kind}' = 'list'
   and items.lesson_body #>> '{blocks,7,items,1}' = '**Shortest / smallest** — grow until _P_ first holds, then shrink as far as it still holds, measuring each step.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,8,points,2}', '"For monotone constraints: shrink while invalid for longest at-most windows; measure then shrink while valid for shortest at-least windows."'::jsonb, false),
     updated_at = now()
 where items.id = 'arrays-sliding-window-invariant'
@@ -81432,7 +81432,7 @@ where items.id = 'arrays-sliding-window-invariant'
   and items.lesson_body #>> '{blocks,8,kind}' = 'keyPoints'
   and items.lesson_body #>> '{blocks,8,points,2}' = 'Shrink-while-invalid finds the longest window; shrink-while-valid finds the shortest.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{summary}', '"Keep the first qualifying index or end sentinel inside [lo, hi]."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81440,7 +81440,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.lesson_body #>> '{kind}' = 'lesson'
   and items.lesson_body #>> '{summary}' = 'One loop invariant kills every off-by-one: the answer always lives in [lo, hi).';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,2,text}', '"Use `[lo, hi)` for the unresolved array indices, starting with `lo, hi := 0, len(a)`. The boundary — the first qualifying index, or `len(a)` when none qualifies — stays in the closed range `[lo, hi]`. The upper endpoint can be the answer even though it is excluded from the unresolved indices. When `lo == hi`, that boundary is the answer."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81448,7 +81448,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.lesson_body #>> '{blocks,2,kind}' = 'prose'
   and items.lesson_body #>> '{blocks,2,text}' = 'Use `[lo, hi)` — `lo` included, `hi` excluded. Start with `lo, hi := 0, len(a)`. The invariant you protect on every iteration: _the answer is somewhere in `[lo, hi)`_. When `lo == hi` the window is empty, the loop ends, and `lo` **is** the answer.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,3,items,0}', '"**`mid := lo + (hi-lo)/2`** — biased low, so `lo <= mid < hi`; with valid slice indices it avoids overflowing `lo + hi`."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81456,7 +81456,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.lesson_body #>> '{blocks,3,kind}' = 'list'
   and items.lesson_body #>> '{blocks,3,items,0}' = '**`mid := lo + (hi-lo)/2`** — biased low, so `lo <= mid < hi`; never overflows.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,3,items,2}', '"**Answer could be `mid`?** move `hi = mid` (`mid` remains a possible boundary)."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81464,7 +81464,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.lesson_body #>> '{blocks,3,kind}' = 'list'
   and items.lesson_body #>> '{blocks,3,items,2}' = '**Answer could be `mid`?** move `hi = mid` (keep `mid`, `hi` is excluded anyway).';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,4,code}', '"func lowerBound(a []int, target int) int {\n\tlo, hi := 0, len(a) // boundary, including len(a), stays in [lo, hi]\n\tfor lo < hi {\n\t\tmid := lo + (hi-lo)/2 // lo <= mid < hi for slice indices\n\t\tif a[mid] < target {\n\t\t\tlo = mid + 1 // a[mid] can''t be it — drop it\n\t\t} else {\n\t\t\thi = mid // a[mid] might be it — keep it\n\t\t}\n\t}\n\treturn lo // first index with a[i] >= target, or len(a)\n}"'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81483,7 +81483,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
 	return lo // lo == hi: first index with a[i] >= target
 }';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,9,points,0}', '"Unresolved indices occupy `[lo, hi)`; the boundary, including `len(a)` as the end sentinel, stays in `[lo, hi]`."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81491,7 +81491,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.lesson_body #>> '{blocks,9,kind}' = 'keyPoints'
   and items.lesson_body #>> '{blocks,9,points,0}' = 'Commit to `[lo, hi)` and state the invariant "answer is in `[lo, hi)`" out loud.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,9,points,1}', '"For slice indices, `mid = lo + (hi-lo)/2` is biased low and avoids `lo + hi` overflow; pair it with `lo = mid+1` / `hi = mid`."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
@@ -81499,7 +81499,7 @@ where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.lesson_body #>> '{blocks,9,kind}' = 'keyPoints'
   and items.lesson_body #>> '{blocks,9,points,1}' = '`mid = lo + (hi-lo)/2` is biased low and overflow-safe; pair it with `lo = mid+1` / `hi = mid`.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{summary}', '"Binary search a monotone yes/no question over a bounded, discrete domain."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81507,7 +81507,7 @@ where items.id = 'binary-search-monotonic-predicate'
   and items.lesson_body #>> '{kind}' = 'lesson'
   and items.lesson_body #>> '{summary}' = 'Any question that flips from no to yes exactly once can be binary searched.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,0,text}', '"Most people learn binary search as \"find a number in a sorted array.\" The broader idea works on a bounded, discrete, ordered domain: if a **yes/no question** has a _no-then-yes_ answer sequence, you can locate the boundary in `O(log n)` predicate calls over n candidates."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81515,7 +81515,7 @@ where items.id = 'binary-search-monotonic-predicate'
   and items.lesson_body #>> '{blocks,0,kind}' = 'prose'
   and items.lesson_body #>> '{blocks,0,text}' = 'Most people learn binary search as "find a number in a sorted array." That is the smallest, least interesting case. The real idea: if you can ask a **yes/no question** whose answer flips from _no_ to _yes_ exactly once as you scan an ordered domain, you can find that flip point in `O(log n)` questions.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,2,text}', '"Call the question `pred(x)`. Within the chosen bounds, the key requirement is **monotonicity**: once `pred` becomes true it stays true. So the domain looks like `false false false | true true true`, and your job is to find the **first** true position, or the upper bound if none is true."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81523,7 +81523,7 @@ where items.id = 'binary-search-monotonic-predicate'
   and items.lesson_body #>> '{blocks,2,kind}' = 'prose'
   and items.lesson_body #>> '{blocks,2,text}' = 'Call the question `pred(x)`. The one requirement is **monotonicity**: once `pred` becomes true it stays true. So the domain looks like `false false false | true true true`, and your whole job is to find the boundary — the **first** `x` where `pred(x)` is true.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,3,title}', '"The key precondition"'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81531,7 +81531,7 @@ where items.id = 'binary-search-monotonic-predicate'
   and items.lesson_body #>> '{blocks,3,kind}' = 'callout'
   and items.lesson_body #>> '{blocks,3,title}' = 'The only precondition';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,3,text}', '"Choose finite bounds and prove the predicate is monotonic across them. A sorted array is one common source of that property; the cost of each predicate call also counts toward total runtime."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81539,7 +81539,7 @@ where items.id = 'binary-search-monotonic-predicate'
   and items.lesson_body #>> '{blocks,3,kind}' = 'callout'
   and items.lesson_body #>> '{blocks,3,text}' = 'Binary search needs a monotonic predicate, not a sorted array. Sortedness is just the most common way to hand you monotonicity for free.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,4,code}', '"// firstTrue returns the smallest x in [lo, hi) with pred(x) true,\n// or hi if pred is never true. pred must be monotonic.\n// Requires 0 <= lo <= hi so midpoint arithmetic stays in range.\nfunc firstTrue(lo, hi int, pred func(int) bool) int {\n\tfor lo < hi {\n\t\tmid := lo + (hi-lo)/2\n\t\tif pred(mid) {\n\t\t\thi = mid // mid might be the answer — keep it\n\t\t} else {\n\t\t\tlo = mid + 1 // mid is too small — discard it\n\t\t}\n\t}\n\treturn lo\n}"'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81559,7 +81559,7 @@ func firstTrue(lo, hi int, pred func(int) bool) int {
 	return lo
 }';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks,8,points,2}', '"Choose finite bounds and prove the predicate before reusing the boundary finder."'::jsonb, false),
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
@@ -81567,42 +81567,42 @@ where items.id = 'binary-search-monotonic-predicate'
   and items.lesson_body #>> '{blocks,8,kind}' = 'keyPoints'
   and items.lesson_body #>> '{blocks,8,points,2}' = 'Write the boundary finder once; every problem becomes "what is my `pred`?".';
 
-update public.items as items
+update learn.items as items
 set summary = 'Keep the first qualifying index or end sentinel inside [lo, hi].',
     updated_at = now()
 where items.id = 'binary-search-boundaries-without-off-by-one'
   and items.kind = 'reading'
   and items.summary = 'One loop invariant kills every off-by-one: the answer always lives in [lo, hi).';
 
-update public.items as items
+update learn.items as items
 set summary = 'Binary search a monotone yes/no question over a bounded, discrete domain.',
     updated_at = now()
 where items.id = 'binary-search-monotonic-predicate'
   and items.kind = 'reading'
   and items.summary = 'Any question that flips from no to yes exactly once can be binary searched.';
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', '{"title":"The greedy window","panels":[{"speaker":"a","mood":"smug","code":"sum += nums[right]","output":"window=[2 1 5 1] sum=9","bubble":"Grow only! Bigger window, bigger best — the limit can wait until the end."},{"speaker":"b","mood":"worried","code":"best = max(best, right-left+1)","output":"best=4 (sum=9, limit=7)","bubble":"My four-cell winner totals 9, above 7. Since values are non-negative, shrinking first would have kept me honest!"}]}'::jsonb, false),
     updated_at = now()
 where items.id = 'pattern-sliding-window'
   and items.kind = 'reading'
   and items.lesson_body->'notebookComic' = '{"title":"The greedy window","panels":[{"speaker":"a","mood":"smug","code":"sum += nums[right]","output":"window=[2 1 5 1] sum=9","bubble":"Grow only! Bigger window, bigger best — the limit can wait until the end."},{"speaker":"b","mood":"worried","code":"best = right - left + 1","output":"best=6 (sum=14, limit=7)","bubble":"My champion window is illegal — I never evicted when sum blew past 7!"}]}'::jsonb;
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', '{"title":"The midpoint wrap","panels":[{"speaker":"a","mood":"smug","code":"mid := (lo + hi) / 2","output":"mid=5","bubble":"Average of two indexes — sixth-grade math, nothing can go wrong!"},{"speaker":"b","mood":"worried","code":"lo, hi := int64(2), int64(math.MaxInt64)","output":"mid=-4611686018427387903","bubble":"lo+hi wrapped negative! With 0 ≤ lo ≤ hi, the difference form stays safe."}]}'::jsonb, false),
     updated_at = now()
 where items.id = 'pattern-bit-manipulation'
   and items.kind = 'reading'
   and items.lesson_body->'notebookComic' = '{"title":"The midpoint wrap","panels":[{"speaker":"a","mood":"smug","code":"mid := (lo + hi) / 2","output":"mid=5","bubble":"Average of two indexes — sixth-grade math, nothing can go wrong!"},{"speaker":"b","mood":"worried","code":"lo, hi = 2, math.MaxInt","output":"mid=-4611686018427387903","bubble":"lo+hi wrapped negative! lo + (hi-lo)/2 never overflows."}]}'::jsonb;
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', '{"title":"The tall-tree trap","panels":[{"speaker":"a","mood":"smug","code":"parent[find(b)] = find(a)","output":"merged!","bubble":"Skipped the size check — union still merges fine without it!"},{"speaker":"b","mood":"worried","code":"find(1)","output":"999999 parent hops on the first find…","bubble":"Without balancing, each union hung the old tree under a new root. Compression only helps after this first long walk!"}]}'::jsonb, false),
     updated_at = now()
 where items.id = 'pattern-union-find'
   and items.kind = 'reading'
   and items.lesson_body->'notebookComic' = '{"title":"The tall-tree trap","panels":[{"speaker":"a","mood":"smug","code":"parent[find(b)] = find(a)","output":"merged!","bubble":"Skipped the size check — union still merges fine without it!"},{"speaker":"b","mood":"worried","code":"find(n - 1)","output":"999999 parent hops later…","bubble":"Every union hung the big tree under the small one — find is O(n) now!"}]}'::jsonb;
 
-update public.items as items
+update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', '{"title":"The negative edge","panels":[{"speaker":"a","mood":"smug","code":"0→3 (4), 0→2 (6)","output":"pop 3 at distance 4","bubble":"Four is final — no later route can improve a popped node!"},{"speaker":"b","mood":"worried","code":"2→3 (-7)","output":"path 0→2→3 costs -1","bubble":"The negative edge breaks that proof. A settle-once version misses this; use Bellman-Ford!"}]}'::jsonb, false),
     updated_at = now()
 where items.id = 'pattern-dijkstra'
@@ -81727,7 +81727,7 @@ with authored_notebook_content(item_id, source_blocks, content) as (values
   ('pointer-memory-level-one', '[{"kind":"prose","text":"The list-intersection room shares LCA III’s exact switch-at-`nil` rule. The other four are close study relatives: sorted rails align current values or indices, a merge attaches one current node, and a hare catches a tortoise on one chain. Infer the legal next move from the visible structure before reading each rule."},{"kind":"image","src":"/catalog/memory-scenes/data-structures-cabin/linked-list.8dc7580b6916.webp","alt":"Linked nodes for path switching, merging, and cycle detection","caption":"The data structure stays visible while you infer the pointer move.","width":1376,"height":768},{"kind":"heading","level":3,"text":"Find Intersection of Two Sorted Arrays"},{"kind":"prose","text":"Look at the evidence first: [1,2,4,5,6] and [2,3,5,7] yield [2,5]."},{"kind":"problemRef","itemId":"prep-arrays-find-intersection-of-two-sorted","note":"Why is the smaller unmatched value unable to match anything later on the other rail?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Compare current sorted values; advance only the smaller, or emit one match and advance both. The pointers compare values, while LCA III compares node identity and switches only at nil."},{"kind":"heading","level":3,"text":"Dot Product of Two Sparse Vectors"},{"kind":"prose","text":"Look at the evidence first: [1,0,0,2,3] · [0,3,0,4,0] = 2×4 = 8 at index 3."},{"kind":"problemRef","itemId":"prep-design-dot-product-of-two-sparse-vectors","note":"Why can a nonzero pair contribute only when both stored indices coincide?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Each vector stores ordered nonzero (index,value) pairs; multiply only equal indices and skip the smaller unmatched index. Like sorted-array intersection, the rails align by order; the output is a sum of products, not matching values."},{"kind":"heading","level":3,"text":"Find Intersection of Two Lists"},{"kind":"prose","text":"Look at the evidence first: A=3→7→8→4→5 and B=9→8→4→5 share the same node 8; the walkers meet at 8."},{"kind":"problemRef","itemId":"prep-linked-lists-find-intersection-of-two-lists","note":"How can the different private prefixes cancel without counting nodes?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"One walker traverses A then B and the other B then A; after equal combined distance they meet at the shared node or nil. This is LCA III’s exact path-switching template, with Next links instead of Parent links."},{"kind":"heading","level":3,"text":"Linked List Cycle"},{"kind":"prose","text":"Look at the evidence first: In 3→2→0→4↺2, fast catches slow at node 4; the answer is true."},{"kind":"problemRef","itemId":"linked-list-cycle","note":"Why must a double-speed walker catch the other if no nil end exists?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Fast advances two links and slow one; nil proves no cycle, while node identity equality proves a cycle. Both pointers stay on one chain at different speeds; neither switches to a second start."},{"kind":"heading","level":3,"text":"Merge Two Sorted Lists"},{"kind":"prose","text":"Look at the evidence first: [1,2,4] and [1,3,4] link into [1,1,2,3,4,4]."},{"kind":"problemRef","itemId":"prep-linked-lists-merge-two-sorted-lists","note":"Which head can be attached without hiding a smaller node behind it?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"The output behind dummy is sorted; attach the smaller current head, advance that list, then link the remaining tail. The sorted-array scan emits matches; this scan physically links every node into one sorted list."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\ta := []int{1, 2, 4, 5, 7}\n\tb := []int{2, 3, 5, 7, 9}\n\ti, j := 0, 0\n\tboth := []int{}\n\tfor i < len(a) && j < len(b) {\n\t\tswitch {\n\t\tcase a[i] == b[j]:\n\t\t\tfmt.Printf(\"match %d\\n\", a[i])\n\t\t\tboth = append(both, a[i])\n\t\t\ti++\n\t\t\tj++\n\t\tcase a[i] < b[j]:\n\t\t\tfmt.Printf(\"drop a[%d]=%d: smaller than %d\\n\", i, a[i], b[j])\n\t\t\ti++\n\t\tdefault:\n\t\t\tfmt.Printf(\"drop b[%d]=%d: smaller than %d\\n\", j, b[j], a[i])\n\t\t\tj++\n\t\t}\n\t}\n\tfmt.Println(\"intersection:\", both)\n}","caption":"Sorted rails: discard only the smaller unmatched value; a match advances both.","run":{"expectedStdout":"drop a[0]=1: smaller than 2\nmatch 2\ndrop b[1]=3: smaller than 4\ndrop a[2]=4: smaller than 5\nmatch 5\nmatch 7\nintersection: [2 5 7]\n","challenge":"Append 9 to a and predict which new line prints before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"When two sorted lists disagree, advance only the side with the smaller value. Advancing both can skip a match that the larger value was about to meet."},{"kind":"keyPoints","points":["Switching paths compensates for unequal private prefixes.","Sorted rails discard the smaller unmatched value or index.","Fast and slow walkers use relative speed to prove a cycle."]}]'::jsonb, '{"definition":{"keyword":"DROP THE SMALLER","examples":["if a[i] == b[j] { i++; j++ }","else if a[i] < b[j] { i++ }","else { j++ }"]},"anatomy":{"title":"Anatomy of two sorted rails","lines":[{"code":"for i < len(a) && j < len(b) {","note":"stop when one rail runs out","tone":"pink"},{"code":"  switch {"},{"code":"  case a[i] == b[j]:","note":"match: emit it once","tone":"green"},{"code":"    both = append(both, a[i]); i++; j++","note":"advance both rails","tone":"blue"},{"code":"  case a[i] < b[j]:","note":"a[i] is below all of b[j:]","tone":"orange"},{"code":"    i++","note":"drop only the smaller","tone":"purple"},{"code":"  default:"},{"code":"    j++","note":"the mirror case for b[j]","tone":"pink"}],"caption":"Both rails are sorted, so a value smaller than the other rail’s current one can never match anything later."},"quiz":{"questions":[{"prompt":"Sparse vectors store sorted (index, value) pairs. The current pairs are (3, 2) and (5, 4). What happens?","choices":["Multiply 2×4 and advance both","Advance the side holding index 3","Advance the side holding index 5","Stop: the dot product is complete"],"answerIndex":1,"explanation":"Only equal indices contribute; index 3 is below every index left on the other rail, so its pair can never be multiplied."},{"prompt":"In Linked List Cycle, what proves the list has no cycle?","choices":["fast reaches nil, or fast.Next is nil","slow and fast hold equal values","slow reaches the middle node","fast laps slow twice"],"answerIndex":0,"explanation":"A list with a loop has no end, so reaching nil proves it is acyclic; only both walkers on the same node proves a cycle."},{"prompt":"Merging [1,2,4] and [1,3,4] behind a dummy head: what is always true of the chain behind the tail?","choices":["It holds only nodes from the first list","It is sorted in descending order","It contains each value once","It is a sorted chain of every node attached so far"],"answerIndex":3,"explanation":"Attaching the smaller current head keeps the output sorted, and both 1s and both 4s get linked: merging keeps duplicates."}]}}'::jsonb),
   ('pointer-memory-level-two', '[{"kind":"prose","text":"These nine rooms all use two positions, but they protect different things: a written prefix, an unread suffix, a mirrored pair, a width bound, or a cycle entrance. Ask what would be lost if the other pointer moved."},{"kind":"image","src":"/catalog/memory-scenes/data-structures-cabin/array.a25cafaa5154.webp","alt":"Indexed shelves showing read and write positions","caption":"The data structure stays visible while you infer the pointer move.","width":1376,"height":768},{"kind":"heading","level":3,"text":"Valid Palindrome"},{"kind":"prose","text":"Look at the evidence first: “Ab_a!” becomes A↔a and b↔b after skipping punctuation; true."},{"kind":"problemRef","itemId":"prep-strings-is-palindrome","note":"Which characters may be ignored without changing the mirror test?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Skip non-ASCII-alphanumeric bytes at each end, lowercase the compared bytes, and reject the first mismatch. The two ends must agree after normalization; sorted two-sum instead moves the end that can change the sum."},{"kind":"heading","level":3,"text":"Merge Two Sorted Arrays"},{"kind":"prose","text":"Look at the evidence first: [1,2,3,_,_,_] plus [2,5,6] becomes [1,2,2,3,5,6]."},{"kind":"problemRef","itemId":"prep-arrays-merge-two-sorted-arrays","note":"Why fill the empty suffix before touching the unread prefix?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Write the larger unmerged end value into a[k] from right to left; stop when all b values are placed. Linked-list merge moves links from the front; array merge writes from the back to protect unread a values."},{"kind":"heading","level":3,"text":"Move All Zeros to End"},{"kind":"prose","text":"Look at the evidence first: [0,1,0,3,12] compacts 1,3,12, then fills [0,0]."},{"kind":"problemRef","itemId":"prep-arrays-move-all-zeros-to-end","note":"Why can the written prefix never contain a zero or change nonzero order?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Write each encountered nonzero into the next prefix slot, then fill the untouched suffix with zeros. Unlike sorted deduplication, the keep rule is nonzero, and the suffix is explicitly zero-filled."},{"kind":"heading","level":3,"text":"Remove Duplicates in Place"},{"kind":"prose","text":"Look at the evidence first: [1,1,2,2,3] leaves [1,2,3] in the first three slots and returns 3."},{"kind":"problemRef","itemId":"prep-arrays-remove-duplicates-in-place","note":"How does the sorted rail prove a newly different value has not appeared earlier?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"On sorted input, a value different from the previous read value extends the unique written prefix. Move Zeros tests against zero; deduplication tests adjacent sorted values and returns the prefix length."},{"kind":"heading","level":3,"text":"Reverse Array"},{"kind":"prose","text":"Look at the evidence first: [1,2,3,4,5] swaps outer partners until [5,4,3,2,1]."},{"kind":"problemRef","itemId":"prep-arrays-reverse-array","note":"Why are the positions outside the two jaws already final?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Swap mirrored end positions, then move both pointers inward until they meet. Palindrome checks mirror partners without moving them; reverse array physically swaps them."},{"kind":"heading","level":3,"text":"Squares of a Sorted Array"},{"kind":"prose","text":"Look at the evidence first: [-4,-1,0,3,10] fills the output from the back and yields [0,1,9,16,100]."},{"kind":"problemRef","itemId":"imp-56-squares-of-a-sorted-array","note":"Why is the largest remaining square at one of the two input ends?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"A sorted rail has its largest absolute remaining value at an end; square that end into the output from right to left. Two Sum II moves by the pair sum; Squares chooses the larger absolute end and writes an output buffer."},{"kind":"heading","level":3,"text":"Container With Most Water"},{"kind":"prose","text":"Look at the evidence first: Heights [1,8,6,2,5,4,8,3] reach best area 40."},{"kind":"problemRef","itemId":"prep-arrays-trap-most-water","note":"Why can a narrower container using the same short wall never improve the area?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Measure width × shorter height, keep the best, and move the shorter boundary inward. Trapping Rain Water sums local basins with running maxima; this problem maximizes one pair of walls."},{"kind":"heading","level":3,"text":"Find the Duplicate Number"},{"kind":"prose","text":"Look at the evidence first: [1,3,4,2,2] creates index jumps whose cycle entrance is duplicate value 2."},{"kind":"problemRef","itemId":"prep-arrays-find-duplicate-number","note":"Why does a repeated value become the entrance to a cycle of index jumps?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Treat nums[i] as the next index; collide at two speeds, reset slow to 0, then advance both one jump at a time until they meet at the entrance. Linked List Cycle only returns a boolean; this second phase returns the duplicate entrance value."},{"kind":"heading","level":3,"text":"Reverse Content of File in Place"},{"kind":"prose","text":"Look at the evidence first: Read the bytes “hello”, swap inward in memory, then write “olleh” to the same path."},{"kind":"problemRef","itemId":"prep-streams-io-reverse-content-of-file-in-place","note":"Which bytes must trade places before the reversed buffer is written back?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Load the whole file as bytes, swap symmetric buffer positions, then write the reversed bytes to the same file. The reference loads O(file size) bytes; its separate random-access alternate really swaps on disk."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\theight := []int{1, 8, 6, 2, 5, 4, 8, 3, 7}\n\tl, r := 0, len(height)-1\n\tbest := 0\n\tfor l < r {\n\t\th := height[l]\n\t\tif height[r] < h {\n\t\t\th = height[r]\n\t\t}\n\t\tarea := h * (r - l)\n\t\tif area > best {\n\t\t\tbest = area\n\t\t}\n\t\tfmt.Printf(\"l=%d r=%d area=%d best=%d\\n\", l, r, area, best)\n\t\tif height[l] < height[r] {\n\t\t\tl++ // the shorter wall can never bound a larger area\n\t\t} else {\n\t\t\tr--\n\t\t}\n\t}\n\tfmt.Println(\"max area:\", best)\n}","caption":"Container With Most Water: move the shorter wall, because it already bounds every narrower container.","run":{"expectedStdout":"l=0 r=8 area=8 best=8\nl=1 r=8 area=49 best=49\nl=1 r=7 area=18 best=49\nl=1 r=6 area=40 best=49\nl=1 r=5 area=16 best=49\nl=1 r=4 area=15 best=49\nl=1 r=3 area=4 best=49\nl=1 r=2 area=6 best=49\nmax area: 49\n","challenge":"Make the last wall 9 tall and predict whether the best area changes before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"In Container With Most Water, always move the shorter wall. It caps every narrower container it could still form, so it is the only wall you can discard safely."},{"kind":"keyPoints","points":["Read/write scans preserve a finalized prefix.","Inward scans preserve a proof about discarded outside positions.","The file reference method loads the whole byte buffer before swapping; its memory cost is O(file size)."]}]'::jsonb, '{"definition":{"keyword":"READ, WRITE, NARROW","examples":["nums[w] = v; w++","a[k] = a[i]; i--; k--","if height[l] < height[r] { l++ }"]},"anatomy":{"title":"Anatomy of the container scan","lines":[{"code":"l, r := 0, len(height)-1","note":"the widest container first","tone":"pink"},{"code":"for l < r {"},{"code":"  h := min(height[l], height[r])","note":"the shorter wall caps the water","tone":"blue"},{"code":"  best = max(best, h*(r-l))","note":"record before moving","tone":"green"},{"code":"  if height[l] < height[r] {"},{"code":"    l++","note":"shorter wall: no narrower win","tone":"orange"},{"code":"  } else { r-- }","note":"on a tie either side is safe","tone":"purple"},{"code":"}"}],"caption":"A container that keeps the shorter wall can only get narrower under the same cap, so that wall is safely dropped."},"quiz":{"questions":[{"prompt":"Merge Two Sorted Arrays writes into a’s empty tail. Why fill from the back?","choices":["Writing from the front would overwrite unread values of a","Filling back to front sorts faster","b must be reversed first","Front writes need an extra pass"],"answerIndex":0,"explanation":"The free slots sit at a’s end, so placing the largest value there never clobbers an a value still waiting to be compared."},{"prompt":"Move Zeros on [0,1,0,3,12]: what does the written prefix nums[:w] always hold?","choices":["Every zero seen so far","The nonzero values read so far, in their original order","The largest values, sorted","A copy of the unread suffix"],"answerIndex":1,"explanation":"Each nonzero is copied to nums[w] in read order, so the prefix keeps relative order; zeros fill the tail after the scan."},{"prompt":"Squares of [-4,-1,0,3,10]: which end supplies the value for the output’s last free slot?","choices":["Always the left end","The end with the smaller absolute value","The middle element","The end with the larger absolute value"],"answerIndex":3,"explanation":"In sorted input the largest square comes from an end; writing it right to left fills the output in ascending order."}]}}'::jsonb),
   ('pointer-memory-level-three', '[{"kind":"prose","text":"The final ten problems test transfer. Two pointers alone do not give the move: the water bound, center parity, next permutation suffix, or digit rotation map supplies the proof. Linked List Cycle II belongs here even though its catalog tag omits `two-pointers`; its code still runs Floyd’s two walkers."},{"kind":"image","src":"/catalog/memory-scenes/data-structures-cabin/string.81d3274f9167.webp","alt":"Character ribbon for the string pointer problems","caption":"The data structure stays visible while you infer the pointer move.","width":1376,"height":768},{"kind":"heading","level":3,"text":"Trapping Rain Water"},{"kind":"prose","text":"Look at the evidence first: Heights [4,2,0,3,2,5] hold 9 units in total."},{"kind":"problemRef","itemId":"prep-arrays-trap-rain-water","note":"Why is one side’s water level settled when its known maximum is lower?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Track leftMax and rightMax; advance the side with the smaller known maximum and add its nonnegative deficit. Container With Most Water chooses one best pair; this method adds water at every settled interior slot."},{"kind":"heading","level":3,"text":"Longest Palindromic Substring"},{"kind":"prose","text":"Look at the evidence first: “cbbd” needs the even center between the two b characters to return “bb”."},{"kind":"problemRef","itemId":"prep-strings-longest-palindromic-substring","note":"Why must both one-character and between-character centers be tried?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Expand equal bytes around every odd and even center; record the longest span after the expansion stops. Valid Palindrome verifies one whole normalized string inward; this finds the longest raw substring outward."},{"kind":"heading","level":3,"text":"Reverse Words in a String"},{"kind":"prose","text":"Look at the evidence first: “  hello   world  ” becomes the word list [hello,world], then “world hello”."},{"kind":"problemRef","itemId":"prep-strings-reverse-words-in-a-string","note":"Why do extra and edge spaces disappear in the output?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Fields builds only nonempty word tokens; swap token ends inward and join with one space. The preserving-spaces variant reverses a byte buffer and keeps interior space runs rather than normalizing them."},{"kind":"heading","level":3,"text":"Reverse Words Preserving Spaces"},{"kind":"prose","text":"Look at the evidence first: “  hi   bob  ” is trimmed, reversed as bytes, then each word is repaired to “bob   hi”."},{"kind":"problemRef","itemId":"prep-strings-reverse-words","note":"Why does reversing a word locally restore its spelling after the full rail flips?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Trim edge spaces, reverse the whole byte slice, then reverse each non-space run; interior space runs remain. Fields and Join normalize all spacing; this method preserves interior runs, though their order reverses with the rail."},{"kind":"heading","level":3,"text":"Shortest Way to Form String"},{"kind":"prose","text":"Look at the evidence first: source “abc” forms target “abcbc” in two source passes."},{"kind":"problemRef","itemId":"prep-strings-shortest-way-to-form-string","note":"When is another full source pass useful, and when must the search stop?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Each source pass greedily advances the target pointer; no progress in a pass proves the target cannot be formed. These pointers align source and target characters across repeated passes, not two ends of one string."},{"kind":"heading","level":3,"text":"Next Permutation"},{"kind":"prose","text":"Look at the evidence first: [1,3,5,4,2] finds pivot 3, swaps with 4, and reverses the suffix to [1,4,2,3,5]."},{"kind":"problemRef","itemId":"prep-arrays-next-permutation","note":"Why must the descending suffix be made as small as possible after raising the pivot?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Find the rightmost ascent, swap its pivot with the rightmost greater value, then reverse the descending suffix. Rotate Array uses three fixed reversals; this suffix boundary depends on the rightmost ascent."},{"kind":"heading","level":3,"text":"Rotate Array"},{"kind":"prose","text":"Look at the evidence first: [1,2,3,4,5,6,7] with k=3 becomes [5,6,7,1,2,3,4]."},{"kind":"problemRef","itemId":"prep-arrays-rotate-array","note":"How can three reversals preserve the order inside both final groups?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"For nonempty input, reduce k modulo n; reverse all, then reverse the first k and the remaining n-k separately. Next Permutation reverses one suffix after a pivot swap; rotation uses fixed segment lengths from k."},{"kind":"heading","level":3,"text":"Two Sum II - Input Array Is Sorted"},{"kind":"prose","text":"Look at the evidence first: [2,7,11,15] with target 9 returns one-based positions [1,2]."},{"kind":"problemRef","itemId":"two-sum-sorted","note":"Why can the larger right value be discarded when the sum is too large?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Sorted order makes the sum monotone: move left on too small, right on too large, and return one-based indices on equality. Container With Most Water moves the shorter wall; Two Sum II moves according to the target comparison."},{"kind":"heading","level":3,"text":"Linked List Cycle II"},{"kind":"prose","text":"Look at the evidence first: 1→2→3→4→5↺2 returns the node at index 1, value 2."},{"kind":"problemRef","itemId":"prep-linked-lists-detect-loop","note":"Why do equal one-step walks from head and meeting point meet at the entrance?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"First detect a collision at speeds one and two; then reset slow to head and advance both one link to the entry node. Linked List Cycle stops at the first collision with true; Cycle II identifies and returns the entry node."},{"kind":"heading","level":3,"text":"Is Strobogrammatic Number"},{"kind":"prose","text":"Look at the evidence first: “69” passes because 6 rotates to 9 and 9 rotates to 6."},{"kind":"problemRef","itemId":"prep-math-is-strobogrammatic-number","note":"Which partner must a digit become after a half-turn, including at the center?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Look up each left byte in the fixed rotation map and compare it with the right byte; the center must map to itself. Valid Palindrome compares equal normalized bytes; this compares a mapped 180° rotation pair."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\theight := []int{0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1}\n\tl, r := 0, len(height)-1\n\tleftMax, rightMax, water := 0, 0, 0\n\tfor l < r {\n\t\tif height[l] < height[r] {\n\t\t\t// The right side already holds a wall at least this tall,\n\t\t\t// so leftMax alone decides the water above l.\n\t\t\tif height[l] >= leftMax {\n\t\t\t\tleftMax = height[l]\n\t\t\t} else {\n\t\t\t\twater += leftMax - height[l]\n\t\t\t}\n\t\t\tfmt.Printf(\"settle l=%d leftMax=%d water=%d\\n\", l, leftMax, water)\n\t\t\tl++\n\t\t} else {\n\t\t\tif height[r] >= rightMax {\n\t\t\t\trightMax = height[r]\n\t\t\t} else {\n\t\t\t\twater += rightMax - height[r]\n\t\t\t}\n\t\t\tfmt.Printf(\"settle r=%d rightMax=%d water=%d\\n\", r, rightMax, water)\n\t\t\tr--\n\t\t}\n\t}\n\tfmt.Println(\"trapped:\", water)\n}","caption":"Trapping Rain Water: settle the side whose known maximum is lower.","run":{"expectedStdout":"settle l=0 leftMax=0 water=0\nsettle r=11 rightMax=1 water=0\nsettle l=1 leftMax=1 water=0\nsettle l=2 leftMax=1 water=1\nsettle r=10 rightMax=2 water=1\nsettle r=9 rightMax=2 water=2\nsettle r=8 rightMax=2 water=2\nsettle l=3 leftMax=2 water=2\nsettle l=4 leftMax=2 water=3\nsettle l=5 leftMax=2 water=5\nsettle l=6 leftMax=2 water=6\ntrapped: 6\n","challenge":"Raise height[5] from 0 to 2 and predict the new total before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"In Trapping Rain Water, settle the lower side. Its water level is fixed by its own running max, while the taller side''s level still depends on walls you have not seen."},{"kind":"keyPoints","points":["Name the data structure and the exact state the pointers compare.","Explain why the rejected side cannot contain a better answer.","When two problems look alike, state the decisive difference before writing code."]}]'::jsonb, '{"definition":{"keyword":"TRANSFER THE PROOF","examples":["if height[l] < height[r]","water += leftMax - height[l]","expand(i, i); expand(i, i+1)"]},"anatomy":{"title":"Anatomy of a rain-water scan","lines":[{"code":"for l < r {"},{"code":"  if height[l] < height[r] {","note":"the right holds a taller wall","tone":"pink"},{"code":"    if height[l] >= leftMax {","note":"a new left peak holds no water","tone":"blue"},{"code":"      leftMax = height[l]"},{"code":"    } else { water += leftMax - height[l] }","note":"settled: leftMax is the level","tone":"green"},{"code":"    l++","note":"advance the settled side","tone":"orange"},{"code":"  } else { /* mirror: rightMax, r-- */ }","note":"the same proof from the right","tone":"purple"},{"code":"}"}],"caption":"Water over a slot is capped by the lower of its two tallest walls; the side with the lower known wall is final."},"quiz":{"questions":[{"prompt":"Longest Palindromic Substring on \"cbbd\": why expand from between characters too?","choices":["Even-length palindromes like \"bb\" have no middle character","It halves the running time","Odd centers can produce wrong answers","The string must be reversed first"],"answerIndex":0,"explanation":"An odd center sits on a character and an even center sits between two; \"bb\" is found only from the gap between the b’s."},{"prompt":"Next Permutation on [1,3,5,4,2] swaps pivot 3 with 4. What happens to the suffix [5,3,2]?","choices":["Sort it in descending order","Leave it as it is","Reverse it to [2,3,5]","Rotate it left by one"],"answerIndex":2,"explanation":"The suffix stays descending after the swap; reversing makes it ascending, the smallest tail after the raised pivot: [1,4,2,3,5]."},{"prompt":"Rotating [1,2,3,4,5,6,7] right by k = 3 with three reversals: what follows reversing the whole array?","choices":["Reverse the first 4 and the last 3 separately","Reverse the first 3 and the last 4 separately","Reverse the whole array again","Swap the first and last elements"],"answerIndex":1,"explanation":"Reversing all gives [7,6,5,4,3,2,1]; reversing its first k = 3 and the other 4 yields [5,6,7,1,2,3,4]."}]}}'::jsonb)
-) update public.items as items
+) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookContent}', authored_notebook_content.content, true),
     updated_at = now()
 from authored_notebook_content
@@ -81855,7 +81855,7 @@ with authored_lesson_book(item_id, source_blocks, book) as (values
   ('pointer-memory-level-one', '[{"kind":"prose","text":"The list-intersection room shares LCA III’s exact switch-at-`nil` rule. The other four are close study relatives: sorted rails align current values or indices, a merge attaches one current node, and a hare catches a tortoise on one chain. Infer the legal next move from the visible structure before reading each rule."},{"kind":"image","src":"/catalog/memory-scenes/data-structures-cabin/linked-list.8dc7580b6916.webp","alt":"Linked nodes for path switching, merging, and cycle detection","caption":"The data structure stays visible while you infer the pointer move.","width":1376,"height":768},{"kind":"heading","level":3,"text":"Find Intersection of Two Sorted Arrays"},{"kind":"prose","text":"Look at the evidence first: [1,2,4,5,6] and [2,3,5,7] yield [2,5]."},{"kind":"problemRef","itemId":"prep-arrays-find-intersection-of-two-sorted","note":"Why is the smaller unmatched value unable to match anything later on the other rail?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Compare current sorted values; advance only the smaller, or emit one match and advance both. The pointers compare values, while LCA III compares node identity and switches only at nil."},{"kind":"heading","level":3,"text":"Dot Product of Two Sparse Vectors"},{"kind":"prose","text":"Look at the evidence first: [1,0,0,2,3] · [0,3,0,4,0] = 2×4 = 8 at index 3."},{"kind":"problemRef","itemId":"prep-design-dot-product-of-two-sparse-vectors","note":"Why can a nonzero pair contribute only when both stored indices coincide?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Each vector stores ordered nonzero (index,value) pairs; multiply only equal indices and skip the smaller unmatched index. Like sorted-array intersection, the rails align by order; the output is a sum of products, not matching values."},{"kind":"heading","level":3,"text":"Find Intersection of Two Lists"},{"kind":"prose","text":"Look at the evidence first: A=3→7→8→4→5 and B=9→8→4→5 share the same node 8; the walkers meet at 8."},{"kind":"problemRef","itemId":"prep-linked-lists-find-intersection-of-two-lists","note":"How can the different private prefixes cancel without counting nodes?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"One walker traverses A then B and the other B then A; after equal combined distance they meet at the shared node or nil. This is LCA III’s exact path-switching template, with Next links instead of Parent links."},{"kind":"heading","level":3,"text":"Linked List Cycle"},{"kind":"prose","text":"Look at the evidence first: In 3→2→0→4↺2, fast catches slow at node 4; the answer is true."},{"kind":"problemRef","itemId":"linked-list-cycle","note":"Why must a double-speed walker catch the other if no nil end exists?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Fast advances two links and slow one; nil proves no cycle, while node identity equality proves a cycle. Both pointers stay on one chain at different speeds; neither switches to a second start."},{"kind":"heading","level":3,"text":"Merge Two Sorted Lists"},{"kind":"prose","text":"Look at the evidence first: [1,2,4] and [1,3,4] link into [1,1,2,3,4,4]."},{"kind":"problemRef","itemId":"prep-linked-lists-merge-two-sorted-lists","note":"Which head can be attached without hiding a smaller node behind it?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"The output behind dummy is sorted; attach the smaller current head, advance that list, then link the remaining tail. The sorted-array scan emits matches; this scan physically links every node into one sorted list."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\ta := []int{1, 2, 4, 5, 7}\n\tb := []int{2, 3, 5, 7, 9}\n\ti, j := 0, 0\n\tboth := []int{}\n\tfor i < len(a) && j < len(b) {\n\t\tswitch {\n\t\tcase a[i] == b[j]:\n\t\t\tfmt.Printf(\"match %d\\n\", a[i])\n\t\t\tboth = append(both, a[i])\n\t\t\ti++\n\t\t\tj++\n\t\tcase a[i] < b[j]:\n\t\t\tfmt.Printf(\"drop a[%d]=%d: smaller than %d\\n\", i, a[i], b[j])\n\t\t\ti++\n\t\tdefault:\n\t\t\tfmt.Printf(\"drop b[%d]=%d: smaller than %d\\n\", j, b[j], a[i])\n\t\t\tj++\n\t\t}\n\t}\n\tfmt.Println(\"intersection:\", both)\n}","caption":"Sorted rails: discard only the smaller unmatched value; a match advances both.","run":{"expectedStdout":"drop a[0]=1: smaller than 2\nmatch 2\ndrop b[1]=3: smaller than 4\ndrop a[2]=4: smaller than 5\nmatch 5\nmatch 7\nintersection: [2 5 7]\n","challenge":"Append 9 to a and predict which new line prints before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"When two sorted lists disagree, advance only the side with the smaller value. Advancing both can skip a match that the larger value was about to meet."},{"kind":"keyPoints","points":["Switching paths compensates for unequal private prefixes.","Sorted rails discard the smaller unmatched value or index.","Fast and slow walkers use relative speed to prove a cycle."]}]'::jsonb, '{"animation":{"id":"animate","label":"Drop only smaller","title":"Two sorted rails find [2, 5, 7] cleanly","tone":"blue","body":["On sorted rails `a = [1, 2, 4, 5, 7]` and `b = [2, 3, 5, 7, 9]`, `a[0] = 1 < b[0] = 2`: because `b` is sorted ascending, `1` is smaller than **every** remaining element of `b` and can be safely dropped!","Advancing **only the smaller side** on mismatches — and **both** on matches — captures `[2, 5, 7]` in `O(len(a) + len(b))` time."],"note":"Sorted-rail move proof: if a[i] < b[j], then a[i] < b[j] <= b[k] for all k >= j.","scene":{"kind":"array","headline":"Sorted rails: drop smaller, emit matches","rows":[{"label":"a","values":[1,2,4,5,7]},{"label":"b","values":[2,3,5,7,9]}],"frames":[{"hint":"a[0]=1 < b[0]=2: 1 cannot match anything in b[0:], so cross a[0] and i++ only!","pointers":[{"row":0,"at":0,"label":"i=0","tone":"orange"},{"row":1,"at":0,"label":"j=0","tone":"blue"}],"marks":[{"row":0,"from":0,"tone":"orange","style":"cross"}],"strip":{"label":"both","items":[]},"board":[{"label":"1 < 2","value":"drop a[0]","tone":"orange"},{"label":"keep","value":"b[0] = 2!","tone":"blue"}]},{"hint":"Now a[1]=2 == b[0]=2: match! Append 2 to both and advance i=2, j=1.","pointers":[{"row":0,"at":1,"label":"i=1","tone":"green"},{"row":1,"at":0,"label":"j=0","tone":"green"}],"marks":[{"row":0,"from":0,"tone":"faint","style":"cross"},{"row":0,"from":1,"tone":"green","style":"done"},{"row":1,"from":0,"tone":"green","style":"done"}],"links":[{"from":[0,1],"to":[1,0],"tone":"green","label":"== 2"}],"strip":{"label":"both","items":["2"]},"board":[{"label":"match","value":"2","tone":"green"},{"label":"advance","value":"i++, j++","tone":"blue"}]},{"hint":"b[1]=3 < a[2]=4 -> drop b[1] (j++); then a[2]=4 < b[2]=5 -> drop a[2] (i++).","pointers":[{"row":0,"at":2,"label":"i=2","tone":"orange"},{"row":1,"at":1,"label":"j=1","tone":"orange"}],"marks":[{"row":0,"from":1,"tone":"green","style":"done"},{"row":1,"from":0,"tone":"green","style":"done"},{"row":1,"from":1,"tone":"orange","style":"cross"},{"row":0,"from":2,"tone":"orange","style":"cross"}],"strip":{"label":"both","items":["2"]},"board":[{"label":"dropped","value":"3, then 4","tone":"orange"}]},{"hint":"Match 5==5, then match 7==7; rail a ends, finishing intersection [2, 5, 7]!","pointers":[{"row":0,"at":4,"label":"i=4","tone":"green"},{"row":1,"at":3,"label":"j=3","tone":"green"}],"marks":[{"row":0,"from":1,"tone":"green","style":"done"},{"row":0,"from":3,"to":4,"tone":"green","style":"done"},{"row":1,"from":0,"tone":"green","style":"done"},{"row":1,"from":2,"to":3,"tone":"green","style":"done"}],"links":[{"from":[0,3],"to":[1,2],"tone":"green","label":"== 5"},{"from":[0,4],"to":[1,3],"tone":"green","label":"== 7"}],"strip":{"label":"both","items":["2","5","7"]},"board":[{"label":"result","value":"[2, 5, 7]","tone":"green"},{"label":"moves","value":"<= m + n","tone":"teal"}],"say":{"text":"Keeping the larger side saved every match!","tone":"green"}}]}},"doodles":{"title":"Level 1 · closest pointer relatives","kicker":"Distinguish path switching, sorted-rail pruning, and fast/slow speed gaps","steps":[{"id":"concept","label":"Three proofs","title":"Same two pointers, three different whys","tone":"pink","body":["Don’t lump every two-pointer problem into one blurry bucket! **Path switch** cancels prefix skew, **sorted rails** discard the smaller key, and **fast/slow** closes 1 cycle step per tick."],"scene":{"kind":"cards","headline":"DROP THE SMALLER","cards":[{"title":"Sorted rails","lines":["a[i] < b[j] -> i++","b[j] < a[i] -> j++","equal -> emit & both++"],"tone":"blue","icon":"stairs"},{"title":"Relatives","lines":["switch: A+B == B+A","fast/slow: gap -1/step","name the exact proof!"],"tone":"purple","icon":"chain"}]}},{"id":"anatomy","label":"Anatomy","title":"Three-way switch on sorted rails","tone":"blue","body":["The `for i < len(a) && j < len(b)` guard stops the instant either rail runs out — nothing left on the other rail can have a partner."],"scene":{"kind":"cards","headline":"Sorted intersection loop","cards":[{"title":"Match case","lines":["case a[i] == b[j]:","  append(both, a[i])","  i++; j++"],"tone":"green","icon":"gem"},{"title":"Mismatch cases","lines":["a[i] < b[j] -> i++","b[j] < a[i] -> j++","larger side waits!"],"tone":"orange","icon":"scale"}]}},{"id":"trace","label":"Double-skip bug","title":"Advancing both on != misses every match","tone":"orange","body":["Watch what happens if `a[i] != b[j]` does `i++; j++`: `b`’s `2`, `5`, and `7` get thrown out one index **before** `a` reaches them!"],"scene":{"kind":"array","headline":"Buggy i++; j++ stays permanently out of phase","rows":[{"label":"a","values":[1,2,4,5,7]},{"label":"b","values":[2,3,5,7,9]}],"frames":[{"hint":"At (0,0): 1 != 2; buggy code skips BOTH -> throws away b[0]=2!","pointers":[{"row":0,"at":0,"label":"i","tone":"red"},{"row":1,"at":0,"label":"j","tone":"red"}],"marks":[{"row":1,"from":0,"tone":"red","style":"cross"}],"board":[{"label":"lost #1","value":"2 in b[0]","tone":"red"}]},{"hint":"At (1,1): 2 != 3; skips both -> at (2,2): 4 != 5 throws away b[2]=5!","pointers":[{"row":0,"at":2,"label":"i=2","tone":"red"},{"row":1,"at":2,"label":"j=2","tone":"red"}],"marks":[{"row":1,"from":0,"to":2,"tone":"red","style":"cross"},{"row":0,"from":0,"to":2,"tone":"red","style":"cross"}],"board":[{"label":"lost #2","value":"5 in b[2]","tone":"red"}]},{"hint":"At (3,3): 5 != 7 and (4,4): 7 != 9 -> returns [] instead of [2, 5, 7]!","marks":[{"row":0,"from":0,"to":4,"tone":"red","style":"cross"},{"row":1,"from":0,"to":4,"tone":"red","style":"cross"}],"board":[{"label":"bug output","value":"[] (missed 3!)","tone":"red"}]}]}},{"id":"contrast","label":"Trap vs fix","title":"The double skip","tone":"green","body":["Only the **smaller** element has a proof that no future partner exists; the larger element may match the very next slot!"],"scene":{"kind":"cards","headline":"[1,2,4,5,7] vs [2,3,5,7,9]","cards":[{"title":"Skip both !=","lines":["case a[i]!=b[j]:","  i++; j++","misses all 3 matches"],"value":"[]","tone":"red","icon":"bomb"},{"title":"Drop smaller","lines":["a[i]<b[j] -> i++","else -> j++","finds 2, 5, and 7"],"value":"[2 5 7]","tone":"green","icon":"trophy","wins":true}]}},{"id":"code","label":"Code","title":"Sorted-rail intersection in Go","tone":"purple","body":["Run the trace to see each single-side drop lead straight into the next match."],"scene":{"kind":"code","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\ta := []int{1, 2, 4, 5, 7}\n\tb := []int{2, 3, 5, 7, 9}\n\ti, j := 0, 0\n\tboth := []int{}\n\tfor i < len(a) && j < len(b) {\n\t\tswitch {\n\t\tcase a[i] == b[j]:\n\t\t\tfmt.Printf(\"match %d\\n\", a[i])\n\t\t\tboth = append(both, a[i])\n\t\t\ti++\n\t\t\tj++\n\t\tcase a[i] < b[j]:\n\t\t\tfmt.Printf(\"drop a[%d]=%d: smaller than %d\\n\", i, a[i], b[j])\n\t\t\ti++\n\t\tdefault:\n\t\t\tfmt.Printf(\"drop b[%d]=%d: smaller than %d\\n\", j, b[j], a[i])\n\t\t\tj++\n\t\t}\n\t}\n\tfmt.Println(\"intersection:\", both)\n}","notes":[{"match":"for i < len(a) && j < len(b)","note":"stop when either rail ends","tone":"pink"},{"match":"case a[i] == b[j]:","note":"match: record and advance both","tone":"green"},{"match":"case a[i] < b[j]:","note":"drop smaller; larger waits","tone":"orange"}],"cost":{"time":"O(len(a) + len(b)) linear scan","space":"O(1) extra (ex output)"}}}]},"game":"merge-sort","similar":["prep-arrays-find-intersection-of-two-sorted","prep-design-dot-product-of-two-sparse-vectors","prep-linked-lists-find-intersection-of-two-lists","linked-list-cycle","prep-linked-lists-merge-two-sorted-lists"]}'::jsonb),
   ('pointer-memory-level-two', '[{"kind":"prose","text":"These nine rooms all use two positions, but they protect different things: a written prefix, an unread suffix, a mirrored pair, a width bound, or a cycle entrance. Ask what would be lost if the other pointer moved."},{"kind":"image","src":"/catalog/memory-scenes/data-structures-cabin/array.a25cafaa5154.webp","alt":"Indexed shelves showing read and write positions","caption":"The data structure stays visible while you infer the pointer move.","width":1376,"height":768},{"kind":"heading","level":3,"text":"Valid Palindrome"},{"kind":"prose","text":"Look at the evidence first: “Ab_a!” becomes A↔a and b↔b after skipping punctuation; true."},{"kind":"problemRef","itemId":"prep-strings-is-palindrome","note":"Which characters may be ignored without changing the mirror test?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Skip non-ASCII-alphanumeric bytes at each end, lowercase the compared bytes, and reject the first mismatch. The two ends must agree after normalization; sorted two-sum instead moves the end that can change the sum."},{"kind":"heading","level":3,"text":"Merge Two Sorted Arrays"},{"kind":"prose","text":"Look at the evidence first: [1,2,3,_,_,_] plus [2,5,6] becomes [1,2,2,3,5,6]."},{"kind":"problemRef","itemId":"prep-arrays-merge-two-sorted-arrays","note":"Why fill the empty suffix before touching the unread prefix?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Write the larger unmerged end value into a[k] from right to left; stop when all b values are placed. Linked-list merge moves links from the front; array merge writes from the back to protect unread a values."},{"kind":"heading","level":3,"text":"Move All Zeros to End"},{"kind":"prose","text":"Look at the evidence first: [0,1,0,3,12] compacts 1,3,12, then fills [0,0]."},{"kind":"problemRef","itemId":"prep-arrays-move-all-zeros-to-end","note":"Why can the written prefix never contain a zero or change nonzero order?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Write each encountered nonzero into the next prefix slot, then fill the untouched suffix with zeros. Unlike sorted deduplication, the keep rule is nonzero, and the suffix is explicitly zero-filled."},{"kind":"heading","level":3,"text":"Remove Duplicates in Place"},{"kind":"prose","text":"Look at the evidence first: [1,1,2,2,3] leaves [1,2,3] in the first three slots and returns 3."},{"kind":"problemRef","itemId":"prep-arrays-remove-duplicates-in-place","note":"How does the sorted rail prove a newly different value has not appeared earlier?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"On sorted input, a value different from the previous read value extends the unique written prefix. Move Zeros tests against zero; deduplication tests adjacent sorted values and returns the prefix length."},{"kind":"heading","level":3,"text":"Reverse Array"},{"kind":"prose","text":"Look at the evidence first: [1,2,3,4,5] swaps outer partners until [5,4,3,2,1]."},{"kind":"problemRef","itemId":"prep-arrays-reverse-array","note":"Why are the positions outside the two jaws already final?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Swap mirrored end positions, then move both pointers inward until they meet. Palindrome checks mirror partners without moving them; reverse array physically swaps them."},{"kind":"heading","level":3,"text":"Squares of a Sorted Array"},{"kind":"prose","text":"Look at the evidence first: [-4,-1,0,3,10] fills the output from the back and yields [0,1,9,16,100]."},{"kind":"problemRef","itemId":"imp-56-squares-of-a-sorted-array","note":"Why is the largest remaining square at one of the two input ends?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"A sorted rail has its largest absolute remaining value at an end; square that end into the output from right to left. Two Sum II moves by the pair sum; Squares chooses the larger absolute end and writes an output buffer."},{"kind":"heading","level":3,"text":"Container With Most Water"},{"kind":"prose","text":"Look at the evidence first: Heights [1,8,6,2,5,4,8,3] reach best area 40."},{"kind":"problemRef","itemId":"prep-arrays-trap-most-water","note":"Why can a narrower container using the same short wall never improve the area?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Measure width × shorter height, keep the best, and move the shorter boundary inward. Trapping Rain Water sums local basins with running maxima; this problem maximizes one pair of walls."},{"kind":"heading","level":3,"text":"Find the Duplicate Number"},{"kind":"prose","text":"Look at the evidence first: [1,3,4,2,2] creates index jumps whose cycle entrance is duplicate value 2."},{"kind":"problemRef","itemId":"prep-arrays-find-duplicate-number","note":"Why does a repeated value become the entrance to a cycle of index jumps?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Treat nums[i] as the next index; collide at two speeds, reset slow to 0, then advance both one jump at a time until they meet at the entrance. Linked List Cycle only returns a boolean; this second phase returns the duplicate entrance value."},{"kind":"heading","level":3,"text":"Reverse Content of File in Place"},{"kind":"prose","text":"Look at the evidence first: Read the bytes “hello”, swap inward in memory, then write “olleh” to the same path."},{"kind":"problemRef","itemId":"prep-streams-io-reverse-content-of-file-in-place","note":"Which bytes must trade places before the reversed buffer is written back?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Load the whole file as bytes, swap symmetric buffer positions, then write the reversed bytes to the same file. The reference loads O(file size) bytes; its separate random-access alternate really swaps on disk."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\theight := []int{1, 8, 6, 2, 5, 4, 8, 3, 7}\n\tl, r := 0, len(height)-1\n\tbest := 0\n\tfor l < r {\n\t\th := height[l]\n\t\tif height[r] < h {\n\t\t\th = height[r]\n\t\t}\n\t\tarea := h * (r - l)\n\t\tif area > best {\n\t\t\tbest = area\n\t\t}\n\t\tfmt.Printf(\"l=%d r=%d area=%d best=%d\\n\", l, r, area, best)\n\t\tif height[l] < height[r] {\n\t\t\tl++ // the shorter wall can never bound a larger area\n\t\t} else {\n\t\t\tr--\n\t\t}\n\t}\n\tfmt.Println(\"max area:\", best)\n}","caption":"Container With Most Water: move the shorter wall, because it already bounds every narrower container.","run":{"expectedStdout":"l=0 r=8 area=8 best=8\nl=1 r=8 area=49 best=49\nl=1 r=7 area=18 best=49\nl=1 r=6 area=40 best=49\nl=1 r=5 area=16 best=49\nl=1 r=4 area=15 best=49\nl=1 r=3 area=4 best=49\nl=1 r=2 area=6 best=49\nmax area: 49\n","challenge":"Make the last wall 9 tall and predict whether the best area changes before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"In Container With Most Water, always move the shorter wall. It caps every narrower container it could still form, so it is the only wall you can discard safely."},{"kind":"keyPoints","points":["Read/write scans preserve a finalized prefix.","Inward scans preserve a proof about discarded outside positions.","The file reference method loads the whole byte buffer before swapping; its memory cost is O(file size)."]}]'::jsonb, '{"animation":{"id":"animate","label":"Drop shorter wall","title":"Container scan hits max area 49 in O(n)","tone":"teal","body":["Start widest at `l = 0 (h=1)` and `r = 8 (h=7)` on `[1, 8, 6, 2, 5, 4, 8, 3, 7]`: water height is capped at `min(1, 7) = 1`, giving area `1 × 8 = 8`.","Any narrower pair keeping `l = 0` has width `< 8` and cap `<= 1`, so **l = 0 can never win**! Advancing [[orange|l++]] immediately uncovers `8` vs `7`: `7 × 7 = 49`!"],"note":"The shorter wall already caps every narrower container that keeps it — move it inward.","scene":{"kind":"array","display":"bars","headline":"Container With Most Water: [1,8,6,2,5,4,8,3,7]","rows":[{"label":"height","values":[1,8,6,2,5,4,8,3,7]}],"frames":[{"hint":"l=0 (1) and r=8 (7): area = min(1,7) * 8 = 8; wall 1 < 7 is shorter -> l++!","pointers":[{"at":0,"label":"l=0","tone":"orange"},{"at":8,"label":"r=8","tone":"blue"}],"marks":[{"from":0,"to":8,"tone":"blue","style":"fill","level":1}],"board":[{"label":"area","value":"1 * 8 = 8","tone":"blue"},{"label":"move","value":"l++ (1 < 7)","tone":"orange"}]},{"hint":"l=1 (8) and r=8 (7): area = min(8,7) * 7 = 49 (new best!); now 7 < 8 -> r--!","pointers":[{"at":1,"label":"l=1","tone":"blue"},{"at":8,"label":"r=8","tone":"orange"}],"marks":[{"from":1,"to":8,"tone":"green","style":"fill","level":7}],"board":[{"label":"best","value":"7 * 7 = 49!","tone":"green"},{"label":"move","value":"r-- (7 < 8)","tone":"orange"}],"say":{"text":"Dropping wall 1 unlocked the 8..7 rectangle!","tone":"green"}},{"hint":"After r skips 3 (area 18), l=1 (8) & r=6 (8) hold 8 * 5 = 40 < 49.","pointers":[{"at":1,"label":"l=1","tone":"blue"},{"at":6,"label":"r=6","tone":"purple"}],"marks":[{"from":1,"to":6,"tone":"teal","style":"fill","level":8}],"board":[{"label":"area","value":"8 * 5 = 40","tone":"teal"},{"label":"best","value":"49 stays","tone":"green"}]},{"hint":"Pointers meet as width shrinks <= 4: no inner pair can beat best = 49!","pointers":[{"at":1,"label":"l==r","tone":"green"}],"marks":[{"from":1,"tone":"green","style":"done"},{"from":8,"tone":"green","style":"done"}],"board":[{"label":"max area","value":"49","tone":"green"},{"label":"steps","value":"8 (O(n))","tone":"purple"}]}]}},"doodles":{"title":"Level 2 · read, write, and narrow","kicker":"Protect unread slots in compaction scans; drop capped walls in inward scans","steps":[{"id":"concept","label":"Two invariants","title":"Finalized prefix vs eliminated outside","tone":"pink","body":["**Read/write** compaction keeps `w <= r` so `nums[:w]` is finalized without overwriting unread `nums[r:]`.","**Inward narrowing** starts at `[0, n-1]` and discards whichever boundary is **provably dominated** for all narrower widths."],"scene":{"kind":"cards","headline":"READ, WRITE, NARROW","cards":[{"title":"Read / Write","lines":["w <= r (or backwards)","nums[w] = v; w++","never clobbers unread"],"tone":"pink","icon":"roller"},{"title":"Inward narrow","lines":["l=0, r=n-1 widest","height[l]<height[r]->l++","drops capped wall"],"tone":"teal","icon":"water"}]}},{"id":"anatomy","label":"Anatomy","title":"Why the shorter wall has zero upside","tone":"blue","body":["If `height[l] < height[r]`, every partner `k` in `(l, r)` has `(k - l) < (r - l)` AND `min(height[l], height[k]) <= height[l]`.","Both width and height are `<=` what we just recorded — `l`’s best possible day is **already over**!"],"scene":{"kind":"cards","headline":"Upper-bound elimination proof","cards":[{"title":"Record first","lines":["h := min(h[l], h[r])","area := h * (r - l)","update best"],"tone":"green","icon":"scale"},{"title":"Drop shorter","lines":["if h[l] < h[r] { l++ }","else { r-- }","drops r-l-1 pairs"],"tone":"orange","icon":"key"}]}},{"id":"trace","label":"Read/write scan","title":"Compact non-zeros in [2, 0, 5, 0, 7]","tone":"purple","body":["See the companion Level 2 invariant: reader `r` scans every slot while writer `w` lags at `w <= r`, packing `[2, 5, 7]` in-place without losing unread items."],"scene":{"kind":"array","headline":"Read/write invariant: w <= r stays safe","rows":[{"label":"nums","values":[2,0,5,0,7]}],"frames":[{"hint":"r=0 sees 2 != 0 -> write nums[0]=2, advance w=1; r=1 skips 0 (w stays 1).","pointers":[{"at":1,"label":"w=1","tone":"green"},{"at":1,"label":"r=1","tone":"blue"}],"marks":[{"from":0,"tone":"green","style":"done"}],"board":[{"label":"prefix [:1]","value":"[2]","tone":"green"}]},{"hint":"r=2 sees 5 != 0 -> copy into nums[w=1], advance w=2; r=3 skips 0.","values":[[2,5,0,0,7]],"pointers":[{"at":2,"label":"w=2","tone":"green"},{"at":3,"label":"r=3","tone":"blue"}],"hops":[{"from":2,"to":1,"tone":"green","label":"5"}],"marks":[{"from":0,"to":1,"tone":"green","style":"done"}],"board":[{"label":"prefix [:2]","value":"[2, 5]","tone":"green"}]},{"hint":"r=4 sees 7 -> write nums[w=2]=7, zeros fill [3..4] -> [2, 5, 7, 0, 0]!","values":[[2,5,7,0,0]],"pointers":[{"at":3,"label":"w=3","tone":"green"}],"marks":[{"from":0,"to":2,"tone":"green","style":"done"}],"board":[{"label":"compacted","value":"[2, 5, 7, 0, 0]","tone":"green"},{"label":"space","value":"O(1) in-place","tone":"purple"}]}]}},{"id":"contrast","label":"Trap vs fix","title":"The tall-wall retreat","tone":"green","body":["Moving the **taller** wall keeps `height[0] = 1` pinned as the ceiling while width shrinks `8 → 7 → ... → 1`!"],"scene":{"kind":"cards","headline":"On [1, 8, 6, 2, 5, 4, 8, 3, 7]","cards":[{"title":"Move tall wall","lines":["keeps h[0] = 1 forever","every area <= 1 * w","stuck at max area 8"],"value":"area = 8","tone":"red","icon":"bomb"},{"title":"Move short wall","lines":["drops h[0]=1 right away","pairs 8 with 7 (w=7)","reaches max area 49"],"value":"area = 49","tone":"green","icon":"trophy","wins":true}]}},{"id":"code","label":"Code","title":"Container With Most Water in Go","tone":"purple","body":["Run the trace to see `l=0` step to `l=1` on iteration 1 and jump straight to `area = 49`."],"scene":{"kind":"code","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\theight := []int{1, 8, 6, 2, 5, 4, 8, 3, 7}\n\tl, r := 0, len(height)-1\n\tbest := 0\n\tfor l < r {\n\t\th := height[l]\n\t\tif height[r] < h {\n\t\t\th = height[r]\n\t\t}\n\t\tarea := h * (r - l)\n\t\tif area > best {\n\t\t\tbest = area\n\t\t}\n\t\tfmt.Printf(\"l=%d r=%d area=%d best=%d\\n\", l, r, area, best)\n\t\tif height[l] < height[r] {\n\t\t\tl++ // the shorter wall can never bound a larger area\n\t\t} else {\n\t\t\tr--\n\t\t}\n\t}\n\tfmt.Println(\"max area:\", best)\n}","notes":[{"match":"l, r := 0, len(height)-1","note":"start at maximum width","tone":"pink"},{"match":"area := h * (r - l)","note":"shorter wall caps area","tone":"blue"},{"match":"l++ // the shorter wall","note":"retire dominated shorter wall","tone":"orange"}],"cost":{"time":"O(n) single inward pass","space":"O(1) pointer state"}}}]},"game":"read-write","similar":["prep-strings-is-palindrome","prep-arrays-merge-two-sorted-arrays","prep-arrays-move-all-zeros-to-end","prep-arrays-remove-duplicates-in-place","prep-arrays-reverse-array","imp-56-squares-of-a-sorted-array","prep-arrays-trap-most-water","prep-arrays-find-duplicate-number","prep-streams-io-reverse-content-of-file-in-place"]}'::jsonb),
   ('pointer-memory-level-three', '[{"kind":"prose","text":"The final ten problems test transfer. Two pointers alone do not give the move: the water bound, center parity, next permutation suffix, or digit rotation map supplies the proof. Linked List Cycle II belongs here even though its catalog tag omits `two-pointers`; its code still runs Floyd’s two walkers."},{"kind":"image","src":"/catalog/memory-scenes/data-structures-cabin/string.81d3274f9167.webp","alt":"Character ribbon for the string pointer problems","caption":"The data structure stays visible while you infer the pointer move.","width":1376,"height":768},{"kind":"heading","level":3,"text":"Trapping Rain Water"},{"kind":"prose","text":"Look at the evidence first: Heights [4,2,0,3,2,5] hold 9 units in total."},{"kind":"problemRef","itemId":"prep-arrays-trap-rain-water","note":"Why is one side’s water level settled when its known maximum is lower?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Track leftMax and rightMax; advance the side with the smaller known maximum and add its nonnegative deficit. Container With Most Water chooses one best pair; this method adds water at every settled interior slot."},{"kind":"heading","level":3,"text":"Longest Palindromic Substring"},{"kind":"prose","text":"Look at the evidence first: “cbbd” needs the even center between the two b characters to return “bb”."},{"kind":"problemRef","itemId":"prep-strings-longest-palindromic-substring","note":"Why must both one-character and between-character centers be tried?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Expand equal bytes around every odd and even center; record the longest span after the expansion stops. Valid Palindrome verifies one whole normalized string inward; this finds the longest raw substring outward."},{"kind":"heading","level":3,"text":"Reverse Words in a String"},{"kind":"prose","text":"Look at the evidence first: “  hello   world  ” becomes the word list [hello,world], then “world hello”."},{"kind":"problemRef","itemId":"prep-strings-reverse-words-in-a-string","note":"Why do extra and edge spaces disappear in the output?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Fields builds only nonempty word tokens; swap token ends inward and join with one space. The preserving-spaces variant reverses a byte buffer and keeps interior space runs rather than normalizing them."},{"kind":"heading","level":3,"text":"Reverse Words Preserving Spaces"},{"kind":"prose","text":"Look at the evidence first: “  hi   bob  ” is trimmed, reversed as bytes, then each word is repaired to “bob   hi”."},{"kind":"problemRef","itemId":"prep-strings-reverse-words","note":"Why does reversing a word locally restore its spelling after the full rail flips?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Trim edge spaces, reverse the whole byte slice, then reverse each non-space run; interior space runs remain. Fields and Join normalize all spacing; this method preserves interior runs, though their order reverses with the rail."},{"kind":"heading","level":3,"text":"Shortest Way to Form String"},{"kind":"prose","text":"Look at the evidence first: source “abc” forms target “abcbc” in two source passes."},{"kind":"problemRef","itemId":"prep-strings-shortest-way-to-form-string","note":"When is another full source pass useful, and when must the search stop?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Each source pass greedily advances the target pointer; no progress in a pass proves the target cannot be formed. These pointers align source and target characters across repeated passes, not two ends of one string."},{"kind":"heading","level":3,"text":"Next Permutation"},{"kind":"prose","text":"Look at the evidence first: [1,3,5,4,2] finds pivot 3, swaps with 4, and reverses the suffix to [1,4,2,3,5]."},{"kind":"problemRef","itemId":"prep-arrays-next-permutation","note":"Why must the descending suffix be made as small as possible after raising the pivot?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Find the rightmost ascent, swap its pivot with the rightmost greater value, then reverse the descending suffix. Rotate Array uses three fixed reversals; this suffix boundary depends on the rightmost ascent."},{"kind":"heading","level":3,"text":"Rotate Array"},{"kind":"prose","text":"Look at the evidence first: [1,2,3,4,5,6,7] with k=3 becomes [5,6,7,1,2,3,4]."},{"kind":"problemRef","itemId":"prep-arrays-rotate-array","note":"How can three reversals preserve the order inside both final groups?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"For nonempty input, reduce k modulo n; reverse all, then reverse the first k and the remaining n-k separately. Next Permutation reverses one suffix after a pivot swap; rotation uses fixed segment lengths from k."},{"kind":"heading","level":3,"text":"Two Sum II - Input Array Is Sorted"},{"kind":"prose","text":"Look at the evidence first: [2,7,11,15] with target 9 returns one-based positions [1,2]."},{"kind":"problemRef","itemId":"two-sum-sorted","note":"Why can the larger right value be discarded when the sum is too large?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Sorted order makes the sum monotone: move left on too small, right on too large, and return one-based indices on equality. Container With Most Water moves the shorter wall; Two Sum II moves according to the target comparison."},{"kind":"heading","level":3,"text":"Linked List Cycle II"},{"kind":"prose","text":"Look at the evidence first: 1→2→3→4→5↺2 returns the node at index 1, value 2."},{"kind":"problemRef","itemId":"prep-linked-lists-detect-loop","note":"Why do equal one-step walks from head and meeting point meet at the entrance?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"First detect a collision at speeds one and two; then reset slow to head and advance both one link to the entry node. Linked List Cycle stops at the first collision with true; Cycle II identifies and returns the entry node."},{"kind":"heading","level":3,"text":"Is Strobogrammatic Number"},{"kind":"prose","text":"Look at the evidence first: “69” passes because 6 rotates to 9 and 9 rotates to 6."},{"kind":"problemRef","itemId":"prep-math-is-strobogrammatic-number","note":"Which partner must a digit become after a half-turn, including at the center?"},{"kind":"callout","tone":"remember","title":"Check your inference","text":"Look up each left byte in the fixed rotation map and compare it with the right byte; the center must map to itself. Valid Palindrome compares equal normalized bytes; this compares a mapped 180° rotation pair."},{"kind":"code","id":"lab","lang":"go","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\theight := []int{0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1}\n\tl, r := 0, len(height)-1\n\tleftMax, rightMax, water := 0, 0, 0\n\tfor l < r {\n\t\tif height[l] < height[r] {\n\t\t\t// The right side already holds a wall at least this tall,\n\t\t\t// so leftMax alone decides the water above l.\n\t\t\tif height[l] >= leftMax {\n\t\t\t\tleftMax = height[l]\n\t\t\t} else {\n\t\t\t\twater += leftMax - height[l]\n\t\t\t}\n\t\t\tfmt.Printf(\"settle l=%d leftMax=%d water=%d\\n\", l, leftMax, water)\n\t\t\tl++\n\t\t} else {\n\t\t\tif height[r] >= rightMax {\n\t\t\t\trightMax = height[r]\n\t\t\t} else {\n\t\t\t\twater += rightMax - height[r]\n\t\t\t}\n\t\t\tfmt.Printf(\"settle r=%d rightMax=%d water=%d\\n\", r, rightMax, water)\n\t\t\tr--\n\t\t}\n\t}\n\tfmt.Println(\"trapped:\", water)\n}","caption":"Trapping Rain Water: settle the side whose known maximum is lower.","run":{"expectedStdout":"settle l=0 leftMax=0 water=0\nsettle r=11 rightMax=1 water=0\nsettle l=1 leftMax=1 water=0\nsettle l=2 leftMax=1 water=1\nsettle r=10 rightMax=2 water=1\nsettle r=9 rightMax=2 water=2\nsettle r=8 rightMax=2 water=2\nsettle l=3 leftMax=2 water=2\nsettle l=4 leftMax=2 water=3\nsettle l=5 leftMax=2 water=5\nsettle l=6 leftMax=2 water=6\ntrapped: 6\n","challenge":"Raise height[5] from 0 to 2 and predict the new total before re-running."}},{"kind":"callout","tone":"warn","title":"Watch out","text":"In Trapping Rain Water, settle the lower side. Its water level is fixed by its own running max, while the taller side''s level still depends on walls you have not seen."},{"kind":"keyPoints","points":["Name the data structure and the exact state the pointers compare.","Explain why the rejected side cannot contain a better answer.","When two problems look alike, state the decisive difference before writing code."]}]'::jsonb, '{"animation":{"id":"animate","label":"Settle lower wall","title":"Trap 6 units of rain water in O(1) space","tone":"blue","body":["Water above bar `i` equals `min(maxLeft, maxRight) - height[i]`. When `height[l] < height[r]`, the right side **already holds a wall taller than `leftMax`**, so `leftMax` alone is the exact water level at `l`!","Watch `l` and `r` settle whichever side is lower across `[0,1,0,2,1,0,1,3,2,1,2,1]`, accumulating **6 units** of water with zero prefix arrays."],"note":"Lower known peak is final: a taller unseen wall in the middle cannot raise min(leftMax, rightMax).","scene":{"kind":"array","display":"bars","headline":"Trapping Rain Water: settle the lower side","rows":[{"label":"height","values":[0,1,0,2,1,0,1,3,2,1,2,1]}],"frames":[{"hint":"At l=2 (0) vs r=10 (2): 0 < 2 proves right wall >= leftMax=1 -> +1 water at 2!","pointers":[{"at":2,"label":"l=2","tone":"blue"},{"at":10,"label":"r=10","tone":"purple"}],"marks":[{"from":2,"to":2,"tone":"blue","style":"water","level":1}],"board":[{"label":"leftMax","value":"1","tone":"blue"},{"label":"water","value":"1","tone":"teal"}]},{"hint":"l=3 (2) > r=9 (1) with rightMax=2: right side is lower -> +1 water at slot 9!","pointers":[{"at":3,"label":"l=3","tone":"blue"},{"at":9,"label":"r=9","tone":"purple"}],"marks":[{"from":2,"to":2,"tone":"blue","style":"water","level":1},{"from":9,"to":9,"tone":"purple","style":"water","level":2}],"board":[{"label":"rightMax","value":"2","tone":"purple"},{"label":"water","value":"2","tone":"teal"}]},{"hint":"Against r=7 (peak 3), l=4,5,6 all have h < 3: leftMax=2 traps +1, +2, +1!","pointers":[{"at":5,"label":"l=5","tone":"blue"},{"at":7,"label":"r=7","tone":"green"}],"marks":[{"from":2,"to":2,"tone":"blue","style":"water","level":1},{"from":4,"to":6,"tone":"blue","style":"water","level":2},{"from":9,"to":9,"tone":"purple","style":"water","level":2}],"board":[{"label":"basin 4..6","value":"+1 +2 +1 = +4","tone":"blue"},{"label":"water","value":"6","tone":"green"}],"say":{"text":"Peak 3 on the right guarantees level 2 holds!","tone":"blue"}},{"hint":"l meets r at peak index 7 (height 3): all 6 units settled in O(n) time, O(1) RAM!","pointers":[{"at":7,"label":"l==r","tone":"green"}],"marks":[{"from":2,"to":2,"tone":"teal","style":"water","level":1},{"from":4,"to":6,"tone":"teal","style":"water","level":2},{"from":9,"to":9,"tone":"teal","style":"water","level":2},{"from":7,"tone":"green","style":"done"}],"board":[{"label":"trapped","value":"6 units","tone":"green"},{"label":"space","value":"O(1)","tone":"green"}]}]}},"doodles":{"title":"Level 3 · transfer the move proof","kicker":"State what pointers compare and prove why the discarded side is settled","steps":[{"id":"concept","label":"Transfer proof","title":"Container vs Rain Water: key difference","tone":"pink","body":["**Container** picks *two* walls and ignores middle bars; **Rain Water** sums water *above every bar* using `min(leftMax, rightMax) - h[i]`.","Yet the **same lower-side proof** transfers: whichever side has the lower bar knows the other side already clears its running peak!"],"scene":{"kind":"cards","headline":"TRANSFER THE PROOF","cards":[{"title":"Known anchor","lines":["height[l] < height[r]","right has wall > h[l]","so rightMax >= leftMax"],"tone":"pink","icon":"water"},{"title":"Settled slot","lines":["min(L, R) == leftMax","water += leftMax - h[l]","advance l++ safely"],"tone":"green","icon":"lock"}]}},{"id":"anatomy","label":"Anatomy","title":"Peak update vs valley fill","tone":"blue","body":["When `height[l] < height[r]`, either `height[l]` sets a new `leftMax` (a ridge holds `0` water) or sits below `leftMax` and traps `leftMax - height[l]`."],"scene":{"kind":"cards","headline":"Inside the lower-side branch","cards":[{"title":"New ridge","lines":["if h[l] >= leftMax {","  leftMax = h[l]","} // 0 water on peak"],"tone":"blue","icon":"mountain"},{"title":"Valley slot","lines":["else {","  water += leftMax-h[l]","} l++"],"tone":"teal","icon":"water"}]}},{"id":"trace","label":"Spill bug","title":"Why settling the TALL side spills water","tone":"orange","body":["On `[2, 0, 1]`, left wall `2 > 1`: settling the **taller** side assumes level `2` over slot `1`, but water spills right over height-`1` wall (`true water = 1`, not `2`)!"],"scene":{"kind":"array","display":"bars","headline":"Bars [2, 0, 1]: water spills over wall 1!","rows":[{"label":"bars","values":[2,0,1]}],"frames":[{"hint":"Walls 2 and 1 flank valley 0: water cannot rise above the shorter wall 1.","pointers":[{"at":0,"label":"l (2)","tone":"orange"},{"at":2,"label":"r (1)","tone":"green"}],"board":[{"label":"true cap","value":"min(2, 1) = 1","tone":"green"}]},{"hint":"Bug (h[l] > h[r]): trusts leftMax = 2 and pours 2 units — top unit spills right!","marks":[{"from":1,"to":1,"tone":"red","style":"water","level":2}],"board":[{"label":"tall guess","value":"2 (spills!)","tone":"red"}]},{"hint":"Fix (h[l] < h[r]): settles right side first -> rightMax = 1 traps exact +1 unit!","marks":[{"from":1,"to":1,"tone":"green","style":"water","level":1}],"board":[{"label":"lower side","value":"1 (exact!)","tone":"green"}]}]}},{"id":"contrast","label":"Trap vs fix","title":"The tall-side guess","tone":"green","body":["Flipping `<` to `>` hallucinates invisible tall walls on the far side and overcounts `14` instead of `6`!"],"scene":{"kind":"cards","headline":"Settle taller vs settle lower","cards":[{"title":"h[l] > h[r]","lines":["trusts higher peak","water spills over r","hallucinates 14 units"],"value":"trapped: 14","tone":"red","icon":"bomb"},{"title":"h[l] < h[r]","lines":["anchored by taller r","lower peak is final","exact 6 units trapped"],"value":"trapped: 6","tone":"green","icon":"trophy","wins":true}]}},{"id":"code","label":"Code","title":"Two-pointer Trapping Rain Water","tone":"purple","body":["Every iteration settles either `l` or `r`, finishing 12 bars in 11 steps with zero extra slices."],"scene":{"kind":"code","code":"package main\n\nimport \"fmt\"\n\nfunc main() {\n\theight := []int{0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1}\n\tl, r := 0, len(height)-1\n\tleftMax, rightMax, water := 0, 0, 0\n\tfor l < r {\n\t\tif height[l] < height[r] {\n\t\t\t// The right side already holds a wall at least this tall,\n\t\t\t// so leftMax alone decides the water above l.\n\t\t\tif height[l] >= leftMax {\n\t\t\t\tleftMax = height[l]\n\t\t\t} else {\n\t\t\t\twater += leftMax - height[l]\n\t\t\t}\n\t\t\tfmt.Printf(\"settle l=%d leftMax=%d water=%d\\n\", l, leftMax, water)\n\t\t\tl++\n\t\t} else {\n\t\t\tif height[r] >= rightMax {\n\t\t\t\trightMax = height[r]\n\t\t\t} else {\n\t\t\t\twater += rightMax - height[r]\n\t\t\t}\n\t\t\tfmt.Printf(\"settle r=%d rightMax=%d water=%d\\n\", r, rightMax, water)\n\t\t\tr--\n\t\t}\n\t}\n\tfmt.Println(\"trapped:\", water)\n}","notes":[{"match":"if height[l] < height[r]","note":"right wall anchors leftMax","tone":"pink"},{"match":"water += leftMax - height[l]","note":"settle trapped water above l","tone":"green"},{"match":"water += rightMax - height[r]","note":"mirror settlement on right","tone":"purple"}],"cost":{"time":"O(n) single two-pointer pass","space":"O(1) five ints"}}}]},"game":"shorter-wall","similar":["prep-arrays-trap-rain-water","prep-strings-longest-palindromic-substring","prep-strings-reverse-words-in-a-string","prep-strings-reverse-words","prep-strings-shortest-way-to-form-string","prep-arrays-next-permutation","prep-arrays-rotate-array","two-sum-sorted","prep-linked-lists-detect-loop","prep-math-is-strobogrammatic-number"]}'::jsonb)
-) update public.items as items
+) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{lessonBook}', authored_lesson_book.book, true),
     updated_at = now()
 from authored_lesson_book
@@ -81865,12 +81865,12 @@ where items.id = authored_lesson_book.item_id
   and items.lesson_body->'blocks' = authored_lesson_book.source_blocks
   and items.lesson_body->'lessonBook' is distinct from authored_lesson_book.book;
 
-update public.items as items
+update learn.items as items
 set archived_at = coalesce(archived_at, now()),
     published_at = null
 where items.id = any(array['prep-strings-is-palindrome','prep-hash-maps-get-all-element-counts','prep-stacks-queues-validate-parentheses','prep-tries-implement-trie-methods','prep-matrices-search-in-sorted-matrix','prep-database-department-top-three-salaries','prep-sliding-window-minimum-window-substring','prep-sorting-3sum','prep-intervals-merge-intervals','prep-prefix-sum-subarray-sum-equals-k','prep-math-powx-n','prep-streams-io-file-line-iterator','prep-design-lru-cache','prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation-','imp-26-subsets','imp-7-is-graph-bipartite','imp-24-number-of-islands','imp-0-08-topological-sort-with-dfs','imp-20-course-schedule','imp-6-find-shortest-path-with-dijkstra-s','imp-58-climbing-stairs','imp-61-edit-distance','math-limits-intuition','math-limits-continuity','math-limits-checkpoint','math-derivatives-tangents','math-derivatives-rules','math-derivatives-optimization','math-derivatives-checkpoint','math-integrals-riemann','math-integrals-fundamental-theorem','math-integrals-checkpoint','mathematics-checkpoint','lesson-math-limits-intuition-lab','prep-arrays-max-sum-of-subarray-size-k','prep-strings-longest-substring-with-unique','prep-arrays-trap-rain-water','prep-strings-min-window-substring','prep-hash-maps-find-kth-largest','prep-sorting-top-k-frequent-elements','prep-linked-lists-reverse-linked-list','trie','prep-trees-print-side-view','prep-trees-print-vertical','prep-trees-serialize-and-deserialize','prep-streams-io-find-median-in-stream','prep-matrices-longest-increasing-path','prep-matrices-print-matrix-in-spiral-order','prep-matrices-word-search-on-board','prep-math-find-missing-number','prep-math-multiply-string-numbers','prep-math-is-binary']::text[]);
 
-insert into public.item_aliases (retired_id, canonical_id) values
+insert into learn.item_aliases (retired_id, canonical_id) values
   ('prep-database-department-top-three-salaries', 'department-salaries-core'),
   ('prep-design-lru-cache', 'lru-cache-core'),
   ('prep-hash-maps-get-all-element-counts', 'frequency-counts-core'),
@@ -81893,11 +81893,11 @@ begin
     select 1
     from unnest(array['binary-search','binary-search-recursive','bubble-sort','heap-operations','heap-sort','insertion-sort','interval-scheduling','linked-list-cycle','longest-substring','max-subarray-sum-k','merge-sort','n-queens','quick-sort','reverse-linked-list','selection-sort','tree-traversals','trie','two-sum-sorted','union-find','imp-0-01-bfs-shortest-reach','imp-0-02-clone-graph','imp-0-03-find-shortest-path-with-bfs','imp-0-04-graph-traversal','imp-0-05-has-path-from-source-to-destination','imp-0-06-print-all-paths-from-source-to-destination','imp-0-07-shortest-distance-from-all-buildings','imp-0-08-topological-sort-with-dfs','imp-1-subset-component','imp-2-alien-dictionary','imp-3-remove-invalid-parentheses','imp-4-floyd-city-of-blinding-lights','imp-5-swim-in-rising-water','imp-6-find-shortest-path-with-dijkstra-s','imp-7-is-graph-bipartite','imp-8-merging-communities','imp-9-similar-string-groups','imp-10-word-ladder','imp-11-shortest-path-in-a-grid-with-obstacles-eliminati','imp-12-shortest-path-in-binary-matrix','imp-13-robot-room-cleaner','imp-14-the-earliest-moment-when-everyone-become-friends','imp-15-find-all-possible-recipes-from-given-supplies','imp-16-detonate-the-maximum-bombs','imp-17-maximal-network-rank','imp-18-number-of-good-paths','imp-19-maximum-score-of-a-node-sequence','imp-20-course-schedule','imp-22-find-degree-of-vertex','imp-23-detect-cycle','imp-24-number-of-islands','imp-25-critical-connections-in-a-network','imp-26-subsets','imp-27-combinations','imp-28-combination-of-subset-strings','imp-29-combination-sum-ii','imp-30-decode-numbers','imp-31-expression-add-operators','imp-32-generate-binary-strings','imp-33-strobogrammatic-number-ii','imp-34-generate-parentheses','imp-36-letter-combinations-of-a-phone-number','imp-37-maximum-length-of-a-concatenated-string-with-uni','imp-38-nested-list-weight-sum','imp-39-different-ways-to-add-parentheses','imp-40-restore-ip-addresses','imp-41-permutations','imp-42-cartesian-product-of-multiple-arrays','imp-43-permutations','imp-44-word-search','imp-45-word-search-ii','imp-46-search-in-rotated-sorted-array','imp-47-maximum-length-of-ribbon-cut','imp-48-find-smallest-letter-greater-than-target','imp-49-kth-largest-element-in-an-array','imp-50-find-right-interval','imp-51-missing-number-in-arithmetic-progression','imp-52-missing-number','imp-53-find-first-and-last-position-of-element-in-sorte','imp-54-find-peak-element','imp-55-leftmost-column-with-at-least-a-one','imp-56-squares-of-a-sorted-array','imp-57-check-if-an-original-string-exists-given-two-enc','imp-58-climbing-stairs','imp-59-coin-change','imp-60-coin-change-ii','imp-61-edit-distance','imp-62-filling-bookcase-shelves','imp-63-0-1-knapsack','imp-64-perfect-squares','imp-65-longest-common-subsequence','imp-66-longest-increasing-subsequence','imp-67-longest-palindromic-subsequence','imp-68-longest-string-chain','imp-69-longest-valid-parentheses','imp-70-maximal-rectangle','imp-71-maximal-square','imp-72-maximum-and-sum-of-array','imp-73-maximum-number-of-points-with-cost','imp-74-minimum-path-sum','imp-75-minimum-deletions-to-make-string-balanced','imp-76-distinct-subsequences','imp-77-unique-paths','imp-78-decode-ways','imp-79-partition-array-into-two-arrays-to-minimize-sum-','imp-80-race-car','imp-81-range-sum-query-2d-immutable','imp-82-regular-expression-matching','imp-83-sentence-screen-fitting','imp-84-student-attendance-record-ii','imp-85-valid-palindrome-iii','prep-arrays-find-duplicate-and-missing','prep-arrays-find-duplicate-number','prep-arrays-find-intersection-of-two-sorted','prep-arrays-find-majority-element','prep-arrays-jump-game','prep-arrays-max-product-of-subarray','prep-arrays-max-profit-selling-stocks','prep-arrays-max-rectangle-in-histogram','prep-arrays-max-sum-of-subarray-size-k','prep-arrays-merge-two-sorted-arrays','prep-arrays-move-all-zeros-to-end','prep-arrays-next-permutation','prep-arrays-remove-duplicates-in-place','prep-arrays-reverse-array','prep-arrays-rotate-array','prep-arrays-self-exclude-product','prep-arrays-task-scheduler','prep-arrays-trap-most-water','prep-arrays-trap-rain-water','prep-arrays-two-sum','prep-database-customer-order-counts','prep-database-customers-above-average-spend','prep-database-customers-without-orders','prep-database-department-top-three-salaries','prep-database-duplicate-active-emails','prep-database-employee-department-roster','prep-database-latest-order-per-customer','prep-database-managers-with-two-reports','prep-database-monthly-payment-totals','prep-database-reporting-hierarchy-depth','prep-database-second-highest-distinct-salary','prep-design-amount-of-new-area-painted-each-day','prep-design-design-in-memory-file-system','prep-design-design-parking-system','prep-design-design-tic-tac-toe','prep-design-detect-squares','prep-design-dictionary-and-spell','prep-design-dot-product-of-two-sparse-vectors','prep-design-exclusive-time-of-functions','prep-design-design-an-expression-tree-with-evaluate-function','prep-design-find-median-from-data-stream','prep-design-find-servers-that-handled-most-number-of-requests','prep-design-guess-the-word','prep-design-insert-delete-getrandom-o1','prep-design-load-balancer','prep-design-log-analyzer','prep-design-logger-rate-limiter','prep-design-lru-cache','prep-design-meeting-rooms-iii','prep-design-my-calendar-i','prep-design-phone-directory','prep-design-random-pick-index','prep-design-random-pick-with-weight','prep-design-range-module','prep-design-read-n-characters-given-read4-ii-call-multiple-times','prep-design-rle-iterator','prep-design-sequentially-ordinal-rank-tracker','prep-design-snapshot-array','prep-design-stock-price-fluctuation','prep-design-tiny-url','prep-design-version-control-snapshot','prep-hash-maps-find-k-closest-to-center','prep-hash-maps-find-kth-largest','prep-hash-maps-find-most-popular-cost-books','prep-hash-maps-find-top-k-frequent-elements','prep-hash-maps-find-top-k-tweet-words-in-last','prep-hash-maps-find-x-to-make-array-sum-to-k','prep-hash-maps-find-year-with-most-population','prep-hash-maps-get-all-element-counts','prep-hash-maps-object-as-key','prep-hash-maps-remove-duplicate-contacts','prep-hash-maps-sort-pairs','prep-intervals-count-intervals-range','prep-intervals-distance-of-nearest-stores','prep-intervals-draw-skyline','prep-intervals-insert-interval','prep-intervals-is-overlapped','prep-intervals-is-square','prep-intervals-meeting-rooms-ii','prep-intervals-merge-intervals','prep-intervals-schedule-meetings','prep-intervals-weighted-job-scheduler','prep-linked-lists-add-two-numbers','prep-linked-lists-copy-list-with-random-pointer','prep-linked-lists-deep-copy-random-pointers','prep-linked-lists-delete-every-kth-node-in-dll','prep-linked-lists-delete-node','prep-linked-lists-detect-loop','prep-linked-lists-find-intersection-of-two-lists','prep-linked-lists-find-node','prep-linked-lists-flatten-doubly-linked-list','prep-linked-lists-insert-into-a-sorted-circular-linked-list','prep-linked-lists-last-men-standing','prep-linked-lists-merge-k-sorted-lists','prep-linked-lists-merge-two-sorted-lists','prep-linked-lists-print-from-end','prep-linked-lists-reverse-linked-list','prep-linked-lists-reverse-nodes-in-k-group','prep-linked-lists-sort-linked-list','prep-math-add-binary','prep-math-add-two-big-string-numbers','prep-math-base-26-encoding','prep-math-basic-calculator-ii','prep-math-cinema-seat-allocation','prep-math-convert-decimal-to-base-n','prep-math-convert-integer-to-roman-numeral','prep-math-convert-string-to-integer','prep-math-count-set-bits-in-number','prep-math-factorial-number','prep-math-fibonacci-number','prep-math-find-missing-number','prep-math-find-single-number','prep-math-fizzbuzz','prep-math-hamming-distance','prep-math-integer-to-english-words','prep-math-is-odd-number','prep-math-is-palindromic-number','prep-math-is-binary','prep-math-is-strobogrammatic-number','prep-math-k-closest-points-to-origin','prep-math-log-two','prep-math-maximum-number-of-visible-points','prep-math-maximum-split-of-positive-even-integers','prep-math-maximum-swap','prep-math-minimum-cost-to-set-cooking-time','prep-math-minimum-moves-to-equal-array-elements','prep-math-multiply-string-numbers','prep-math-multiply-strings','prep-math-next-greater-element-iii','prep-math-powx-n','prep-math-power-two','prep-math-power-x-of-y','prep-math-prime-number','prep-math-random-number','prep-math-random-number-not-in-array','prep-math-reverse-number','prep-math-square-root','prep-math-sum-of-digits','prep-matrices-battleships-in-a-board','prep-matrices-check-if-word-can-be-placed-in-crossword','prep-matrices-diagonal-traverse','prep-matrices-fill-rows-and-columns-with-1s','prep-matrices-find-path-between-cells','prep-matrices-longest-increasing-path','prep-matrices-longest-increasing-path-in-a-matrix','prep-matrices-longest-line-of-consecutive-one-in-matrix','prep-matrices-max-region','prep-matrices-min-distance-of-meeting-point','prep-matrices-nearest-bikes','prep-matrices-print-matrix-in-spiral-order','prep-matrices-remove-all-ones-with-row-and-column-flips','prep-matrices-rotate-matrix-by-90-degrees','prep-matrices-search-a-2d-matrix-ii','prep-matrices-search-in-sorted-matrix','prep-matrices-spiral-matrix','prep-matrices-word-search-on-board','prep-prefix-sum-array-manipulation','prep-prefix-sum-continuous-subarray-sum','prep-prefix-sum-subarray-sum-equals-k','prep-sliding-window-minimum-window-substring','prep-sorting-3sum','prep-sorting-equal-sum-arrays-with-minimum-number-of-operations','prep-sorting-max-chunks-to-make-sorted-ii','prep-sorting-minimum-deletions-to-make-character-frequencies-unique','prep-sorting-sort-integers-by-the-power-value','prep-sorting-the-number-of-weak-characters-in-the-game','prep-sorting-top-k-frequent-elements','prep-stacks-queues-basic-calculator','prep-stacks-queues-buildings-with-an-ocean-view','prep-stacks-queues-calculate-infix','prep-stacks-queues-calculate-postfix','prep-stacks-queues-decode-string','prep-stacks-queues-find-max-in-sliding-window','prep-stacks-queues-find-moving-average-in-sliding','prep-stacks-queues-implement-queue-with-max','prep-stacks-queues-implement-stack-with-min','prep-stacks-queues-infix-to-postfix','prep-stacks-queues-prefix-to-postfix','prep-stacks-queues-simplify-path','prep-stacks-queues-trapping-rain-water','prep-stacks-queues-validate-parentheses','prep-streams-io-add-spaces-around-parentheses-in','prep-streams-io-binary-tree-in-order-iterator','prep-streams-io-check-palindrome-in-stream','prep-streams-io-clean-directories-recursively','prep-streams-io-count-words-in-file','prep-streams-io-file-line-iterator','prep-streams-io-find-files-size-larger-than-5m','prep-streams-io-find-kth-largest-in-stream','prep-streams-io-find-median-in-stream','prep-streams-io-merge-k-sorted-streams-in-one','prep-streams-io-rate-limiter-iterator','prep-streams-io-reverse-content-of-file-in-place','prep-strings-count-words-obtained-after-adding-a-letter','prep-strings-custom-sort-string','prep-strings-find-all-subset-words','prep-strings-find-anagram-substring-indices','prep-strings-find-and-replace-in-string','prep-strings-find-first-unique-character','prep-strings-find-repeated-substrings-size-k','prep-strings-group-anagrams','prep-strings-group-shifted-strings','prep-strings-is-anagram','prep-strings-is-isomorphic','prep-strings-is-palindrome','prep-strings-longest-common-prefix','prep-strings-longest-happy-string','prep-strings-longest-palindromic-substring','prep-strings-longest-substring-with-unique','prep-strings-min-window-substring','prep-strings-minimum-add-to-make-parentheses-valid','prep-strings-min-insertions-to-form-palin','prep-strings-minimum-remove-to-make-valid-parentheses','prep-strings-minimum-time-difference','prep-strings-minimum-time-to-make-rope-colorful','prep-strings-number-of-matching-subsequences','prep-strings-number-of-steps-to-reduce-a-number-in-binary-representation','prep-strings-ransom-note','prep-strings-reverse-words','prep-strings-reverse-words-in-a-string','prep-strings-rotate-string','prep-strings-run-length-encoding','prep-strings-shortest-subarray-contains-all','prep-strings-shortest-way-to-form-string','prep-strings-strings-differ-by-one-character','prep-strings-sum-of-prefix-scores-of-strings','prep-strings-swap-adjacent-in-lr-string','prep-strings-swap-even-odd','prep-strings-text-justification','prep-strings-valid-number','prep-strings-word-break','prep-strings-word-wrap','prep-trees-binary-search-tree-iterator','prep-trees-binary-tree-maximum-path-sum','prep-trees-binary-tree-right-side-view','prep-trees-binary-tree-traversal-iteratively','prep-trees-binary-tree-vertical-order-traversal','prep-trees-binary-tree-zigzag-level-order-traversal','prep-trees-convert-binary-search-tree-to-sorted-doubly-linked-list','prep-trees-convert-binary-tree-to-doubly','prep-trees-convert-sorted-array-to-bst','prep-trees-convert-sorted-linked-list-to-bst','prep-trees-count-good-nodes-in-binary-tree','prep-trees-find-distance-of-two-nodes','prep-trees-find-kth-largest-in-bst','prep-trees-find-leaves-of-binary-tree','prep-trees-nary-tree-lowest-common-ancestor','prep-trees-flip-tree','prep-trees-get-diameter','prep-trees-get-height','prep-trees-inorder-successor-in-bst','prep-trees-is-balanced','prep-trees-is-bst','prep-trees-is-complete','prep-trees-is-subtree','prep-trees-is-symmetric','prep-trees-level-order','prep-trees-longest-path-with-different-adjacent-characters','prep-trees-lowest-common-ancestor-of-a-binary-tree','prep-trees-lowest-common-ancestor-of-a-binary-tree-iii','prep-trees-nary-tree-monarchy-succession','prep-trees-nary-tree-diameter','prep-trees-nary-tree-distance-of-two-nodes','prep-trees-nary-tree-height','prep-trees-nary-tree-level-order','prep-trees-nary-tree-traversal-iteratively','prep-trees-path-sum-to-k','prep-trees-populate-next-pointers-to-right','prep-trees-print-all-root-to-leaf-paths','prep-trees-print-leaves','prep-trees-print-side-view','prep-trees-print-vertical','prep-trees-recover-binary-search-tree','prep-trees-serialize-and-deserialize','prep-trees-serialize-and-deserialize-binary-tree','prep-trees-step-by-step-directions-from-a-binary-tree-node-to-another','prep-trees-sum-of-nodes','prep-trees-vertical-order-traversal-of-a-binary-tree','prep-tries-find-distinct-palindromic-sub','prep-tries-implement-trie-methods','prep-tries-longest-repeated-substring']::text[]) as seeded(problem_id)
     where not exists (
-      select 1 from public.solutions
+      select 1 from learn.solutions
       where problem_id = seeded.problem_id and language = 'java'
     )
     or not exists (
-      select 1 from public.solutions
+      select 1 from learn.solutions
       where problem_id = seeded.problem_id and language = 'python'
     )
   ) then

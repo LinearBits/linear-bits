@@ -11,7 +11,7 @@ import (
 
 const readerCacheTTL = 5 * time.Second
 
-// Reader reads live operational limits from public.site_config ('siteLayout')
+// Reader reads live operational limits from platform.site_config ('siteLayout')
 // with a short in-memory cache so replicas stay fresh without querying on every request.
 type Reader struct {
 	load func(context.Context) ([]byte, error)

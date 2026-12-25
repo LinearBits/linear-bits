@@ -28,9 +28,13 @@ const platformReportIntegrationGuestID = "73000000-0000-4000-8000-000000000231"
 type platformReportIntegrationAuth struct{}
 
 func (platformReportIntegrationAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	return &identitykit.Profile{
 		ID:            platformReportIntegrationActorID,
-		Email:         "admin@linearbits.com",
+		Email:         ownerEmail,
 		IsAdmin:       true,
 		AdminRole:     "owner",
 		AccountStatus: "active",
@@ -102,7 +106,7 @@ func TestPlatformDailyReportDatabaseLifecycle(t *testing.T) {
 	var originalUpdater *string
 	if err := pool.QueryRow(ctx, `
 select enabled, to_char(send_time, 'HH24:MI'), timezone, recipients, updated_at, updated_by::text
-from public.admin_platform_report_settings where singleton=true`).Scan(
+from platform.admin_platform_report_settings where singleton=true`).Scan(
 		&original.Enabled, &original.SendTime, &original.Timezone, &original.Recipients, &original.UpdatedAt, &originalUpdater,
 	); err != nil {
 		t.Fatal(err)
@@ -113,36 +117,47 @@ from public.admin_platform_report_settings where singleton=true`).Scan(
 	cleanup := func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from public.admin_platform_report_runs`)
+		_, _ = pool.Exec(cleanupCtx, `delete from platform.admin_platform_report_runs`)
 		_, _ = pool.Exec(cleanupCtx, `
-update public.admin_platform_report_settings
+update platform.admin_platform_report_settings
 set enabled=$1, send_time=$2::time, timezone=$3, recipients=$4, updated_at=$5, updated_by=$6::uuid
 where singleton=true`, original.Enabled, original.SendTime, original.Timezone, original.Recipients, original.UpdatedAt, originalUpdater)
 		_, _ = pool.Exec(cleanupCtx, `
-delete from kernel.audit_logs
+delete from platform.audit_logs
 where actor_profile_id=$1`,
 			platformReportIntegrationActorID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id=$1`, platformReportIntegrationActorID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id=$1`, platformReportIntegrationGuestID)
+		_, _ = pool.Exec(cleanupCtx, `delete from billing.accounts where user_id in ($1, $2)`, platformReportIntegrationActorID, platformReportIntegrationGuestID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.user_roles where user_id in ($1, $2)`, platformReportIntegrationActorID, platformReportIntegrationGuestID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id in ($1, $2)`, platformReportIntegrationActorID, platformReportIntegrationGuestID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 
 	if _, err := pool.Exec(ctx, `
-update public.admin_platform_report_settings
+update platform.admin_platform_report_settings
 set enabled=true, send_time=time '08:00', timezone='UTC',
     recipients=array[$1]::text[], updated_at=now(), updated_by=null
 where singleton=true`, legacyRecipient); err != nil {
 		t.Fatal(err)
 	}
 
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status)
+insert into identity.users
+  (id, email, display_name, is_anonymous, account_status, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Platform Report Owner', 'RPT230',
-   false, true, 'owner', 'free', 'none', 'active')`, platformReportIntegrationActorID); err != nil {
+  ($1, $2, 'Platform Report Owner', false, 'active', now())`, platformReportIntegrationActorID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'owner')`, platformReportIntegrationActorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none')`, platformReportIntegrationActorID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -158,20 +173,18 @@ values
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status, created_at)
+insert into identity.users
+  (id, email, display_name, is_anonymous, account_status, created_at)
 values
-  ($1, 'upgraded-guest@example.com', 'Upgraded Guest', 'RPT231', true, false, 'none',
-   'free', 'none', 'active', now()-interval '180 days')`, platformReportIntegrationGuestID); err != nil {
+  ($1, 'upgraded-guest@example.com', 'Upgraded Guest', true, 'active', now()-interval '180 days')`, platformReportIntegrationGuestID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set is_anonymous=false where id=$1`, platformReportIntegrationGuestID); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set is_anonymous=false where id=$1`, platformReportIntegrationGuestID); err != nil {
 		t.Fatal(err)
 	}
 	var guestCreatedAt time.Time
 	var guestRegisteredAt *time.Time
-	if err := pool.QueryRow(ctx, `select created_at, registered_at from public.profiles where id=$1`, platformReportIntegrationGuestID).Scan(
+	if err := pool.QueryRow(ctx, `select created_at, registered_at from identity.users where id=$1`, platformReportIntegrationGuestID).Scan(
 		&guestCreatedAt, &guestRegisteredAt,
 	); err != nil {
 		t.Fatal(err)
@@ -235,12 +248,12 @@ values
 		var runID, deliveryID int64
 		if err := pool.QueryRow(ctx, `
 with new_run as (
-  insert into public.admin_platform_report_runs
+  insert into platform.admin_platform_report_runs
     (kind, report_period_start, report_period_end, report_timezone, status, recipient_count)
   values ('manual', now()-interval '1 day', now(), 'UTC', $1, 1)
   returning id
 )
-insert into public.admin_platform_report_deliveries
+insert into platform.admin_platform_report_deliveries
   (run_id, recipient, status, attempts, next_attempt_at, lease_token, lease_expires_at, sent_at)
 select id, $2, $3, $4, now()-interval '1 minute',
        case when $3='sending' then 'integration-active-lease' else '' end,
@@ -279,7 +292,7 @@ returning run_id, id`, runStatus, recipient, deliveryStatus, attempts, leaseExpi
 	if err != nil || legacyRun.LastStatus != "failed" || len(mailer.Calls()) != 0 {
 		t.Fatalf("fork failed to retire the legacy delivery: status=%q err=%v", legacyRun.LastStatus, err)
 	}
-	if _, err := pool.Exec(ctx, `delete from public.admin_platform_report_runs where id=$1`, legacyRunID); err != nil {
+	if _, err := pool.Exec(ctx, `delete from platform.admin_platform_report_runs where id=$1`, legacyRunID); err != nil {
 		t.Fatal(err)
 	}
 	handler.platformReportMail = nil
@@ -328,8 +341,8 @@ returning run_id, id`, runStatus, recipient, deliveryStatus, attempts, leaseExpi
 	var scheduledRuns, scheduledDeliveries int
 	if err := pool.QueryRow(ctx, `
 select count(distinct r.id), count(d.id)
-from public.admin_platform_report_runs r
-left join public.admin_platform_report_deliveries d on d.run_id=r.id
+from platform.admin_platform_report_runs r
+left join platform.admin_platform_report_deliveries d on d.run_id=r.id
 where kind='scheduled' and scheduled_date=$1::date`, scheduledAt).Scan(
 		&scheduledRuns, &scheduledDeliveries,
 	); err != nil {
@@ -361,8 +374,8 @@ where kind='scheduled' and scheduled_date=$1::date`, scheduledAt).Scan(
 	var manualRecipientCount, manualDeliveredCount, manualLedgerCount int
 	if err := pool.QueryRow(ctx, `
 select r.id, r.status, r.recipient_count, r.delivered_count,
-       (select count(*) from public.admin_platform_report_deliveries d where d.run_id=r.id)
-from public.admin_platform_report_runs r
+       (select count(*) from platform.admin_platform_report_deliveries d where d.run_id=r.id)
+from platform.admin_platform_report_runs r
 where r.kind='manual'
 order by r.id desc limit 1`).Scan(
 		&manualRunID, &manualRunStatus, &manualRecipientCount, &manualDeliveredCount, &manualLedgerCount,
@@ -383,7 +396,7 @@ order by r.id desc limit 1`).Scan(
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-select status, delivered_count from public.admin_platform_report_runs where id=$1`, manualRunID).Scan(
+select status, delivered_count from platform.admin_platform_report_runs where id=$1`, manualRunID).Scan(
 		&manualRunStatus, &manualDeliveredCount,
 	); err != nil {
 		t.Fatal(err)
@@ -391,7 +404,7 @@ select status, delivered_count from public.admin_platform_report_runs where id=$
 	if manualRunStatus != "sent" || manualDeliveredCount != 1 {
 		t.Fatalf("processed manual ledger = status=%q delivered=%d", manualRunStatus, manualDeliveredCount)
 	}
-	if _, err := pool.Exec(ctx, `update public.admin_platform_report_runs set metrics=null where id=$1`, manualRunID); err != nil {
+	if _, err := pool.Exec(ctx, `update platform.admin_platform_report_runs set metrics=null where id=$1`, manualRunID); err != nil {
 		t.Fatal(err)
 	}
 	type snapshotResult struct {
@@ -416,7 +429,7 @@ select status, delivered_count from public.admin_platform_report_runs where id=$
 		t.Fatal("concurrent collectors did not return the one persisted snapshot")
 	}
 	var persistedMetrics []byte
-	if err := pool.QueryRow(ctx, `select metrics from public.admin_platform_report_runs where id=$1`, manualRunID).Scan(&persistedMetrics); err != nil {
+	if err := pool.QueryRow(ctx, `select metrics from platform.admin_platform_report_runs where id=$1`, manualRunID).Scan(&persistedMetrics); err != nil {
 		t.Fatal(err)
 	}
 	var persistedSnapshot platformReportSnapshot
@@ -441,7 +454,7 @@ select status, delivered_count from public.admin_platform_report_runs where id=$
 		t.Fatalf("manual provider calls = %+v", calls)
 	}
 	var manualRunsBeforeDuplicate int
-	if err := pool.QueryRow(ctx, `select count(*) from public.admin_platform_report_runs where kind='manual'`).Scan(&manualRunsBeforeDuplicate); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.admin_platform_report_runs where kind='manual'`).Scan(&manualRunsBeforeDuplicate); err != nil {
 		t.Fatal(err)
 	}
 	duplicateManual := request(http.MethodPost, "/api/admin/platform-reports/daily/send", nil, "platform-report-manual-success")
@@ -452,7 +465,7 @@ select status, delivered_count from public.admin_platform_report_runs where id=$
 		t.Fatalf("duplicate manual request provider calls = %+v", calls)
 	}
 	var manualRunsAfterDuplicate int
-	if err := pool.QueryRow(ctx, `select count(*) from public.admin_platform_report_runs where kind='manual'`).Scan(&manualRunsAfterDuplicate); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.admin_platform_report_runs where kind='manual'`).Scan(&manualRunsAfterDuplicate); err != nil {
 		t.Fatal(err)
 	}
 	if manualRunsAfterDuplicate != manualRunsBeforeDuplicate {
@@ -467,7 +480,7 @@ select status, delivered_count from public.admin_platform_report_runs where id=$
 	}
 	var retryRunID int64
 	if err := pool.QueryRow(ctx, `
-select id from public.admin_platform_report_runs
+select id from platform.admin_platform_report_runs
 	where kind='manual' order by id desc limit 1`).Scan(&retryRunID); err != nil {
 		t.Fatal(err)
 	}
@@ -475,7 +488,7 @@ select id from public.admin_platform_report_runs
 		t.Fatal("first retry run processing unexpectedly succeeded")
 	}
 	if _, err := pool.Exec(ctx, `
-update public.admin_platform_report_deliveries
+update platform.admin_platform_report_deliveries
 set next_attempt_at=now()-interval '1 second'
 where run_id=$1 and status='failed'`, retryRunID); err != nil {
 		t.Fatal(err)
@@ -492,8 +505,8 @@ where run_id=$1 and status='failed'`, retryRunID); err != nil {
 	var retryDelivered, retryAttempts int
 	if err := pool.QueryRow(ctx, `
 select r.status, r.delivered_count, d.status, d.attempts
-from public.admin_platform_report_runs r
-join public.admin_platform_report_deliveries d on d.run_id=r.id
+from platform.admin_platform_report_runs r
+join platform.admin_platform_report_deliveries d on d.run_id=r.id
 where r.id=$1`, retryRunID).Scan(
 		&retryStatus, &retryDelivered, &retryDeliveryStatus, &retryAttempts,
 	); err != nil {
@@ -504,7 +517,7 @@ where r.id=$1`, retryRunID).Scan(
 			retryStatus, retryDelivered, retryDeliveryStatus, retryAttempts)
 	}
 	var retryUpdatedAt time.Time
-	if err := pool.QueryRow(ctx, `select updated_at from public.admin_platform_report_deliveries where run_id=$1`, retryRunID).Scan(&retryUpdatedAt); err != nil {
+	if err := pool.QueryRow(ctx, `select updated_at from platform.admin_platform_report_deliveries where run_id=$1`, retryRunID).Scan(&retryUpdatedAt); err != nil {
 		t.Fatal(err)
 	}
 	retryView, err := handler.platformReportViewForRun(ctx, retryRunID)
@@ -517,14 +530,14 @@ where r.id=$1`, retryRunID).Scan(
 
 	var monotonicRunID int64
 	if err := pool.QueryRow(ctx, `
-insert into public.admin_platform_report_runs
+insert into platform.admin_platform_report_runs
   (kind, report_period_start, report_period_end, report_timezone, status, recipient_count, delivered_count)
 values ('manual', now()-interval '1 day', now(), 'UTC', 'sent', 1, 1)
 returning id`).Scan(&monotonicRunID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.admin_platform_report_deliveries
+insert into platform.admin_platform_report_deliveries
   (run_id, recipient, status, attempts, next_attempt_at, last_error)
 values ($1, 'monotonic@example.com', 'failed', 1, now()-interval '1 minute', 'stale retry')`, monotonicRunID); err != nil {
 		t.Fatal(err)
@@ -548,7 +561,7 @@ values ($1, 'monotonic@example.com', 'failed', 1, now()-interval '1 minute', 'st
 		t.Fatalf("concurrent finalizers = %+v, %+v", firstFinalize, secondFinalize)
 	}
 	var monotonicStatus string
-	if err := pool.QueryRow(ctx, `select status from public.admin_platform_report_runs where id=$1`, monotonicRunID).Scan(&monotonicStatus); err != nil {
+	if err := pool.QueryRow(ctx, `select status from platform.admin_platform_report_runs where id=$1`, monotonicRunID).Scan(&monotonicStatus); err != nil {
 		t.Fatal(err)
 	}
 	if monotonicStatus != "sent" {
@@ -589,7 +602,7 @@ values ($1, 'monotonic@example.com', 'failed', 1, now()-interval '1 minute', 'st
 	if err := handler.reconcileTerminalPlatformReportRuns(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select status from public.admin_platform_report_runs where id=$1`, fifthRunID).Scan(&monotonicStatus); err != nil {
+	if err := pool.QueryRow(ctx, `select status from platform.admin_platform_report_runs where id=$1`, fifthRunID).Scan(&monotonicStatus); err != nil {
 		t.Fatal(err)
 	}
 	if monotonicStatus != "sent" {
@@ -609,7 +622,7 @@ values ($1, 'monotonic@example.com', 'failed', 1, now()-interval '1 minute', 'st
 		crashSentRunID: "sent", crashFailedRunID: "failed", expiredFifthRunID: "failed",
 	} {
 		var got string
-		if err := pool.QueryRow(ctx, `select status from public.admin_platform_report_runs where id=$1`, runID).Scan(&got); err != nil {
+		if err := pool.QueryRow(ctx, `select status from platform.admin_platform_report_runs where id=$1`, runID).Scan(&got); err != nil {
 			t.Fatal(err)
 		}
 		if got != want {
@@ -619,7 +632,7 @@ values ($1, 'monotonic@example.com', 'failed', 1, now()-interval '1 minute', 'st
 	var expiredStatus, expiredToken string
 	var expiredAttempts int
 	if err := pool.QueryRow(ctx, `
-select status, attempts, lease_token from public.admin_platform_report_deliveries where id=$1`, expiredFifthDeliveryID).Scan(
+select status, attempts, lease_token from platform.admin_platform_report_deliveries where id=$1`, expiredFifthDeliveryID).Scan(
 		&expiredStatus, &expiredAttempts, &expiredToken,
 	); err != nil {
 		t.Fatal(err)
@@ -647,7 +660,7 @@ select status, attempts, lease_token from public.admin_platform_report_deliverie
 		t.Fatalf("removal run = id=%d existing=%v err=%v", removalRunID, existing, err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.admin_platform_report_deliveries
+update platform.admin_platform_report_deliveries
 set status='sending', attempts=1, lease_token='expired-integration-lease',
     lease_expires_at=now()-interval '1 minute'
 where run_id=$1 and recipient='removed-expired@example.com'`, removalRunID); err != nil {
@@ -661,7 +674,7 @@ where run_id=$1 and recipient='removed-expired@example.com'`, removalRunID); err
 	}
 	rows, err := pool.Query(ctx, `
 select recipient, status, attempts, lease_token
-from public.admin_platform_report_deliveries
+from platform.admin_platform_report_deliveries
 where run_id=$1 order by recipient`, removalRunID)
 	if err != nil {
 		t.Fatal(err)
@@ -725,7 +738,7 @@ where run_id=$1 order by recipient`, removalRunID)
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.admin_platform_report_deliveries set next_attempt_at=now() where run_id=$1`, pauseRunID); err != nil {
+update platform.admin_platform_report_deliveries set next_attempt_at=now() where run_id=$1`, pauseRunID); err != nil {
 		t.Fatal(err)
 	}
 	pausedDelivery, err := handler.claimPlatformReportDelivery(ctx, pauseRunID)
@@ -745,7 +758,7 @@ update public.admin_platform_report_deliveries set next_attempt_at=now() where r
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.admin_platform_report_deliveries set next_attempt_at=now()-interval '1 second'
+update platform.admin_platform_report_deliveries set next_attempt_at=now()-interval '1 second'
 where id=$1`, pausedDelivery.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -762,25 +775,25 @@ where id=$1`, pausedDelivery.ID); err != nil {
 	}
 	var pausedManualRunID int64
 	if err := pool.QueryRow(ctx, `
-select id from public.admin_platform_report_runs where request_key like 'manual-header-%'
+select id from platform.admin_platform_report_runs where request_key like 'manual-header-%'
 order by id desc limit 1`).Scan(&pausedManualRunID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
 with old_runs as (
-  insert into public.admin_platform_report_runs
+  insert into platform.admin_platform_report_runs
     (kind, scheduled_date, report_period_start, report_period_end, report_timezone, recipient_count)
   select 'scheduled', date '2050-01-01'+n, now()-interval '1 day', now(), 'UTC', 1
   from generate_series(0, 11) n
   returning id
 )
-insert into public.admin_platform_report_deliveries (run_id, recipient, next_attempt_at)
+insert into platform.admin_platform_report_deliveries (run_id, recipient, next_attempt_at)
 select id, 'paused-schedule@example.com', now()-interval '1 minute' from old_runs`); err != nil {
 		t.Fatal(err)
 	}
 	handler.runPlatformReportWorkerCycle(ctx, time.Now().UTC())
 	var pausedManualStatus string
-	if err := pool.QueryRow(ctx, `select status from public.admin_platform_report_runs where id=$1`, pausedManualRunID).Scan(&pausedManualStatus); err != nil {
+	if err := pool.QueryRow(ctx, `select status from platform.admin_platform_report_runs where id=$1`, pausedManualRunID).Scan(&pausedManualStatus); err != nil {
 		t.Fatal(err)
 	}
 	if pausedManualStatus != "sent" {
@@ -789,8 +802,8 @@ select id, 'paused-schedule@example.com', now()-interval '1 minute' from old_run
 	var retryableScheduled int
 	if err := pool.QueryRow(ctx, `
 select count(*)
-from public.admin_platform_report_deliveries d
-join public.admin_platform_report_runs r on r.id=d.run_id
+from platform.admin_platform_report_deliveries d
+join platform.admin_platform_report_runs r on r.id=d.run_id
 where r.kind='scheduled' and d.attempts<$1 and d.status<>'sent'`, platformReportMaxAttempts).Scan(&retryableScheduled); err != nil {
 		t.Fatal(err)
 	}
@@ -801,8 +814,8 @@ where r.kind='scheduled' and d.attempts<$1 and d.status<>'sent'`, platformReport
 	var pausedScheduleAttempts int
 	if err := pool.QueryRow(ctx, `
 select r.status, d.attempts
-from public.admin_platform_report_runs r
-join public.admin_platform_report_deliveries d on d.run_id=r.id
+from platform.admin_platform_report_runs r
+join platform.admin_platform_report_deliveries d on d.run_id=r.id
 where r.id=$1`, pauseRunID).Scan(&pausedScheduleStatus, &pausedScheduleAttempts); err != nil {
 		t.Fatal(err)
 	}

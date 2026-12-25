@@ -49,20 +49,21 @@ import (
 //   - orbit before audit: community moderation audit rows reference the
 //     comment's author inside JSON, cleared independently of orbit_comments.
 func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy.Registry, error) {
-	boardGuards := []string{interview.SessionRoomClaimGuardSQL("cb.room_code")}
-	sessionGuards := []string{collab.BoardRoomClaimGuardSQL("s.room_code")}
-	yjsParts := make([]string, 0, 3)
-	if identity.RoomDocClaimGuard != nil {
-		boardGuards = append(boardGuards, identity.RoomDocClaimGuard("cb.room_code"))
-		sessionGuards = append(sessionGuards, identity.RoomDocClaimGuard("s.room_code"))
+	boardGuards := []string{
+		interview.SessionRoomClaimGuardSQL("cb.room_code"),
+		collab.PersonalRoomClaimGuardSQL("cb.room_code"),
 	}
-	yjsParts = append(yjsParts, collab.BoardOwnedRoomDocsSQL(boardGuards...))
-	yjsParts = append(yjsParts, interview.SessionOwnedRoomDocsSQL(sessionGuards...))
-	if identity.RoomDocOwnedSQL != nil {
-		yjsParts = append(yjsParts, identity.RoomDocOwnedSQL(
-			collab.BoardRoomClaimGuardSQL("p.personal_room_code"),
-			interview.SessionRoomClaimGuardSQL("p.personal_room_code"),
-		))
+	sessionGuards := []string{
+		collab.BoardRoomClaimGuardSQL("s.room_code"),
+		collab.PersonalRoomClaimGuardSQL("s.room_code"),
+	}
+	yjsParts := []string{
+		collab.BoardOwnedRoomDocsSQL(boardGuards...),
+		interview.SessionOwnedRoomDocsSQL(sessionGuards...),
+		collab.PersonalRoomOwnedSQL(
+			collab.BoardRoomClaimGuardSQL("cp.personal_room_code"),
+			interview.SessionRoomClaimGuardSQL("cp.personal_room_code"),
+		),
 	}
 	yjsDeleteSQL := collab.ComposeYjsDeleteSQL(yjsParts...)
 	plans := []privacy.Plan{

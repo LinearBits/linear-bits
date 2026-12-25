@@ -189,7 +189,7 @@ func (r *Repository) curatedDailyPool(ctx context.Context, curated []string, lim
 func (r *Repository) DailyChallenge(ctx context.Context, date time.Time) (string, error) {
 	var stored string
 	err := r.db.Pool().QueryRow(ctx, `
-select item_id from public.learning_daily_challenges where challenge_date = $1`,
+select item_id from learn.learning_daily_challenges where challenge_date = $1`,
 		pgDate(utcDay(date)),
 	).Scan(&stored)
 	if err != nil {
@@ -219,10 +219,10 @@ func (r *Repository) EnsureDailyChallenge(
 	day := pgDate(utcDay(date))
 	if itemID != "" {
 		if _, err := r.db.Pool().Exec(ctx, `
-insert into public.learning_daily_challenges (challenge_date, item_id)
+insert into learn.learning_daily_challenges (challenge_date, item_id)
 values ($1, $2)
 on conflict (challenge_date) do update set item_id = excluded.item_id
-where public.learning_daily_challenges.item_id = $3`,
+where learn.learning_daily_challenges.item_id = $3`,
 			day, itemID, dailyUnassignedItem); err != nil {
 			return "", err
 		}
@@ -257,13 +257,13 @@ func (r *Repository) CompleteDailyChallenge(
 	// value here would let one client name everybody's daily. The client's own
 	// pick is kept on the learner's completion row below, where it is private.
 	if _, err := tx.Exec(ctx, `
-insert into public.learning_daily_challenges (challenge_date, item_id)
+insert into learn.learning_daily_challenges (challenge_date, item_id)
 values ($1, $2)
 on conflict (challenge_date) do nothing`, day, dailyUnassignedItem); err != nil {
 		return false, err
 	}
 	tag, err := tx.Exec(ctx, `
-insert into public.learning_daily_completions (challenge_date, profile_id, item_id)
+insert into learn.learning_daily_completions (challenge_date, profile_id, item_id)
 values ($1, $2, $3)
 on conflict (challenge_date, profile_id) do nothing`, day, uid, itemID)
 	if err != nil {
@@ -313,7 +313,7 @@ func (r *Repository) DailySolveEvidence(
 	var solved bool
 	err = r.db.Pool().QueryRow(ctx, `
 select exists (
-  select 1 from public.problem_progress p
+  select 1 from learn.problem_progress p
   where p.profile_id = $1
     and p.problem_id = any($2::text[])
     and p.run_passed and p.run_passed_at >= $3
@@ -341,7 +341,7 @@ func (r *Repository) ListDailyCompletions(
 	}
 	rows, err := r.reader().Query(ctx, `
 select to_char(c.challenge_date, 'YYYY-MM-DD'), c.item_id, c.completed_at
-from public.learning_daily_completions c
+from learn.learning_daily_completions c
 where c.profile_id = $1
 order by c.challenge_date desc
 limit $2`, uid, int32(limit))

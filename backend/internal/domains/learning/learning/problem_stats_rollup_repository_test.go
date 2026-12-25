@@ -31,28 +31,28 @@ func TestProblemStatsRefreshWritesLanguageRollupAndCapsLearnerAttempts(t *testin
 	}
 
 	var watermark string
-	if err := pool.QueryRow(ctx, `select watermark::text from public.problem_stats_refresh where singleton`).Scan(&watermark); err != nil {
+	if err := pool.QueryRow(ctx, `select watermark::text from learn.problem_stats_refresh where singleton`).Scan(&watermark); err != nil {
 		t.Fatal(err)
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('problem stats rollup test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	problemID := "problem-stats-rollup-" + ownerID
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, run_passed, run_passed_version, run_passed_at)
 values ($1::uuid, $2, true, '1', now())`, ownerID, problemID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		cctx := context.Background()
-		pool.Exec(cctx, `delete from public.problem_stats where problem_id = $1`, problemID)                              //nolint:errcheck
-		pool.Exec(cctx, `delete from public.profiles where id = $1::uuid`, ownerID)                                       //nolint:errcheck
-		pool.Exec(cctx, `update public.problem_stats_refresh set watermark = $1::timestamptz where singleton`, watermark) //nolint:errcheck
+		pool.Exec(cctx, `delete from learn.problem_stats where problem_id = $1`, problemID)                              //nolint:errcheck
+		pool.Exec(cctx, `delete from identity.users where id = $1::uuid`, ownerID)                                       //nolint:errcheck
+		pool.Exec(cctx, `update learn.problem_stats_refresh set watermark = $1::timestamptz where singleton`, watermark) //nolint:errcheck
 	})
 
 	for _, s := range []struct {
@@ -60,7 +60,7 @@ values ($1::uuid, $2, true, '1', now())`, ownerID, problemID); err != nil {
 		runtime       int
 	}{{"go", "accepted", 12}, {"python", "wrong_answer", 40}} {
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_submissions (id, profile_id, problem_id, language, verdict, runtime_ms)
+insert into learn.problem_submissions (id, profile_id, problem_id, language, verdict, runtime_ms)
 values (gen_random_uuid(), $1::uuid, $2, $3, $4, $5)`, ownerID, problemID, s.lang, s.verdict, s.runtime); err != nil {
 			t.Fatal(err)
 		}
@@ -75,7 +75,7 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4, $5)`, ownerID, problemID, s.lan
 		if _, err := repo.RefreshProblemStats(ctx); err != nil {
 			t.Fatalf("refresh: %v", err)
 		}
-		rows, err := pool.Query(ctx, `select language, attempts from public.problem_stats where problem_id = $1`, problemID)
+		rows, err := pool.Query(ctx, `select language, attempts from learn.problem_stats where problem_id = $1`, problemID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,7 +103,7 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4, $5)`, ownerID, problemID, s.lan
 	}
 
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_submissions (id, profile_id, problem_id, language, verdict, runtime_ms)
+insert into learn.problem_submissions (id, profile_id, problem_id, language, verdict, runtime_ms)
 select gen_random_uuid(), $1::uuid, $2, 'go', 'accepted', 12
 from generate_series(1, 101)`, ownerID, problemID); err != nil {
 		t.Fatal(err)
@@ -114,7 +114,7 @@ from generate_series(1, 101)`, ownerID, problemID); err != nil {
 		}
 		var attempts int
 		if err := pool.QueryRow(ctx, `
-select attempts from public.problem_stats where problem_id = $1 and language = ''`, problemID).Scan(&attempts); err != nil {
+select attempts from learn.problem_stats where problem_id = $1 and language = ''`, problemID).Scan(&attempts); err != nil {
 			t.Fatal(err)
 		}
 		if attempts == 100 {
@@ -132,7 +132,7 @@ select attempts from public.problem_stats where problem_id = $1 and language = '
 		var attempts, accepted, runtimeSamples int
 		if err := pool.QueryRow(ctx, `
 select attempts, accepted, runtime_samples
-from public.problem_stats where problem_id = $1 and language = $2`, problemID, tc.language).Scan(
+from learn.problem_stats where problem_id = $1 and language = $2`, problemID, tc.language).Scan(
 			&attempts, &accepted, &runtimeSamples,
 		); err != nil {
 			t.Fatal(err)

@@ -33,7 +33,7 @@ func TestAdminCannotCancelAnEndedBooking(t *testing.T) {
 
 	var ownerID, eventTypeID, bookingID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Calendly admin cancel integration', true)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
@@ -41,16 +41,16 @@ returning id::text`).Scan(&ownerID); err != nil {
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.appointments where id = $1`, bookingID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where id = $1::uuid`, eventTypeID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.appointments where id = $1`, bookingID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_event_types where id = $1::uuid`, eventTypeID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	token, err := database.NewSessionToken()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.calendly_event_types (owner_profile_id, public_token, title)
+insert into collab.calendly_event_types (owner_profile_id, public_token, title)
 values ($1::uuid, $2, 'Admin cancel integration')
 returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
@@ -60,7 +60,7 @@ returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.appointments
+insert into collab.appointments
   (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token)
 values ('calendly', 'confirmed', $1::uuid, $2::uuid, now() - interval '2 days', now() - interval '2 days' + interval '30 minutes', $3)
 returning id::text`, eventTypeID, ownerID, manageToken).Scan(&bookingID); err != nil {
@@ -75,8 +75,8 @@ returning id::text`, eventTypeID, ownerID, manageToken).Scan(&bookingID); err !=
 	var status string
 	var effects int
 	if err := pool.QueryRow(ctx, `
-select b.status, (select count(*) from crm_ops.calendly_booking_outbox e where e.booking_id = b.id)::int
-from crm_ops.appointments b where b.id = $1`, bookingID).Scan(&status, &effects); err != nil {
+select b.status, (select count(*) from collab.calendly_booking_outbox e where e.booking_id = b.id)::int
+from collab.appointments b where b.id = $1`, bookingID).Scan(&status, &effects); err != nil {
 		t.Fatal(err)
 	}
 	if status != "confirmed" || effects != 0 {

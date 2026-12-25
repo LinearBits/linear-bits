@@ -18,7 +18,7 @@ type SearchHitRow struct {
 	Score    float64
 }
 
-// SearchAppointments searches a member's appointments in crm_ops.appointments.
+// SearchAppointments searches a member's appointments in collab.appointments.
 func SearchAppointments(
 	ctx context.Context,
 	q database.DBTX,
@@ -35,7 +35,7 @@ select 'booking'::text as kind,
        case when $4::bool then '' else concat_ws(' · ', nullif(invitee_email, ''), nullif(status, ''), nullif(booking_origin, '')) end as subtitle,
        '/scheduling'::text as url,
        0.56::float8 as score
-from crm_ops.appointments
+from collab.appointments
 where not coalesce(archived, false)
   and not coalesce(voided, false)
   and (owner_profile_id = $1 or booker_profile_id = $1)

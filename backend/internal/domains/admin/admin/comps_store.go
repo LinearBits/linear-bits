@@ -119,13 +119,13 @@ func (h *Handler) grantCompToExistingUserTx(
 			}
 			until = window.Until
 			if _, err := tx.Exec(ctx, `
-update public.comp_invitations set revoked_at = now(), revoked_by_profile_id = $2::uuid
+update platform.comp_invitations set revoked_at = now(), revoked_by_profile_id = $2::uuid
 where lower(email) = $1 and redeemed_at is null and revoked_at is null`,
 				email, actor.ID); err != nil {
 				return err
 			}
 			return tx.QueryRow(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, plan_id, duration, note, granted_by_profile_id, expires_at,
    redeemed_at, redeemed_by_profile_id, granted_until, operation_ref, granted_from)
 values ($1, $2, $3, $4, $5::uuid, now(), now(), $6::uuid, $7, $8, $9)
@@ -149,14 +149,14 @@ func (h *Handler) inviteCompByEmailTx(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	if _, err := tx.Exec(ctx, `
-update public.comp_invitations set revoked_at = now(), revoked_by_profile_id = $2::uuid
+update platform.comp_invitations set revoked_at = now(), revoked_by_profile_id = $2::uuid
 where lower(email) = $1 and redeemed_at is null and revoked_at is null`,
 		email, actor.ID,
 	); err != nil {
 		return "", nil, errors.Join(errCompReplaceFailed, err)
 	}
 	if err := tx.QueryRow(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, plan_id, duration, note, token_hash, granted_by_profile_id, expires_at, operation_ref)
 values ($1, $2, $3, $4, $5, $6::uuid, $7, $8)
 returning id::text`,
@@ -222,7 +222,7 @@ func (h *Handler) resendCompTx(
 	var email, planID, duration, note, status string
 	if err := tx.QueryRow(ctx, `
 select email, plan_id, duration, note, `+compStatusSQL+`
-from public.comp_invitations where id = $1::uuid for update`, id,
+from platform.comp_invitations where id = $1::uuid for update`, id,
 	).Scan(&email, &planID, &duration, &note, &status); err != nil {
 		if database.IsNoRows(err) {
 			return compResendResult{}, errCompNotFound
@@ -250,7 +250,7 @@ from public.comp_invitations where id = $1::uuid for update`, id,
 	}
 	expires := time.Now().Add(time.Duration(h.RuntimeLimits(ctx).CompInvitationTTLDays) * 24 * time.Hour).UTC()
 	if _, err := tx.Exec(ctx, `
-update public.comp_invitations set token_hash = $2, expires_at = $3 where id = $1::uuid`,
+update platform.comp_invitations set token_hash = $2, expires_at = $3 where id = $1::uuid`,
 		id, hashCompToken(raw), expires); err != nil {
 		return compResendResult{}, errors.Join(errCompSaveFailed, err)
 	}

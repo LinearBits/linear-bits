@@ -18,14 +18,10 @@ select f.id::text, f.reference, f.kind, f.status, f.subject, f.description,
          (select json_agg(json_build_object(
              'author', case when x.author_role = 'operator' then 'support' else 'you' end,
              'body', x.body, 'at', x.created_at) order by x.created_at)
-          from crm_ops.ticket_comments x
-          where x.ticket_id = f.id
-            and not coalesce(x.internal, false)
-            and not coalesce(x.voided, false)
-            and not coalesce(x.archived, false)), '[]'::json)
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback'
-  and f.reporter_profile_id = $1
+          from platform.feedback_ticket_comments x
+          where x.ticket_id = f.id), '[]'::json)
+from platform.feedback_tickets f
+where f.reporter_profile_id = $1
 order by f.created_at desc`
 
 // ExportSupportTickets returns the person's own product-feedback reports with

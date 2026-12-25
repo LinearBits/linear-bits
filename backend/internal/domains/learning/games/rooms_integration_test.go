@@ -20,7 +20,7 @@ func TestUpsertRoomPartialBodyKeepsSettings(t *testing.T) {
 	host := gamesTestProfile(t, pool, "Room partial update host")
 	code := "PARTIAL" + host[:8]
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.rooms where code = $1`, code)
+		_, _ = pool.Exec(context.Background(), `delete from learn.rooms where code = $1`, code)
 	})
 
 	if _, err := repo.UpsertRoom(ctx, map[string]any{
@@ -38,7 +38,7 @@ func TestUpsertRoomPartialBodyKeepsSettings(t *testing.T) {
 
 	fresh := code + "N"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.rooms where code = $1`, fresh)
+		_, _ = pool.Exec(context.Background(), `delete from learn.rooms where code = $1`, fresh)
 	})
 	created, err := repo.UpsertRoom(ctx, map[string]any{"code": fresh, "host_profile_id": host})
 	if err != nil {

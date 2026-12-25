@@ -19,8 +19,8 @@ func TestSetDefaultMemoryRoomKeepsOnePublishedDefaultAndAudits(t *testing.T) {
 	audit := memoryRoomOverrideTestAudit(actorID, "room-editor@linearbits.com")
 	audit.Reason = "Use the clearer painting"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_room_overrides where item_id = $1`, itemID)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_room_overrides where item_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where resource = 'memory_rooms' and record_id = $1`, itemID)
 	})
 	_, err := repo.PutMemoryRoomOverrides(ctx, itemID, []memoryRoomOverrideWrite{
 		{RoomID: "problem", PublishStatus: memoryRoomPublished, IsDefault: true, ExpectedVersion: 0},
@@ -56,7 +56,7 @@ func TestSetDefaultMemoryRoomKeepsOnePublishedDefaultAndAudits(t *testing.T) {
 		t.Fatalf("unpublished target error=%v", err)
 	}
 	var audits int
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.audit_logs
+	if err := pool.QueryRow(ctx, `select count(*) from platform.audit_logs
 where resource = 'memory_rooms' and record_id = $1 and action = 'set_default'`, itemID).Scan(&audits); err != nil {
 		t.Fatal(err)
 	}

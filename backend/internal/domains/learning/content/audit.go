@@ -40,14 +40,14 @@ var contentAuditVerbs = map[string]string{
 }
 
 var contentAuditTables = map[string]string{
-	"courses":           "public.courses",
-	"topics":            "public.topics",
-	"items":             "public.items",
-	"problems":          "public.problems",
-	"quiz_questions":    "public.quiz_questions",
-	"browse_tracks":     "public.browse_tracks",
-	"browse_categories": "public.browse_categories",
-	"pattern_cards":     "public.pattern_cards",
+	"courses":           "learn.courses",
+	"topics":            "learn.topics",
+	"items":             "learn.items",
+	"problems":          "learn.problems",
+	"quiz_questions":    "learn.quiz_questions",
+	"browse_tracks":     "learn.browse_tracks",
+	"browse_categories": "learn.browse_categories",
+	"pattern_cards":     "learn.pattern_cards",
 }
 
 type transactionalContentAuditStore interface {
@@ -143,7 +143,7 @@ func (r *Repository) DeleteContentWithAudit(
 	}
 	deleteQuery := fmt.Sprintf("delete from %s where id = $1", table)
 	if resource == "pattern_cards" {
-		deleteQuery = `update public.pattern_cards
+		deleteQuery = `update learn.pattern_cards
 			set deleted_at = now(), edited_by_admin_at = now(), updated_at = now()
 			where id = $1 and deleted_at is null`
 	}
@@ -178,7 +178,7 @@ func (r *Repository) UpdateItemPublishedWithAudit(
 		var title string
 		var before []byte
 		if err := tx.QueryRow(ctx, `
-select title, to_jsonb(i) from public.items i where id = $1`, id,
+select title, to_jsonb(i) from learn.items i where id = $1`, id,
 		).Scan(&title, &before); err != nil {
 			return err
 		}
@@ -186,7 +186,7 @@ select title, to_jsonb(i) from public.items i where id = $1`, id,
 			return err
 		}
 		var after []byte
-		if err := tx.QueryRow(ctx, `select to_jsonb(i) from public.items i where id = $1`, id).Scan(&after); err != nil {
+		if err := tx.QueryRow(ctx, `select to_jsonb(i) from learn.items i where id = $1`, id).Scan(&after); err != nil {
 			return err
 		}
 		action := "unpublish"

@@ -209,7 +209,7 @@ func openJobsSubsystem(
 	mode := strings.ToLower(strings.TrimSpace(cfg.JobsEnabledMode))
 	if mode == "false" {
 		slog.Info("jobs subsystem disabled via JOBS_ENABLED=false")
-		return &jobsBridge{}, nil
+		return newJobsBridge(nil, flags), nil
 	}
 	requested := mode == "true"
 	if !jobcontract.HasProvider() {
@@ -217,7 +217,7 @@ func openJobsSubsystem(
 			return nil, jobcontract.ErrNotCompiled
 		}
 		slog.Info("jobs subsystem not compiled into this binary (no Jobs provider registered); serving Pad without Jobs")
-		return &jobsBridge{}, nil
+		return newJobsBridge(nil, flags), nil
 	}
 
 	pool := db.Pool()
@@ -257,7 +257,7 @@ func openJobsSubsystem(
 			return nil, err
 		}
 		slog.Info("jobs subsystem not compiled in this build; serving Pad without Jobs")
-		return &jobsBridge{}, nil
+		return newJobsBridge(nil, flags), nil
 	}
 	slog.Info("jobs subsystem mounted in-process", "required", requested)
 	return newJobsBridge(rt, flags, opts...), nil

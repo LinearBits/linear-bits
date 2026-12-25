@@ -26,7 +26,7 @@ func (r *compInviteExecRecorder) Exec(_ context.Context, sql string, args ...any
 
 func TestEraseUnclaimedCompInvitationsByEmail(t *testing.T) {
 	for _, want := range []string{
-		"update public.comp_invitations", "email = ''", "token_hash = null",
+		"update platform.comp_invitations", "email = ''", "token_hash = null",
 		"revoked_at = coalesce(revoked_at, now())", "redeemed_at is null",
 		"lower(email) = lower(btrim($1))",
 	} {

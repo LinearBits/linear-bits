@@ -39,7 +39,7 @@ func (h *Handler) queryEngagementFeatureEligibility(ctx context.Context, w engag
 
 	rows, err := h.db.Pool().Query(ctx, `
 select distinct e.profile_id::text, e.name, coalesce(nullif(e.plan_id_at_event, ''), '')
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2`, w.From, w.To)
 	if err != nil {
 		return fmt.Errorf("feature eligibility: %w", err)

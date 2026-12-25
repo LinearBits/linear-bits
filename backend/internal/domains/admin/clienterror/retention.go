@@ -65,7 +65,7 @@ type sourceMapPruner interface {
 	DeleteOrphanSourceMaps(ctx context.Context, cutoff time.Time, limit int) (int64, error)
 }
 
-// Sweeper enforces retention on public.client_error_reports.
+// Sweeper enforces retention on platform.client_error_reports.
 //
 // The table is written by an unauthenticated endpoint, so it grows with traffic
 // and with abuse, and nothing else ever deletes from it. Deleting is done in

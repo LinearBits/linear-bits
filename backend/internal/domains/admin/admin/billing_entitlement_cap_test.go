@@ -39,26 +39,37 @@ func TestEntitlementUpsertKeepsARolloverCapItWasNotAskedToChange(t *testing.T) {
 	}
 
 	const actorID = "52000000-0000-4000-8000-000000000181"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'admin@linearbits.com', 'Cap Admin', false, true, 'owner', 'free', 'none')`,
-		actorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Cap Admin', false, now())`,
+		actorID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, actorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 
 	db := database.NewDB(pool)
 	engine := app.NewEntitlementEngine(db)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
-			ID: actorID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: "owner",
+			ID: actorID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner",
 		}},
 		admin.WithEntitlementEngine(engine), app.AdminOwnership(db))
 	h.Register(mux)

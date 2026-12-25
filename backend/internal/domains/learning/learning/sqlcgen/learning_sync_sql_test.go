@@ -7,9 +7,9 @@ import (
 
 func TestUpsertNoteRejectsStaleBody(t *testing.T) {
 	for _, required := range []string{
-		"when excluded.updated_at >= public.learning_notes.updated_at",
+		"when excluded.updated_at >= learn.learning_notes.updated_at",
 		"then excluded.body",
-		"else public.learning_notes.body",
+		"else learn.learning_notes.body",
 	} {
 		if !strings.Contains(upsertNote, required) {
 			t.Fatalf("note upsert is missing %q", required)
@@ -41,9 +41,9 @@ func TestSyncDeletesRecordTombstones(t *testing.T) {
 		"read":  deleteLessonRead,
 	} {
 		for _, required := range []string{
-			"insert into public.learning_sync_tombstones",
+			"insert into learn.learning_sync_tombstones",
 			"'" + name + "'",
-			"greatest(public.learning_sync_tombstones.deleted_at, excluded.deleted_at)",
+			"greatest(learn.learning_sync_tombstones.deleted_at, excluded.deleted_at)",
 		} {
 			if !strings.Contains(query, required) {
 				t.Fatalf("%s delete is missing %q", name, required)

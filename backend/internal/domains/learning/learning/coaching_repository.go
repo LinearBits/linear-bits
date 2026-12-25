@@ -83,7 +83,7 @@ func (r *Repository) ListCoachingShares(ctx context.Context, learnerID string) (
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select s.educator_profile_id::text, s.granted_at, s.updated_at, s.scopes
-from public.learning_coaching_shares s
+from learn.learning_coaching_shares s
 where s.learner_profile_id = $1 and cardinality(s.scopes) > 0
 order by s.updated_at desc`, learner)
 	if err != nil {
@@ -163,15 +163,15 @@ func (r *Repository) SaveCoachingShare(
 	var grantedAt *time.Time
 	var updatedAt time.Time
 	err = r.db.Pool().QueryRow(ctx, `
-insert into public.learning_coaching_shares
+insert into learn.learning_coaching_shares
   (learner_profile_id, educator_profile_id, scopes, granted_at, updated_at)
 values ($1, $2, $3, case when cardinality($3::text[]) > 0 then now() else null end, now())
 on conflict (learner_profile_id, educator_profile_id) do update set
   scopes = excluded.scopes,
   granted_at = case
     when cardinality(excluded.scopes) = 0 then null
-    when public.learning_coaching_shares.granted_at is null then now()
-    else public.learning_coaching_shares.granted_at
+    when learn.learning_coaching_shares.granted_at is null then now()
+    else learn.learning_coaching_shares.granted_at
   end,
   updated_at = now()
 returning educator_profile_id::text, granted_at, updated_at, scopes`,
@@ -197,7 +197,7 @@ func (r *Repository) revokeCoachingShare(ctx context.Context, learner, educator 
 	var grantedAt *time.Time
 	var updatedAt time.Time
 	err := r.db.Pool().QueryRow(ctx, `
-update public.learning_coaching_shares s
+update learn.learning_coaching_shares s
 set scopes = '{}', granted_at = null, updated_at = now()
 where s.learner_profile_id = $1 and s.educator_profile_id = $2
 returning s.educator_profile_id::text, s.granted_at, s.updated_at, s.scopes`,
@@ -254,7 +254,7 @@ func scanAssignment(row interface {
 const assignmentSelect = `
 select a.id::text, a.learner_profile_id::text, a.educator_profile_id::text,
        ''::text, a.title, a.item_ids, a.due_at, a.status, a.created_at, a.updated_at
-from public.learning_assignments a`
+from learn.learning_assignments a`
 
 func normalizeCoachingPageLimit(limit int) int {
 	if limit <= 0 {
@@ -369,7 +369,7 @@ func (r *Repository) UpdateLearnerAssignmentStatus(
 	}
 	row := r.db.Pool().QueryRow(ctx, `
 with updated as (
-  update public.learning_assignments
+  update learn.learning_assignments
   set status = $3, updated_at = now()
   where id = $1 and learner_profile_id = $2 and status <> 'cancelled' and status <> 'completed'
   returning *
@@ -401,7 +401,7 @@ func (r *Repository) ListEducatorLearners(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select s.learner_profile_id::text, s.scopes
-from public.learning_coaching_shares s
+from learn.learning_coaching_shares s
 where s.educator_profile_id = $1
   and cardinality(s.scopes) > 0`, educator)
 	if err != nil {
@@ -476,7 +476,7 @@ func (r *Repository) educatorLearner(
 	err = r.db.Pool().QueryRow(ctx, `
 select s.learner_profile_id::text, coalesce(s.scopes, '{}'::text[]),
        s.granted_at, s.updated_at
-from public.learning_coaching_shares s
+from learn.learning_coaching_shares s
 where s.educator_profile_id = $1
   and s.learner_profile_id = $2
   and cardinality(s.scopes) > 0`,

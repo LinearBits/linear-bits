@@ -37,20 +37,20 @@ func TestCalendarConnectionRepositoryAgainstTheSchema(t *testing.T) {
 	}
 	var ownerID, eventTypeID, bookingID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('Google Calendar integration', true)
+insert into identity.users (display_name, is_anonymous) values ('Google Calendar integration', true)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.appointments where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.appointments where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	token, _ := database.NewSessionToken()
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.calendly_event_types (owner_profile_id, public_token, title)
+insert into collab.calendly_event_types (owner_profile_id, public_token, title)
 values ($1::uuid, $2, 'Google integration') returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ values ($1::uuid, $2, 'Google integration') returning id::text`, ownerID, token)
 		manage, _ := database.NewSessionToken()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into crm_ops.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_email)
+insert into collab.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_email)
 values ('calendly', 'confirmed', $1::uuid, $2::uuid, now() + $3::interval, now() + $3::interval + interval '30 minutes', $4, 'ada@example.com')
 returning id::text`, eventTypeID, ownerID, offset, manage).Scan(&id); err != nil {
 			t.Fatal(err)
@@ -70,7 +70,7 @@ returning id::text`, eventTypeID, ownerID, offset, manage).Scan(&id); err != nil
 	countSync := func(id string) int {
 		t.Helper()
 		var n int
-		if err := pool.QueryRow(ctx, `select count(*) from crm_ops.calendly_booking_outbox
+		if err := pool.QueryRow(ctx, `select count(*) from collab.calendly_booking_outbox
 where booking_id = $1 and effect_kind = 'calendar_sync'`, id).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
@@ -257,17 +257,17 @@ func TestAvailabilitySyncQueueAgainstTheSchema(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('Availability sync', true)
+insert into identity.users (display_name, is_anonymous) values ('Availability sync', true)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_booking_outbox where payload->'booking'->>'ownerProfileId' = $1`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.appointments where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_booking_outbox where payload->'booking'->>'ownerProfileId' = $1`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.appointments where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	repo := newOwnedRepository(pool)
 	for _, provider := range []string{"google", "other"} {
@@ -377,7 +377,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	manage, _ := database.NewSessionToken()
 	var bookingID string
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_email)
+insert into collab.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_email)
 values ('calendly', 'confirmed', $1::uuid, $2::uuid, now() + interval '1 day', now() + interval '1 day 30 minutes', $3, 'ada@example.com')
 returning id::text`, et.ID, ownerID, manage).Scan(&bookingID); err != nil {
 		t.Fatal(err)
@@ -388,7 +388,7 @@ returning id::text`, et.ID, ownerID, manage).Scan(&bookingID); err != nil {
 	}
 	queued := func() (n int) {
 		t.Helper()
-		if err := pool.QueryRow(ctx, `select count(*) from crm_ops.calendly_booking_outbox where booking_id = $1 and effect_kind = 'calendar_sync'`, bookingID).Scan(&n); err != nil {
+		if err := pool.QueryRow(ctx, `select count(*) from collab.calendly_booking_outbox where booking_id = $1 and effect_kind = 'calendar_sync'`, bookingID).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		return n
@@ -474,17 +474,17 @@ func TestCalendarSyncEndToEndAgainstTheSchema(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('Calendar end to end', true)
+insert into identity.users (display_name, is_anonymous) values ('Calendar end to end', true)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_booking_outbox where payload->'booking'->>'ownerProfileId' = $1`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.appointments where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_booking_outbox where payload->'booking'->>'ownerProfileId' = $1`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.appointments where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	g := newFakeGoogle(t)
 	repo := newOwnedRepository(pool)
@@ -525,7 +525,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	manage, _ := database.NewSessionToken()
 	var bookingID string
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_name, invitee_email)
+insert into collab.appointments (booking_origin, status, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, invitee_name, invitee_email)
 values ('calendly', 'confirmed', $1::uuid, $2::uuid, now() + interval '1 day', now() + interval '1 day 30 minutes', $3, 'Ada', 'ada@example.com')
 returning id::text`, et.ID, ownerID, manage).Scan(&bookingID); err != nil {
 		t.Fatal(err)

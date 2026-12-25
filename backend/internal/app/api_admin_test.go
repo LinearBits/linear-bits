@@ -21,7 +21,7 @@ type missingAuditActorAuth struct{}
 
 func (missingAuditActorAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
 	return &identitykit.Profile{
-		ID:        "00000000-0000-0000-0000-000000000099",
+		ID:        "not-a-uuid",
 		Email:     "missing-audit-actor@example.com",
 		AdminRole: "owner",
 	}, 0, ""
@@ -52,7 +52,10 @@ func TestArcadeAdminPlatformAccess(t *testing.T) {
 	defer svc.Close()
 	assertPageAuditFailureRollsBackMutation(t, svc)
 	userEmail := fmt.Sprintf("admin-user-%d@example.com", time.Now().UnixNano())
-	adminEmail := identitykit.PlatformAdminEmail
+	adminEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if adminEmail == "" {
+		adminEmail = identitykit.PlatformAdminEmail
+	}
 	adminSignupEmail := fmt.Sprintf("admin-signup-%d@linearbits.com", time.Now().UnixNano())
 	supportEmail := fmt.Sprintf("support-%d@linearbits.com", time.Now().UnixNano())
 	editorEmail := fmt.Sprintf("editor-%d@linearbits.com", time.Now().UnixNano())
@@ -77,13 +80,17 @@ func TestArcadeAdminPlatformAccess(t *testing.T) {
 
 	adminClient, adminID := newSignedInClientAt(t, ts.URL, adminSignupEmail, "Platform Admin", "192.0.2.12")
 	if _, err := svc.Database().Pool().Exec(ctx,
-		`update public.profiles set email = $1, email_verified_at = now(), updated_at = now() where id = $2::uuid`,
+		`update identity.users set email = $1, email_verified_at = now(), updated_at = now() where id = $2::uuid`,
 		adminEmail, adminID); err != nil {
 		t.Fatalf("prepare verified platform owner: %v", err)
 	}
 	defer func() {
 		if _, err := svc.Database().Pool().Exec(ctx,
-			`update public.profiles set email = $1, admin_role = null, is_admin = false, updated_at = now() where id = $2::uuid`,
+			`delete from identity.user_roles where user_id = $1::uuid`, adminID); err != nil {
+			t.Errorf("restore platform owner role: %v", err)
+		}
+		if _, err := svc.Database().Pool().Exec(ctx,
+			`update identity.users set email = $1, updated_at = now() where id = $2::uuid`,
 			adminSignupEmail, adminID); err != nil {
 			t.Errorf("restore platform owner fixture: %v", err)
 		}
@@ -269,7 +276,7 @@ func assertPageAuditFailureRollsBackMutation(t *testing.T, svc *Service) {
 	}
 	var count int
 	if err := svc.Database().Pool().QueryRow(context.Background(),
-		`select count(*) from public.pages where slug = $1`, slug).Scan(&count); err != nil {
+		`select count(*) from platform.pages where slug = $1`, slug).Scan(&count); err != nil {
 		t.Fatalf("query rolled-back page: %v", err)
 	}
 	if count != 0 {
@@ -282,10 +289,15 @@ func setProfileRole(t *testing.T, svc *Service, profileID, role string) {
 	if svc == nil || svc.Database() == nil {
 		t.Fatal("setProfileRole: service database unavailable")
 	}
-	_, err := svc.Database().Pool().Exec(context.Background(),
-		`update public.profiles set is_admin = false, admin_role = $2, updated_at = now() where id = $1::uuid`,
-		profileID, role)
-	if err != nil {
+	if role == "" {
+		if _, err := svc.Database().Pool().Exec(context.Background(),
+			`delete from identity.user_roles where user_id = $1::uuid`, profileID); err != nil {
+			t.Fatalf("setProfileRole: %v", err)
+		}
+	} else if _, err := svc.Database().Pool().Exec(context.Background(),
+		`insert into identity.user_roles (user_id, role) values ($1::uuid, $2)
+		 on conflict (user_id) do update set role = excluded.role`,
+		profileID, role); err != nil {
 		t.Fatalf("setProfileRole: %v", err)
 	}
 	svc.auth.InvalidateAuthCache(profileID)

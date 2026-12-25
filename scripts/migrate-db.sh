@@ -162,10 +162,10 @@ apply_seed() {
     printf "set local lock_timeout = '90s';\n"
     printf "select pg_advisory_xact_lock(hashtextextended('linear-pad-seed:' || :'name', 0)) \\g /dev/null\n"
     printf "set local lock_timeout = '15s';\n"
-    printf "select exists(select 1 from public.seed_runs where name=:'name' and checksum=:'checksum' and status='applied') as seed_unchanged \\gset\n"
+    printf "select exists(select 1 from platform.seed_runs where name=:'name' and checksum=:'checksum' and status='applied') as seed_unchanged \\gset\n"
     printf '\\if :seed_unchanged\n'
     if [[ "$exact_row_count" == "true" ]]; then
-      printf "select coalesce((select row_count from public.seed_runs where name=:'name'), -1) = (%s) as seed_row_count_current \\gset\n" "$count_sql"
+      printf "select coalesce((select row_count from platform.seed_runs where name=:'name'), -1) = (%s) as seed_row_count_current \\gset\n" "$count_sql"
       printf '\\if :seed_row_count_current\n'
       printf '\\else\n'
       printf '%s\n' "do \$\$ begin raise exception 'Seed row-count invariant drift for $name'; end \$\$;"
@@ -174,11 +174,11 @@ apply_seed() {
     printf '\\else\n'
     sed -e '/^[[:space:]]*begin;[[:space:]]*$/d' \
         -e '/^[[:space:]]*commit;[[:space:]]*$/d' "$file"
-    printf "\ninsert into public.seed_runs(name, checksum, status, row_count, details, last_run_at)\n"
+    printf "\ninsert into platform.seed_runs(name, checksum, status, row_count, details, last_run_at)\n"
     printf "select :'name', :'checksum', 'applied', (%s), '{}'::jsonb, now()\n" "$count_sql"
     printf "on conflict (name) do update set checksum=excluded.checksum, status=excluded.status, row_count=excluded.row_count, details=excluded.details, last_run_at=excluded.last_run_at;\n"
     printf '\\endif\n'
-    printf "select exists(select 1 from public.seed_runs where name=:'name' and checksum=:'checksum' and status='applied') as seed_ledger_current \\gset\n"
+    printf "select exists(select 1 from platform.seed_runs where name=:'name' and checksum=:'checksum' and status='applied') as seed_ledger_current \\gset\n"
     printf '\\if :seed_ledger_current\n'
     printf '\\else\n'
     printf '%s\n' "do \$\$ begin raise exception 'Seed checksum invariant drift for $name'; end \$\$;"
@@ -192,27 +192,27 @@ apply_seed() {
 }
 
 echo "==> Synchronizing achievements..."
-apply_seed achievements "$BACKEND_ROOT/db/seeds/achievement_seed.sql" "select count(*)::bigint from public.achievements"
+apply_seed achievements "$BACKEND_ROOT/db/seeds/achievement_seed.sql" "select count(*)::bigint from learn.achievements"
 
 if [[ -f "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" ]]; then
   echo "==> Synchronizing Linear Pad curated companies..."
-  apply_seed jobtrace_companies "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" "select count(*)::bigint from linear_job.jobtrace_companies"
+  apply_seed jobtrace_companies "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" "select count(*)::bigint from jobs.jobtrace_companies"
 fi
 
 if [[ "${SEED_CONTENT:-}" == "1" || "${SEED_CONTENT:-}" == "true" ]]; then
   if [[ -f "$BACKEND_ROOT/db/seeds/content_seed.sql" ]]; then
     echo "==> Reconciling learning content seed..."
-    apply_seed content "$BACKEND_ROOT/db/seeds/content_seed.sql" "select count(*)::bigint from public.courses"
+    apply_seed content "$BACKEND_ROOT/db/seeds/content_seed.sql" "select count(*)::bigint from learn.courses"
   else
     echo "SEED_CONTENT is set but backend/db/seeds/content_seed.sql is missing." >&2
     exit 1
   fi
   if [[ -f "$BACKEND_ROOT/db/seeds/enrichment_seed.sql" ]]; then
     echo "==> Reconciling content enrichment seed (gists/glyphs/patterns)..."
-    apply_seed content_enrichment "$BACKEND_ROOT/db/seeds/enrichment_seed.sql" "select count(*)::bigint from public.pattern_cards"
+    apply_seed content_enrichment "$BACKEND_ROOT/db/seeds/enrichment_seed.sql" "select count(*)::bigint from learn.pattern_cards"
   fi
   if [[ -f "$BACKEND_ROOT/db/seeds/memory_room_seed.sql" ]]; then
-    # Derived Memory Room digest + neighbour graph (public.memory_room_specs and
+    # Derived Memory Room digest + neighbour graph (learn.memory_room_specs and
     # memory_room_similar). Never touches memory_room_annotations, which holds
     # unregenerable operator work.
     echo "==> Reconciling memory room spec seed (specs/similar)..."
@@ -234,8 +234,8 @@ if [[ "${SEED_CONTENT:-}" == "1" || "${SEED_CONTENT:-}" == "true" ]]; then
     apply_seed \
       memory_rooms \
       "$BACKEND_ROOT/db/seeds/memory_room_seed.sql" \
-      "select count(*)::bigint from public.memory_room_specs" \
-      "select (select count(*)=$MEMORY_ROOM_SPEC_COUNT and count(distinct source_digest)=1 and min(source_digest)='$MEMORY_ROOM_SOURCE_DIGEST' from public.memory_room_specs) and (select count(*)=$MEMORY_ROOM_ASSET_COUNT from public.memory_room_assets)" \
+      "select count(*)::bigint from learn.memory_room_specs" \
+      "select (select count(*)=$MEMORY_ROOM_SPEC_COUNT and count(distinct source_digest)=1 and min(source_digest)='$MEMORY_ROOM_SOURCE_DIGEST' from learn.memory_room_specs) and (select count(*)=$MEMORY_ROOM_ASSET_COUNT from learn.memory_room_assets)" \
       true \
       source-digest
   fi

@@ -17,14 +17,14 @@ func EnsureUnsubscribeToken(
 	var token string
 	err := q.QueryRow(ctx, `
 with opted_out as (
-  select 1 from public.learning_drip_preferences dp
+  select 1 from learn.learning_drip_preferences dp
   where dp.profile_id = $1::uuid and dp.opted_out_at is not null
 )
-insert into public.learning_drip_preferences (profile_id, unsubscribe_token)
+insert into learn.learning_drip_preferences (profile_id, unsubscribe_token)
 select $1::uuid, $2
 where not exists (select 1 from opted_out)
 on conflict (profile_id) do update set profile_id = excluded.profile_id
-where public.learning_drip_preferences.opted_out_at is null
+where learn.learning_drip_preferences.opted_out_at is null
 returning unsubscribe_token`, profileID, proposedToken).Scan(&token)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", false, nil

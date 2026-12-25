@@ -27,7 +27,7 @@ from (
   select skill_id,
          round(avg(score))::int as mastery_pct,
          count(*)::int as evidence_count
-  from public.learning_skill_evidence
+  from learn.learning_skill_evidence
   where profile_id = $1 and created_at >= $3
   group by skill_id
   order by mastery_pct asc, evidence_count desc, skill_id
@@ -35,7 +35,7 @@ from (
 ) mastery
 cross join lateral (
   select evidence.problem_id
-  from public.learning_skill_evidence evidence
+  from learn.learning_skill_evidence evidence
   where evidence.profile_id = $1
     and evidence.skill_id = mastery.skill_id
     and evidence.created_at >= $3
@@ -94,7 +94,7 @@ from (
   select distinct on (pa.profile_id)
     pa.profile_id, coalesce(pa.detail #>> '{picked}', '') as picked,
     pa.created_at, pa.id
-  from public.problem_attempts pa
+  from learn.problem_attempts pa
   where pa.correct = false
     and btrim(coalesce(pa.detail #>> '{picked}', '')) <> ''
     and pa.problem_id = any($1::text[])
@@ -179,7 +179,7 @@ select pa.profile_id::text as profile_id,
        min(pa.created_at) as first_at,
        bool_or(pa.correct) as ever_correct,
        min(pa.created_at) filter (where pa.correct) as first_correct_at
-from public.problem_attempts pa
+from learn.problem_attempts pa
 left join resolved i on i.ref = pa.problem_id
 where pa.created_at > now() - interval '180 days'
 group by pa.profile_id, coalesce(i.item_id, pa.problem_id)

@@ -237,34 +237,37 @@ func TestCommunityCommentDeleteRestoreRoundTrip(t *testing.T) {
 	const selfRemovedID = "52000000-0000-4000-8000-000000000304"
 	const erasedID = "52000000-0000-4000-8000-000000000305"
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.orbit_comments where id in ($1, $2, $3)`, commentID, selfRemovedID, erasedID)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1 or record_id in ($2, $3, $4)`, operatorID, commentID, selfRemovedID, erasedID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, operatorID, authorID)
+		_, _ = pool.Exec(ctx, `delete from learn.orbit_comments where id in ($1, $2, $3)`, commentID, selfRemovedID, erasedID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1 or record_id in ($2, $3, $4)`, operatorID, commentID, selfRemovedID, erasedID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, operatorID, authorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, operatorID, authorID)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
+insert into identity.users (id, email, display_name, is_anonymous)
 values
-  ($1, 'community-op-301@example.com', 'Community Op', false, false, 'admin', 'free', 'none'),
-  ($2, 'community-author-302@example.com', 'Author', false, false, null, 'free', 'none')`,
+  ($1, 'community-op-301@example.com', 'Community Op', false),
+  ($2, 'community-author-302@example.com', 'Author', false)`,
 		operatorID, authorID); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'admin')`, operatorID); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body)
+insert into learn.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body)
 values ($1, 'item', 'two-sum', $2, 'locks-in', 'admintest community comment')`, commentID, authorID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body, deleted_at, deleted_by_profile_id)
+insert into learn.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body, deleted_at, deleted_by_profile_id)
 values ($1, 'item', 'two-sum', $2, 'locks-in', 'admintest self removed', now(), $2)`, selfRemovedID, authorID); err != nil {
 		t.Fatal(err)
 	}
 	// What account erasure leaves of a comment: no author, taken down, no words.
 	if _, err := pool.Exec(ctx, `
-insert into public.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body, deleted_at)
+insert into learn.orbit_comments (id, entity_type, entity_id, profile_id, reaction, body, deleted_at)
 values ($1, 'item', 'two-sum', null, 'locks-in', '[erased]', now())`, erasedID); err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +354,7 @@ values ($1, 'item', 'two-sum', null, 'locks-in', '[erased]', now())`, erasedID);
 		t.Fatalf("restore of a self-removed comment = %d %s, want 409", rec.Code, rec.Body.String())
 	}
 	var stillDeleted bool
-	if err := pool.QueryRow(ctx, `select deleted_at is not null from public.orbit_comments where id = $1`, selfRemovedID).Scan(&stillDeleted); err != nil || !stillDeleted {
+	if err := pool.QueryRow(ctx, `select deleted_at is not null from learn.orbit_comments where id = $1`, selfRemovedID).Scan(&stillDeleted); err != nil || !stillDeleted {
 		t.Fatalf("self-removed comment should stay deleted: %v err = %v", stillDeleted, err)
 	}
 	// An erased author's comment is never put back in the thread.
@@ -364,7 +367,7 @@ values ($1, 'item', 'two-sum', null, 'locks-in', '[erased]', now())`, erasedID);
 	}
 
 	var actions []string
-	rows, err := pool.Query(ctx, `select action from kernel.audit_logs where record_id = $1 order by seq_id`, commentID)
+	rows, err := pool.Query(ctx, `select action from platform.audit_logs where record_id = $1 order by seq_id`, commentID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -383,7 +386,7 @@ values ($1, 'item', 'two-sum', null, 'locks-in', '[erased]', now())`, erasedID);
 	// The author's own later removal stands, though a moderator once removed
 	// and restored this comment.
 	if _, err := pool.Exec(ctx, `
-update public.orbit_comments set deleted_at = now(), deleted_by_profile_id = profile_id where id = $1`, commentID); err != nil {
+update learn.orbit_comments set deleted_at = now(), deleted_by_profile_id = profile_id where id = $1`, commentID); err != nil {
 		t.Fatal(err)
 	}
 	if rec := send(http.MethodPost, path+"/restore", `{"reason":"appeal"}`); rec.Code != http.StatusConflict ||
@@ -396,7 +399,7 @@ update public.orbit_comments set deleted_at = now(), deleted_by_profile_id = pro
 		t.Fatalf("export: %d %s", rec.Code, rec.Body.String())
 	}
 	var exports int
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.audit_logs
+	if err := pool.QueryRow(ctx, `select count(*) from platform.audit_logs
 where actor_profile_id = $1 and action = 'export' and resource = 'community_comments'`, operatorID).Scan(&exports); err != nil || exports != 1 {
 		t.Fatalf("export audit rows = %d err = %v", exports, err)
 	}

@@ -30,9 +30,9 @@ func TestMemorySceneRetirementConcurrentDeletesAllowEmptyAndAuditAtomically(t *t
 		RequestID:      "scene-retirement-test",
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_retirements where problem_id = $1`, problemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_retirements where problem_id = $1`, problemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs
+delete from platform.audit_logs
 where resource = 'memory_scenes' and record_id like $1`, problemID+"/%")
 	})
 
@@ -88,7 +88,7 @@ where resource = 'memory_scenes' and record_id like $1`, problemID+"/%")
 	var deleteAudits int
 	var requestID string
 	if err := pool.QueryRow(ctx, `
-select count(*), coalesce(max(request_id), '') from kernel.audit_logs
+select count(*), coalesce(max(metadata ->> 'request_id'), '') from platform.audit_logs
 where resource = 'memory_scenes' and record_id like $1 and action = 'delete'`,
 		problemID+"/%",
 	).Scan(&deleteAudits, &requestID); err != nil {
@@ -106,7 +106,7 @@ where resource = 'memory_scenes' and record_id like $1 and action = 'delete'`,
 	}
 	var restoreAudits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_scenes' and record_id = $1 and action = 'restore'`,
 		problemID+"/"+retired.SceneID,
 	).Scan(&restoreAudits); err != nil {
@@ -131,10 +131,10 @@ func TestMemorySceneAuthoringPersistsVersionsAndTransactionalAudit(t *testing.T)
 		Reason: "Initial operator scene",
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_retirements where problem_id = $1`, problemID)
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_overrides where problem_id = $1`, problemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_retirements where problem_id = $1`, problemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_overrides where problem_id = $1`, problemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs
+delete from platform.audit_logs
 where resource = 'memory_scenes' and record_id like $1`, problemID+"/%")
 	})
 
@@ -179,7 +179,7 @@ where resource = 'memory_scenes' and record_id like $1`, problemID+"/%")
 select count(*),
        coalesce(max(before_json::text) filter (where action = 'update'), ''),
        coalesce(max(after_json::text) filter (where action = 'update'), '')
-from kernel.audit_logs
+from platform.audit_logs
 where resource = 'memory_scenes' and record_id = $1`, problemID+"/"+sceneID,
 	).Scan(&audits, &updateBefore, &updateAfter); err != nil {
 		t.Fatal(err)
@@ -206,9 +206,9 @@ func TestMemorySceneImagesAreContentAddressedAndAuditedOnce(t *testing.T) {
 		IP: "127.0.0.1", UserAgent: "repository-test", RequestID: "scene-image-test",
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_images where sha256 = $1`, hash)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_images where sha256 = $1`, hash)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_scene_images' and record_id = $1`, hash)
+delete from platform.audit_logs where resource = 'memory_scene_images' and record_id = $1`, hash)
 	})
 
 	img := memorySceneImage{
@@ -229,7 +229,7 @@ delete from kernel.audit_logs where resource = 'memory_scene_images' and record_
 	}
 	var audits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_scene_images' and record_id = $1 and action = 'upload'`, hash,
 	).Scan(&audits); err != nil {
 		t.Fatal(err)
@@ -285,10 +285,10 @@ func TestMemorySceneDraftCreationLandsUnpublishedAtomically(t *testing.T) {
 		Reason: "Stage for review",
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_retirements where problem_id = $1`, problemID)
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_overrides where problem_id = $1`, problemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_retirements where problem_id = $1`, problemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_overrides where problem_id = $1`, problemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs
+delete from platform.audit_logs
 where resource = 'memory_scenes' and record_id like $1`, problemID+"/%")
 	})
 
@@ -303,8 +303,8 @@ where resource = 'memory_scenes' and record_id like $1`, problemID+"/%")
 	var retired bool
 	var createAfter string
 	if err := pool.QueryRow(ctx, `
-select exists(select 1 from public.memory_scene_retirements where problem_id = $1 and scene_id = 'draft-scene'),
-       coalesce((select after_json::text from kernel.audit_logs
+select exists(select 1 from learn.memory_scene_retirements where problem_id = $1 and scene_id = 'draft-scene'),
+       coalesce((select after_json::text from platform.audit_logs
                  where resource = 'memory_scenes' and record_id = $2 and action = 'create'), '')`,
 		problemID, problemID+"/draft-scene",
 	).Scan(&retired, &createAfter); err != nil {
@@ -322,7 +322,7 @@ select exists(select 1 from public.memory_scene_retirements where problem_id = $
 	}
 	var summary string
 	if err := pool.QueryRow(ctx, `
-select summary from kernel.audit_logs
+select summary from platform.audit_logs
 where resource = 'memory_scenes' and record_id = $1 and action = 'publish'`, problemID+"/draft-scene",
 	).Scan(&summary); err != nil {
 		t.Fatal(err)

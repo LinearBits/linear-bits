@@ -33,12 +33,12 @@ select
 from pop
 left join lateral (
     select greatest(
-        (select max(d.first_at) from public.learning_activity_days d
+        (select max(d.first_at) from learn.learning_activity_days d
           where d.profile_id = pop.profile_id and d.first_at < pop.as_of),
-        (select max(a.created_at) from public.problem_attempts a
+        (select max(a.created_at) from learn.problem_attempts a
           where a.profile_id = pop.profile_id and a.kind <> 'learning_event'
             and a.created_at < pop.as_of),
-        (select max(s.created_at) from public.problem_submissions s
+        (select max(s.created_at) from learn.problem_submissions s
           where s.profile_id = pop.profile_id and s.created_at < pop.as_of)
     ) as last_active_at
 ) la on true
@@ -46,7 +46,7 @@ left join lateral (
     select
         count(distinct d.day) filter (where d.first_at >= pop.as_of - interval '168 hours') as active_days_7,
         count(distinct d.day) as active_days_30
-    from public.learning_activity_days d
+    from learn.learning_activity_days d
     where d.profile_id = pop.profile_id
       and d.first_at >= pop.as_of - interval '720 hours'
       and d.first_at < pop.as_of
@@ -57,7 +57,7 @@ left join lateral (
         count(*) as attempts_30,
         avg(case when a.correct then 1.0 else 0.0 end) as correct_rate_30,
         count(distinct a.problem_id) as distinct_problems_30
-    from public.problem_attempts a
+    from learn.problem_attempts a
     where a.profile_id = pop.profile_id
       and a.kind <> 'learning_event'
       and a.created_at >= pop.as_of - interval '720 hours'
@@ -65,7 +65,7 @@ left join lateral (
 ) att on true
 left join lateral (
     select count(*) as submissions_30
-    from public.problem_submissions s
+    from learn.problem_submissions s
     where s.profile_id = pop.profile_id
       and s.created_at >= pop.as_of - interval '720 hours'
       and s.created_at < pop.as_of
@@ -221,18 +221,18 @@ func (r *Repository) MLAccountFeatures(
 		rows, err := r.db.Pool().Query(ctx, `
 select profile_id::text, max(last_at) from (
   select d.profile_id, max(d.first_at) as last_at
-  from public.learning_activity_days d
+  from learn.learning_activity_days d
   where d.first_at >= $1::timestamptz - interval '720 hours' and d.first_at < $1::timestamptz
   group by d.profile_id
   union all
   select a.profile_id, max(a.created_at)
-  from public.problem_attempts a
+  from learn.problem_attempts a
   where a.kind <> 'learning_event'
     and a.created_at >= $1::timestamptz - interval '720 hours' and a.created_at < $1::timestamptz
   group by a.profile_id
   union all
   select s.profile_id, max(s.created_at)
-  from public.problem_submissions s
+  from learn.problem_submissions s
   where s.created_at >= $1::timestamptz - interval '720 hours' and s.created_at < $1::timestamptz
   group by s.profile_id
 ) u group by profile_id`, asOf)

@@ -34,8 +34,8 @@ func TestContentImportKeepsFileOrderPostgres(t *testing.T) {
 	cleanup := func() {
 		bg := context.Background()
 		_, _ = pool.Exec(bg, `delete from billing.paywalls where ref_type = 'problem' and ref_id = any($1)`, ids)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = any($1)`, ids)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = any($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -56,7 +56,7 @@ func TestContentImportKeepsFileOrderPostgres(t *testing.T) {
 	}
 	order := func() []string {
 		t.Helper()
-		result, err := pool.Query(ctx, `select id from public.items where topic_id = $1 order by sort_order, id desc`, topicID)
+		result, err := pool.Query(ctx, `select id from learn.items where topic_id = $1 order by sort_order, id desc`, topicID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -75,7 +75,7 @@ func TestContentImportKeepsFileOrderPostgres(t *testing.T) {
 		t.Fatalf("imported order = %v, want file order %v", got, ids)
 	}
 
-	if _, err := pool.Exec(ctx, `update public.items set sort_order = 0 where topic_id = $1`, topicID); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.items set sort_order = 0 where topic_id = $1`, topicID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.ReorderItem(ctx, ids[1], 1); err != nil {

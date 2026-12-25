@@ -100,7 +100,7 @@ func (r *Repository) ListStorageIntegrations(ctx context.Context, profileID stri
 	rows, err := r.db.Pool().Query(ctx, `
 		select provider, auth_kind, secret_hint, account_label, config, scopes,
 		       token_expires_at, active, updated_at
-		from public.profile_storage_integrations
+		from identity.profile_storage_integrations
 		where profile_id = $1
 		order by provider
 	`, uid)
@@ -157,7 +157,7 @@ func (r *Repository) GetStorageIntegration(ctx context.Context, profileID, provi
 	err = r.db.Pool().QueryRow(ctx, `
 		select provider, auth_kind, credentials_enc, secret_hint, account_label,
 		       config, scopes, token_expires_at, active
-		from public.profile_storage_integrations
+		from identity.profile_storage_integrations
 		where profile_id = $1 and provider = $2
 	`, uid, provider).Scan(
 		&integration.Provider,
@@ -212,21 +212,21 @@ func (r *Repository) SaveStorageIntegration(ctx context.Context, profileID strin
 	defer func() { _ = tx.Rollback(ctx) }()
 	var hasActive bool
 	if err := tx.QueryRow(ctx, `
-		select exists(select 1 from public.profile_storage_integrations where profile_id = $1 and active)
+		select exists(select 1 from identity.profile_storage_integrations where profile_id = $1 and active)
 	`, uid).Scan(&hasActive); err != nil {
 		return fmt.Errorf("check active storage integration: %w", err)
 	}
 	activate = activate || !hasActive
 	if activate {
 		if _, err := tx.Exec(ctx, `
-			update public.profile_storage_integrations set active = false, updated_at = now()
+			update identity.profile_storage_integrations set active = false, updated_at = now()
 			where profile_id = $1 and active
 		`, uid); err != nil {
 			return fmt.Errorf("clear active storage integration: %w", err)
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-		insert into public.profile_storage_integrations (
+		insert into identity.profile_storage_integrations (
 			profile_id, provider, auth_kind, credentials_enc, secret_hint, account_label,
 			config, scopes, token_expires_at, active
 		) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -238,7 +238,7 @@ func (r *Repository) SaveStorageIntegration(ctx context.Context, profileID strin
 			config = excluded.config,
 			scopes = excluded.scopes,
 			token_expires_at = excluded.token_expires_at,
-			active = case when excluded.active then true else public.profile_storage_integrations.active end,
+			active = case when excluded.active then true else identity.profile_storage_integrations.active end,
 			updated_at = now()
 	`, uid, integration.Provider, integration.AuthKind, integration.CredentialsEnc, integration.Hint,
 		integration.AccountLabel, config, scopes, integration.TokenExpiresAt, activate); err != nil {
@@ -266,7 +266,7 @@ func (r *Repository) SaveActiveStorageIntegration(ctx context.Context, profileID
 	defer func() { _ = tx.Rollback(ctx) }()
 	var exists bool
 	if err := tx.QueryRow(ctx, `
-		select exists(select 1 from public.profile_storage_integrations where profile_id = $1 and provider = $2)
+		select exists(select 1 from identity.profile_storage_integrations where profile_id = $1 and provider = $2)
 	`, uid, provider).Scan(&exists); err != nil {
 		return fmt.Errorf("check storage integration: %w", err)
 	}
@@ -277,14 +277,14 @@ func (r *Repository) SaveActiveStorageIntegration(ctx context.Context, profileID
 	// by row, so one UPDATE that turns the new row on before it reaches the old
 	// one fails with a unique violation.
 	if _, err := tx.Exec(ctx, `
-		update public.profile_storage_integrations
+		update identity.profile_storage_integrations
 		set active = false
 		where profile_id = $1 and active and provider <> $2
 	`, uid, provider); err != nil {
 		return fmt.Errorf("clear prior storage integration: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
-		update public.profile_storage_integrations
+		update identity.profile_storage_integrations
 		set active = true, updated_at = now()
 		where profile_id = $1 and provider = $2
 	`, uid, provider); err != nil {
@@ -301,11 +301,11 @@ func (r *Repository) SaveStorageOAuthState(ctx context.Context, stateHash []byte
 	if len(stateHash) != 32 || len(state.VerifierEnc) == 0 {
 		return fmt.Errorf("invalid OAuth state")
 	}
-	if _, err := r.db.Pool().Exec(ctx, `delete from public.profile_storage_oauth_states where expires_at <= now()`); err != nil {
+	if _, err := r.db.Pool().Exec(ctx, `delete from identity.profile_storage_oauth_states where expires_at <= now()`); err != nil {
 		return fmt.Errorf("prune storage OAuth state: %w", err)
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		insert into public.profile_storage_oauth_states (
+		insert into identity.profile_storage_oauth_states (
 			state_hash, profile_id, provider, verifier_enc, activate, expires_at
 		) values ($1, $2, $3, $4, $5, $6)
 	`, stateHash, uid, state.Provider, state.VerifierEnc, state.Activate, state.ExpiresAt)
@@ -319,7 +319,7 @@ func (r *Repository) ConsumeStorageOAuthState(ctx context.Context, stateHash []b
 	var state storageOAuthState
 	var uid pgtype.UUID
 	err := r.db.Pool().QueryRow(ctx, `
-		delete from public.profile_storage_oauth_states
+		delete from identity.profile_storage_oauth_states
 		where state_hash = $1 and provider = $2 and expires_at > now()
 		returning profile_id, provider, verifier_enc, activate, expires_at
 	`, stateHash, provider).Scan(&uid, &state.Provider, &state.VerifierEnc, &state.Activate, &state.ExpiresAt)

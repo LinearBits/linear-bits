@@ -24,10 +24,10 @@ func TestDashboardCountsAreOneRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	q := string(srcBytes)
-	if n := strings.Count(q, "from public.profiles\n"); n < 1 {
+	if n := strings.Count(q, "from identity.users u\n"); n < 1 {
 		t.Fatalf("expected profile dashboard aggregate query in profile/admin_queries_ops.go")
 	}
-	if !strings.Contains(q, "not is_test") {
+	if !strings.Contains(q, "not u.is_test") {
 		t.Fatal("customer KPIs must exclude seeded is_test accounts")
 	}
 	storeBytes, err := os.ReadFile("metrics_store.go")

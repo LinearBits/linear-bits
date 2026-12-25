@@ -12,7 +12,7 @@ import (
 )
 
 const insertReviewGradeAttemptSQL = `
-insert into public.problem_attempts
+insert into learn.problem_attempts
   (id, profile_id, problem_id, kind, correct, detail)
 values ($1, $2, $3, 'learning_event', $4, $5::jsonb)
 on conflict (id) do nothing`
@@ -26,7 +26,7 @@ const maxFirstReviewGradesPerDay = 30
 // firstReviewGradesTodaySQL counts today's first grades ($2 is the UTC day).
 const firstReviewGradesTodaySQL = `
 select count(*)
-from public.problem_attempts
+from learn.problem_attempts
 where profile_id = $1 and kind = 'learning_event' and created_at >= $2
   and detail #> '{fsrsGrade,first}' = 'true'::jsonb`
 
@@ -159,7 +159,7 @@ func lockedReviewCard(
 	)
 	err := conn.QueryRow(ctx, `
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1 and problem_id = $2
 for update`, uid, problemID).Scan(
 		&card.ProblemID, &due, &intervalDays, &reps, &fsrs, &updated,
@@ -190,7 +190,7 @@ func latestReviewGradeEvidence(
 	)
 	err := conn.QueryRow(ctx, `
 select detail, created_at
-from public.problem_attempts
+from learn.problem_attempts
 where profile_id = $1 and problem_id = $2 and kind = 'learning_event'
   and detail ? 'fsrsGrade'
 order by created_at desc, id desc

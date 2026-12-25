@@ -21,7 +21,7 @@ func TestCheckpointGradeThrottleIsSharedAndBacksOff(t *testing.T) {
 	key := "throttle-test\x00" + strconv.FormatInt(time.Now().UnixNano(), 10)
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(),
-			`delete from public.learning_checkpoint_grade_throttle where key_hash = $1`, checkpointGradeKeyHash(key))
+			`delete from learn.learning_checkpoint_grade_throttle where key_hash = $1`, checkpointGradeKeyHash(key))
 	})
 	base := 5 * time.Second
 	now := time.Now().UTC()
@@ -90,7 +90,7 @@ func TestCheckpointPassRecordsTheVersionPassed(t *testing.T) {
 	}
 	var version string
 	if err := pool.QueryRow(ctx, `
-select coalesce(passed_content_version, '') from public.assessment_results
+select coalesce(passed_content_version, '') from learn.assessment_results
 where profile_id = $1 and checkpoint_id = 'cp-version'`, owner).Scan(&version); err != nil || version != "7" {
 		t.Fatalf("passed version=%q err=%v", version, err)
 	}

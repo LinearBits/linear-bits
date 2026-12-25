@@ -13,11 +13,11 @@ func TestReviewDigestSignalCountsOnlyAccessiblePublishedReviews(t *testing.T) {
 	}
 	catalog := strings.ToLower(string(catalogBytes))
 	for _, required := range []string{
-		"join public.problems problem",
+		"join learn.problems problem",
 		"problem.archived_at is null",
-		"join public.courses course",
+		"join learn.courses course",
 		"course.archived_at is null",
-		"left join public.topics topic",
+		"left join learn.topics topic",
 		"topic.archived_at is null",
 		"i.published_at is not null",
 		"i.archived_at is null",
@@ -49,7 +49,7 @@ func TestReviewDigestSignalCountsOnlyAccessiblePublishedReviews(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := strings.ToLower(string(storeBytes))
-	if strings.Contains(store, "select count(*) from public.review_schedule") {
+	if strings.Contains(store, "select count(*) from learn.review_schedule") {
 		t.Fatal("review digest counts raw review_schedule rows without an access filter")
 	}
 }

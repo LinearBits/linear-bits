@@ -42,7 +42,7 @@ func TestStorageOperationLeaseClaimFinalizeAndConflict(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = poolOne.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = poolOne.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	}()
 	if err := repoOne.SaveStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
 		Provider: "google_drive", AuthKind: "oauth", CredentialsEnc: []byte("old-ciphertext"),
@@ -89,7 +89,7 @@ func TestStorageOperationLeaseClaimFinalizeAndConflict(t *testing.T) {
 		t.Fatalf("winner=%q conflicts=%d", winner.token, conflicts)
 	}
 	if _, err := poolOne.Exec(ctx, `
-		update public.profile_storage_operations
+		update identity.profile_storage_operations
 		set expires_at = now() - interval '1 second'
 		where profile_id = $1 and provider = 'google_drive'
 	`, guest.ProfileID); err != nil {
@@ -150,7 +150,7 @@ func TestDeleteStorageIntegrationRemovesAnUndecryptableCredential(t *testing.T) 
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	}()
 	t.Setenv("SECRETS_ENCRYPTION_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 	t.Setenv("SECRETS_ENCRYPTION_KEY_PREVIOUS", "")
@@ -209,7 +209,7 @@ func TestSaveActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	}()
 	for _, provider := range []string{"google_drive", "dropbox"} {
 		if err := repo.SaveStorageIntegration(ctx, guest.ProfileID, storedStorageIntegration{
@@ -223,7 +223,7 @@ func TestSaveActiveStorageIntegrationSwitchesBothWays(t *testing.T) {
 			t.Fatalf("switch to %s: %v", provider, err)
 		}
 		var active []string
-		rows, err := pool.Query(ctx, `select provider from public.profile_storage_integrations where profile_id = $1 and active`, guest.ProfileID)
+		rows, err := pool.Query(ctx, `select provider from identity.profile_storage_integrations where profile_id = $1 and active`, guest.ProfileID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -265,7 +265,7 @@ func TestReplaceStorageOAuthIntegrationOverAnUndecryptableCredential(t *testing.
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	}()
 	scope := storageCredentialScope(guest.ProfileID, "google_drive")
 	t.Setenv("SECRETS_ENCRYPTION_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")

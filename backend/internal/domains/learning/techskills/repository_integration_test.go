@@ -29,9 +29,9 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 
 	var existingSkills, existingCategories, existingSeed int
 	if err := pool.QueryRow(ctx, `
-		select (select count(*) from public.tech_skills),
-		       (select count(*) from public.tech_skill_categories),
-		       (select count(*) from public.seed_runs where name = 'tech_skills')`).Scan(
+		select (select count(*) from learn.tech_skills),
+		       (select count(*) from learn.tech_skill_categories),
+		       (select count(*) from platform.seed_runs where name = 'tech_skills')`).Scan(
 		&existingSkills, &existingCategories, &existingSeed,
 	); err != nil {
 		t.Fatal(err)
@@ -53,9 +53,9 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 		categoryIDs[i] = category.ID
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.tech_skills where id = any($1)`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.tech_skill_categories where id = any($1)`, categoryIDs)
-		_, _ = pool.Exec(ctx, `delete from public.seed_runs where name = 'tech_skills'`)
+		_, _ = pool.Exec(ctx, `delete from learn.tech_skills where id = any($1)`, ids)
+		_, _ = pool.Exec(ctx, `delete from learn.tech_skill_categories where id = any($1)`, categoryIDs)
+		_, _ = pool.Exec(ctx, `delete from platform.seed_runs where name = 'tech_skills'`)
 	})
 
 	repo := NewRepository(database.NewDB(pool))
@@ -73,17 +73,17 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 		t.Fatalf("seeded skills = %d, want %d", len(seeded.Skills), len(catalog.Skills))
 	}
 	var seedStatus string
-	if err := pool.QueryRow(ctx, `select status from public.seed_runs where name = 'tech_skills'`).Scan(&seedStatus); err != nil {
+	if err := pool.QueryRow(ctx, `select status from platform.seed_runs where name = 'tech_skills'`).Scan(&seedStatus); err != nil {
 		t.Fatal(err)
 	}
 	if seedStatus != "applied" {
 		t.Fatalf("seed status = %q, want applied", seedStatus)
 	}
 
-	if _, err := pool.Exec(ctx, `delete from public.tech_skills where id = any($1)`, ids); err != nil {
+	if _, err := pool.Exec(ctx, `delete from learn.tech_skills where id = any($1)`, ids); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `delete from public.tech_skill_categories where id = any($1)`, categoryIDs); err != nil {
+	if _, err := pool.Exec(ctx, `delete from learn.tech_skill_categories where id = any($1)`, categoryIDs); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.SeedCatalogIfEmpty(ctx, &catalog); err != nil {
@@ -97,7 +97,7 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 		t.Fatalf("edited catalog was reseeded: %+v", empty)
 	}
 
-	if _, err := pool.Exec(ctx, `delete from public.seed_runs where name = 'tech_skills'`); err != nil {
+	if _, err := pool.Exec(ctx, `delete from platform.seed_runs where name = 'tech_skills'`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.UpsertCategory(ctx, CategoryInput{ID: categoryIDs[0], Title: "Edited category"}); err != nil {
@@ -107,13 +107,13 @@ func TestEditedCatalogStaysEmptyAfterDeletingEverySkill(t *testing.T) {
 		t.Fatalf("create over an existing category err = %v, want ErrCategoryAlreadyExists", err)
 	}
 	var keptTitle string
-	if err := pool.QueryRow(ctx, `select title from public.tech_skill_categories where id = $1`, categoryIDs[0]).Scan(&keptTitle); err != nil || keptTitle != "Edited category" {
+	if err := pool.QueryRow(ctx, `select title from learn.tech_skill_categories where id = $1`, categoryIDs[0]).Scan(&keptTitle); err != nil || keptTitle != "Edited category" {
 		t.Fatalf("refused create changed the category: title=%q err=%v", keptTitle, err)
 	}
 	if err := repo.SeedCatalogIfEmpty(ctx, &catalog); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select status from public.seed_runs where name = 'tech_skills'`).Scan(&seedStatus); err != nil {
+	if err := pool.QueryRow(ctx, `select status from platform.seed_runs where name = 'tech_skills'`).Scan(&seedStatus); err != nil {
 		t.Fatal(err)
 	}
 	if seedStatus != "skipped" {
@@ -140,8 +140,8 @@ func TestDeleteCategoryRefusesWhileSkillsBelongToIt(t *testing.T) {
 	}
 	const usedID, emptyID, skillID = "zz-test-used-cat", "zz-test-empty-cat", "zz-test-skill"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.tech_skills where id = $1`, skillID)
-		_, _ = pool.Exec(ctx, `delete from public.tech_skill_categories where id = any($1)`, []string{usedID, emptyID})
+		_, _ = pool.Exec(ctx, `delete from learn.tech_skills where id = $1`, skillID)
+		_, _ = pool.Exec(ctx, `delete from learn.tech_skill_categories where id = any($1)`, []string{usedID, emptyID})
 	})
 	repo := NewRepository(database.NewDB(pool))
 	for _, id := range []string{usedID, emptyID} {
@@ -159,7 +159,7 @@ func TestDeleteCategoryRefusesWhileSkillsBelongToIt(t *testing.T) {
 		t.Fatalf("delete of a used category = %v, %v; want ErrCategoryInUse", deleted, err)
 	}
 	var links int
-	if err := pool.QueryRow(ctx, `select count(*) from public.tech_skill_category_map where category_id = $1`, usedID).Scan(&links); err != nil || links != 1 {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.tech_skill_category_map where category_id = $1`, usedID).Scan(&links); err != nil || links != 1 {
 		t.Fatalf("refused delete changed the skill's link: links=%d err=%v", links, err)
 	}
 	if deleted, err := repo.DeleteCategory(ctx, emptyID); err != nil || !deleted {

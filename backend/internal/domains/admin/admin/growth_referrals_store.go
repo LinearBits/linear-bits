@@ -19,10 +19,10 @@ func (h *Handler) referralOverview(ctx context.Context, start time.Time, days in
 	// neither activated nor converted.
 	if err := h.db.Pool().QueryRow(ctx, `
 select
-  (select count(*) from public.referral_visits v where v.created_at >= $1),
+  (select count(*) from platform.referral_visits v where v.created_at >= $1),
   count(*),
   count(*) filter (where c.referrer_rewarded_at is not null and c.revoked_at is null)
-from public.comp_invitations c
+from platform.comp_invitations c
 where `+referralClaimsSQL+` and c.redeemed_at >= $1`, start,
 	).Scan(&out.Funnel.Visits, &out.Funnel.Claims, &out.Funnel.Activated); err != nil {
 		return out, err
@@ -39,18 +39,18 @@ where `+referralClaimsSQL+` and c.redeemed_at >= $1`, start,
 	// milestone bonuses.
 	if err := pool.QueryRow(ctx, `
 select
-  (select count(*) from public.referral_codes),
-  (select count(distinct c.referrer_profile_id) from public.comp_invitations c
+  (select count(*) from platform.referral_codes),
+  (select count(distinct c.referrer_profile_id) from platform.comp_invitations c
     where `+referralClaimsSQL+` and c.redeemed_at >= $1),
   (select round(coalesce(sum(`+referralDurationDaysSQL+`), 0)::numeric / 7, 1)::float8
-     from public.comp_invitations c
+     from platform.comp_invitations c
     where `+referralClaimGrantSQL+` and c.redeemed_at is not null
       and c.revoked_at is null and c.redeemed_at >= $1),
   (select round(coalesce(sum(`+referralDurationDaysSQL+`), 0)::numeric / 7, 1)::float8
-     from public.comp_invitations c
+     from platform.comp_invitations c
     where `+referralRewardGrantSQL+` and c.redeemed_at is not null
       and c.revoked_at is null and c.redeemed_at >= $1),
-  (select count(*) from public.referral_milestone_awards a where a.awarded_at >= $1)`, start,
+  (select count(*) from platform.referral_milestone_awards a where a.awarded_at >= $1)`, start,
 	).Scan(&out.Totals.Codes, &out.Totals.ActiveReferrers, &out.Totals.WeeksGrantedReferee,
 		&out.Totals.WeeksGrantedReferrer, &out.Totals.MilestonesAwarded); err != nil {
 		return out, err
@@ -59,13 +59,13 @@ select
 	// Per-day counts. rewards is referrer rewards paid that day.
 	rows, err := pool.Query(ctx, `
 select 'visits', to_char((v.created_at at time zone 'UTC')::date, 'YYYY-MM-DD'), count(*)
-  from public.referral_visits v where v.created_at >= $1 group by 2
+  from platform.referral_visits v where v.created_at >= $1 group by 2
 union all
 select 'claims', to_char((c.redeemed_at at time zone 'UTC')::date, 'YYYY-MM-DD'), count(*)
-  from public.comp_invitations c where `+referralClaimsSQL+` and c.redeemed_at >= $1 group by 2
+  from platform.comp_invitations c where `+referralClaimsSQL+` and c.redeemed_at >= $1 group by 2
 union all
 select 'rewards', to_char((c.referrer_rewarded_at at time zone 'UTC')::date, 'YYYY-MM-DD'), count(*)
-  from public.comp_invitations c where `+referralClaimsSQL+` and c.referrer_rewarded_at >= $1 group by 2`,
+  from platform.comp_invitations c where `+referralClaimsSQL+` and c.referrer_rewarded_at >= $1 group by 2`,
 		start)
 	if err != nil {
 		return out, err
@@ -101,7 +101,7 @@ select 'rewards', to_char((c.referrer_rewarded_at at time zone 'UTC')::date, 'YY
 	top, err := pool.Query(ctx, `
 with claims as (
   select c.id::text, c.referrer_profile_id as pid, c.redeemed_by_profile_id, c.redeemed_at, c.referrer_rewarded_at, c.revoked_at
-  from public.comp_invitations c
+  from platform.comp_invitations c
   where `+referralClaimsSQL+` and c.redeemed_at >= $1
 )
 select cl.id, cl.pid::text, coalesce(cl.redeemed_by_profile_id::text, ''), cl.redeemed_at, cl.referrer_rewarded_at, cl.revoked_at
@@ -156,8 +156,8 @@ from claims cl`, start)
 		}
 		codeRows, err := pool.Query(ctx, `
 select rc.profile_id::text, coalesce(rc.code, ''), rc.disabled_at is not null,
-       (select count(*)::int from public.referral_visits v where v.code = rc.code and v.created_at >= $1)
-from public.referral_codes rc
+       (select count(*)::int from platform.referral_visits v where v.code = rc.code and v.created_at >= $1)
+from platform.referral_codes rc
 where rc.profile_id::text = any($2::text[])`, start, refIDs)
 		if err != nil {
 			return out, err
@@ -203,7 +203,7 @@ where rc.profile_id::text = any($2::text[])`, start, refIDs)
 func (h *Handler) convertedReferralClaimsSince(ctx context.Context, start time.Time) (map[string]bool, error) {
 	rows, err := h.db.Pool().Query(ctx, `
 select c.id::text, c.redeemed_by_profile_id::text, c.redeemed_at
-from public.comp_invitations c
+from platform.comp_invitations c
 where `+referralClaimsSQL+` and c.revoked_at is null and c.redeemed_at >= $1 and c.redeemed_by_profile_id is not null`, start)
 	if err != nil {
 		return nil, err
@@ -282,12 +282,12 @@ select c.id::text, coalesce(rc.code, ''), coalesce(c.redeemed_by_profile_id::tex
          when c.referrer_rewarded_at is not null then 'activated'
          else 'pending'
        end as status,
-       (select count(*)::int from public.comp_invitations b
+       (select count(*)::int from platform.comp_invitations b
          where b.source = 'referral' and b.referrer_profile_id = c.referrer_profile_id
            and b.redeemed_at between c.redeemed_at - interval '24 hours'
                                  and c.redeemed_at + interval '24 hours')
-from public.comp_invitations c
-left join public.referral_codes rc on rc.profile_id = c.referrer_profile_id
+from platform.comp_invitations c
+left join platform.referral_codes rc on rc.profile_id = c.referrer_profile_id
 where `+referralClaimsSQL+`
 order by c.redeemed_at desc, c.id desc`)
 	if err != nil {

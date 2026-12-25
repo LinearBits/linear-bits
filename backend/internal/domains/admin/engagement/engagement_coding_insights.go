@@ -32,7 +32,7 @@ func (h *Handler) queryEngagementCodingInsights(ctx context.Context, w engagemen
 	}
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.outcome
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.name='run_completed'
   and e.created_at >= $1 and e.created_at < $2
   and ($3='' or e.problem_id=$3)
@@ -124,14 +124,14 @@ where e.name='run_completed'
 
 	repRows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.problem_id
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.name='run_completed'
   and e.outcome in ('wrong-answer','compile-error','runtime-error','time-limit-exceeded')
   and e.problem_id<>'' and e.created_at >= $1 and e.created_at < $2
   and ($3='' or e.problem_id=$3)
   and ($4='' or e.pattern=$4 or e.problem_id = any($5::text[]))
   and not exists (
-    select 1 from public.product_engagement_events ok
+    select 1 from platform.product_engagement_events ok
     where ok.profile_id=e.profile_id and ok.problem_id=e.problem_id and ok.name='run_completed'
       and ok.outcome='accepted' and ok.created_at >= $1 and ok.created_at < $2
   )
@@ -178,7 +178,7 @@ group by e.profile_id, e.problem_id having count(*) >= 3`,
 with openers as (
   select e.profile_id, e.problem_id, min(e.created_at) first_open,
          count(distinct e.session_id)::int sessions
-  from public.product_engagement_events e
+  from platform.product_engagement_events e
   where e.name='problem_opened' and e.problem_id<>''
     and e.created_at >= $1 and e.created_at < $2
     and ($3='' or e.problem_id=$3)
@@ -186,7 +186,7 @@ with openers as (
   group by e.profile_id, e.problem_id
 )
 select o.profile_id::text, o.problem_id, o.first_open, o.sessions,
-  exists (select 1 from public.product_engagement_events e
+  exists (select 1 from platform.product_engagement_events e
     where e.profile_id=o.profile_id and e.problem_id=o.problem_id
       and e.name in ('editor_action','run_completed') and e.created_at >= o.first_open
       and e.created_at < least(o.first_open+interval '7 days',$2)) followed_event

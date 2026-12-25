@@ -50,6 +50,7 @@ func TestStorableJSONBAgainstPostgres(t *testing.T) {
 		ID: "7a2b3c4d-5e6f-4a70-8b9c-0d1e2f3a4b5c", Kind: "recall", ProblemID: "two-sum",
 		Detail: json.RawMessage(`{"prompt":"p","picked":"a\u0000b"}`),
 	}
+	_, _ = pool.Exec(ctx, `delete from learn.problem_attempts where id = $1`, attempt.ID)
 	if reason := normalizeAttempt(&attempt); reason != "" {
 		t.Fatalf("normalizeAttempt = %q", reason)
 	}
@@ -57,7 +58,7 @@ func TestStorableJSONBAgainstPostgres(t *testing.T) {
 		t.Fatalf("InsertAttempts = %v, %v", conflicted, err)
 	}
 	var picked string
-	if err := pool.QueryRow(ctx, `select detail->>'picked' from public.problem_attempts where id = $1`, attempt.ID).Scan(&picked); err != nil || picked != "ab" {
+	if err := pool.QueryRow(ctx, `select detail->>'picked' from learn.problem_attempts where id = $1`, attempt.ID).Scan(&picked); err != nil || picked != "ab" {
 		t.Fatalf("stored picked = %q, %v; want ab", picked, err)
 	}
 
@@ -69,7 +70,7 @@ func TestStorableJSONBAgainstPostgres(t *testing.T) {
 		t.Fatalf("UpsertReviews: %v", err)
 	}
 	var note string
-	if err := pool.QueryRow(ctx, `select fsrs->>'note' from public.review_schedule where profile_id = $1 and problem_id = 'two-sum'`, owner).Scan(&note); err != nil || note != "xy" {
+	if err := pool.QueryRow(ctx, `select fsrs->>'note' from learn.review_schedule where profile_id = $1 and problem_id = 'two-sum'`, owner).Scan(&note); err != nil || note != "xy" {
 		t.Fatalf("stored fsrs note = %q, %v; want xy", note, err)
 	}
 }

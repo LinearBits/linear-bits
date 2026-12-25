@@ -16,9 +16,9 @@ func PurgeFinishedOutbox(ctx context.Context, db *database.DB, cutoff time.Time,
 		return 0, err
 	}
 	tag, err := pool.Exec(ctx, `
-delete from kernel.notification_email_outbox
+delete from platform.notification_email_outbox
 where ctid in (
-  select ctid from kernel.notification_email_outbox
+  select ctid from platform.notification_email_outbox
   where coalesce(delivered_at, dead_lettered_at, suppressed_at) < $1
   limit $2
 )`, cutoff, limit)

@@ -12,7 +12,7 @@ import (
 )
 
 const bindInterviewRoomCode = `-- name: BindInterviewRoomCode :one
-update public.interview_sessions
+update collab.interview_sessions
 set room_code = $1, updated_at = now()
 where id = $2::uuid
   and owner_profile_id = $3::uuid
@@ -97,7 +97,7 @@ func (q *Queries) BindInterviewRoomCode(ctx context.Context, arg BindInterviewRo
 }
 
 const clearInterviewRoomCode = `-- name: ClearInterviewRoomCode :exec
-update public.interview_sessions
+update collab.interview_sessions
 set room_code = null, updated_at = now()
 where room_code = $1
   and owner_profile_id = $2::uuid
@@ -117,7 +117,7 @@ func (q *Queries) ClearInterviewRoomCode(ctx context.Context, arg ClearInterview
 }
 
 const countInterviewSummaries = `-- name: CountInterviewSummaries :one
-select count(*)::int from public.interview_sessions
+select count(*)::int from collab.interview_sessions
 where owner_profile_id = $1::uuid
   and (archived_at is not null) = $2::boolean
 `
@@ -135,7 +135,7 @@ func (q *Queries) CountInterviewSummaries(ctx context.Context, arg CountIntervie
 }
 
 const createInterviewSession = `-- name: CreateInterviewSession :one
-insert into public.interview_sessions (owner_profile_id, title, purpose, guest_token)
+insert into collab.interview_sessions (owner_profile_id, title, purpose, guest_token)
 values ($1::uuid, $2, $3, $4)
 returning
   id::text,
@@ -224,7 +224,7 @@ func (q *Queries) CreateInterviewSession(ctx context.Context, arg CreateIntervie
 }
 
 const createInterviewSessionWithRoom = `-- name: CreateInterviewSessionWithRoom :one
-insert into public.interview_sessions (owner_profile_id, title, guest_token, room_code)
+insert into collab.interview_sessions (owner_profile_id, title, guest_token, room_code)
 values (
   $1::uuid,
   $2,
@@ -318,7 +318,7 @@ func (q *Queries) CreateInterviewSessionWithRoom(ctx context.Context, arg Create
 }
 
 const deleteInterviewSession = `-- name: DeleteInterviewSession :execrows
-delete from public.interview_sessions
+delete from collab.interview_sessions
 where id = $1::uuid
   and owner_profile_id = $2::uuid
   and (status <> 'active' or room_code is null)
@@ -340,7 +340,7 @@ func (q *Queries) DeleteInterviewSession(ctx context.Context, arg DeleteIntervie
 }
 
 const endInterviewSession = `-- name: EndInterviewSession :one
-update public.interview_sessions
+update collab.interview_sessions
 set status = 'ended', ended_at = coalesce(ended_at, now()), updated_at = now()
 where id = $1::uuid and owner_profile_id = $2::uuid
 returning
@@ -445,7 +445,7 @@ select
   created_at,
   updated_at,
   ended_at
-from public.interview_sessions
+from collab.interview_sessions
 where owner_profile_id = $1::uuid
   and status = 'active'
   and purpose = 'interview'
@@ -512,7 +512,7 @@ select
   display_name,
   first_joined_at,
   last_seen_at
-from public.interview_participants
+from collab.interview_participants
 where session_id = $1::uuid
   and profile_id = $2::uuid
 `
@@ -567,7 +567,7 @@ select
   created_at,
   updated_at,
   ended_at
-from public.interview_sessions
+from collab.interview_sessions
 where id = $1::uuid
 `
 
@@ -644,7 +644,7 @@ select
   created_at,
   updated_at,
   ended_at
-from public.interview_sessions
+from collab.interview_sessions
 where room_code = $1
   and status = 'active'
 limit 1
@@ -723,7 +723,7 @@ select
   created_at,
   updated_at,
   ended_at
-from public.interview_sessions
+from collab.interview_sessions
 where room_code = $1
 order by (status = 'active') desc, updated_at desc, id desc
 limit 1
@@ -791,7 +791,7 @@ select
   display_name,
   first_joined_at,
   last_seen_at
-from public.interview_participants
+from collab.interview_participants
 where session_id = $1::uuid
 order by
   case admission_status when 'pending' then 0 when 'approved' then 1 else 2 end,
@@ -851,7 +851,7 @@ select
   canvas_locked,
   updated_at,
   archived_at
-from public.interview_sessions
+from collab.interview_sessions
 where owner_profile_id = $1::uuid
   and (archived_at is not null) = $2::boolean
 order by updated_at desc, id desc
@@ -922,7 +922,7 @@ func (q *Queries) ListInterviewSummaries(ctx context.Context, arg ListInterviewS
 }
 
 const recordInterviewParticipant = `-- name: RecordInterviewParticipant :exec
-insert into public.interview_participants (session_id, profile_id, role, admission_status)
+insert into collab.interview_participants (session_id, profile_id, role, admission_status)
 values (
   $1::uuid,
   $2::uuid,
@@ -931,10 +931,10 @@ values (
 )
 on conflict (session_id, profile_id) do update set
   last_seen_at = now(),
-  role = case when public.interview_participants.role = 'host' then 'host' else excluded.role end,
+  role = case when collab.interview_participants.role = 'host' then 'host' else excluded.role end,
   admission_status = case
     when excluded.role = 'host' then 'approved'
-    else public.interview_participants.admission_status
+    else collab.interview_participants.admission_status
   end
 `
 
@@ -954,7 +954,7 @@ func (q *Queries) RecordInterviewParticipant(ctx context.Context, arg RecordInte
 }
 
 const reopenInterviewSession = `-- name: ReopenInterviewSession :one
-update public.interview_sessions
+update collab.interview_sessions
 set status = 'active', ended_at = null, guest_token = $1, updated_at = now()
 where id = $2::uuid and owner_profile_id = $3::uuid
 returning
@@ -1040,7 +1040,7 @@ func (q *Queries) ReopenInterviewSession(ctx context.Context, arg ReopenIntervie
 }
 
 const resetInterviewGuestAdmissions = `-- name: ResetInterviewGuestAdmissions :exec
-update public.interview_participants
+update collab.interview_participants
 set admission_status = 'pending', last_seen_at = now()
 where session_id = $1::uuid
   and role <> 'host'
@@ -1057,7 +1057,7 @@ func (q *Queries) ResetInterviewGuestAdmissions(ctx context.Context, sessionID p
 }
 
 const rotateInterviewToken = `-- name: RotateInterviewToken :one
-update public.interview_sessions
+update collab.interview_sessions
 set guest_token = $1, updated_at = now()
 where id = $2::uuid and owner_profile_id = $3::uuid
 returning
@@ -1141,7 +1141,7 @@ func (q *Queries) RotateInterviewToken(ctx context.Context, arg RotateInterviewT
 }
 
 const setInterviewParticipantAdmission = `-- name: SetInterviewParticipantAdmission :one
-update public.interview_participants
+update collab.interview_participants
 set admission_status = $1, last_seen_at = now()
 where session_id = $2::uuid
   and profile_id = $3::uuid
@@ -1185,7 +1185,7 @@ func (q *Queries) SetInterviewParticipantAdmission(ctx context.Context, arg SetI
 }
 
 const setInterviewSessionArchived = `-- name: SetInterviewSessionArchived :one
-update public.interview_sessions
+update collab.interview_sessions
 set archived_at = case when $1::boolean then coalesce(archived_at, now()) else null end
 where id = $2::uuid and owner_profile_id = $3::uuid
 returning archived_at
@@ -1205,7 +1205,7 @@ func (q *Queries) SetInterviewSessionArchived(ctx context.Context, arg SetInterv
 }
 
 const upsertInterviewJoinRequest = `-- name: UpsertInterviewJoinRequest :one
-insert into public.interview_participants (
+insert into collab.interview_participants (
   session_id, profile_id, role, admission_status, display_name
 )
 select
@@ -1215,12 +1215,12 @@ select
   'pending',
   $3
 where exists (
-    select 1 from public.interview_participants existing
+    select 1 from collab.interview_participants existing
     where existing.session_id = $1::uuid
       and existing.profile_id = $2::uuid
   )
   or (
-    select count(*) from public.interview_participants waiting
+    select count(*) from collab.interview_participants waiting
     where waiting.session_id = $1::uuid
       and waiting.admission_status = 'pending'
   ) < $4::int
@@ -1229,8 +1229,8 @@ on conflict (session_id, profile_id) do update set
   last_seen_at = now(),
   -- Kicked guests stay kicked; approved stay approved; others go pending.
   admission_status = case
-    when public.interview_participants.admission_status = 'kicked' then 'kicked'
-    when public.interview_participants.admission_status = 'approved' then 'approved'
+    when collab.interview_participants.admission_status = 'kicked' then 'kicked'
+    when collab.interview_participants.admission_status = 'approved' then 'approved'
     else 'pending'
   end
 returning

@@ -13,7 +13,7 @@ import (
 func StudioArticleStatus(ctx context.Context, q database.DBTX, slug string) (string, bool, error) {
 	var status string
 	err := q.QueryRow(ctx,
-		`select status from crm_ops.documents where doc_kind = 'studio_article' and slug = $1 and deleted_at is null`,
+		`select status from learn.articles where slug = $1 and deleted_at is null`,
 		slug,
 	).Scan(&status)
 	if errors.Is(err, pgx.ErrNoRows) {

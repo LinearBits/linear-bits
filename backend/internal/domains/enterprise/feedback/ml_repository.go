@@ -35,7 +35,7 @@ func (r *Repository) MLTexts(ctx context.Context, ids []string) ([]MLText, error
 		return nil, nil
 	}
 	rows, err := r.db.Pool().Query(ctx,
-		`select `+mlTextColumns+` from crm_ops.tickets f where f.ticket_origin = 'product_feedback' and f.id = any($1::text[])`, valid)
+		`select `+mlTextColumns+` from platform.feedback_tickets f where f.id = any($1::text[])`, valid)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +61,7 @@ func (r *Repository) MLDuplicateCandidates(ctx context.Context, id string, limit
 	}
 	tid := database.PgUUIDString(uid)
 	self, err := scanMLText(r.db.Pool().QueryRow(ctx,
-		`select `+mlTextColumns+` from crm_ops.tickets f where f.id = $1 and f.ticket_origin = 'product_feedback'`, tid))
+		`select `+mlTextColumns+` from platform.feedback_tickets f where f.id = $1`, tid))
 	if err != nil {
 		if database.IsNoRows(err) {
 			return nil, nil, nil
@@ -70,9 +70,8 @@ func (r *Repository) MLDuplicateCandidates(ctx context.Context, id string, limit
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select `+mlTextColumns+`
-from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback'
-  and f.id <> $1
+from platform.feedback_tickets f
+where f.id <> $1
   and f.duplicate_of is null
   and f.status <> 'duplicate'
   and f.created_at <= $2

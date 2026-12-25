@@ -13,7 +13,7 @@ func (r *Repository) ExtensionPackOwner(ctx context.Context, table, id string) (
 	}
 	var owner *string
 	err := r.db.Pool().QueryRow(ctx,
-		`select (select extension_pack_id from public.`+table+` where id = $1)`, id,
+		`select (select extension_pack_id from learn.`+table+` where id = $1)`, id,
 	).Scan(&owner)
 	if err != nil || owner == nil {
 		return "", err

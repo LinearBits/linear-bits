@@ -64,32 +64,32 @@ func TestLeaderboardRecentCountsWinsAndHonorsTheGameFilter(t *testing.T) {
 
 	var winnerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Recent leaderboard winner', false)
 returning id::text`).Scan(&winnerID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, winnerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, winnerID)
 	}()
 
 	// A game id no other test or seed uses, so the filter assertions below cannot
 	// pick up unrelated rows from a shared database. matches.game_id carries no
-	// foreign key to public.games, so no catalog row is needed.
+	// foreign key to learn.games, so no catalog row is needed.
 	gameID := "leaderboard-recent-test-" + time.Now().UTC().Format("20060102150405.000000000")
 
 	var matchID string
 	if err := pool.QueryRow(ctx, `
-insert into public.matches (game_id, mode, ended_at)
+insert into learn.matches (game_id, mode, ended_at)
 values ($1, 'duel', now())
 returning id::text`, gameID).Scan(&matchID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.matches where id = $1`, matchID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.matches where id = $1`, matchID)
 	}()
 	if _, err := pool.Exec(ctx, `
-insert into public.match_participants (match_id, profile_id, display_name, placement, score)
+insert into learn.match_participants (match_id, profile_id, display_name, placement, score)
 values ($1::uuid, $2::uuid, 'Recent leaderboard winner', 1, 100)`, matchID, winnerID); err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ const mlRecentAttemptsSQL = `
 select a.problem_id, a.correct, a.kind, a.created_at
 from (
   select id, problem_id, kind, correct, created_at
-  from public.problem_attempts
+  from learn.problem_attempts
   where profile_id = $1::uuid
   order by created_at desc, id desc
   limit $2
@@ -61,7 +61,7 @@ const mlRecentSubmissionsSQL = `
 select s.problem_id, s.verdict = 'accepted' as correct, s.created_at
 from (
   select id, problem_id, verdict, created_at
-  from public.problem_submissions
+  from learn.problem_submissions
   where profile_id = $1::uuid
   order by created_at desc, id desc
   limit $2
@@ -111,17 +111,17 @@ func (r *Repository) MLRecentSubmissions(ctx context.Context, ownerID string, li
 const mlStudyTimestampsSQL = `
 select ts
 from (
-  (select a.created_at as ts from public.problem_attempts a
+  (select a.created_at as ts from learn.problem_attempts a
     where a.profile_id = $1::uuid
       and a.created_at > now() - interval '365 days' and a.created_at <= now() + interval '1 day'
     order by a.created_at desc limit $2)
   union all
-  (select s.created_at from public.problem_submissions s
+  (select s.created_at from learn.problem_submissions s
     where s.profile_id = $1::uuid
       and s.created_at > now() - interval '365 days' and s.created_at <= now() + interval '1 day'
     order by s.created_at desc limit $2)
   union all
-  (select d.first_at from public.learning_activity_days d
+  (select d.first_at from learn.learning_activity_days d
     where d.profile_id = $1::uuid
       and d.first_at > now() - interval '365 days' and d.first_at <= now() + interval '1 day'
     order by d.first_at desc limit $2)
@@ -147,7 +147,7 @@ func (r *Repository) MLStudyTimestamps(ctx context.Context, ownerID string, limi
 
 const mlActiveDaysSQL = `
 select distinct to_char(day, 'YYYY-MM-DD')
-from public.learning_activity_days
+from learn.learning_activity_days
 where profile_id = $1::uuid and day >= $2::date
 order by 1`
 

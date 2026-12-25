@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -34,12 +35,13 @@ func TestEngagementPreferenceTransitionsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, profileID, "free")
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_email_preference_changes where profile_id=$1::uuid`, profileID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_email_preference_changes where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
 	}()
 	h := NewEngagementEmailHandler(pool, engagementPreferenceTestAuth{profileID: profileID}, true)
 	for _, enabled := range []bool{true, true, false} {
@@ -58,7 +60,7 @@ func TestEngagementPreferenceTransitionsAgainstPostgres(t *testing.T) {
 	var optIns, optOuts int
 	err = pool.QueryRow(ctx, `
 select count(*) filter (where opted_in)::int, count(*) filter (where not opted_in)::int
-from public.learning_email_preference_changes
+from learn.learning_email_preference_changes
 where profile_id=$1::uuid and category='product_updates'`, profileID).Scan(&optIns, &optOuts)
 	if err != nil || optIns != 1 || optOuts != 1 {
 		t.Fatalf("preference transitions opt-ins=%d opt-outs=%d error=%v", optIns, optOuts, err)
@@ -78,10 +80,11 @@ func TestProgressSummaryAndOptOutAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, profileID, "free")
 	var token string
 	err = pool.QueryRow(ctx, `
-insert into public.learning_engagement_email_preferences
+insert into learn.learning_engagement_email_preferences
   (profile_id, progress_summary, timezone, unsubscribe_token)
 values ($1::uuid, true, 'America/Chicago', gen_random_uuid()::text)
 returning unsubscribe_token`, profileID).Scan(&token)
@@ -91,13 +94,13 @@ returning unsubscribe_token`, profileID).Scan(&token)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_email_preference_changes where profile_id=$1::uuid and source='unsubscribe'`, profileID)
-		_, _ = pool.Exec(cleanupCtx, `delete from kernel.notification_email_outbox where profile_id=$1::uuid and event='progress_summary' and dedupe_key='progress-summary:2026-10-19'`, profileID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_activity_days where profile_id=$1::uuid and day=date '2026-10-20' and kind='run'`, profileID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_email_preference_changes where profile_id=$1::uuid and source='unsubscribe'`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from platform.notification_email_outbox where profile_id=$1::uuid and event='progress_summary' and dedupe_key='progress-summary:2026-10-19'`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_activity_days where profile_id=$1::uuid and day=date '2026-10-20' and kind='run'`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
 	}()
 	_, err = pool.Exec(ctx, `
-insert into public.learning_activity_days (profile_id, day, kind, first_at, count)
+insert into learn.learning_activity_days (profile_id, day, kind, first_at, count)
 values ($1::uuid, date '2026-10-20', 'run', timestamptz '2026-10-20 15:00:00+00', 2)`, profileID)
 	if err != nil {
 		t.Fatal(err)
@@ -112,7 +115,7 @@ values ($1::uuid, date '2026-10-20', 'run', timestamptz '2026-10-20 15:00:00+00'
 	}
 	var body string
 	err = pool.QueryRow(ctx, `
-select body_text from kernel.notification_email_outbox
+select body_text from platform.notification_email_outbox
 where profile_id=$1::uuid and event='progress_summary' and dedupe_key='progress-summary:2026-10-19'`, profileID).Scan(&body)
 	if err != nil || !strings.Contains(body, "Code runs recorded: 2") || !strings.Contains(body, "UTC") {
 		t.Fatalf("summary body=%q error=%v", body, err)
@@ -123,13 +126,13 @@ where profile_id=$1::uuid and event='progress_summary' and dedupe_key='progress-
 		t.Fatalf("opt-out changed=%t error=%v", changed, err)
 	}
 	var progress bool
-	err = pool.QueryRow(ctx, `select progress_summary from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(&progress)
+	err = pool.QueryRow(ctx, `select progress_summary from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(&progress)
 	if err != nil || progress {
 		t.Fatalf("progress opt-in=%t error=%v", progress, err)
 	}
 	var optOuts int
 	err = pool.QueryRow(ctx, `
-select count(*)::int from public.learning_email_preference_changes
+select count(*)::int from learn.learning_email_preference_changes
 where profile_id=$1::uuid and category='progress_summary' and not opted_in and source='unsubscribe'`, profileID).Scan(&optOuts)
 	if err != nil || optOuts != 1 {
 		t.Fatalf("progress opt-out audit rows=%d error=%v", optOuts, err)
@@ -155,29 +158,29 @@ func TestProgressSummaryPassRemembersQuietWeeksAgainstPostgres(t *testing.T) {
 		t.Helper()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, email, email_verified_at, is_anonymous)
+insert into identity.users (display_name, email, email_verified_at, is_anonymous)
 values ($1, $1 || '-' || gen_random_uuid()::text || '@example.test', now(), false) returning id::text`, name).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := pool.Exec(ctx, `
-insert into public.learning_engagement_email_preferences (profile_id, progress_summary, timezone, unsubscribe_token)
+insert into learn.learning_engagement_email_preferences (profile_id, progress_summary, timezone, unsubscribe_token)
 values ($1::uuid, true, 'UTC', gen_random_uuid()::text)`, id); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
 			cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 			defer done()
-			_, _ = pool.Exec(cleanupCtx, `delete from kernel.notification_email_outbox where profile_id=$1::uuid`, id)
-			_, _ = pool.Exec(cleanupCtx, `delete from public.learning_activity_days where profile_id=$1::uuid`, id)
-			_, _ = pool.Exec(cleanupCtx, `delete from public.learning_engagement_email_preferences where profile_id=$1::uuid`, id)
-			_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id=$1::uuid`, id)
+			_, _ = pool.Exec(cleanupCtx, `delete from platform.notification_email_outbox where profile_id=$1::uuid`, id)
+			_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_activity_days where profile_id=$1::uuid`, id)
+			_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, id)
+			_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id=$1::uuid`, id)
 		})
 		return id
 	}
 	active := newRecipient("progress-active")
 	quiet := newRecipient("progress-quiet")
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_activity_days (profile_id, day, kind, first_at, count)
+insert into learn.learning_activity_days (profile_id, day, kind, first_at, count)
 values ($1::uuid, date '2026-10-20', 'run', timestamptz '2026-10-20 15:00:00+00', 1)`, active); err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +191,7 @@ values ($1::uuid, date '2026-10-20', 'run', timestamptz '2026-10-20 15:00:00+00'
 	worker.pass(ctx, time.Date(2026, time.October, 26, 10, 0, 0, 0, time.UTC))
 	var subject string
 	if err := pool.QueryRow(ctx, `
-select subject from kernel.notification_email_outbox
+select subject from platform.notification_email_outbox
 where profile_id=$1::uuid and event='progress_summary' and dedupe_key='progress-summary:2026-10-19'`, active).Scan(&subject); err != nil {
 		t.Fatalf("active learner not queued: %v", err)
 	}

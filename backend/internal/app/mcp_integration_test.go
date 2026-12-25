@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -48,7 +49,8 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
-	member := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	member := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, member, "free")
 	repos := newWiredRepositories(db)
 	profiles := newJobsProfileStoreAdapter(repos.profiles)
 	p, err := profiles.ProfileByID(ctx, member)
@@ -166,8 +168,9 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 			t.Errorf("%s failed: %s", name, result)
 		}
 	}
-	other := profiletest.EngagementProfile(t, ctx, pool, "free", false)
-	if _, err := pool.Exec(ctx, `insert into public.prep_plans(owner_profile_id, title, notes, origin)
+	other := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, other, "free")
+	if _, err := pool.Exec(ctx, `insert into learn.prep_plans(owner_profile_id, title, notes, origin)
 		values ($1,'MCP owner plan','sensitive-note','template'), ($2,'MCP other plan','','template')`, member, other); err != nil {
 		t.Fatal(err)
 	}

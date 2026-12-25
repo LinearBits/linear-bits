@@ -314,7 +314,7 @@ func (s *Service) SnapshotTx(ctx context.Context, tx pgx.Tx) (Snapshot, error) {
 func readOverrides(ctx context.Context, q queryer) (map[Key]Override, error) {
 	rows, err := q.Query(ctx, `
 select key, enabled, version, reason, updated_by::text, updated_at, reset_to_default
-from public.feature_flag_overrides`)
+from platform.feature_flag_overrides`)
 	if err != nil {
 		return nil, err
 	}
@@ -511,7 +511,7 @@ func (s *Service) ApplyChanges(
 		var currentVersion int64
 		var tombstone bool
 		err := tx.QueryRow(ctx,
-			`select version, reset_to_default from public.feature_flag_overrides where key=$1 for update`, string(change.Key),
+			`select version, reset_to_default from platform.feature_flag_overrides where key=$1 for update`, string(change.Key),
 		).Scan(&currentVersion, &tombstone)
 		if errors.Is(err, pgx.ErrNoRows) {
 			currentVersion = 0
@@ -529,7 +529,7 @@ func (s *Service) ApplyChanges(
 			// console still holding the version 1 it read before this reset would
 			// then pass the check above and overwrite a change it never saw.
 			tag, err := tx.Exec(ctx, `
-update public.feature_flag_overrides
+update platform.feature_flag_overrides
 set enabled=$5, reset_to_default=true, version=version+1, reason=$3,
     updated_by=nullif($4, '')::uuid, updated_at=now()
 where key=$1 and version=$2`, string(change.Key), currentVersion, reason, actorID, tombstoneEnabled(change.Key))
@@ -543,7 +543,7 @@ where key=$1 and version=$2`, string(change.Key), currentVersion, reason, actorI
 		}
 		if currentVersion == 0 {
 			tag, err := tx.Exec(ctx, `
-insert into public.feature_flag_overrides (key, enabled, version, reason, updated_by, updated_at)
+insert into platform.feature_flag_overrides (key, enabled, version, reason, updated_by, updated_at)
 values ($1, $2, 1, $3, nullif($4, '')::uuid, now())
 on conflict (key) do nothing`, string(change.Key), *change.Enabled, reason, actorID)
 			if err != nil {
@@ -555,7 +555,7 @@ on conflict (key) do nothing`, string(change.Key), *change.Enabled, reason, acto
 			continue
 		}
 		tag, err := tx.Exec(ctx, `
-update public.feature_flag_overrides
+update platform.feature_flag_overrides
 set enabled=$2, reset_to_default=false, version=version+1, reason=$3,
     updated_by=nullif($4, '')::uuid, updated_at=now()
 where key=$1 and version=$5`, string(change.Key), *change.Enabled, reason, actorID, currentVersion)

@@ -38,7 +38,7 @@ func (r *Repository) ListMemoryRoomStudy(ctx context.Context, ownerID string) (M
 
 	noteRows, err := tx.Query(ctx, `
 select item_id, body, updated_at, deleted_at is not null
-from public.memory_room_study_notes
+from learn.memory_room_study_notes
 where profile_id = $1
 order by item_id
 limit $2`, uid, maxMemoryRoomStudyNotes)
@@ -62,7 +62,7 @@ limit $2`, uid, maxMemoryRoomStudyNotes)
 
 	recallRows, err := tx.Query(ctx, `
 select item_id, attempt_at, grades::text, updated_at, deleted_at is not null
-from public.memory_room_recall_attempts
+from learn.memory_room_recall_attempts
 where profile_id = $1
 order by item_id, attempt_at
 limit $2`, uid, maxMemoryRoomStudyRecallRows)
@@ -90,7 +90,7 @@ limit $2`, uid, maxMemoryRoomStudyRecallRows)
 
 	drillRows, err := tx.Query(ctx, `
 select item_id, score_at, kind, score, rounds, elapsed_ms
-from public.memory_room_drill_scores
+from learn.memory_room_drill_scores
 where profile_id = $1
 order by item_id, score_at, kind
 limit $2`, uid, maxMemoryRoomStudyDrillRows)
@@ -199,7 +199,7 @@ func upsertMemoryRoomStudyNotes(
 	// The same guard orders a tombstone against an edit, so a note cleared on one
 	// device stays cleared unless it was rewritten LATER somewhere else.
 	if _, err := tx.Exec(ctx, `
-insert into public.memory_room_study_notes (profile_id, item_id, body, updated_at, deleted_at)
+insert into learn.memory_room_study_notes (profile_id, item_id, body, updated_at, deleted_at)
 select $1, t.item_id, t.body, t.updated_at, case when t.deleted then t.updated_at end
 from unnest($2::text[], $3::text[], $4::timestamptz[], $5::boolean[])
   as t(item_id, body, updated_at, deleted)
@@ -215,10 +215,10 @@ where excluded.updated_at > memory_room_study_notes.updated_at`,
 	// Over the ceiling, tombstones go first and then the notes untouched longest
 	// — the same eviction order the client's own room cap uses.
 	_, err := tx.Exec(ctx, `
-delete from public.memory_room_study_notes n
+delete from learn.memory_room_study_notes n
 using (
   select item_id
-  from public.memory_room_study_notes
+  from learn.memory_room_study_notes
   where profile_id = $1
   order by (deleted_at is null) desc, updated_at desc, item_id
   offset $2
@@ -255,7 +255,7 @@ func upsertMemoryRoomRecallAttempts(
 		deleted[i] = attempt.Deleted
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.memory_room_recall_attempts
+insert into learn.memory_room_recall_attempts
   (profile_id, item_id, attempt_at, grades, updated_at, deleted_at)
 select $1, t.item_id, t.attempt_at, t.grades::jsonb, t.updated_at,
        case when t.deleted then t.updated_at end
@@ -271,11 +271,11 @@ where excluded.updated_at > memory_room_recall_attempts.updated_at`,
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-delete from public.memory_room_recall_attempts a
+delete from learn.memory_room_recall_attempts a
 using (
   select item_id, attempt_at,
          row_number() over (partition by item_id order by attempt_at desc) as rn
-  from public.memory_room_recall_attempts
+  from learn.memory_room_recall_attempts
   where profile_id = $1 and item_id = any($2::text[])
 ) ranked
 where a.profile_id = $1
@@ -287,10 +287,10 @@ where a.profile_id = $1
 		return err
 	}
 	_, err := tx.Exec(ctx, `
-delete from public.memory_room_recall_attempts a
+delete from learn.memory_room_recall_attempts a
 using (
   select item_id, attempt_at
-  from public.memory_room_recall_attempts
+  from learn.memory_room_recall_attempts
   where profile_id = $1
   order by attempt_at desc, item_id
   offset $2
@@ -328,7 +328,7 @@ func insertMemoryRoomDrillScores(
 	// A drill score never changes after it is filed, so a replayed push is a
 	// no-op rather than a merge.
 	if _, err := tx.Exec(ctx, `
-insert into public.memory_room_drill_scores
+insert into learn.memory_room_drill_scores
   (profile_id, item_id, kind, score_at, score, rounds, elapsed_ms)
 select $1, t.item_id, t.kind, t.score_at, t.score, t.rounds, t.elapsed_ms
 from unnest($2::text[], $3::text[], $4::bigint[], $5::double precision[], $6::integer[],
@@ -340,11 +340,11 @@ on conflict (profile_id, item_id, kind, score_at) do nothing`,
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-delete from public.memory_room_drill_scores d
+delete from learn.memory_room_drill_scores d
 using (
   select item_id, kind, score_at,
          row_number() over (partition by item_id order by score_at desc, kind) as rn
-  from public.memory_room_drill_scores
+  from learn.memory_room_drill_scores
   where profile_id = $1 and item_id = any($2::text[])
 ) ranked
 where d.profile_id = $1
@@ -357,10 +357,10 @@ where d.profile_id = $1
 		return err
 	}
 	_, err := tx.Exec(ctx, `
-delete from public.memory_room_drill_scores d
+delete from learn.memory_room_drill_scores d
 using (
   select item_id, kind, score_at
-  from public.memory_room_drill_scores
+  from learn.memory_room_drill_scores
   where profile_id = $1
   order by score_at desc, item_id, kind
   offset $2

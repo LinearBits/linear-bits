@@ -1,9 +1,9 @@
 -- name: PruneAuthOAuthStates :exec
-delete from public.auth_oauth_states
+delete from identity.auth_oauth_states
 where expires_at <= now();
 
 -- name: SaveAuthOAuthState :exec
-insert into public.auth_oauth_states (
+insert into identity.auth_oauth_states (
   state_hash, provider, profile_id, nonce_hash, session_binding_hash,
   pkce_verifier_enc, return_origin, return_to, expires_at,
   native_client_id, native_state, native_code_challenge
@@ -23,7 +23,7 @@ insert into public.auth_oauth_states (
 );
 
 -- name: ConsumeAuthOAuthState :one
-delete from public.auth_oauth_states
+delete from identity.auth_oauth_states
 where state_hash = sqlc.arg(state_hash)
   and provider = sqlc.arg(provider)
   and expires_at > now()
@@ -40,12 +40,12 @@ returning
   native_code_challenge;
 
 -- name: PruneAuthOTPChallenges :exec
-delete from public.auth_otp_challenges
+delete from identity.auth_otp_challenges
 where expires_at < now() - interval '24 hours'
    or consumed_at < now() - interval '1 hour';
 
 -- name: ReserveAuthOTPChallenge :one
-insert into public.auth_otp_challenges (
+insert into identity.auth_otp_challenges (
   profile_id, phone_e164, channel, provider_challenge_id,
   session_binding_hash, expires_at
 ) select
@@ -56,17 +56,17 @@ insert into public.auth_otp_challenges (
   sqlc.arg(session_binding_hash),
   sqlc.arg(expires_at)
 where not exists (
-  select 1 from public.auth_otp_challenges
+  select 1 from identity.auth_otp_challenges
   where phone_e164 = sqlc.arg(phone_e164)
     and created_at > now() - interval '30 seconds'
 )
 and (
-  select count(*) from public.auth_otp_challenges
+  select count(*) from identity.auth_otp_challenges
   where phone_e164 = sqlc.arg(phone_e164)
     and created_at > now() - interval '1 hour'
 ) < 5
 and (
-  select count(*) from public.auth_otp_challenges
+  select count(*) from identity.auth_otp_challenges
   where session_binding_hash = sqlc.arg(session_binding_hash)
     and created_at > now() - interval '1 hour'
 ) < 10
@@ -82,7 +82,7 @@ returning
   created_at;
 
 -- name: ActivateAuthOTPChallenge :execrows
-update public.auth_otp_challenges
+update identity.auth_otp_challenges
 set provider_challenge_id = sqlc.arg(provider_challenge_id)
 where id = sqlc.arg(id)::uuid
   and provider_challenge_id like 'pending:%'
@@ -90,12 +90,12 @@ where id = sqlc.arg(id)::uuid
   and expires_at > now();
 
 -- name: CancelAuthOTPChallenge :exec
-delete from public.auth_otp_challenges
+delete from identity.auth_otp_challenges
 where id = sqlc.arg(id)::uuid
   and provider_challenge_id like 'pending:%';
 
 -- name: BeginAuthOTPVerification :one
-update public.auth_otp_challenges
+update identity.auth_otp_challenges
 set attempts = attempts + 1
 where id = sqlc.arg(id)::uuid
   and consumed_at is null
@@ -116,7 +116,7 @@ returning
   created_at;
 
 -- name: ConsumeAuthOTPChallenge :one
-update public.auth_otp_challenges
+update identity.auth_otp_challenges
 set consumed_at = now()
 where id = sqlc.arg(id)::uuid
   and consumed_at is null

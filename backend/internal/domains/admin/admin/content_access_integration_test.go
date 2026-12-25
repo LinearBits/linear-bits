@@ -67,12 +67,20 @@ func TestContentAccessRoundTrip(t *testing.T) {
 	t.Cleanup(pool.Close)
 
 	const actorID = "52000000-0000-4000-8000-000000000ca1"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	cleanup := func() {
 		_, _ = pool.Exec(ctx, `delete from billing.paywalls where ref_id like 'zz-ca-%'`)
-		_, _ = pool.Exec(ctx, `delete from public.courses where id like 'zz-ca-%'`)
-		_, _ = pool.Exec(ctx, `delete from public.problems where id like 'zz-ca-%'`)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from learn.items where id like 'zz-ca-%'`)
+		_, _ = pool.Exec(ctx, `delete from learn.topics where id like 'zz-ca-%'`)
+		_, _ = pool.Exec(ctx, `delete from learn.courses where id like 'zz-ca-%'`)
+		_, _ = pool.Exec(ctx, `delete from learn.problems where id like 'zz-ca-%'`)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -84,16 +92,17 @@ func TestContentAccessRoundTrip(t *testing.T) {
 		}
 	}
 	mustExec(`
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'admin@linearbits.com', 'Content Access Admin', false, true, 'owner', 'free', 'none')`, actorID)
-	mustExec(`insert into public.courses (id, title, sort_order) values
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Content Access Admin', false, now())`, actorID, ownerEmail)
+	mustExec(`insert into identity.user_roles (user_id, role) values ($1, 'owner')`, actorID)
+	mustExec(`insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none')`, actorID)
+	mustExec(`insert into learn.courses (id, title, sort_order) values
   ('zz-ca-course-a', 'ZZ Course A', 9000), ('zz-ca-course-b', 'ZZ Course B', 9001)`)
-	mustExec(`insert into public.topics (id, course_id, title) values ('zz-ca-topic-a', 'zz-ca-course-a', 'ZZ Topic')`)
-	mustExec(`insert into public.problems (id, title, difficulty) values
+	mustExec(`insert into learn.topics (id, course_id, title) values ('zz-ca-topic-a', 'zz-ca-course-a', 'ZZ Topic')`)
+	mustExec(`insert into learn.problems (id, title, difficulty) values
   ('zz-ca-p1', 'ZZ One', 'Easy'), ('zz-ca-p2', 'ZZ Two', 'Hard'), ('zz-ca-p3', 'ZZ Three', 'Medium')`)
 	// Published placements: the view counts only what the live catalog serves.
-	mustExec(`insert into public.items (id, course_id, topic_id, problem_id, kind, title, sort_order, published_at) values
+	mustExec(`insert into learn.items (id, course_id, topic_id, problem_id, kind, title, sort_order, published_at) values
   ('zz-ca-i1', 'zz-ca-course-a', 'zz-ca-topic-a', 'zz-ca-p1', 'problem', 'ZZ One', 1, now()),
   ('zz-ca-i2', 'zz-ca-course-b', null, 'zz-ca-p1', 'problem', 'ZZ One again', 1, now()),
   ('zz-ca-i3', 'zz-ca-course-a', 'zz-ca-topic-a', 'zz-ca-p2', 'problem', 'ZZ Two', 2, now()),
@@ -104,9 +113,9 @@ values ('problem', 'zz-ca-p3', null, false)`)
 
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
-			ID: actorID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
+			ID: actorID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner",
 		}}, admin.WithEntitlementEngine(app.NewEntitlementEngine(db)), app.AdminOwnership(db))
 	h.Register(mux)
 
@@ -212,7 +221,7 @@ where (ref_type, ref_id) in (('course', 'zz-ca-course-a'), ('problem', 'zz-ca-p3
 
 	var summary, before, after string
 	if err := pool.QueryRow(ctx, `
-select summary, before_json::text, after_json::text from kernel.audit_logs
+select summary, before_json::text, after_json::text from platform.audit_logs
 where actor_profile_id = $1 and action = 'billing.content_access_update'
 order by created_at desc limit 1`, actorID).Scan(&summary, &before, &after); err != nil {
 		t.Fatal(err)
@@ -232,7 +241,7 @@ order by created_at desc limit 1`, actorID).Scan(&summary, &before, &after); err
 		t.Errorf("audit before=%s after=%s", before, after)
 	}
 	var audits int
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.audit_logs
+	if err := pool.QueryRow(ctx, `select count(*) from platform.audit_logs
 where actor_profile_id = $1 and action = 'billing.content_access_update'`, actorID).Scan(&audits); err != nil {
 		t.Fatal(err)
 	}

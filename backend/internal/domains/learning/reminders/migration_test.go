@@ -8,14 +8,14 @@ import (
 )
 
 func TestLearningReviewReminderMigrationContract(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/004_learning_and_content.sql")
+	body, err := embeddeddb.Migrations.ReadFile("migrations/learn/001_learn_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	sql := strings.ToLower(string(body))
 	required := []string{
-		"create table public.learning_reminder_preferences",
-		"create table public.learning_reminder_digests",
+		"create table learn.learning_reminder_preferences",
+		"create table learn.learning_reminder_digests",
 		"unsubscribe_token",
 		"learning_reminder_preferences_token_uidx",
 		// The composite primary key is the multi-instance idempotency guard.

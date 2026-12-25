@@ -15,7 +15,7 @@ type SearchHit struct {
 	Score    float64
 }
 
-// SearchGames runs FTS + trigram search against public.games.
+// SearchGames runs FTS + trigram search against learn.games.
 func (r *Repository) SearchGames(ctx context.Context, query string, limit int) ([]SearchHit, error) {
 	if limit <= 0 {
 		return []SearchHit{}, nil
@@ -28,7 +28,7 @@ func (r *Repository) SearchGames(ctx context.Context, query string, limit int) (
 		       'Arcade game'::text as subtitle,
 		       ('/games/' || id::text) as url,
 		       greatest(ts_rank(search_vector, websearch_to_tsquery('english', $1)), similarity(title, $1) * 0.5)::float8 as score
-		from public.games
+		from learn.games
 		where active and (search_vector @@ websearch_to_tsquery('english', $1) or title % $1)
 		order by 7 desc, 4 asc
 		limit $2`, query, limit)

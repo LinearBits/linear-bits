@@ -107,7 +107,7 @@ func (r *Repository) ConsumeRunChallenge(ctx context.Context, in acceptedRunResu
 	if err := tx.QueryRow(ctx, `
 select exists (
 	select 1
-	from public.learning_run_challenge_states
+	from learn.learning_run_challenge_states
 	where nonce_hash = $1 and released_at is not null
 )`, in.NonceHash).Scan(&released); err != nil {
 		return false, err
@@ -143,7 +143,7 @@ select exists (
 	}
 	if err := tx.QueryRow(ctx, `
 select greatest(streak, 1), run_passed, run_passed_version, run_passed_assisted, solution_viewed_at
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1 and problem_id = $2
 for update`, uid, in.ProblemID).Scan(
 		&streak, &prior.runPassed, &prior.version, &prior.assisted, &prior.solutionViewedAt,
@@ -218,7 +218,7 @@ func recordRunPassProvenance(
 		bundle = in.JudgeBundleHash
 	}
 	_, err := tx.Exec(ctx, `
-update public.problem_progress
+update learn.problem_progress
 set run_passed_assisted = $3,
     run_passed_source_sha256 = $4,
     run_passed_judge_bundle_sha256 = $5

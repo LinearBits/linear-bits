@@ -66,20 +66,20 @@ func TestEmbeddingPassPreservesEditedContentAndModelSpaces(t *testing.T) {
 	repo := TestRepository(database.NewDB(pool))
 	course := "!embedding-version-fixture"
 	id := course + "-source"
-	if _, err := pool.Exec(ctx, "insert into public.courses(id,title) values($1,'Embedding catalog consistency')", course); err != nil {
+	if _, err := pool.Exec(ctx, "insert into learn.courses(id,title) values($1,'Embedding catalog consistency')", course); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, "delete from public.items where course_id=$1", course)
-		_, _ = pool.Exec(ctx, "delete from public.courses where id=$1", course)
+		_, _ = pool.Exec(ctx, "delete from learn.items where course_id=$1", course)
+		_, _ = pool.Exec(ctx, "delete from learn.courses where id=$1", course)
 	})
 	for _, suffix := range []string{"-source", "-same", "-other"} {
-		if _, err := pool.Exec(ctx, `insert into public.items(id,course_id,kind,title,published_at) values($1,$2,'reading','Original title',now())`, course+suffix, course); err != nil {
+		if _, err := pool.Exec(ctx, `insert into learn.items(id,course_id,kind,title,published_at) values($1,$2,'reading','Original title',now())`, course+suffix, course); err != nil {
 			t.Fatal(err)
 		}
 	}
 	provider := editingEmbedder{fixedEmbedder: fixedEmbedder{model: "model-a"}, edit: func() {
-		if _, err := pool.Exec(ctx, "update public.items set title='New topic' where id=$1", id); err != nil {
+		if _, err := pool.Exec(ctx, "update learn.items set title='New topic' where id=$1", id); err != nil {
 			t.Fatal(err)
 		}
 	}}
@@ -88,7 +88,7 @@ func TestEmbeddingPassPreservesEditedContentAndModelSpaces(t *testing.T) {
 		t.Fatal(err)
 	}
 	var dimensions int
-	if err := pool.QueryRow(ctx, "select embedding_dimensions from public.items where id=$1", id).Scan(&dimensions); err != nil {
+	if err := pool.QueryRow(ctx, "select embedding_dimensions from learn.items where id=$1", id).Scan(&dimensions); err != nil {
 		t.Fatal(err)
 	}
 	if n != 0 || dimensions != 0 {
@@ -148,27 +148,27 @@ func TestListItemsNeedingEmbeddingSetsAsideEmptyTextRows(t *testing.T) {
 	}
 	courseID, topicID := "!embed-skip-course", "!embed-skip-topic"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Embed skip course')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Embed skip course')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, 'Embed skip topic')`, topicID, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, 'Embed skip topic')`, topicID, courseID); err != nil {
 		t.Fatal(err)
 	}
 	emptyCount := contentEmbeddingBatch*2 + 3
 	for i := range emptyCount {
 		if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, kind, title, published_at, sort_order)
+insert into learn.items (id, course_id, topic_id, kind, title, published_at, sort_order)
 values ($1, $2, $3, 'reading', '  ', now(), $4)`,
 			fmt.Sprintf("embed-skip-empty-%03d", i), courseID, topicID, i); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, kind, title, published_at, sort_order)
+insert into learn.items (id, course_id, topic_id, kind, title, published_at, sort_order)
 values ('embed-skip-real', $1, $2, 'reading', 'Two Sum', now(), 1000)`, courseID, topicID); err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ values ('embed-skip-real', $1, $2, 'reading', 'Two Sum', now(), 1000)`, courseID
 	}
 	var skipped int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.items where course_id = $1 and embedding_skipped_at is not null`, courseID).Scan(&skipped); err != nil {
+select count(*) from learn.items where course_id = $1 and embedding_skipped_at is not null`, courseID).Scan(&skipped); err != nil {
 		t.Fatal(err)
 	}
 	if skipped != emptyCount {
@@ -197,7 +197,7 @@ select count(*) from public.items where course_id = $1 and embedding_skipped_at 
 	}
 
 	// A content edit that adds text clears the stamp and requeues the row.
-	if _, err := pool.Exec(ctx, `update public.items set title = 'Now has text' where id = 'embed-skip-empty-000'`); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.items set title = 'Now has text' where id = 'embed-skip-empty-000'`); err != nil {
 		t.Fatal(err)
 	}
 	got, err = repo.ListItemsNeedingEmbedding(ctx, contentEmbeddingBatch, "m")
@@ -228,17 +228,17 @@ func TestMarkItemsEmbeddingSkippedLocksInIDOrder(t *testing.T) {
 	ctx := context.Background()
 	courseID := "embed-lock-course"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Embed lock course')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Embed lock course')`, courseID); err != nil {
 		t.Fatal(err)
 	}
 	ids := []string{"embed-lock-b", "embed-lock-a"}
 	versions := make([]string, len(ids))
 	for i, id := range ids {
 		if err := pool.QueryRow(ctx, `
-insert into public.items (id, course_id, kind, title, published_at)
+insert into learn.items (id, course_id, kind, title, published_at)
 values ($1, $2, 'reading', ' ', now())
 returning xmin::text`, id, courseID).Scan(&versions[i]); err != nil {
 			t.Fatal(err)
@@ -250,7 +250,7 @@ returning xmin::text`, id, courseID).Scan(&versions[i]); err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = publish.Rollback(context.Background()) }()
-	if _, err := publish.Exec(ctx, `select 1 from public.items where id = 'embed-lock-a' for update`); err != nil {
+	if _, err := publish.Exec(ctx, `select 1 from learn.items where id = 'embed-lock-a' for update`); err != nil {
 		t.Fatal(err)
 	}
 
@@ -280,7 +280,7 @@ select exists (select 1 from pg_stat_activity
 	if _, err := publish.Exec(ctx, `set local lock_timeout = '2s'`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := publish.Exec(ctx, `select 1 from public.items where id = 'embed-lock-b' for update`); err != nil {
+	if _, err := publish.Exec(ctx, `select 1 from learn.items where id = 'embed-lock-b' for update`); err != nil {
 		t.Fatalf("publish could not take its next lock in id order: %v", err)
 	}
 	if err := publish.Commit(ctx); err != nil {

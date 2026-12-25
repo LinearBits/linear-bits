@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -29,21 +30,24 @@ func TestEngagementEligibilityAndSessionsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	freeID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
-	proID := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
+	freeID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, freeID, "free")
+	proID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, proID, "pro")
 	// Free and Pro both include scheduling (migration 20261218022800), so a plan
 	// without it stands in for the accounts eligibility must leave out.
 	const lockedPlan = "engagement-no-scheduling"
 	if _, err := pool.Exec(ctx, `
-insert into public.plan_catalog (id,name,features) values ($1,'No scheduling','{problem_scenes}')`, lockedPlan); err != nil {
+insert into billing.plan_catalog (id,name,features) values ($1,'No scheduling','{problem_scenes}')`, lockedPlan); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(context.Background(), `delete from public.plan_catalog where id=$1`, lockedPlan); err != nil {
+		if _, err := pool.Exec(context.Background(), `delete from billing.plan_catalog where id=$1`, lockedPlan); err != nil {
 			t.Error(err)
 		}
 	})
-	lockedID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	lockedID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, lockedID, "free")
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour)}
 	var eventIDs []string
@@ -55,7 +59,7 @@ insert into public.plan_catalog (id,name,features) values ($1,'No scheduling','{
 	} {
 		var id string
 		err = pool.QueryRow(ctx, `
-insert into public.product_engagement_events
+insert into platform.product_engagement_events
   (id,profile_id,session_id,name,section,plan_id_at_event,created_at)
 values (gen_random_uuid(),$1::uuid,gen_random_uuid(),$2,'test',$3,$4)
 returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan(&id)
@@ -67,7 +71,7 @@ returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan
 	defer func() {
 		cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id::text=any($1::text[])`, eventIDs)
+		_, _ = pool.Exec(cleanup, `delete from platform.product_engagement_events where id::text=any($1::text[])`, eventIDs)
 	}()
 	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	out := engagementReport{}
@@ -88,7 +92,7 @@ returning id::text`, x.profileID, x.name, x.planID, start.Add(time.Minute)).Scan
 	for i := 0; i < 2; i++ {
 		var id string
 		err = pool.QueryRow(ctx, `
-insert into public.interview_sessions
+insert into collab.interview_sessions
   (owner_profile_id,guest_token,purpose,status,created_at,ended_at)
 values ($1::uuid,gen_random_uuid()::text,'study','ended',$2,$3)
 returning id::text`, freeID, start.Add(time.Duration(i)*time.Minute), start.Add(30*time.Minute+time.Duration(i)*time.Minute)).Scan(&id)
@@ -98,7 +102,7 @@ returning id::text`, freeID, start.Add(time.Duration(i)*time.Minute), start.Add(
 		sessionIDs = append(sessionIDs, id)
 		for _, member := range []string{freeID, proID} {
 			_, err = pool.Exec(ctx, `
-insert into public.interview_participants
+insert into collab.interview_participants
   (session_id,profile_id,admission_status,first_joined_at)
 values ($1::uuid,$2::uuid,'approved',$3)`, id, member, start.Add(2*time.Minute+time.Duration(i)*time.Minute))
 			if err != nil {
@@ -109,7 +113,7 @@ values ($1::uuid,$2::uuid,'approved',$3)`, id, member, start.Add(2*time.Minute+t
 	defer func() {
 		cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanup, `delete from public.interview_sessions where id::text=any($1::text[])`, sessionIDs)
+		_, _ = pool.Exec(cleanup, `delete from collab.interview_sessions where id::text=any($1::text[])`, sessionIDs)
 	}()
 	if err := h.queryEngagementSessions(ctx, w, &out); err != nil {
 		t.Fatal(err)
@@ -134,21 +138,22 @@ func TestGuestOnboardingAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	guestID := profiletest.EngagementProfile(t, ctx, pool, "free", true)
+	guestID := profiletest.EngagementProfile(t, ctx, pool, true)
+	billingtest.SeedAccountPlan(t, ctx, pool, guestID, "free")
 	h := &Handler{db: database.NewDB(pool), auth: engagementTestAuth{profileID: guestID, anonymous: true}, ports: testOwnershipPorts(pool)}
 	var sessionID string
 	if err := pool.QueryRow(ctx, `select gen_random_uuid()::text`).Scan(&sessionID); err != nil {
 		t.Fatal(err)
 	}
 	var templateID string
-	if err := pool.QueryRow(ctx, `select id from public.plan_templates where published_at is not null and archived_at is null limit 1`).Scan(&templateID); err != nil {
+	if err := pool.QueryRow(ctx, `select id from learn.plan_templates where published_at is not null and archived_at is null limit 1`).Scan(&templateID); err != nil {
 		t.Fatal(err)
 	}
 	var ids []string
 	defer func() {
 		cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id::text=any($1::text[])`, ids)
+		_, _ = pool.Exec(cleanup, `delete from platform.product_engagement_events where id::text=any($1::text[])`, ids)
 	}()
 	for _, x := range []struct{ name, action, planID string }{
 		{"onboarding_step_view", "room", ""},
@@ -203,7 +208,8 @@ func TestEngagementReportAuthorizationAndJSONAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, profileID, "free")
 	request := httptest.NewRequest(http.MethodGet, "/api/admin/engagement?period=weekly", nil)
 	for _, check := range []struct {
 		modules map[string]string
@@ -245,16 +251,18 @@ func TestSchedulingCountsDueAndReturningBookingsAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	freeID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
-	proID := profiletest.EngagementProfile(t, ctx, pool, "pro", false)
+	freeID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, freeID, "free")
+	proID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, proID, "pro")
 	var eventTypeID string
-	if err := pool.QueryRow(ctx, `insert into crm_ops.calendly_event_types (public_token) values (gen_random_uuid()::text) returning id::text`).Scan(&eventTypeID); err != nil {
+	if err := pool.QueryRow(ctx, `insert into collab.calendly_event_types (public_token) values (gen_random_uuid()::text) returning id::text`).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
 		cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanup, `delete from crm_ops.calendly_event_types where id=$1::uuid`, eventTypeID)
+		_, _ = pool.Exec(cleanup, `delete from collab.calendly_event_types where id=$1::uuid`, eventTypeID)
 	}()
 	now := time.Now().UTC().Truncate(time.Second)
 	w := engagementWindow{From: now.Add(-2 * time.Hour), To: now.Add(2 * time.Hour)}
@@ -269,7 +277,7 @@ func TestSchedulingCountsDueAndReturningBookingsAgainstPostgres(t *testing.T) {
 		{freeID, "confirmed", now.Add(-20 * time.Minute), now.Add(30 * time.Minute), now.Add(60 * time.Minute), now.Add(-20 * time.Minute)},
 	} {
 		_, err := pool.Exec(ctx, `
-insert into crm_ops.appointments
+insert into collab.appointments
   (booking_origin,event_type_id,booker_profile_id,manage_token,status,created_at,appointment_start,appointment_end,updated_at)
 values ('calendly',$1::uuid,$2::uuid,gen_random_uuid()::text,$3,$4,$5,$6,$7)`,
 			eventTypeID, booking.booker, booking.status, booking.created, booking.starts, booking.ends, booking.updated)
@@ -301,12 +309,13 @@ func TestPatternCatalogFallbackAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, profileID, "free")
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	w := engagementWindow{From: start, To: start.Add(time.Hour), PreviousFrom: start.Add(-time.Hour), PreviousTo: start, Pattern: "two-pointers"}
 	var eventID string
 	if err := pool.QueryRow(ctx, `
-insert into public.product_engagement_events
+insert into platform.product_engagement_events
   (id,profile_id,session_id,name,problem_id,created_at)
 values (gen_random_uuid(),$1::uuid,gen_random_uuid(),'problem_opened','two-sum-sorted',$2)
 returning id::text`, profileID, start.Add(time.Minute)).Scan(&eventID); err != nil {
@@ -315,7 +324,7 @@ returning id::text`, profileID, start.Add(time.Minute)).Scan(&eventID); err != n
 	defer func() {
 		cleanup, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanup, `delete from public.product_engagement_events where id=$1::uuid`, eventID)
+		_, _ = pool.Exec(cleanup, `delete from platform.product_engagement_events where id=$1::uuid`, eventID)
 	}()
 	h := &Handler{db: database.NewDB(pool), ports: testOwnershipPorts(pool)}
 	report, err := h.queryEngagementReport(ctx, w)

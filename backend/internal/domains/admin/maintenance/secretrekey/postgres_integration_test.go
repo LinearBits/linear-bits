@@ -83,7 +83,7 @@ func TestMigratedPostgresProfileFirstLockOrder(t *testing.T) {
 		var hint string
 		if err := pool.QueryRow(ctx, `
 			select secret_hint
-			from public.profile_ai_integrations
+			from identity.profile_ai_integrations
 			where profile_id = $1 and provider = 'openai'
 		`, profileID).Scan(&hint); err != nil {
 			t.Fatal(err)
@@ -194,21 +194,21 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 	t.Setenv("SECRETS_ENCRYPTION_KEY_PREVIOUS", base64.StdEncoding.EncodeToString(oldKey))
 
 	if _, err := pool.Exec(ctx, `
-		insert into public.profiles (
+		insert into identity.users (
 			id, display_name, avatar_seed, is_anonymous, openai_api_key_enc
 		) values ($1, 'Rotation Test', 'rotation-test', true, $2)
 	`, profileID, profileOld); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into public.profile_ai_integrations (
+		insert into identity.profile_ai_integrations (
 			profile_id, provider, api_key_enc, secret_hint, model, active
 		) values ($1, 'openai', $2, 'preserve-hint', 'model-test', true)
 	`, profileID, aiOld); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into public.profile_storage_integrations (
+		insert into identity.profile_storage_integrations (
 			profile_id, provider, auth_kind, credentials_enc, secret_hint, active
 		) values ($1, $2, 'oauth', $3, 'storage-hint', true)
 	`, profileID, provider, storageOld); err != nil {
@@ -252,7 +252,7 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 	var active bool
 	if err := pool.QueryRow(ctx, `
 		select secret_hint, model, active
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		where profile_id = $1 and provider = 'openai'
 	`, profileID).Scan(&hint, &model, &active); err != nil {
 		t.Fatal(err)
@@ -280,7 +280,7 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 	}
 }
 
-// Runs the production store (public + linear_job) against the real migration
+// Runs the production store (identity + jobs) against the real migration
 // 382 tables, encrypting with the writer's own scope builders.
 func TestMigratedPostgresRotatesAIApplyPasswords(t *testing.T) {
 	ctx, pool := openMigratedRekeyDatabase(t)
@@ -291,14 +291,14 @@ func TestMigratedPostgresRotatesAIApplyPasswords(t *testing.T) {
 	profileID := "75000000-0000-4000-8000-000000000001"
 	siteKeys := []string{"greenhouse:acme", "workday:acme.wd5.myworkdayjobs.com"}
 	if _, err := pool.Exec(ctx, `
-		insert into public.profiles (id, display_name, avatar_seed, is_anonymous)
+		insert into identity.users (id, display_name, avatar_seed, is_anonymous)
 		values ($1, 'AI Apply Rekey Test', $2, true)
 	`, profileID, profileID); err != nil {
 		t.Fatal(err)
 	}
 	defaultOld := encryptScopedTestCiphertext(t, oldKey, "opaque-default-password", jobs.AIApplySitePasswordScope(profileID))
 	if _, err := pool.Exec(ctx, `
-		insert into linear_job.jobtrace_ai_apply_settings (profile_id, site_password_enc, site_password_set_at)
+		insert into jobs.jobtrace_ai_apply_settings (profile_id, site_password_enc, site_password_set_at)
 		values ($1, $2, now() - interval '1 day')
 	`, profileID, defaultOld); err != nil {
 		t.Fatal(err)
@@ -306,7 +306,7 @@ func TestMigratedPostgresRotatesAIApplyPasswords(t *testing.T) {
 	for _, siteKey := range siteKeys {
 		cipher := encryptScopedTestCiphertext(t, oldKey, "opaque-password-"+siteKey, jobs.AIApplySiteAccountScope(profileID, siteKey))
 		if _, err := pool.Exec(ctx, `
-			insert into linear_job.jobtrace_site_accounts (profile_id, site_key, username, password_enc)
+			insert into jobs.jobtrace_site_accounts (profile_id, site_key, username, password_enc)
 			values ($1, $2, 'candidate@apply.example', $3)
 		`, profileID, siteKey, cipher); err != nil {
 			t.Fatal(err)
@@ -314,7 +314,7 @@ func TestMigratedPostgresRotatesAIApplyPasswords(t *testing.T) {
 	}
 	var setAtBefore time.Time
 	if err := pool.QueryRow(ctx, `
-		select site_password_set_at from linear_job.jobtrace_ai_apply_settings where profile_id = $1
+		select site_password_set_at from jobs.jobtrace_ai_apply_settings where profile_id = $1
 	`, profileID).Scan(&setAtBefore); err != nil {
 		t.Fatal(err)
 	}
@@ -342,7 +342,7 @@ func TestMigratedPostgresRotatesAIApplyPasswords(t *testing.T) {
 	var setAtAfter time.Time
 	if err := pool.QueryRow(ctx, `
 		select site_password_enc, site_password_set_at
-		from linear_job.jobtrace_ai_apply_settings where profile_id = $1
+		from jobs.jobtrace_ai_apply_settings where profile_id = $1
 	`, profileID).Scan(&defaultNew, &setAtAfter); err != nil {
 		t.Fatal(err)
 	}
@@ -353,7 +353,7 @@ func TestMigratedPostgresRotatesAIApplyPasswords(t *testing.T) {
 	for _, siteKey := range siteKeys {
 		var cipher []byte
 		if err := pool.QueryRow(ctx, `
-			select password_enc from linear_job.jobtrace_site_accounts
+			select password_enc from jobs.jobtrace_site_accounts
 			where profile_id = $1 and site_key = $2
 		`, profileID, siteKey).Scan(&cipher); err != nil {
 			t.Fatal(err)
@@ -1055,20 +1055,20 @@ func loadPublicCiphertexts(
 	t.Helper()
 	var profileCipher, aiCipher, storageCipher []byte
 	if err := pool.QueryRow(ctx, `
-		select openai_api_key_enc from public.profiles where id = $1
+		select openai_api_key_enc from identity.users where id = $1
 	`, profileID).Scan(&profileCipher); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
 		select api_key_enc
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		where profile_id = $1 and provider = 'openai'
 	`, profileID).Scan(&aiCipher); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
 		select credentials_enc
-		from public.profile_storage_integrations
+		from identity.profile_storage_integrations
 		where profile_id = $1 and provider = $2
 	`, profileID, storageProvider).Scan(&storageCipher); err != nil {
 		t.Fatal(err)
@@ -1085,14 +1085,14 @@ func seedMigratedOpenAIProfile(
 ) {
 	t.Helper()
 	if _, err := pool.Exec(ctx, `
-		insert into public.profiles (
+		insert into identity.users (
 			id, display_name, avatar_seed, is_anonymous, openai_api_key_enc
 		) values ($1, 'Lock Order Test', $2, true, $3)
 	`, profileID, profileID, legacyCipher); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into public.profile_ai_integrations (
+		insert into identity.profile_ai_integrations (
 			profile_id, provider, api_key_enc, secret_hint, model, active
 		) values ($1, 'openai', $2, 'old-hint', 'model-old', true)
 	`, profileID, providerCipher); err != nil {
@@ -1169,7 +1169,7 @@ func assertMigratedAIRecord(
 	var hint string
 	if err := pool.QueryRow(ctx, `
 		select api_key_enc, secret_hint
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		where profile_id = $1 and provider = 'openai'
 	`, profileID).Scan(&cipher, &hint); err != nil {
 		t.Fatal(err)

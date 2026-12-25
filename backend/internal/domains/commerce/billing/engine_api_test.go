@@ -451,7 +451,9 @@ func TestClearSubscriptionForEventPrefetchesStripeOutsideTransaction(t *testing.
 func TestBillingMeAndUsageReportThePeriodAllowancePostgres(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `update public.profiles set plan_id='pro', subscription_status='active' where id=$1::uuid`, profileID); err != nil {
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status) values ($1::uuid, 'pro', 'active')
+on conflict (user_id) do update set plan_id='pro', subscription_status='active'`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	engine := newOwnedEngine(repo.db)
@@ -512,7 +514,9 @@ func TestBillingMeAndUsageReportThePeriodAllowancePostgres(t *testing.T) {
 func TestBillingShowsHostedResumeDraftsOnlyToEligibleAccounts(t *testing.T) {
 	repo, pool, profileID := billingIntegrationRepository(t)
 	ctx := context.Background()
-	if _, err := pool.Exec(ctx, `update public.profiles set plan_id='pro', subscription_status='active' where id=$1::uuid`, profileID); err != nil {
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status) values ($1::uuid, 'pro', 'active')
+on conflict (user_id) do update set plan_id='pro', subscription_status='active'`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	engine := newOwnedEngine(repo.db)

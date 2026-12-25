@@ -24,11 +24,11 @@ func TestCachedToolsOutliveAFailedSyncButNotTheirEndpoint(t *testing.T) {
 	t.Cleanup(db.Close)
 	var profileID string
 	if err := db.Pool().QueryRow(t.Context(),
-		`insert into public.profiles (display_name) values ('mcp hub test') returning id::text`).Scan(&profileID); err != nil {
+		`insert into identity.users (display_name) values ('mcp hub test') returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = db.Pool().Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = db.Pool().Exec(context.Background(), `delete from identity.users where id = $1::uuid`, profileID)
 	})
 
 	repo := NewRepository(db)

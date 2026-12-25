@@ -34,8 +34,8 @@ type CanvasSummary struct {
 	ArchivedAt *string
 }
 
-// BoardStore is the single-owner collab port for crm_ops.collab_boards and
-// public.yjs_documents canvas operations.
+// BoardStore is the single-owner collab port for collab.collab_boards and
+// collab.yjs_documents canvas operations.
 type BoardStore interface {
 	CreateCanvasWithLimit(ctx context.Context, ownerID, title string, doc json.RawMessage, roomCode *string, maxCanvases int) (string, time.Time, error)
 	GetCanvas(ctx context.Context, id string) (*Canvas, error)

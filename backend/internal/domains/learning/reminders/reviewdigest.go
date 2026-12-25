@@ -91,7 +91,7 @@ func learningReminderPreference(
 		  coalesce(nullif(btrim(pref.timezone), ''), 'UTC'),
 		  coalesce(to_char(pref.quiet_hours_start, 'HH24:MI'), ''),
 		  coalesce(to_char(pref.quiet_hours_end, 'HH24:MI'), '')
-		from public.learning_reminder_preferences pref
+		from learn.learning_reminder_preferences pref
 		where pref.profile_id=$1::uuid`,
 		profileID,
 	).Scan(

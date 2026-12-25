@@ -34,13 +34,13 @@ func TestApproveStopsAtTheHostsGuestAllowancePostgres(t *testing.T) {
 	}
 	var owner string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Guest allowance host', false)
 returning id::text`).Scan(&owner); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, owner)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, owner)
 	}()
 
 	store := &admissionStore{

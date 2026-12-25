@@ -39,18 +39,18 @@ function emitSql(tracks, categories) {
   for (let i = 0; i < tracks.length; i++) {
     const t = tracks[i];
     lines.push(
-      `insert into public.browse_tracks (id, title, summary, icon, sort_order) values (${sqlStr(t.id)}, ${sqlStr(t.title)}, ${sqlStr(t.summary)}, ${sqlStr(t.icon)}, ${i}) on conflict (id) do update set title = excluded.title, summary = excluded.summary, icon = excluded.icon, sort_order = excluded.sort_order;`,
+      `insert into learn.browse_tracks (id, title, summary, icon, sort_order) values (${sqlStr(t.id)}, ${sqlStr(t.title)}, ${sqlStr(t.summary)}, ${sqlStr(t.icon)}, ${i}) on conflict (id) do update set title = excluded.title, summary = excluded.summary, icon = excluded.icon, sort_order = excluded.sort_order;`,
     );
   }
   for (let i = 0; i < categories.length; i++) {
     const c = categories[i];
     lines.push(
-      `insert into public.browse_categories (id, title, summary, description, icon, sort_order) values (${sqlStr(c.id)}, ${sqlStr(c.title)}, ${sqlStr(c.summary ?? null)}, ${sqlStr(c.description ?? null)}, ${sqlStr(c.icon ?? null)}, ${i}) on conflict (id) do update set title = excluded.title, summary = excluded.summary, description = excluded.description, icon = excluded.icon, sort_order = excluded.sort_order;`,
+      `insert into learn.browse_categories (id, title, summary, description, icon, sort_order) values (${sqlStr(c.id)}, ${sqlStr(c.title)}, ${sqlStr(c.summary ?? null)}, ${sqlStr(c.description ?? null)}, ${sqlStr(c.icon ?? null)}, ${i}) on conflict (id) do update set title = excluded.title, summary = excluded.summary, description = excluded.description, icon = excluded.icon, sort_order = excluded.sort_order;`,
     );
     for (let j = 0; j < (c.sources || []).length; j++) {
       const s = c.sources[j];
       lines.push(
-        `insert into public.browse_category_sources (category_id, course_id, topic_ids, sort_order) values (${sqlStr(c.id)}, ${sqlStr(s.courseId)}, ${sqlArr(s.topicIds)}, ${j}) on conflict (category_id, course_id) do update set topic_ids = excluded.topic_ids, sort_order = excluded.sort_order;`,
+        `insert into learn.browse_category_sources (category_id, course_id, topic_ids, sort_order) values (${sqlStr(c.id)}, ${sqlStr(s.courseId)}, ${sqlArr(s.topicIds)}, ${j}) on conflict (category_id, course_id) do update set topic_ids = excluded.topic_ids, sort_order = excluded.sort_order;`,
       );
     }
   }
@@ -58,7 +58,7 @@ function emitSql(tracks, categories) {
     const t = tracks[i];
     for (let j = 0; j < (t.categoryIds || []).length; j++) {
       lines.push(
-        `insert into public.browse_track_categories (track_id, category_id, sort_order) values (${sqlStr(t.id)}, ${sqlStr(t.categoryIds[j])}, ${j}) on conflict (track_id, category_id) do update set sort_order = excluded.sort_order;`,
+        `insert into learn.browse_track_categories (track_id, category_id, sort_order) values (${sqlStr(t.id)}, ${sqlStr(t.categoryIds[j])}, ${j}) on conflict (track_id, category_id) do update set sort_order = excluded.sort_order;`,
       );
     }
   }

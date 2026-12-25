@@ -18,10 +18,10 @@ func TestStreakFreezeMonthlyAllowanceConcurrent(t *testing.T) {
 	pool := openLearningLogicTestPool(t)
 	ctx := context.Background()
 	owner := uuid.NewString()
-	if _, err := pool.Exec(ctx, `insert into public.profiles(id) values ($1)`, owner); err != nil {
+	if _, err := pool.Exec(ctx, `insert into identity.users(id) values ($1)`, owner); err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `delete from public.profiles where id=$1`, owner)
+	defer pool.Exec(ctx, `delete from identity.users where id=$1`, owner)
 	repo := TestRepository(database.NewDB(pool))
 	start := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
 	spent := time.Date(2026, 11, 15, 12, 0, 0, 0, time.UTC)

@@ -26,7 +26,8 @@ values ($1, $2, 'meter', 'billing_cycle', 'Cycle grant meter')`, meterKey, servi
 	}
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(bg, `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(bg, `delete from identity.users where id = $1::uuid`, profileID)
 		_, _ = pool.Exec(bg, `delete from billing.entitlements where key = $1`, meterKey)
 		_, _ = pool.Exec(bg, `delete from billing.services where id = $1`, serviceID)
 	})

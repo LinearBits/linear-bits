@@ -96,16 +96,16 @@ func TestPackItemRenameMovesProgress(t *testing.T) {
 
 	release("1.0.0", "ext-demo-slices-basics", "ext-demo-slices-quiz")
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (id, display_name, avatar_seed, is_test)
+	if err := pool.QueryRow(ctx, `insert into identity.users (id, display_name, avatar_seed, is_test)
 		values (gen_random_uuid(), 'Rename', 'rename', true) returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	for _, sql := range []string{
-		`insert into public.lesson_reads (profile_id, item_id, read_at) values ($1, 'ext-demo-slices-basics', '2026-01-01')`,
-		`insert into public.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
+		`insert into learn.lesson_reads (profile_id, item_id, read_at) values ($1, 'ext-demo-slices-basics', '2026-01-01')`,
+		`insert into learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
 			values ($1, 'ext-demo-slices-quiz', 100, 2, '2026-01-02', array['q1'], '2026-01-02')`,
-		`insert into public.bookmarks (profile_id, item_id) values ($1, 'ext-demo-slices-basics')`,
-		`insert into public.course_enrollments (profile_id, course_id, last_item_id, progress, enrolled_at, updated_at)
+		`insert into learn.bookmarks (profile_id, item_id) values ($1, 'ext-demo-slices-basics')`,
+		`insert into learn.course_enrollments (profile_id, course_id, last_item_id, progress, enrolled_at, updated_at)
 			values ($1, 'ext-demo-course', 'ext-demo-slices-basics', 0.5, '2026-01-01', '2026-01-01')`,
 	} {
 		if _, err := pool.Exec(ctx, sql, profileID); err != nil {
@@ -128,15 +128,15 @@ func TestPackItemRenameMovesProgress(t *testing.T) {
 		t.Fatal("the renamed lesson does not resolve to its new ID")
 	}
 	for name, expression := range map[string]string{
-		"lesson read": `exists (select 1 from public.lesson_reads where profile_id = $1
+		"lesson read": `exists (select 1 from learn.lesson_reads where profile_id = $1
 			and item_id = 'ext-demo-slices' and read_at = '2026-01-01')`,
-		"checkpoint pass": `exists (select 1 from public.assessment_results where profile_id = $1
+		"checkpoint pass": `exists (select 1 from learn.assessment_results where profile_id = $1
 			and checkpoint_id = 'ext-demo-slices-checkpoint' and best_pct = 100 and passed_at = '2026-01-02')`,
-		"bookmark":    `exists (select 1 from public.bookmarks where profile_id = $1 and item_id = 'ext-demo-slices')`,
-		"resume item": `exists (select 1 from public.course_enrollments where profile_id = $1 and last_item_id = 'ext-demo-slices')`,
-		"no rows left on the old IDs": `not exists (select 1 from public.lesson_reads where profile_id = $1
+		"bookmark":    `exists (select 1 from learn.bookmarks where profile_id = $1 and item_id = 'ext-demo-slices')`,
+		"resume item": `exists (select 1 from learn.course_enrollments where profile_id = $1 and last_item_id = 'ext-demo-slices')`,
+		"no rows left on the old IDs": `not exists (select 1 from learn.lesson_reads where profile_id = $1
 			and item_id = 'ext-demo-slices-basics')`,
-		"old lesson archived": `exists (select 1 from public.items where id = 'ext-demo-slices-basics'
+		"old lesson archived": `exists (select 1 from learn.items where id = 'ext-demo-slices-basics'
 			and archived_at is not null and $1::text is not null)`,
 	} {
 		var ok bool

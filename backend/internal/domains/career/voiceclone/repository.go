@@ -77,7 +77,7 @@ func (r *Repository) ListProfileSamplePaths(ctx context.Context) ([]string, erro
 	for {
 		rows, err := r.db.Pool().Query(ctx, `
 			select id, sample_path
-			from public.voice_profiles
+			from video.voice_profiles
 			where ($1::uuid is null or id > $1::uuid)
 			order by id asc
 			limit $2
@@ -169,7 +169,7 @@ func (r *Repository) CreateProfile(
 	}
 	var existing int
 	if err := tx.QueryRow(ctx,
-		`select count(*) from public.voice_profiles where owner_key = $1`, ownerKey,
+		`select count(*) from video.voice_profiles where owner_key = $1`, ownerKey,
 	).Scan(&existing); err != nil {
 		return nil, err
 	}
@@ -384,7 +384,7 @@ func (r *Repository) FailJob(ctx context.Context, id, ownerKey, message string) 
 	return affected > 0, err
 }
 
-func voiceProfileFromRow(row sqlcgen.VoiceProfile) VoiceProfile {
+func voiceProfileFromRow(row sqlcgen.VideoVoiceProfile) VoiceProfile {
 	profile := VoiceProfile{
 		ID:           database.PgUUIDString(row.ID),
 		OwnerKey:     row.OwnerKey,
@@ -409,7 +409,7 @@ func voiceProfileFromRow(row sqlcgen.VoiceProfile) VoiceProfile {
 	return profile
 }
 
-func voiceJobFromRow(row sqlcgen.VoiceJob) VoiceJob {
+func voiceJobFromRow(row sqlcgen.VideoVoiceJob) VoiceJob {
 	return VoiceJob{
 		ID:              database.PgUUIDString(row.ID),
 		OwnerKey:        row.OwnerKey,

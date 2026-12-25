@@ -56,28 +56,39 @@ func TestCompGrantIsIdempotentOnTheSuppliedKey(t *testing.T) {
 	const targetID = "52000000-0000-4000-8000-000000000270"
 	const targetEmail = "comp-idem-target-269@example.com"
 	const inviteEmail = "comp-idem-invite-269@example.com"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where email in ($1, $2)`, targetEmail, inviteEmail)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1 or record_id = $2`, ownerID, targetID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where email in ($1, $2)`, targetEmail, inviteEmail)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1 or record_id = $2`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, ownerID, targetID)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status, email_verified_at)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Comp Owner', false, true, 'owner', 'free', 'none', null),
-  ($2, $3, 'Comp Target', false, false, null, 'free', 'none', now())`,
-		ownerID, targetID, targetEmail); err != nil {
+  ($1, $4, 'Comp Owner', false, now()),
+  ($2, $3, 'Comp Target', false, now())`,
+		ownerID, targetID, targetEmail, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none'), ($2, 'free', 'none')`, ownerID, targetID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	mailer := &compCountingMail{}
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
-			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
+			ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner",
 		}}, admin.WithMailStatus(mailer), app.AdminOwnership(db))
 	h.Register(mux)
 	post := func(key, body string) (int, map[string]any) {
@@ -93,13 +104,13 @@ values
 		return rec.Code, out
 	}
 	ledger := func(email string) (rows int) {
-		if err := pool.QueryRow(ctx, `select count(*) from public.comp_invitations where email = $1`, email).Scan(&rows); err != nil {
+		if err := pool.QueryRow(ctx, `select count(*) from platform.comp_invitations where email = $1`, email).Scan(&rows); err != nil {
 			t.Fatal(err)
 		}
 		return rows
 	}
 	periodEnd := func() (end time.Time) {
-		if err := pool.QueryRow(ctx, `select current_period_end from public.profiles where id = $1`, targetID).Scan(&end); err != nil {
+		if err := pool.QueryRow(ctx, `select current_period_end from billing.accounts where user_id = $1`, targetID).Scan(&end); err != nil {
 			t.Fatal(err)
 		}
 		return end

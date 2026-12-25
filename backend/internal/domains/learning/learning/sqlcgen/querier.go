@@ -40,7 +40,7 @@ type Querier interface {
 	GetEnrollment(ctx context.Context, arg GetEnrollmentParams) (GetEnrollmentRow, error)
 	// Single-row lock for the per-room publish/review/unpublish transition, which
 	// touches exactly one (item_id, room_id) instead of an item's whole gallery.
-	GetMemoryRoomOverrideForUpdate(ctx context.Context, arg GetMemoryRoomOverrideForUpdateParams) (MemoryRoomOverride, error)
+	GetMemoryRoomOverrideForUpdate(ctx context.Context, arg GetMemoryRoomOverrideForUpdateParams) (LearnMemoryRoomOverride, error)
 	GetRunChallengeForUpdate(ctx context.Context, nonceHash []byte) (GetRunChallengeForUpdateRow, error)
 	InsertBookmark(ctx context.Context, arg InsertBookmarkParams) error
 	InsertBookmarks(ctx context.Context, arg InsertBookmarksParams) error
@@ -59,7 +59,7 @@ type Querier interface {
 	// The admin read: every revision, including rows placed against plates that
 	// have since been republished. An operator needs to see those — they are the
 	// evidence that a re-render dropped a room's dots.
-	ListAllMemoryRoomAnnotations(ctx context.Context) ([]MemoryRoomAnnotation, error)
+	ListAllMemoryRoomAnnotations(ctx context.Context) ([]LearnMemoryRoomAnnotation, error)
 	// ---------------------------------------------------------------- assessment_results
 	ListAssessmentResults(ctx context.Context, arg ListAssessmentResultsParams) ([]ListAssessmentResultsRow, error)
 	// ---------------------------------------------------------------- bookmarks
@@ -81,30 +81,30 @@ type Querier interface {
 	// plate, only that plate's row may surface: an operator editing a superseded
 	// revision must not put its dots back over the new painting. Rooms outside the
 	// inventory fall back to the newest write.
-	ListMemoryRoomAnnotations(ctx context.Context) ([]MemoryRoomAnnotation, error)
+	ListMemoryRoomAnnotations(ctx context.Context) ([]LearnMemoryRoomAnnotation, error)
 	// Row-level lock for the annotation write/clear transaction. There is nothing
 	// to lock for a room with no row yet, so callers additionally take a
 	// pg_advisory_xact_lock keyed by (item_id, room_id) first — same shape as
 	// lockMemoryRoomOverrideItem, with its own key prefix so an annotation write
 	// and a publish transition for the same item do not serialize against each
 	// other for no reason.
-	ListMemoryRoomAnnotationsForRoomForUpdate(ctx context.Context, arg ListMemoryRoomAnnotationsForRoomForUpdateParams) ([]MemoryRoomAnnotation, error)
-	ListMemoryRoomChoices(ctx context.Context, arg ListMemoryRoomChoicesParams) ([]MemoryRoomChoice, error)
-	ListMemoryRoomOverrides(ctx context.Context) ([]MemoryRoomOverride, error)
-	ListMemoryRoomOverridesForItem(ctx context.Context, itemID string) ([]MemoryRoomOverride, error)
+	ListMemoryRoomAnnotationsForRoomForUpdate(ctx context.Context, arg ListMemoryRoomAnnotationsForRoomForUpdateParams) ([]LearnMemoryRoomAnnotation, error)
+	ListMemoryRoomChoices(ctx context.Context, arg ListMemoryRoomChoicesParams) ([]LearnMemoryRoomChoice, error)
+	ListMemoryRoomOverrides(ctx context.Context) ([]LearnMemoryRoomOverride, error)
+	ListMemoryRoomOverridesForItem(ctx context.Context, itemID string) ([]LearnMemoryRoomOverride, error)
 	// Row-level lock used inside the PUT /api/admin/memory-rooms/{itemId}
 	// transaction. There is nothing to lock for a room with no override row yet
 	// (its first write is still a race), so callers additionally take a
 	// pg_advisory_xact_lock keyed by item_id before running this query — mirrors
 	// lockMemorySceneProblem in scene_retirements_repository.go.
-	ListMemoryRoomOverridesForItemForUpdate(ctx context.Context, itemID string) ([]MemoryRoomOverride, error)
-	ListMemorySceneDisplayForProblem(ctx context.Context, problemID string) ([]MemorySceneDisplay, error)
+	ListMemoryRoomOverridesForItemForUpdate(ctx context.Context, itemID string) ([]LearnMemoryRoomOverride, error)
+	ListMemorySceneDisplayForProblem(ctx context.Context, problemID string) ([]LearnMemorySceneDisplay, error)
 	// Row-level lock used inside the order/set-default transactions. Callers also
 	// take lockMemorySceneProblem's advisory lock first — there is nothing to
 	// lock here for a scene with no display row yet, and that lock already
 	// serializes every other memory-scene admin write (content, retire/restore)
 	// for the same problem.
-	ListMemorySceneDisplayForProblemForUpdate(ctx context.Context, problemID string) ([]MemorySceneDisplay, error)
+	ListMemorySceneDisplayForProblemForUpdate(ctx context.Context, problemID string) ([]LearnMemorySceneDisplay, error)
 	// ---------------------------------------------------------------- learning_notes
 	ListNotes(ctx context.Context, arg ListNotesParams) ([]ListNotesRow, error)
 	ListNotesPage(ctx context.Context, arg ListNotesPageParams) ([]ListNotesPageRow, error)
@@ -112,7 +112,7 @@ type Querier interface {
 	// Personal prose and scene JSON merge independently by client edit time. Every
 	// statement remains owner-scoped; opaque problem ids intentionally have no
 	// content-table foreign key.
-	ListProblemMemoryCards(ctx context.Context, arg ListProblemMemoryCardsParams) ([]ProblemMemoryCard, error)
+	ListProblemMemoryCards(ctx context.Context, arg ListProblemMemoryCardsParams) ([]LearnProblemMemoryCard, error)
 	// Learner-state queries. Server-side merge lives in the ON CONFLICT clauses so a
 	// concurrent push from a second device converges to the same value the client's
 	// pure merge produces. Owner-scoped by profile_id on every statement.
@@ -163,20 +163,20 @@ type Querier interface {
 	// insert, the updating transaction's id on a conflict update), so PUT
 	// /api/reads can announce LessonCompleted for new reads only.
 	UpsertLessonRead(ctx context.Context, arg UpsertLessonReadParams) (UpsertLessonReadRow, error)
-	UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemoryRoomAnnotationParams) (MemoryRoomAnnotation, error)
+	UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemoryRoomAnnotationParams) (LearnMemoryRoomAnnotation, error)
 	// Last write wins on the client's pick time, so a stale device replaying an old
 	// pick cannot overwrite a newer one made elsewhere.
-	UpsertMemoryRoomChoice(ctx context.Context, arg UpsertMemoryRoomChoiceParams) (MemoryRoomChoice, error)
+	UpsertMemoryRoomChoice(ctx context.Context, arg UpsertMemoryRoomChoiceParams) (LearnMemoryRoomChoice, error)
 	// `hidden` is derived from publish_status here rather than taken from the
 	// caller, so the two can never be written out of step (the table's
 	// memory_room_overrides_hidden_matches_status_check would reject that anyway).
 	// status_changed_at only moves when the status actually changes: a reorder or
 	// a default pin must not reset the review desk's clock.
-	UpsertMemoryRoomOverride(ctx context.Context, arg UpsertMemoryRoomOverrideParams) (MemoryRoomOverride, error)
-	UpsertMemorySceneDisplay(ctx context.Context, arg UpsertMemorySceneDisplayParams) (MemorySceneDisplay, error)
+	UpsertMemoryRoomOverride(ctx context.Context, arg UpsertMemoryRoomOverrideParams) (LearnMemoryRoomOverride, error)
+	UpsertMemorySceneDisplay(ctx context.Context, arg UpsertMemorySceneDisplayParams) (LearnMemorySceneDisplay, error)
 	UpsertNote(ctx context.Context, arg UpsertNoteParams) (UpsertNoteRow, error)
-	UpsertProblemMemoryPersonal(ctx context.Context, arg UpsertProblemMemoryPersonalParams) (ProblemMemoryCard, error)
-	UpsertProblemMemoryScene(ctx context.Context, arg UpsertProblemMemorySceneParams) (ProblemMemoryCard, error)
+	UpsertProblemMemoryPersonal(ctx context.Context, arg UpsertProblemMemoryPersonalParams) (LearnProblemMemoryCard, error)
+	UpsertProblemMemoryScene(ctx context.Context, arg UpsertProblemMemorySceneParams) (LearnProblemMemoryCard, error)
 	// Field-wise monotonic merge: counters take the max, mastered latches, streak +
 	// last_attempt_at come from whichever side attempted most recently. correct is
 	// held to attempts, except on Dojo aggregate rows, where it is total stars.

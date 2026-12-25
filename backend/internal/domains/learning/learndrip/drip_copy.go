@@ -97,7 +97,7 @@ func (w *Worker) sendYearOffers(ctx context.Context) error {
 		},
 		func(ids []string) ([]string, error) {
 			return w.without(ctx, ids,
-				`select profile_id::text from public.learning_year_offer where profile_id = any($1::uuid[])`)
+				`select profile_id::text from learn.learning_year_offer where profile_id = any($1::uuid[])`)
 		}, false, false)
 	if err != nil {
 		return err
@@ -107,7 +107,7 @@ func (w *Worker) sendYearOffers(ctx context.Context) error {
 		recipients[i] = dripRecipient{ProfileID: p.ID, Email: p.Email, DisplayName: p.DisplayName, RanCode: true}
 	}
 	return w.deliver(ctx, step, now, recipients, yearOfferCopy, `
-insert into public.learning_year_offer (profile_id, sent_at)
+insert into learn.learning_year_offer (profile_id, sent_at)
 values ($1::uuid, $2)
 on conflict (profile_id) do nothing`)
 }

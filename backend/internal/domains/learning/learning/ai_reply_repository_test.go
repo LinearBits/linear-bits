@@ -49,19 +49,19 @@ func TestLearningAIReplyPersistenceOwnershipAndInvalidation(t *testing.T) {
 	}
 	var ownerA, ownerB string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('AI reply owner A', false) returning id::text`).Scan(&ownerA); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('AI reply owner B', false) returning id::text`).Scan(&ownerB); err != nil {
 		t.Fatal(err)
 	}
 	model := "gpt-test-" + ownerA
 	defer removeSharedRepliesForTest(t, pool, model)
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, []string{ownerA, ownerB})
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = any($1::uuid[])`, []string{ownerA, ownerB})
 	}()
 
 	provider := &replyCacheProvider{
@@ -150,12 +150,12 @@ func TestLearningAISavedHintReplaysAfterDurableProgression(t *testing.T) {
 		t.Fatal(err)
 	}
 	var owner string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (display_name, is_anonymous)
+	if err := pool.QueryRow(ctx, `insert into identity.users (display_name, is_anonymous)
 values ('AI hint owner', false) returning id::text`).Scan(&owner); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, owner)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, owner)
 	}()
 	provider := &replyCacheProvider{
 		text:     "Check the pair invariant on one input.",
@@ -209,13 +209,13 @@ func TestLearningAIConcurrentSharedMissUsesOneProviderCall(t *testing.T) {
 	}
 	var ownerA, ownerB string
 	for _, owner := range []*string{&ownerA, &ownerB} {
-		if err := pool.QueryRow(ctx, `insert into public.profiles (display_name, is_anonymous)
+		if err := pool.QueryRow(ctx, `insert into identity.users (display_name, is_anonymous)
 values ('AI shared lease owner', false) returning id::text`).Scan(owner); err != nil {
 			t.Fatal(err)
 		}
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, []string{ownerA, ownerB})
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = any($1::uuid[])`, []string{ownerA, ownerB})
 	}()
 	model := "gpt-test-" + ownerA
 	defer removeSharedRepliesForTest(t, pool, model)
@@ -268,7 +268,7 @@ values ('AI shared lease owner', false) returning id::text`).Scan(owner); err !=
 
 func removeSharedRepliesForTest(t *testing.T, pool *pgxpool.Pool, model string) {
 	t.Helper()
-	if _, err := pool.Exec(context.Background(), `delete from public.learning_ai_shared_replies where model = $1`, model); err != nil {
+	if _, err := pool.Exec(context.Background(), `delete from learn.learning_ai_shared_replies where model = $1`, model); err != nil {
 		t.Errorf("remove shared replies for test model: %v", err)
 	}
 }

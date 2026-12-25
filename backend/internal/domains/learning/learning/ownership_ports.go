@@ -38,7 +38,7 @@ func (r *Repository) ProblemEvidenceByIDs(
 	err = r.db.Pool().QueryRow(ctx, `
 select pp.run_passed, pp.run_passed_assisted, coalesce(pp.run_passed_version, ''),
        pp.run_passed_at, pp.run_passed_source_sha256, pp.run_passed_judge_bundle_sha256
-from public.problem_progress pp
+from learn.problem_progress pp
 where pp.profile_id = $1 and pp.problem_id = any($2::text[])
 order by pp.run_passed desc, pp.run_passed_assisted asc,
          pp.run_passed_at desc nulls last, (pp.problem_id = $3) desc
@@ -72,7 +72,7 @@ func (r *Repository) ResetDojoProgressRows(ctx context.Context, profileID string
 		return 0, err
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-delete from public.problem_progress
+delete from learn.problem_progress
 where profile_id = $1 and problem_id like 'dojo:%'`, uid)
 	if err != nil {
 		return 0, err
@@ -95,7 +95,7 @@ func ListQuietActivityProfiles(
 select d.profile_id::text,
        max(d.day),
        max(coalesce(d.last_at, d.first_at))
-from public.learning_activity_days d
+from learn.learning_activity_days d
 group by d.profile_id
 having max(d.day) <= ($1::timestamptz at time zone 'utc')::date
 order by max(d.day)`, cutoffDate.UTC())
@@ -122,7 +122,7 @@ func RanCodeProfileIDs(ctx context.Context, q database.DBTX, profileIDs []string
 	}
 	rows, err := q.Query(ctx, `
 select distinct ad.profile_id::text
-from public.learning_activity_days ad
+from learn.learning_activity_days ad
 where ad.profile_id = any($1::uuid[]) and ad.kind = 'run'`, profileIDs)
 	if err != nil {
 		return nil, err
@@ -160,7 +160,7 @@ select d.profile_id::text,
        coalesce(sum(d.count) filter (where d.kind='recall'), 0)::int,
        coalesce(sum(d.count) filter (where d.kind='onboarding_room'), 0)::int,
        count(distinct d.day)::int
-from public.learning_activity_days d
+from learn.learning_activity_days d
 where d.profile_id = any($1::uuid[])
   and d.day >= $2::date and d.day < $3::date
 group by d.profile_id`,
@@ -190,7 +190,7 @@ func LoadProgressSolveCounts(
 	}
 	rows, err := q.Query(ctx, `
 select c.profile_id::text, count(distinct c.problem_id)::int
-from public.learning_run_challenges c
+from learn.learning_run_challenges c
 where c.profile_id = any($1::uuid[])
   and c.consumed_at >= $2 and c.consumed_at < $3
 group by c.profile_id`,
@@ -210,7 +210,7 @@ group by c.profile_id`,
 	return out, rows.Err()
 }
 
-// ReviewScheduleEntry is one row from public.review_schedule.
+// ReviewScheduleEntry is one row from learn.review_schedule.
 type ReviewScheduleEntry struct {
 	ProblemID string
 	Due       time.Time
@@ -232,7 +232,7 @@ func LoadDigestLearnerSignals(
 ) (DigestLearnerSignals, error) {
 	var out DigestLearnerSignals
 	rows, err := q.Query(ctx, `
-select problem_id, due from public.review_schedule where profile_id = $1::uuid`, profileID)
+select problem_id, due from learn.review_schedule where profile_id = $1::uuid`, profileID)
 	if err != nil {
 		return out, err
 	}
@@ -256,11 +256,11 @@ select problem_id, due from public.review_schedule where profile_id = $1::uuid`,
 	)
 	if err := q.QueryRow(ctx, `
 select
-  (select max(pa.created_at) from public.problem_attempts pa where pa.profile_id = $1::uuid),
-  (select max(pp.last_attempt_at) from public.problem_progress pp where pp.profile_id = $1::uuid),
-  exists(select 1 from public.problem_submissions ps where ps.profile_id = $1::uuid),
+  (select max(pa.created_at) from learn.problem_attempts pa where pa.profile_id = $1::uuid),
+  (select max(pp.last_attempt_at) from learn.problem_progress pp where pp.profile_id = $1::uuid),
+  exists(select 1 from learn.problem_submissions ps where ps.profile_id = $1::uuid),
   (select coalesce(array_agg(span.at), '{}'::timestamptz[])
-     from public.learning_activity_days ad
+     from learn.learning_activity_days ad
      cross join lateral (values (ad.first_at), (coalesce(ad.last_at, ad.first_at))) span(at)
      where ad.profile_id = $1::uuid
        and ad.day >= (($2::timestamptz) at time zone 'utc')::date - 400)`,

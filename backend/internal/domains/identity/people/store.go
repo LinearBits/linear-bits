@@ -20,7 +20,7 @@ type ProfileDirectoryRow struct {
 	CreatedAt     time.Time
 }
 
-// ProfileDirectoryPort abstracts reads of public.profiles owned by
+// ProfileDirectoryPort abstracts reads of identity.users owned by
 // domains/identity/profile.
 type ProfileDirectoryPort interface {
 	ListProfiles(ctx context.Context, q string, afterAt *time.Time, afterID *string, limit int) ([]ProfileDirectoryRow, bool, error)

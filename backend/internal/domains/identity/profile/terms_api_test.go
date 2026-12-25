@@ -82,7 +82,7 @@ func TestTermsAcceptanceEndpointRefusesGuestsAndReportsStoreState(t *testing.T) 
 }
 
 func TestRecordTermsAcceptanceQueryStampsProfileAndHistoryTogether(t *testing.T) {
-	for _, want := range []string{"insert into public.terms_acceptances", "update public.profiles", "terms_version = ins.version", "$3"} {
+	for _, want := range []string{"insert into identity.terms_acceptances", "update identity.users", "terms_version = ins.version", "$3"} {
 		if !strings.Contains(recordTermsAcceptanceQuery, want) {
 			t.Fatalf("query lacks %q", want)
 		}

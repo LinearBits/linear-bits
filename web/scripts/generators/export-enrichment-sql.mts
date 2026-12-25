@@ -108,7 +108,7 @@ function emitPatterns(): string[] {
   const lines = ['-- pattern_cards from patterns.ts'];
   ALL_PATTERN_CARDS.forEach((p, i) => {
     lines.push(
-      `insert into public.pattern_cards (id, title, idea, when_to_use, complexity, real_world, interview_tip, pitfall, tradeoff, sort_order) values (${sqlStr(p.id)}, ${sqlStr(p.title)}, ${sqlStr(p.idea)}, ${sqlStr(p.whenToUse ?? '')}, ${sqlStr(p.complexity ?? '')}, ${sqlStr(p.realWorld ?? '')}, ${sqlStr(p.interviewTip ?? '')}, ${sqlStr(p.pitfall ?? null)}, ${sqlStr(p.tradeoff ?? null)}, ${i}) on conflict (id) do update set title = excluded.title, idea = excluded.idea, when_to_use = excluded.when_to_use, complexity = excluded.complexity, real_world = excluded.real_world, interview_tip = excluded.interview_tip, pitfall = excluded.pitfall, tradeoff = excluded.tradeoff, sort_order = excluded.sort_order, updated_at = now() where public.pattern_cards.edited_by_admin_at is null;`,
+      `insert into learn.pattern_cards (id, title, idea, when_to_use, complexity, real_world, interview_tip, pitfall, tradeoff, sort_order) values (${sqlStr(p.id)}, ${sqlStr(p.title)}, ${sqlStr(p.idea)}, ${sqlStr(p.whenToUse ?? '')}, ${sqlStr(p.complexity ?? '')}, ${sqlStr(p.realWorld ?? '')}, ${sqlStr(p.interviewTip ?? '')}, ${sqlStr(p.pitfall ?? null)}, ${sqlStr(p.tradeoff ?? null)}, ${i}) on conflict (id) do update set title = excluded.title, idea = excluded.idea, when_to_use = excluded.when_to_use, complexity = excluded.complexity, real_world = excluded.real_world, interview_tip = excluded.interview_tip, pitfall = excluded.pitfall, tradeoff = excluded.tradeoff, sort_order = excluded.sort_order, updated_at = now() where learn.pattern_cards.edited_by_admin_at is null;`,
     );
   });
   return lines;
@@ -122,7 +122,7 @@ function emitGists(): string[] {
       ? `(coalesce(nullif(btrim(gist), ''), '') = '' or gist = ${sqlStr(previous)})`
       : "coalesce(nullif(btrim(gist), ''), '') = ''";
     lines.push(
-      `update public.problems set gist = ${sqlStr(gist)}, updated_at = now() where id = ${sqlStr(id)} and ${missingOrPrevious};`,
+      `update learn.problems set gist = ${sqlStr(gist)}, updated_at = now() where id = ${sqlStr(id)} and ${missingOrPrevious};`,
     );
   }
   return lines;
@@ -132,7 +132,7 @@ function emitGlyphs(): string[] {
   const lines = ['-- problems.svg from glyphs.ts (only fills empty/null)'];
   for (const [id, svg] of Object.entries(PROBLEM_GLYPHS)) {
     lines.push(
-      `update public.problems set svg = ${sqlStr(svg)}, updated_at = now() where id = ${sqlStr(id)} and coalesce(nullif(btrim(svg), ''), '') = '';`,
+      `update learn.problems set svg = ${sqlStr(svg)}, updated_at = now() where id = ${sqlStr(id)} and coalesce(nullif(btrim(svg), ''), '') = '';`,
     );
   }
   return lines;

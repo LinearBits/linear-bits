@@ -71,9 +71,9 @@ func (r *Repository) ResolveProblemContentID(ctx context.Context, id string) (st
 	}
 	var problemID string
 	err := r.db.Pool().QueryRow(ctx, `
-		select id from public.problems where id = $1
+		select id from learn.problems where id = $1
 		union all
-		select nullif(btrim(problem_id), '') from public.items
+		select nullif(btrim(problem_id), '') from learn.items
 		 where id = $1 and problem_id is not null and btrim(problem_id) <> ''
 		limit 1`, id).Scan(&problemID)
 	if database.IsNoRows(err) {
@@ -104,8 +104,8 @@ func (r *Repository) ResolveProblemContentIDs(ctx context.Context, ids []string)
 select q.id,
        coalesce(p.id, nullif(btrim(i.problem_id), ''), q.id) as resolved
   from unnest($1::text[]) as q(id)
-  left join public.problems p on p.id = q.id
-  left join public.items i
+  left join learn.problems p on p.id = q.id
+  left join learn.items i
     on i.id = q.id
    and i.problem_id is not null
    and btrim(i.problem_id) <> ''`, uniq)
@@ -163,7 +163,7 @@ func (r *Repository) loadAdminProblemHeader(ctx context.Context, problemID strin
 	// Admin path still uses a separate gist lookup (column optional on older DBs).
 	var gist string
 	if err := r.db.Pool().QueryRow(ctx,
-		`select coalesce(gist, '') from public.problems where id = $1`, problemID,
+		`select coalesce(gist, '') from learn.problems where id = $1`, problemID,
 	).Scan(&gist); err == nil {
 		p.Gist = gist
 	}
@@ -224,7 +224,7 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 		anims     []ProblemAnimation
 		sols      []sqlcgen.ContentProblemSolutionsRow
 		questions []qSrc
-		choices   []sqlcgen.QuizChoice
+		choices   []sqlcgen.LearnQuizChoice
 	)
 	g, gctx := errgroup.WithContext(ctx)
 	g.Go(func() error {
@@ -370,15 +370,15 @@ func (r *Repository) UnarchiveProblem(ctx context.Context, id string) (bool, err
 	var restored int
 	err := r.db.Pool().QueryRow(ctx, `
 with archived as (
-  select id, archived_at from public.problems
+  select id, archived_at from learn.problems
   where id = $1 and archived_at is not null
   for update
 ), restored as (
-  update public.problems p set archived_at = null, updated_at = now()
+  update learn.problems p set archived_at = null, updated_at = now()
   from archived a where p.id = a.id
   returning a.archived_at
 ), questions as (
-  update public.quiz_questions q set archived_at = null
+  update learn.quiz_questions q set archived_at = null
   from restored r where q.problem_id = $1 and q.archived_at = r.archived_at
 )
 select count(*)::int from restored`, id).Scan(&restored)

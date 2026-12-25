@@ -12,10 +12,10 @@ import (
 )
 
 const addFriend = `-- name: AddFriend :exec
-insert into public.friends (profile_id, friend_profile_id, status)
+insert into learn.friends (profile_id, friend_profile_id, status)
 values ($1::uuid, $2::uuid, $3)
 on conflict (profile_id, friend_profile_id) do update set status = excluded.status
-where public.friends.status <> 'accepted'
+where learn.friends.status <> 'accepted'
 `
 
 type AddFriendParams struct {
@@ -32,7 +32,7 @@ func (q *Queries) AddFriend(ctx context.Context, arg AddFriendParams) error {
 
 const countRecentFriendRequests = `-- name: CountRecentFriendRequests :one
 select count(*)::int
-from public.friends
+from learn.friends
 where profile_id = $1::uuid
   and status = 'pending'
   and created_at > now() - interval '1 day'
@@ -49,7 +49,7 @@ func (q *Queries) CountRecentFriendRequests(ctx context.Context, profileID pgtyp
 const listFriends = `-- name: ListFriends :many
 select f.profile_id, f.friend_profile_id, f.status, f.created_at,
   (f.profile_id <> $1::uuid)::bool as incoming
-from public.friends f
+from learn.friends f
 where f.profile_id = $1::uuid
    or (f.friend_profile_id = $1::uuid and f.status = 'pending')
 order by f.created_at desc

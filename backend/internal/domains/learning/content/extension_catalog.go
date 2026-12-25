@@ -221,7 +221,7 @@ func upsertExtensionRow(ctx context.Context, tx pgx.Tx, table, packID, query, id
 		return nil
 	}
 	var owner *string
-	if err := tx.QueryRow(ctx, `select extension_pack_id from public.`+table+` where id = $1`, id).Scan(&owner); err != nil {
+	if err := tx.QueryRow(ctx, `select extension_pack_id from learn.`+table+` where id = $1`, id).Scan(&owner); err != nil {
 		return fmt.Errorf("%s %s was not written: %w", table, id, err)
 	}
 	switch {
@@ -233,7 +233,7 @@ func upsertExtensionRow(ctx context.Context, tx pgx.Tx, table, packID, query, id
 		return fmt.Errorf("%s %s was not written", table, id)
 	}
 	var kind string
-	if err := tx.QueryRow(ctx, `select kind from public.items where id = $1`, id).Scan(&kind); err != nil {
+	if err := tx.QueryRow(ctx, `select kind from learn.items where id = $1`, id).Scan(&kind); err != nil {
 		return fmt.Errorf("item %s was not written: %w", id, err)
 	}
 	wanted := map[string]string{"reading": "lesson", "problem": "problem", "quiz": "checkpoint"}
@@ -280,7 +280,7 @@ func (r *Repository) ApplyExtensionCatalog(ctx context.Context, path string) err
 		return err
 	}
 	var current string
-	if err := tx.QueryRow(ctx, `select coalesce((select digest from public.extension_catalog_state), '')`).Scan(&current); err != nil {
+	if err := tx.QueryRow(ctx, `select coalesce((select digest from learn.extension_catalog_state), '')`).Scan(&current); err != nil {
 		return err
 	}
 	if current == digest {
@@ -297,13 +297,13 @@ func (r *Repository) ApplyExtensionCatalog(ctx context.Context, path string) err
 		for id := range active[table] {
 			ids = append(ids, id)
 		}
-		query := `update public.` + table + ` set archived_at = now()
+		query := `update learn.` + table + ` set archived_at = now()
 			where extension_pack_id is not null and archived_at is null and not (id = any($1::text[]))`
 		if _, err := tx.Exec(ctx, query, ids); err != nil {
 			return err
 		}
 	}
-	if _, err := tx.Exec(ctx, `insert into public.extension_catalog_state (singleton, digest) values (true, $1)
+	if _, err := tx.Exec(ctx, `insert into learn.extension_catalog_state (singleton, digest) values (true, $1)
 		on conflict (singleton) do update set digest = excluded.digest`, digest); err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ func writeExtensionPack(ctx context.Context, tx pgx.Tx, pack extensionPack, migr
 	if pack.TrackIcon != "" {
 		icon = pack.TrackIcon
 	}
-	if err := upsertExtensionRow(ctx, tx, "browse_tracks", pack.ID, `insert into public.browse_tracks (id, extension_pack_id, title, icon, summary, sort_order)
+	if err := upsertExtensionRow(ctx, tx, "browse_tracks", pack.ID, `insert into learn.browse_tracks (id, extension_pack_id, title, icon, summary, sort_order)
 		values ($1, $2, $3, $4, $5, 10000)
 		on conflict (id) do update set title = excluded.title, icon = excluded.icon,
 			summary = coalesce(nullif(excluded.summary, ''), browse_tracks.summary), archived_at = null

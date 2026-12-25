@@ -14,7 +14,7 @@ import (
 )
 
 // AccountKVStore provides direct per-(profile_id, extension_id, key) access to
-// public.extension_account_storage, which shared/extkit owns.
+// platform.extension_account_storage, which shared/extkit owns.
 type AccountKVStore struct {
 	pool *pgxpool.Pool
 }
@@ -50,7 +50,7 @@ func (s *AccountKVStore) Keys(ctx context.Context, profileID, extensionID string
 		return nil, err
 	}
 	rows, err := s.pool.Query(ctx, `
-select key from public.extension_account_storage
+select key from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2
 order by key`, uid, extensionID)
 	if err != nil {
@@ -67,7 +67,7 @@ func (s *AccountKVStore) Get(ctx context.Context, profileID, extensionID, key st
 	}
 	var value []byte
 	err = s.pool.QueryRow(ctx, `
-select value from public.extension_account_storage
+select value from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key = $3`, uid, extensionID, key).Scan(&value)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -114,7 +114,7 @@ func (s *AccountKVStore) Put(
 select count(*) filter (where extension_id = $2),
        count(*),
        coalesce(sum(octet_length(value::text)), 0)
-from public.extension_account_storage
+from platform.extension_account_storage
 where profile_id = $1 and not (extension_id = $2 and key = $3)`,
 		uid, extensionID, key).Scan(&extensionKeys, &accountKeys, &accountBytes); err != nil {
 		return err
@@ -126,7 +126,7 @@ where profile_id = $1 and not (extension_id = $2 and key = $3)`,
 		return ErrKVAccountQuota
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.extension_account_storage (profile_id, extension_id, key, value)
+insert into platform.extension_account_storage (profile_id, extension_id, key, value)
 values ($1, $2, $3, $4::jsonb)
 on conflict (profile_id, extension_id, key)
 do update set value = excluded.value, updated_at = now()`, uid, extensionID, key, string(value)); err != nil {
@@ -142,7 +142,7 @@ func (s *AccountKVStore) Delete(ctx context.Context, profileID, extensionID, key
 		return err
 	}
 	_, err = s.pool.Exec(ctx, `
-delete from public.extension_account_storage
+delete from platform.extension_account_storage
 where profile_id = $1 and extension_id = $2 and key = $3`, uid, extensionID, key)
 	return err
 }

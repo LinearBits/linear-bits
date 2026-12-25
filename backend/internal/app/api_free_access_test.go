@@ -269,7 +269,9 @@ func TestFreeAndStarterOpenEveryProblemWithPythonSolutionsOnly(t *testing.T) {
 	proClient, proID := newSignedInClientAt(t, ts.URL, fmt.Sprintf("pro-easy-%d@example.com", suffix), "Pro User", "198.51.100.13")
 
 	if _, err := svc.Database().Pool().Exec(context.Background(),
-		`update public.profiles set plan_id = 'starter', subscription_status = 'active', updated_at = now() where id = $1::uuid`, starterID); err != nil {
+		`insert into billing.accounts (user_id, plan_id, subscription_status, updated_at)
+		 values ($1::uuid, 'starter', 'active', now())
+		 on conflict (user_id) do update set plan_id = 'starter', subscription_status = 'active', updated_at = now()`, starterID); err != nil {
 		t.Fatalf("set starter plan: %v", err)
 	}
 	svc.auth.InvalidateAuthCache(starterID)

@@ -768,13 +768,13 @@ func TestMLDailyMetricsSQLContract(t *testing.T) {
 		forbid  []string
 	}{
 		{"attempts", []string{
-			"from public.problem_attempts", "(created_at at time zone 'utc')::date", "kind <> 'learning_event'",
+			"from learn.problem_attempts", "(created_at at time zone 'utc')::date", "kind <> 'learning_event'",
 		}, nil},
 		{"submissions", []string{
-			"from public.problem_submissions", "(ingested_at at time zone 'utc')::date",
+			"from learn.problem_submissions", "(ingested_at at time zone 'utc')::date",
 		}, []string{"created_at"}},
 		{"active_learners", []string{
-			"from public.learning_activity_days", "count(distinct profile_id)",
+			"from learn.learning_activity_days", "count(distinct profile_id)",
 		}, []string{"problem_attempts", "problem_submissions"}},
 	} {
 		name := tc.metric
@@ -819,15 +819,15 @@ func TestMLGatewayRepositoryQueries(t *testing.T) {
 	}
 	var paying, free string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('ML gateway paying', false) returning id::text`).Scan(&paying); err != nil {
+insert into identity.users (display_name, is_anonymous) values ('ML gateway paying', false) returning id::text`).Scan(&paying); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('ML gateway free', false) returning id::text`).Scan(&free); err != nil {
+insert into identity.users (display_name, is_anonymous) values ('ML gateway free', false) returning id::text`).Scan(&free); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, []string{paying, free})
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = any($1::uuid[])`, []string{paying, free})
 	}()
 	now := time.Now().UTC()
 	// Subscription state and the billing features come from the event logs,
@@ -849,13 +849,13 @@ values ($1::uuid, 'pro', 'year', $2)`, paying, now.Add(-11*24*time.Hour)); err !
 	}
 	for i, owner := range []string{paying, free, free} {
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct, created_at)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct, created_at)
 values (gen_random_uuid(), $1::uuid, $2, 'quiz', $3, $4)`, owner, fmt.Sprintf("ml-gw-%d", i), i%2 == 0, now.Add(-time.Duration(i+1)*time.Second)); err != nil {
 			t.Fatal(err)
 		}
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_activity_days (profile_id, day, kind, first_at) values ($1::uuid, $2::date, 'run', $3)`,
+insert into learn.learning_activity_days (profile_id, day, kind, first_at) values ($1::uuid, $2::date, 'run', $3)`,
 		free, now.Format(time.DateOnly), now.Add(-time.Second)); err != nil {
 		t.Fatal(err)
 	}
@@ -869,7 +869,7 @@ insert into public.learning_activity_days (profile_id, day, kind, first_at) valu
 		{"ml-gw-sub-new", "accepted", now.Add(-2 * time.Second)},
 	} {
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_submissions (id, profile_id, problem_id, verdict, created_at)
+insert into learn.problem_submissions (id, profile_id, problem_id, verdict, created_at)
 values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdict, sub.at); err != nil {
 			t.Fatal(err)
 		}
@@ -932,12 +932,12 @@ values (gen_random_uuid(), $1::uuid, $2, $3, $4)`, free, sub.problem, sub.verdic
 		t.Fatalf("free row = %+v", freeRow)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (display_name, is_anonymous, created_at)
+insert into identity.users (display_name, is_anonymous, created_at)
 select 'ML gateway guest', true, $1::timestamptz - interval '1 microsecond' from generate_series(1, 3)`, now); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where display_name = 'ML gateway guest'`)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where display_name = 'ML gateway guest'`)
 	}()
 	wholePopulation := mlPopulationCap
 	mlPopulationCap = 1

@@ -28,7 +28,7 @@ describe('PLAN_TEMPLATES', () => {
 
   it('keeps the Author Beast database seed in the same problem order', () => {
     const template = PLAN_TEMPLATES.find((candidate) => candidate.id === 'author-beast-plan');
-    const seededItems = migrationSeedRows('public.plan_template_items')
+    const seededItems = migrationSeedRows('learn.plan_template_items')
       .filter((row) => row.template_id === 'author-beast-plan')
       .sort((a, b) => Number(a.position) - Number(b.position))
       .map((row) => [row.item_id, row.position]);
@@ -38,7 +38,7 @@ describe('PLAN_TEMPLATES', () => {
       template?.itemIds.map((id, position) => [canonicalItemId(id), position]),
     );
     expect(
-      migrationSeedRows('public.plan_templates').find((row) => row.id === 'author-beast-plan'),
+      migrationSeedRows('learn.plan_templates').find((row) => row.id === 'author-beast-plan'),
     ).toMatchObject({ title: template?.title, sort_order: -10 });
   });
 

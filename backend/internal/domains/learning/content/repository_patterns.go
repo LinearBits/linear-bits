@@ -22,7 +22,7 @@ func (r *Repository) queryPatternCards(ctx context.Context, includeArchived bool
 		       coalesce(real_world, ''), coalesce(interview_tip, ''),
 		       coalesce(pitfall, ''), coalesce(tradeoff, ''), sort_order,
 		       (archived_at is not null)
-		from public.pattern_cards
+		from learn.pattern_cards
 		where deleted_at is null`
 	if !includeArchived {
 		q += ` and archived_at is null`
@@ -53,7 +53,7 @@ func (r *Repository) queryPatternCards(ctx context.Context, includeArchived bool
 func (r *Repository) UpsertPatternCard(ctx context.Context, in PatternCardInput) (*PatternCard, error) {
 	defer r.cache.invalidatePatternCards()
 	_, err := r.db.Pool().Exec(ctx, `
-		insert into public.pattern_cards (
+		insert into learn.pattern_cards (
 		  id, title, idea, when_to_use, complexity, real_world, interview_tip,
 		  pitfall, tradeoff, sort_order, edited_by_admin_at
 		) values (
@@ -85,7 +85,7 @@ func (r *Repository) UpsertPatternCard(ctx context.Context, in PatternCardInput)
 func (r *Repository) UpdatePatternCard(ctx context.Context, id string, in PatternCardInput) (*PatternCard, error) {
 	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
-		update public.pattern_cards set
+		update learn.pattern_cards set
 		  title = coalesce(nullif($2, ''), title),
 		  idea = coalesce(nullif($3, ''), idea),
 		  when_to_use = coalesce($4, when_to_use),
@@ -112,7 +112,7 @@ func (r *Repository) UpdatePatternCard(ctx context.Context, id string, in Patter
 func (r *Repository) ArchivePatternCard(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
-		update public.pattern_cards
+		update learn.pattern_cards
 		set archived_at = now(), edited_by_admin_at = now(), updated_at = now()
 		where id = $1 and archived_at is null and deleted_at is null`, id)
 	if err != nil {
@@ -124,7 +124,7 @@ func (r *Repository) ArchivePatternCard(ctx context.Context, id string) (bool, e
 func (r *Repository) UnarchivePatternCard(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
-		update public.pattern_cards
+		update learn.pattern_cards
 		set archived_at = null, edited_by_admin_at = now(), updated_at = now()
 		where id = $1 and archived_at is not null and deleted_at is null`, id)
 	if err != nil {
@@ -136,7 +136,7 @@ func (r *Repository) UnarchivePatternCard(ctx context.Context, id string) (bool,
 func (r *Repository) DeletePatternCard(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidatePatternCards()
 	tag, err := r.db.Pool().Exec(ctx, `
-		update public.pattern_cards
+		update learn.pattern_cards
 		set deleted_at = now(), edited_by_admin_at = now(), updated_at = now()
 		where id = $1 and deleted_at is null`, id)
 	if err != nil {
@@ -152,7 +152,7 @@ func (r *Repository) getPatternCard(ctx context.Context, id string) (*PatternCar
 		       coalesce(real_world, ''), coalesce(interview_tip, ''),
 		       coalesce(pitfall, ''), coalesce(tradeoff, ''), sort_order,
 		       (archived_at is not null)
-		from public.pattern_cards
+		from learn.pattern_cards
 		where id = $1 and deleted_at is null`, id).Scan(
 		&c.ID, &c.Title, &c.Idea, &c.WhenToUse, &c.Complexity,
 		&c.RealWorld, &c.InterviewTip, &c.Pitfall, &c.Tradeoff,

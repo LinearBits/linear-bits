@@ -29,7 +29,7 @@ func TestPreferenceBatchTransaction(t *testing.T) {
 	const profileID = "11111111-1111-4111-8111-111111111111"
 	const otherProfileID = "22222222-2222-4222-8222-222222222222"
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO public.profiles (id, email, display_name, is_anonymous)
+		INSERT INTO identity.users (id, email, display_name, is_anonymous)
 		VALUES ($1::uuid, 'preferences-one@example.com', 'Preferences One', false),
 		       ($2::uuid, 'preferences-two@example.com', 'Preferences Two', false)`, profileID, otherProfileID); err != nil {
 		t.Fatal(err)

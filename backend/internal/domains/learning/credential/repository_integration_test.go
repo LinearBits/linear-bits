@@ -56,7 +56,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
 		for _, anchorID := range anchorIDs {
-			_, _ = repository.db.Pool().Exec(cleanupCtx, `delete from public.credential_anchors where id = $1::uuid`, anchorID)
+			_, _ = repository.db.Pool().Exec(cleanupCtx, `delete from learn.credential_anchors where id = $1::uuid`, anchorID)
 		}
 	})
 	anchored, found, err := repository.GetPublic(ctx, firstSlug)
@@ -124,7 +124,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 	}
 	var membershipCount int
 	if err := repository.db.Pool().QueryRow(ctx, `
-		select count(*) from public.credential_anchor_leaves where credential_id = $1::uuid`,
+		select count(*) from learn.credential_anchor_leaves where credential_id = $1::uuid`,
 		second.ID,
 	).Scan(&membershipCount); err != nil {
 		t.Fatal(err)
@@ -135,7 +135,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 	var historicalEvidenceHash []byte
 	if err := repository.db.Pool().QueryRow(ctx, `
 		select evidence_hash
-		from public.credential_anchor_leaves
+		from learn.credential_anchor_leaves
 		where anchor_id = $1::uuid and credential_id = $2::uuid`,
 		firstAnchorID, second.ID,
 	).Scan(&historicalEvidenceHash); err != nil {
@@ -164,7 +164,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 	// root because the revisioned historical membership above remains immutable.
 	var legacyAnchorID string
 	if err := repository.db.Pool().QueryRow(ctx, `
-		insert into public.credential_anchors (merkle_root, chain_id, status, leaf_count)
+		insert into learn.credential_anchors (merkle_root, chain_id, status, leaf_count)
 		values ($1, 8453, 'pending', 1)
 		returning id::text`, firstLeaf,
 	).Scan(&legacyAnchorID); err != nil {
@@ -172,7 +172,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 	}
 	anchorIDs = append(anchorIDs, legacyAnchorID)
 	if _, err := repository.db.Pool().Exec(ctx, `
-		insert into public.credential_anchor_leaves (anchor_id, credential_id, leaf_index, proof)
+		insert into learn.credential_anchor_leaves (anchor_id, credential_id, leaf_index, proof)
 		values ($1::uuid, $2::uuid, 0, '[]'::jsonb)`, legacyAnchorID, second.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -187,19 +187,19 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 	// while retaining their historical roots. Such rows must not block anchoring
 	// the current revision, including during a rolling deploy where an old worker
 	// can still insert a legacy-shaped row.
-	const repairMigration = "004_learning_and_content"
+	const repairMigration = "learn/001_learn_schema"
 	var migrationApplied, revisionColumnExists, originalRootRetained, legacyUnproven bool
 	if err := repository.db.Pool().QueryRow(ctx, `
 		select exists (select 1 from public.schema_migrations where version = $1),
 		       exists (
 		         select 1 from information_schema.columns
-		         where table_schema = 'public'
+		         where table_schema = 'learn'
 		           and table_name = 'credential_anchor_leaves'
 		           and column_name = 'evidence_hash'
 		       ),
-		       exists (select 1 from public.credential_anchors where id = $2::uuid),
+		       exists (select 1 from learn.credential_anchors where id = $2::uuid),
 		       exists (
-		         select 1 from public.credential_anchor_leaves
+		         select 1 from learn.credential_anchor_leaves
 		         where anchor_id = $2::uuid and credential_id = $3::uuid and evidence_hash is null
 		       )`,
 		repairMigration, legacyAnchorID, second.ID,
@@ -229,7 +229,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 	// Even a row falsely labelled as the current revision is not surfaced unless
 	// its proof actually folds the current leaf to the stored root.
 	if _, err := repository.db.Pool().Exec(ctx, `
-		update public.credential_anchor_leaves
+		update learn.credential_anchor_leaves
 		set evidence_hash = $3
 		where anchor_id = $1::uuid and credential_id = $2::uuid`,
 		legacyAnchorID, second.ID, secondParams.EvidenceHash,
@@ -244,7 +244,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 		t.Fatal("public response exposed revision-labelled membership with a mismatched proof")
 	}
 	if _, err := repository.db.Pool().Exec(ctx, `
-		update public.credential_anchor_leaves
+		update learn.credential_anchor_leaves
 		set evidence_hash = null
 		where anchor_id = $1::uuid and credential_id = $2::uuid`,
 		legacyAnchorID, second.ID,
@@ -304,7 +304,7 @@ func TestIssueReusesPersistedIdentityAfterSlugRotationPostgres(t *testing.T) {
 		select count(*) filter (where evidence_hash is null),
 		       count(*) filter (where evidence_hash = $2),
 		       count(*) filter (where evidence_hash = $3)
-		from public.credential_anchor_leaves
+		from learn.credential_anchor_leaves
 		where credential_id = $1::uuid`,
 		second.ID, firstParams.EvidenceHash, secondParams.EvidenceHash,
 	).Scan(&legacyCount, &historicalCount, &currentCount); err != nil {
@@ -421,7 +421,7 @@ func credentialIntegrationRepository(t *testing.T) (*Repository, string) {
 	}
 	var profileID string
 	if err := pool.QueryRow(ctx, `
-		insert into public.profiles (display_name, is_anonymous)
+		insert into identity.users (display_name, is_anonymous)
 		values ('Credential reissue integration test', false)
 		returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
@@ -429,7 +429,7 @@ func credentialIntegrationRepository(t *testing.T) (*Repository, string) {
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, profileID)
 	})
 	return TestRepository(database.NewDB(pool)), profileID
 }

@@ -131,7 +131,7 @@ func TestExtensionCatalogLifecycle(t *testing.T) {
 		t.Fatalf("pack course source = %+v", packCourse)
 	}
 	var firstRevision int64
-	const firstRevisionQuery = `select min(id) from public.content_item_revisions where item_id = $1`
+	const firstRevisionQuery = `select min(id) from learn.content_item_revisions where item_id = $1`
 	if err := pool.QueryRow(ctx, firstRevisionQuery, checkpointID).Scan(&firstRevision); err != nil {
 		t.Fatal(err)
 	}
@@ -200,8 +200,8 @@ func TestExtensionCatalogLeavesPaywallsToOperators(t *testing.T) {
 	cleanup := func() {
 		bg := context.Background()
 		_, _ = pool.Exec(bg, `delete from billing.paywalls where ref_type = 'problem' and ref_id = any($1)`, ids)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = any($1)`, ids)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = any($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)

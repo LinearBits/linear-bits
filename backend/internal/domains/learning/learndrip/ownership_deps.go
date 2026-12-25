@@ -206,7 +206,7 @@ func (w *Worker) optedOutSet(ctx context.Context, ids []string) (map[string]bool
 	out := make(map[string]bool)
 	rows, err := w.pool.Query(ctx, `
 select dp.profile_id::text
-from public.learning_drip_preferences dp
+from learn.learning_drip_preferences dp
 where dp.profile_id = any($1::uuid[]) and dp.opted_out_at is not null`, ids)
 	if err != nil {
 		return nil, err
@@ -226,15 +226,15 @@ func (w *Worker) mailedTodaySet(ctx context.Context, ids []string, now time.Time
 	out := make(map[string]bool)
 	rows, err := w.pool.Query(ctx, `
 select distinct id::text from (
-  select lm.profile_id as id from public.learning_lifecycle_mail lm
+  select lm.profile_id as id from learn.learning_lifecycle_mail lm
   where lm.profile_id = any($1::uuid[])
     and lm.sent_on = ($2::timestamptz at time zone 'utc')::date
   union all
-  select wo.profile_id as id from public.learning_winback_offer wo
+  select wo.profile_id as id from learn.learning_winback_offer wo
   where wo.profile_id = any($1::uuid[])
     and (wo.sent_at at time zone 'utc')::date = ($2::timestamptz at time zone 'utc')::date
   union all
-  select dm.profile_id as id from public.learning_onboarding_drip dm
+  select dm.profile_id as id from learn.learning_onboarding_drip dm
   where dm.profile_id = any($1::uuid[])
     and ($2::timestamptz at time zone 'utc')::date in (
       (dm.recall_sent_at at time zone 'utc')::date,

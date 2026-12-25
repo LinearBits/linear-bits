@@ -1210,7 +1210,7 @@ func TestReviewGradeEligibilityQueryRequiresPublicProblem(t *testing.T) {
 	for _, required := range []string{
 		"i.kind = 'problem'", "i.published_at is not null",
 		"c.archived_at is null", "t.archived_at is null",
-		"join public.problems p on p.id = i.problem_id", "p.archived_at is null",
+		"join learn.problems p on p.id = i.problem_id", "p.archived_at is null",
 	} {
 		if !strings.Contains(query, required) {
 			t.Fatalf("review-grade eligibility query is missing %q", required)
@@ -1680,8 +1680,8 @@ func TestTopicsMasteredRewardQueryRequiresPublishedCatalog(t *testing.T) {
 		"i.published_at is not null",
 		"i.archived_at is null",
 		"t.archived_at is null",
-		"join public.courses c",
-		"join public.problems problem",
+		"join learn.courses c",
+		"join learn.problems problem",
 		"problem.archived_at is null",
 		"coalesce(i.content_version, '1')",
 	} {

@@ -114,7 +114,7 @@ func (w *ProgressSummaryWorker) pass(ctx context.Context, now time.Time) {
 		}
 		rows, err := w.pool.Query(ctx, `
 select pref.profile_id::text, coalesce(nullif(btrim(pref.timezone), ''), 'UTC'), pref.unsubscribe_token
-from public.learning_engagement_email_preferences pref
+from learn.learning_engagement_email_preferences pref
 where pref.progress_summary and pref.profile_id > $1::uuid
 order by pref.profile_id limit 200`, cursor)
 		if err != nil {

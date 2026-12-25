@@ -94,13 +94,13 @@ func (s *Handler) issueActivation(ctx context.Context, p *identitykit.Profile) e
 	}
 	defer tx.Rollback() //nolint:errcheck
 	if _, err := tx.ExecContext(ctx,
-		`update public.email_activation_tokens set used_at = now()
+		`update identity.email_activation_tokens set used_at = now()
 		 where profile_id = $1::uuid and used_at is null`, p.ID); err != nil {
 		slog.Error("auth: could not supersede activation tokens", "error", err, "profile", p.ID)
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `
-insert into public.email_activation_tokens (profile_id, email, token_hash, expires_at)
+insert into identity.email_activation_tokens (profile_id, email, token_hash, expires_at)
 values ($1::uuid, $2, $3, $4)`,
 		p.ID, email, hashPasswordResetToken(raw), time.Now().Add(activationTTL),
 	); err != nil {
@@ -122,7 +122,7 @@ values ($1::uuid, $2, $3, $4)`,
 		// client disconnects or timeouts still clean up the unmailed token.
 		cleanCtx, cleanCancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		_, derr := s.sqlDB.ExecContext(cleanCtx,
-			`update public.email_activation_tokens set used_at = now()
+			`update identity.email_activation_tokens set used_at = now()
 			 where profile_id = $1::uuid and used_at is null`, p.ID)
 		cleanCancel()
 		if derr != nil {
@@ -168,7 +168,7 @@ func (s *Handler) handleActivateAccount(w http.ResponseWriter, r *http.Request) 
 	// also prevents two concurrent requests from redeeming the same link.
 	var profileID, email string
 	err = tx.QueryRowContext(r.Context(), `
-update public.email_activation_tokens
+update identity.email_activation_tokens
 set used_at = now()
 where token_hash = $1 and used_at is null and expires_at > now()
 returning profile_id::text, email`,
@@ -292,7 +292,7 @@ func (s *Handler) activationRequired(ctx context.Context) bool {
 	var raw []byte
 	required := false
 	if err := s.sqlDB.QueryRowContext(ctx,
-		`select value from public.site_config where key = 'accountActivation'`,
+		`select value from platform.site_config where key = 'accountActivation'`,
 	).Scan(&raw); err == nil {
 		var cfg struct {
 			Required bool `json:"required"`

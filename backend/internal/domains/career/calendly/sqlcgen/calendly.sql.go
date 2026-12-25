@@ -21,7 +21,7 @@ select
   count(*) filter (where status = 'no_show')::int as no_show,
   count(*) filter (where status = 'confirmed' and appointment_start > now())::int as upcoming,
   count(*) filter (where created_at > now() - interval '30 days')::int as last30
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = $1::uuid
   and event_type_id is not null
 `
@@ -58,7 +58,7 @@ const calendlyBookingsDaily = `-- name: CalendlyBookingsDaily :many
 select
   (appointment_start at time zone $1::text)::date as day,
   count(*)::int as count
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = $2::uuid
   and event_type_id is not null
   and status not in ('canceled', 'cancelled')
@@ -99,7 +99,7 @@ func (q *Queries) CalendlyBookingsDaily(ctx context.Context, arg CalendlyBooking
 }
 
 const cancelCalendlyBooking = `-- name: CancelCalendlyBooking :execrows
-update crm_ops.appointments
+update collab.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
 where id = $1::uuid::text
   and owner_profile_id = $2::uuid
@@ -121,7 +121,7 @@ func (q *Queries) CancelCalendlyBooking(ctx context.Context, arg CancelCalendlyB
 }
 
 const cancelCalendlyBookingByToken = `-- name: CancelCalendlyBookingByToken :execrows
-update crm_ops.appointments
+update collab.appointments
 set status = 'canceled', cancelled_at = now(), updated_at = now()
 where manage_token = $1::text
   and event_type_id is not null
@@ -137,7 +137,7 @@ func (q *Queries) CancelCalendlyBookingByToken(ctx context.Context, manageToken 
 }
 
 const claimCalendlyReminder = `-- name: ClaimCalendlyReminder :execrows
-insert into crm_ops.calendly_booking_reminders (booking_id, lead_min)
+insert into collab.calendly_booking_reminders (booking_id, lead_min)
 values ($1::uuid::text, $2)
 on conflict (booking_id, lead_min) do nothing
 `
@@ -157,7 +157,7 @@ func (q *Queries) ClaimCalendlyReminder(ctx context.Context, arg ClaimCalendlyRe
 
 const countCalendlyOverlap = `-- name: CountCalendlyOverlap :one
 select count(*)::int
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = $1::uuid
   and event_type_id is not null
   and status = 'confirmed'
@@ -179,7 +179,7 @@ func (q *Queries) CountCalendlyOverlap(ctx context.Context, arg CountCalendlyOve
 
 const countCalendlyOverlapExcluding = `-- name: CountCalendlyOverlapExcluding :one
 select count(*)::int
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = $1::uuid
   and event_type_id is not null
   and status = 'confirmed'
@@ -207,20 +207,18 @@ func (q *Queries) CountCalendlyOverlapExcluding(ctx context.Context, arg CountCa
 }
 
 const createCalendlyBooking = `-- name: CreateCalendlyBooking :one
-insert into crm_ops.appointments (
-  tenant_id, company_id, booking_origin, status,
+insert into collab.appointments (
+  booking_origin, status,
   event_type_id, owner_profile_id, booker_profile_id, appointment_start, appointment_end,
   invitee_name, invitee_email, invitee_phone, invitee_notes, invitee_timezone,
   manage_token, job_id, application_id
 ) values (
-  $1::uuid,
-  $2::text,
   'calendly', 'confirmed',
-  $3::uuid, $4::uuid, $5::uuid,
-  $6, $7,
-  $8, $9, $10,
-  $11, $12, $13::text,
-  $14::uuid, $15::uuid
+  $1::uuid, $2::uuid, $3::uuid,
+  $4, $5,
+  $6, $7, $8,
+  $9, $10, $11::text,
+  $12::uuid, $13::uuid
 )
 returning
   id::text,
@@ -244,8 +242,6 @@ returning
 `
 
 type CreateCalendlyBookingParams struct {
-	TenantID        pgtype.UUID        `json:"tenant_id"`
-	CompanyID       string             `json:"company_id"`
 	EventTypeID     pgtype.UUID        `json:"event_type_id"`
 	OwnerID         pgtype.UUID        `json:"owner_id"`
 	BookerID        pgtype.UUID        `json:"booker_id"`
@@ -284,8 +280,6 @@ type CreateCalendlyBookingRow struct {
 
 func (q *Queries) CreateCalendlyBooking(ctx context.Context, arg CreateCalendlyBookingParams) (CreateCalendlyBookingRow, error) {
 	row := q.db.QueryRow(ctx, createCalendlyBooking,
-		arg.TenantID,
-		arg.CompanyID,
 		arg.EventTypeID,
 		arg.OwnerID,
 		arg.BookerID,
@@ -325,18 +319,17 @@ func (q *Queries) CreateCalendlyBooking(ctx context.Context, arg CreateCalendlyB
 }
 
 const createCalendlyEventType = `-- name: CreateCalendlyEventType :one
-insert into crm_ops.calendly_event_types (
-  tenant_id, owner_profile_id, public_token, title, description, duration_minutes,
+insert into collab.calendly_event_types (
+  owner_profile_id, public_token, title, description, duration_minutes,
   buffer_before_min, buffer_after_min, min_notice_min, max_advance_days,
   timezone, location, color, kind, job_id, application_id, job_title, job_company
 ) values (
-  $1::uuid,
-  $2::uuid, $3, $4,
-  $5, $6, $7,
-  $8, $9, $10,
-  $11, $12, $13, $14,
-  $15::uuid, $16::uuid,
-  $17, $18
+  $1::uuid, $2, $3,
+  $4, $5, $6,
+  $7, $8, $9,
+  $10, $11, $12, $13,
+  $14::uuid, $15::uuid,
+  $16, $17
 )
 returning
   id::text,
@@ -364,7 +357,6 @@ returning
 `
 
 type CreateCalendlyEventTypeParams struct {
-	TenantID        pgtype.UUID `json:"tenant_id"`
 	OwnerID         pgtype.UUID `json:"owner_id"`
 	PublicToken     string      `json:"public_token"`
 	Title           string      `json:"title"`
@@ -411,7 +403,6 @@ type CreateCalendlyEventTypeRow struct {
 
 func (q *Queries) CreateCalendlyEventType(ctx context.Context, arg CreateCalendlyEventTypeParams) (CreateCalendlyEventTypeRow, error) {
 	row := q.db.QueryRow(ctx, createCalendlyEventType,
-		arg.TenantID,
 		arg.OwnerID,
 		arg.PublicToken,
 		arg.Title,
@@ -459,7 +450,7 @@ func (q *Queries) CreateCalendlyEventType(ctx context.Context, arg CreateCalendl
 }
 
 const deleteCalendlyEventType = `-- name: DeleteCalendlyEventType :execrows
-update crm_ops.calendly_event_types
+update collab.calendly_event_types
 set link_enabled = false,
     status = 'archived',
     updated_at = now()
@@ -482,7 +473,7 @@ func (q *Queries) DeleteCalendlyEventType(ctx context.Context, arg DeleteCalendl
 }
 
 const deleteCalendlyOverride = `-- name: DeleteCalendlyOverride :execrows
-delete from crm_ops.calendly_availability_overrides
+delete from collab.calendly_availability_overrides
 where id = $1::uuid and owner_profile_id = $2::uuid
 `
 
@@ -500,7 +491,7 @@ func (q *Queries) DeleteCalendlyOverride(ctx context.Context, arg DeleteCalendly
 }
 
 const deleteCalendlyRemindersForBooking = `-- name: DeleteCalendlyRemindersForBooking :exec
-delete from crm_ops.calendly_booking_reminders
+delete from collab.calendly_booking_reminders
 where booking_id = $1::uuid::text
 `
 
@@ -510,7 +501,7 @@ func (q *Queries) DeleteCalendlyRemindersForBooking(ctx context.Context, booking
 }
 
 const deleteCalendlyRulesForOwner = `-- name: DeleteCalendlyRulesForOwner :exec
-delete from crm_ops.calendly_availability_rules
+delete from collab.calendly_availability_rules
 where owner_profile_id = $1::uuid
 `
 
@@ -539,7 +530,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where id = $1::uuid::text
   and owner_profile_id = $2::uuid
   and event_type_id is not null
@@ -617,7 +608,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where manage_token = $1::text
   and event_type_id is not null
 `
@@ -693,7 +684,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where id = $1::uuid and owner_profile_id = $2::uuid
 `
 
@@ -781,7 +772,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where id = $1::uuid
 `
 
@@ -864,7 +855,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where public_token = $1
 `
 
@@ -924,15 +915,13 @@ func (q *Queries) GetCalendlyEventTypeByToken(ctx context.Context, publicToken s
 }
 
 const insertCalendlyRule = `-- name: InsertCalendlyRule :exec
-insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
+insert into collab.calendly_availability_rules (owner_profile_id, day_of_week, start_minute, end_minute)
 values (
-  $1::uuid,
-  $2::uuid, $3, $4, $5
+  $1::uuid, $2, $3, $4
 )
 `
 
 type InsertCalendlyRuleParams struct {
-	TenantID    pgtype.UUID `json:"tenant_id"`
 	OwnerID     pgtype.UUID `json:"owner_id"`
 	DayOfWeek   int32       `json:"day_of_week"`
 	StartMinute int32       `json:"start_minute"`
@@ -941,7 +930,6 @@ type InsertCalendlyRuleParams struct {
 
 func (q *Queries) InsertCalendlyRule(ctx context.Context, arg InsertCalendlyRuleParams) error {
 	_, err := q.db.Exec(ctx, insertCalendlyRule,
-		arg.TenantID,
 		arg.OwnerID,
 		arg.DayOfWeek,
 		arg.StartMinute,
@@ -951,32 +939,29 @@ func (q *Queries) InsertCalendlyRule(ctx context.Context, arg InsertCalendlyRule
 }
 
 const insertCalendlyRules = `-- name: InsertCalendlyRules :exec
-insert into crm_ops.calendly_availability_rules (tenant_id, owner_profile_id, day_of_week, start_minute, end_minute)
+insert into collab.calendly_availability_rules (owner_profile_id, day_of_week, start_minute, end_minute)
 select
   $1::uuid,
-  $2::uuid,
   day_of_week,
   start_minute,
   end_minute
 from (
   select
-    unnest($3::int[]) as day_of_week,
-    unnest($4::int[]) as start_minute,
-    unnest($5::int[]) as end_minute
+    unnest($2::int[]) as day_of_week,
+    unnest($3::int[]) as start_minute,
+    unnest($4::int[]) as end_minute
 ) t
 `
 
 type InsertCalendlyRulesParams struct {
-	TenantID pgtype.UUID `json:"tenant_id"`
-	OwnerID  pgtype.UUID `json:"owner_id"`
-	Days     []int32     `json:"days"`
-	Starts   []int32     `json:"starts"`
-	Ends     []int32     `json:"ends"`
+	OwnerID pgtype.UUID `json:"owner_id"`
+	Days    []int32     `json:"days"`
+	Starts  []int32     `json:"starts"`
+	Ends    []int32     `json:"ends"`
 }
 
 func (q *Queries) InsertCalendlyRules(ctx context.Context, arg InsertCalendlyRulesParams) error {
 	_, err := q.db.Exec(ctx, insertCalendlyRules,
-		arg.TenantID,
 		arg.OwnerID,
 		arg.Days,
 		arg.Starts,
@@ -986,7 +971,7 @@ func (q *Queries) InsertCalendlyRules(ctx context.Context, arg InsertCalendlyRul
 }
 
 const linkCalendlyBookingInterview = `-- name: LinkCalendlyBookingInterview :one
-update crm_ops.appointments
+update collab.appointments
 set interview_session_id = $1::uuid
 where id = $2::uuid::text
   and owner_profile_id = $3::uuid
@@ -1066,7 +1051,7 @@ func (q *Queries) LinkCalendlyBookingInterview(ctx context.Context, arg LinkCale
 }
 
 const linkCalendlyBookingJob = `-- name: LinkCalendlyBookingJob :one
-update crm_ops.appointments
+update collab.appointments
 set job_id = $1::uuid, application_id = $2::uuid
 where id = $3::uuid::text
   and owner_profile_id = $4::uuid
@@ -1172,7 +1157,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = $1::uuid
   and event_type_id is not null
 order by appointment_start desc
@@ -1201,7 +1186,7 @@ type ListCalendlyBookingsForOwnerRow struct {
 }
 
 // ---------------------------------------------------------------------------
-// Bookings (unified in crm_ops.appointments)
+// Bookings (unified in collab.appointments)
 // ---------------------------------------------------------------------------
 func (q *Queries) ListCalendlyBookingsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]ListCalendlyBookingsForOwnerRow, error) {
 	rows, err := q.db.Query(ctx, listCalendlyBookingsForOwner, ownerID)
@@ -1244,7 +1229,7 @@ func (q *Queries) ListCalendlyBookingsForOwner(ctx context.Context, ownerID pgty
 
 const listCalendlyConfirmedBookingsInRange = `-- name: ListCalendlyConfirmedBookingsInRange :many
 select id::text, appointment_start as starts_at, appointment_end as ends_at
-from crm_ops.appointments
+from collab.appointments
 where owner_profile_id = $1::uuid
   and event_type_id is not null
   and status = 'confirmed'
@@ -1311,7 +1296,7 @@ select
   job_company,
   created_at,
   updated_at
-from crm_ops.calendly_event_types
+from collab.calendly_event_types
 where owner_profile_id = $1::uuid
   and status = 'active'
 order by updated_at desc
@@ -1343,7 +1328,7 @@ type ListCalendlyEventTypesRow struct {
 	UpdatedAt       pgtype.Timestamptz `json:"updated_at"`
 }
 
-// Calendly scheduling domain queries backed by unified crm_ops.appointments and crm_ops.calendly_*.
+// Calendly scheduling domain queries backed by collab.appointments and collab.calendly_*.
 // Owner-scoped queries always filter on owner_profile_id; public (token) queries
 // gate on the capability token instead. Times are UTC timestamptz.
 // ---------------------------------------------------------------------------
@@ -1394,7 +1379,7 @@ func (q *Queries) ListCalendlyEventTypes(ctx context.Context, ownerID pgtype.UUI
 
 const listCalendlyOverridesForOwner = `-- name: ListCalendlyOverridesForOwner :many
 select id::text, on_date, available, start_minute, end_minute
-from crm_ops.calendly_availability_overrides
+from collab.calendly_availability_overrides
 where owner_profile_id = $1::uuid
 order by on_date
 limit 500
@@ -1437,7 +1422,7 @@ func (q *Queries) ListCalendlyOverridesForOwner(ctx context.Context, ownerID pgt
 const listCalendlyRules = `-- name: ListCalendlyRules :many
 
 select id::text, day_of_week, start_minute, end_minute
-from crm_ops.calendly_availability_rules
+from collab.calendly_availability_rules
 where owner_profile_id = $1::uuid
 order by day_of_week, start_minute
 `
@@ -1498,7 +1483,7 @@ select
   coalesce(interview_session_id::text, '')::text as interview_session_id,
   created_at,
   updated_at
-from crm_ops.appointments
+from collab.appointments
 where event_type_id is not null
   and status = 'confirmed'
   and appointment_start > now()
@@ -1510,7 +1495,7 @@ where event_type_id is not null
       and appointments.appointment_start - make_interval(mins => lead.lead_min) >= appointments.updated_at
       and not exists (
         select 1
-        from crm_ops.calendly_booking_reminders r
+        from collab.calendly_booking_reminders r
         where r.booking_id = appointments.id
           and r.lead_min = lead.lead_min
       )
@@ -1588,7 +1573,7 @@ func (q *Queries) ListCalendlyUpcomingBookings(ctx context.Context, arg ListCale
 }
 
 const releaseCalendlyReminder = `-- name: ReleaseCalendlyReminder :exec
-delete from crm_ops.calendly_booking_reminders
+delete from collab.calendly_booking_reminders
 where booking_id = $1::uuid::text and lead_min = $2
 `
 
@@ -1603,7 +1588,7 @@ func (q *Queries) ReleaseCalendlyReminder(ctx context.Context, arg ReleaseCalend
 }
 
 const rescheduleCalendlyBookingByToken = `-- name: RescheduleCalendlyBookingByToken :one
-update crm_ops.appointments
+update collab.appointments
 set appointment_start = $1, appointment_end = $2, updated_at = now()
 where manage_token = $3::text
   and event_type_id is not null
@@ -1683,7 +1668,7 @@ func (q *Queries) RescheduleCalendlyBookingByToken(ctx context.Context, arg Resc
 }
 
 const rotateCalendlyEventTypeToken = `-- name: RotateCalendlyEventTypeToken :one
-update crm_ops.calendly_event_types
+update collab.calendly_event_types
 set public_token = $1, updated_at = now()
 where id = $2::uuid and owner_profile_id = $3::uuid
 returning
@@ -1773,7 +1758,7 @@ func (q *Queries) RotateCalendlyEventTypeToken(ctx context.Context, arg RotateCa
 }
 
 const setCalendlyBookingStatus = `-- name: SetCalendlyBookingStatus :execrows
-update crm_ops.appointments
+update collab.appointments
 set status = $1, updated_at = now()
 where id = $2::uuid::text
   and owner_profile_id = $3::uuid
@@ -1796,7 +1781,7 @@ func (q *Queries) SetCalendlyBookingStatus(ctx context.Context, arg SetCalendlyB
 }
 
 const updateCalendlyEventType = `-- name: UpdateCalendlyEventType :one
-update crm_ops.calendly_event_types
+update collab.calendly_event_types
 set
   title             = coalesce($1, title),
   description       = coalesce($2, description),
@@ -1928,10 +1913,9 @@ func (q *Queries) UpdateCalendlyEventType(ctx context.Context, arg UpdateCalendl
 }
 
 const upsertCalendlyOverride = `-- name: UpsertCalendlyOverride :one
-insert into crm_ops.calendly_availability_overrides (tenant_id, owner_profile_id, on_date, available, start_minute, end_minute)
+insert into collab.calendly_availability_overrides (owner_profile_id, on_date, available, start_minute, end_minute)
 values (
-  $1::uuid,
-  $2::uuid, $3, $4, $5, $6
+  $1::uuid, $2, $3, $4, $5
 )
 on conflict (owner_profile_id, on_date) do update
   set available = excluded.available,
@@ -1941,7 +1925,6 @@ returning id::text, on_date, available, start_minute, end_minute
 `
 
 type UpsertCalendlyOverrideParams struct {
-	TenantID    pgtype.UUID `json:"tenant_id"`
 	OwnerID     pgtype.UUID `json:"owner_id"`
 	OnDate      pgtype.Date `json:"on_date"`
 	Available   bool        `json:"available"`
@@ -1959,7 +1942,6 @@ type UpsertCalendlyOverrideRow struct {
 
 func (q *Queries) UpsertCalendlyOverride(ctx context.Context, arg UpsertCalendlyOverrideParams) (UpsertCalendlyOverrideRow, error) {
 	row := q.db.QueryRow(ctx, upsertCalendlyOverride,
-		arg.TenantID,
 		arg.OwnerID,
 		arg.OnDate,
 		arg.Available,

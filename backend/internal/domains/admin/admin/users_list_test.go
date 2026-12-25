@@ -28,7 +28,7 @@ func TestParseListUsersQueryDefaultsToNewestFirst(t *testing.T) {
 	if f.Sort != "created_at" || f.Dir != "desc" {
 		t.Fatalf("default sort = %s %s, want created_at desc", f.Sort, f.Dir)
 	}
-	if got := listUsersOrderBy(f); got != "created_at desc nulls last, id desc" {
+	if got := listUsersOrderBy(f); got != "u.created_at desc nulls last, u.id desc" {
 		t.Fatalf("order by = %q", got)
 	}
 }
@@ -38,14 +38,14 @@ func TestParseListUsersQueryTextSortDefaultsAscending(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := listUsersOrderBy(f); got != "lower(email) asc nulls last, id asc" {
+	if got := listUsersOrderBy(f); got != "lower(u.email) asc nulls last, u.id asc" {
 		t.Fatalf("order by = %q", got)
 	}
 	f, err = parseListUsersQuery(mustQuery(t, "sort=display_name&dir=desc"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := listUsersOrderBy(f); got != "lower(display_name) desc nulls last, id desc" {
+	if got := listUsersOrderBy(f); got != "lower(u.display_name) desc nulls last, u.id desc" {
 		t.Fatalf("order by = %q", got)
 	}
 }
@@ -95,7 +95,7 @@ func TestBuildListUsersWhereSearchesEmailAndName(t *testing.T) {
 		t.Fatal(err)
 	}
 	where, args := buildListUsersWhere(f)
-	want := `is_anonymous = false AND (lower(email) like $1 escape '\' or lower(display_name) like $1 escape '\')`
+	want := `u.is_anonymous = false AND (lower(u.email) like $1 escape '\' or lower(u.display_name) like $1 escape '\')`
 	if where != want {
 		t.Fatalf("where = %q\nwant  %q", where, want)
 	}
@@ -110,7 +110,7 @@ func TestBuildListUsersWhereTreatsAProfileIDAsExact(t *testing.T) {
 		t.Fatal(err)
 	}
 	where, args := buildListUsersWhere(f)
-	if where != "is_anonymous = false AND id = $1" || len(args) != 1 {
+	if where != "u.is_anonymous = false AND u.id = $1" || len(args) != 1 {
 		t.Fatalf("where = %q args = %#v, want an exact id match", where, args)
 	}
 }
@@ -123,12 +123,12 @@ func TestBuildListUsersWhereNumbersEveryFilterInOrder(t *testing.T) {
 		t.Fatal(err)
 	}
 	where, args := buildListUsersWhere(f)
-	if len(args) != 8 {
-		t.Fatalf("args = %d, want 8", len(args))
+	if len(args) != 6 {
+		t.Fatalf("args = %d, want 6", len(args))
 	}
 	for i, frag := range []string{
-		"display_name) like $1", "lower(email) like $2", "plan_id = $3", "subscription_status = $4",
-		"account_status = $5", ") = $6", "created_at >= $7", "created_at < $8",
+		"u.display_name) like $1", "lower(u.email) like $2",
+		"u.account_status = $3", ") = $4", "u.created_at >= $5", "u.created_at < $6",
 	} {
 		if !strings.Contains(where, frag) {
 			t.Errorf("clause %d: %q missing from %q", i+1, frag, where)

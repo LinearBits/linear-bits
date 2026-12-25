@@ -17,7 +17,7 @@ const problemStatsColumns = `
 
 // ProblemStats reads the precomputed aggregate for the given problems in one
 // language. It is a primary-key lookup per problem; nothing is computed here,
-// which is the contract public.problem_stats exists to keep.
+// which is the contract learn.problem_stats exists to keep.
 func (r *Repository) ProblemStats(
 	ctx context.Context,
 	problemIDs []string,
@@ -31,7 +31,7 @@ func (r *Repository) ProblemStats(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select`+problemStatsColumns+`
-from public.problem_stats s
+from learn.problem_stats s
 where s.problem_id = any($1::text[]) and s.language = $2`, problemIDs, language)
 	if err != nil {
 		return nil, err
@@ -81,10 +81,10 @@ func (r *Repository) RefreshProblemStats(ctx context.Context) (int, error) {
 	var touched []string
 	if err := tx.QueryRow(ctx, `
 with picked as (
-  select problem_id from public.problem_stats_dirty
+  select problem_id from learn.problem_stats_dirty
   order by problem_id collate "C" for update skip locked
 ), popped as (
-  delete from public.problem_stats_dirty d using picked p
+  delete from learn.problem_stats_dirty d using picked p
   where d.problem_id = p.problem_id returning d.problem_id
 )
 select coalesce(array_agg(problem_id), '{}') from popped`).Scan(&touched); err != nil {
@@ -97,7 +97,7 @@ select coalesce(array_agg(problem_id), '{}') from popped`).Scan(&touched); err !
 	// Replacing all language rows also removes stale languages and the last row
 	// for a problem whose submissions were erased.
 	removed, err := tx.Exec(ctx, `
-delete from public.problem_stats s
+delete from learn.problem_stats s
 where s.problem_id = any($1::text[])`, touched)
 	if err != nil {
 		return 0, err
@@ -112,8 +112,8 @@ with capped as (
          s.runtime_ms,
          (pp.profile_id is not null) as qualified,
          row_number() over (partition by s.profile_id, s.problem_id order by s.ingested_at, s.id) as attempt_idx
-  from public.problem_submissions s
-  left join public.problem_progress pp
+  from learn.problem_submissions s
+  left join learn.problem_progress pp
     on pp.profile_id = s.profile_id
    and pp.problem_id = s.problem_id
    and pp.run_passed
@@ -144,7 +144,7 @@ with capped as (
   where s.verdict = 'accepted' and s.qualified and s.runtime_ms is not null and s.attempt_idx <= 100
   group by grouping sets ((s.problem_id, s.language), (s.problem_id))
 )
-insert into public.problem_stats
+insert into learn.problem_stats
   (problem_id, language, attempts, accepted, distinct_attempters,
    distinct_solvers, runtime_samples, runtime_ladder_ms, computed_at)
 select c.problem_id, c.language, c.attempts, c.accepted,
@@ -168,7 +168,7 @@ on conflict (problem_id, language) do update set
 	}
 
 	if _, err := tx.Exec(ctx, `
-update public.problem_stats_refresh set watermark = now(), refreshed_at = now() where singleton`); err != nil {
+update learn.problem_stats_refresh set watermark = now(), refreshed_at = now() where singleton`); err != nil {
 		return 0, err
 	}
 	if err := tx.Commit(ctx); err != nil {

@@ -14,7 +14,7 @@ import (
 const learnerSyncedRecordUsage = `-- name: LearnerSyncedRecordUsage :one
 SELECT count(*)::int AS records,
        coalesce(sum(octet_length(body::text)), 0)::bigint AS bytes
-FROM learner_synced_records
+FROM learn.learner_synced_records
 WHERE profile_id = $1 AND collection = $2
 `
 
@@ -37,7 +37,7 @@ func (q *Queries) LearnerSyncedRecordUsage(ctx context.Context, arg LearnerSynce
 
 const listLearnerSyncedRecords = `-- name: ListLearnerSyncedRecords :many
 SELECT record_key, body, client_updated_at
-FROM learner_synced_records
+FROM learn.learner_synced_records
 WHERE profile_id = $1 AND collection = $2
 ORDER BY record_key
 LIMIT $3

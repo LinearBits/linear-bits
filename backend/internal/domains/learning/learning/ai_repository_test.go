@@ -51,13 +51,13 @@ func TestLearningAIQuotaAndHintProgressPersistAcrossRepositories(t *testing.T) {
 
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Learning AI safety test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	}()
 
 	at := time.Now().UTC()
@@ -119,7 +119,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	}
 	var used int
 	if err := pool.QueryRow(ctx, `
-select request_count from public.learning_ai_daily_usage
+select request_count from learn.learning_ai_daily_usage
 where profile_id = $1 and usage_day = $2::date`, ownerID, at).Scan(&used); err != nil {
 		t.Fatal(err)
 	}
@@ -139,10 +139,10 @@ where profile_id = $1 and usage_day = $2::date`, ownerID, at).Scan(&used); err !
 		t.Fatalf("meter error = %v", err)
 	}
 	var auditCount, hintCount int
-	if err := pool.QueryRow(ctx, `select count(*) from public.learning_ai_audit where profile_id = $1 and request_id = $2`, ownerID, metered.RequestID).Scan(&auditCount); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.learning_ai_audit where profile_id = $1 and request_id = $2`, ownerID, metered.RequestID).Scan(&auditCount); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.learning_ai_hint_progress where profile_id = $1 and item_id = $2`, ownerID, metered.ItemID).Scan(&hintCount); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.learning_ai_hint_progress where profile_id = $1 and item_id = $2`, ownerID, metered.ItemID).Scan(&hintCount); err != nil {
 		t.Fatal(err)
 	}
 	if auditCount != 0 || hintCount != 0 {
@@ -154,7 +154,7 @@ where profile_id = $1 and usage_day = $2::date`, ownerID, at).Scan(&used); err !
 		t.Fatalf("meter retry remaining=%d allowed=%v err=%v", remaining, allowed, err)
 	}
 	var consumed bool
-	if err := pool.QueryRow(ctx, `select quota_consumed from public.learning_ai_audit where profile_id = $1 and request_id = $2`, ownerID, metered.RequestID).Scan(&consumed); err != nil {
+	if err := pool.QueryRow(ctx, `select quota_consumed from learn.learning_ai_audit where profile_id = $1 and request_id = $2`, ownerID, metered.RequestID).Scan(&consumed); err != nil {
 		t.Fatal(err)
 	}
 	if !consumed {
@@ -171,12 +171,12 @@ where profile_id = $1 and usage_day = $2::date`, ownerID, at).Scan(&used); err !
 	var provider string
 	var highestHint int
 	if err := pool.QueryRow(ctx, `
-select provider from public.learning_ai_audit
+select provider from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2`, ownerID, metered.RequestID).Scan(&provider); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-select highest_hint_level from public.learning_ai_hint_progress
+select highest_hint_level from learn.learning_ai_hint_progress
 where profile_id = $1 and item_id = $2`, ownerID, metered.ItemID).Scan(&highestHint); err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ where profile_id = $1 and item_id = $2`, ownerID, metered.ItemID).Scan(&highestH
 	}); err != nil || allowed {
 		t.Fatalf("denial allowed=%v err=%v", allowed, err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.learning_ai_hint_progress where profile_id = $1 and item_id = $2`, ownerID, denied.ItemID).Scan(&hintCount); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.learning_ai_hint_progress where profile_id = $1 and item_id = $2`, ownerID, denied.ItemID).Scan(&hintCount); err != nil {
 		t.Fatal(err)
 	}
 	if hintCount != 0 {
@@ -238,7 +238,7 @@ where profile_id = $1 and item_id = $2`, ownerID, metered.ItemID).Scan(&highestH
 		lostRefunds++
 		return nil
 	}, func(context.Context) (int, bool, error) {
-		if _, err := pool.Exec(ctx, `delete from public.learning_ai_audit where profile_id = $1 and request_id = $2`,
+		if _, err := pool.Exec(ctx, `delete from learn.learning_ai_audit where profile_id = $1 and request_id = $2`,
 			ownerID, lost.RequestID); err != nil {
 			t.Fatal(err)
 		}
@@ -282,7 +282,7 @@ where profile_id = $1 and item_id = $2`, ownerID, metered.ItemID).Scan(&highestH
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.learning_ai_audit
+update learn.learning_ai_audit
 set provider = 'already-complete', fallback = false, fallback_reason = null,
     completed_at = $3
 where profile_id = $1 and request_id = $2`, ownerID, rollback.RequestID, completedAt); err != nil {
@@ -295,7 +295,7 @@ where profile_id = $1 and request_id = $2`, ownerID, rollback.RequestID, complet
 		t.Fatalf("conflicting finalization error = %v", err)
 	}
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.learning_ai_hint_progress
+select count(*) from learn.learning_ai_hint_progress
 where profile_id = $1 and item_id = $2`, ownerID, rollback.ItemID).Scan(&hintCount); err != nil {
 		t.Fatal(err)
 	}
@@ -306,7 +306,7 @@ where profile_id = $1 and item_id = $2`, ownerID, rollback.ItemID).Scan(&hintCou
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.learning_ai_audit
+select count(*) from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2`, ownerID, rollback.RequestID).Scan(&auditCount); err != nil {
 		t.Fatal(err)
 	}
@@ -314,7 +314,7 @@ where profile_id = $1 and request_id = $2`, ownerID, rollback.RequestID).Scan(&a
 		t.Fatalf("completed conflicting audit count=%d, want 1", auditCount)
 	}
 	if _, err := pool.Exec(ctx, `
-delete from public.learning_ai_audit
+delete from learn.learning_ai_audit
 where profile_id = $1 and request_id = $2`, ownerID, rollback.RequestID); err != nil {
 		t.Fatal(err)
 	}

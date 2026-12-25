@@ -40,7 +40,7 @@ func (r *Repository) Create(
 	}
 	defer conn.Release()
 	_, err = conn.Exec(ctx, `
-insert into public.client_error_reports
+insert into platform.client_error_reports
   (profile_id, fingerprint, name, message, stack, where_at, url, release_id, app,
    tags, extra, user_agent, client_ip, occurred_at)
 values ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb, $11::jsonb, $12, $13, $14)`,
@@ -65,9 +65,9 @@ func (r *Repository) DeleteOlderThan(
 	limit int,
 ) (int64, error) {
 	tag, err := r.db.Pool().Exec(ctx, `
-delete from public.client_error_reports
+delete from platform.client_error_reports
 where ctid = any (array(
-  select ctid from public.client_error_reports
+  select ctid from platform.client_error_reports
   where received_at < $1
   order by received_at
   limit $2
@@ -85,11 +85,11 @@ where ctid = any (array(
 // index, so the anti-join reads the whole table: the sweep runs it once per
 // pass, after the report batches, not once per batch.
 func (r *Repository) DeleteOrphanSourceMaps(ctx context.Context, cutoff time.Time, limit int) (int64, error) {
-	tag, err := r.db.Pool().Exec(ctx, `delete from public.error_source_maps
+	tag, err := r.db.Pool().Exec(ctx, `delete from platform.error_source_maps
  where (release_id, asset) in (
-  select m.release_id, m.asset from public.error_source_maps m
+  select m.release_id, m.asset from platform.error_source_maps m
   where m.created_at < $1 and not exists (
-    select 1 from public.client_error_reports r where r.release_id = m.release_id
+    select 1 from platform.client_error_reports r where r.release_id = m.release_id
   ) order by m.created_at limit $2
  )`, cutoff, limit)
 	if err != nil {

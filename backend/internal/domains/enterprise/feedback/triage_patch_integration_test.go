@@ -33,15 +33,20 @@ func TestTriageUpdateRevisionAndPreviousStatusPostgres(t *testing.T) {
 	}
 	const actorID = "51000000-0000-4000-8000-000000000363"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where ticket_origin = 'product_feedback' and description like 'triage363 %'`)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where description like 'triage363 %'`)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, 'triage363@example.com', 'Triage', false, true, 'admin')`, actorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'triage363@example.com', 'Triage', false)`, actorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	actor := &identitykit.Profile{ID: actorID, AdminRole: "admin"}
@@ -73,7 +78,7 @@ values ($1, 'triage363@example.com', 'Triage', false, true, 'admin')`, actorID);
 		t.Fatalf("stale update err=%v, want errFeedbackStale", err)
 	}
 	// CSAT measures customers: a staff internal task cannot be rated.
-	if _, err := pool.Exec(ctx, `update crm_ops.tickets set reporter_profile_id = $2 where id = $1`, created.ID, actorID); err != nil {
+	if _, err := pool.Exec(ctx, `update platform.feedback_tickets set reporter_profile_id = $2 where id = $1`, created.ID, actorID); err != nil {
 		t.Fatal(err)
 	}
 	if rated, err := repo.Rate(ctx, created.ID, actorID, 5, ""); err != nil || rated == nil {
@@ -108,7 +113,7 @@ func TestScrubRequestMetadataPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where ticket_origin = 'product_feedback' and description like 'scrub363 %'`)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where description like 'scrub363 %'`)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -125,7 +130,7 @@ func TestScrubRequestMetadataPostgres(t *testing.T) {
 		}
 		ids[msg] = it.ID
 	}
-	if _, err := pool.Exec(ctx, `update crm_ops.tickets set created_at = now() - interval '120 days' where id = $1`, ids["old"]); err != nil {
+	if _, err := pool.Exec(ctx, `update platform.feedback_tickets set created_at = now() - interval '120 days' where id = $1`, ids["old"]); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.ScrubRequestMetadataOlderThan(ctx, time.Now().Add(-90*24*time.Hour), 100); err != nil {
@@ -133,7 +138,7 @@ func TestScrubRequestMetadataPostgres(t *testing.T) {
 	}
 	for msg, wantIP := range map[string]string{"old": "", "new": "203.0.113.9"} {
 		var ip, ua string
-		if err := pool.QueryRow(ctx, `select client_ip, user_agent from crm_ops.tickets where id = $1`, ids[msg]).Scan(&ip, &ua); err != nil {
+		if err := pool.QueryRow(ctx, `select client_ip, user_agent from platform.feedback_tickets where id = $1`, ids[msg]).Scan(&ip, &ua); err != nil {
 			t.Fatal(err)
 		}
 		if ip != wantIP || (wantIP == "") != (ua == "") {

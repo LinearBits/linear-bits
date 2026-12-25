@@ -217,25 +217,29 @@ func TestPlanTemplateAggregateLifecycleIntegration(t *testing.T) {
 	problemID := "admin-contract-problem-" + suffix
 	var adminID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous, admin_role)
-values ('Plan template contract admin', false, 'admin') returning id::text`).Scan(&adminID); err != nil {
+insert into identity.users (display_name, is_anonymous)
+values ('Plan template contract admin', false) returning id::text`).Scan(&adminID); err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, adminID)    //nolint:errcheck
-	defer pool.Exec(context.Background(), `delete from public.plan_templates where id = $1`, templateID) //nolint:errcheck
-	defer pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)          //nolint:errcheck
-	defer pool.Exec(context.Background(), `delete from public.problems where id = $1`, problemID)        //nolint:errcheck
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Admin contract course')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1::uuid, 'admin')`, adminID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, 'Admin contract topic')`, topicID, courseID); err != nil {
+	defer pool.Exec(context.Background(), `delete from identity.user_roles where user_id = $1::uuid`, adminID) //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, adminID)           //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from learn.plan_templates where id = $1`, templateID)     //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)              //nolint:errcheck
+	defer pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)            //nolint:errcheck
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Admin contract course')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.problems (id, title, difficulty) values ($1, 'Admin contract problem', 'Easy')`, problemID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, 'Admin contract topic')`, topicID, courseID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into learn.problems (id, title, difficulty) values ($1, 'Admin contract problem', 'Easy')`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items
+insert into learn.items
   (id, course_id, topic_id, problem_id, kind, title, difficulty, estimated_minutes, published_at)
 values ($1, $2, $3, $4, 'problem', 'Admin contract item', 'Easy', 20, now())`,
 		itemID, courseID, topicID, problemID); err != nil {
@@ -281,14 +285,14 @@ values ($1, $2, $3, $4, 'problem', 'Admin contract item', 'Easy', 20, now())`,
 		t.Fatalf("stale status = %d; body = %s", stale.Code, stale.Body.String())
 	}
 
-	if _, err := pool.Exec(ctx, `update public.problems set archived_at = now() where id = $1`, problemID); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.problems set archived_at = now() where id = $1`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	unresolvedPublish := request(http.MethodPost, "/api/admin/plan-templates/"+templateID+"/publish", map[string]any{"expectedVersion": 1})
 	if unresolvedPublish.Code != http.StatusConflict {
 		t.Fatalf("unresolved publish status = %d; body = %s", unresolvedPublish.Code, unresolvedPublish.Body.String())
 	}
-	if _, err := pool.Exec(ctx, `update public.problems set archived_at = null where id = $1`, problemID); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.problems set archived_at = null where id = $1`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	published := request(http.MethodPost, "/api/admin/plan-templates/"+templateID+"/publish", map[string]any{"expectedVersion": 1})
@@ -315,7 +319,7 @@ values ($1, $2, $3, $4, 'problem', 'Admin contract item', 'Easy', 20, now())`,
 
 	var auditCount int
 	if err := pool.QueryRow(ctx, `
-select count(*)::int from kernel.audit_logs
+select count(*)::int from platform.audit_logs
 where actor_profile_id = $1::uuid and resource = 'plan_templates' and record_id = $2`,
 		adminID, templateID).Scan(&auditCount); err != nil {
 		t.Fatal(err)

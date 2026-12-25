@@ -16,16 +16,16 @@ func TestPlatformReportRendersDatabaseSizeAndLargestTables(t *testing.T) {
 			Available: true, SchemaVersion: "290", LatestVersion: "290",
 			DatabaseBytes: 3 << 30,
 			TopTables: []reportTableSize{
-				{Name: "public.problem_attempts", Bytes: 1200 << 20},
-				{Name: "public.yjs_documents", Bytes: 640 << 20},
+				{Name: "learn.problem_attempts", Bytes: 1200 << 20},
+				{Name: "collab.yjs_documents", Bytes: 640 << 20},
 			},
 		},
 	}
 	_, body := renderPlatformReport(snapshot)
 	for _, want := range []string{
 		"Database size: 3.00 GB",
-		"1. public.problem_attempts — 1.17 GB",
-		"2. public.yjs_documents — 640.0 MB",
+		"1. learn.problem_attempts — 1.17 GB",
+		"2. collab.yjs_documents — 640.0 MB",
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("report missing %q:\n%s", want, body)

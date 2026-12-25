@@ -136,7 +136,7 @@ func (r *Registry) ExportExempt() map[string]string {
 }
 
 // EraseBeforeProfileScrub runs every rule marked BeforeProfileScrub while
-// public.profiles still holds its pre-erasure email/identity columns.
+// identity.users still holds its pre-erasure email/identity columns.
 func (r *Registry) EraseBeforeProfileScrub(ctx context.Context, db Querier, profileID any) error {
 	if r == nil {
 		return fmt.Errorf("privacy: no erasure plan is configured, so nothing was erased")

@@ -234,8 +234,8 @@ func TestStudioDBSeedingFailsClosedOnEmptyDBUpsertErrorAndRetriesUntilHealthy(t 
 }
 
 func TestPublicStudioArticlesFocusedDBPathSkipsVersionsAndMatchesParity(t *testing.T) {
-	if strings.Contains(strings.ToLower(publicArticlesSelectSQL), "document_versions") {
-		t.Fatalf("publicArticlesSelectSQL must not scan crm_ops.document_versions:\n%s", publicArticlesSelectSQL)
+	if strings.Contains(strings.ToLower(publicArticlesSelectSQL), "article_versions") {
+		t.Fatalf("publicArticlesSelectSQL must not scan learn.article_versions:\n%s", publicArticlesSelectSQL)
 	}
 	if !strings.Contains(publicArticlesSelectSQL, "THEN article_json ELSE '{}'::jsonb") {
 		t.Fatalf("publicArticlesSelectSQL must guard article_json on status='published':\n%s", publicArticlesSelectSQL)

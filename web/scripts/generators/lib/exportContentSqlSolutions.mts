@@ -326,7 +326,7 @@ export function emitSolutionReconciliationSql(L: string[], solRows: readonly Sol
         `Missing corrected solution ${correction.problemId}/${correction.lang}/${correction.file}`,
       );
     }
-    L.push(`update public.solutions
+    L.push(`update learn.solutions
 set code = ${q(solution.code)}
 where problem_id = ${q(correction.problemId)}
   and language = ${q(correction.lang)}
@@ -337,7 +337,7 @@ where problem_id = ${q(correction.problemId)}
 
   // Retire the source version that recurses despite this problem requiring iteration.
   // The code digests preserve any variant whose implementation was edited in Content Studio.
-  L.push(`delete from public.solutions
+  L.push(`delete from learn.solutions
 where problem_id = 'prep-trees-binary-tree-traversal-iteratively'
   and (language, file, md5(code)) in (
     ('go', 'variants/recursive.go', '90904bf82c6742bfe3a594b9eda8a315'),
@@ -356,7 +356,7 @@ where problem_id = 'prep-trees-binary-tree-traversal-iteratively'
         `  (${q(solution.problemId)}, ${q(solution.lang)}, ${q(solution.file)}, ${q(solution.approachId)}, ${q(solution.approachLabel)})${index === authoredAlternatives.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.solutions as solutions
+    L.push(`) update learn.solutions as solutions
 set approach_id = authored.approach_id,
     approach_label = authored.approach_label
 from authored
@@ -416,7 +416,7 @@ where solutions.problem_id = authored.problem_id
         `  (${q(solution.problemId)}, ${q(solution.lang)}, ${q(solution.file)}, ${q(solution.approachId)}, ${q(solution.summary)}, ${q(solution.time)}, ${q(solution.space)})${index === authoredMethodGuides.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.solutions as solutions
+    L.push(`) update learn.solutions as solutions
 set method_summary = coalesce(nullif(solutions.method_summary, ''), authored_method_guides.method_summary),
     method_time_complexity = coalesce(nullif(solutions.method_time_complexity, ''), authored_method_guides.method_time_complexity),
     method_space_complexity = coalesce(nullif(solutions.method_space_complexity, ''), authored_method_guides.method_space_complexity)
@@ -462,7 +462,7 @@ where solutions.problem_id = authored_method_guides.problem_id
         `  (${q(solution.problemId)}, ${q(solution.lang)}, ${q(solution.file)}, ${q(solution.codeMd5)}, ${q(solution.space)})${index === reviewedPrimarySpace.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.solutions as solutions
+    L.push(`) update learn.solutions as solutions
 set method_space_complexity = reviewed_primary_space.method_space_complexity
 from reviewed_primary_space
 where solutions.problem_id = reviewed_primary_space.problem_id

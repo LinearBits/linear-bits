@@ -99,14 +99,14 @@ func (r *Repository) PublicItemIDsByProblemIDs(ctx context.Context, problemIDs [
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select i.problem_id, i.id
-from public.items i
-join public.problems p
+from learn.items i
+join learn.problems p
   on p.id = i.problem_id
  and p.archived_at is null
-join public.courses c
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
  and t.course_id = i.course_id
  and t.archived_at is null
@@ -143,7 +143,7 @@ order by i.problem_id, i.sort_order, i.id`, uniq)
 func (r *Repository) problemAnimations(ctx context.Context, problemID string) ([]ProblemAnimation, error) {
 	rows, err := r.db.Pool().Query(ctx,
 		`select animation_id, coalesce(label, ''), is_default, sort_order
-		 from public.problem_animations
+		 from learn.problem_animations
 		 where problem_id = $1
 		 order by sort_order, animation_id`, problemID)
 	if err != nil {
@@ -344,7 +344,7 @@ func (r *Repository) CreateItemWithProblem(ctx context.Context, in ItemInput) (*
 		difficulty = *in.Difficulty
 	}
 	if _, err := tx.Exec(ctx,
-		`insert into public.problems (id, title, difficulty, plugin_id) values ($1, $2, $3, $1)`,
+		`insert into learn.problems (id, title, difficulty, plugin_id) values ($1, $2, $3, $1)`,
 		in.ID, title, difficulty,
 	); err != nil {
 		return nil, err

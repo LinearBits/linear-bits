@@ -12,25 +12,23 @@ import (
 )
 
 const createCanvas = `-- name: CreateCanvas :one
-insert into crm_ops.collab_boards (tenant_id, owner_profile_id, board_kind, title, doc, room_code, room_code_minted)
+insert into collab.collab_boards (owner_profile_id, board_kind, title, doc, room_code, room_code_minted)
 select
   $1::uuid,
-  $2::uuid,
   'canvas',
-  $3::text,
-  $4::jsonb,
-  $5::text,
-  $5::text is not null
+  $2::text,
+  $3::jsonb,
+  $4::text,
+  $4::text is not null
 where (
-  select count(*) from crm_ops.collab_boards
-  where owner_profile_id = $2::uuid
+  select count(*) from collab.collab_boards
+  where owner_profile_id = $1::uuid
     and board_kind = 'canvas'
-) < $6::bigint
+) < $5::bigint
 returning id::text, updated_at
 `
 
 type CreateCanvasParams struct {
-	TenantID       pgtype.UUID `json:"tenant_id"`
 	OwnerProfileID pgtype.UUID `json:"owner_profile_id"`
 	Title          string      `json:"title"`
 	Doc            []byte      `json:"doc"`
@@ -48,7 +46,6 @@ type CreateCanvasRow struct {
 // No row comes back once the owner already holds max_canvases canvases.
 func (q *Queries) CreateCanvas(ctx context.Context, arg CreateCanvasParams) (CreateCanvasRow, error) {
 	row := q.db.QueryRow(ctx, createCanvas,
-		arg.TenantID,
 		arg.OwnerProfileID,
 		arg.Title,
 		arg.Doc,
@@ -68,7 +65,7 @@ select
   title,
   doc,
   updated_at
-from crm_ops.collab_boards
+from collab.collab_boards
 where id = $1::uuid
   and board_kind = 'canvas'
 `
@@ -98,7 +95,7 @@ func (q *Queries) GetCanvas(ctx context.Context, id pgtype.UUID) (GetCanvasRow, 
 
 const listCanvases = `-- name: ListCanvases :many
 select id::text, title, room_code, updated_at, archived_at
-from crm_ops.collab_boards
+from collab.collab_boards
 where owner_profile_id = $1::uuid
   and board_kind = 'canvas'
 order by updated_at desc
@@ -140,7 +137,7 @@ func (q *Queries) ListCanvases(ctx context.Context, ownerProfileID pgtype.UUID) 
 }
 
 const setCanvasArchived = `-- name: SetCanvasArchived :one
-update crm_ops.collab_boards
+update collab.collab_boards
 set archived_at = case when $1::boolean then coalesce(archived_at, now()) else null end
 where id = $2::uuid
   and owner_profile_id = $3::uuid
@@ -162,7 +159,7 @@ func (q *Queries) SetCanvasArchived(ctx context.Context, arg SetCanvasArchivedPa
 }
 
 const updateCanvas = `-- name: UpdateCanvas :one
-update crm_ops.collab_boards
+update collab.collab_boards
 set doc = coalesce($1::jsonb, doc),
     title = coalesce($2, title),
     room_code = coalesce($3, room_code),

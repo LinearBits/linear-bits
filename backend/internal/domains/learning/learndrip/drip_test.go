@@ -237,8 +237,8 @@ func TestNotMailedTodayIncludesWinbackOffer(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, table := range []string{
-		"public.learning_lifecycle_mail",
-		"public.learning_winback_offer",
+		"learn.learning_lifecycle_mail",
+		"learn.learning_winback_offer",
 	} {
 		if !strings.Contains(string(src), table) {
 			t.Errorf("mailedTodaySet is missing %s", table)

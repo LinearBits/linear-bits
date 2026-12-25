@@ -20,13 +20,9 @@ import (
 )
 
 func roomClaimGuards() collab.RoomClaimGuards {
-	profiles := profile.NewBillingProfileStore()
 	return collab.RoomClaimGuards{
-		PersonalTenantID:             profiles.PersonalTenantID,
 		InterviewRoomClaimed:         interview.RoomCodeClaimed,
-		PersonalRoomClaimedByOther:   profiles.PersonalRoomCodeClaimedByOther,
 		FilterProtectedInterviewDocs: interview.FilterProtectedYjsDocs,
-		FilterPersonalRoomCodes:      profiles.FilterPersonalRoomCodes,
 	}
 }
 

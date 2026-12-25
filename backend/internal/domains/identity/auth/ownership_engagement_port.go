@@ -20,7 +20,7 @@ func VerifiedEmailIdentitiesByPairs(
 	rows, err := q.Query(ctx, `
 select distinct u.profile_id::text
 from unnest($1::uuid[], $2::text[]) as u(profile_id, email)
-join public.auth_identities i on i.profile_id = u.profile_id
+join identity.auth_identities i on i.profile_id = u.profile_id
 where i.email_verified
   and lower(btrim(i.email)) = lower(btrim(u.email))`, profileIDs, emails)
 	if err != nil {

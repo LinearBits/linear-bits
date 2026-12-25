@@ -14,7 +14,7 @@ type AdminQueryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-// AdminGrantRow is one grant row joined with meter_ledger totals (without public.profiles or billing.entitlements).
+// AdminGrantRow is one grant row joined with meter_ledger totals (without identity.users or billing.entitlements).
 type AdminGrantRow struct {
 	ID                  string
 	ProfileID           string

@@ -52,14 +52,14 @@ func checkpointGradeKeyHash(key string) []byte {
 // conflict row lock serialises concurrent claims, and the update applies only
 // when the slot has opened. The interval mirrors checkpointGradeCooldown.
 const claimCheckpointGradeSQL = `
-insert into public.learning_checkpoint_grade_throttle (key_hash, failures, next_allowed_at, updated_at)
+insert into learn.learning_checkpoint_grade_throttle (key_hash, failures, next_allowed_at, updated_at)
 values ($1, 0, $2::timestamptz + make_interval(secs => $3::float8), now())
 on conflict (key_hash) do update
 set next_allowed_at = $2::timestamptz + least(
-      make_interval(secs => $3::float8 * power(2, greatest(public.learning_checkpoint_grade_throttle.failures - $4::int, 0))),
+      make_interval(secs => $3::float8 * power(2, greatest(learn.learning_checkpoint_grade_throttle.failures - $4::int, 0))),
       make_interval(secs => $5::float8)),
     updated_at = now()
-where public.learning_checkpoint_grade_throttle.next_allowed_at <= $2::timestamptz
+where learn.learning_checkpoint_grade_throttle.next_allowed_at <= $2::timestamptz
 returning true`
 
 // ClaimCheckpointGrade opens an attempt when the key's cooldown has lapsed,
@@ -80,7 +80,7 @@ func (r *Repository) ClaimCheckpointGrade(
 	}
 	var nextAllowed pgtype.Timestamptz
 	if err := r.db.Pool().QueryRow(ctx, `
-select next_allowed_at from public.learning_checkpoint_grade_throttle where key_hash = $1`, hash,
+select next_allowed_at from learn.learning_checkpoint_grade_throttle where key_hash = $1`, hash,
 	).Scan(&nextAllowed); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return false, 0, err
 	}
@@ -99,7 +99,7 @@ func (r *Repository) RecordCheckpointGrade(
 	hash := checkpointGradeKeyHash(key)
 	var failures int
 	if err := r.db.Pool().QueryRow(ctx, `
-select failures from public.learning_checkpoint_grade_throttle where key_hash = $1`, hash,
+select failures from learn.learning_checkpoint_grade_throttle where key_hash = $1`, hash,
 	).Scan(&failures); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
@@ -109,7 +109,7 @@ select failures from public.learning_checkpoint_grade_throttle where key_hash = 
 		failures = min(failures+1, checkpointGradeMaxFailures)
 	}
 	if _, err := r.db.Pool().Exec(ctx, `
-insert into public.learning_checkpoint_grade_throttle (key_hash, failures, next_allowed_at, updated_at)
+insert into learn.learning_checkpoint_grade_throttle (key_hash, failures, next_allowed_at, updated_at)
 values ($1, $2, $3, now())
 on conflict (key_hash) do update
 set failures = excluded.failures, next_allowed_at = excluded.next_allowed_at, updated_at = now()`,
@@ -117,9 +117,9 @@ set failures = excluded.failures, next_allowed_at = excluded.next_allowed_at, up
 		return err
 	}
 	_, err := r.db.Pool().Exec(ctx, `
-delete from public.learning_checkpoint_grade_throttle
+delete from learn.learning_checkpoint_grade_throttle
 where key_hash in (
-  select key_hash from public.learning_checkpoint_grade_throttle
+  select key_hash from learn.learning_checkpoint_grade_throttle
   where next_allowed_at < $1
   limit 100
 )`, now.Add(-24*time.Hour))
@@ -136,7 +136,7 @@ func (r *Repository) RecordCheckpointPassVersion(ctx context.Context, ownerID, c
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-update public.assessment_results
+update learn.assessment_results
 set passed_content_version = left($3, 80)
 where profile_id = $1 and checkpoint_id = $2 and passed_at is not null
   and passed_content_version is distinct from left($3, 80)`, uid, checkpointID, version)

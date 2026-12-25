@@ -22,7 +22,6 @@ type LeaderboardProfile struct {
 // ProfileLookup reads profile display and guest flags from domains/identity/profile.
 type ProfileLookup interface {
 	ProfileAnonymousStatus(ctx context.Context, id string) (exists bool, isAnonymous bool, err error)
-	LeaderboardGlobalAccounts(ctx context.Context, limit int) ([]LeaderboardProfile, error)
 	LeaderboardProfilesByIDs(ctx context.Context, ids []string) (map[string]LeaderboardProfile, error)
 }
 
@@ -37,6 +36,18 @@ type AchievementStore interface {
 // DojoProgressStore resets Dojo aggregate rows owned by domains/learning/learning.
 type DojoProgressStore interface {
 	ResetDojoProgressRows(ctx context.Context, profileID string) (int64, error)
+}
+
+// LeaderboardScore holds a global XP/level entry owned by domains/learning/learning.
+type LeaderboardScore struct {
+	ProfileID string
+	XP        int
+	Level     int
+}
+
+// LearnerScoreStore reads global XP/level rankings owned by domains/learning/learning.
+type LearnerScoreStore interface {
+	GlobalLearnerScores(ctx context.Context, limit int) ([]LeaderboardScore, error)
 }
 
 // RepositoryOption configures optional domain ports on a games Repository.
@@ -63,12 +74,20 @@ func WithDojoProgressStore(store DojoProgressStore) RepositoryOption {
 	}
 }
 
+// WithLearnerScoreStore wires global XP/level leaderboard reads owned by domains/learning/learning.
+func WithLearnerScoreStore(store LearnerScoreStore) RepositoryOption {
+	return func(r *Repository) {
+		r.learnerScores = store
+	}
+}
+
 type Repository struct {
-	db           *database.DB
-	q            *sqlcgen.Queries
-	profiles     ProfileLookup
-	achievements AchievementStore
-	dojoProgress DojoProgressStore
+	db            *database.DB
+	q             *sqlcgen.Queries
+	profiles      ProfileLookup
+	achievements  AchievementStore
+	dojoProgress  DojoProgressStore
+	learnerScores LearnerScoreStore
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
@@ -215,16 +234,38 @@ func (r *Repository) LeaderboardGame(ctx context.Context, game string, limit int
 }
 
 func (r *Repository) LeaderboardGlobal(ctx context.Context, limit int) ([]map[string]any, error) {
-	if r.profiles == nil {
+	if limit <= 0 {
+		limit = 50
+	}
+	if r.learnerScores == nil {
 		return []map[string]any{}, nil
 	}
-	rows, err := r.profiles.LeaderboardGlobalAccounts(ctx, limit)
+	scores, err := r.learnerScores.GlobalLearnerScores(ctx, limit)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]map[string]any, len(rows))
-	for i, row := range rows {
-		out[i] = leaderboardGlobalToMap(i+1, row)
+	ids := make([]string, len(scores))
+	for i, row := range scores {
+		ids[i] = row.ProfileID
+	}
+	var profiles map[string]LeaderboardProfile
+	if r.profiles != nil && len(ids) > 0 {
+		profiles, err = r.profiles.LeaderboardProfilesByIDs(ctx, ids)
+		if err != nil {
+			return nil, err
+		}
+	}
+	out := make([]map[string]any, len(scores))
+	for i, row := range scores {
+		p := profiles[ids[i]]
+		p.ID = ids[i]
+		p.XP = int64(row.XP)
+		if row.Level > 0 {
+			p.Level = row.Level
+		} else {
+			p.Level = 1
+		}
+		out[i] = leaderboardGlobalToMap(i+1, p)
 	}
 	return out, nil
 }
@@ -388,12 +429,12 @@ const maxIncomingFriendRequests = 100
 // pending requests bounded.
 const listFriendsQuery = `
 select f.profile_id, f.friend_profile_id, f.status, f.created_at, false as incoming
-from public.friends f
+from learn.friends f
 where f.profile_id = $1
 union all
 select * from (
   select f.profile_id, f.friend_profile_id, f.status, f.created_at, true as incoming
-  from public.friends f
+  from learn.friends f
   where f.friend_profile_id = $1 and f.status = 'pending' and f.profile_id <> $1
   order by f.created_at desc
   limit $2

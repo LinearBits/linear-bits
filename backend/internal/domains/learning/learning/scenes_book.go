@@ -108,7 +108,7 @@ type memorySceneOverride struct {
 }
 
 // memorySceneDisplayRow is one admin display-order/default overlay row from
-// public.memory_scene_display. Orthogonal to memorySceneOverride (content) and
+// learn.memory_scene_display. Orthogonal to memorySceneOverride (content) and
 // memorySceneRetirement (hide/show): a problem can have a display row for a
 // scene it has never otherwise customized.
 type memorySceneDisplayRow struct {

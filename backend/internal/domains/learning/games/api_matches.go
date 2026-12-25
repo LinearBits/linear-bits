@@ -12,10 +12,10 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
-// Bounds on a submitted match result, which public.submit_match_result stores
+// Bounds on a submitted match result, which learn.submit_match_result stores
 // and turns into ratings and XP as reported.
 const (
-	// A room holds at most 8 players (the capacity check on public.rooms), so a
+	// A room holds at most 8 players (the capacity check on learn.rooms), so a
 	// match has no more participants than that.
 	maxMatchParticipants = 8
 	maxMatchNameRunes    = 120

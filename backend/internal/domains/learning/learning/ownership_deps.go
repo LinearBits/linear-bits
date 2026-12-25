@@ -130,8 +130,6 @@ type WalletProfileInfo struct {
 // ProfilePort reads and locks profile state owned by domains/identity/profile.
 type ProfilePort interface {
 	LockProfileIDTx(ctx context.Context, tx pgx.Tx, id string) (bool, error)
-	RewardBalance(ctx context.Context, q database.DBTX, id string) (xp int, level int, err error)
-	AddProfileXPTx(ctx context.Context, tx pgx.Tx, id string, delta int) error
 	ListEligibleEducators(ctx context.Context, learnerID string, limit int) ([]CoachingProfileInfo, error)
 	EligibleEducator(ctx context.Context, educatorID string) (CoachingProfileInfo, bool, error)
 	NonAnonymousProfileExists(ctx context.Context, id string) (bool, error)

@@ -43,8 +43,8 @@ func (h *Handler) dashboardCounts(ctx context.Context) (dashCounts, error) {
 	}
 	if err := h.db.Pool().QueryRow(ctx, `
 select
-  (select count(*) from public.pages),
-  (select count(*) filter (where published=true) from public.pages)`).Scan(
+  (select count(*) from platform.pages),
+  (select count(*) filter (where published=true) from platform.pages)`).Scan(
 		&c.pagesTotal, &c.pagesPublished,
 	); err != nil {
 		return c, err

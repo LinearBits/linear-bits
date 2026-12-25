@@ -21,7 +21,7 @@ func (r *Repository) on(q database.DBTX) database.DBTX {
 func (r *Repository) PrereqEdges(ctx context.Context) ([]PrereqEdgeRow, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select i.id as item_id, p as prereq_id
-from public.items i
+from learn.items i
 cross join lateral unnest(i.prereqs) as p
 where i.prereqs is not null and array_length(i.prereqs, 1) > 0
   and i.published_at is not null and i.archived_at is null`)
@@ -47,7 +47,7 @@ func (r *Repository) PublishedProblemItemMap(ctx context.Context) (map[string]st
 	rows, err := r.db.Pool().Query(ctx, `
 with eligible as (
   select it.id, it.problem_id
-  from public.items it
+  from learn.items it
   where it.archived_at is null
     and it.published_at is not null
     and it.kind = 'problem'
@@ -84,7 +84,7 @@ func (r *Repository) TypeAlongItemRequirements(ctx context.Context, itemIDs []st
 select i.id,
        case
          when i.kind = 'problem' then exists (
-           select 1 from public.solutions s
+           select 1 from learn.solutions s
            where s.problem_id = coalesce(nullif(i.problem_id, ''), i.id)
              and length(btrim(s.code)) > 0
          )
@@ -92,10 +92,10 @@ select i.id,
            coalesce(i.lesson_body, '{}'::jsonb) @? '$.** ? (@.kind == "code")'
          else false
        end as required
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+left join learn.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
 where i.id = any($1::text[])
   and i.archived_at is null
   and i.published_at is not null
@@ -129,10 +129,10 @@ select i.course_id, i.id, i.kind,
        case when i.kind = 'quiz' then 100 else coalesce(i.pass_pct, 100) end,
        coalesce(nullif(i.problem_id, ''), i.id),
        coalesce(nullif(p.plugin_id, ''), p.id, '')
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+left join learn.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
 where ($1::text is null or i.course_id = $1::text)
   and i.archived_at is null
   and i.published_at is not null
@@ -173,9 +173,9 @@ order by i.course_id, t.sort_order, t.id, i.sort_order, i.id`, courseArg)
 func (r *Repository) PublishedReadingIDsAll(ctx context.Context, q database.DBTX) ([]string, error) {
 	rows, err := r.on(q).Query(ctx, `
 select i.id
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
 where i.kind = 'reading'
   and i.archived_at is null
   and i.published_at is not null
@@ -200,7 +200,7 @@ where i.kind = 'reading'
 func (r *Repository) ItemToProblemMap(ctx context.Context, q database.DBTX) (map[string]string, error) {
 	rows, err := r.on(q).Query(ctx, `
 select i.id, i.problem_id
-from public.items i
+from learn.items i
 where i.kind = 'problem' and nullif(i.problem_id, '') is not null and i.problem_id <> i.id`)
 	if err != nil {
 		return nil, err
@@ -221,10 +221,10 @@ where i.kind = 'problem' and nullif(i.problem_id, '') is not null and i.problem_
 func (r *Repository) RewardTopicProblemsList(ctx context.Context, q database.DBTX) ([]RewardTopicProblems, error) {
 	rows, err := r.on(q).Query(ctx, `
 select i.topic_id, i.id, coalesce(nullif(i.problem_id, ''), i.id), coalesce(i.content_version, '1')
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-join public.problems problem on problem.id = coalesce(nullif(i.problem_id, ''), i.id) and problem.archived_at is null
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+join learn.problems problem on problem.id = coalesce(nullif(i.problem_id, ''), i.id) and problem.archived_at is null
 where i.kind = 'problem'
   and i.topic_id is not null
   and i.archived_at is null
@@ -271,10 +271,10 @@ select req.problem_id
 from unnest($1::text[]) as req(problem_id)
 where exists (
   select 1
-  from public.items i
-  join public.problems problem on problem.id = i.problem_id and problem.archived_at is null
-  join public.courses course on course.id = i.course_id and course.archived_at is null
-  left join public.topics topic on topic.id = i.topic_id and topic.course_id = i.course_id and topic.archived_at is null
+  from learn.items i
+  join learn.problems problem on problem.id = i.problem_id and problem.archived_at is null
+  join learn.courses course on course.id = i.course_id and course.archived_at is null
+  left join learn.topics topic on topic.id = i.topic_id and topic.course_id = i.course_id and topic.archived_at is null
   where i.kind = 'problem'
     and i.published_at is not null
     and i.archived_at is null
@@ -312,11 +312,11 @@ type ItemPoolCandidate struct {
 
 const curatedDailyCandidatesSQL = `
 select distinct i.id, i.problem_id, coalesce(i.topic_id, ''), i.course_id
-from public.items i
+from learn.items i
 join unnest($1::text[]) as curated(id) on curated.id = i.id
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-join public.problems problem on problem.id = i.problem_id and problem.archived_at is null
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+join learn.problems problem on problem.id = i.problem_id and problem.archived_at is null
 where i.kind = 'problem'
   and i.problem_id is not null
   and i.published_at is not null
@@ -328,10 +328,10 @@ const positionalDailyCandidatesSQL = `
 with ranked as (
   select i.id, i.topic_id, i.course_id, i.problem_id,
          row_number() over (partition by i.topic_id order by i.sort_order, i.id) as pos
-  from public.items i
-  join public.courses c on c.id = i.course_id and c.archived_at is null
-  join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-  join public.problems problem on problem.id = i.problem_id and problem.archived_at is null
+  from learn.items i
+  join learn.courses c on c.id = i.course_id and c.archived_at is null
+  join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+  join learn.problems problem on problem.id = i.problem_id and problem.archived_at is null
   where i.kind = 'problem'
     and i.topic_id is not null
     and i.problem_id is not null
@@ -345,11 +345,11 @@ order by id`
 
 const liveProblemPlacementsSQL = `
 select placement.problem_id, placement.id
-from public.items placement
-join public.courses placement_course
+from learn.items placement
+join learn.courses placement_course
   on placement_course.id = placement.course_id
  and placement_course.archived_at is null
-left join public.topics placement_topic
+left join learn.topics placement_topic
   on placement_topic.id = placement.topic_id
  and placement_topic.course_id = placement.course_id
  and placement_topic.archived_at is null

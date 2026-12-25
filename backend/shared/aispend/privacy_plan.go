@@ -22,12 +22,12 @@ func PrivacyPlan() PrivacyPlanDecl {
 	return PrivacyPlanDecl{
 		Owner: "shared/aispend",
 		ErasureRules: []PrivacyErasureRule{
-			{Table: "public.ai_account_spend_days", Column: "profile_id", Action: "delete"},
-			{Table: "public.ai_account_reservations", Column: "profile_id", Action: "delete"},
+			{Table: "platform.ai_account_spend_days", Column: "profile_id", Action: "delete"},
+			{Table: "platform.ai_account_reservations", Column: "profile_id", Action: "delete"},
 		},
 		ExportExempt: map[string]string{
-			"public.ai_account_spend_days":   "Internal provider cost tally for the account's daily spend ceiling.",
-			"public.ai_account_reservations": "Internal idempotency ledger for in-flight AI daily spend reservations.",
+			"platform.ai_account_spend_days":   "Internal provider cost tally for the account's daily spend ceiling.",
+			"platform.ai_account_reservations": "Internal idempotency ledger for in-flight AI daily spend reservations.",
 		},
 	}
 }

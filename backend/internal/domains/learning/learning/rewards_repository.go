@@ -45,7 +45,7 @@ func (r *Repository) awardXPInTransaction(
 	var awarded int32
 	err := tx.QueryRow(ctx, `
 with claimed as (
-  insert into public.learning_xp_events (profile_id, earned_on, source, amount)
+  insert into learn.learning_xp_events (profile_id, earned_on, source, amount)
   values ($1, $2, $3, $4)
   on conflict (profile_id, earned_on, source) do nothing
   returning amount
@@ -57,10 +57,7 @@ select coalesce((select amount from claimed), 0)`,
 		return 0, err
 	}
 	if awarded > 0 {
-		if r.profiles == nil {
-			return 0, errors.New("learning profile port not configured")
-		}
-		if err := r.profiles.AddProfileXPTx(ctx, tx, ownerID, int(awarded)); err != nil {
+		if err := AddLearnerXPTx(ctx, tx, ownerID, int(awarded)); err != nil {
 			return 0, err
 		}
 	}
@@ -110,7 +107,7 @@ func (r *Repository) AwardXP(
 
 // AwardAchievements unlocks learning-scoped badges for the owner and returns
 // the ids this call newly unlocked. Unknown ids and arcade badges match no row
-// and are silently skipped: the join to public.achievements IS the allowlist.
+// and are silently skipped: the join to learn.achievements IS the allowlist.
 func (r *Repository) AwardAchievements(
 	ctx context.Context,
 	ownerID string,
@@ -124,9 +121,9 @@ func (r *Repository) AwardAchievements(
 		return nil, nil
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-insert into public.profile_achievements (profile_id, achievement_id)
+insert into learn.profile_achievements (profile_id, achievement_id)
 select $1, a.id
-from public.achievements a
+from learn.achievements a
 where a.id = any($2::text[]) and a.scope = $3
 on conflict (profile_id, achievement_id) do nothing
 returning achievement_id`, uid, ids, learningAchievementScope)
@@ -168,14 +165,14 @@ func (r *Repository) Rewards(
 	}
 	if err := r.together(ctx,
 		func(r *Repository) (err error) {
-			out.XP, out.Level, err = r.profiles.RewardBalance(ctx, r.reader(), ownerID)
+			out.XP, out.Level, err = r.RewardBalance(ctx, r.reader(), ownerID)
 			return err
 		},
 		func(r *Repository) error {
 			rows, err := r.reader().Query(ctx, `
 select a.id, a.title, a.description, a.icon, a.points, a.sort_order, pa.unlocked_at
-from public.achievements a
-left join public.profile_achievements pa
+from learn.achievements a
+left join learn.profile_achievements pa
   on pa.achievement_id = a.id and pa.profile_id = $1
 where a.scope = $2
 order by a.sort_order, a.id`, uid, learningAchievementScope)
@@ -205,7 +202,7 @@ order by a.sort_order, a.id`, uid, learningAchievementScope)
 		func(r *Repository) error {
 			rows, err := r.reader().Query(ctx, `
 select to_char(e.earned_on, 'YYYY-MM-DD'), e.source, e.amount
-from public.learning_xp_events e
+from learn.learning_xp_events e
 where e.profile_id = $1
   and e.earned_on > ((now() at time zone 'utc')::date - $2::int)
 order by e.earned_on desc, e.source`, uid, int32(recentDays))
@@ -236,7 +233,7 @@ const lateNightUTCHour = 4
 const rewardCountersQuery = `
 with trusted_attempts as (
   select a.id, a.profile_id, a.problem_id, a.correct, a.created_at, a.detail
-  from public.problem_attempts a
+  from learn.problem_attempts a
   where a.profile_id = $1
     and a.kind = 'learning_event'
     and (a.detail ? 'fsrsGrade' or (a.detail ? 'scheduler' and not a.detail ? 'practice'))
@@ -244,7 +241,7 @@ with trusted_attempts as (
   limit 2000
 )
 select
-  (select count(*) from public.learning_daily_completions c
+  (select count(*) from learn.learning_daily_completions c
      where c.profile_id = $1)::int,
   (select least(
      (select count(*) from (
@@ -252,7 +249,7 @@ select
         from trusted_attempts a
         where a.detail ? 'fsrsGrade'
           and exists (
-            select 1 from public.problem_attempts prior
+            select 1 from learn.problem_attempts prior
             where prior.profile_id = $1
               and prior.problem_id = a.problem_id
               and prior.kind = 'learning_event'
@@ -263,13 +260,13 @@ select
      1000000)::int),
   -- Night Owl accepts only trusted study evidence. A database-stamped clock on
   -- a client-written attempt is not an attestation that the work succeeded.
-  (exists (select 1 from public.problem_progress p
+  (exists (select 1 from learn.problem_progress p
      where p.profile_id = $1 and p.run_passed
        and extract(hour from (p.run_passed_at at time zone 'utc')) < $4::int)
    or exists (select 1 from trusted_attempts a
      where a.profile_id = $1
        and extract(hour from (a.created_at at time zone 'utc')) < $4::int)
-   or exists (select 1 from public.assessment_results ar
+   or exists (select 1 from learn.assessment_results ar
      where ar.profile_id = $1 and ar.passed_at is not null
        and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%'
        and extract(hour from (ar.passed_at at time zone 'utc')) < $4::int)),
@@ -279,9 +276,9 @@ select
   -- anything, ever. run_passed_at is written only by the attested runner
   -- (trust.go). Memory-house scheduler rows carry client-supplied correct and
   -- must not mint problem_solved — they still count toward review reps below.
-  (exists (select 1 from public.problem_progress p
+  (exists (select 1 from learn.problem_progress p
      where p.profile_id = $1 and p.run_passed and p.run_passed_at >= $2)),
-  exists (select 1 from public.learning_daily_completions c
+  exists (select 1 from learn.learning_daily_completions c
      where c.profile_id = $1 and c.challenge_date = $3),
   -- Grade-path evidence only: POST /api/reviews/grade writes a learning_event
   -- with detail.fsrsGrade. review_schedule.updated_at is bumped by every
@@ -289,7 +286,7 @@ select
   exists (select 1 from trusted_attempts a
      where a.profile_id = $1 and a.created_at >= $2
        and a.detail ? 'fsrsGrade'),
-  exists (select 1 from public.assessment_results ar
+  exists (select 1 from learn.assessment_results ar
      where ar.profile_id = $1 and ar.passed_at >= $2
        and ar.checkpoint_id not like 'recall-dojo:%' and ar.checkpoint_id not like 'mock:%')`
 

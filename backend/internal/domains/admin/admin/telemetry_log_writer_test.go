@@ -225,7 +225,7 @@ func TestTelemetryLogWriterAgainstPostgres(t *testing.T) {
 	pool := referralTestPool(t)
 	ctx := context.Background()
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.analytics_telemetry_logs where event_name like 'tlw_test_%'`)
+		_, _ = pool.Exec(ctx, `delete from platform.analytics_telemetry_logs where event_name like 'tlw_test_%'`)
 	}
 	clean()
 	t.Cleanup(clean)
@@ -242,7 +242,7 @@ func TestTelemetryLogWriterAgainstPostgres(t *testing.T) {
 	}
 	rows, err := pool.Query(ctx, `
 select category, event_name, outcome, plan_id, feature_key, meter_key, metadata::text
-from public.analytics_telemetry_logs where event_name like 'tlw_test_%' order by id`)
+from platform.analytics_telemetry_logs where event_name like 'tlw_test_%' order by id`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ from public.analytics_telemetry_logs where event_name like 'tlw_test_%' order by
 
 	// More than one batch past retention: a single tick catches up.
 	if _, err := pool.Exec(ctx, `
-insert into public.analytics_telemetry_logs (category, event_name, created_at)
+insert into platform.analytics_telemetry_logs (category, event_name, created_at)
 select 'billing', 'tlw_test_expired', now() - interval '91 days'
 from generate_series(1, $1::int)`, telemetryLogPruneBatch*2+5); err != nil {
 		t.Fatal(err)
@@ -271,7 +271,7 @@ from generate_series(1, $1::int)`, telemetryLogPruneBatch*2+5); err != nil {
 	var expired, kept int
 	if err := pool.QueryRow(ctx, `
 select count(*) filter (where event_name = 'tlw_test_expired'), count(*) filter (where event_name <> 'tlw_test_expired')
-from public.analytics_telemetry_logs where event_name like 'tlw_test_%'`).Scan(&expired, &kept); err != nil {
+from platform.analytics_telemetry_logs where event_name like 'tlw_test_%'`).Scan(&expired, &kept); err != nil {
 		t.Fatal(err)
 	}
 	if expired != 0 || kept != 2 {

@@ -19,7 +19,7 @@
 //
 // The list is stored as the plan template marked is_free_set (migration 164) so
 // one authored list is both the gate and the "Free Practice Plan" a learner can
-// start. The switchboard lives in the `freeAccess` row of public.site_config,
+// start. The switchboard lives in the `freeAccess` row of platform.site_config,
 // so it flips without a deploy.
 //
 // This package is HTTP-free so the content and run layers can consult the gate

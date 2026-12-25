@@ -38,13 +38,14 @@ func openSyncedRecordsTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *Rep
 	}
 	ids := []string{syncedRecordsOwnerID, syncedRecordsOtherID}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from learn.learner_synced_records where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	for _, id := range ids {
 		if _, err := pool.Exec(ctx,
-			`insert into public.profiles (id, email, display_name) values ($1, $2, 'Synced Records')`,
+			`insert into identity.users (id, email, display_name) values ($1, $2, 'Synced Records')`,
 			id, id+"@example.test"); err != nil {
 			t.Fatal(err)
 		}

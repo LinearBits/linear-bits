@@ -20,7 +20,7 @@ type OutboxBacklog struct {
 	LastError       string
 }
 
-// OutboxRow is one row from kernel.notification_email_outbox.
+// OutboxRow is one row from platform.notification_email_outbox.
 type OutboxRow struct {
 	ID             int64
 	Event          string
@@ -46,10 +46,10 @@ const outboxStatusSQL = `case
   when attempts > 0 then 'retrying'
   else 'pending' end`
 
-// HasOutboxTable reports whether kernel.notification_email_outbox exists.
+// HasOutboxTable reports whether platform.notification_email_outbox exists.
 func HasOutboxTable(ctx context.Context, db DBTX) (bool, error) {
 	var ok bool
-	err := db.QueryRow(ctx, `select to_regclass('kernel.notification_email_outbox') is not null`).Scan(&ok)
+	err := db.QueryRow(ctx, `select to_regclass('platform.notification_email_outbox') is not null`).Scan(&ok)
 	return ok, err
 }
 
@@ -68,8 +68,8 @@ func QueryOutboxBacklog(ctx context.Context, db DBTX) (OutboxBacklog, error) {
   count(*) filter (where dead_lettered_at >= now() - interval '7 days'),
   count(*) filter (where delivered_at >= now() - interval '24 hours'),
   min(created_at) filter (where `+open+`),
-  (select last_error from kernel.notification_email_outbox where coalesce(last_error, '') <> '' order by updated_at desc limit 1)
-  from kernel.notification_email_outbox`).Scan(&out.Pending, &out.Retrying, &out.DeadLettered7d, &out.Delivered24h, &out.OldestPendingAt, &lastError)
+  (select last_error from platform.notification_email_outbox where coalesce(last_error, '') <> '' order by updated_at desc limit 1)
+  from platform.notification_email_outbox`).Scan(&out.Pending, &out.Retrying, &out.DeadLettered7d, &out.Delivered24h, &out.OldestPendingAt, &lastError)
 	if err != nil {
 		return out, err
 	}
@@ -80,7 +80,7 @@ func QueryOutboxBacklog(ctx context.Context, db DBTX) (OutboxBacklog, error) {
 	return out, nil
 }
 
-// ListOutbox queries kernel.notification_email_outbox with optional filters.
+// ListOutbox queries platform.notification_email_outbox with optional filters.
 func ListOutbox(ctx context.Context, db DBTX, status, kind, likePattern string, offset, limit int) ([]OutboxRow, int, bool, error) {
 	where := []string{"true"}
 	args := []any{}
@@ -100,7 +100,7 @@ func ListOutbox(ctx context.Context, db DBTX, status, kind, likePattern string, 
 	}
 	base := `with o as (select id, event, workspace, cadence, to_address, subject, attempts, last_error,
   created_at, scheduled_for, next_attempt_at, delivered_at, dead_lettered_at, suppressed_at,
-  ` + outboxStatusSQL + ` as status from kernel.notification_email_outbox)
+  ` + outboxStatusSQL + ` as status from platform.notification_email_outbox)
 select %s from o where ` + strings.Join(where, " and ")
 
 	var total int
@@ -136,7 +136,7 @@ func OutboxSummary7d(ctx context.Context, db DBTX) (map[string]int64, []string, 
 	statuses := map[string]int64{}
 	kinds := []string{}
 	rows, err := db.Query(ctx, `select `+outboxStatusSQL+` as status, count(*)
-  from kernel.notification_email_outbox where created_at >= now() - interval '7 days' group by 1`)
+  from platform.notification_email_outbox where created_at >= now() - interval '7 days' group by 1`)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -153,7 +153,7 @@ func OutboxSummary7d(ctx context.Context, db DBTX) (map[string]int64, []string, 
 	if err := rows.Err(); err != nil {
 		return nil, nil, err
 	}
-	krows, err := db.Query(ctx, `select event from kernel.notification_email_outbox
+	krows, err := db.Query(ctx, `select event from platform.notification_email_outbox
   where created_at >= now() - interval '30 days'
   group by event order by max(created_at) desc limit 50`)
 	if err != nil {

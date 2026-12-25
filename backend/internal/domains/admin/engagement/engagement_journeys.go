@@ -60,7 +60,7 @@ func (h *Handler) queryEngagementDaily(ctx context.Context, w engagementWindow, 
 	allIDs := map[string]bool{}
 	rows, err := pool.Query(ctx, `
 select (e.created_at at time zone 'UTC')::date, e.profile_id::text
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2`, w.From, w.To)
 	if err != nil {
 		return fmt.Errorf("engagement daily: %w", err)
@@ -142,7 +142,7 @@ func (h *Handler) queryEngagementFunnel(ctx context.Context, w engagementWindow,
 	rows, err := h.db.Pool().Query(ctx, `
 with entrants as (
   select e.profile_id, min(e.created_at) at
-  from public.product_engagement_events e
+  from platform.product_engagement_events e
   where not (e.profile_id = any($3::uuid[]))
     and e.name='onboarding_step_view' and e.action='room'
     and e.created_at >= $1 and e.created_at < $2
@@ -151,22 +151,22 @@ with entrants as (
 select entrant.profile_id::text, room_done.at, done_view.at, app_entry.at, first_problem.at
 from entrants entrant
 left join lateral (
-  select min(e.created_at) at from public.product_engagement_events e
+  select min(e.created_at) at from platform.product_engagement_events e
   where e.profile_id=entrant.profile_id and e.name='onboarding_room_complete'
     and e.created_at >= entrant.at and e.created_at < $2
 ) room_done on true
 left join lateral (
-  select min(e.created_at) at from public.product_engagement_events e
+  select min(e.created_at) at from platform.product_engagement_events e
   where e.profile_id=entrant.profile_id and e.name='onboarding_step_view' and e.action='done'
     and e.created_at >= room_done.at and e.created_at < $2
 ) done_view on true
 left join lateral (
-  select min(e.created_at) at from public.product_engagement_events e
+  select min(e.created_at) at from platform.product_engagement_events e
   where e.profile_id=entrant.profile_id and e.name='screen_view' and e.section not in ('','onboarding')
     and e.created_at >= done_view.at and e.created_at < $2
 ) app_entry on true
 left join lateral (
-  select min(e.created_at) at from public.product_engagement_events e
+  select min(e.created_at) at from platform.product_engagement_events e
   where e.profile_id=entrant.profile_id and e.name='problem_opened'
     and e.created_at >= app_entry.at and e.created_at < $2
 ) first_problem on true`, w.From, w.To, testIDs)
@@ -270,7 +270,7 @@ func (h *Handler) queryEngagementCohorts(ctx context.Context, w engagementWindow
 	actDaysByUser := map[string]map[string]bool{}
 	evRows, err := h.db.Pool().Query(ctx, `
 select distinct e.profile_id::text, (e.created_at at time zone 'UTC')::date
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2`, since, w.To)
 	if err != nil {
 		return fmt.Errorf("engagement cohorts events: %w", err)

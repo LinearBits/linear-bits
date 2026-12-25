@@ -23,7 +23,7 @@ func (r *Repository) ListStudyLists(ctx context.Context, ownerID string) ([]Stud
 
 	listRows, err := tx.Query(ctx, `
 select id::text, title, description, color, created_at, updated_at
-from public.learner_study_lists
+from learn.learner_study_lists
 where profile_id = $1
 order by updated_at desc, created_at desc
 limit $2`, uid, maxStudyListsPerOwner)
@@ -55,8 +55,8 @@ limit $2`, uid, maxStudyListsPerOwner)
 
 	itemRows, err := tx.Query(ctx, `
 select i.list_id::text, i.item_id
-from public.learner_study_list_items i
-join public.learner_study_lists l on l.id = i.list_id
+from learn.learner_study_list_items i
+join learn.learner_study_lists l on l.id = i.list_id
 where l.profile_id = $1
 order by i.list_id, i."position" asc, i.added_at asc`, uid)
 	if err != nil {
@@ -84,7 +84,7 @@ func readStudyListTx(ctx context.Context, tx pgx.Tx, ownerUID any, listUID any) 
 	var createdAt, updatedAt time.Time
 	err := tx.QueryRow(ctx, `
 select id::text, title, description, color, created_at, updated_at
-from public.learner_study_lists
+from learn.learner_study_lists
 where id = $1 and profile_id = $2`, listUID, ownerUID).Scan(
 		&row.ID, &row.Title, &row.Description, &row.Color, &createdAt, &updatedAt,
 	)
@@ -100,7 +100,7 @@ where id = $1 and profile_id = $2`, listUID, ownerUID).Scan(
 
 	rows, err := tx.Query(ctx, `
 select item_id
-from public.learner_study_list_items
+from learn.learner_study_list_items
 where list_id = $1
 order by "position" asc, added_at asc`, listUID)
 	if err != nil {
@@ -140,7 +140,7 @@ func (r *Repository) CreateStudyList(
 		return StudyListDTO{}, err
 	}
 	var count int
-	if err := tx.QueryRow(ctx, `select count(*) from public.learner_study_lists where profile_id = $1`, uid).Scan(&count); err != nil {
+	if err := tx.QueryRow(ctx, `select count(*) from learn.learner_study_lists where profile_id = $1`, uid).Scan(&count); err != nil {
 		return StudyListDTO{}, err
 	}
 	if count >= maxStudyListsPerOwner {
@@ -149,7 +149,7 @@ func (r *Repository) CreateStudyList(
 
 	var listID string
 	if err := tx.QueryRow(ctx, `
-insert into public.learner_study_lists (profile_id, title, description, color)
+insert into learn.learner_study_lists (profile_id, title, description, color)
 values ($1, $2, $3, $4)
 returning id::text`, uid, title, description, color).Scan(&listID); err != nil {
 		return StudyListDTO{}, err
@@ -212,13 +212,13 @@ func (r *Repository) UpdateStudyList(
 		nextColor = *color
 	}
 	if _, err := tx.Exec(ctx, `
-update public.learner_study_lists
+update learn.learner_study_lists
 set title = $1, description = $2, color = $3, updated_at = now()
 where id = $4 and profile_id = $5`, nextTitle, nextDesc, nextColor, listUID, uid); err != nil {
 		return StudyListDTO{}, err
 	}
 	if replaceItems {
-		if _, err := tx.Exec(ctx, `delete from public.learner_study_list_items where list_id = $1`, listUID); err != nil {
+		if _, err := tx.Exec(ctx, `delete from learn.learner_study_list_items where list_id = $1`, listUID); err != nil {
 			return StudyListDTO{}, err
 		}
 		if err := insertStudyListItemsTx(ctx, tx, listUID, itemIDs); err != nil {
@@ -240,7 +240,7 @@ func insertStudyListItemsTx(ctx context.Context, tx pgx.Tx, listUID pgtype.UUID,
 		return nil
 	}
 	_, err := tx.Exec(ctx, `
-insert into public.learner_study_list_items (list_id, item_id, "position")
+insert into learn.learner_study_list_items (list_id, item_id, "position")
 select $1, item_id, (ord - 1)::int
 from unnest($2::text[]) with ordinality as items(item_id, ord)
 on conflict (list_id, item_id) do nothing`, listUID, itemIDs)
@@ -257,7 +257,7 @@ func (r *Repository) DeleteStudyList(ctx context.Context, ownerID, listID string
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-delete from public.learner_study_lists
+delete from learn.learner_study_lists
 where id = $1 and profile_id = $2`, listUID, uid)
 	if err != nil {
 		return false, err
@@ -305,20 +305,20 @@ func (r *Repository) MutateStudyListItem(
 			return StudyListDTO{}, errStudyListItemsTooMany
 		}
 		if _, err := tx.Exec(ctx, `
-insert into public.learner_study_list_items (list_id, item_id, "position")
+insert into learn.learner_study_list_items (list_id, item_id, "position")
 values ($1, $2, $3)
 on conflict (list_id, item_id) do nothing`, listUID, itemID, len(current.ItemIDs)); err != nil {
 			return StudyListDTO{}, err
 		}
 	} else if shouldRemove && exists {
 		if _, err := tx.Exec(ctx, `
-delete from public.learner_study_list_items
+delete from learn.learner_study_list_items
 where list_id = $1 and item_id = $2`, listUID, itemID); err != nil {
 			return StudyListDTO{}, err
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-update public.learner_study_lists
+update learn.learner_study_lists
 set updated_at = now()
 where id = $1 and profile_id = $2`, listUID, uid); err != nil {
 		return StudyListDTO{}, err

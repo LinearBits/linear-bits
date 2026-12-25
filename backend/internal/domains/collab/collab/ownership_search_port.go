@@ -18,7 +18,7 @@ type SearchHitRow struct {
 	Score    float64
 }
 
-// SearchBoards runs full-text/trigram search over crm_ops.collab_boards.
+// SearchBoards runs full-text/trigram search over collab.collab_boards.
 func SearchBoards(
 	ctx context.Context,
 	q database.DBTX,
@@ -39,7 +39,7 @@ select case when board_kind = 'room' then 'room' else 'canvas' end as kind,
             when board_kind = 'room' and room_code is not null then '/room/' || room_code
             else '/canvas/' || id::text end as url,
        greatest(case when $5::bool then 0 else ts_rank(search_vector, websearch_to_tsquery('english', $2)) end, similarity(title, $2::text) * 0.5)::float8 as score
-from crm_ops.collab_boards
+from collab.collab_boards
 where owner_profile_id = $1
   and archived_at is null
   and case when $5::bool then title ilike $3 escape '\'

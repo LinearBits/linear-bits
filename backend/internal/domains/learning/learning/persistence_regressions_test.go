@@ -21,7 +21,7 @@ func TestCreateCoachingNoteLocksActiveConsent(t *testing.T) {
 		"with active_share as (",
 		"'notes' = any(scopes)",
 		"for update",
-		"insert into public.learning_coaching_notes",
+		"insert into learn.learning_coaching_notes",
 		"from active_share",
 	} {
 		if !strings.Contains(createCoachingNoteSQL, required) {

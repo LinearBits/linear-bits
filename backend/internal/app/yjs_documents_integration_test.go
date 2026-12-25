@@ -30,7 +30,7 @@ func TestYjsDocumentsRoundTrip(t *testing.T) {
 	const name = "test-doc-integration"
 	payload := []byte{0x01, 0x02, 0x03}
 	if _, err := pool.Exec(ctx,
-		`insert into public.yjs_documents (name, data, updated_at)
+		`insert into collab.yjs_documents (name, data, updated_at)
 		 values ($1, $2, now())
 		 on conflict (name) do update set data = excluded.data, updated_at = now()`,
 		name, payload,
@@ -38,13 +38,13 @@ func TestYjsDocumentsRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []byte
-	if err := pool.QueryRow(ctx, `select data from public.yjs_documents where name = $1`, name).Scan(&got); err != nil {
+	if err := pool.QueryRow(ctx, `select data from collab.yjs_documents where name = $1`, name).Scan(&got); err != nil {
 		t.Fatal(err)
 	}
 	if len(got) != len(payload) || got[0] != payload[0] {
 		t.Fatalf("got %v want %v", got, payload)
 	}
-	if _, err := pool.Exec(ctx, `delete from public.yjs_documents where name = $1`, name); err != nil {
+	if _, err := pool.Exec(ctx, `delete from collab.yjs_documents where name = $1`, name); err != nil {
 		t.Fatal(err)
 	}
 }

@@ -31,7 +31,7 @@ func TestRewardDueReadsOnlyActivatedClaims(t *testing.T) {
 	}
 	var pending int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where referrer_profile_id = $1::uuid and referrer_rewarded_at is null`, referrer).Scan(&pending); err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ where referrer_profile_id = $1::uuid and referrer_rewarded_at is null`, referrer
 		t.Fatalf("pending idle claims = %d, want 3 left pending", pending)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct)
 values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, claimants[0]); err != nil {
 		t.Fatal(err)
 	}
@@ -55,23 +55,29 @@ func seedReferralClaims(t *testing.T, pool *pgxpool.Pool, referrer string, claim
 	ctx := context.Background()
 	ids := append([]string{referrer}, claimants...)
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.problem_attempts where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.referral_codes where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_attempts where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_codes where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, ids)
 	}
 	clean()
 	t.Cleanup(clean)
 	for _, id := range ids {
 		if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status, email_verified_at)
-values ($1, $2, 'P', false, 'free', 'none', now())`, id, "seed-"+id+"@example.com"); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'P', false, now())`, id, "seed-"+id+"@example.com"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none')`, id); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for i, id := range claimants {
 		if _, err := pool.Exec(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, duration, expires_at, redeemed_at, redeemed_by_profile_id, source, referrer_profile_id)
 values ($1, 'week', now() + interval '7 days', now() - make_interval(hours => $2), $3, 'referral', $4)`,
 			"claim-"+id+"@example.com", len(claimants)+10-i, id, referrer); err != nil {
@@ -80,7 +86,7 @@ values ($1, 'week', now() + interval '7 days', now() - make_interval(hours => $2
 	}
 	for _, id := range activated {
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct)
 values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, id); err != nil {
 			t.Fatal(err)
 		}
@@ -120,15 +126,15 @@ func TestRewardDueResumesWhereThePreviousPassStopped(t *testing.T) {
 	}
 	seedReferralClaims(t, pool, billed, billedClaimants, billedClaimants...)
 	if _, err := pool.Exec(ctx, `
-update public.profiles set stripe_subscription_id = 'sub_resume_test', subscription_status = 'active'
-where id = $1::uuid`, billed); err != nil {
+update billing.accounts set stripe_subscription_id = 'sub_resume_test', subscription_status = 'active'
+where user_id = $1::uuid`, billed); err != nil {
 		t.Fatal(err)
 	}
 	const referrer = "53000000-0000-4000-8000-000000000545"
 	claimant := "53000000-0000-4000-8000-000000000546"
 	seedReferralClaims(t, pool, referrer, []string{claimant}, claimant)
 	if _, err := pool.Exec(ctx, `
-update public.comp_invitations set redeemed_at = now() - interval '1 hour'
+update platform.comp_invitations set redeemed_at = now() - interval '1 hour'
 where redeemed_by_profile_id = $1::uuid`, claimant); err != nil {
 		t.Fatal(err)
 	}
@@ -154,7 +160,7 @@ func TestRewardDueHoldsClaimsOfADisabledCodeOrSuspendedReferrer(t *testing.T) {
 	claimant := "53000000-0000-4000-8000-000000000711"
 	seedReferralClaims(t, pool, referrer, []string{claimant}, claimant)
 	if _, err := pool.Exec(ctx, `
-insert into public.referral_codes (profile_id, code, disabled_at, disabled_reason)
+insert into platform.referral_codes (profile_id, code, disabled_at, disabled_reason)
 values ($1, 'FRAUD071', now(), 'sock puppets')`, referrer); err != nil {
 		t.Fatal(err)
 	}
@@ -163,16 +169,16 @@ values ($1, 'FRAUD071', now(), 'sock puppets')`, referrer); err != nil {
 	if n, err := worker.RewardDue(ctx); err != nil || n != 0 {
 		t.Fatalf("paid %d (err %v) for a claim on a disabled code", n, err)
 	}
-	if _, err := pool.Exec(ctx, `update public.referral_codes set disabled_at = null where profile_id = $1`, referrer); err != nil {
+	if _, err := pool.Exec(ctx, `update platform.referral_codes set disabled_at = null where profile_id = $1`, referrer); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set account_status = 'suspended' where id = $1`, referrer); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set account_status = 'suspended' where id = $1`, referrer); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := worker.RewardDue(ctx); err != nil || n != 0 {
 		t.Fatalf("paid %d (err %v) to a suspended referrer", n, err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set account_status = 'active' where id = $1`, referrer); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set account_status = 'active' where id = $1`, referrer); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := worker.RewardDue(ctx); err != nil || n != 1 {

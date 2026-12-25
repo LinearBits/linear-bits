@@ -39,13 +39,13 @@ func memoryCardTestOwner(t *testing.T, pool *pgxpool.Pool, name string) string {
 	t.Helper()
 	var ownerID string
 	if err := pool.QueryRow(context.Background(), `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ($1, false)
 returning id::text`, name).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	})
 	return ownerID
 }

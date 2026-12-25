@@ -26,7 +26,7 @@ func TestDeleteEventTypeQuerySoftArchives(t *testing.T) {
 	}
 	normalized := strings.Join(strings.Fields(strings.ToLower(block)), " ")
 	for _, required := range []string{
-		"update crm_ops.calendly_event_types",
+		"update collab.calendly_event_types",
 		"link_enabled = false",
 		"status = 'archived'",
 	} {

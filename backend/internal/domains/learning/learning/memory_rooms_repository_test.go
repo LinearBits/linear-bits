@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -34,17 +35,33 @@ func memoryRoomTestPool(t *testing.T) *pgxpool.Pool {
 	return pool
 }
 
+func eraseLearningTestAccount(ctx context.Context, pool *pgxpool.Pool, ownerID string) error {
+	reg := privacy.NewRegistry()
+	if err := reg.Register(PrivacyPlan()); err != nil {
+		return err
+	}
+	uid, err := database.ParseUUID(ownerID)
+	if err != nil {
+		return err
+	}
+	if err := reg.Erase(ctx, pool, uid); err != nil {
+		return err
+	}
+	_, err = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, ownerID)
+	return err
+}
+
 func memoryRoomTestOwner(t *testing.T, pool *pgxpool.Pool, name string) string {
 	t.Helper()
 	var ownerID string
 	if err := pool.QueryRow(context.Background(), `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ($1, false)
 returning id::text`, name).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_ = eraseLearningTestAccount(context.Background(), pool, ownerID)
 	})
 	return ownerID
 }
@@ -131,13 +148,13 @@ func TestMemoryRoomChoicesAreOwnerScopedAndCascade(t *testing.T) {
 		t.Fatalf("owner A sees %+v, want only its own pick", listed)
 	}
 
-	// Deleting the profile takes its picks with it.
-	if _, err := pool.Exec(ctx, `delete from public.profiles where id = $1`, theirs); err != nil {
+	// Deleting the profile takes its picks with it via the account erasure plan.
+	if err := eraseLearningTestAccount(ctx, pool, theirs); err != nil {
 		t.Fatal(err)
 	}
 	var orphans int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.memory_room_choices where profile_id = $1`, theirs).Scan(&orphans); err != nil {
+select count(*) from learn.memory_room_choices where profile_id = $1`, theirs).Scan(&orphans); err != nil {
 		t.Fatal(err)
 	}
 	if orphans != 0 {

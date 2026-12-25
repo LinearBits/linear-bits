@@ -18,22 +18,22 @@ func testSeedProbes() SeedProbes {
 		}
 	}
 	return SeedProbes{
-		CountAchievements:      count("public.achievements"),
-		CountCourses:           count("public.courses"),
-		CountPatternCards:      count("public.pattern_cards"),
-		CountMemoryRoomSpecs:   count("public.memory_room_specs"),
-		CountJobtraceCompanies: count("linear_job.jobtrace_companies"),
+		CountAchievements:      count("learn.achievements"),
+		CountCourses:           count("learn.courses"),
+		CountPatternCards:      count("learn.pattern_cards"),
+		CountMemoryRoomSpecs:   count("learn.memory_room_specs"),
+		CountJobtraceCompanies: count("jobs.jobtrace_companies"),
 		InspectInventory: func(ctx context.Context, pool *pgxpool.Pool) (SeedInventory, error) {
 			var inv SeedInventory
 			err := pool.QueryRow(ctx, `
 select
-  (select count(*)::bigint from public.achievements),
-  (select count(*)::bigint from public.courses),
-  (select count(*)::bigint from public.pattern_cards),
-  (select count(*)::bigint from public.memory_room_specs),
-  (select count(*)::bigint from public.memory_room_assets),
-  (select count(distinct source_digest)::int from public.memory_room_specs),
-  (select coalesce(min(source_digest), '') from public.memory_room_specs)
+  (select count(*)::bigint from learn.achievements),
+  (select count(*)::bigint from learn.courses),
+  (select count(*)::bigint from learn.pattern_cards),
+  (select count(*)::bigint from learn.memory_room_specs),
+  (select count(*)::bigint from learn.memory_room_assets),
+  (select count(distinct source_digest)::int from learn.memory_room_specs),
+  (select coalesce(min(source_digest), '') from learn.memory_room_specs)
 `).Scan(
 				&inv.AchievementsRows,
 				&inv.ContentRows,
@@ -110,7 +110,7 @@ func TestSeedContentReconcilesPopulatedCatalog(t *testing.T) {
 	defer pool.Close()
 
 	var n int
-	if err := pool.QueryRow(ctx, `select count(*)::int from public.courses`).Scan(&n); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*)::int from learn.courses`).Scan(&n); err != nil {
 		t.Skipf("courses table unavailable: %v", err)
 	}
 	if n == 0 {
@@ -124,7 +124,7 @@ func TestSeedContentReconcilesPopulatedCatalog(t *testing.T) {
 		t.Fatalf("content seed status = %q, want applied or skipped", result.Status)
 	}
 	var after int
-	if err := pool.QueryRow(ctx, `select count(*)::int from public.courses`).Scan(&after); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*)::int from learn.courses`).Scan(&after); err != nil {
 		t.Fatal(err)
 	}
 	if after != n {

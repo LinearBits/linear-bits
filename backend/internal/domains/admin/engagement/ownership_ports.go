@@ -51,7 +51,7 @@ type EmailEligibility struct {
 	EmailVerified bool
 }
 
-// ProfilePort reads public.profiles through identity/profile.
+// ProfilePort reads identity.users through identity/profile.
 type ProfilePort interface {
 	TestProfileIDs(ctx context.Context) ([]string, error)
 	MetaByIDs(ctx context.Context, ids []string) (map[string]ProfileMeta, error)
@@ -64,7 +64,7 @@ type ProfilePort interface {
 	ListEmailAccountsForMetrics(ctx context.Context) ([]EmailEligibility, error)
 }
 
-// AuthIdentityPort reads public.auth_identities through identity/auth.
+// AuthIdentityPort reads identity.auth_identities through identity/auth.
 type AuthIdentityPort interface {
 	VerifiedEmailIdentitiesByPairs(ctx context.Context, profileIDs, emails []string) (map[string]bool, error)
 }
@@ -75,12 +75,12 @@ type PlanCatalogEntry struct {
 	Features []string
 }
 
-// BillingPort reads public.plan_catalog through commerce/billing.
+// BillingPort reads billing.plan_catalog through commerce/billing.
 type BillingPort interface {
 	ListPlanCatalogFeatures(ctx context.Context) ([]PlanCatalogEntry, error)
 }
 
-// SchedulingPort reads crm_ops.appointments through career/calendly.
+// SchedulingPort reads collab.appointments through career/calendly.
 type SchedulingPort interface {
 	SchedulingStats(ctx context.Context, testProfileIDs []string, from, to, now time.Time) (engagementScheduling, error)
 }
@@ -91,7 +91,7 @@ type SessionMetricRow struct {
 	Metrics engagementSessionMetrics
 }
 
-// InterviewPort reads public.interview_sessions and interview_participants through career/interview.
+// InterviewPort reads collab.interview_sessions and interview_participants through career/interview.
 type InterviewPort interface {
 	SessionMetrics(ctx context.Context, testProfileIDs []string, from, to time.Time) ([]SessionMetricRow, error)
 }
@@ -114,7 +114,7 @@ type FeedbackTotals struct {
 	Unresolved    int
 }
 
-// FeedbackPort reads crm_ops.tickets through enterprise/feedback.
+// FeedbackPort reads platform.feedback_tickets through enterprise/feedback.
 type FeedbackPort interface {
 	Totals(ctx context.Context, f FeedbackFilter) (FeedbackTotals, error)
 	Kinds(ctx context.Context, f FeedbackFilter) ([]feedbackCount, error)
@@ -123,7 +123,7 @@ type FeedbackPort interface {
 	DailyCounts(ctx context.Context, from, to time.Time) (map[string]int, error)
 }
 
-// ContentPort reads public.problem_tags, memory_room_specs, and items through learning/content.
+// ContentPort reads learn.problem_tags, memory_room_specs, and items through learning/content.
 type ContentPort interface {
 	ProblemIDsByTag(ctx context.Context, tagID string) ([]string, error)
 	ProblemTagsForProblems(ctx context.Context, problemIDs, tagFilter []string) (map[string][]string, error)
@@ -182,7 +182,7 @@ type PrepPlanRow struct {
 	CompletedItems   int
 }
 
-// PrepPort reads public.plan_templates, prep_plans, and prep_plan_items through learning/prep.
+// PrepPort reads learn.plan_templates, prep_plans, and prep_plan_items through learning/prep.
 type PrepPort interface {
 	ListPublishedTemplates(ctx context.Context) ([]PlanTemplate, error)
 	ListPrepPlans(ctx context.Context, to time.Time, planIDFilter string) ([]PrepPlanRow, error)
@@ -224,7 +224,7 @@ type EventDeliveryMetrics struct {
 	Suppressed int
 }
 
-// OutboxStatsPort reads kernel.notification_email_outbox through platform/notificationemail.
+// OutboxStatsPort reads platform.notification_email_outbox through platform/notificationemail.
 type OutboxStatsPort interface {
 	ProductUpdateCampaignStats(ctx context.Context, dedupeKeys []string) (map[string]CampaignDeliveryCounts, error)
 	DeliveryMetricsByEvent(ctx context.Context, events []string, from, to time.Time) (map[string]EventDeliveryMetrics, error)

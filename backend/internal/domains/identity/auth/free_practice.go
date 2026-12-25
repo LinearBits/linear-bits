@@ -7,7 +7,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// FreePracticeConfigCurrent reports whether public.site_config holds the
+// FreePracticeConfigCurrent reports whether platform.site_config holds the
 // canonical freeAccess contract matching guestTasteCount.
 func FreePracticeConfigCurrent(ctx context.Context, pool *pgxpool.Pool, guestTasteCount int) (bool, error) {
 	var current bool
@@ -23,7 +23,7 @@ select coalesce((
     and coalesce(jsonb_array_length(value -> 'rules' -> 'courseIds'), 0) = 0
     and coalesce(value -> 'rules' -> 'courseDifficulties', '{}'::jsonb) = '{}'::jsonb
     and coalesce((value -> 'rules' ->> 'guestPreview')::boolean, false) = true
-  from public.site_config
+  from platform.site_config
   where key = 'freeAccess'
 ), false)`, guestTasteCount).Scan(&current); err != nil {
 		return false, fmt.Errorf("inspect free-practice config: %w", err)

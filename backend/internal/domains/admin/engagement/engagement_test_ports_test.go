@@ -43,11 +43,18 @@ func (a testProfileAdapter) TestProfileIDs(ctx context.Context) ([]string, error
 }
 func (a testProfileAdapter) MetaByIDs(ctx context.Context, ids []string) (map[string]ProfileMeta, error) {
 	rows, err := profile.EngagementProfileMetaByIDs(ctx, a.pool, ids)
+	if err != nil {
+		return nil, err
+	}
+	plans, err := billing.AccountPlanIDsByIDs(ctx, a.pool, ids)
+	if err != nil {
+		return nil, err
+	}
 	out := make(map[string]ProfileMeta, len(rows))
 	for id, m := range rows {
-		out[id] = ProfileMeta{IsTest: m.IsTest, IsAnonymous: m.IsAnonymous, PlanID: m.PlanID, CreatedAt: m.CreatedAt}
+		out[id] = ProfileMeta{IsTest: m.IsTest, IsAnonymous: m.IsAnonymous, PlanID: plans[id], CreatedAt: m.CreatedAt}
 	}
-	return out, err
+	return out, nil
 }
 func (a testProfileAdapter) SignupStats(ctx context.Context, from, to, prevFrom time.Time) (SignupStats, error) {
 	st, err := profile.QueryEngagementSignupStats(ctx, a.pool, from, to, prevFrom)

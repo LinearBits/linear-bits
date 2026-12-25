@@ -28,20 +28,22 @@ type Querier interface {
 	CountRecentMatchResults(ctx context.Context, profileID pgtype.UUID) (int32, error)
 	DailyAttemptByNonce(ctx context.Context, nonce string) (DailyAttemptByNonceRow, error)
 	DeclineFriendRequest(ctx context.Context, arg DeclineFriendRequestParams) (int64, error)
-	GameStatsByProfile(ctx context.Context, profileID pgtype.UUID) ([]GameStat, error)
+	GameStatsByProfile(ctx context.Context, profileID pgtype.UUID) ([]LearnGameStat, error)
 	// Read-only lookup. get_or_create_daily_challenge inserts, so unauthenticated
 	// callers must never reach it with a caller-supplied date.
-	GetDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (DailyChallenge, error)
+	GetDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (LearnDailyChallenge, error)
 	GetGameByID(ctx context.Context, gameID string) (GetGameByIDRow, error)
-	GetOrCreateDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (DailyChallenge, error)
-	GetRoom(ctx context.Context, code string) (Room, error)
+	GetOrCreateDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (LearnDailyChallenge, error)
+	GetRoom(ctx context.Context, code string) (LearnRoom, error)
+	// LeaderboardGameRows and LeaderboardRecentRows remain; GlobalLearnerScores
+	// lives in domains/learning/learning (owner of learn.learner_profiles).
 	LeaderboardGameRows(ctx context.Context, arg LeaderboardGameRowsParams) ([]LeaderboardGameRowsRow, error)
 	LeaderboardRecentRows(ctx context.Context, arg LeaderboardRecentRowsParams) ([]LeaderboardRecentRowsRow, error)
 	ListActiveGames(ctx context.Context) ([]ListActiveGamesRow, error)
 	// The caller's own rows (friends and requests they sent) plus the pending
 	// requests addressed to them, which they must see to accept or decline.
 	ListFriends(ctx context.Context, profileID pgtype.UUID) ([]ListFriendsRow, error)
-	ListPublicRooms(ctx context.Context, rowLimit int32) ([]Room, error)
+	ListPublicRooms(ctx context.Context, rowLimit int32) ([]LearnRoom, error)
 	MatchHistory(ctx context.Context, arg MatchHistoryParams) ([]MatchHistoryRow, error)
 	StartDailyAttempt(ctx context.Context, arg StartDailyAttemptParams) error
 	SubmitDailyScore(ctx context.Context, arg SubmitDailyScoreParams) error
@@ -52,7 +54,7 @@ type Querier interface {
 	// the insert defaults, so the update reads the arguments themselves).
 	// Host-only overwrite, enforced here so a concurrent claim of the same code
 	// cannot slip between the handler's host check and this write.
-	UpsertRoom(ctx context.Context, arg UpsertRoomParams) (Room, error)
+	UpsertRoom(ctx context.Context, arg UpsertRoomParams) (LearnRoom, error)
 }
 
 var _ Querier = (*Queries)(nil)

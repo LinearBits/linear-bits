@@ -47,13 +47,13 @@ func TestAdminGrantLifecycleIsAtomicAndExactlyOnce(t *testing.T) {
 	}
 	var profileID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('admin grant lifecycle test', false)
 returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, profileID)
 	}()
 
 	engine := newOwnedEngine(pool)

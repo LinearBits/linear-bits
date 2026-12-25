@@ -44,7 +44,7 @@ func (r *Repository) SaveMemorySceneImage(
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	saved, err := scanMemorySceneImageMeta(tx.QueryRow(ctx, `
-insert into public.memory_scene_images
+insert into learn.memory_scene_images
   (sha256, mime, width, height, byte_size, data, original_name,
    created_by_profile_id, created_by_email)
 values ($1, $2, $3, $4, $5, $6, $7, $8::uuid, $9)
@@ -56,7 +56,7 @@ returning `+memorySceneImageMetaColumns,
 	if errors.Is(err, pgx.ErrNoRows) {
 		existing, err := scanMemorySceneImageMeta(tx.QueryRow(ctx, `
 select `+memorySceneImageMetaColumns+`
-from public.memory_scene_images
+from learn.memory_scene_images
 where sha256 = $1`, img.SHA256))
 		if err != nil {
 			return memorySceneImage{}, false, err
@@ -104,7 +104,7 @@ func (r *Repository) GetMemorySceneImage(
 	var data []byte
 	img, err := scanMemorySceneImageMeta(r.db.Pool().QueryRow(ctx, `
 select `+memorySceneImageMetaColumns+`, data
-from public.memory_scene_images
+from learn.memory_scene_images
 where sha256 = $1`, sha256), &data)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return memorySceneImage{}, errMemorySceneImageNotFound
@@ -121,7 +121,7 @@ func (r *Repository) MemorySceneImageMeta(
 ) (memorySceneImage, error) {
 	img, err := scanMemorySceneImageMeta(r.db.Pool().QueryRow(ctx, `
 select `+memorySceneImageMetaColumns+`
-from public.memory_scene_images
+from learn.memory_scene_images
 where sha256 = $1`, sha256))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return memorySceneImage{}, errMemorySceneImageNotFound
@@ -134,7 +134,7 @@ func (r *Repository) ListMemorySceneImages(
 ) ([]memorySceneImage, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select `+memorySceneImageMetaColumns+`
-from public.memory_scene_images
+from learn.memory_scene_images
 order by created_at desc, sha256
 limit $1`, limit)
 	if err != nil {

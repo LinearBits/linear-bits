@@ -19,7 +19,7 @@ func writeExtensionCourse(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywal
 			icon = "Braces"
 		}
 	}
-	if err := upsertExtensionRow(ctx, tx, "courses", packID, `insert into public.courses (id, extension_pack_id, title, summary, icon, family, sort_order)
+	if err := upsertExtensionRow(ctx, tx, "courses", packID, `insert into learn.courses (id, extension_pack_id, title, summary, icon, family, sort_order)
 		values ($1, $2, $3, $4, $5, $6, $7)
 		on conflict (id) do update set title = excluded.title, summary = excluded.summary,
 			icon = case when $8 then courses.icon else excluded.icon end,
@@ -35,7 +35,7 @@ func writeExtensionCourse(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywal
 		}
 	}
 	for topicIndex, topic := range course.Topics {
-		if err := upsertExtensionRow(ctx, tx, "topics", packID, `insert into public.topics (id, extension_pack_id, course_id, title, summary, sort_order)
+		if err := upsertExtensionRow(ctx, tx, "topics", packID, `insert into learn.topics (id, extension_pack_id, course_id, title, summary, sort_order)
 			values ($1, $2, $3, $4, $5, $6)
 			on conflict (id) do update set course_id = excluded.course_id, title = excluded.title,
 				summary = excluded.summary, sort_order = excluded.sort_order, archived_at = null
@@ -82,7 +82,7 @@ func writeExtensionCategory(ctx context.Context, tx pgx.Tx, packID, trackID, cou
 	if len(topics) != 0 {
 		contract = "lesson-only"
 	}
-	if err := upsertExtensionRow(ctx, tx, "browse_categories", packID, `insert into public.browse_categories
+	if err := upsertExtensionRow(ctx, tx, "browse_categories", packID, `insert into learn.browse_categories
 		(id, extension_pack_id, title, summary, description, icon, sort_order, item_mode, curriculum_contract)
 		values ($1, $2, $3, $4, $5, $6, $7, 'curriculum', $8)
 		on conflict (id) do update set title = excluded.title, summary = excluded.summary, description = excluded.description,
@@ -92,23 +92,23 @@ func writeExtensionCategory(ctx context.Context, tx pgx.Tx, packID, trackID, cou
 		categoryID, packID, category.Title, category.Summary, category.Description, category.Icon, 10000+index, contract); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `insert into public.browse_category_sources (category_id, course_id, topic_ids) values ($1, $2, $3)
+	if _, err := tx.Exec(ctx, `insert into learn.browse_category_sources (category_id, course_id, topic_ids) values ($1, $2, $3)
 		on conflict (category_id, course_id) do update set topic_ids = excluded.topic_ids`, categoryID, courseID, topics); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `insert into public.browse_track_categories (track_id, category_id, sort_order) values ($1, $2, $3)
+	_, err := tx.Exec(ctx, `insert into learn.browse_track_categories (track_id, category_id, sort_order) values ($1, $2, $3)
 		on conflict (track_id, category_id) do update set sort_order = excluded.sort_order`, trackID, categoryID, index)
 	return err
 }
 
 func writeExtensionProblem(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywallWriter, packID, courseID, topicID string, order int, p extensionProblem) error {
 	var prevDifficulty string
-	prevErr := tx.QueryRow(ctx, `select coalesce(difficulty, '') from public.problems where id = $1`, p.ID).Scan(&prevDifficulty)
+	prevErr := tx.QueryRow(ctx, `select coalesce(difficulty, '') from learn.problems where id = $1`, p.ID).Scan(&prevDifficulty)
 	if prevErr != nil && !errors.Is(prevErr, pgx.ErrNoRows) {
 		return prevErr
 	}
 	isNew := errors.Is(prevErr, pgx.ErrNoRows)
-	if err := upsertExtensionRow(ctx, tx, "problems", packID, `insert into public.problems
+	if err := upsertExtensionRow(ctx, tx, "problems", packID, `insert into learn.problems
 		(id, extension_pack_id, title, summary, difficulty, narrative, time_complexity, space_complexity, plugin_id, extension_doodles)
 		values ($1, $2, $3, $4, $5, $6, $7, $8, $1, $9)
 		on conflict (id) do update set title = excluded.title, summary = excluded.summary, difficulty = excluded.difficulty,
@@ -126,7 +126,7 @@ func writeExtensionProblem(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywa
 	}
 	skills := extensionItemSkills(nil, topicID, courseID, p.Tags)
 	objectives := extensionItemObjectives(nil, "Implement and verify "+strings.TrimSpace(p.Title)+".")
-	if err := upsertExtensionRow(ctx, tx, "items", packID, `insert into public.items
+	if err := upsertExtensionRow(ctx, tx, "items", packID, `insert into learn.items
 		(id, extension_pack_id, course_id, topic_id, problem_id, kind, title, summary, difficulty, sort_order,
 		prereqs, curriculum_role, required_for_completion, skill_ids, learning_objectives, published_at)
 		values ($1, $2, $3, $4, $1, 'problem', $5, $6, $7, $8, $9, $10, $11, $12, $13, now())
@@ -149,27 +149,27 @@ func writeExtensionProblem(ctx context.Context, tx pgx.Tx, paywalls ProblemPaywa
 		return err
 	}
 	for _, table := range []string{"problem_animations", "solutions", "problem_tags"} {
-		if _, err := tx.Exec(ctx, `delete from public.`+table+` where problem_id = $1`, p.ID); err != nil {
+		if _, err := tx.Exec(ctx, `delete from learn.`+table+` where problem_id = $1`, p.ID); err != nil {
 			return err
 		}
 	}
 	for index, animation := range p.Animations {
-		if _, err := tx.Exec(ctx, `insert into public.problem_animations (problem_id, animation_id, label, is_default, sort_order)
+		if _, err := tx.Exec(ctx, `insert into learn.problem_animations (problem_id, animation_id, label, is_default, sort_order)
 			values ($1, $2, $3, $4, $5)`, p.ID, animation.ID, animation.Label, animation.Default, index); err != nil {
 			return err
 		}
 	}
 	for index, solution := range p.Solutions {
-		if _, err := tx.Exec(ctx, `insert into public.solutions (problem_id, language, file, code, is_primary, sort_order)
+		if _, err := tx.Exec(ctx, `insert into learn.solutions (problem_id, language, file, code, is_primary, sort_order)
 			values ($1, $2, $3, $4, $5, $6)`, p.ID, solution.Language, solution.File, solution.Code, index == 0, index); err != nil {
 			return err
 		}
 	}
 	for _, tag := range p.Tags {
-		if _, err := tx.Exec(ctx, `insert into public.tags (id, label) values ($1, $1) on conflict do nothing`, tag); err != nil {
+		if _, err := tx.Exec(ctx, `insert into learn.tags (id, label) values ($1, $1) on conflict do nothing`, tag); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `insert into public.problem_tags (problem_id, tag_id) values ($1, $2) on conflict do nothing`, p.ID, tag); err != nil {
+		if _, err := tx.Exec(ctx, `insert into learn.problem_tags (problem_id, tag_id) values ($1, $2) on conflict do nothing`, p.ID, tag); err != nil {
 			return err
 		}
 	}
@@ -333,7 +333,7 @@ func writeAdoptedLessonStudy(ctx context.Context, tx pgx.Tx, packID string, less
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, `update public.items set lesson_body = coalesce(lesson_body, '{}'::jsonb) || $3::jsonb
+	_, err = tx.Exec(ctx, `update learn.items set lesson_body = coalesce(lesson_body, '{}'::jsonb) || $3::jsonb
 		where id = $1 and extension_pack_id = $2 and kind = 'reading'`, lesson.ID, packID, extras)
 	return err
 }
@@ -350,7 +350,7 @@ func writeExtensionLesson(ctx context.Context, tx pgx.Tx, packID, courseID, topi
 	}
 	skills := extensionItemSkills(lesson.SkillIDs, topicID, courseID, lesson.Tags)
 	objectives := extensionItemObjectives(lesson.LearningObjectives, "Complete "+strings.TrimSpace(lesson.Title)+".")
-	return upsertExtensionRow(ctx, tx, "items", packID, `insert into public.items
+	return upsertExtensionRow(ctx, tx, "items", packID, `insert into learn.items
 		(id, extension_pack_id, course_id, topic_id, kind, title, summary, estimated_minutes, sort_order, lesson_body,
 		content_version, learning_objectives, prereqs, skill_ids, curriculum_role, required_for_completion, published_at)
 		values ($1, $2, $3, $4, 'reading', $5, $6, $7, $8, $9, $10, $11, $12, $13, 'core', true, now())
@@ -397,7 +397,7 @@ func writeExtensionCheckpoint(ctx context.Context, tx pgx.Tx, packID, courseID, 
 	}
 	skills := extensionItemSkills(checkpoint.SkillIDs, topicID, courseID, nil)
 	objectives := extensionItemObjectives(checkpoint.LearningObjectives, "Pass "+strings.TrimSpace(checkpoint.Title)+" at 100%.")
-	return upsertExtensionRow(ctx, tx, "items", packID, `insert into public.items
+	return upsertExtensionRow(ctx, tx, "items", packID, `insert into learn.items
 		(id, extension_pack_id, course_id, topic_id, kind, title, sort_order, lesson_body, content_version,
 		prereqs, pass_pct, summary, estimated_minutes, skill_ids, learning_objectives, curriculum_role, required_for_completion, published_at)
 		values ($1, $2, $3, $4, 'quiz', $5, $6, $7, $8, $9, 100, $10, $11, $12, $13, 'assessment', true, now())

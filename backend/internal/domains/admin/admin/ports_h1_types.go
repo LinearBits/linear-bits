@@ -160,6 +160,7 @@ type H1WalletPeriodStats struct {
 
 // H1BillingPort wraps domains/commerce/billing.
 type H1BillingPort interface {
+	MatchUserIDsByBilling(ctx context.Context, planID, status string) (exclude bool, userIDs []string, err error)
 	ListAdminPlanPrices(ctx context.Context) ([]H1PlanPrice, error)
 	LoadProPriceCandidates(ctx context.Context, tx pgx.Tx, priceBook string, includeInactive bool) ([]billingkit.RegionalPriceCandidate, error)
 	HasActiveAccessBook(ctx context.Context, tx pgx.Tx) (bool, error)

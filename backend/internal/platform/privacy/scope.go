@@ -34,20 +34,23 @@ func SchemaScope(schema string) *Scope {
 }
 
 // ExtensionScope confines an extension module's plan to its own
-// public.ext_<module> tables and ext_<module> export keys.
+// <schema>.ext_<module> tables (in learn or platform) and ext_<module> export keys.
 func ExtensionScope(module string) (*Scope, error) {
 	name := strings.TrimSpace(module)
 	if !moduleNamePattern.MatchString(name) {
 		return nil, fmt.Errorf("privacy: invalid extension module name %q", module)
 	}
-	namespace := "public.ext_" + strings.ReplaceAll(name, "-", "_")
+	tableBase := "ext_" + strings.ReplaceAll(name, "-", "_")
+	learnNS := "learn." + tableBase
+	platformNS := "platform." + tableBase
 	return &Scope{
-		Name: "the " + namespace + "* tables",
+		Name: "the learn/platform " + tableBase + "* tables",
 		Table: func(table string) bool {
 			lower := strings.ToLower(strings.TrimSpace(table))
-			return lower == namespace || strings.HasPrefix(lower, namespace+"_")
+			return lower == learnNS || strings.HasPrefix(lower, learnNS+"_") ||
+				lower == platformNS || strings.HasPrefix(lower, platformNS+"_")
 		},
-		KeyPrefix:  strings.TrimPrefix(namespace, "public."),
+		KeyPrefix:  tableBase,
 		SelfScoped: true,
 	}, nil
 }

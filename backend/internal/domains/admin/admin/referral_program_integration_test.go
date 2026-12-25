@@ -59,48 +59,62 @@ func TestReferralProgramSettingsVisitsAndMilestones(t *testing.T) {
 	}
 	if err := pool.QueryRow(ctx, `
 select enabled, referee_reward, referrer_reward, reward_cap, reward_window_days, milestones, share_message
-from public.referral_program where id`).Scan(&saved.enabled, &saved.referee, &saved.referrer,
+from platform.referral_program where id`).Scan(&saved.enabled, &saved.referee, &saved.referrer,
 		&saved.cap, &saved.window, &saved.milestones, &saved.msg); err != nil {
 		t.Fatalf("migration 337 left no settings row: %v", err)
 	}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.referral_milestone_awards where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.referral_visits where code in (select code from public.referral_codes where profile_id = any($1::uuid[]))`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.referral_codes where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.problem_attempts where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($1::text[])`, ids)
-		_, _ = pool.Exec(ctx, `update public.referral_program set updated_by_profile_id = null where updated_by_profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_milestone_awards where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_visits where code in (select code from platform.referral_codes where profile_id = any($1::uuid[]))`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_codes where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_attempts where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($1::text[])`, ids)
+		_, _ = pool.Exec(ctx, `update platform.referral_program set updated_by_profile_id = null where updated_by_profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, ids)
 	}
 	clean()
 	defer func() {
 		_, _ = pool.Exec(ctx, `
-update public.referral_program
+update platform.referral_program
 set enabled = $1, referee_reward = $2, referrer_reward = $3, reward_cap = $4,
     reward_window_days = $5, milestones = $6, share_message = $7
 where id`, saved.enabled, saved.referee, saved.referrer, saved.cap, saved.window, saved.milestones, saved.msg)
 		clean()
 	}()
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status, email_verified_at)
-values ($1, 'owner-337@linearbits.com', 'Owner', false, 'free', 'none', now()),
-       ($2, 'referrer-337@acme-337.io', 'Referrer', false, 'free', 'none', now()),
-       ($3, 'one-337@acme-337.io', 'One', false, 'free', 'none', now()),
-       ($4, 'two-337@acme-337.io', 'Two', false, 'free', 'none', now()),
-       ($5, 'three-337@acme-337.io', 'Three', false, 'free', 'none', now())`,
-		ownerID, referrerID, claimants[0], claimants[1], claimants[2]); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $6, 'Owner', false, now()),
+       ($2, 'referrer-337@acme-337.io', 'Referrer', false, now()),
+       ($3, 'one-337@acme-337.io', 'One', false, now()),
+       ($4, 'two-337@acme-337.io', 'Two', false, now()),
+       ($5, 'three-337@acme-337.io', 'Three', false, now())`,
+		ownerID, referrerID, claimants[0], claimants[1], claimants[2], ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+select unnest($1::uuid[]), 'free', 'none'`, ids); err != nil {
 		t.Fatal(err)
 	}
 
 	db := database.NewDB(pool)
 	muxFor := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+		admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 			billingOverrideAuth{actor: actor}, app.AdminOwnership(db)).Register(mux)
 		return mux
 	}
-	owner := muxFor(&identitykit.Profile{ID: ownerID, Email: "owner-337@linearbits.com",
+	owner := muxFor(&identitykit.Profile{ID: ownerID, Email: ownerEmail,
 		AdminRole: identitykit.RoleOwner, IsAdmin: true})
 	referrer := muxFor(&identitykit.Profile{ID: referrerID, Email: "referrer-337@acme-337.io"})
 	members := make([]*http.ServeMux, len(claimants))
@@ -137,11 +151,11 @@ values ($1, 'owner-337@linearbits.com', 'Owner', false, 'free', 'none', now()),
 		t.Fatalf("PUT settings = %d", code)
 	}
 	if settings.RefereeReward != "two_week" || len(settings.Milestones) != 1 ||
-		settings.UpdatedByEmail == nil || *settings.UpdatedByEmail != "owner-337@linearbits.com" {
+		settings.UpdatedByEmail == nil || *settings.UpdatedByEmail != ownerEmail {
 		t.Fatalf("settings = %+v", settings)
 	}
 	var audits int
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.audit_logs
+	if err := pool.QueryRow(ctx, `select count(*) from platform.audit_logs
 where actor_profile_id = $1 and action = 'growth.referral_settings_update'`, ownerID).Scan(&audits); err != nil || audits != 1 {
 		t.Fatalf("settings audits = %d (%v)", audits, err)
 	}
@@ -192,21 +206,21 @@ where actor_profile_id = $1 and action = 'growth.referral_settings_update'`, own
 	}
 	var visits int
 	var landing string
-	if err := pool.QueryRow(ctx, `select count(*), max(landing_path) from public.referral_visits where code = $1`, code).Scan(&visits, &landing); err != nil || visits != 1 || landing != "/start" {
+	if err := pool.QueryRow(ctx, `select count(*), max(landing_path) from platform.referral_visits where code = $1`, code).Scan(&visits, &landing); err != nil || visits != 1 || landing != "/start" {
 		t.Fatalf("visits = %d landing=%q (%v)", visits, landing, err)
 	}
 
 	// Retention: a visit older than the 400-day window goes on the next pass,
 	// a recent one stays.
 	if _, err := pool.Exec(ctx, `
-insert into public.referral_visits (code, visitor_hash, landing_path, created_at)
+insert into platform.referral_visits (code, visitor_hash, landing_path, created_at)
 values ($1, repeat('a', 64), '/start', now() - interval '500 days')`, code); err != nil {
 		t.Fatalf("seed old visit: %v", err)
 	}
 	if pruned, err := admin.NewReferralRewardWorker(pool, nil, app.AdminReferralOwnership(database.NewDB(pool))).PruneVisits(ctx); err != nil || pruned < 1 {
 		t.Fatalf("prune = %d (%v), want at least the seeded row", pruned, err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.referral_visits where code = $1`, code).Scan(&visits); err != nil || visits != 1 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.referral_visits where code = $1`, code).Scan(&visits); err != nil || visits != 1 {
 		t.Fatalf("visits after prune = %d (%v), want the recent one only", visits, err)
 	}
 
@@ -248,7 +262,7 @@ values ($1, repeat('a', 64), '/start', now() - interval '500 days')`, code); err
 		}
 	}
 	var duration string
-	if err := pool.QueryRow(ctx, `select duration from public.comp_invitations
+	if err := pool.QueryRow(ctx, `select duration from platform.comp_invitations
 where redeemed_by_profile_id = $1 and referrer_profile_id = $2`, claimants[0], referrerID).Scan(&duration); err != nil || duration != "two_week" {
 		t.Fatalf("claim duration = %q (%v)", duration, err)
 	}
@@ -257,7 +271,7 @@ where redeemed_by_profile_id = $1 and referrer_profile_id = $2`, claimants[0], r
 	// two-friend milestone, once.
 	for _, id := range claimants[:2] {
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct)
 values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, id); err != nil {
 			t.Fatal(err)
 		}
@@ -269,8 +283,8 @@ values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, id); err != n
 	milestoneRows := func() (awards, comps int) {
 		t.Helper()
 		if err := pool.QueryRow(ctx, `
-select (select count(*) from public.referral_milestone_awards where profile_id = $1 and comp_invitation_id is not null),
-       (select count(*) from public.comp_invitations
+select (select count(*) from platform.referral_milestone_awards where profile_id = $1 and comp_invitation_id is not null),
+       (select count(*) from platform.comp_invitations
          where redeemed_by_profile_id = $1 and source = 'referral' and referrer_profile_id is null
            and duration = 'month' and note = 'Referral milestone: 2 friends')`, referrerID).Scan(&awards, &comps); err != nil {
 			t.Fatal(err)
@@ -284,7 +298,7 @@ select (select count(*) from public.referral_milestone_awards where profile_id =
 		t.Fatalf("second pass paid %d (%v), want 0", n, err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct)
 values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, claimants[2]); err != nil {
 		t.Fatal(err)
 	}

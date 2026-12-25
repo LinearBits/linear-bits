@@ -172,34 +172,17 @@ func TestExpiredCompCreditsAndFeatures(t *testing.T) {
 // So the strings are compared against the migration that owns them rather than
 // restated here.
 func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
-	const baseline = "009_platform_defaults_and_cms.sql"
-	baselineBody, err := embeddeddb.Migrations.ReadFile("migrations/" + baseline)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const proSix = "20261220033129_pro_gate_six_features.sql"
-	proSixBody, err := embeddeddb.Migrations.ReadFile("migrations/" + proSix)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const proCopy = "20261220204049_pro_plan_language_copy.sql"
-	proCopyBody, err := embeddeddb.Migrations.ReadFile("migrations/" + proCopy)
+	body, err := embeddeddb.Migrations.ReadFile("migrations/billing/002_billing_defaults.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	for _, plan := range defaultCatalog() {
 		want := freePlanDescription
-		owner := proSix
-		ownerBody := proSixBody
 		if plan.ID == PlanPro {
 			want = proPlanDescription
-			owner = proCopy
-			ownerBody = proCopyBody
 		} else if plan.ID == PlanStarter {
 			want = starterPlanDescription
-			owner = baseline
-			ownerBody = baselineBody
 		}
 		if plan.Description != want {
 			t.Errorf("plan %q (%s) description = %q, want %q",
@@ -207,9 +190,9 @@ func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
 		}
 		// A description the migration never writes is by definition drift: the
 		// DB catalog would serve one string and this fallback another.
-		if !strings.Contains(string(ownerBody), plan.Description) {
-			t.Errorf("plan %q description is not the copy %s seeds: %q",
-				plan.ID, owner, plan.Description)
+		if !strings.Contains(string(body), plan.Description) {
+			t.Errorf("plan %q description is not the copy billing/002_billing_defaults.sql seeds: %q",
+				plan.ID, plan.Description)
 		}
 		// The retired 239 copy promised every problem outright — the exact claim
 		// the wallet replaced.
@@ -226,16 +209,12 @@ func TestDefaultCatalogMirrorsOpenLibraryMigration(t *testing.T) {
 }
 
 func TestFallbackPlansMatchOpenLibraryPolicy(t *testing.T) {
-	openLibBody, err := embeddeddb.Migrations.ReadFile("migrations/20261218022800_open_problem_library_and_solutions.sql")
+	baselineBody, err := embeddeddb.Migrations.ReadFile("migrations/billing/002_billing_defaults.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	proSixBody, err := embeddeddb.Migrations.ReadFile("migrations/20261220033129_pro_gate_six_features.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
-	sql := string(openLibBody)
-	proSixSQL := string(proSixBody)
+	sql := string(baselineBody)
+	proSixSQL := sql
 
 	byID := map[string][]string{}
 	for _, plan := range defaultCatalog() {
@@ -283,10 +262,6 @@ func TestFallbackPlansMatchOpenLibraryPolicy(t *testing.T) {
 		}
 	}
 	// Saving learning to the account is Pro (legacy Starter keeps its grant); Free must NOT carry personalization.
-	baselineBody, err := embeddeddb.Migrations.ReadFile("migrations/009_platform_defaults_and_cms.sql")
-	if err != nil {
-		t.Fatal(err)
-	}
 	baselineSQL := string(baselineBody)
 	if strings.Contains(baselineSQL, "'plan', 'free', 'personalization'") {
 		t.Fatal("default grant rules must not grant Free the personalization entitlement")
@@ -320,7 +295,7 @@ func TestFallbackPlansMatchOpenLibraryPolicy(t *testing.T) {
 // row the migration never inserts resolves to ErrTokenActionUnknown at spend
 // time — a wallet that refuses to spend, with nothing in the build to say why.
 func TestTokenActionConstantsMatchTheSeededPriceSheet(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/009_platform_defaults_and_cms.sql")
+	body, err := embeddeddb.Migrations.ReadFile("migrations/billing/002_billing_defaults.sql")
 	if err != nil {
 		t.Fatal(err)
 	}

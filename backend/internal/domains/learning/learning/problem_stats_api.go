@@ -33,7 +33,7 @@ const (
 	// of cards, not the whole catalog.
 	maxStatsProblemIDs = 100
 	// problemStatsRefreshInterval is how often StartProblemStatsWorker recomputes
-	// public.problem_stats. Page views only read the precomputed rows.
+	// learn.problem_stats. Page views only read the precomputed rows.
 	problemStatsRefreshInterval = 15 * time.Minute
 	// problemStatsWorkerWait keeps the first scheduled pass off the boot path.
 	problemStatsWorkerWait = 3 * time.Minute

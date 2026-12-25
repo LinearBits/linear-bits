@@ -15,7 +15,7 @@ func (r *CredentialStore) ReserveSIWEChallenge(ctx context.Context, profileID st
 	if len(nonceHash) != 32 || len(bindingHash) != 32 {
 		return fmt.Errorf("invalid SIWE challenge")
 	}
-	if _, err := r.db.Pool().Exec(ctx, `delete from public.auth_siwe_challenges where expires_at <= now()`); err != nil {
+	if _, err := r.db.Pool().Exec(ctx, `delete from identity.auth_siwe_challenges where expires_at <= now()`); err != nil {
 		return fmt.Errorf("prune SIWE challenges: %w", err)
 	}
 	var pid pgtype.UUID
@@ -25,7 +25,7 @@ func (r *CredentialStore) ReserveSIWEChallenge(ctx context.Context, profileID st
 		}
 	}
 	_, err := r.db.Pool().Exec(ctx, `
-		insert into public.auth_siwe_challenges (profile_id, nonce_hash, session_binding_hash, domain, expires_at)
+		insert into identity.auth_siwe_challenges (profile_id, nonce_hash, session_binding_hash, domain, expires_at)
 		values ($1, $2, $3, $4, $5)`,
 		pid, nonceHash, bindingHash, domain, pgtype.Timestamptz{Time: expiresAt, Valid: true})
 	if err != nil {
@@ -42,7 +42,7 @@ func (r *CredentialStore) ConsumeSIWEChallenge(ctx context.Context, nonceHash, b
 		profileID string
 	)
 	err := r.db.Pool().QueryRow(ctx, `
-		delete from public.auth_siwe_challenges
+		delete from identity.auth_siwe_challenges
 		where nonce_hash = $1 and session_binding_hash = $2 and consumed_at is null and expires_at > now()
 		returning domain, coalesce(profile_id::text, '')`, nonceHash, bindingHash).Scan(&domain, &profileID)
 	if database.IsNoRows(err) {

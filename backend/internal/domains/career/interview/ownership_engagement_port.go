@@ -33,12 +33,12 @@ func EngagementSessionMetricsQuery(
 	rows, err := q.Query(ctx, `
 with collab_sessions as (
   select s.id, s.purpose, s.created_at, s.ended_at
-  from public.interview_sessions s
+  from collab.interview_sessions s
   where not (s.owner_profile_id = any($3::uuid[])) and s.created_at < $2
 ), joined as (
   select s.purpose, p.session_id, p.profile_id, p.first_joined_at
   from collab_sessions s
-  join public.interview_participants p on p.session_id = s.id
+  join collab.interview_participants p on p.session_id = s.id
   where not (p.profile_id = any($3::uuid[]))
     and p.admission_status = 'approved'
     and p.first_joined_at >= $1 and p.first_joined_at < $2

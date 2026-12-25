@@ -43,20 +43,20 @@ func TestCourseCompletionIgnoresRequiredItemsOutsideVisibleTopics(t *testing.T) 
 	visibleID := "completion-visible-" + suffix
 	topiclessID := "completion-topicless-" + suffix
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.course_enrollments where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.lesson_reads where item_id = $1`, visibleID)
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.course_enrollments where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.lesson_reads where item_id = $1`, visibleID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Visible completion course')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Visible completion course')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, 'Visible topic')`, topicID, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, 'Visible topic')`, topicID, courseID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, kind, title, published_at) values
+insert into learn.items (id, course_id, topic_id, kind, title, published_at) values
   ($1, $2, $3, 'reading', 'Visible reading', now()),
   ($4, $2, null, 'reading', 'Topicless reading', now())`, visibleID, courseID, topicID, topiclessID); err != nil {
 		t.Fatal(err)
@@ -113,20 +113,20 @@ func TestCourseCompletionAcceptsCurrentRecallWithoutVerifiedRun(t *testing.T) {
 		t.Fatal("fixture has no recall definition")
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.course_enrollments where course_id = $1`, courseID)
-		_, _ = pool.Exec(ctx, `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(ctx, `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(ctx, `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(ctx, `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(ctx, `delete from learn.course_enrollments where course_id = $1`, courseID)
+		_, _ = pool.Exec(ctx, `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(ctx, `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(ctx, `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(ctx, `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Recall course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Recall topic')`, []any{topicID, courseID}},
-		{`insert into public.problems (id, plugin_id, title) values ($1, $2, 'Recall problem')`, []any{problemID, pluginID}},
-		{`insert into public.items (id, course_id, topic_id, kind, problem_id, title, published_at)
+		{`insert into learn.courses (id, title) values ($1, 'Recall course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Recall topic')`, []any{topicID, courseID}},
+		{`insert into learn.problems (id, plugin_id, title) values ($1, $2, 'Recall problem')`, []any{problemID, pluginID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, problem_id, title, published_at)
 		  values ($1, $2, $3, 'problem', $4, 'Recall item', now())`, []any{itemID, courseID, topicID, problemID}},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {
@@ -178,22 +178,22 @@ func TestCourseCompletionAcceptsRunLatchedUnderItemID(t *testing.T) {
 	problemID := "run-problem-" + suffix
 	itemID := "run-item-" + suffix
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.course_enrollments where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.course_enrollments where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Run course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Run topic')`, []any{topicID, courseID}},
-		{`insert into public.problems (id, title) values ($1, 'Run problem')`, []any{problemID}},
-		{`insert into public.items (id, course_id, topic_id, kind, problem_id, title, published_at)
+		{`insert into learn.courses (id, title) values ($1, 'Run course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Run topic')`, []any{topicID, courseID}},
+		{`insert into learn.problems (id, title) values ($1, 'Run problem')`, []any{problemID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, problem_id, title, published_at)
 		  values ($1, $2, $3, 'problem', $4, 'Run item', now())`, []any{itemID, courseID, topicID, problemID}},
-		{`insert into public.problem_progress
+		{`insert into learn.problem_progress
 		  (profile_id, problem_id, attempts, correct, mastered, run_passed, run_passed_version, run_passed_at, updated_at)
 		  values ($1, $2, 1, 1, true, true, '1', now(), now())`, []any{owner, itemID}},
 	} {
@@ -213,7 +213,7 @@ func TestCourseCompletionAcceptsRunLatchedUnderItemID(t *testing.T) {
 			evidence.CoursesCompleted, evidence.TopicsMastered)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, attempts, correct, mastered, run_passed, run_passed_version, run_passed_at, updated_at)
 values ($1, $2, 1, 1, true, true, '1', now(), now())`, owner, problemID); err != nil {
 		t.Fatal(err)
@@ -226,7 +226,7 @@ values ($1, $2, 1, 1, true, true, '1', now(), now())`, owner, problemID); err !=
 		t.Fatalf("aliased runs counted as distinct solves: solved=%d attested=%d, want 1/1",
 			evidence.SolvedProblems, evidence.AttestedSolves)
 	}
-	if _, err := pool.Exec(ctx, `update public.items set content_version = '2' where id = $1`, itemID); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.items set content_version = '2' where id = $1`, itemID); err != nil {
 		t.Fatal(err)
 	}
 	evidence, err = repo.RewardEvidence(ctx, owner, time.Now())
@@ -261,13 +261,13 @@ func typeAlongTestOwner(t *testing.T, pool *pgxpool.Pool, name string) string {
 	t.Helper()
 	var ownerID string
 	if err := pool.QueryRow(context.Background(), `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ($1, false)
 returning id::text`, name).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	})
 	return ownerID
 }
@@ -279,12 +279,12 @@ func typeAlongTestPublishedItem(t *testing.T, pool *pgxpool.Pool, courseID, item
 	t.Helper()
 	ctx := context.Background()
 	if _, err := pool.Exec(ctx, `
-insert into public.courses (id, title) values ($1, 'TypeAlong batch test course')
+insert into learn.courses (id, title) values ($1, 'TypeAlong batch test course')
 on conflict (id) do update set archived_at = null`, courseID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, kind, title, published_at)
+insert into learn.items (id, course_id, kind, title, published_at)
 values ($1, $2, 'reading', 'TypeAlong batch test reading', now())
 on conflict (id) do update set
   course_id = excluded.course_id, archived_at = null, published_at = now()`,
@@ -292,8 +292,8 @@ on conflict (id) do update set
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where id = $1`, itemID)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where id = $1`, itemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
 	})
 }
 
@@ -421,7 +421,7 @@ func TestUpsertTypeAlongProgressKeepsItemsNamedLikeSurfaceKeys(t *testing.T) {
 
 	var onLookalike int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.typealong_progress where profile_id = $1 and item_id = $2`,
+select count(*) from learn.typealong_progress where profile_id = $1 and item_id = $2`,
 		owner, lookalike).Scan(&onLookalike); err != nil {
 		t.Fatal(err)
 	}
@@ -441,7 +441,7 @@ func TestTypeAlongSurfacePrefixesDoNotShadowCatalogIDs(t *testing.T) {
 		patterns = append(patterns, prefix+"%")
 	}
 	rows, err := pool.Query(context.Background(), `
-select id from public.items
+select id from learn.items
 where archived_at is null and (id like any($1::text[]) or id ~ '^lesson-.+-[0-9]+$')
 order by id limit 10`, patterns)
 	if err != nil {
@@ -491,7 +491,7 @@ func TestProblemJoinsFallbackWhenItemProblemIDIsNull(t *testing.T) {
 			src = src[:end]
 		}
 		for _, banned := range []string{
-			"join public.problems p on p.id = i.problem_id",
+			"join learn.problems p on p.id = i.problem_id",
 			"on problem.id = i.problem_id",
 		} {
 			if strings.Contains(src, banned) {

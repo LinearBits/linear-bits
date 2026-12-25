@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/app/mailrecipients"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -34,7 +35,8 @@ func TestEngagementReportAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, profileID, "free")
 	var eventID, sessionID string
 	err = pool.QueryRow(ctx, `select gen_random_uuid()::text, gen_random_uuid()::text`).Scan(&eventID, &sessionID)
 	if err != nil {
@@ -57,7 +59,7 @@ func TestEngagementReportAgainstPostgres(t *testing.T) {
 		}
 	}
 	var ingested int
-	err = pool.QueryRow(ctx, `select count(*) from public.product_engagement_events where id=$1::uuid`, eventID).Scan(&ingested)
+	err = pool.QueryRow(ctx, `select count(*) from platform.product_engagement_events where id=$1::uuid`, eventID).Scan(&ingested)
 	if err != nil || ingested != 1 {
 		t.Fatalf("event deduplication count=%d error=%v", ingested, err)
 	}
@@ -79,7 +81,7 @@ func TestEngagementReportAgainstPostgres(t *testing.T) {
 	for _, action := range []string{"course", "lesson"} {
 		var id string
 		err = pool.QueryRow(ctx, `
-insert into public.product_engagement_events
+insert into platform.product_engagement_events
   (id, profile_id, session_id, name, feature, action, problem_id)
 values (gen_random_uuid(), $1::uuid, gen_random_uuid(), 'library_viewed', 'library', $2, 'admin-smoke-problem')
 returning id::text`, profileID, action).Scan(&id)
@@ -91,7 +93,7 @@ returning id::text`, profileID, action).Scan(&id)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		if _, err := pool.Exec(cleanupCtx, `delete from public.product_engagement_events where id::text=any($1::text[])`, eventIDs); err != nil {
+		if _, err := pool.Exec(cleanupCtx, `delete from platform.product_engagement_events where id::text=any($1::text[])`, eventIDs); err != nil {
 			t.Errorf("clean engagement fixture: %v", err)
 		}
 	}()
@@ -131,9 +133,9 @@ returning id::text`, profileID, action).Scan(&id)
 	}
 	var unvisitedRoom string
 	err = pool.QueryRow(ctx, `
-select s.item_id from public.memory_room_specs s join public.items i on i.id=s.item_id
+select s.item_id from learn.memory_room_specs s join learn.items i on i.id=s.item_id
 where i.published_at is not null and i.archived_at is null
-  and not exists (select 1 from public.product_engagement_events e
+  and not exists (select 1 from platform.product_engagement_events e
     where e.problem_id=s.item_id and e.name='room_opened')
 limit 1`).Scan(&unvisitedRoom)
 	if err != nil {
@@ -158,10 +160,10 @@ limit 1`).Scan(&unvisitedRoom)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.admin_feedback_digest_deliveries where period='weekly' and period_end=$1 and recipient='admin-smoke@example.test'`, period.End)
+		_, _ = pool.Exec(cleanupCtx, `delete from platform.admin_feedback_digest_deliveries where period='weekly' and period_end=$1 and recipient='admin-smoke@example.test'`, period.End)
 	}()
 	var deliveryCount int
-	err = pool.QueryRow(ctx, `select count(*) from crm_ops.admin_feedback_digest_deliveries where period='weekly' and period_end=$1 and recipient='admin-smoke@example.test'`, period.End).Scan(&deliveryCount)
+	err = pool.QueryRow(ctx, `select count(*) from platform.admin_feedback_digest_deliveries where period='weekly' and period_end=$1 and recipient='admin-smoke@example.test'`, period.End).Scan(&deliveryCount)
 	if err != nil || deliveryCount != 1 {
 		t.Fatalf("digest delivery count=%d error=%v", deliveryCount, err)
 	}
@@ -184,9 +186,9 @@ func TestFeedbackAnalysisAgainstPostgres(t *testing.T) {
 	for _, severity := range []string{"high", "medium"} {
 		var id string
 		err = pool.QueryRow(ctx, `
-insert into crm_ops.tickets
-  (ticket_origin,status,priority,reference,kind,severity,subject,description,target_type,target_id)
-values ('product_feedback','new','normal','ADM-'||gen_random_uuid()::text,'bug',$1,'Memory room is slow','The room takes too long to load','problem','admin-feedback-smoke')
+insert into platform.feedback_tickets
+  (status,priority,reference,kind,severity,subject,description,target_type,target_id)
+values ('new','normal','ADM-'||gen_random_uuid()::text,'bug',$1,'Memory room is slow','The room takes too long to load','problem','admin-feedback-smoke')
 returning id::text`, severity).Scan(&id)
 		if err != nil {
 			t.Fatal(err)
@@ -196,7 +198,7 @@ returning id::text`, severity).Scan(&id)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		if _, err := pool.Exec(cleanupCtx, `delete from crm_ops.tickets where id=any($1::text[])`, ids); err != nil {
+		if _, err := pool.Exec(cleanupCtx, `delete from platform.feedback_tickets where id=any($1::text[])`, ids); err != nil {
 			t.Errorf("clean feedback fixture: %v", err)
 		}
 	}()
@@ -247,9 +249,10 @@ func TestProductUpdatePreparationAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	profileID := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	profileID := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, profileID, "free")
 	_, err = pool.Exec(ctx, `
-insert into public.learning_engagement_email_preferences
+insert into learn.learning_engagement_email_preferences
   (profile_id, product_updates, unsubscribe_token)
 values ($1::uuid, true, gen_random_uuid()::text)`, profileID)
 	if err != nil {
@@ -258,7 +261,7 @@ values ($1::uuid, true, gen_random_uuid()::text)`, profileID)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanupCtx, `delete from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(cleanupCtx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID)
 	}()
 	h := &Handler{db: database.NewDB(pool), productUpdateDeliveryReady: true, ports: testOwnershipPorts(pool)}
 	view, err := h.productUpdateView(ctx)
@@ -267,7 +270,7 @@ values ($1::uuid, true, gen_random_uuid()::text)`, profileID)
 	}
 	var campaignID string
 	err = pool.QueryRow(ctx, `
-insert into public.admin_product_update_campaigns (id, subject, body)
+insert into platform.admin_product_update_campaigns (id, subject, body)
 values (gen_random_uuid(), 'Learning update', 'An update for opted-in learners.')
 returning id::text`).Scan(&campaignID)
 	if err != nil {
@@ -276,8 +279,8 @@ returning id::text`).Scan(&campaignID)
 	defer func() {
 		cleanupCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
 		defer done()
-		_, _ = pool.Exec(cleanupCtx, `delete from kernel.notification_email_outbox where event='product_updates' and dedupe_key='product-update:'||$1`, campaignID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.admin_product_update_campaigns where id=$1::uuid`, campaignID)
+		_, _ = pool.Exec(cleanupCtx, `delete from platform.notification_email_outbox where event='product_updates' and dedupe_key='product-update:'||$1`, campaignID)
+		_, _ = pool.Exec(cleanupCtx, `delete from platform.admin_product_update_campaigns where id=$1::uuid`, campaignID)
 	}()
 	claim, err := h.claimProductCampaign(ctx)
 	if err != nil || claim.ID != campaignID {
@@ -288,20 +291,20 @@ returning id::text`).Scan(&campaignID)
 	}
 	var status string
 	var queued int
-	err = pool.QueryRow(ctx, `select status from public.admin_product_update_campaigns where id=$1::uuid`, campaignID).Scan(&status)
+	err = pool.QueryRow(ctx, `select status from platform.admin_product_update_campaigns where id=$1::uuid`, campaignID).Scan(&status)
 	if err != nil || status != "prepared" {
 		t.Fatalf("campaign status=%s error=%v", status, err)
 	}
-	err = pool.QueryRow(ctx, `select count(*) from kernel.notification_email_outbox where profile_id=$1::uuid and event='product_updates' and dedupe_key='product-update:'||$2`, profileID, campaignID).Scan(&queued)
+	err = pool.QueryRow(ctx, `select count(*) from platform.notification_email_outbox where profile_id=$1::uuid and event='product_updates' and dedupe_key='product-update:'||$2`, profileID, campaignID).Scan(&queued)
 	if err != nil || queued != 1 {
 		t.Fatalf("queued=%d error=%v", queued, err)
 	}
-	_, err = pool.Exec(ctx, `update public.learning_engagement_email_preferences set product_updates=false where profile_id=$1::uuid`, profileID)
+	_, err = pool.Exec(ctx, `update learn.learning_engagement_email_preferences set product_updates=false where profile_id=$1::uuid`, profileID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	var token string
-	err = pool.QueryRow(ctx, `select unsubscribe_token from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(&token)
+	err = pool.QueryRow(ctx, `select unsubscribe_token from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(&token)
 	if err != nil {
 		t.Fatal(err)
 	}

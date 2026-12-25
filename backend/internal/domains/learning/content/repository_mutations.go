@@ -28,8 +28,8 @@ func (r *Repository) UpdateItem(ctx context.Context, id string, in ItemInput) (*
 	if in.Difficulty != nil {
 		if scanErr := tx.QueryRow(ctx, `
 select coalesce(p.difficulty, i.difficulty, '')
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 where i.id = $1`, id).Scan(&prevDifficulty); scanErr != nil && !database.IsNoRows(scanErr) {
 			return nil, scanErr
 		}
@@ -64,7 +64,7 @@ where i.id = $1`, id).Scan(&prevDifficulty); scanErr != nil && !database.IsNoRow
 	}
 	if in.Difficulty != nil && row.Kind == "problem" && row.ProblemID.Valid && strings.TrimSpace(row.ProblemID.String) != "" {
 		if _, err := tx.Exec(ctx, `
-update public.problems set difficulty = $1, updated_at = now()
+update learn.problems set difficulty = $1, updated_at = now()
 where id = $2 and difficulty is distinct from $1`, *in.Difficulty, row.ProblemID.String); err != nil {
 			return nil, err
 		}
@@ -153,7 +153,7 @@ func (r *Repository) UpdateProblem(ctx context.Context, id string, in ProblemInp
 	}
 	var prevDifficulty string
 	if in.Difficulty != nil {
-		if scanErr := tx.QueryRow(ctx, `select coalesce(difficulty, '') from public.problems where id = $1`, id).Scan(&prevDifficulty); scanErr != nil && !database.IsNoRows(scanErr) {
+		if scanErr := tx.QueryRow(ctx, `select coalesce(difficulty, '') from learn.problems where id = $1`, id).Scan(&prevDifficulty); scanErr != nil && !database.IsNoRows(scanErr) {
 			return nil, scanErr
 		}
 	}
@@ -168,7 +168,7 @@ func (r *Repository) UpdateProblem(ctx context.Context, id string, in ProblemInp
 	}
 	if in.Difficulty != nil {
 		if _, err := tx.Exec(ctx, `
-update public.items set difficulty = $1, updated_at = now()
+update learn.items set difficulty = $1, updated_at = now()
 where problem_id = $2 and kind = 'problem' and difficulty is distinct from $1`, *in.Difficulty, id); err != nil {
 			return nil, err
 		}
@@ -205,7 +205,7 @@ func setProblemGist(ctx context.Context, tx pgx.Tx, id string, gist *string) err
 		return nil
 	}
 	_, err := tx.Exec(ctx,
-		`update public.problems set gist = nullif($2, ''), updated_at = now() where id = $1`,
+		`update learn.problems set gist = nullif($2, ''), updated_at = now() where id = $1`,
 		id, strings.TrimSpace(*gist))
 	return err
 }

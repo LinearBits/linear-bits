@@ -24,21 +24,21 @@ func TestReviewRepsCountOnlyDueRegradesAndFirstGradesAreCapped(t *testing.T) {
 	courseID, problemID := "reps-course-"+suffix, "reps-problem-"+suffix
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Reps course')`, courseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Reps course')`, courseID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.problems (id, title) values ($1, 'Reps problem')`, problemID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.problems (id, title) values ($1, 'Reps problem')`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	items := make([]string, maxFirstReviewGradesPerDay+1)
 	for i := range items {
 		items[i] = "reps-item-" + strconv.Itoa(i) + "-" + suffix
 		if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, problem_id, kind, title, published_at)
+insert into learn.items (id, course_id, problem_id, kind, title, published_at)
 values ($1, $2, $3, 'problem', 'Reps item', now())`, items[i], courseID, problemID); err != nil {
 			t.Fatal(err)
 		}

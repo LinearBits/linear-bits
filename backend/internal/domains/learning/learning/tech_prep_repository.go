@@ -44,7 +44,7 @@ func (r *Repository) GetTechPrepState(ctx context.Context, ownerID string) (Tech
 	var profileUpdated time.Time
 	err = tx.QueryRow(ctx, `
 select category_order, study_pack_items, updated_at
-from public.tech_prep_profiles
+from learn.tech_prep_profiles
 where profile_id = $1`, uid).Scan(&catOrderRaw, &studyPackRaw, &profileUpdated)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return TechPrepStateResponse{}, err
@@ -68,7 +68,7 @@ where profile_id = $1`, uid).Scan(&catOrderRaw, &studyPackRaw, &profileUpdated)
 
 	skillRows, err := tx.Query(ctx, `
 select skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at
-from public.tech_prep_skill_state
+from learn.tech_prep_skill_state
 where profile_id = $1
 order by updated_at desc, skill_id
 limit $2`, uid, maxTechPrepSkillRows)
@@ -102,7 +102,7 @@ limit $2`, uid, maxTechPrepSkillRows)
 
 	attemptRows, err := tx.Query(ctx, `
 select id::text, skill_id, mode, score, total, duration_seconds, created_at
-from public.tech_prep_quiz_attempts
+from learn.tech_prep_quiz_attempts
 where profile_id = $1
 order by created_at desc
 limit $2`, uid, maxTechPrepRecentAttempts)
@@ -175,7 +175,7 @@ func (r *Repository) UpsertTechPrepProfile(
 	}
 	var updatedAt time.Time
 	err = r.db.Pool().QueryRow(ctx, `
-insert into public.tech_prep_profiles (profile_id, category_order, study_pack_items, updated_at)
+insert into learn.tech_prep_profiles (profile_id, category_order, study_pack_items, updated_at)
 values ($1, $2::jsonb, $3::jsonb, now())
 on conflict (profile_id) do update set
     category_order = excluded.category_order,
@@ -207,20 +207,20 @@ func (r *Repository) UpsertTechPrepSkillState(
 	var updatedAt time.Time
 	var practicedOut []byte
 	err = r.db.Pool().QueryRow(ctx, `
-insert into public.tech_prep_skill_state (
+insert into learn.tech_prep_skill_state (
     profile_id, skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at
 ) values ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, now())
 on conflict (profile_id, skill_id) do update set
     mastery = excluded.mastery,
     starred = excluded.starred,
-    flashcards_reviewed = greatest(public.tech_prep_skill_state.flashcards_reviewed, excluded.flashcards_reviewed),
-    incidents_solved = greatest(public.tech_prep_skill_state.incidents_solved, excluded.incidents_solved),
+    flashcards_reviewed = greatest(learn.tech_prep_skill_state.flashcards_reviewed, excluded.flashcards_reviewed),
+    incidents_solved = greatest(learn.tech_prep_skill_state.incidents_solved, excluded.incidents_solved),
     practiced_question_ids = case
-        when jsonb_array_length(excluded.practiced_question_ids) = 0 then public.tech_prep_skill_state.practiced_question_ids
+        when jsonb_array_length(excluded.practiced_question_ids) = 0 then learn.tech_prep_skill_state.practiced_question_ids
         else (
             select coalesce(jsonb_agg(distinct qid), '[]'::jsonb)
             from (
-                select jsonb_array_elements_text(public.tech_prep_skill_state.practiced_question_ids) as qid
+                select jsonb_array_elements_text(learn.tech_prep_skill_state.practiced_question_ids) as qid
                 union
                 select jsonb_array_elements_text(excluded.practiced_question_ids) as qid
             ) merged
@@ -260,13 +260,13 @@ func (r *Repository) SaveTechPrepQuestionPracticed(
 	var practicedRaw []byte
 	var updatedAt time.Time
 	err = tx.QueryRow(ctx, `
-insert into public.tech_prep_skill_state (
+insert into learn.tech_prep_skill_state (
     profile_id, skill_id, mastery, practiced_question_ids, updated_at
 ) values ($1, $2, case when $3 then 'studying' else 'not_started' end, '[]'::jsonb, now())
 on conflict (profile_id, skill_id) do update set
     mastery = case
-        when $3 and public.tech_prep_skill_state.mastery = 'not_started' then 'studying'
-        else public.tech_prep_skill_state.mastery
+        when $3 and learn.tech_prep_skill_state.mastery = 'not_started' then 'studying'
+        else learn.tech_prep_skill_state.mastery
     end,
     updated_at = now()
 returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at`,
@@ -303,7 +303,7 @@ returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, pra
 		return TechPrepSkillStateDTO{}, err
 	}
 	err = tx.QueryRow(ctx, `
-update public.tech_prep_skill_state
+update learn.tech_prep_skill_state
 set practiced_question_ids = $3::jsonb, updated_at = now()
 where profile_id = $1 and skill_id = $2
 returning updated_at`, uid, skillID, nextJSON).Scan(&updatedAt)
@@ -333,7 +333,7 @@ func (r *Repository) InsertTechPrepAttempt(
 
 	var createdAt time.Time
 	err = tx.QueryRow(ctx, `
-insert into public.tech_prep_quiz_attempts (
+insert into learn.tech_prep_quiz_attempts (
     profile_id, skill_id, mode, score, total, duration_seconds
 ) values ($1, $2, $3, $4, $5, $6)
 returning id::text, created_at`,
@@ -361,18 +361,18 @@ returning id::text, created_at`,
 	var practicedRaw []byte
 	var skillUpdatedAt time.Time
 	err = tx.QueryRow(ctx, `
-insert into public.tech_prep_skill_state (
+insert into learn.tech_prep_skill_state (
     profile_id, skill_id, mastery, flashcards_reviewed, incidents_solved, updated_at
 ) values ($1, $2, $3, $4, $5, now())
 on conflict (profile_id, skill_id) do update set
     mastery = case
-        when public.tech_prep_skill_state.mastery = 'mastered' then 'mastered'
+        when learn.tech_prep_skill_state.mastery = 'mastered' then 'mastered'
         when excluded.mastery = 'mastered' then 'mastered'
-        when public.tech_prep_skill_state.mastery = 'not_started' then 'studying'
-        else public.tech_prep_skill_state.mastery
+        when learn.tech_prep_skill_state.mastery = 'not_started' then 'studying'
+        else learn.tech_prep_skill_state.mastery
     end,
-    flashcards_reviewed = least($6, public.tech_prep_skill_state.flashcards_reviewed + excluded.flashcards_reviewed),
-    incidents_solved = least($7, public.tech_prep_skill_state.incidents_solved + excluded.incidents_solved),
+    flashcards_reviewed = least($6, learn.tech_prep_skill_state.flashcards_reviewed + excluded.flashcards_reviewed),
+    incidents_solved = least($7, learn.tech_prep_skill_state.incidents_solved + excluded.incidents_solved),
     updated_at = now()
 returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, practiced_question_ids, notes, updated_at`,
 		uid, attempt.SkillID, targetMastery, addCards, addIncidents,
@@ -396,7 +396,7 @@ returning skill_id, mastery, starred, flashcards_reviewed, incidents_solved, pra
 	err = tx.QueryRow(ctx, `
 select count(*)::int,
        coalesce(max(round((score::numeric * 100) / nullif(total, 0)))::int, 0)
-from public.tech_prep_quiz_attempts
+from learn.tech_prep_quiz_attempts
 where profile_id = $1 and skill_id = $2`, uid, attempt.SkillID).Scan(&count, &bestPct)
 	if err != nil {
 		return TechPrepAttemptDTO{}, TechPrepSkillStatsDTO{}, nil, err

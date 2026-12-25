@@ -42,7 +42,7 @@ func TestPasswordSignupAndLoginUsePersistedAccount(t *testing.T) {
 	endpoint := handler.SessionMiddleware(mux)
 	email := fmt.Sprintf("auth-flow-%d@example.com", time.Now().UnixNano())
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where email = $1`, email)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where email = $1`, email)
 	})
 	var cookies []*http.Cookie
 	request := func(path, body string, cookie *http.Cookie) *httptest.ResponseRecorder {

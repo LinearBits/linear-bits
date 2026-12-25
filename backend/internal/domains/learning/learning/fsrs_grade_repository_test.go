@@ -47,13 +47,13 @@ func TestApplyReviewGradeSerializesConflictingRatings(t *testing.T) {
 
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('FSRS atomic grade test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	}()
 
 	repo := TestRepository(database.NewDB(pool))
@@ -62,18 +62,18 @@ returning id::text`).Scan(&ownerID); err != nil {
 	contentProblemID := "fsrs-atomic-concurrency-content"
 	courseID := "fsrs-atomic-course"
 	if _, err := pool.Exec(ctx, `
-insert into public.courses (id, title) values ($1, 'FSRS atomic course')
+insert into learn.courses (id, title) values ($1, 'FSRS atomic course')
 on conflict (id) do update set archived_at = null`, courseID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problems (id, title, difficulty)
+insert into learn.problems (id, title, difficulty)
 values ($1, 'FSRS atomic problem', 'Medium')
 on conflict (id) do update set archived_at = null`, contentProblemID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, problem_id, kind, title, published_at)
+insert into learn.items (id, course_id, problem_id, kind, title, published_at)
 values ($2, $1, $3, 'problem', 'FSRS atomic problem', now())
 on conflict (id) do update set
   course_id = excluded.course_id,
@@ -83,10 +83,10 @@ on conflict (id) do update set
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, contentProblemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, contentProblemID)
 	}()
-	if _, err := pool.Exec(ctx, `update public.problems set archived_at = now() where id = $1`, contentProblemID); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.problems set archived_at = now() where id = $1`, contentProblemID); err != nil {
 		t.Fatal(err)
 	}
 	eligible, err := repo.catalog.ReviewGradeEligibleProblem(ctx, problemID)
@@ -96,7 +96,7 @@ on conflict (id) do update set
 	if eligible {
 		t.Fatal("item linked to archived problem remained gradeable")
 	}
-	if _, err := pool.Exec(ctx, `update public.problems set archived_at = null where id = $1`, contentProblemID); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.problems set archived_at = null where id = $1`, contentProblemID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.UpsertReviews(ctx, ownerID, []ReviewCardDTO{{
@@ -178,7 +178,7 @@ on conflict (id) do update set
 		attemptCount int
 	)
 	if err := pool.QueryRow(ctx, `
-select coalesce(min(id::text), ''), count(*) from public.problem_attempts
+select coalesce(min(id::text), ''), count(*) from learn.problem_attempts
 where profile_id = $1 and problem_id = $2 and detail ? 'fsrsGrade'`,
 		ownerID, problemID,
 	).Scan(&attemptID, &attemptCount); err != nil {

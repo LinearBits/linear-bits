@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// StartProblemStatsWorker keeps public.problem_stats fresh on a schedule. No-op
+// StartProblemStatsWorker keeps learn.problem_stats fresh on a schedule. No-op
 // without a store that can aggregate. Public stats reads never start a refresh.
 func StartProblemStatsWorker(ctx context.Context, store ProblemStatsStore) {
 	if store == nil {

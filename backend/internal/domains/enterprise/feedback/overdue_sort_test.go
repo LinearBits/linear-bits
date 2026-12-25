@@ -99,7 +99,7 @@ func TestOverdueAndSortAgainstPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where ticket_origin = 'product_feedback' and description like 'sla48 %'`)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where description like 'sla48 %'`)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -114,7 +114,7 @@ func TestOverdueAndSortAgainstPostgres(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pool.Exec(ctx, `update crm_ops.tickets
+		if _, err := pool.Exec(ctx, `update platform.feedback_tickets
 set created_at = now() - $2::interval, updated_at = now() - $2::interval, priority = $3 where id = $1`,
 			it.ID, age.String(), priority); err != nil {
 			t.Fatal(err)
@@ -171,11 +171,11 @@ set created_at = now() - $2::interval, updated_at = now() - $2::interval, priori
 			t.Fatal(err)
 		}
 	}
-	if _, err := pool.Exec(ctx, `update crm_ops.tickets set last_reply_at = now() - interval '72 hours'
+	if _, err := pool.Exec(ctx, `update platform.feedback_tickets set last_reply_at = now() - interval '72 hours'
 where id = $1`, quiet.ID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `update crm_ops.tickets set last_reply_at = now() - interval '60 hours'
+	if _, err := pool.Exec(ctx, `update platform.feedback_tickets set last_reply_at = now() - interval '60 hours'
 where id = $1`, chased.ID); err != nil {
 		t.Fatal(err)
 	}

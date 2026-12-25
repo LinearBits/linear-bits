@@ -151,15 +151,15 @@ do update set amount = excluded.amount`, sourceKind, sourceID, key, amount)
 	return true, err
 }
 
-// SyncPlanCatalogFeatureTx mirrors a plan feature toggle onto public.plan_catalog.features.
+// SyncPlanCatalogFeatureTx mirrors a plan feature toggle onto billing.plan_catalog.features.
 func SyncPlanCatalogFeatureTx(ctx context.Context, tx pgx.Tx, planID, key string, included bool) error {
 	query := `
-update public.plan_catalog
+update billing.plan_catalog
 set features = array_remove(features, $2::text), updated_at = now()
 where id = $1 and $2::text = any(features)`
 	if included {
 		query = `
-update public.plan_catalog
+update billing.plan_catalog
 set features = array_append(features, $2::text), updated_at = now()
 where id = $1 and not ($2::text = any(features))`
 	}

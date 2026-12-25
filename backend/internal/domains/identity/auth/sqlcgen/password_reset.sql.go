@@ -20,7 +20,7 @@ select
   used_at,
   created_at,
   user_agent
-from public.password_reset_tokens
+from identity.password_reset_tokens
 where token_hash = $1
 `
 
@@ -50,7 +50,7 @@ func (q *Queries) GetPasswordResetTokenByHash(ctx context.Context, tokenHash str
 }
 
 const insertPasswordResetToken = `-- name: InsertPasswordResetToken :one
-insert into public.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
+insert into identity.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
 values (
   $1::uuid,
   $2,
@@ -98,7 +98,7 @@ func (q *Queries) InsertPasswordResetToken(ctx context.Context, arg InsertPasswo
 }
 
 const invalidatePasswordResetTokens = `-- name: InvalidatePasswordResetTokens :exec
-update public.password_reset_tokens
+update identity.password_reset_tokens
 set used_at = coalesce(used_at, now())
 where profile_id = $1::uuid
   and used_at is null
@@ -110,7 +110,7 @@ func (q *Queries) InvalidatePasswordResetTokens(ctx context.Context, profileID p
 }
 
 const markPasswordResetTokenUsed = `-- name: MarkPasswordResetTokenUsed :execrows
-update public.password_reset_tokens
+update identity.password_reset_tokens
 set used_at = now()
 where id = $1::uuid
   and used_at is null

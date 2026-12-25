@@ -23,7 +23,7 @@ func TestPastDueAccessEndsFourteenDaysAfterDunningStartsPostgres(t *testing.T) {
 		var end, since *time.Time
 		var status string
 		if err := pool.QueryRow(ctx, `
-select current_period_end, past_due_since, subscription_status from public.profiles where id = $1::uuid`,
+select current_period_end, past_due_since, subscription_status from billing.accounts where user_id = $1::uuid`,
 			profileID).Scan(&end, &since, &status); err != nil {
 			t.Fatalf("%s: %v", step, err)
 		}
@@ -72,7 +72,7 @@ select current_period_end, past_due_since, subscription_status from public.profi
 	// Fifteen days into dunning the account reads as Free, whatever period end
 	// Stripe reports.
 	if _, err := pool.Exec(ctx, `
-update public.profiles set past_due_since = now() - interval '15 days' where id = $1::uuid`, profileID); err != nil {
+update billing.accounts set past_due_since = now() - interval '15 days' where user_id = $1::uuid`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	if err := repo.UpdateSubscription(ctx, profileID, "pro", "past_due", "sub_dunning", at(120*day)); err != nil {

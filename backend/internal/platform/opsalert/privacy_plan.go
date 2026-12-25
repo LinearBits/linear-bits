@@ -8,9 +8,9 @@ func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
 		Owner: "platform/opsalert",
 		ErasureRules: []privacy.ErasureRule{
-			{Table: "public.client_error_triage", Column: "updated_by", Action: privacy.ErasureScrub,
+			{Table: "platform.client_error_triage", Column: "updated_by", Action: privacy.ErasureScrub,
 				Reason: "Operator attribution on a crash-group triage note."},
-			{Table: "public.ops_alert_events", Column: "acknowledged_by", Action: privacy.ErasureScrub,
+			{Table: "platform.ops_alert_events", Column: "acknowledged_by", Action: privacy.ErasureScrub,
 				Reason: "Operator attribution on an acknowledged platform alert."},
 		},
 	}

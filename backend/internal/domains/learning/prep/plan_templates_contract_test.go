@@ -55,7 +55,7 @@ func TestPlanTemplateSeedsExistAndArePublished(t *testing.T) {
 	ctx := context.Background()
 
 	rows, err := pool.Query(ctx,
-		`select id from public.plan_templates where published_at is not null order by sort_order asc, id asc`)
+		`select id from learn.plan_templates where published_at is not null order by sort_order asc, id asc`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,9 +83,9 @@ func TestPlanTemplateSeedsExistAndArePublished(t *testing.T) {
 	var emptyTemplates int
 	if err := pool.QueryRow(ctx, `
 select count(*)::int
-from public.plan_templates t
+from learn.plan_templates t
 where t.published_at is not null
-  and not exists (select 1 from public.plan_template_items ti where ti.template_id = t.id)`,
+  and not exists (select 1 from learn.plan_template_items ti where ti.template_id = t.id)`,
 	).Scan(&emptyTemplates); err != nil {
 		t.Fatal(err)
 	}
@@ -102,10 +102,10 @@ func TestPlanTemplateItemsResolveToPublishedItems(t *testing.T) {
 	// problem-kind items a non-archived joined problems row.
 	rows, err := pool.Query(ctx, `
 select ti.template_id, ti.item_id
-from public.plan_template_items ti
-left join public.items i
+from learn.plan_template_items ti
+left join learn.items i
   on i.id = ti.item_id and i.archived_at is null and i.published_at is not null
-left join public.problems p on p.id = i.problem_id
+left join learn.problems p on p.id = i.problem_id
 where i.id is null
    or (
      i.kind = 'problem'
@@ -139,8 +139,8 @@ func TestCompanyInterviewPracticeTemplatesArePublished(t *testing.T) {
 		var title, tagline string
 		err := pool.QueryRow(ctx, `
 select t.title, t.tagline, count(ti.item_id)::int, count(distinct ti.item_id)::int
-from public.plan_templates t
-join public.plan_template_items ti on ti.template_id = t.id
+from learn.plan_templates t
+join learn.plan_template_items ti on ti.template_id = t.id
 where t.id = $1 and t.published_at is not null and t.archived_at is null
 group by t.id`, "company-"+companyID).Scan(&title, &tagline, &count, &distinctCount)
 		if err != nil {
@@ -173,7 +173,7 @@ func TestRestoredPlanTemplateMembershipsUsePublishedCoreItems(t *testing.T) {
 		var itemID string
 		if err := pool.QueryRow(ctx, `
 select item_id
-from public.plan_template_items
+from learn.plan_template_items
 where template_id = $1 and position = $2`, tc.templateID, tc.position).Scan(&itemID); err != nil {
 			t.Fatalf("template %q position %d: %v", tc.templateID, tc.position, err)
 		}
@@ -192,16 +192,16 @@ func TestPlanTemplateStatsIgnoresOrphanedItemMinutes(t *testing.T) {
 
 	const tpl = "contract-orphan-minutes"
 	if _, err := pool.Exec(ctx,
-		`insert into public.plan_templates (id, title, published_at) values ($1, 'Orphan minutes contract', now())
+		`insert into learn.plan_templates (id, title, published_at) values ($1, 'Orphan minutes contract', now())
 		 on conflict (id) do nothing`, tpl); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
 		// on delete cascade removes the template's items too.
-		_, _ = pool.Exec(context.Background(), `delete from public.plan_templates where id = $1`, tpl)
+		_, _ = pool.Exec(context.Background(), `delete from learn.plan_templates where id = $1`, tpl)
 	})
 	if _, err := pool.Exec(ctx,
-		`insert into public.plan_template_items (template_id, item_id, position)
+		`insert into learn.plan_template_items (template_id, item_id, position)
 		 values ($1, 'contract-nonexistent-item', 0) on conflict do nothing`, tpl); err != nil {
 		t.Fatal(err)
 	}

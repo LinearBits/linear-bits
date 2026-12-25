@@ -106,7 +106,7 @@ func TestStudioPreferencesExportOmitsAPIKey(t *testing.T) {
 func TestAIApplyExportOmitsPasswords(t *testing.T) {
 	requireJobsPlan(t)
 	for _, query := range plannedExportQueriesForTest(t) {
-		if query.Table != "linear_job.jobtrace_ai_apply_settings" && query.Table != "linear_job.jobtrace_site_accounts" {
+		if query.Table != "jobs.jobtrace_ai_apply_settings" && query.Table != "jobs.jobtrace_site_accounts" {
 			continue
 		}
 		if strings.Contains(strings.ToLower(query.SQL), "password_enc") || strings.Contains(query.SQL, "*") {
@@ -229,21 +229,24 @@ var (
 // schemaColumns replays the migrations to get each table's current columns.
 func schemaColumns(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	entries, err := fs.ReadDir(db.Migrations, "migrations")
+	var paths []string
+	err := fs.WalkDir(db.Migrations, "migrations", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".sql") {
+			return err
+		}
+		paths = append(paths, path)
+		return nil
+	})
 	if err != nil {
 		t.Fatalf("read migrations: %v", err)
 	}
-	names := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		names = append(names, entry.Name())
-	}
-	sort.Strings(names) // migrations apply in filename order
+	sort.Strings(paths)
 
 	out := map[string]map[string]bool{}
-	for _, name := range names {
-		body, err := fs.ReadFile(db.Migrations, "migrations/"+name)
+	for _, path := range paths {
+		body, err := fs.ReadFile(db.Migrations, path)
 		if err != nil {
-			t.Fatalf("read %s: %v", name, err)
+			t.Fatalf("read %s: %v", path, err)
 		}
 		src := string(body)
 		for _, table := range createTablePattern.FindAllStringSubmatch(src, -1) {
@@ -314,7 +317,7 @@ func TestExportSkipsLinearJobTablesTheDatabaseDoesNotHave(t *testing.T) {
 	requireJobsPlan(t)
 	queries := plannedExportQueriesForTest(t)
 	for _, query := range queries {
-		if strings.HasPrefix(query.Table, "linear_job.") && !query.Optional {
+		if strings.HasPrefix(query.Table, "jobs.") && !query.Optional {
 			t.Errorf("export %q reads %s, which migration 236 may have dropped; mark it Optional", query.Key, query.Table)
 		}
 	}
@@ -329,9 +332,9 @@ func TestExportSkipsLinearJobTablesTheDatabaseDoesNotHave(t *testing.T) {
 	if without["resumes"] || without["job_applications"] || !without["learning_progress"] {
 		t.Errorf("without linear_job the export runs %v", without)
 	}
-	with := keys(privacy.RunnableExportQueries(queries, map[string]struct{}{"linear_job.resumes": {}}))
+	with := keys(privacy.RunnableExportQueries(queries, map[string]struct{}{"jobs.resumes": {}}))
 	if !with["resumes"] || with["cover_letters"] {
-		t.Errorf("with only linear_job.resumes the export runs %v", with)
+		t.Errorf("with only jobs.resumes the export runs %v", with)
 	}
 }
 
@@ -339,11 +342,11 @@ func TestExportSkipsLinearJobTablesTheDatabaseDoesNotHave(t *testing.T) {
 // or wallet: auth_identities was exempt as "credentials" though it holds none.
 func TestExportCarriesLinkedSignInsWithoutProviderSecrets(t *testing.T) {
 	t.Parallel()
-	if _, exempt := plannedExportExemptForTest(t)["public.auth_identities"]; exempt {
+	if _, exempt := plannedExportExemptForTest(t)["identity.auth_identities"]; exempt {
 		t.Fatal("auth_identities is still exempt from the export")
 	}
 	for _, query := range plannedExportQueriesForTest(t) {
-		if query.Table != "public.auth_identities" {
+		if query.Table != "identity.auth_identities" {
 			continue
 		}
 		lowered := strings.ToLower(query.SQL)
@@ -358,7 +361,7 @@ func TestExportCarriesLinkedSignInsWithoutProviderSecrets(t *testing.T) {
 		}
 		return
 	}
-	t.Fatal("no export query reads public.auth_identities")
+	t.Fatal("no export query reads identity.auth_identities")
 }
 
 // Purchases, refunds and grants survive erasure as financial records, yet the
@@ -407,11 +410,11 @@ func TestExportCarriesDeletedResumesMarkedDeleted(t *testing.T) {
 // reads them on the learner's side only.
 func TestExportCarriesCoachingNotesWrittenAboutTheLearner(t *testing.T) {
 	t.Parallel()
-	if _, exempt := plannedExportExemptForTest(t)["public.learning_coaching_notes"]; exempt {
+	if _, exempt := plannedExportExemptForTest(t)["learn.learning_coaching_notes"]; exempt {
 		t.Error("coaching notes are still export-exempt")
 	}
 	for _, query := range plannedExportQueriesForTest(t) {
-		if query.Table != "public.learning_coaching_notes" {
+		if query.Table != "learn.learning_coaching_notes" {
 			continue
 		}
 		flat := strings.Join(strings.Fields(strings.ToLower(query.SQL)), " ")
@@ -423,5 +426,5 @@ func TestExportCarriesCoachingNotesWrittenAboutTheLearner(t *testing.T) {
 		}
 		return
 	}
-	t.Fatal("no export query reads public.learning_coaching_notes")
+	t.Fatal("no export query reads learn.learning_coaching_notes")
 }

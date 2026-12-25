@@ -75,10 +75,7 @@ func (r *Repository) MarkWebhookEventProcessed(ctx context.Context, eventID, cla
 	return nil
 }
 
-// subscriptionEventMarkRetention bounds the per-subscription marks a profile row
-// carries. Stripe stops retrying a webhook after three days, so a mark this old
-// can no longer meet an event it would have to reject.
-const subscriptionEventMarkRetention = "90 days"
+// accountsStore owns billing.accounts watermarks.
 
 // WithSubscriptionEvent serializes Stripe subscription snapshots per profile.
 // The callback receives a Store whose profile reads/writes use this transaction;
@@ -149,7 +146,7 @@ func (r *Repository) subscriptionEventTx(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	last, mark, found, err := r.profiles.LockSubscriptionEvent(ctx, tx, uid, subscriptionID)
+	last, mark, found, err := (accountsStore{}).lockSubscriptionEvent(ctx, tx, r.profiles, uid, subscriptionID)
 	if err != nil {
 		return false, err
 	}
@@ -175,7 +172,7 @@ func (r *Repository) subscriptionEventTx(
 		return false, err
 	}
 	if !eventAt.IsZero() {
-		if err := r.profiles.AdvanceSubscriptionEventMarks(ctx, tx, uid, subscriptionID, eventAt); err != nil {
+		if err := (accountsStore{}).advanceSubscriptionEventMarks(ctx, tx, uid, subscriptionID, eventAt); err != nil {
 			return false, err
 		}
 	}
@@ -267,7 +264,7 @@ func (r *Repository) ListStaleSubscriptions(
 	if r.profiles == nil {
 		return nil, ErrProfileStoreUnavailable
 	}
-	return r.profiles.ListStaleSubscriptions(ctx, r.dbtx, quietSince, limit)
+	return (accountsStore{}).listStaleSubscriptions(ctx, r.dbtx, quietSince, limit)
 }
 
 // DeferSubscriptionReconcile backs a row off after a failed re-read: base after
@@ -282,7 +279,7 @@ func (r *Repository) DeferSubscriptionReconcile(
 	if err != nil {
 		return err
 	}
-	return r.profiles.DeferSubscriptionReconcile(ctx, r.dbtx, uid, base, maxDelay)
+	return (accountsStore{}).deferSubscriptionReconcile(ctx, r.dbtx, uid, base, maxDelay)
 }
 
 // ClearSubscriptionReconcileRetry drops a row's backoff after a re-read that
@@ -295,7 +292,7 @@ func (r *Repository) ClearSubscriptionReconcileRetry(ctx context.Context, profil
 	if err != nil {
 		return err
 	}
-	return r.profiles.ClearSubscriptionReconcileRetry(ctx, r.dbtx, uid)
+	return (accountsStore{}).clearSubscriptionReconcileRetry(ctx, r.dbtx, uid)
 }
 
 // HasPriorPlanSubscription reports whether the profile has ever held a plan
@@ -327,7 +324,7 @@ func priorPlanSubscriptionReads(ctx context.Context, profiles ProfileStore, prof
 			if err != nil {
 				return err
 			}
-			subID, status, _, err := profiles.BillingSubscriptionSnapshot(ctx, q, uid)
+			subID, status, _, err := (accountsStore{}).subscriptionSnapshot(ctx, q, uid)
 			started = err == nil && startedOnProfile(subID, status)
 			return err
 		},

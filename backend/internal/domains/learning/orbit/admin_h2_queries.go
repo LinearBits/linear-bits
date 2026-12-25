@@ -69,17 +69,17 @@ func scanAdminComment(row interface{ Scan(...any) error }) (AdminCommentRow, err
 	return c, err
 }
 
-// HasOrbitCommentsTable checks whether public.orbit_comments exists.
+// HasOrbitCommentsTable checks whether learn.orbit_comments exists.
 func HasOrbitCommentsTable(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	var ok bool
-	err := pool.QueryRow(ctx, `select to_regclass('public.orbit_comments') is not null`).Scan(&ok)
+	err := pool.QueryRow(ctx, `select to_regclass('learn.orbit_comments') is not null`).Scan(&ok)
 	return ok, err
 }
 
-// HasOrbitReactionsTable checks whether public.orbit_reactions exists.
+// HasOrbitReactionsTable checks whether learn.orbit_reactions exists.
 func HasOrbitReactionsTable(ctx context.Context, pool *pgxpool.Pool) (bool, error) {
 	var ok bool
-	err := pool.QueryRow(ctx, `select to_regclass('public.orbit_reactions') is not null`).Scan(&ok)
+	err := pool.QueryRow(ctx, `select to_regclass('learn.orbit_reactions') is not null`).Scan(&ok)
 	return ok, err
 }
 
@@ -111,7 +111,7 @@ func ListAdminComments(ctx context.Context, pool *pgxpool.Pool, f AdminCommentFi
 		args = append(args, v)
 		return "$" + strconv.Itoa(len(args))
 	}
-	from := ` from public.orbit_comments c where ` + adminCommentWhere(f, add)
+	from := ` from learn.orbit_comments c where ` + adminCommentWhere(f, add)
 	total := 0
 	if count {
 		if err := pool.QueryRow(ctx, `select count(*)`+from, args...).Scan(&total); err != nil {
@@ -138,7 +138,7 @@ func ListAdminComments(ctx context.Context, pool *pgxpool.Pool, f AdminCommentFi
 // GetAdminCommentByID fetches one orbit comment by UUID.
 func GetAdminCommentByID(ctx context.Context, pool *pgxpool.Pool, id string) (AdminCommentRow, bool, error) {
 	c, err := scanAdminComment(pool.QueryRow(ctx,
-		`select `+adminOrbitCommentCols+` from public.orbit_comments c where c.id = $1::uuid`, id))
+		`select `+adminOrbitCommentCols+` from learn.orbit_comments c where c.id = $1::uuid`, id))
 	if database.IsNoRows(err) {
 		return c, false, nil
 	}
@@ -150,7 +150,7 @@ func GetAdminCommentByID(ctx context.Context, pool *pgxpool.Pool, id string) (Ad
 
 // ListAdminThread returns live comments on the same entity ordered newest first.
 func ListAdminThread(ctx context.Context, pool *pgxpool.Pool, entityType, entityID string, limit int) ([]AdminCommentRow, error) {
-	rows, err := pool.Query(ctx, `select `+adminOrbitCommentCols+` from public.orbit_comments c
+	rows, err := pool.Query(ctx, `select `+adminOrbitCommentCols+` from learn.orbit_comments c
 where c.entity_type = $1 and c.entity_id = $2 and c.deleted_at is null
 order by c.created_at desc, c.id desc limit $3`, entityType, entityID, limit)
 	if err != nil {
@@ -171,7 +171,7 @@ order by c.created_at desc, c.id desc limit $3`, entityType, entityID, limit)
 // LockAdminCommentTx locks one orbit comment row for moderation updates.
 func LockAdminCommentTx(ctx context.Context, tx pgx.Tx, id string) (AdminCommentRow, bool, error) {
 	c, err := scanAdminComment(tx.QueryRow(ctx,
-		`select `+adminOrbitCommentCols+` from public.orbit_comments c where c.id = $1::uuid for update of c`, id))
+		`select `+adminOrbitCommentCols+` from learn.orbit_comments c where c.id = $1::uuid for update of c`, id))
 	if database.IsNoRows(err) {
 		return c, false, nil
 	}
@@ -184,23 +184,23 @@ func LockAdminCommentTx(ctx context.Context, tx pgx.Tx, id string) (AdminComment
 // SoftDeleteAdminCommentTx soft-deletes a comment inside tx and returns the updated row.
 func SoftDeleteAdminCommentTx(ctx context.Context, tx pgx.Tx, id, actorID string) (AdminCommentRow, error) {
 	if _, err := tx.Exec(ctx,
-		`update public.orbit_comments set deleted_at = now(), deleted_by_profile_id = $2::uuid where id = $1::uuid`,
+		`update learn.orbit_comments set deleted_at = now(), deleted_by_profile_id = $2::uuid where id = $1::uuid`,
 		id, actorID); err != nil {
 		return AdminCommentRow{}, err
 	}
 	return scanAdminComment(tx.QueryRow(ctx,
-		`select `+adminOrbitCommentCols+` from public.orbit_comments c where c.id = $1::uuid`, id))
+		`select `+adminOrbitCommentCols+` from learn.orbit_comments c where c.id = $1::uuid`, id))
 }
 
 // RestoreAdminCommentTx clears soft-deletion inside tx and returns the updated row.
 func RestoreAdminCommentTx(ctx context.Context, tx pgx.Tx, id string) (AdminCommentRow, error) {
 	if _, err := tx.Exec(ctx,
-		`update public.orbit_comments set deleted_at = null, deleted_by_profile_id = null where id = $1::uuid`,
+		`update learn.orbit_comments set deleted_at = null, deleted_by_profile_id = null where id = $1::uuid`,
 		id); err != nil {
 		return AdminCommentRow{}, err
 	}
 	return scanAdminComment(tx.QueryRow(ctx,
-		`select `+adminOrbitCommentCols+` from public.orbit_comments c where c.id = $1::uuid`, id))
+		`select `+adminOrbitCommentCols+` from learn.orbit_comments c where c.id = $1::uuid`, id))
 }
 
 // QueryAdminOverview returns comment stats, orbit reaction counts, and top entities.
@@ -211,20 +211,20 @@ func QueryAdminOverview(ctx context.Context, pool *pgxpool.Pool, topLimit int) (
   count(*) filter (where deleted_at is not null),
   count(*) filter (where created_at >= now() - interval '7 days'),
   count(*) filter (where created_at >= now() - interval '30 days')
-from public.orbit_comments`).Scan(&c.Total, &c.Live, &c.Deleted, &c.Last7d, &c.Last30d); err != nil {
+from learn.orbit_comments`).Scan(&c.Total, &c.Live, &c.Deleted, &c.Last7d, &c.Last30d); err != nil {
 		return c, 0, 0, nil, err
 	}
 	var orbitTotal, orbitLast7d int64
 	if err := pool.QueryRow(ctx, `select count(*),
-  count(*) filter (where created_at >= now() - interval '7 days') from public.orbit_reactions`).
+  count(*) filter (where created_at >= now() - interval '7 days') from learn.orbit_reactions`).
 		Scan(&orbitTotal, &orbitLast7d); err != nil {
 		return c, 0, 0, nil, err
 	}
 	rows, err := pool.Query(ctx, `with c as (
-  select entity_type, entity_id, count(*) as n from public.orbit_comments
+  select entity_type, entity_id, count(*) as n from learn.orbit_comments
   where deleted_at is null and created_at >= now() - interval '30 days' group by 1, 2
 ), r as (
-  select entity_type, entity_id, count(*) as n from public.orbit_reactions
+  select entity_type, entity_id, count(*) as n from learn.orbit_reactions
   where created_at >= now() - interval '30 days' group by 1, 2
 )
 select coalesce(c.entity_type, r.entity_type), coalesce(c.entity_id, r.entity_id),
@@ -247,7 +247,7 @@ limit $1`, topLimit)
 	return c, orbitTotal, orbitLast7d, top, rows.Err()
 }
 
-// ListAdminReactions pages per-entity aggregates from public.orbit_reactions.
+// ListAdminReactions pages per-entity aggregates from learn.orbit_reactions.
 func ListAdminReactions(ctx context.Context, pool *pgxpool.Pool, entityType, like, sort string, page, size int) ([]AdminReactionRow, int, error) {
 	args := []any{}
 	add := func(v any) string {
@@ -261,7 +261,7 @@ func ListAdminReactions(ctx context.Context, pool *pgxpool.Pool, entityType, lik
 	if like != "" {
 		where = append(where, "entity_id ilike "+add(like)+` escape '\'`)
 	}
-	base := `from public.orbit_reactions where ` + strings.Join(where, " and ")
+	base := `from learn.orbit_reactions where ` + strings.Join(where, " and ")
 	var total int
 	if err := pool.QueryRow(ctx,
 		`select count(*) from (select 1 `+base+` group by entity_type, entity_id) g`, args...).Scan(&total); err != nil {

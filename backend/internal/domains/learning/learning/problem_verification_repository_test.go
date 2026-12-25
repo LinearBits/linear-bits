@@ -18,8 +18,8 @@ func TestProblemVerificationRepositoryKeepsReviewerAndAudits(t *testing.T) {
 	itemID := fmt.Sprintf("problem-verification-%d", time.Now().UnixNano())
 	audit := memoryRoomOverrideTestAudit(actorID, "reviewer@linearbits.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.problem_verifications where item_id = $1`, itemID)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where resource = 'problem_verifications' and record_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_verifications where item_id = $1`, itemID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where resource = 'problem_verifications' and record_id = $1`, itemID)
 	})
 	yes, no := true, false
 
@@ -74,7 +74,7 @@ func TestProblemVerificationRepositoryKeepsReviewerAndAudits(t *testing.T) {
 	var verifies, unverifies int
 	if err := pool.QueryRow(ctx, `
 select count(*) filter (where action = 'verify'), count(*) filter (where action = 'unverify')
-from kernel.audit_logs
+from platform.audit_logs
 where resource = 'problem_verifications' and record_id = $1`, itemID).Scan(&verifies, &unverifies); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ where resource = 'problem_verifications' and record_id = $1`, itemID).Scan(&veri
 	// Erasure scrubs the actor columns, so the snapshots must not carry the address too.
 	var leaked int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'problem_verifications' and record_id = $1
   and (before_json::text like '%reviewer@linearbits.com%' or after_json::text like '%reviewer@linearbits.com%')`,
 		itemID).Scan(&leaked); err != nil {

@@ -39,20 +39,31 @@ func TestPlanFeatureEditKeepsPlanCatalogFeaturesInStep(t *testing.T) {
 		actorID = "52000000-0000-4000-8000-000000000356"
 		key     = "test_plan_catalog_sync"
 	)
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	cleanup := func() {
 		_, _ = pool.Exec(ctx, `delete from billing.grant_rules where entitlement_key = $1`, key)
-		_, _ = pool.Exec(ctx, `update public.plan_catalog set features = array_remove(features, $1::text) where $1::text = any(features)`, key)
+		_, _ = pool.Exec(ctx, `update billing.plan_catalog set features = array_remove(features, $1::text) where $1::text = any(features)`, key)
 		_, _ = pool.Exec(ctx, `delete from billing.entitlements where key = $1`, key)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'admin@linearbits.com', 'Catalog Sync Admin', false, true, 'owner', 'free', 'none')`,
-		actorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Catalog Sync Admin', false, now())`,
+		actorID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, actorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
@@ -63,9 +74,9 @@ values ($1, 'learn', 'flag', 'Catalog sync test')`, key); err != nil {
 
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
-			ID: actorID, Email: identitykit.PlatformAdminEmail, IsAdmin: true, AdminRole: "owner",
+			ID: actorID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner",
 		}}, admin.WithEntitlementEngine(app.NewEntitlementEngine(db)), app.AdminOwnership(db))
 	h.Register(mux)
 
@@ -83,7 +94,7 @@ values ($1, 'learn', 'flag', 'Catalog sync test')`, key); err != nil {
 		t.Helper()
 		var listed bool
 		if err := pool.QueryRow(ctx,
-			`select $1::text = any(features) from public.plan_catalog where id = 'pro'`, key).Scan(&listed); err != nil {
+			`select $1::text = any(features) from billing.plan_catalog where id = 'pro'`, key).Scan(&listed); err != nil {
 			t.Fatal(err)
 		}
 		return listed
@@ -96,7 +107,7 @@ values ($1, 'learn', 'flag', 'Catalog sync test')`, key); err != nil {
 	put(t, `{"plans":{"pro":true},"reason":"catalog sync test again"}`)
 	var copies int
 	if err := pool.QueryRow(ctx,
-		`select cardinality(array_positions(features, $1::text)) from public.plan_catalog where id = 'pro'`, key).Scan(&copies); err != nil {
+		`select cardinality(array_positions(features, $1::text)) from billing.plan_catalog where id = 'pro'`, key).Scan(&copies); err != nil {
 		t.Fatal(err)
 	}
 	if copies != 1 {

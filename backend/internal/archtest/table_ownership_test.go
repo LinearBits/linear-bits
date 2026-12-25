@@ -60,7 +60,17 @@ var (
 // "schema.table", plus the schemas each bare name lives in.
 func tableInventory(t *testing.T, backendRoot string) (map[string]bool, map[string][]string) {
 	t.Helper()
-	files, err := filepath.Glob(filepath.Join(backendRoot, "db/migrations/*.sql"))
+	migRoot := filepath.Join(backendRoot, "db/migrations")
+	var files []string
+	err := filepath.Walk(migRoot, func(path string, info os.FileInfo, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if !info.IsDir() && strings.HasSuffix(info.Name(), ".sql") {
+			files = append(files, path)
+		}
+		return nil
+	})
 	if err != nil || len(files) == 0 {
 		t.Fatalf("read migrations: %v (%d files)", err, len(files))
 	}
@@ -287,7 +297,7 @@ func TestTableOwnership(t *testing.T) {
 	}
 	for owner := range ownerSet {
 		if repo, ok := strings.CutPrefix(owner, repoOwnerPrefix); ok {
-			if repo != "linear-erp" && repo != "linear-job" {
+			if repo != "linear-erp" && repo != "linear-job" && repo != "linear-video" {
 				problems = append(problems, fmt.Sprintf("owner %q names an unknown repository", owner))
 			}
 			continue

@@ -37,7 +37,7 @@ func (h *Handler) systemReportState(ctx context.Context) ([]systemReportRun, map
 	pool := h.db.Pool()
 	rows, err := pool.Query(ctx, `select id, kind, to_char(scheduled_date, 'YYYY-MM-DD'), status,
   recipient_count, delivered_count, last_error, created_at, completed_at
-  from public.admin_platform_report_runs order by created_at desc, id desc limit 10`)
+  from platform.admin_platform_report_runs order by created_at desc, id desc limit 10`)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -57,11 +57,11 @@ func (h *Handler) systemReportState(ctx context.Context) ([]systemReportRun, map
 		return nil, nil, err
 	}
 	deliveries := map[string]int64{}
-	t, err := h.firstExistingTable(ctx, "public.admin_platform_report_deliveries")
+	t, err := h.firstExistingTable(ctx, "platform.admin_platform_report_deliveries")
 	if err != nil || t == "" {
 		return runs, deliveries, err
 	}
-	drows, err := pool.Query(ctx, `select status, count(*) from public.admin_platform_report_deliveries
+	drows, err := pool.Query(ctx, `select status, count(*) from platform.admin_platform_report_deliveries
   where created_at >= now() - interval '30 days' group by status`)
 	if err != nil {
 		return nil, nil, err

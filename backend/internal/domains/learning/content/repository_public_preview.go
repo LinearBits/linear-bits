@@ -24,18 +24,18 @@ select
   coalesce(m.oddity, ''),
   coalesce(m.turn, ''),
   p.id
-from public.items i
-join public.problems p
+from learn.items i
+join learn.problems p
   on p.id = i.problem_id
  and p.archived_at is null
-join public.courses c
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
  and t.course_id = i.course_id
  and t.archived_at is null
-left join public.memory_room_specs m
+left join learn.memory_room_specs m
   on m.item_id = i.id
 where i.id = any($1::text[])
   and i.kind = 'problem'
@@ -81,7 +81,7 @@ order by array_position($1::text[], i.id)`, itemIDs)
 
 	relatedRows, err := r.db.Pool().Query(ctx, `
 select source_item_id, target_item_id
-from public.memory_room_similar
+from learn.memory_room_similar
 where source_item_id = any($1::text[])
   and target_item_id = any($1::text[])
 order by source_item_id, score desc, target_item_id`, itemIDs)

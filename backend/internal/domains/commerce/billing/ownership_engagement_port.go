@@ -12,9 +12,9 @@ type PlanCatalogFeatures struct {
 	Features []string
 }
 
-// ListPlanCatalogFeatures returns every plan's ID and feature array from public.plan_catalog.
+// ListPlanCatalogFeatures returns every plan's ID and feature array from billing.plan_catalog.
 func ListPlanCatalogFeatures(ctx context.Context, q database.DBTX) ([]PlanCatalogFeatures, error) {
-	rows, err := q.Query(ctx, `select id, coalesce(features, '{}'::text[]) from public.plan_catalog`)
+	rows, err := q.Query(ctx, `select id, coalesce(features, '{}'::text[]) from billing.plan_catalog`)
 	if err != nil {
 		return nil, err
 	}
