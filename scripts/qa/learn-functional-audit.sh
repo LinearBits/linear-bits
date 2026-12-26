@@ -1013,7 +1013,7 @@ run_backend_integration() {
     SECRETS_YAML_PATH="$secrets_file" SEED_DEV_USER_PASSWORD="$password"
   )
 
-  # Each migration installs the database-level search_path used by the ERP seed.
+  # The migration's SET LOCAL does not carry over to the seed and integration pools.
   for fixture_database in "$erp_database" "$learn_database" "$live_database"; do
     fixture_database_url="$database_base/$fixture_database?sslmode=disable"
     run_isolated "${pg_connection[@]}" createdb -U postgres "$fixture_database" || return 1
@@ -1021,6 +1021,8 @@ run_backend_integration() {
       DATABASE_URL="$fixture_database_url" INTEGRATION_DATABASE_URL="$fixture_database_url" \
       MIGRATE_REQUIRE_INTEGRATION_DATABASE=1 PLATFORM_ADMIN_EMAIL="$ADMIN_EMAIL" \
       go -C "$BACKEND_DIR" run github.com/LinearBits/linear-erp/cmd/migrate || return 1
+    run_isolated "${pg_connection[@]}" psql -X -U postgres --set ON_ERROR_STOP=1 \
+      --command="ALTER DATABASE \"$fixture_database\" SET search_path TO erp, identity, platform, billing, learn, jobs, collab, video, public" || return 1
   done
   run_isolated "${pg_connection[@]}" createdb -U postgres "$contract_database" || return 1
   run_isolated "${pg_connection[@]}" createdb -U postgres "$write_cost_database" || return 1
@@ -1061,6 +1063,8 @@ run_backend_integration() {
   run_isolated env "${erp_fixture_env[@]}" \
     PLATFORM_ADMIN_EMAIL="$ADMIN_EMAIL" \
     TEST_DATABASE_URL="$learn_database_url" \
+    TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL="${TEST_LEGACY_JOBS_PRIVACY_DATABASE_URL:-}" \
+    TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL="${TEST_PRIMARY_JOBS_PRIVACY_DATABASE_URL:-}" \
     JOBTRACE_WRITE_COST_TEST_DATABASE_URL="$write_cost_database_url" \
     ENGAGEMENT_TEST_DATABASE_URL="$learn_database_url" \
     INTEGRATION_DATABASE_URL="$erp_database_url" \
@@ -1070,6 +1074,7 @@ run_backend_integration() {
     OPENAPI_CONTRACT_DATABASE_URL="$contract_database_url" \
     OPENAPI_CONTRACT_REPORT_PATH="$AUDIT_DIR/openapi-contract.json" \
     OPENAPI_LIVE_BASE_URL="$origin" OPENAPI_LIVE_ORIGIN="$AUDIT_APP_ORIGIN" \
+    LINEAR_MCP_CLI="${LINEAR_MCP_CLI:-}" \
     JWT_SECRET="$ERP_JWT_SECRET" \
     LINEAR_ML_PAD_LIVE=1 \
     LINEAR_ML_PAD_BASE_URL="$AUDIT_PADML_ORIGIN" \

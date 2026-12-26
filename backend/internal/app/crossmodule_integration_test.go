@@ -536,8 +536,9 @@ func TestPeopleAndHiringAcrossLearnJobsAndERP(t *testing.T) {
 			return status == "offer"
 		})
 		otherApplication, _, _ := env.erpApplication(t, otherID)
+		// The offer event must finish before simulating a hire with no event.
+		events.Wait()
 		env.hireInERP(t, otherApplication)
-		time.Sleep(300 * time.Millisecond)
 		if stage := env.stage(t, otherID); stage != "offer" {
 			t.Fatalf("stage before the reconcile = %q, want offer (no event was sent)", stage)
 		}

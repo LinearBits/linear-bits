@@ -240,10 +240,13 @@ register(
 );
 register(
   both,
-  'github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp',
+  'github.com/LinearBits/linear-bits/internal/app',
   'set LINEAR_MCP_CLI=/path/to/linear-mcp/bin/linearbits-mcp.js to run cross-repo CLI E2E',
   ['TestLiveCLIInteropAgainstGoServer'],
 );
+register(hermetic, 'github.com/LinearBits/linear-bits/internal/app', 'DATABASE_URL not set', [
+  'TestLiveCLIInteropAgainstGoServer',
+]);
 register(hermetic, 'github.com/LinearBits/linear-bits/internal/domains/identity/profile', 'TEST_DATABASE_URL not set', [
   'TestAnonymizeProfileScrubsEveryHandWrittenStatementAgainstTheRealSchema',
   'TestAnonymizeProfileErasesOnePopulatedAccountCompletely',

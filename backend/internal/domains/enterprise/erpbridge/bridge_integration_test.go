@@ -417,10 +417,10 @@ func TestRevenuePosterBooksBillingPurchasesInThePlatformCompany(t *testing.T) {
 	requireLinearBitsBundle(ctx, t, pool)
 	profileID, _ := newProfile(ctx, t, pool)
 	session := "cs_test_bridge_" + uuid.NewString()[:12]
-	since := time.Now().Add(-time.Minute)
-	if _, err := pool.Exec(ctx, `
+	var since time.Time
+	if err := pool.QueryRow(ctx, `
 		INSERT INTO billing.purchases (profile_id, offer_id, stripe_session_id, amount_cents, status)
-		VALUES ($1::uuid, 'pack_50', $2, 500, 'completed')`, profileID, session); err != nil {
+		VALUES ($1::uuid, 'pack_50', $2, 500, 'completed') RETURNING created_at`, profileID, session).Scan(&since); err != nil {
 		t.Fatal(err)
 	}
 	repo := NewRepository(database.NewDB(pool), WithRepoOwnershipPorts(testERPBridgeOwnershipPorts(pool)))

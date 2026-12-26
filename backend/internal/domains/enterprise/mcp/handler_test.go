@@ -10,8 +10,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
-	"os/exec"
 	"slices"
 	"strings"
 	"sync"
@@ -1157,87 +1155,6 @@ func TestUniversalLLMClientInteropDiscoveryAndConfidentialDCR(t *testing.T) {
 	var tokOut issuedTokens
 	if tokRes.Code != 200 || json.Unmarshal(tokRes.Body.Bytes(), &tokOut) != nil || tokOut.Scope != ScopeLearnRead {
 		t.Fatalf("basic token exchange = %d %s", tokRes.Code, tokRes.Body.String())
-	}
-}
-
-func TestLiveCLIInteropAgainstGoServer(t *testing.T) {
-	cliPath := strings.TrimSpace(os.Getenv("LINEAR_MCP_CLI"))
-	if cliPath == "" {
-		t.Skip("set LINEAR_MCP_CLI=/path/to/linear-mcp/bin/linearbits-mcp.js to run cross-repo CLI E2E")
-	}
-	profile := &identitykit.Profile{
-		ID:            "44444444-4444-4444-8444-444444444444",
-		Email:         "cli-e2e@example.test",
-		AccountStatus: "active",
-	}
-	store := newMemStore()
-	var ts *httptest.Server
-	h := New(Deps{
-		Store:        store,
-		Auth:         fakeAuth{profile},
-		Profiles:     fakeProfiles{profile},
-		RegistryAuth: "v=MCPv1; k=ed25519; p=dGVzdHB1YmtleQ==",
-		Catalog: func(_ context.Context, _ *identitykit.Profile) Catalog {
-			return Catalog{
-				Tools: []mcp.Tool{
-					{
-						Name: "search", Title: "Search LinearBits documents", Description: "Search learning materials",
-						Scope: ScopeLearnRead, Annotations: mcp.ReadOnly(),
-						InputSchema: mcp.Input(mcp.Fields{"query": mcp.Text("q", 200)}, "query"),
-						Run: func(_ context.Context, args map[string]any) (any, error) {
-							return map[string]any{"results": []map[string]string{{"id": "course:dsa", "title": "Algorithms", "url": ts.URL + "/learn/course/dsa"}}}, nil
-						},
-					},
-				},
-			}
-		},
-	})
-	mux := http.NewServeMux()
-	h.Register(mux)
-	ts = httptest.NewServer(mux)
-	defer ts.Close()
-	h.svc.appURL = ts.URL
-	h.svc.apiPublicURL = ts.URL
-
-	// Mint a real PAT through the Go API
-	patReq, _ := http.NewRequest("POST", ts.URL+"/api/mcp/tokens", strings.NewReader(`{"name":"CLI E2E","scopes":["learn:read"],"expiresInDays":7}`))
-	patReq.Header.Set("Content-Type", "application/json")
-	patResp, err := http.DefaultClient.Do(patReq)
-	if err != nil || patResp.StatusCode != 201 {
-		t.Fatalf("create pat: %v", err)
-	}
-	defer patResp.Body.Close()
-	var patOut createPersonalTokenResponse
-	if err := json.NewDecoder(patResp.Body).Decode(&patOut); err != nil {
-		t.Fatalf("decode pat: %v", err)
-	}
-
-	// 1. Run `linearbits-mcp doctor --json` against the real Go server
-	docCmd := exec.Command("node", cliPath, "doctor", "--json", "--url", ts.URL+"/api/mcp", "--token", patOut.Plaintext)
-	docOut, err := docCmd.CombinedOutput()
-	if err != nil {
-		t.Fatalf("doctor failed: %v\n%s", err, string(docOut))
-	}
-	if !strings.Contains(string(docOut), `"ok": true`) || !strings.Contains(string(docOut), `1 tool(s) available`) {
-		t.Fatalf("unexpected doctor output: %s", string(docOut))
-	}
-
-	// 2. Run `linearbits-mcp serve` stdio bridge against the real Go server
-	serveCmd := exec.Command("node", cliPath, "serve", "--url", ts.URL+"/api/mcp", "--token", patOut.Plaintext)
-	serveCmd.Stdin = strings.NewReader(
-		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}` + "\n" +
-			`{"jsonrpc":"2.0","method":"notifications/initialized"}` + "\n" +
-			`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search","arguments":{"query":"algo"}}}` + "\n",
-	)
-	var stderr bytes.Buffer
-	serveCmd.Stderr = &stderr
-	stdout, err := serveCmd.Output()
-	if err != nil {
-		t.Fatalf("serve failed: %v\nstderr: %s", err, stderr.String())
-	}
-	outStr := string(stdout)
-	if !strings.Contains(outStr, `"websiteUrl":"`+ts.URL+`"`) || !strings.Contains(outStr, `"Algorithms"`) {
-		t.Fatalf("unexpected stdio bridge output: %s", outStr)
 	}
 }
 
