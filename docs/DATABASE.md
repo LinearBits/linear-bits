@@ -9,10 +9,11 @@ migration tree (`backend/db/migrations/`), one ledger (`public.schema_migrations
 
 ## Unified schema
 
-The tree was re-baselined on 2026-11-30: the 477 migrations that had accumulated since the
-first arcade schema were squashed into nine files, `001_platform_extensions_and_schemas.sql`
-through `009_platform_defaults_and_cms.sql`, and the overlapping Pad and ERP domains were merged
-into shared tables with one tenancy model. Later changes are timestamped migrations after `009`
+The tree is organized as modular v2 per-business schemas (`base` → `identity` → `platform` →
+`erp` → `billing` → `learn` → `jobs` → `collab` → `video`), with zero application tables in
+`public` (only extensions and `public.schema_migrations`) and zero cross-schema foreign keys.
+The pre-unification 477-migration arcade tree was originally squashed into nine files on
+2026-11-30 and cut over into the modular v2 layout with timestamped forward migrations per module
 (see [Migrations](#migrations)).
 
 ### Schemas and ownership
@@ -89,7 +90,7 @@ and fails on any gap; run it against a disposable database after writing a migra
 
 `public.schema_migrations.version` records each migration as `<module>/<filename>` (for example
 `identity/001_identity_schema`), with its SHA-256 in `checksum`, ordered by dependency module
-(`base` → `identity` → `platform` → `billing` → `learn` → `jobs` → `erp` → `collab` → `video`).
+(`base` → `identity` → `platform` → `erp` → `billing` → `learn` → `jobs` → `collab` → `video`).
 `MIGRATION_MODULES` selects either `shop` (`base`, `identity`, `platform`, `erp`) or `all` (every business module):
 
 - `base/001_extensions_and_ledger.sql` — extensions (`pgcrypto`, `pg_trgm`, `btree_gist`, and `vector` where available) and `touch_updated_at()`.
@@ -109,7 +110,7 @@ numbering tests.
 ### Writing a migration
 
 ```bash
-npm run new-migration -- <lower_snake_case_name>   # creates backend/db/migrations/<UTC stamp>_<name>.sql
+npm run new-migration -- <module> <lower_snake_case_name>   # creates backend/db/migrations/<module>/<UTC stamp>_<name>.sql
 # edit the migration SQL, then
 make db-check
 DATABASE_URL=… PLATFORM_ADMIN_EMAIL=… ./scripts/migrate-db.sh   # twice, on a disposable database
@@ -135,8 +136,8 @@ column's type unless a line of its own says why: `-- allow-destructive: <reason>
 Pad's sqlc (`backend/sqlc.yaml`, checked by `scripts/db/check-backend-sqlc.py`) reads every
 migration. The ERP's (`../linear-erp/backend/sqlc.yaml`) lists `001`, `002`, `008` and later
 `erp_*` migrations explicitly. If sqlc cannot parse a migration, list a schema-qualified
-catalog file with its durable schema changes in the same position. An ERP change is a migration whose name starts
-with `erp_` after the timestamp (`npm run new-migration -- erp_<what>`); the ERP's static gates
+catalog file with its durable schema changes in the same position. An ERP change is a migration in `backend/db/migrations/erp/` named
+`erp_<what>` after the timestamp (`npm run new-migration -- erp erp_<what>`); the ERP's static gates
 (`internal/testutil/schemasql`, table ownership, suite boundaries, the FK index gate) read those.
 An ERP migration that alters an existing suite table wraps its statements in a `DO` block, as
 `20261201101357_erp_forecast_methods_and_ranges.sql` does: sqlc has no `search_path`, so it
@@ -251,7 +252,7 @@ foreign-key checks off and proves integrity afterwards; the same `PLATFORM_ADMIN
    lists, for instance) stops the copy there; map it in `legacy_to_unified.sql` and rerun. The
    copy writes `legacy_cutover.log`, one row per table with legacy and written counts.
 7. **Seed.** `DATABASE_URL="$NEW" SEED_CONTENT=1 ./scripts/migrate-db.sh`, then the ERP seed
-   as the environment runs it (`../linear-erp/backend/cmd/seed`; `public.seed_metadata` was copied, so
+   as the environment runs it (`../linear-erp/backend/cmd/seed`; `platform.seed_metadata` was copied, so
    a bundle the old database had imported is not imported twice).
 8. **Verify.** `psql "$NEW" -v ON_ERROR_STOP=1 -At -f scripts/db-cutover/verify.sql
    -v sample_profiles=<uuid,uuid,uuid>` must print all eight expected `PASS` groups: every legacy primary key
@@ -297,60 +298,60 @@ use owner access.
 
 ## Account data, export, erasure and retention
 
-Profile-owned rows reference `public.profiles` with `ON DELETE CASCADE` and audit stamps with
+Profile-owned rows reference `identity.users` within their schema with `ON DELETE CASCADE` and audit stamps with
 `ON DELETE SET NULL`; GDPR Art. 20 export and Art. 17 erasure run the account-data plan
 (`backend/internal/platform/privacy`), in which each domain's `privacy_plan.go` classifies the tables
 it owns and `internal/app/privacyplan` fixes the order; the plan tests in
 `backend/internal/domains/identity/profile` fail when a table holding a profile id is in no plan, and
 a module's `PrivacyPlan()` covers its `ext_*` tables.
-The `linear_job` rules come from Jobs (`../linear-job/backend/privacy`, through
-`jobcontract.PrivacyPlan`); without Jobs compiled in, erasure follows each `linear_job` foreign key's
+The `jobs` rules come from Jobs (`../linear-job/backend/privacy`, through
+`jobcontract.PrivacyPlan`); without Jobs compiled in, erasure follows each `jobs` foreign key's
 `ON DELETE` action instead (cascade deletes, set null scrubs, restrict retains), and export and
 retention skip the schema.
 The identity domain's own rules live in `backend/internal/domains/identity/profile/erasure_<area>.go`
 and `export_<area>.go` and also cover the infrastructure tables no domain owns. `internal/app` builds
 one `privacy.Registry` at boot and hands it to the profile repository, the operator anonymize and the
 guest purge; registering a plan validates it, so a bad plan fails the boot. Jobs owns its
-`linear_job` rules: the `../linear-job/backend/privacy` package registers a `jobcontract.PrivacyPlan`
+`jobs` rules: the `../linear-job/backend/privacy` package registers a `jobcontract.PrivacyPlan`
 (erasure, export, retention, connected-app revocation, legacy archive) when Jobs is compiled in, and
-`profile.JobsPrivacyPlan` confines it to the `linear_job` schema. A `no_jobs` binary still erases the
-schema migrations create: `privacy.SchemaFallback` derives rules from each `linear_job` foreign key
-to `public.profiles`. An extension module's plan joins the registry when the module mounts, confined
-to its own `public.ext_<module>*` tables.
+`profile.JobsPrivacyPlan` confines it to the `jobs` schema. A `no_jobs` binary still erases the
+schema migrations create: `privacy.SchemaFallback` derives rules from each `jobs` foreign key
+to `identity.users` (or logically linked profile id column). An extension module's plan joins the registry when the module mounts, confined
+to its own `learn.ext_<module>*` tables.
 `extension_account_storage` is exported and erased with the account. Erasure clears
-`kernel.users.pad_profile_id` and deactivates ERP login access without deleting ERP accounting,
+`erp.workspace_members.user_id` and deactivates ERP login access without deleting ERP accounting,
 HR, payroll or audit ledgers; export reads workspace memberships through the same link. Tables
-that hold only public aggregates (the `jobtrace_board_employers` view, `public.analytics_telemetry_logs`, `public.analytics_alert_rules`)
+that hold only public aggregates (the `jobs.jobtrace_board_employers` view, `platform.analytics_telemetry_logs`, `platform.analytics_alert_rules`)
 and short-lived codes and tokens are neither exported nor part of a person's erasure.
-An erased learner's community comments (`orbit_comments`) are exported first, then unlinked, taken
+An erased learner's community comments (`learn.orbit_comments`) are exported first, then unlinked, taken
 down and their words overwritten with `[erased]`; the rows stay so thread counts and the moderation
-trail add up, and the console cannot restore them. Moderation audit rows (`kernel.audit_logs`,
+trail add up, and the console cannot restore them. Moderation audit rows (`platform.audit_logs`,
 resource `orbit_comments`) copy the comment into `before_json` and `after_json.comment`; erasure
 removes the author's `authorEmail`, `authorName` and `body` there and keeps `profileId`, like
-`actor_profile_id`. Migration `20261215050921` applied both to accounts erased earlier.
-`kernel.audit_logs` and its archive `kernel.audit_logs_archive` are append-only for the server's
-roles: the trigger `public.audit_logs_append_only` lets them clear those fields and the actor's
+`actor_profile_id`.
+`platform.audit_logs` and its archive `platform.audit_logs_archive` are append-only for the server's
+roles: the trigger `platform.audit_logs_append_only` lets them clear those fields and the actor's
 address, name, IP address and browser, and refuses every other update and every delete. A new
 personal column there needs the erasure rule and the trigger changed together. Notes a
-coach wrote about a learner (`learning_coaching_notes`) are in that learner's export
+coach wrote about a learner (`learn.learning_coaching_notes`) are in that learner's export
 (`coaching_notes_about_me`, the coach named by profile id only).
 
-Soft deletes are the rule for member work: a deleted résumé (`linear_job.resumes.deleted_at`)
+Soft deletes are the rule for member work: a deleted résumé (`jobs.resumes.deleted_at`)
 stays restorable for 30 days before the résumé worker purges it and its stored original;
 archiving (`archived_at` on prep plans, interview sessions, learning notes, studio resources)
 hides a row and keeps it restorable; studio articles and scripts leave tombstones so a disk
-seed never restores a deleted one. `linear_job.resume_ai_cache` rows expire after 14 days,
+seed never restores a deleted one. `jobs.resume_ai_cache` rows expire after 14 days,
 consented engagement events after 90, digest deliveries and campaign audit rows after 180.
 
 The retention sweeper (`backend/internal/domains/admin/retention`) prunes finished (delivered or
-dead-lettered) `crm_ops.calendly_booking_outbox` rows after `NOTIFICATION_OUTBOX_RETENTION_DAYS`,
+dead-lettered) `collab.calendly_booking_outbox` rows after `NOTIFICATION_OUTBOX_RETENTION_DAYS`,
 and purges abandoned guest profiles after `GUEST_PROFILE_RETENTION_DAYS` (default 90, at least 31
 because a guest session lasts 30 days): anonymous, active profiles that never registered, with no
 address, password, login name, Stripe customer, admin or test flag, linked sign-in identity or
 native sign-in code since the cutoff, created and last updated before it. Each runs the account
-erasure plan and then its `profiles` row is deleted, one transaction per guest, 10 per batch, up to
+erasure plan and then its `identity.users` row is deleted, one transaction per guest, 10 per batch, up to
 `GUEST_PURGE_MAX_PER_PASS` guests a pass (default 500). A guest whose purge fails is recorded in
-`public.guest_purge_failures` and the batch goes on: it is skipped for a day after each failure and
+`platform.guest_purge_failures` and the batch goes on: it is skipped for a day after each failure and
 for good after three, until an operator deletes its row there; a batch in which every guest failed
 is reported as an error. A target that stops at its cap with rows left logs a warning each pass,
 and four such passes in a row page the ops alert sink (`retention.backlog.<target>`). A
@@ -468,7 +469,7 @@ Do not use `db-resync-checksums` on shared or production databases. That target 
 
 ## Railway
 
-The unified `linearbits-app` service references Railway Postgres and keeps `RUN_CONTENT_SEED=true` and the required operational seed flags. The collab relay uses the same `production` environment's PostgreSQL service for Yjs persistence. Native Jobs identity, applications, résumés, export, and erasure use the primary database's `linear_job` schema. Keep `MIGRATIONS_APPROVED_THROUGH` explicit and use `scripts/migrate-db.sh` rather than ad-hoc production SQL.
+The unified `linearbits-app` service references Railway Postgres and keeps `RUN_CONTENT_SEED=true` and the required operational seed flags. The collab relay uses the same `production` environment's PostgreSQL service for Yjs persistence. Native Jobs identity, applications, résumés, export, and erasure use the primary database's `jobs` schema. Keep `MIGRATIONS_APPROVED_THROUGH` explicit and use `scripts/migrate-db.sh` rather than ad-hoc production SQL.
 
 When a release changes `backend/db/migrations/` or any seed in
 `backend/db/seeds/`, take the restore point with a scoped Railway SSH tunnel
@@ -516,10 +517,9 @@ started. In production it lists the embedded migrations missing from
 `public.schema_migrations` under the migration advisory lock, before applying
 any. If that list is not empty, `MIGRATIONS_APPROVED_THROUGH` must cover it:
 
-- a number (`9`) approves every pending three-digit migration numbered at or below it;
-- a migration name (`20261201013502_platform_fk_indexes_and_hardening`, with or without `.sql`)
-  approves every pending migration that sorts at or before it, and must name a
-  migration the release actually embeds — a typo approves nothing.
+- comma-separated per-module ceilings (`base/001_extensions_and_ledger,identity/20261226005300_identity_owner_policy_revoke,...`, with or without `.sql`), which approve every pending migration in each named module that sorts at or before its ceiling — each token must name a migration the release actually embeds (a typo approves nothing);
+- a single module-qualified name (`erp/20261226005303_erp_security_and_payment_hardening`) or number (`erp/002`), which approves pending migrations only within that module;
+- a flat number (`9`), which applies only when pending migrations are unmodular or confined to a single module.
 
 Otherwise startup fails with `pending migrations are not approved`, naming the
 first and last pending migration and the value to set; no migration is applied

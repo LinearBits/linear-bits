@@ -109,10 +109,25 @@ func TestRuntimeGrantsRevokePrivilegedFunctionsAndOwnerPolicy(t *testing.T) {
 		CREATE FUNCTION erp.cleanup_old_audit_logs(retention_days integer DEFAULT 2557) RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT 0';
 		CREATE FUNCTION erp.erase_workspace_rows(workspace uuid, table_names text[], batch_size integer) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT ''{}''::jsonb';
 		CREATE FUNCTION erp.redact_erased_person(request text, row_ids text[], fields text[], names text[], accounts text[]) RETURNS bigint LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT 0::bigint';
+		CREATE FUNCTION erp.check_published_revision_reference(child_table text, child jsonb) RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT';
+		CREATE FUNCTION erp.workspace_is_being_erased(workspace uuid) RETURNS boolean LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT false';
 	`); err != nil {
 		t.Fatal(err)
 	}
+	bypassRole := fmt.Sprintf("bypass_priv_%d", time.Now().UnixNano())
+	bypassIdent := pgx.Identifier{bypassRole}.Sanitize()
+	if _, err := owner.Exec(ctx, "CREATE ROLE "+bypassIdent+" LOGIN NOSUPERUSER BYPASSRLS PASSWORD 'disposable-grant-test'"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := owner.Exec(context.Background(), "DROP OWNED BY "+bypassIdent+"; DROP ROLE "+bypassIdent); err != nil {
+			t.Errorf("remove bypass test role: %v", err)
+		}
+	})
 	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
+		t.Fatal(err)
+	}
+	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, bypassRole, true); err != nil {
 		t.Fatal(err)
 	}
 	config := owner.Config().Copy()
@@ -132,6 +147,29 @@ func TestRuntimeGrantsRevokePrivilegedFunctionsAndOwnerPolicy(t *testing.T) {
 		if canExec {
 			t.Fatalf("runtime role MUST NOT have EXECUTE on %s", fnSig)
 		}
+	}
+	for _, fnSig := range ownerOnlyFunctions {
+		var runtimeExec, bypassExec, publicExec bool
+		if err := owner.QueryRow(ctx, `SELECT
+			has_function_privilege($1, $3, 'EXECUTE'),
+			has_function_privilege($2, $3, 'EXECUTE'),
+			has_function_privilege('public', $3, 'EXECUTE')`, role, bypassRole, fnSig).Scan(&runtimeExec, &bypassExec, &publicExec); err != nil {
+			t.Fatalf("check %s: %v", fnSig, err)
+		}
+		if runtimeExec || bypassExec || publicExec {
+			t.Fatalf("%s EXECUTE = (runtime=%v bypass=%v public=%v), want all false", fnSig, runtimeExec, bypassExec, publicExec)
+		}
+	}
+	var erasedRuntimeExec, erasedBypassExec, erasedPublicExec bool
+	if err := owner.QueryRow(ctx, `SELECT
+		has_function_privilege($1, 'erp.workspace_is_being_erased(uuid)', 'EXECUTE'),
+		has_function_privilege($2, 'erp.workspace_is_being_erased(uuid)', 'EXECUTE'),
+		has_function_privilege('public', 'erp.workspace_is_being_erased(uuid)', 'EXECUTE')`, role, bypassRole).Scan(&erasedRuntimeExec, &erasedBypassExec, &erasedPublicExec); err != nil {
+		t.Fatal(err)
+	}
+	if !erasedRuntimeExec || !erasedBypassExec || erasedPublicExec {
+		t.Fatalf("erp.workspace_is_being_erased EXECUTE = (runtime=%v bypass=%v public=%v), want (true,true,false)",
+			erasedRuntimeExec, erasedBypassExec, erasedPublicExec)
 	}
 	var canSelect, canInsert, canUpdate, canDelete, canTruncate bool
 	if err := runtime.QueryRow(ctx, `SELECT

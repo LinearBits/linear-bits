@@ -168,3 +168,29 @@ where p.prosecdef
     where cfg ~ '^search_path=.*pg_temp"?$'
   )
 order by 1;
+
+-- 5b. Non-trigger SECURITY DEFINER functions must revoke default PUBLIC EXECUTE.
+select 'security_definer_public_execute ' || n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')'
+from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where p.prosecdef
+  and p.prorettype <> 'trigger'::regtype
+  and n.nspname not in ('pg_catalog', 'information_schema', 'legacy_cutover', 'v1_cutover')
+  and n.nspname not like 'legacy\_%'
+  and n.nspname not like 'v1\_%'
+  and has_function_privilege('public', p.oid, 'EXECUTE')
+order by 1;
+
+-- 6. Regular views in active v2 schemas run with security_invoker=true so RLS applies to callers.
+select 'view_without_security_invoker ' || n.nspname || '.' || c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where c.relkind = 'v'
+  and n.nspname in ('public', 'identity', 'platform', 'billing', 'learn', 'jobs', 'erp', 'collab', 'video')
+  and not coalesce('security_invoker=true' = any(c.reloptions), false)
+order by 1;
+
+-- 7. Active v2 schemas must use timestamptz, never timestamp without time zone.
+select 'timestamp_without_time_zone ' || c.table_schema || '.' || c.table_name || '.' || c.column_name
+from information_schema.columns c
+where c.table_schema in ('public', 'identity', 'platform', 'billing', 'learn', 'jobs', 'erp', 'collab', 'video')
+  and c.data_type = 'timestamp without time zone'
+order by 1;

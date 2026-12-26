@@ -193,13 +193,41 @@ func (a Approval) check(pending, versions []string) error {
 	return a.refusal(unapproved, fmt.Sprintf("is %q", through))
 }
 
+func suggestedApproval(unapproved []string) string {
+	if len(unapproved) == 0 {
+		return ""
+	}
+	var order []string
+	latest := make(map[string]string, len(unapproved))
+	modular := false
+	for _, version := range unapproved {
+		mod, _ := cutModule(version)
+		if mod != "" {
+			modular = true
+		}
+		if _, seen := latest[mod]; !seen {
+			order = append(order, mod)
+		}
+		latest[mod] = version
+	}
+	if !modular || len(order) < 2 {
+		return unapproved[len(unapproved)-1]
+	}
+	out := make([]string, 0, len(order))
+	for _, mod := range order {
+		out = append(out, latest[mod])
+	}
+	return strings.Join(out, ",")
+}
+
 func (a Approval) refusal(unapproved []string, state string) error {
 	last := unapproved[len(unapproved)-1]
+	suggested := suggestedApproval(unapproved)
 	return fmt.Errorf(
 		"%w: %d migration(s) from %s through %s would change this production database, but %s %s. "+
 			"Nothing was applied. Take a restore point (docs/DATABASE.md, \"Production migration approval\"), "+
 			"then set %s=%s on this service and redeploy",
 		ErrNotApproved, len(unapproved), unapproved[0], last,
-		ApprovedThroughEnv, state, ApprovedThroughEnv, last,
+		ApprovedThroughEnv, state, ApprovedThroughEnv, suggested,
 	)
 }

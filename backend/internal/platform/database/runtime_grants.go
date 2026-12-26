@@ -22,6 +22,25 @@ var privilegedMaintenanceFunctions = []string{
 	"platform.archive_audit_logs(integer, integer)",
 }
 
+// ownerOnlyFunctions are internal SECURITY DEFINER helpers called only by
+// owner-owned SECURITY DEFINER triggers. Neither the runtime role nor the
+// cross-tenant bypass role may execute them directly.
+var ownerOnlyFunctions = []string{
+	"erp.check_published_revision_reference(text, jsonb)",
+}
+
+// noPublicExecuteFunctions must never remain executable by PUBLIC (which
+// includes read-only backup roles), while runtime and bypass roles keep
+// EXECUTE because SECURITY INVOKER triggers or app queries invoke them.
+var noPublicExecuteFunctions = []string{
+	"erp.workspace_is_being_erased(uuid)",
+	"learn.award_if(uuid, text)",
+	"learn.get_or_create_daily_challenge(date)",
+	"learn.submit_daily_score(uuid, date, integer)",
+	"learn.submit_match_result(text, text, text, jsonb, jsonb)",
+	"learn.unlock_achievement(uuid, text)",
+}
+
 // EnsureRuntimeGrants re-applies least-privilege runtime grants for the
 // optional runtime and RLS bypass roles referenced by runtimeDSN/bypassDSN
 // after migrations run from the schema-owning role. Roles that are unset,
@@ -223,6 +242,30 @@ func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Po
 			if _, err := ownerPool.Exec(ctx, "REVOKE EXECUTE ON FUNCTION "+fnSig+" FROM "+roleIdent); err != nil {
 				return err
 			}
+		}
+	}
+	for _, fnSig := range ownerOnlyFunctions {
+		var exists bool
+		if err := ownerPool.QueryRow(ctx, `SELECT to_regprocedure($1) IS NOT NULL`, fnSig).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			continue
+		}
+		if _, err := ownerPool.Exec(ctx, "REVOKE EXECUTE ON FUNCTION "+fnSig+" FROM PUBLIC, "+roleIdent); err != nil {
+			return err
+		}
+	}
+	for _, fnSig := range noPublicExecuteFunctions {
+		var exists bool
+		if err := ownerPool.QueryRow(ctx, `SELECT to_regprocedure($1) IS NOT NULL`, fnSig).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			continue
+		}
+		if _, err := ownerPool.Exec(ctx, "REVOKE EXECUTE ON FUNCTION "+fnSig+" FROM PUBLIC"); err != nil {
+			return err
 		}
 	}
 	return nil

@@ -666,8 +666,9 @@ the comparison includes uncommitted migration edits. The gate also runs with
 (`RAILWAY_ENVIRONMENT_NAME`, `APP_ENV`, `GO_ENV` or `ENVIRONMENT` is
 `production`) the API compares its embedded migrations with
 `public.schema_migrations` before applying anything. If any are pending, the
-service variable `MIGRATIONS_APPROVED_THROUGH` must cover them — a migration
-number (`9`) or name (`009_platform_defaults_and_cms`). When it does not,
+service variable `MIGRATIONS_APPROVED_THROUGH` must cover them — comma-separated
+per-module ceilings (`base/001_extensions_and_ledger,identity/...,platform/...,erp/...,billing/...,learn/...,jobs/...,collab/...,video/...`)
+or a module-qualified name/number when only one module has pending migrations. When it does not,
 nothing is applied, startup fails with the list of what is pending, the health
 check never passes, and the previous deployment keeps serving. With nothing
 pending the variable is not read, so an ordinary release never touches it.

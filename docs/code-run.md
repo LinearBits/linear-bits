@@ -94,7 +94,7 @@ from the pad API, not from this server. The SPA calls
 `POST /api/learning/run-token` with its session; the API mints for signed-in
 accounts within their daily `sandbox_runs` allowance. The hosted site gives Pro
 100 runs per UTC day and Free a 3-run daily taste (seeded by
-`009_platform_defaults_and_cms.sql`; retune it in Billing Catalog → Usage
+`billing/002_billing_defaults.sql`; retune it in Billing Catalog → Usage
 limits). The API returns 401 for guests, 402 `pro_required` for a plan with no
 allowance, and 402 `usage_limit_reached` when an allowance is spent. Browser-local JavaScript has no account or quota
 requirement. Browser-local JavaScript debug traces also stay in the worker, but

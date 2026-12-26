@@ -193,4 +193,18 @@ func TestMigrationApprovalScopesModularApprovals(t *testing.T) {
 	if err := (Approval{Required: true, Through: "platform/002,erp/001,billing/002_billing_defaults"}).check(pending, versions); err != nil {
 		t.Fatalf("explicit per-module approvals should succeed: %v", err)
 	}
+
+	// Refusal for multi-module pending migrations suggests a comma-separated
+	// per-module value that passes check() when copied verbatim.
+	err = (Approval{Required: true}).check(pending, versions)
+	if !errors.Is(err, ErrNotApproved) {
+		t.Fatalf("expected ErrNotApproved, got %v", err)
+	}
+	const wantSuggested = "platform/002_platform_defaults,erp/001_erp_schema,billing/002_billing_defaults"
+	if !strings.Contains(err.Error(), ApprovedThroughEnv+"="+wantSuggested) {
+		t.Fatalf("expected refusal to suggest %s=%s, got: %v", ApprovedThroughEnv, wantSuggested, err)
+	}
+	if err := (Approval{Required: true, Through: wantSuggested}).check(pending, versions); err != nil {
+		t.Fatalf("suggested approval %q did not pass check(): %v", wantSuggested, err)
+	}
 }
