@@ -65,10 +65,6 @@ export function toggleAiCoachDrawer(context?: AiCoachDrawerContext): void {
   openAiCoachDrawer(context ? { context } : undefined);
 }
 
-export function publishAiCoachContext(context: AiCoachDrawerContext | null): void {
-  useAiCoachDrawerStore.setState({ activeContext: context });
-}
-
 export function consumeAiCoachDraftPrompt(): void {
   if (useAiCoachDrawerStore.getState().draftPrompt === null) return;
   useAiCoachDrawerStore.setState({ draftPrompt: null });

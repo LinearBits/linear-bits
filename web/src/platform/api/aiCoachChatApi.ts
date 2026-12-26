@@ -3,7 +3,7 @@ import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 
 export type AiCoachContextKind = 'general' | 'learn' | 'jobs' | 'erp' | 'workspace';
 
-export interface AiCoachProviderStatus {
+interface AiCoachProviderStatus {
   configured: boolean;
   provider?: string;
   model?: string;
@@ -11,13 +11,13 @@ export interface AiCoachProviderStatus {
   byok: boolean;
 }
 
-export interface AiCoachPromptArg {
+interface AiCoachPromptArg {
   name: string;
   description: string;
   required: boolean;
 }
 
-export interface AiCoachPromptSpec {
+interface AiCoachPromptSpec {
   source: string;
   serverName: string;
   name: string;
@@ -26,7 +26,7 @@ export interface AiCoachPromptSpec {
   arguments?: AiCoachPromptArg[];
 }
 
-export interface AiCoachExternalServer {
+interface AiCoachExternalServer {
   id: string;
   name: string;
   status?: string;
