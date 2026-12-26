@@ -376,7 +376,6 @@ func (h *Handler) Register(mux httproute.Router) {
 	free.HandleFunc("GET /api/learning/ai/history", h.learnGated(h.handleLearningAIHistory))
 	free.HandleFunc("DELETE /api/learning/ai/history", h.learnGated(h.handleClearLearningAIHistory))
 	free.HandleFunc("DELETE /api/learning/ai/history/{id}", h.learnGated(h.handleDeleteLearningAIHistory))
-	h.registerCoachChatRoutes(mux, free)
 	saved.HandleFunc("GET /api/learning/mastery", h.learnGated(h.handleGetMastery))
 	saved.HandleFunc("GET /api/learning/recommendations", h.learnGated(h.handleGetRecommendations))
 	saved.HandleFunc("GET /api/learning/fsrs-params", h.learnGated(h.handleGetFsrsParams))

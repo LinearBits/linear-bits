@@ -263,6 +263,32 @@ func (r *coachToolRouter) lookupTool(qualifiedName string) (LearningAIMCPTool, b
 	return t, ok
 }
 
+func (r *coachToolRouter) hasToolsOrMeta() bool {
+	return len(r.catalog) > 0 || r.hasResources || r.hasPrompts
+}
+
+func (r *coachToolRouter) resolveServerName(ctx context.Context, source string) string {
+	src := strings.TrimSpace(source)
+	if src == "" || src == "linearbits" {
+		return "LinearBits"
+	}
+	if r.extBridge != nil {
+		if srvs, err := r.extBridge.CoachExternalServers(ctx, r.owner); err == nil {
+			for _, srv := range srvs {
+				if srv.ID == src && strings.TrimSpace(srv.Name) != "" {
+					return srv.Name
+				}
+			}
+		}
+	}
+	for _, t := range r.catalog {
+		if t.Source == src && strings.TrimSpace(t.ServerName) != "" {
+			return t.ServerName
+		}
+	}
+	return "External MCP"
+}
+
 func (r *coachToolRouter) domainSummary() string {
 	keys := make([]string, 0, len(r.domainCounts))
 	for k := range r.domainCounts {

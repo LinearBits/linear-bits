@@ -72,7 +72,7 @@ func (p *boundLearningAIProvider) generateWithMCP(
 	}
 
 	router, err := newCoachToolRouter(ctx, p.mcp, request.Owner, "learn", request.Prompt, nil)
-	if err != nil || len(router.catalog) == 0 {
+	if err != nil || !router.hasToolsOrMeta() {
 		text, compErr := p.client.CompleteBounded(ctx, request.SystemPolicy, userPrompt, learningAIOutputBudget(request.Mode))
 		if compErr != nil {
 			return LearningAIProviderResult{}, compErr
@@ -115,11 +115,15 @@ func (p *boundLearningAIProvider) generateWithMCP(
 			}
 			_ = json.Unmarshal(turn.PendingConfirmation.Arguments, &resArgs)
 			src := strings.TrimSpace(resArgs.Source)
+			if src == "" {
+				src = "linearbits"
+			}
+			serverName := router.resolveServerName(ctx, src)
 			out.PendingConfirmation = &LearningAIPendingToolConfirmation{
 				Kind:          "resource",
 				ToolCallID:    turn.PendingConfirmation.ToolCallID,
 				Source:        src,
-				ServerName:    src,
+				ServerName:    serverName,
 				Name:          resArgs.URI,
 				QualifiedName: src + "__read_resource",
 				Arguments:     turn.PendingConfirmation.Arguments,

@@ -175,7 +175,7 @@ func TestAICoachChatThreadsStreamAndConfirmationResume(t *testing.T) {
 		},
 	})
 	mux := http.NewServeMux()
-	h.Register(mux)
+	h.RegisterCoachChat(mux)
 
 	// 1. Status endpoint exposes provider + MCP count with no secrets.
 	statusRec := httptest.NewRecorder()
@@ -211,5 +211,82 @@ func TestAICoachChatThreadsStreamAndConfirmationResume(t *testing.T) {
 	}
 	if !seenToolMsg {
 		t.Fatal("expected resumed LLM request to carry exact tool_call_id call_plan")
+	}
+}
+
+func TestAICoachConfirmClosesSiblingsGuardsNilMCPAndRejectsResourceTamper(t *testing.T) {
+	var seenToolIDs []string
+	round := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		round++
+		var payload struct {
+			Messages []struct {
+				Role       string `json:"role"`
+				ToolCallID string `json:"tool_call_id"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&payload)
+		if round == 2 {
+			for _, m := range payload.Messages {
+				if m.Role == "tool" {
+					seenToolIDs = append(seenToolIDs, m.ToolCallID)
+				}
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if round == 1 {
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"","tool_calls":[`+
+				`{"id":"call_write","type":"function","function":{"name":"linearbits__create_study_plan","arguments":"{\"title\":\"DP\"}"}},`+
+				`{"id":"call_sib","type":"function","function":{"name":"linearbits__get_learning_progress","arguments":"{}"}}`+
+				`]}}]}`)
+			return
+		}
+		fmt.Fprint(w, `{"choices":[{"message":{"content":"All done."}}]}`)
+	}))
+	defer srv.Close()
+
+	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	client := resumeopenai.NewClientWithKey("sk-test")
+	store := newMemoryCoachThreadStore()
+	owner := &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111", IsAnonymous: false}
+	h := newAIEnabledHandler(store, coachingTestAuth{profile: owner})
+	h.ConfigureAI(nil, nil, client, 20)
+	h.ConfigureAIMCP(&stubAIMCPBridge{
+		tools: []LearningAIMCPTool{
+			{QualifiedName: "linearbits__create_study_plan", Source: "linearbits", ServerName: "LinearBits", Name: "create_study_plan", Description: "create", ReadOnly: false},
+			{QualifiedName: "linearbits__get_learning_progress", Source: "linearbits", ServerName: "LinearBits", Name: "get_learning_progress", Description: "progress", ReadOnly: true},
+		},
+	})
+	mux := http.NewServeMux()
+	h.RegisterCoachChat(mux)
+
+	thread, _ := store.CreateAICoachThread(context.Background(), owner.ID, "Sibling test", "learn", nil, nil)
+	msgRec := httptest.NewRecorder()
+	mux.ServeHTTP(msgRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/messages", strings.NewReader(`{"threadId":"`+thread.ID+`","content":"Do both"}`)))
+	if msgRec.Code != http.StatusOK {
+		t.Fatalf("messages failed: %d %s", msgRec.Code, msgRec.Body.String())
+	}
+
+	// Simulate nil MCP bridge right before confirm -> must not panic.
+	h.aiMCP = nil
+	confRec := httptest.NewRecorder()
+	mux.ServeHTTP(confRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/confirm", strings.NewReader(`{"threadId":"`+thread.ID+`","approved":true,"toolCallId":"call_write"}`)))
+	if confRec.Code != http.StatusOK || !strings.Contains(confRec.Body.String(), "All done.") {
+		t.Fatalf("confirm failed: %d %s", confRec.Code, confRec.Body.String())
+	}
+	joined := strings.Join(seenToolIDs, ",")
+	if !strings.Contains(joined, "call_write") || !strings.Contains(joined, "call_sib") {
+		t.Fatalf("expected both call_write and sibling call_sib closed, got %v", seenToolIDs)
+	}
+
+	// Resource confirmation must reject tampered arguments.
+	resThread, _ := store.CreateAICoachThread(context.Background(), owner.ID, "Resource test", "general", nil, nil)
+	_, _, _ = store.AppendAICoachMessages(context.Background(), owner.ID, resThread.ID, []AICoachMessageInput{{Role: "user", Content: "read"}}, &LearningAIPendingToolConfirmation{
+		Kind: "resource", ToolCallID: "call_res", Source: "ext-1", ServerName: "Docs", Name: "doc://a", Arguments: json.RawMessage(`{"source":"ext-1","uri":"doc://a"}`),
+	}, true, "")
+	tamperRec := httptest.NewRecorder()
+	mux.ServeHTTP(tamperRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/confirm", strings.NewReader(`{"threadId":"`+resThread.ID+`","approved":true,"toolCallId":"call_res","arguments":{"source":"ext-1","uri":"doc://evil"}}`)))
+	if tamperRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on tampered resource arguments, got %d %s", tamperRec.Code, tamperRec.Body.String())
 	}
 }

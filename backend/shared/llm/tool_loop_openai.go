@@ -126,7 +126,11 @@ func (c *Client) runToolLoopOpenAI(ctx context.Context, opts ToolLoopOptions, co
 			calls = calls[:maxToolCallsPerRound]
 		}
 		recordedCalls := make([]ToolCall, 0, len(calls))
-		for _, tc := range calls {
+		for i := range calls {
+			if strings.TrimSpace(calls[i].ID) == "" {
+				calls[i].ID = fmt.Sprintf("call_%d_%d", round, i)
+			}
+			tc := calls[i]
 			args := json.RawMessage(strings.TrimSpace(tc.Function.Arguments))
 			if len(args) == 0 || !json.Valid(args) {
 				args = json.RawMessage(`{}`)
@@ -347,9 +351,6 @@ func (c *Client) callOpenAIRound(ctx context.Context, payload map[string]any, on
 		}
 		var wc openAIWireToolCall
 		wc.ID = pc.ID
-		if wc.ID == "" {
-			wc.ID = fmt.Sprintf("call_%d", idx)
-		}
 		wc.Type = "function"
 		wc.Function.Name = pc.Name
 		wc.Function.Arguments = pc.Args.String()

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader2Icon, SendIcon, SquareIcon, Trash2Icon } from 'lucide-react';
+import { Loader2Icon, Trash2Icon } from 'lucide-react';
 import {
   confirmAiCoachTool,
   createAiCoachThread,
@@ -8,7 +8,6 @@ import {
   getAiCoachThread,
   listAiCoachThreads,
   streamAiCoachMessage,
-  type AiCoachContextKind,
   type AiCoachMessage,
   type AiCoachStatusResponse,
   type AiCoachStreamEvent,
@@ -17,7 +16,6 @@ import {
 } from '@/platform/api/aiCoachChatApi';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
-import { productModeForPathname } from '@/lib/navigation/productMode';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useWorkspaceChrome } from '@/store/workspace';
 import {
@@ -26,37 +24,17 @@ import {
   useAiCoachDrawerState,
 } from '@/store/study/aiCoachDrawerStore';
 import { useMcpToolsPref } from './useMcpToolsPref';
-import { AiCoachDrawerHeader } from './AiCoachDrawerParts';
+import {
+  AiCoachDrawerComposer,
+  AiCoachDrawerHeader,
+  defaultContextForPath,
+} from './AiCoachDrawerParts';
 import {
   AiCoachMessageContent,
   AiCoachMessageRow,
   AiCoachPendingCard,
   AiCoachToolTraceList,
 } from './AiCoachMessageBubble';
-
-function defaultContextForPath(pathname: string): AiCoachContextKind {
-  const mode = productModeForPathname(pathname);
-  if (mode === 'jobs') return 'jobs';
-  if (mode === 'erp') return 'erp';
-  if (
-    pathname.startsWith('/canvas') ||
-    pathname.startsWith('/interview') ||
-    pathname.startsWith('/collab') ||
-    pathname.startsWith('/bookings')
-  ) {
-    return 'workspace';
-  }
-  if (
-    pathname.startsWith('/learn') ||
-    pathname.startsWith('/course') ||
-    pathname.startsWith('/problem') ||
-    pathname.startsWith('/dojo') ||
-    pathname.startsWith('/articles')
-  ) {
-    return 'learn';
-  }
-  return 'general';
-}
 
 export function AiCoachDrawer() {
   const auth = useAuthOptional();
@@ -88,6 +66,13 @@ export function AiCoachDrawer() {
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const loadSeqRef = useRef(0);
+  const activeThreadIdRef = useRef<string | null>(null);
+  const optimisticIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    activeThreadIdRef.current = activeThread?.id ?? null;
+  }, [activeThread?.id]);
 
   const resolvedContext = useMemo(() => {
     if (drawer.activeContext) return drawer.activeContext;
@@ -118,6 +103,8 @@ export function AiCoachDrawer() {
 
   // Reset account-bound state on account changes.
   useEffect(() => {
+    loadSeqRef.current++;
+    optimisticIdRef.current = null;
     abortRef.current?.abort();
     setStatus(null);
     setThreads([]);
@@ -129,7 +116,19 @@ export function AiCoachDrawer() {
     setError(null);
   }, [auth?.userId]);
 
+  const reloadThread = useCallback(async (id: string, seq: number) => {
+    try {
+      const detail = await getAiCoachThread(id);
+      if (loadSeqRef.current !== seq) return;
+      setActiveThread(detail.thread);
+      setMessages(detail.messages);
+    } catch {
+      // Keep current view if refresh fails.
+    }
+  }, []);
+
   const loadStatusAndThreads = useCallback(async () => {
+    const seq = ++loadSeqRef.current;
     setLoadingThreads(true);
     setError(null);
     try {
@@ -137,20 +136,22 @@ export function AiCoachDrawer() {
         getAiCoachStatus(),
         signedIn ? listAiCoachThreads() : Promise.resolve([]),
       ]);
+      if (loadSeqRef.current !== seq) return;
       setStatus(st);
       setThreads(list);
-      if (signedIn && list.length > 0 && !activeThread) {
-        const first = list[0]!;
-        const detail = await getAiCoachThread(first.id);
+      if (signedIn && list.length > 0 && !activeThreadIdRef.current) {
+        const detail = await getAiCoachThread(list[0]!.id);
+        if (loadSeqRef.current !== seq) return;
         setActiveThread(detail.thread);
         setMessages(detail.messages);
       }
     } catch (e) {
+      if (loadSeqRef.current !== seq) return;
       setError(e instanceof Error ? e.message : 'Could not load AI Coach.');
     } finally {
-      setLoadingThreads(false);
+      if (loadSeqRef.current === seq) setLoadingThreads(false);
     }
-  }, [activeThread, signedIn]);
+  }, [signedIn]);
 
   useEffect(() => {
     if (!drawer.open) return;
@@ -172,21 +173,27 @@ export function AiCoachDrawer() {
   ]);
 
   const selectThread = async (id: string) => {
+    const seq = ++loadSeqRef.current;
+    optimisticIdRef.current = null;
     setError(null);
     abortRef.current?.abort();
     try {
       const detail = await getAiCoachThread(id);
+      if (loadSeqRef.current !== seq) return;
       setActiveThread(detail.thread);
       setMessages(detail.messages);
       setStreamText('');
       setLiveSteps([]);
       setRunningTools([]);
     } catch (e) {
+      if (loadSeqRef.current !== seq) return;
       setError(e instanceof Error ? e.message : 'Could not open conversation.');
     }
   };
 
   const startNewThread = () => {
+    loadSeqRef.current++;
+    optimisticIdRef.current = null;
     abortRef.current?.abort();
     setActiveThread(null);
     setMessages([]);
@@ -211,50 +218,58 @@ export function AiCoachDrawer() {
     }
   };
 
-  const handleStreamEvent = useCallback((ev: AiCoachStreamEvent) => {
-    if (ev.type === 'delta') {
-      setStreamText((prev) => prev + ev.delta);
-    } else if (ev.type === 'tool_start') {
-      setRunningTools((prev) => [
-        ...prev,
-        {
-          ...(ev.toolCallId ? { toolCallId: ev.toolCallId } : {}),
-          name: ev.name,
-          ...(ev.source ? { source: ev.source } : {}),
-        },
-      ]);
-    } else if (ev.type === 'tool_result') {
-      setRunningTools((prev) =>
-        prev.filter((r) => (ev.toolCallId ? r.toolCallId !== ev.toolCallId : r.name !== ev.name)),
-      );
-      setLiveSteps((prev) => [
-        ...prev,
-        {
-          name: ev.name,
-          ...(ev.source ? { source: ev.source } : {}),
-          ok: ev.ok,
-          durationMs: ev.durationMs,
-        },
-      ]);
-    } else if (ev.type === 'pending_confirmation') {
-      setActiveThread((prev) =>
-        prev ? { ...prev, pendingConfirmation: ev.pendingConfirmation } : prev,
-      );
-    } else if (ev.type === 'error') {
-      setError(ev.error);
-    } else if (ev.type === 'done') {
-      const resp = ev.response;
-      setActiveThread(resp.thread);
-      setThreads((prev) => {
-        const rest = prev.filter((t) => t.id !== resp.thread.id);
-        return [resp.thread, ...rest];
-      });
-      setMessages((prev) => [...prev, ...(resp.appendedMessages ?? [])]);
-      setStreamText('');
-      setLiveSteps([]);
-      setRunningTools([]);
-    }
-  }, []);
+  const handleStreamEvent = useCallback(
+    (ev: AiCoachStreamEvent) => {
+      if (ev.type === 'delta') {
+        setStreamText((prev) => prev + ev.delta);
+      } else if (ev.type === 'tool_start') {
+        setRunningTools((prev) => [
+          ...prev,
+          {
+            ...(ev.toolCallId ? { toolCallId: ev.toolCallId } : {}),
+            name: ev.name,
+            ...(ev.source ? { source: ev.source } : {}),
+          },
+        ]);
+      } else if (ev.type === 'tool_result') {
+        setRunningTools((prev) =>
+          prev.filter((r) => (ev.toolCallId ? r.toolCallId !== ev.toolCallId : r.name !== ev.name)),
+        );
+        setLiveSteps((prev) => [
+          ...prev,
+          {
+            name: ev.name,
+            ...(ev.source ? { source: ev.source } : {}),
+            ok: ev.ok,
+            durationMs: ev.durationMs,
+          },
+        ]);
+      } else if (ev.type === 'pending_confirmation') {
+        setActiveThread((prev) =>
+          prev ? { ...prev, pendingConfirmation: ev.pendingConfirmation } : prev,
+        );
+      } else if (ev.type === 'error') {
+        setError(ev.error);
+        optimisticIdRef.current = null;
+        const tid = activeThreadIdRef.current;
+        if (tid) void reloadThread(tid, loadSeqRef.current);
+      } else if (ev.type === 'done') {
+        const resp = ev.response;
+        const optId = optimisticIdRef.current;
+        optimisticIdRef.current = null;
+        setActiveThread(resp.thread);
+        setThreads((prev) => [resp.thread, ...prev.filter((t) => t.id !== resp.thread.id)]);
+        setMessages((prev) => [
+          ...(optId ? prev.filter((m) => m.id !== optId) : prev),
+          ...(resp.appendedMessages ?? []),
+        ]);
+        setStreamText('');
+        setLiveSteps([]);
+        setRunningTools([]);
+      }
+    },
+    [reloadThread],
+  );
 
   const sendMessage = async (textOverride?: string) => {
     const content = (textOverride ?? draft).trim();
@@ -267,8 +282,10 @@ export function AiCoachDrawer() {
     if (!textOverride) setDraft('');
     const controller = new AbortController();
     abortRef.current = controller;
+    const seq = loadSeqRef.current;
+    let thread = activeThread;
+    let optId: string | null = null;
     try {
-      let thread = activeThread;
       if (!thread) {
         thread = await createAiCoachThread({
           contextKind: resolvedContext.contextKind,
@@ -278,8 +295,22 @@ export function AiCoachDrawer() {
           ...(resolvedContext.contextMeta ? { contextMeta: resolvedContext.contextMeta } : {}),
         });
         setActiveThread(thread);
+        activeThreadIdRef.current = thread.id;
         setThreads((prev) => [thread!, ...prev]);
       }
+      optId = `opt-${Date.now()}`;
+      optimisticIdRef.current = optId;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: optId!,
+          threadId: thread!.id,
+          seq: prev.length + 1,
+          role: 'user',
+          content,
+          createdAt: new Date().toISOString(),
+        },
+      ]);
       await streamAiCoachMessage(
         {
           threadId: thread.id,
@@ -298,6 +329,12 @@ export function AiCoachDrawer() {
       if (!(e instanceof DOMException && e.name === 'AbortError')) {
         setError(e instanceof Error ? e.message : 'Could not send message.');
       }
+      if (thread && optId) {
+        await reloadThread(thread.id, seq);
+      } else if (!textOverride) {
+        setDraft(content);
+      }
+      optimisticIdRef.current = null;
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
       setSending(false);
@@ -475,6 +512,9 @@ export function AiCoachDrawer() {
 
         {activeThread?.pendingConfirmation && !sending ? (
           <AiCoachPendingCard
+            key={
+              activeThread.pendingConfirmation.toolCallId || activeThread.pendingConfirmation.name
+            }
             pending={activeThread.pendingConfirmation}
             busy={sending}
             onApprove={(editedArgs) => void handleConfirm(true, editedArgs)}
@@ -489,63 +529,17 @@ export function AiCoachDrawer() {
         ) : null}
       </div>
 
-      <footer className="border-t border-edge bg-panel px-3 py-2.5">
-        <div className="mb-2 flex items-center justify-between gap-2 text-2xs">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink2">
-            <input
-              type="checkbox"
-              checked={useMcpTools}
-              onChange={(e) => setUseMcpTools(e.target.checked)}
-              className="accent-accent"
-            />
-            <span>Use inner &amp; external MCP tools</span>
-          </label>
-          <span className="text-ink3">⌘J toggle</span>
-        </div>
-        <div className="flex items-end gap-2">
-          <textarea
-            ref={inputRef}
-            rows={2}
-            value={draft}
-            disabled={!signedIn}
-            onChange={(e) => setDraft(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                void sendMessage();
-              }
-            }}
-            placeholder={
-              signedIn
-                ? 'Ask about lessons, code, Jobs pipeline, ERP records, or MCP tools…'
-                : 'Sign in to start chatting'
-            }
-            className="min-h-[42px] max-h-32 flex-1 resize-none rounded-lg border border-edge bg-panel2/60 px-3 py-2 text-xs text-ink placeholder:text-ink3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-60"
-          />
-          {sending ? (
-            <button
-              type="button"
-              onClick={() => abortRef.current?.abort()}
-              title="Stop streaming"
-              aria-label="Stop streaming"
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel2 text-ink transition hover:text-rose-500"
-            >
-              <SquareIcon className="size-3.5" aria-hidden="true" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={!signedIn || !draft.trim()}
-              onClick={() => void sendMessage()}
-              title="Send message"
-              aria-label="Send message"
-              className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-contrast transition hover:brightness-105 disabled:opacity-40"
-            >
-              <SendIcon className="size-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
-      </footer>
+      <AiCoachDrawerComposer
+        inputRef={inputRef}
+        draft={draft}
+        signedIn={signedIn}
+        sending={sending}
+        useMcpTools={useMcpTools}
+        onToggleMcpTools={setUseMcpTools}
+        onDraftChange={setDraft}
+        onSend={() => void sendMessage()}
+        onStop={() => abortRef.current?.abort()}
+      />
     </aside>
   );
 }

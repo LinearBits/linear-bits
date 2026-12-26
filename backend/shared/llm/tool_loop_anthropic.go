@@ -46,12 +46,25 @@ func buildAnthropicToolSpecs(tools []ToolDefinition, codec *toolNameCodec) []map
 
 func (c *Client) runToolLoopAnthropic(ctx context.Context, opts ToolLoopOptions, codec *toolNameCodec) (ToolTurnResult, error) {
 	messages := make([]anthropicWireMessage, 0, len(opts.Messages))
-	appendToolResult := func(block anthropicWireBlock) {
+	appendUserBlock := func(block anthropicWireBlock) {
 		if n := len(messages); n > 0 && messages[n-1].Role == "user" {
-			if existing, ok := messages[n-1].Content.([]anthropicWireBlock); ok {
+			switch existing := messages[n-1].Content.(type) {
+			case []anthropicWireBlock:
 				messages[n-1].Content = append(existing, block)
 				return
+			case string:
+				var merged []anthropicWireBlock
+				if existing != "" {
+					merged = append(merged, anthropicWireBlock{Type: "text", Text: existing})
+				}
+				merged = append(merged, block)
+				messages[n-1].Content = merged
+				return
 			}
+		}
+		if block.Type == "text" {
+			messages = append(messages, anthropicWireMessage{Role: "user", Content: block.Text})
+			return
 		}
 		messages = append(messages, anthropicWireMessage{Role: "user", Content: []anthropicWireBlock{block}})
 	}
@@ -78,14 +91,14 @@ func (c *Client) runToolLoopAnthropic(ctx context.Context, opts ToolLoopOptions,
 				messages = append(messages, anthropicWireMessage{Role: "assistant", Content: blocks})
 			}
 		case "tool":
-			appendToolResult(anthropicWireBlock{
+			appendUserBlock(anthropicWireBlock{
 				Type:      "tool_result",
 				ToolUseID: m.ToolCallID,
 				Content:   clampToolOutput(m.Content),
 				IsError:   m.IsError,
 			})
 		default:
-			messages = append(messages, anthropicWireMessage{Role: "user", Content: m.Content})
+			appendUserBlock(anthropicWireBlock{Type: "text", Text: m.Content})
 		}
 	}
 

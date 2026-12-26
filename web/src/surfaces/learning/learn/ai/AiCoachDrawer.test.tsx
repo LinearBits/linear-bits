@@ -23,6 +23,7 @@ vi.mock('@/store/workspace', () => ({
 const mockGetStatus = vi.fn();
 const mockListThreads = vi.fn();
 const mockCreateThread = vi.fn();
+const mockGetThread = vi.fn();
 const mockStreamMessage = vi.fn();
 const mockConfirmTool = vi.fn();
 
@@ -30,7 +31,7 @@ vi.mock('@/platform/api/aiCoachChatApi', () => ({
   getAiCoachStatus: (...args: unknown[]) => mockGetStatus(...args),
   listAiCoachThreads: (...args: unknown[]) => mockListThreads(...args),
   createAiCoachThread: (...args: unknown[]) => mockCreateThread(...args),
-  getAiCoachThread: vi.fn(),
+  getAiCoachThread: (...args: unknown[]) => mockGetThread(...args),
   deleteAiCoachThread: vi.fn(),
   streamAiCoachMessage: (...args: unknown[]) => mockStreamMessage(...args),
   confirmAiCoachTool: (...args: unknown[]) => mockConfirmTool(...args),
@@ -186,5 +187,133 @@ describe('AiCoachDrawer', () => {
 
     fireEvent.click(screen.getByTestId('coach-drawer-approve-btn'));
     expect(await screen.findByText(/Done! Created your Graphs plan\./i)).toBeTruthy();
+  });
+
+  it('resets confirmation JSON editor across chained approvals and reloads persisted message on stream error', async () => {
+    const firstPending = {
+      kind: 'tool' as const,
+      toolCallId: 'call_1',
+      source: 'linearbits',
+      serverName: 'LinearBits',
+      name: 'create_study_plan',
+      qualifiedName: 'linearbits__create_study_plan',
+      arguments: { title: 'First Plan' },
+    };
+    const secondPending = {
+      kind: 'tool' as const,
+      toolCallId: 'call_2',
+      source: 'linearbits',
+      serverName: 'LinearBits',
+      name: 'update_application',
+      qualifiedName: 'linearbits__update_application',
+      arguments: { status: 'interview' },
+    };
+    mockStreamMessage.mockImplementationOnce(
+      async (_input: unknown, onEvent: (ev: Record<string, unknown>) => void) => {
+        onEvent({
+          type: 'done',
+          response: {
+            thread: {
+              id: 'thread-1',
+              title: 'Chain',
+              contextKind: 'jobs',
+              pendingConfirmation: firstPending,
+              createdAt: '2026-12-26T12:00:00Z',
+              updatedAt: '2026-12-26T12:00:00Z',
+            },
+            appendedMessages: [
+              {
+                id: 'm1',
+                threadId: 'thread-1',
+                seq: 1,
+                role: 'user',
+                content: 'Run both',
+                createdAt: '2026-12-26T12:00:00Z',
+              },
+            ],
+            provider: 'anthropic',
+            model: 'claude-sonnet-4-6',
+          },
+        });
+        return null;
+      },
+    );
+    mockConfirmTool.mockImplementationOnce(
+      async (_input: unknown, onEvent: (ev: Record<string, unknown>) => void) => {
+        onEvent({
+          type: 'done',
+          response: {
+            thread: {
+              id: 'thread-1',
+              title: 'Chain',
+              contextKind: 'jobs',
+              pendingConfirmation: secondPending,
+              createdAt: '2026-12-26T12:00:00Z',
+              updatedAt: '2026-12-26T12:00:01Z',
+            },
+            appendedMessages: [],
+            provider: 'anthropic',
+            model: 'claude-sonnet-4-6',
+          },
+        });
+        return null;
+      },
+    );
+
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    expect(await screen.findByText(/claude-sonnet-4-6 · BYOK/i)).toBeTruthy();
+
+    fireEvent.change(screen.getByPlaceholderText(/Ask about lessons/i), {
+      target: { value: 'Run both' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(screen.getByTestId('coach-drawer-confirm-card')).toBeTruthy());
+    fireEvent.click(screen.getByText('Edit JSON'));
+    fireEvent.change(screen.getByLabelText('Edit MCP tool arguments JSON'), {
+      target: { value: '{"title":"Stale"}' },
+    });
+    fireEvent.click(screen.getByTestId('coach-drawer-approve-btn'));
+    await waitFor(() => expect(screen.getByText(/update_application/)).toBeTruthy());
+    // Must not stay stuck in edit mode with stale JSON from call_1.
+    expect(screen.queryByLabelText('Edit MCP tool arguments JSON')).toBeNull();
+    expect(screen.getByText(/interview/)).toBeTruthy();
+
+    // Stream error after server persisted user message must reload thread so it stays visible.
+    mockGetThread.mockResolvedValueOnce({
+      thread: {
+        id: 'thread-1',
+        title: 'Chain',
+        contextKind: 'jobs',
+        createdAt: '2026-12-26T12:00:00Z',
+        updatedAt: '2026-12-26T12:00:02Z',
+      },
+      messages: [
+        {
+          id: 'm1',
+          threadId: 'thread-1',
+          seq: 1,
+          role: 'user',
+          content: 'Run both',
+          createdAt: '2026-12-26T12:00:00Z',
+        },
+        {
+          id: 'm2',
+          threadId: 'thread-1',
+          seq: 2,
+          role: 'user',
+          content: 'Fail mid-stream',
+          createdAt: '2026-12-26T12:00:02Z',
+        },
+      ],
+    });
+    mockStreamMessage.mockRejectedValueOnce(new Error('Provider returned 502'));
+    fireEvent.change(screen.getByPlaceholderText(/Ask about lessons/i), {
+      target: { value: 'Fail mid-stream' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(await screen.findByText('Provider returned 502')).toBeTruthy();
+    await waitFor(() => expect(mockGetThread).toHaveBeenCalledWith('thread-1'));
+    expect(screen.getByText('Fail mid-stream')).toBeTruthy();
   });
 });

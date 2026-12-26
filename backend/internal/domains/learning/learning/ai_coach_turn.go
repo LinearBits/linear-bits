@@ -179,6 +179,10 @@ func (h *Handler) handleConfirmAICoachTool(w http.ResponseWriter, r *http.Reques
 		stepTrace = append(stepTrace, LearningAIToolStep{Name: pending.Name, Source: pending.ServerName, OK: false, DurationMs: 0})
 	} else {
 		rawArgs := pending.Arguments
+		if pending.Kind == "resource" && len(bytes.TrimSpace(body.Arguments)) > 0 {
+			httputil.WriteErr(w, http.StatusBadRequest, "resource read arguments cannot be modified")
+			return
+		}
 		if len(bytes.TrimSpace(body.Arguments)) > 0 {
 			var obj map[string]any
 			if err := json.Unmarshal(body.Arguments, &obj); err != nil || obj == nil {
@@ -206,6 +210,8 @@ func (h *Handler) handleConfirmAICoachTool(w http.ResponseWriter, r *http.Reques
 			} else {
 				res, execErr = ext.ReadCoachResource(ctx, owner, pending.Source, pending.Name, true)
 			}
+		} else if h.aiMCP == nil {
+			execErr = errors.New("MCP tools are unavailable")
 		} else {
 			res, execErr = h.aiMCP.ExecuteCoachTool(ctx, owner, pending.Source, pending.Name, args, true)
 		}
@@ -233,7 +239,22 @@ func (h *Handler) handleConfirmAICoachTool(w http.ResponseWriter, r *http.Reques
 	}
 
 	toolMsg.ToolTrace = stepTrace
-	appended, updatedThread, err := store.AppendAICoachMessages(ctx, owner.ID, thread.ID, []AICoachMessageInput{toolMsg}, nil, true, "")
+	toAppend := []AICoachMessageInput{toolMsg}
+	// Close any sibling tool_call_ids emitted in the same assistant round before
+	// pausing for confirmation, so OpenAI/Anthropic accept the resumed transcript.
+	for _, tc := range unansweredToolCalls(history) {
+		if tc.ID == pending.ToolCallID {
+			continue
+		}
+		toAppend = append(toAppend, AICoachMessageInput{
+			Role:       "tool",
+			ToolCallID: tc.ID,
+			ToolName:   tc.Name,
+			Content:    `{"deferred":true,"message":"Skipped while awaiting confirmation; retry if still needed."}`,
+			IsError:    true,
+		})
+	}
+	appended, updatedThread, err := store.AppendAICoachMessages(ctx, owner.ID, thread.ID, toAppend, nil, true, "")
 	if err != nil || updatedThread == nil {
 		h.writeErr(w, r, err, http.StatusInternalServerError, "could not record confirmation result")
 		return
@@ -285,7 +306,7 @@ func (h *Handler) executeCoachChatTurn(
 	)
 	if useTools && h.aiMCP != nil {
 		rt, rErr := newCoachToolRouter(ctx, h.aiMCP, owner, thread.ContextKind, queryText, pinnedTools)
-		if rErr == nil && len(rt.catalog) > 0 {
+		if rErr == nil && rt.hasToolsOrMeta() {
 			router = rt
 			dynamicTools = rt.definitions
 			execFn = rt.exec
@@ -372,11 +393,18 @@ func (h *Handler) executeCoachChatTurn(
 			}
 			_ = json.Unmarshal(turn.PendingConfirmation.Arguments, &resArgs)
 			src := strings.TrimSpace(resArgs.Source)
+			if src == "" {
+				src = "linearbits"
+			}
+			serverName := "External MCP"
+			if router != nil {
+				serverName = router.resolveServerName(ctx, src)
+			}
 			pending = &LearningAIPendingToolConfirmation{
 				Kind:          "resource",
 				ToolCallID:    turn.PendingConfirmation.ToolCallID,
 				Source:        src,
-				ServerName:    src,
+				ServerName:    serverName,
 				Name:          resArgs.URI,
 				QualifiedName: src + "__read_resource",
 				Arguments:     turn.PendingConfirmation.Arguments,
@@ -397,6 +425,8 @@ func (h *Handler) executeCoachChatTurn(
 	}
 
 	var persistMsgs []AICoachMessageInput
+	needsEmptyFallback := pending == nil && strings.TrimSpace(turn.Text) == ""
+	lastAssistantIdx := -1
 	for i, nm := range turn.NewMessages {
 		in := AICoachMessageInput{
 			Role:       nm.Role,
@@ -409,14 +439,26 @@ func (h *Handler) executeCoachChatTurn(
 		if nm.Role == "assistant" {
 			in.Provider = status.Provider
 			in.Model = status.Model
-			// Attach aggregated toolTrace on the final assistant message.
-			if i == len(turn.NewMessages)-1 && len(trace) > 0 && pending == nil {
-				in.ToolTrace = trace
-			}
+			lastAssistantIdx = i
 		}
 		persistMsgs = append(persistMsgs, in)
 	}
-	if len(persistMsgs) == 0 && strings.TrimSpace(turn.Text) == "" && pending != nil {
+	if !needsEmptyFallback && lastAssistantIdx >= 0 && len(trace) > 0 {
+		persistMsgs[lastAssistantIdx].ToolTrace = trace
+	}
+	if needsEmptyFallback {
+		fallbackText := "I completed the requested MCP lookups, but reached the turn limit before summarizing. Ask me to continue or summarize those results."
+		if len(trace) == 0 {
+			fallbackText = "I could not generate a reply for this turn. Try rephrasing your request."
+		}
+		persistMsgs = append(persistMsgs, AICoachMessageInput{
+			Role:      "assistant",
+			Content:   fallbackText,
+			Provider:  status.Provider,
+			Model:     status.Model,
+			ToolTrace: trace,
+		})
+	} else if len(persistMsgs) == 0 && strings.TrimSpace(turn.Text) == "" && pending != nil {
 		persistMsgs = append(persistMsgs, AICoachMessageInput{
 			Role:      "assistant",
 			Content:   fmt.Sprintf("Review and approve **%s** on %s to continue.", pending.Name, pending.ServerName),

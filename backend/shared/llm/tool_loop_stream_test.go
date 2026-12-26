@@ -253,3 +253,105 @@ func TestRunToolLoopAnthropicStream(t *testing.T) {
 		t.Fatalf("unexpected anthropic result: text=%q deltas=%q trace=%+v", res.Text, deltas.String(), res.ToolTrace)
 	}
 }
+
+func TestRunToolLoopAnthropicMergesConsecutiveUserMessages(t *testing.T) {
+	var seenRoles []string
+	var firstUserBlocks int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Messages []struct {
+				Role    string `json:"role"`
+				Content any    `json:"content"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		for _, m := range req.Messages {
+			seenRoles = append(seenRoles, m.Role)
+		}
+		if len(req.Messages) >= 3 {
+			if blocks, ok := req.Messages[2].Content.([]any); ok {
+				firstUserBlocks = len(blocks)
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"content":[{"type":"text","text":"Merged OK"}],"usage":{"input_tokens":5,"output_tokens":3}}`)
+	}))
+	defer srv.Close()
+
+	t.Setenv("ANTHROPIC_API_KEY", "sk-ant-test")
+	t.Setenv("ANTHROPIC_BASE_URL", srv.URL)
+	t.Setenv("OPENAI_API_KEY", "")
+	t.Setenv("GEMINI_API_KEY", "")
+	clients := NewPlatformChatClients()
+	res, err := clients[0].RunToolLoop(context.Background(), ToolLoopOptions{
+		SystemPrompt: "coach",
+		Messages: []ConversationMessage{
+			{Role: "user", Content: "first"},
+			{Role: "assistant", ToolCalls: []ToolCall{{ID: "tu_1", Name: "t", Arguments: json.RawMessage(`{}`)}}},
+			{Role: "tool", ToolCallID: "tu_1", ToolName: "t", Content: "cancelled", IsError: true},
+			{Role: "user", Content: "follow-up"},
+		},
+		MaxRounds: 2,
+		MaxTokens: 128,
+	})
+	if err != nil {
+		t.Fatalf("anthropic consecutive user merge failed: %v", err)
+	}
+	if res.Text != "Merged OK" {
+		t.Fatalf("unexpected text: %q", res.Text)
+	}
+	if strings.Join(seenRoles, ",") != "user,assistant,user" || firstUserBlocks != 2 {
+		t.Fatalf("expected alternating user,assistant,user with 2 merged blocks, got roles=%v blocks=%d", seenRoles, firstUserBlocks)
+	}
+}
+
+func TestRunToolLoopOpenAINonStreamingBlankToolCallIDs(t *testing.T) {
+	round := 0
+	var seenToolIDs []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		round++
+		var req struct {
+			Messages []struct {
+				Role       string `json:"role"`
+				ToolCallID string `json:"tool_call_id"`
+			} `json:"messages"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		if round == 3 {
+			for _, m := range req.Messages {
+				if m.Role == "tool" {
+					seenToolIDs = append(seenToolIDs, m.ToolCallID)
+				}
+			}
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch round {
+		case 1:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"","tool_calls":[{"id":"","type":"function","function":{"name":"ping","arguments":"{}"}}]}}]}`)
+		case 2:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"","tool_calls":[{"id":"","type":"function","function":{"name":"ping","arguments":"{}"}}]}}]}`)
+		default:
+			fmt.Fprint(w, `{"choices":[{"message":{"content":"done"}}]}`)
+		}
+	}))
+	defer srv.Close()
+
+	t.Setenv("OPENAI_BASE_URL", srv.URL)
+	client := NewClientWithKey("sk-test")
+	res, err := client.RunToolLoop(context.Background(), ToolLoopOptions{
+		SystemPrompt: "coach",
+		Messages:     []ConversationMessage{{Role: "user", Content: "ping twice"}},
+		Tools:        []ToolDefinition{{Name: "ping", Description: "ping"}},
+		MaxRounds:    4,
+		MaxTokens:    128,
+		Exec: func(_ context.Context, call ToolCallRequest) (ToolCallOutcome, error) {
+			return ToolCallOutcome{Content: call.ID}, nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("blank id test failed: %v", err)
+	}
+	if res.Text != "done" || len(seenToolIDs) != 2 || seenToolIDs[0] == "" || seenToolIDs[1] == "" || seenToolIDs[0] == seenToolIDs[1] {
+		t.Fatalf("expected two unique non-empty synthesized tool call IDs, got %v (text=%q)", seenToolIDs, res.Text)
+	}
+}

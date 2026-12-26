@@ -27,7 +27,13 @@ const (
 	coachChatMaxTokens    = 2048
 )
 
-func (h *Handler) registerCoachChatRoutes(mux httproute.Router, free httproute.Router) {
+// RegisterCoachChat mounts the platform-wide /api/ai-coach/* routes separately
+// from learning.Handler.Register so flipping the `learn` kill switch does not
+// take down AI Coach for Workspace, Jobs, or ERP. Write/turn routes enforce
+// ai_coach (and ai_coach_customers for non-admins); status, read, and delete
+// stay callable so users can inspect or purge their own threads.
+func (h *Handler) RegisterCoachChat(mux httproute.Router) {
+	free := httproute.With(mux, httproute.Free())
 	chat := httproute.With(free, httproute.Timeout(coachChatRouteTimeout), httproute.MaxBody(coachChatMaxBody))
 	free.HandleFunc("GET /api/ai-coach/status", h.handleAICoachStatus)
 	free.HandleFunc("GET /api/ai-coach/threads", h.handleListAICoachThreads)
@@ -153,8 +159,14 @@ type createAICoachThreadRequest struct {
 }
 
 func (h *Handler) handleCreateAICoachThread(w http.ResponseWriter, r *http.Request) {
+	if !h.requireReleaseFeature(w, r, featureflags.AICoach) {
+		return
+	}
 	owner, store, ok := h.requireSignedInCoachOwner(w, r)
 	if !ok {
+		return
+	}
+	if !owner.IsAdminTier() && !h.requireReleaseFeature(w, r, featureflags.AICoachCustomers) {
 		return
 	}
 	var body createAICoachThreadRequest

@@ -1,5 +1,121 @@
-import { BotIcon, PlusIcon, SettingsIcon, WrenchIcon, XIcon } from 'lucide-react';
+import type { RefObject } from 'react';
+import {
+  BotIcon,
+  PlusIcon,
+  SendIcon,
+  SettingsIcon,
+  SquareIcon,
+  WrenchIcon,
+  XIcon,
+} from 'lucide-react';
+import { productModeForPathname } from '@/lib/navigation/productMode';
 import type { AiCoachContextKind, AiCoachStatusResponse } from '@/platform/api/aiCoachChatApi';
+
+export function defaultContextForPath(pathname: string): AiCoachContextKind {
+  const mode = productModeForPathname(pathname);
+  if (mode === 'jobs') return 'jobs';
+  if (mode === 'erp') return 'erp';
+  if (
+    pathname.startsWith('/canvas') ||
+    pathname.startsWith('/interview') ||
+    pathname.startsWith('/collab') ||
+    pathname.startsWith('/bookings')
+  ) {
+    return 'workspace';
+  }
+  if (
+    pathname.startsWith('/learn') ||
+    pathname.startsWith('/course') ||
+    pathname.startsWith('/problem') ||
+    pathname.startsWith('/dojo') ||
+    pathname.startsWith('/articles')
+  ) {
+    return 'learn';
+  }
+  return 'general';
+}
+
+export function AiCoachDrawerComposer({
+  inputRef,
+  draft,
+  signedIn,
+  sending,
+  useMcpTools,
+  onToggleMcpTools,
+  onDraftChange,
+  onSend,
+  onStop,
+}: {
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  draft: string;
+  signedIn: boolean;
+  sending: boolean;
+  useMcpTools: boolean;
+  onToggleMcpTools: (next: boolean) => void;
+  onDraftChange: (next: string) => void;
+  onSend: () => void;
+  onStop: () => void;
+}) {
+  return (
+    <footer className="border-t border-edge bg-panel px-3 py-2.5">
+      <div className="mb-2 flex items-center justify-between gap-2 text-2xs">
+        <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink2">
+          <input
+            type="checkbox"
+            checked={useMcpTools}
+            onChange={(e) => onToggleMcpTools(e.target.checked)}
+            className="accent-accent"
+          />
+          <span>Use inner &amp; external MCP tools</span>
+        </label>
+        <span className="text-ink3">⌘J toggle</span>
+      </div>
+      <div className="flex items-end gap-2">
+        <textarea
+          ref={inputRef}
+          rows={2}
+          value={draft}
+          disabled={!signedIn}
+          onChange={(e) => onDraftChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              onSend();
+            }
+          }}
+          placeholder={
+            signedIn
+              ? 'Ask about lessons, code, Jobs pipeline, ERP records, or MCP tools…'
+              : 'Sign in to start chatting'
+          }
+          className="min-h-[42px] max-h-32 flex-1 resize-none rounded-lg border border-edge bg-panel2/60 px-3 py-2 text-xs text-ink placeholder:text-ink3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-60"
+        />
+        {sending ? (
+          <button
+            type="button"
+            onClick={onStop}
+            title="Stop streaming"
+            aria-label="Stop streaming"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel2 text-ink transition hover:text-rose-500"
+          >
+            <SquareIcon className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={!signedIn || !draft.trim()}
+            onClick={onSend}
+            title="Send message"
+            aria-label="Send message"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-contrast transition hover:brightness-105 disabled:opacity-40"
+          >
+            <SendIcon className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </footer>
+  );
+}
 
 export function AiCoachDrawerHeader({
   contextKind,
