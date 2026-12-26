@@ -34,7 +34,7 @@ replica must not spend minutes dumping. Its variables are listed at the
 top of [`backup.sh`](../linear-services/db-backup/backup.sh).
 `npm run test:db-backup` exercises the script against fake tools.
 
-After each published dump the job writes one row to the ERP's `backup_runs` table (kernel schema), so
+After each published dump the job writes one row to the ERP's `erp.backup_runs` table, so
 the app knows its age. **Admin → ERP Platform Ops → Health** shows it, and the operator alert
 `erp.backup_late` fires when it is older than `BACKUP_MAX_AGE_HOURS` (8 days by default, for a weekly
 job). Until a job that has this step has run once, the page says the age is unknown and nothing is
@@ -128,7 +128,7 @@ and read it.
 ### 4. Verify before cutting over
 
 ```bash
-psql "$TARGET_DATABASE_URL" -c "select count(*) from public.profiles;"
+psql "$TARGET_DATABASE_URL" -c "select count(*) from identity.users;"
 psql "$TARGET_DATABASE_URL" -c "select count(*) from billing.grants;"
 psql "$TARGET_DATABASE_URL" -c "select max(version) from public.schema_migrations;"
 ```

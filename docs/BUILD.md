@@ -160,7 +160,7 @@ family, refresh them with `npm --prefix web run fetch-self-hosted-fonts` and com
 it is a network fetch, so it is not part of `check:generated`.
 
 The crawler shells in `public/seo-route-shells.json` carry the Terms, Privacy, Refunds, Cookies,
-Sub-processors and Help text replayed from the `public.pages` writes in `backend/db/migrations`
+Sub-processors and Help text replayed from the `platform.pages` writes in `backend/db/migrations`
 (`src/lib/seo/cmsPagesFromMigrations.ts`). A migration that writes those pages in a SQL shape the
 replay does not know fails `build-seo-assets` with the migration's name.
 

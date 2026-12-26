@@ -20,7 +20,7 @@ make source-export
 The command writes a local archive named for the current commit under
 `.local/source-release/`. Commit the intended release files before exporting.
 Working-tree edits and ignored local files are outside the archive.
-The platform defaults migration (`009_platform_defaults_and_cms.sql`) seeds the
+The platform defaults migration (`platform/002_platform_defaults.sql`) seeds the
 daily report disabled with no recipients, so fresh public installations start
 with reports off.
 Maintainer deployments use their existing migration checksum. Start the public

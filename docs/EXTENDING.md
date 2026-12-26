@@ -631,10 +631,10 @@ instead of competing for sequential numbers. Existing numbered migrations retain
 their filenames and sort ahead of timestamped migrations.
 
 ```bash
-npm run new-migration -- community_bookmarks
+npm run new-migration -- learn community_bookmarks
 ```
 
-This writes `backend/db/migrations/<YYYYMMDDHHMMSS>_community_bookmarks.sql`. List each new
+This writes `backend/db/migrations/learn/<YYYYMMDDHHMMSS>_community_bookmarks.sql`. List each new
 table under its owning unit in `backend/db/ownership.yaml` (see
 [DATABASE.md](DATABASE.md)). Verify with:
 

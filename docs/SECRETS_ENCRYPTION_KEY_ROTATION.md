@@ -9,12 +9,13 @@ Two keys protect stored credentials, and each is replaced on its own:
 
 ## LinearBits key
 
-This runbook rotates the LinearBits key used by `profiles.openai_api_key_enc`,
-`profile_ai_integrations.api_key_enc`,
-`profile_storage_integrations.credentials_enc`, Scheduling's calendar grants in
-`calendly_calendar_connections.credentials_enc`, and the AI Apply passwords in
-`linear_job.jobtrace_site_accounts.password_enc` (plus the retired shared default
-in `linear_job.jobtrace_ai_apply_settings.site_password_enc`, which nothing writes
+This runbook rotates the LinearBits key used by `identity.users.openai_api_key_enc`,
+`identity.profile_ai_integrations.api_key_enc`,
+`identity.profile_storage_integrations.credentials_enc`, Scheduling's calendar grants in
+`collab.calendly_calendar_connections.credentials_enc`, external MCP server secrets in
+`platform.mcp_external_servers.secret_enc`, and the AI Apply passwords in
+`jobs.jobtrace_site_accounts.password_enc` (plus the retired shared default
+in `jobs.jobtrace_ai_apply_settings.site_password_enc`, which nothing writes
 any more but older rows may hold). The operator command emits only
 aggregate counts and never emits record identifiers, plaintext, or ciphertext.
 
@@ -80,6 +81,9 @@ new key and prints counts only, never a value or a record.
 | `tenants.oidc_client_secret_enc` | A workspace's own sign-in provider |
 | `user_preferences.security_settings` | Two-step codes: `totp_secret` and `totp_secret_pending` |
 | `company_mail_accounts.password_sealed` | The password of a company's own mail server |
+| `company_text_accounts.auth_token_sealed` | A company's Twilio auth token for customer texts |
+| `online_payment_accounts.secret_key_sealed`, `online_payment_accounts.webhook_secret_sealed` | A company's online payment provider and webhook secrets |
+| `online_orders.link_token_sealed` | Sealed follow-link token for guest online order messages |
 | `webhooks.secret`, `webhook_delivery_queue.secret` | Webhook signing secrets |
 | `workflow_secrets.encrypted_value` | Workflow credentials |
 | `workflow_executions.input_params` | What started a workflow run, kept so it can run again |
