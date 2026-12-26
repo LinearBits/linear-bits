@@ -435,6 +435,12 @@ func TestPostgresRunnerRotatesProductionCiphertextShapes(t *testing.T) {
 	if _, err := pool.Exec(ctx, "insert into "+googleTable+" (profile_id, provider, credentials_enc) values ($1, 'google', $2)", profileID, googleOld); err != nil {
 		t.Fatal(err)
 	}
+	mcpTable := pgx.Identifier{schema, "mcp_external_servers"}.Sanitize()
+	mcpScope := mcpExternalServerSecretScope(profileID)
+	mcpOld := encryptScopedTestCiphertext(t, oldKey, "opaque-server-secret", mcpScope)
+	if _, err := pool.Exec(ctx, "insert into "+mcpTable+" (profile_id, secret_enc) values ($1, $2)", profileID, mcpOld); err != nil {
+		t.Fatal(err)
+	}
 
 	runner, err := NewRunner(newPostgresStoreInSchema(pool, schema), 1)
 	if err != nil {
@@ -491,6 +497,13 @@ func TestPostgresRunnerRotatesProductionCiphertextShapes(t *testing.T) {
 	}
 	if plaintext, err := sharedcrypto.DecryptSecretScoped(googleNew, googleScope); err != nil || plaintext != googlePlaintext {
 		t.Fatal("Google Calendar credential decrypt failed after rotation")
+	}
+	var mcpNew []byte
+	if err := pool.QueryRow(ctx, "select secret_enc from "+mcpTable+" where profile_id = $1", profileID).Scan(&mcpNew); err != nil {
+		t.Fatal(err)
+	}
+	if plaintext, err := sharedcrypto.DecryptSecretScoped(mcpNew, mcpScope); err != nil || plaintext != "opaque-server-secret" || bytes.Equal(mcpNew, mcpOld) {
+		t.Fatal("MCP server secret was not rotated under its original scope")
 	}
 
 	secondRunner, err := NewRunner(newPostgresStoreInSchema(pool, schema), 1)
