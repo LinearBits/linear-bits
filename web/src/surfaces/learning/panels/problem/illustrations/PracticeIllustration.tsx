@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import type { PracticeExample, ExampleRow } from './practiceExample';
 import './practice-example.css';
+import { mathDiagrams } from './mathDiagrams';
 
 function Mirror() {
   const pairs = ['mint', 'blue', 'gold'];
@@ -292,6 +293,7 @@ function Critical() {
 }
 
 const diagrams = {
+  ...mathDiagrams,
   mirror: Mirror,
   gap: Gap,
   compass: Compass,
@@ -322,7 +324,7 @@ function Rows({ rows }: { rows: ExampleRow[] }) {
             {values.map((value, i) => {
               const selected = focus.includes(i);
               const tone = muted.includes(i) ? 'muted' : selected ? 'mint' : undefined;
-              const operator = ['+', '−', '×', '=', '→', '↔', '|'].includes(value);
+              const operator = ['+', '−', '×', '÷', '=', '≡', '→', '↔', '|'].includes(value);
               const offset = start + size * i;
               return (
                 <g key={i} className={tone} transform={`translate(${offset + size / 2} 0)`}>

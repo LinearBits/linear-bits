@@ -2,6 +2,7 @@
 import { render, screen } from '@testing-library/react';
 import java from '@linearbits/course-java';
 import go from '@linearbits/course-go';
+import math from '@linearbits/course-math';
 import python from '@linearbits/course-python';
 import { describe, expect, it } from 'vitest';
 import type { Item } from '@/content';
@@ -9,7 +10,7 @@ import { ProblemIllustration } from './ProblemIllustration';
 import { practiceExampleFor } from './illustrations/practiceExamples';
 
 describe('Language practice illustrations', () => {
-  const exercises = [go, java, python].flatMap((pack) => pack.problems ?? []);
+  const exercises = [go, java, math, python].flatMap((pack) => pack.problems ?? []);
   it.each(exercises)('shows the sample result for $meta.id', ({ meta, study }) => {
     const sample = study?.brief?.example;
     const example = practiceExampleFor(meta.id);
@@ -27,7 +28,7 @@ describe('Language practice illustrations', () => {
         expect(row.values[index]).toBeDefined();
       }
     }
-    expect(container.querySelector('rect, circle')).toBeTruthy();
+    expect(image.querySelector('path, polyline, circle, rect')).toBeTruthy();
     expect(container.textContent).not.toContain('undefined');
   });
 
