@@ -1,7 +1,11 @@
 /** @vitest-environment happy-dom */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { authoringCatalog as staticCatalog } from '@/plugins/authoringCatalog.testSupport';
+import math from '@linearbits/course-math';
+import {
+  authoringCatalog as staticCatalog,
+  buildCatalogWithMath,
+} from '@/plugins/authoringCatalog.testSupport';
 import type { SceneBookEntry } from '@/surfaces/learning/learn/scenes/sceneBookTypes';
 import {
   FRONT_SCENE_ID,
@@ -250,6 +254,21 @@ beforeEach(() => {
 });
 
 describe('IllustrationPhotoGallery', () => {
+  const mathCatalog = buildCatalogWithMath();
+  it.each(math.problems ?? [])(
+    'shows the worked mathematics example for $meta.id',
+    ({ meta, study }) => {
+      const item = mathCatalog.getItem(meta.id);
+      expect(item).toBeDefined();
+      const sample = study?.brief?.example;
+      const { container } = render(<IllustrationPhotoGallery item={item!} input={sample} />);
+      const front = container.querySelector('[data-front-scene] svg.practice-example');
+      expect(front?.querySelector('title')?.textContent).toContain(
+        `Output ${sample?.stdout.trim()}`,
+      );
+    },
+  );
+
   it('shows no gallery when its only illustration was selected for removal', () => {
     const item = staticCatalog.getItem('binary-search');
     expect(item).toBeDefined();

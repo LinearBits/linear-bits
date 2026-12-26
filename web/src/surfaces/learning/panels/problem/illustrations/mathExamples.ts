@@ -56,7 +56,7 @@ export const mathExamples: Readonly<Record<string, PracticeExample>> = {
   ]),
   'endless-tail': {
     diagram: 'tail',
-    caption: 'The exponent 3 exceeds 1, so the area is finite.',
+    caption: 'The area from 2 to infinity is finite since 3 > 1.',
     result: '3/4',
     display: 'F(∞) − F(2) = 0 − (−3/4) = 3/4',
   },
@@ -79,7 +79,7 @@ export const mathExamples: Readonly<Record<string, PracticeExample>> = {
     '16/6 = 8/3',
   ),
   'newton-square-root': scene(
-    'Average x and 2/x to get the next estimate.',
+    'Start at 1. Average x and 2/x at each step.',
     '3/2\n17/12\n577/408',
     [
       row('Step', '1 2 3'),
@@ -88,7 +88,7 @@ export const mathExamples: Readonly<Record<string, PracticeExample>> = {
     ],
     '√2 ≈ 1.4142',
   ),
-  'alternating-bound': scene('The first next term below 1/10 occurs at n = 3.', '3 31/36', [
+  'alternating-bound': scene('At n = 3, the next term is below 1/10.', '3 31/36', [
     row('Terms n', '1 2 3', [2]),
     row('Bound', '1/4 1/9 1/16', [2]),
     row('Sum', '1 − 1/4 + 1/9', [0, 2, 4]),
@@ -96,22 +96,20 @@ export const mathExamples: Readonly<Record<string, PracticeExample>> = {
   'growth-ladder': scene(
     'Constant factors leave merge and heap tied.',
     'binary < merge = heap < bubble < brute',
-    [
-      row('Names', 'binary merge heap bubble brute', [1, 2]),
-      row('Growth', 'ln(x) x·ln(x) x·ln(x) x² 2ˣ', [1, 2]),
-    ],
-    'ln x < x ln x < x² < 2ˣ',
+    [row('Class', '1 2 2 3 4', [1, 2]), row('Growth', 'ln(x) x·ln(x) x·ln(x) x² 2ˣ', [1, 2])],
+    'binary<merge=heap<bubble<brute',
   ),
   'limit-by-factoring': scene('Cancel x − 1 before substituting x = 1.', '3/2', [
     row('Top', 'x³−1 → x²+x+1', [2]),
     row('Bottom', 'x²−1 → x+1', [2]),
     row('At 1', '3 ÷ 2 = 3/2', [4]),
   ]),
-  'batch-sweet-spot': scene('The minimum near √(7/3) lies between 1 and 2.', '2 19/2', [
-    row('Batches', '1 2 3', [1]),
-    row('Setup', '3 6 9', [1]),
-    row('Total', '10 19/2 34/3', [1]),
-  ]),
+  'batch-sweet-spot': scene(
+    'Compare the integers on either side of √(7/3).',
+    '2 19/2',
+    [row('Batches', '1 2', [1]), row('Setup', '3 6', [1]), row('Waiting', '7 7/2', [1])],
+    '6 + 7/2 = 19/2',
+  ),
   odometer: {
     diagram: 'odometer',
     caption: 'Net change uses signs. Distance adds magnitudes.',
@@ -141,7 +139,7 @@ export const mathExamples: Readonly<Record<string, PracticeExample>> = {
   },
   'lattice-detour': {
     diagram: 'detour',
-    caption: 'The closed corner blocks 2 × 6 routes.',
+    caption: 'The corner (1, 1) blocks 2 × 6 routes.',
     result: '8',
     display: '20 − 12 = 8 routes',
   },
@@ -151,9 +149,14 @@ export const mathExamples: Readonly<Record<string, PracticeExample>> = {
     result: '1/6\n7/1',
     display: 'Chance 1/6  ·  Mean 7/1',
   },
-  'linear-congruence': scene('Divide by 2. The two solutions differ by 5.', '4 2', [
-    row('Original', '6x ≡ 4 mod 10'),
-    row('Reduced', '3x ≡ 2 mod 5'),
-    row('Solutions', '4 9', [0, 1]),
-  ]),
+  'linear-congruence': scene(
+    'Divide by 2. The two solutions differ by 5.',
+    '4 2',
+    [
+      row('Original', '6x ≡ 4 mod 10'),
+      row('Reduced', '3x ≡ 2 mod 5'),
+      row('Solutions', '4 9', [0, 1]),
+    ],
+    'Smallest 4  ·  2 solutions',
+  ),
 };

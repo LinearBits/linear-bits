@@ -276,31 +276,34 @@ function Rectangles() {
 
 function Tail() {
   const curve = Array.from({ length: 61 }, (_, i) => {
-    const fraction = i / 60;
-    return `${90 + fraction * 216},${130 - 108 * (1 - fraction) ** 3}`;
+    const x = 2 + i / 10;
+    const height = 144 * (6 / x ** 3);
+    return `${50 + 32 * x},${130 - height}`;
   }).join(' ');
   return (
     <>
       <Axes />
       <polygon
-        points={`90,130 ${curve} 306,130`}
+        points={`114,130 ${curve} 306,130`}
         className="mint"
         fill="currentColor"
         opacity=".22"
       />
       <polyline points={curve} className="mint" strokeWidth="3" stroke="currentColor" fill="none" />
-      <path d="M90 22V130" stroke="currentColor" strokeDasharray="4 4" />
-      <text x="90" y="143">
-        2
-      </text>
-      <text x="300" y="143">
-        ∞
-      </text>
+      <path d="M114 22V130" stroke="currentColor" strokeDasharray="4 4" />
+      {[2, 4, 6, 8].map((x) => (
+        <text key={x} x={50 + 32 * x} y="143" fontSize="14">
+          {x}
+        </text>
+      ))}
       <text x="215" y="42" className="value">
         y = 6/x³
       </text>
-      <text x="216" y="75" fontSize="14">
+      <text x="216" y="69" fontSize="14">
         F(x) = −3/x²
+      </text>
+      <text x="242" y="100" fontSize="14">
+        x → ∞
       </text>
     </>
   );
@@ -408,7 +411,7 @@ function Overlap() {
         Even
       </text>
       <text x="247" y="42" fontSize="14">
-        × 3
+        By 3
       </text>
       <text x="110" y="79" className="value" fontSize="21">
         10
@@ -454,7 +457,7 @@ function Detour() {
         All 20
       </text>
       <text x="260" y="91" className="value">
-        Via (1,1) 12
+        Blocked 12
       </text>
       <text x="260" y="121" className="value">
         Avoid 8
