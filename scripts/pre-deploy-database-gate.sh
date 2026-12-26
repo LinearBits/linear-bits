@@ -467,7 +467,6 @@ PY
     exit 1
   fi
 
-  snapshot_verified=true
   local age_recipient="${PRE_DEPLOY_SNAPSHOT_AGE_RECIPIENT:-${BACKUP_AGE_RECIPIENT:-}}"
   if [[ -n "$age_recipient" ]]; then
     if command -v age >/dev/null 2>&1; then
@@ -485,6 +484,7 @@ PY
       echo "WARN: PRE_DEPLOY_SNAPSHOT_AGE_RECIPIENT/BACKUP_AGE_RECIPIENT is set but 'age' is not installed; keeping 0600 plaintext dump." >&2
     fi
   fi
+  snapshot_verified=true
   if ! cleanup_snapshot_attempt; then
     exit 1
   fi
