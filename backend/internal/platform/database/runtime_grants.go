@@ -22,6 +22,50 @@ var privilegedMaintenanceFunctions = []string{
 	"platform.archive_audit_logs(integer, integer)",
 }
 
+// EnsureRuntimeGrants re-applies least-privilege runtime grants for the
+// optional runtime and RLS bypass roles referenced by runtimeDSN/bypassDSN
+// after migrations run from the schema-owning role. Roles that are unset,
+// match current_user, or do not exist in pg_roles are skipped cleanly.
+func EnsureRuntimeGrants(ctx context.Context, ownerPool *pgxpool.Pool, runtimeDSN, bypassDSN string) error {
+	if ownerPool == nil {
+		return nil
+	}
+	var currentOwner string
+	if err := ownerPool.QueryRow(ctx, `SELECT current_user`).Scan(&currentOwner); err != nil {
+		return err
+	}
+	for _, entry := range []struct {
+		dsn             string
+		allowPrivileged bool
+	}{
+		{dsn: strings.TrimSpace(runtimeDSN), allowPrivileged: false},
+		{dsn: strings.TrimSpace(bypassDSN), allowPrivileged: true},
+	} {
+		if entry.dsn == "" {
+			continue
+		}
+		cfg, err := pgxpool.ParseConfig(entry.dsn)
+		if err != nil || cfg.ConnConfig == nil {
+			continue
+		}
+		role := strings.TrimSpace(cfg.ConnConfig.User)
+		if role == "" || role == currentOwner {
+			continue
+		}
+		var exists bool
+		if err := ownerPool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = $1)`, role).Scan(&exists); err != nil {
+			return err
+		}
+		if !exists {
+			continue
+		}
+		if err := grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, role, entry.allowPrivileged); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // grantRuntimeSchemaDMLWithOptions grants least-privilege DML to a runtime role.
 func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string, allowPrivilegedMaintenance bool) error {
 	runtimeRole = strings.TrimSpace(runtimeRole)
@@ -67,12 +111,44 @@ func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Po
 			"GRANT USAGE ON SCHEMA " + schemaIdent + " TO " + roleIdent,
 			"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA " + schemaIdent + " TO " + roleIdent,
 			"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA " + schemaIdent + " TO " + roleIdent,
-			"GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA " + schemaIdent + " TO " + roleIdent,
 			defaults + " GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO " + roleIdent,
 			defaults + " GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO " + roleIdent,
 			defaults + " GRANT EXECUTE ON FUNCTIONS TO " + roleIdent,
 		} {
 			if _, err := ownerPool.Exec(ctx, stmt); err != nil {
+				return err
+			}
+		}
+		// Grant EXECUTE only on functions owned by current_user (or a role it
+		// belongs to) so superuser-owned extension functions such as
+		// public.pg_stat_statements_reset never fail a NOSUPERUSER migration run.
+		fnRows, err := ownerPool.Query(ctx, `
+			SELECT p.oid::regprocedure::text
+			  FROM pg_proc p
+			  JOIN pg_namespace n ON n.oid = p.pronamespace
+			 WHERE n.nspname = $1
+			   AND p.prokind IN ('f', 'p', 'w')
+			   AND pg_has_role(current_user, p.proowner, 'USAGE')
+			 ORDER BY p.oid`, ns)
+		if err != nil {
+			return err
+		}
+		var fnSigs []string
+		for fnRows.Next() {
+			var sig string
+			if err := fnRows.Scan(&sig); err != nil {
+				fnRows.Close()
+				return err
+			}
+			fnSigs = append(fnSigs, sig)
+		}
+		if err := fnRows.Err(); err != nil {
+			fnRows.Close()
+			return err
+		}
+		fnRows.Close()
+		for _, sig := range fnSigs {
+			if _, err := ownerPool.Exec(ctx, "GRANT EXECUTE ON FUNCTION "+sig+" TO "+roleIdent); err != nil {
 				return err
 			}
 		}

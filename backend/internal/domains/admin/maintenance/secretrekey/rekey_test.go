@@ -85,6 +85,10 @@ func TestRunnerUsesBoundedBatchesAndIsIdempotent(t *testing.T) {
 			{ProfileID: "00000000-0000-0000-0000-000000000001", Provider: "google", Encrypted: []byte{1}},
 			{ProfileID: "00000000-0000-0000-0000-000000000002", Provider: "outlook", Encrypted: []byte{2}},
 		},
+		TargetMCPExternalServers: {
+			{ProfileID: "00000000-0000-0000-0000-000000000001", Provider: "10000000-0000-0000-0000-000000000001", Encrypted: []byte{1}},
+			{ProfileID: "00000000-0000-0000-0000-000000000002", Provider: "10000000-0000-0000-0000-000000000002", Encrypted: []byte{2}},
+		},
 	}}
 	runner, err := NewRunner(store, 1)
 	if err != nil {
@@ -121,6 +125,8 @@ func TestRunnerUsesBoundedBatchesAndIsIdempotent(t *testing.T) {
 		"jobs/ai-apply/00000000-0000-0000-0000-000000000002/site/greenhouse:globex",
 		"calendly/00000000-0000-0000-0000-000000000001/google-calendar",
 		"calendly/00000000-0000-0000-0000-000000000002/outlook-calendar",
+		"00000000-0000-0000-0000-000000000001/mcp_external_server",
+		"00000000-0000-0000-0000-000000000002/mcp_external_server",
 	}
 	if strings.Join(scopes, "\n") != strings.Join(wantScopes, "\n") {
 		t.Fatalf("scopes = %v", scopes)

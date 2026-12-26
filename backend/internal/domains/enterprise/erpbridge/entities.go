@@ -34,7 +34,7 @@ func (h *Handler) ListWorkspaceEntities(ctx context.Context, profileID, verified
 	if !ok {
 		return nil, ErrUnavailable
 	}
-	return port.ListWorkspaceEntities(ctx, profileID, verifiedEmail, tenantID, companyID)
+	return port.ListWorkspaceEntities(h.withSignIn(ctx), profileID, verifiedEmail, tenantID, companyID)
 }
 
 // DescribeWorkspaceEntity describes one ERP entity's fields, constraints, and status rules.
@@ -43,7 +43,7 @@ func (h *Handler) DescribeWorkspaceEntity(ctx context.Context, profileID, verifi
 	if !ok {
 		return nil, ErrUnavailable
 	}
-	return port.DescribeWorkspaceEntity(ctx, profileID, verifiedEmail, tenantID, companyID, entity)
+	return port.DescribeWorkspaceEntity(h.withSignIn(ctx), profileID, verifiedEmail, tenantID, companyID, entity)
 }
 
 // ListWorkspaceRecords lists paginated, RBAC-filtered records for one ERP entity.
@@ -52,7 +52,7 @@ func (h *Handler) ListWorkspaceRecords(ctx context.Context, profileID, verifiedE
 	if !ok {
 		return nil, ErrUnavailable
 	}
-	return port.ListWorkspaceRecords(ctx, profileID, verifiedEmail, params)
+	return port.ListWorkspaceRecords(h.withSignIn(ctx), profileID, verifiedEmail, params)
 }
 
 // GetWorkspaceRecord returns one RBAC-filtered ERP record.
@@ -61,7 +61,7 @@ func (h *Handler) GetWorkspaceRecord(ctx context.Context, profileID, verifiedEma
 	if !ok {
 		return nil, ErrUnavailable
 	}
-	return port.GetWorkspaceRecord(ctx, profileID, verifiedEmail, tenantID, companyID, entity, id)
+	return port.GetWorkspaceRecord(h.withSignIn(ctx), profileID, verifiedEmail, tenantID, companyID, entity, id)
 }
 
 // CreateWorkspaceRecord creates an ERP record through the member's RBAC and validation rules.
@@ -70,7 +70,7 @@ func (h *Handler) CreateWorkspaceRecord(ctx context.Context, profileID, verified
 	if !ok {
 		return nil, ErrUnavailable
 	}
-	return port.CreateWorkspaceRecord(ctx, profileID, verifiedEmail, params)
+	return port.CreateWorkspaceRecord(h.withSignIn(ctx), profileID, verifiedEmail, params)
 }
 
 // UpdateWorkspaceRecord updates an ERP record through the member's RBAC and validation rules.
@@ -79,5 +79,5 @@ func (h *Handler) UpdateWorkspaceRecord(ctx context.Context, profileID, verified
 	if !ok {
 		return nil, ErrUnavailable
 	}
-	return port.UpdateWorkspaceRecord(ctx, profileID, verifiedEmail, params)
+	return port.UpdateWorkspaceRecord(h.withSignIn(ctx), profileID, verifiedEmail, params)
 }

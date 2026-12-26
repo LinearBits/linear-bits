@@ -28,3 +28,23 @@ def test_database_url_aliases(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql://db/main")
     settings = Settings(_env_file=None)
     assert settings.database_url == "postgresql://db/main"
+
+
+def test_settings_falls_back_to_railway_environment(monkeypatch):
+    import pytest
+    from linearml_core.auth import require_production_api_key
+
+    for var in (
+        "LINEAR_ML_ENVIRONMENT",
+        "APP_ENV",
+        "GO_ENV",
+        "ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT_NAME",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
+
+    settings = Settings(_env_file=None)
+    assert settings.environment == "production"
+    with pytest.raises(RuntimeError, match="LINEAR_ML_API_KEY is required in production"):
+        require_production_api_key(settings.environment, None, env_name="LINEAR_ML_API_KEY")

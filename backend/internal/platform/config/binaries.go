@@ -19,6 +19,10 @@ type MigrateJob struct {
 	// URL DATABASE_CONNECTION picks (public: DATABASE_PUBLIC_URL, prod:
 	// DATABASE_URL_PRODUCTION) when it is set, else DATABASE_URL.
 	DSN string
+	// RuntimeDSN is DATABASE_URL (used post-migration to refresh least-privilege grants).
+	RuntimeDSN string
+	// BypassDSN is RLS_BYPASS_DATABASE_URL (used post-migration to refresh bypass-role grants).
+	BypassDSN string
 	// Timeout is MIGRATE_TIMEOUT (default 30m).
 	Timeout time.Duration
 	// TimeoutInvalid holds MIGRATE_TIMEOUT when it is not a positive duration.
@@ -49,6 +53,8 @@ func loadMigrateJob(get Lookup) MigrateJob {
 	} else {
 		job.Modules = mods
 	}
+	job.RuntimeDSN = strings.TrimSpace(get("DATABASE_URL"))
+	job.BypassDSN = strings.TrimSpace(get("RLS_BYPASS_DATABASE_URL"))
 	job.DSN = strings.TrimSpace(get("OWNER_DATABASE_URL"))
 	if job.DSN == "" {
 		switch strings.ToLower(strings.TrimSpace(get("DATABASE_CONNECTION"))) {

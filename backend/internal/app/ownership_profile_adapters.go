@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
+	"github.com/LinearBits/linear-bits/internal/domains/career/company"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
@@ -33,6 +34,9 @@ func profileRepositoryOptions(db *database.DB, legacyJobsPrivacy *profile.Legacy
 		}),
 		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
 			return billing.EraseUnclaimedCompanyInvitationsByEmail(ctx, exec, verifiedEmail)
+		}),
+		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
+			return company.EraseContactLeadsByEmail(ctx, exec, verifiedEmail)
 		}),
 		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
 			plan, ok := jobcontract.RegisteredPrivacyPlan()

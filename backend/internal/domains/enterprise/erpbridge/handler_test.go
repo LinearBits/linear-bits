@@ -664,3 +664,81 @@ func TestPadSessionResolverCarriesTheSignInTime(t *testing.T) {
 		}
 	}
 }
+
+type entitySignInStub struct {
+	stubRuntime
+	listWorkspacesSignIn erp.SignIn
+	seenSignIns          []erp.SignIn
+}
+
+func (s *entitySignInStub) ListWorkspacesForProfile(ctx context.Context, profileID, verifiedEmail string) ([]erp.WorkspaceSummary, error) {
+	s.listWorkspacesSignIn = erp.SignInFrom(ctx)
+	return s.stubRuntime.ListWorkspacesForProfile(ctx, profileID, verifiedEmail)
+}
+
+func (s *entitySignInStub) ListWorkspaceEntities(ctx context.Context, _, _, _, _ string) ([]erp.ERPEntityDescriptor, error) {
+	s.seenSignIns = append(s.seenSignIns, erp.SignInFrom(ctx))
+	return nil, nil
+}
+func (s *entitySignInStub) DescribeWorkspaceEntity(ctx context.Context, _, _, _, _, _ string) (*erp.ERPEntitySchema, error) {
+	s.seenSignIns = append(s.seenSignIns, erp.SignInFrom(ctx))
+	return &erp.ERPEntitySchema{}, nil
+}
+func (s *entitySignInStub) ListWorkspaceRecords(ctx context.Context, _, _ string, _ erp.ERPEntityListParams) (*erp.ERPEntityListResult, error) {
+	s.seenSignIns = append(s.seenSignIns, erp.SignInFrom(ctx))
+	return &erp.ERPEntityListResult{}, nil
+}
+func (s *entitySignInStub) GetWorkspaceRecord(ctx context.Context, _, _, _, _, _, _ string) (*erp.ERPEntityRecordResult, error) {
+	s.seenSignIns = append(s.seenSignIns, erp.SignInFrom(ctx))
+	return &erp.ERPEntityRecordResult{}, nil
+}
+func (s *entitySignInStub) CreateWorkspaceRecord(ctx context.Context, _, _ string, _ erp.ERPEntityWriteParams) (*erp.ERPEntityRecordResult, error) {
+	s.seenSignIns = append(s.seenSignIns, erp.SignInFrom(ctx))
+	return &erp.ERPEntityRecordResult{}, nil
+}
+func (s *entitySignInStub) UpdateWorkspaceRecord(ctx context.Context, _, _ string, _ erp.ERPEntityWriteParams) (*erp.ERPEntityRecordResult, error) {
+	s.seenSignIns = append(s.seenSignIns, erp.SignInFrom(ctx))
+	return &erp.ERPEntityRecordResult{}, nil
+}
+
+func TestEntityPortAndMemberWorkspacesPropagateSignIn(t *testing.T) {
+	at := time.Date(2026, 12, 26, 8, 15, 0, 0, time.UTC)
+	want := erp.SignIn{Method: erp.SignInGoogle, At: at}
+	rt := &entitySignInStub{}
+	sessions := signedInSessions{stubSessions: stubSessions{profile: verifiedMember(true)}, signedInAt: at, method: erp.SignInGoogle}
+	h := NewHandlerWithRepo(rt, nil, sessions, WithFeatureGate(stubGate{featureflags.Erp: true}))
+	ctx := context.Background()
+
+	if _, err := h.MemberWorkspaces(ctx, "p-1", "a@example.com"); err != nil {
+		t.Fatal(err)
+	}
+	if rt.listWorkspacesSignIn != want {
+		t.Fatalf("MemberWorkspaces sign-in = %+v, want %+v", rt.listWorkspacesSignIn, want)
+	}
+	if _, err := h.ListWorkspaceEntities(ctx, "p-1", "a@example.com", "t-1", "c-1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.DescribeWorkspaceEntity(ctx, "p-1", "a@example.com", "t-1", "c-1", "Invoice"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.ListWorkspaceRecords(ctx, "p-1", "a@example.com", erp.ERPEntityListParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.GetWorkspaceRecord(ctx, "p-1", "a@example.com", "t-1", "c-1", "Invoice", "1"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.CreateWorkspaceRecord(ctx, "p-1", "a@example.com", erp.ERPEntityWriteParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.UpdateWorkspaceRecord(ctx, "p-1", "a@example.com", erp.ERPEntityWriteParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if len(rt.seenSignIns) != 6 {
+		t.Fatalf("seenSignIns count = %d, want 6", len(rt.seenSignIns))
+	}
+	for i, got := range rt.seenSignIns {
+		if got != want {
+			t.Fatalf("entity op %d sign-in = %+v, want %+v", i, got, want)
+		}
+	}
+}
