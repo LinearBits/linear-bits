@@ -15,9 +15,9 @@ import (
 // (attached screenshots), and Study Canvas (historical version snapshots)
 // before the database erasure plan deletes the rows naming those keys.
 type compositeStoredFilePurger struct {
-	jobs           *jobsBridge
-	feedback       *feedback.Repository
-	problemCanvas  *problemcanvas.Repository
+	jobs          *jobsBridge
+	feedback      *feedback.Repository
+	problemCanvas *problemcanvas.Repository
 }
 
 func (p compositeStoredFilePurger) PurgeStoredFiles(ctx context.Context, profileID string) {
