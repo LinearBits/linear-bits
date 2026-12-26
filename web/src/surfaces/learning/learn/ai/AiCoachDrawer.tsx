@@ -1,15 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BotIcon,
-  Loader2Icon,
-  PlusIcon,
-  SendIcon,
-  SettingsIcon,
-  SquareIcon,
-  Trash2Icon,
-  WrenchIcon,
-  XIcon,
-} from 'lucide-react';
+import { Loader2Icon, SendIcon, SquareIcon, Trash2Icon } from 'lucide-react';
 import {
   confirmAiCoachTool,
   createAiCoachThread,
@@ -36,6 +26,7 @@ import {
   useAiCoachDrawerState,
 } from '@/store/study/aiCoachDrawerStore';
 import { useMcpToolsPref } from './useMcpToolsPref';
+import { AiCoachDrawerHeader } from './AiCoachDrawerParts';
 import {
   AiCoachMessageContent,
   AiCoachMessageRow,
@@ -361,73 +352,19 @@ export function AiCoachDrawer() {
       data-testid="ai-coach-drawer"
       className="fixed inset-y-0 right-0 z-[70] flex w-full max-w-[440px] flex-col border-l border-edge bg-panel shadow-2xl"
     >
-      <header className="flex items-center justify-between gap-2 border-b border-edge px-3.5 py-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
-            <BotIcon className="size-4" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <strong className="truncate text-sm font-semibold text-ink">AI Coach</strong>
-              <span className="rounded bg-panel2 px-1.5 py-0.5 text-2xs uppercase tracking-wide text-ink3">
-                {resolvedContext.contextKind}
-              </span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 text-2xs text-ink3">
-              <button
-                type="button"
-                onClick={openAiSettings}
-                className="inline-flex items-center gap-1 hover:text-ink"
-                title="Configure LLM provider and AI Coach route"
-              >
-                <SettingsIcon className="size-3" aria-hidden="true" />
-                <span className="truncate max-w-[160px]">{providerLabel}</span>
-              </button>
-              {status?.mcpAvailable ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeAiCoachDrawer();
-                    navigateToAppUrl('/profile?section=integrations&mcp=servers');
-                  }}
-                  className="inline-flex items-center gap-1 hover:text-ink"
-                  title="Manage connected MCP servers"
-                >
-                  <WrenchIcon className="size-3" aria-hidden="true" />
-                  <span>
-                    {status.toolCount} tools
-                    {status.externalServers?.length
-                      ? ` · ${status.externalServers.length} ext`
-                      : ''}
-                  </span>
-                </button>
-              ) : null}
-            </div>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {signedIn ? (
-            <button
-              type="button"
-              onClick={startNewThread}
-              title="New conversation"
-              aria-label="New conversation"
-              className="rounded-md p-1.5 text-ink2 transition hover:bg-panel2 hover:text-ink"
-            >
-              <PlusIcon className="size-4" aria-hidden="true" />
-            </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={closeAiCoachDrawer}
-            title="Close (Esc)"
-            aria-label="Close AI Coach"
-            className="rounded-md p-1.5 text-ink2 transition hover:bg-panel2 hover:text-ink"
-          >
-            <XIcon className="size-4" aria-hidden="true" />
-          </button>
-        </div>
-      </header>
+      <AiCoachDrawerHeader
+        contextKind={resolvedContext.contextKind}
+        providerLabel={providerLabel}
+        status={status}
+        signedIn={signedIn}
+        onOpenSettings={openAiSettings}
+        onOpenMcpHub={() => {
+          closeAiCoachDrawer();
+          navigateToAppUrl('/profile?section=integrations&mcp=servers');
+        }}
+        onNewThread={startNewThread}
+        onClose={closeAiCoachDrawer}
+      />
 
       {signedIn && threads.length > 0 ? (
         <div className="flex items-center gap-1.5 border-b border-edge/60 bg-panel2/40 px-3 py-1.5">
