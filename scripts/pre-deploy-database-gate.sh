@@ -476,63 +476,59 @@ PY
   echo "    restore: docs/RUNBOOK-DB-RESTORE.md"
 )
 
-# The highest migration the release embeds, as the backend names it
-# (public.schema_migrations.version: <module>/<stem> for modular trees, or <stem>
-# for flat legacy test fixtures). Within each module, 3-digit NNN_ sorts before
-# 14-digit YYYYMMDDHHMMSS_.
-release_latest_migration() {
-  local latest=""
+# Each modular schema needs its own approval ceiling. Flat trees have one.
+# Within a module, baseline NNN_ migrations apply before timestamped files.
+release_migration_files() {
   if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
-    latest="$(find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
-      sed "s#^$ROOT/backend/db/migrations/##" |
-      awk '
-        BEGIN {
-          split("base identity platform erp billing learn jobs collab video", mods, " ");
-          for (i in mods) rank[mods[i]] = i + 0;
-        }
-        {
-          sub(/\.sql$/, "", $0);
-          n = split($0, parts, "/");
-          if (n == 2) {
-            m = parts[1]; f = parts[2];
-            r = (m in rank) ? rank[m] : 999;
-          } else if (n == 1) {
-            m = ""; f = parts[1]; r = 0;
-          } else {
-            next;
-          }
-          sr = (f ~ /^[0-9]{14}_/) ? 1 : 0;
-          printf "%03d\t%d\t%s\t%s\n", r, sr, f, $0;
-        }
-      ' | LC_ALL=C sort -t $'\t' -k1,1n -k2,2n -k3,3 | tail -n 1 | cut -f4)"
+    find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
+      sed "s#^$ROOT/backend/db/migrations/##"
   else
-    latest="$(git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
-      sed -n 's#^backend/db/migrations/\(.*\)\.sql$#\1#p' |
-      awk '
-        BEGIN {
-          split("base identity platform erp billing learn jobs collab video", mods, " ");
-          for (i in mods) rank[mods[i]] = i + 0;
-        }
-        {
-          n = split($0, parts, "/");
-          if (n == 2) {
-            m = parts[1]; f = parts[2];
-            r = (m in rank) ? rank[m] : 999;
-          } else if (n == 1) {
-            m = ""; f = parts[1]; r = 0;
-          } else {
-            next;
-          }
-          sr = (f ~ /^[0-9]{14}_/) ? 1 : 0;
-          printf "%03d\t%d\t%s\t%s\n", r, sr, f, $0;
-        }
-      ' | LC_ALL=C sort -t $'\t' -k1,1n -k2,2n -k3,3 | tail -n 1 | cut -f4)"
+    git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
+      sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p'
   fi
-  if [[ -z "$latest" ]]; then
+}
+
+release_migration_ceilings() {
+  local ceilings
+  ceilings="$(release_migration_files | LC_ALL=C awk '
+    BEGIN {
+      split("base identity platform erp billing learn jobs collab video", modules, " ")
+      for (i in modules) rank[modules[i]] = i
+    }
+    {
+      sub(/\.sql$/, "", $0)
+      n = split($0, parts, "/")
+      if (n == 1) {
+        module = 0
+        file = parts[1]
+      } else if (n == 2 && parts[1] in rank) {
+        module = rank[parts[1]]
+        file = parts[2]
+      } else {
+        exit 1
+      }
+      split(file, prefix, "_")
+      key = sprintf("%02d:%s", length(prefix[1]), file)
+      if (!(module in latest) || key > keys[module]) {
+        keys[module] = key
+        latest[module] = $0
+      }
+    }
+    END {
+      separator = ""
+      for (i = 0; i <= length(modules); i++) {
+        if (i in latest) {
+          printf "%s%s", separator, latest[i]
+          separator = ","
+        }
+      }
+    }
+  ')" || return 1
+  if [[ -z "$ceilings" ]]; then
     echo "ERROR: could not read the release's embedded migrations (backend/db/migrations)." >&2
     return 1
   fi
-  printf '%s\n' "$latest"
+  printf '%s\n' "$ceilings"
 }
 
 # Prints the service variable that lets a production backend apply this
@@ -542,9 +538,9 @@ release_latest_migration() {
 migration_approval_assignment() {
   case "${DATABASE_GATE_OUTCOME:-}" in
     snapshot)
-      local latest
-      latest="$(release_latest_migration)" || return 1
-      printf 'MIGRATIONS_APPROVED_THROUGH=%s\n' "$latest"
+      local ceilings
+      ceilings="$(release_migration_ceilings)" || return 1
+      printf 'MIGRATIONS_APPROVED_THROUGH=%s\n' "$ceilings"
       ;;
   esac
 }
