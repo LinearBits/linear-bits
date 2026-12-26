@@ -35,3 +35,19 @@ func SignInFrom(ctx context.Context) SignIn {
 	in, _ := ctx.Value(signInKey{}).(SignIn)
 	return in
 }
+
+type clientIPKey struct{}
+
+// WithClientIP carries the address the caller's request came from to the
+// runtime methods that open a workspace for them outside an ERP request. A
+// call without one is refused by a workspace that opens only from its own
+// networks.
+func WithClientIP(ctx context.Context, ip string) context.Context {
+	return context.WithValue(ctx, clientIPKey{}, ip)
+}
+
+// ClientIPFrom is the address WithClientIP put on ctx, or "".
+func ClientIPFrom(ctx context.Context) string {
+	ip, _ := ctx.Value(clientIPKey{}).(string)
+	return ip
+}

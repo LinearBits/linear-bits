@@ -1,17 +1,20 @@
 package erpbridge
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 // handleListCertifications serves GET /api/erp/certifications.
 // Without tenant_id, it returns the signed-in member's own Learn credentials
-// synced into ERP HR across all their workspaces. With tenant_id, it verifies
+// synced into ERP HR across all their workspaces, leaving out the workspaces
+// whose sign-in or network rules refuse this request. With tenant_id, it verifies
 // the caller holds membership in that workspace; workspace administrators see
 // every employee's certifications (optionally filtered by employee_id),
 // company administrators those of the companies they administer, and other
@@ -38,6 +41,9 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 	)
 	if tenantID == "" {
 		rows, err = h.runtime.ListEmployeeCertificationsForProfile(ctx, p.ID)
+		if err == nil {
+			rows, err = h.certificationsOpenToCaller(r, p, rows)
+		}
 	} else {
 		if _, parseErr := database.ParseUUID(tenantID); parseErr != nil {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid tenant_id")
@@ -64,7 +70,7 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 			return
 		}
 		if matched != nil {
-			if err := h.runtime.CheckSignIn(h.withSignIn(ctx), tenantID, matched.ERPUserID); err != nil {
+			if err := h.runtime.CheckSignIn(h.withCaller(r), tenantID, matched.ERPUserID); err != nil {
 				writeRuntimeError(w, err, "could not check the workspace's sign-in rules")
 				return
 			}
@@ -140,4 +146,43 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	httputil.WriteJSON(w, http.StatusOK, certificationsResponse{Certifications: rows})
+}
+
+// certificationsOpenToCaller keeps the records of the workspaces that accept
+// this request: each workspace is asked once, as the member's account there,
+// or as nobody when they no longer have one, which a workspace with rules
+// refuses.
+func (h *Handler) certificationsOpenToCaller(r *http.Request, p *identitykit.Profile, rows []erp.EmployeeCertificationRecord) ([]erp.EmployeeCertificationRecord, error) {
+	if len(rows) == 0 {
+		return rows, nil
+	}
+	accounts := map[string]string{}
+	if p.EmailVerifiedAt != nil && strings.TrimSpace(p.Email) != "" {
+		workspaces, err := h.runtime.ListWorkspacesForEmail(r.Context(), p.Email)
+		if err != nil {
+			return nil, err
+		}
+		for _, ws := range workspaces {
+			accounts[ws.TenantID] = ws.ERPUserID
+		}
+	}
+	ctx := h.withCaller(r)
+	open := map[string]bool{}
+	kept := make([]erp.EmployeeCertificationRecord, 0, len(rows))
+	for _, row := range rows {
+		accepted, asked := open[row.TenantID]
+		if !asked {
+			err := h.runtime.CheckSignIn(ctx, row.TenantID, accounts[row.TenantID])
+			var refused *erp.ClientError
+			if err != nil && !(errors.As(err, &refused) && refused.Status >= 400 && refused.Status < 500) {
+				return nil, err
+			}
+			accepted = err == nil
+			open[row.TenantID] = accepted
+		}
+		if accepted {
+			kept = append(kept, row)
+		}
+	}
+	return kept, nil
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -45,7 +46,12 @@ func (s stubSessions) IsImpersonating(_ context.Context) bool {
 type stubRuntime struct {
 	checkedSignIn    erp.SignIn
 	checkedUser      string
+	checkedIP        string
+	checkedUsers     map[string]string
 	signInErr        error
+	signInErrFor     map[string]error
+	profileCerts     []erp.EmployeeCertificationRecord
+	importIP         string
 	handler          http.Handler
 	workspaces       []erp.WorkspaceSummary
 	tenants          []erp.TenantOverview
@@ -187,8 +193,8 @@ func (s *stubRuntime) OpenLearnAssignments(_ context.Context, after erp.LearnAss
 	}
 	return out, nil
 }
-func (s *stubRuntime) ImportLearnCourses(_ context.Context, req erp.ImportLearnCoursesRequest) (*erp.ImportLearnCoursesResult, error) {
-	s.importReq = req
+func (s *stubRuntime) ImportLearnCourses(ctx context.Context, req erp.ImportLearnCoursesRequest) (*erp.ImportLearnCoursesResult, error) {
+	s.importReq, s.importIP = req, erp.ClientIPFrom(ctx)
 	if s.importErr != nil {
 		return nil, s.importErr
 	}
@@ -215,8 +221,15 @@ func (s *stubRuntime) WorkspacePresenceForEmail(context.Context, string) ([]erp.
 	return s.presence, nil
 }
 
-func (s *stubRuntime) CheckSignIn(ctx context.Context, _, erpUserID string) error {
-	s.checkedSignIn, s.checkedUser = erp.SignInFrom(ctx), erpUserID
+func (s *stubRuntime) CheckSignIn(ctx context.Context, tenantID, erpUserID string) error {
+	s.checkedSignIn, s.checkedUser, s.checkedIP = erp.SignInFrom(ctx), erpUserID, erp.ClientIPFrom(ctx)
+	if s.checkedUsers == nil {
+		s.checkedUsers = map[string]string{}
+	}
+	s.checkedUsers[tenantID] = erpUserID
+	if err, ok := s.signInErrFor[tenantID]; ok {
+		return err
+	}
 	return s.signInErr
 }
 
@@ -254,7 +267,7 @@ func (s *stubRuntime) SyncEmployeeCertification(context.Context, erp.EmployeeCer
 }
 
 func (s *stubRuntime) ListEmployeeCertificationsForProfile(context.Context, string) ([]erp.EmployeeCertificationRecord, error) {
-	return nil, nil
+	return s.profileCerts, nil
 }
 
 func (s *stubRuntime) ListWorkspaceEmployeeCertifications(_ context.Context, tenantID, employeeID string, companyIDs []string) ([]erp.EmployeeCertificationRecord, error) {
@@ -569,16 +582,70 @@ func TestHostRoutesCarryTheSignInIntoTheWorkspace(t *testing.T) {
 	h.Register(mux)
 	list := func() *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
-		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/erp/certifications?tenant_id="+tenantID, nil))
+		req := httptest.NewRequest(http.MethodGet, "/api/erp/certifications?tenant_id="+tenantID, nil)
+		req.RemoteAddr = "203.0.113.7:4321"
+		mux.ServeHTTP(rec, req)
 		return rec
 	}
 	rt.checkedSignIn = erp.SignIn{}
-	if rec := list(); rec.Code != http.StatusOK || rt.checkedSignIn != want || rt.checkedUser != "user-1" {
-		t.Fatalf("certifications: %d, checked %+v for %q", rec.Code, rt.checkedSignIn, rt.checkedUser)
+	if rec := list(); rec.Code != http.StatusOK || rt.checkedSignIn != want || rt.checkedUser != "user-1" || rt.checkedIP != "203.0.113.7" {
+		t.Fatalf("certifications: %d, checked %+v for %q from %q", rec.Code, rt.checkedSignIn, rt.checkedUser, rt.checkedIP)
 	}
 	rt.certTenant, rt.signInErr = "", &erp.ClientError{Status: http.StatusForbidden, Message: "sign in with Google"}
 	if rec := list(); rec.Code != http.StatusForbidden || !strings.Contains(rec.Body.String(), "sign in with Google") || rt.certTenant != "" {
 		t.Fatalf("a refused sign-in was answered %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+// A member's own list across workspaces leaves out the workspaces that refuse
+// this request, so a workspace that opens only from its own networks is not
+// read from outside them.
+func TestOwnCertificationsLeaveOutWorkspacesThatRefuseTheCaller(t *testing.T) {
+	const openTenant, shutTenant, leftTenant = "22222222-2222-2222-2222-222222222222", "33333333-3333-3333-3333-333333333333", "44444444-4444-4444-4444-444444444444"
+	at := time.Date(2026, 12, 15, 9, 30, 0, 0, time.UTC)
+	rt := &stubRuntime{
+		workspaces: []erp.WorkspaceSummary{{TenantID: openTenant, ERPUserID: "user-open"}, {TenantID: shutTenant, ERPUserID: "user-shut"}},
+		profileCerts: []erp.EmployeeCertificationRecord{
+			{ID: "cert-open-1", TenantID: openTenant}, {ID: "cert-shut", TenantID: shutTenant},
+			{ID: "cert-open-2", TenantID: openTenant}, {ID: "cert-left", TenantID: leftTenant},
+		},
+		signInErrFor: map[string]error{shutTenant: &erp.ClientError{Status: http.StatusForbidden, Message: "This workspace opens only from the networks its owner allows."}},
+	}
+	sessions := signedInSessions{stubSessions: stubSessions{profile: verifiedMember(false)}, signedInAt: at, method: erp.SignInGoogle}
+	mux := http.NewServeMux()
+	NewHandlerWithRepo(rt, nil, sessions, WithFeatureGate(stubGate{featureflags.Erp: true})).Register(mux)
+	list := func() (int, []string) {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodGet, "/api/erp/certifications", nil)
+		req.RemoteAddr = "198.51.100.9:4321"
+		mux.ServeHTTP(rec, req)
+		var out struct {
+			Certifications []erp.EmployeeCertificationRecord `json:"certifications"`
+		}
+		_ = json.Unmarshal(rec.Body.Bytes(), &out)
+		ids := []string{}
+		for _, c := range out.Certifications {
+			ids = append(ids, c.ID)
+		}
+		return rec.Code, ids
+	}
+
+	code, ids := list()
+	if code != http.StatusOK || strings.Join(ids, ",") != "cert-open-1,cert-open-2,cert-left" {
+		t.Fatalf("listed %d %v, want the open workspaces' records only", code, ids)
+	}
+	if rt.checkedIP != "198.51.100.9" || rt.checkedSignIn != (erp.SignIn{Method: erp.SignInGoogle, At: at}) {
+		t.Fatalf("checked %+v from %q", rt.checkedSignIn, rt.checkedIP)
+	}
+	// Each workspace is asked as the member's account there, and as nobody
+	// where they have none.
+	if want := map[string]string{openTenant: "user-open", shutTenant: "user-shut", leftTenant: ""}; !maps.Equal(rt.checkedUsers, want) {
+		t.Fatalf("asked as %v, want %v", rt.checkedUsers, want)
+	}
+
+	rt.signInErrFor[openTenant] = errors.New("settings unavailable")
+	if code, ids := list(); code != http.StatusInternalServerError || len(ids) != 0 {
+		t.Fatalf("a workspace whose rules cannot be read answered %d %v, want 500 and nothing", code, ids)
 	}
 }
 
