@@ -92,6 +92,7 @@ var erpPrivacyTables = map[tableColumn]bool{
 	{"erp.employees", "profile_id"}:                true,
 	{"erp.employees", "user_id"}:                   true,
 	{"erp.notifications", "profile_id"}:            true,
+	{"erp.pos_push_subscriptions", "user_id"}:      true,
 	{"erp.pos_user_activity", "user_id"}:           true,
 	{"erp.tenants", "owner_profile_id"}:            true,
 	{"erp.ticket_comments", "author_profile_id"}:   true,
