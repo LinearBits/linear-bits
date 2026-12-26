@@ -307,4 +307,3 @@ def test_spoofed_header_zip_bomb_in_non_xml_entry_is_rejected() -> None:
 class _NoopContext:
     def check(self) -> None:
         return None
-

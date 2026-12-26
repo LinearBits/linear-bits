@@ -43,7 +43,7 @@ func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Po
 	rows, err := ownerPool.Query(ctx, `
 		SELECT nspname FROM pg_namespace
 		WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema'
-		  AND nspname !~ '^(legacy_|cutover($|_))'
+		  AND nspname !~ '^(v1_|legacy_|cutover($|_))'
 		ORDER BY nspname`)
 	if err != nil {
 		return err
