@@ -27,6 +27,8 @@ func TestRuntimeGrantsExcludeArchivesAndCoverFutureObjects(t *testing.T) {
 	})
 	if _, err := owner.Exec(ctx, `CREATE TABLE public.existing (value text);
 CREATE SCHEMA legacy_public; CREATE TABLE legacy_public.archived (value text);
+CREATE SCHEMA v1_public; CREATE TABLE v1_public.archived (value text);
+CREATE SCHEMA v1_cutover; CREATE TABLE v1_cutover.log (value text);
 CREATE SCHEMA cutover_metadata; CREATE TABLE cutover_metadata.audit (value text);`); err != nil {
 		t.Fatal(err)
 	}
@@ -46,16 +48,21 @@ REVOKE EXECUTE ON FUNCTION public.future_function() FROM PUBLIC;`); err != nil {
 		t.Fatal(err)
 	}
 	defer runtime.Close()
-	var legacyOID, cutoverOID uint32
-	if err := owner.QueryRow(ctx, "SELECT 'legacy_public.archived'::regclass::oid, 'cutover_metadata.audit'::regclass::oid").Scan(&legacyOID, &cutoverOID); err != nil {
+	var legacyOID, cutoverOID, v1OID, v1CutoverOID uint32
+	if err := owner.QueryRow(ctx, `SELECT 'legacy_public.archived'::regclass::oid, 'cutover_metadata.audit'::regclass::oid,
+  'v1_public.archived'::regclass::oid, 'v1_cutover.log'::regclass::oid`).Scan(&legacyOID, &cutoverOID, &v1OID, &v1CutoverOID); err != nil {
 		t.Fatal(err)
 	}
 	var isolated bool
 	if err := runtime.QueryRow(ctx, `SELECT
 NOT has_table_privilege(current_user, $1::oid, 'SELECT')
 AND NOT has_table_privilege(current_user, $2::oid, 'SELECT')
+AND NOT has_table_privilege(current_user, $3::oid, 'SELECT')
+AND NOT has_table_privilege(current_user, $4::oid, 'SELECT')
 AND NOT has_schema_privilege(current_user, 'legacy_public', 'USAGE')
-AND NOT has_schema_privilege(current_user, 'cutover_metadata', 'USAGE')`, legacyOID, cutoverOID).Scan(&isolated); err != nil || !isolated {
+AND NOT has_schema_privilege(current_user, 'v1_public', 'USAGE')
+AND NOT has_schema_privilege(current_user, 'v1_cutover', 'USAGE')
+AND NOT has_schema_privilege(current_user, 'cutover_metadata', 'USAGE')`, legacyOID, cutoverOID, v1OID, v1CutoverOID).Scan(&isolated); err != nil || !isolated {
 		t.Fatalf("archive isolation: isolated=%v error=%v", isolated, err)
 	}
 	if _, err := runtime.Exec(ctx, `INSERT INTO public.existing VALUES ('ready');
