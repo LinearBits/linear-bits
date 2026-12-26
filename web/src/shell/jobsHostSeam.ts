@@ -20,4 +20,5 @@ export {
 export { useOptionalWorkspaceNavigation, useWorkspaceNavigation } from '@/store/workspace';
 export { useOptionalWorkspaceAppearance } from '@/store/workspace/useWorkspace';
 export { useJobSearchPrefsSync } from '@/surfaces/account/settings/useJobSearchPrefsSync';
+export { useAppHeaderExtraNotificationHost } from '@/shell/AppHeaderContext';
 export { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';

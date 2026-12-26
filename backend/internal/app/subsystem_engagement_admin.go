@@ -22,6 +22,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
@@ -72,6 +73,8 @@ type engagementAdminDeps struct {
 	aiGuard         *aispend.Guard
 	opsNotifier     *opsalert.Notifier
 	mailSvc         *mail.Service
+	mediaStore      storage.Storage
+	storedFiles     admin.StoredFilePurger
 	erpOperations   erpcontract.OperationsPort // nil without a mounted ERP
 	adminOpts       []admin.HandlerOption
 }
@@ -82,7 +85,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		admin.WithFeatureFlagService(deps.flagService),
 		admin.WithPlanTemplatesInvalidator(deps.prepHandler),
 		admin.WithClosureBilling(deps.billingHandler),
-		admin.WithStoredFilePurger(deps.jobsHub),
+		admin.WithStoredFilePurger(deps.storedFiles),
 		admin.WithRegionalPriceValidator(deps.billingHandler),
 		admin.WithEntitlementEngine(deps.entEngine),
 		admin.WithFreeAccessService(deps.freeAccessSvc),
@@ -91,7 +94,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		admin.WithRunAttestationConfigured(deps.learningHandler.RunAttestationV2Configured()),
 		admin.WithMailStatus(deps.mailSvc),
 		admin.WithPlatformReportMailer(platformReportMailAdapter{svc: deps.mailSvc}),
-		AdminOwnership(deps.db),
+		AdminOwnershipWithMedia(deps.db, deps.mediaStore),
 	}, deps.adminOpts...)
 	if deps.jobsHub.Mounted() {
 		adminOpts = append(adminOpts, admin.WithJobsMetrics(deps.jobsHub))
@@ -206,7 +209,7 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 		reminderHandler:         reminderHandler,
 		engagementEmailHandler:  engagementEmailHandler,
 		backendErrors:           backendErrors,
-		clientErrorHandler:      clienterror.NewHandler(clienterror.NewRepository(deps.db), deps.authSvc),
+		clientErrorHandler:      clienterror.NewHandler(clienterror.NewRepository(deps.db, clienterror.WithSourceMapStorage(deps.mediaStore)), deps.authSvc),
 		opsWorker:               opsWorker,
 		unwind: func() {
 			telemetry.SetDBSink(nil)

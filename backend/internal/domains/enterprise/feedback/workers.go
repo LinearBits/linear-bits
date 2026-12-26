@@ -20,5 +20,5 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		}
 		return
 	}
-	run("feedback-screenshot-retention", NewSweeper(repo.db).Run)
+	run("feedback-screenshot-retention", NewSweeperForRepository(repo).Run)
 }

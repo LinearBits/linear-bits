@@ -539,6 +539,24 @@ the retired tree](#databases-migrated-by-the-retired-tree)).
 
 After the backend deployment reaches `SUCCESS`, the release gate waits for API `/readyz` to match the manifest's backend source SHA, required migration maximum, and current required-seed checksums/source digests. The complete verified lifecycle response and origin are stored in the release manifest; a stale source, migration, or seed blocks the release.
 
+## Shared object storage (Railway Bucket / S3)
+
+When shared durable object storage (`STORAGE_PROVIDER=s3` / Railway Bucket with `S3_*`
+configured) is mounted on the Pad API, multi-megabyte binary and archival payloads are stored in
+the bucket instead of PostgreSQL, keeping only metadata, verification digests, and `storage_key`
+pointers in the database (local disk and unconfigured development setups continue falling back to
+the legacy database columns):
+
+| Table | Bucket prefix | Payload kept out of Postgres | Cleanup lifecycle |
+| --- | --- | --- | --- |
+| `learn.memory_scene_images` | `private/scene-images/<sha256>.<ext>` | Scene Book artwork (`data`, up to 6 MiB) | Content-addressed immutable artwork; verified by SHA-256 and byte size on read |
+| `platform.product_feedback_screenshots` | `private/feedback-screenshots/<uuid>.<ext>` | Bug-report captures (`data`, up to 3 MiB) | Deleted on ticket deletion, screenshot retention sweep, and GDPR account erasure |
+| `platform.error_source_maps` | `private/error-source-maps/<scope>/<sha256>.map.json` | Private JS source maps (`source_map`, up to 10 MB) | Deleted by orphan source-map retention sweep; deduplicated via canonical `content_sha256` |
+| `learn.problem_canvas_versions` | `private/problem-canvas-versions/<profile>/<item_hash>/<ts>.bin` | Cold Study Canvas Yjs snapshots (`doc`, up to 512 KiB each / 4 MiB per user) | Deleted on version delete, per-account budget eviction, 90-day retention sweep, and GDPR erasure; hydrated on Art. 20 export |
+| `jobs.resumes` (`identity.user_files`) | `private/resumes/<owner>/<resume>/<sha256><ext>` | Uploaded résumé originals (`file_bytes`) | Released when `RESUME_OBJECT_STORAGE_PRIMARY=true` on durable S3 (including unlinked legacy backfill); purged on trash expiry and GDPR erasure |
+| `jobs.jobtrace_applicant_photos` | `private/applicant-photos/<profile>/<sha256>.<ext>` | Applicant profile photos (`bytes`, up to 2 MiB) | Deleted on photo replacement, photo delete, and GDPR account erasure |
+| `jobs.employer_application_submissions` | `private/employer-submissions/<org>/<uuid><ext>` | Immutable submitted résumé PDF/DOCX copies (`resume_file`) | Verified by SHA-256 on download; deleted and scrubbed on GDPR account erasure |
+
 ## Verified résumé object sources
 
 A verified private object in media storage (`identity.user_files`, linked from

@@ -1,6 +1,9 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppHeaderProvider, useAppHeaderExtraNotificationHost } from '@/shell/AppHeaderContext';
 import { NotificationCenter } from './NotificationCenter';
 import * as api from '@/platform/api/notificationsApi';
 
@@ -452,5 +455,35 @@ describe('NotificationCenter', () => {
     );
     fireEvent.focus(window);
     expect(api.fetchNotifications).toHaveBeenCalledTimes(1);
+  });
+
+  it('merges workspace extra alerts into the single header bell on Jobs routes', async () => {
+    window.history.replaceState(null, '', '/jobs');
+    function FakeJobsPortal() {
+      const { host, setCount } = useAppHeaderExtraNotificationHost();
+      useEffect(() => {
+        setCount?.(3);
+        return () => setCount?.(0);
+      }, [setCount]);
+      return host ? createPortal(<div>Jobs alert portal body</div>, host) : null;
+    }
+
+    render(
+      <AppHeaderProvider>
+        <NotificationCenter onNavigate={vi.fn()} pollBadge />
+        <FakeJobsPortal />
+      </AppHeaderProvider>,
+    );
+
+    const bell = await screen.findByRole('button', { name: 'Notifications (4 unread)' });
+    fireEvent.click(bell);
+    expect(await screen.findByText('Jobs alert portal body')).toBeTruthy();
+    expect(screen.getByText(/4 unread/i)).toBeTruthy();
+    const systemTab = screen.queryByRole('tab', { name: /System/i });
+    if (systemTab) {
+      fireEvent.click(systemTab);
+      expect(screen.queryByText('Jobs alert portal body')).toBeNull();
+    }
+    window.history.replaceState(null, '', '/');
   });
 });

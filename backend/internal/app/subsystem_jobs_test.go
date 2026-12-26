@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
@@ -41,4 +42,31 @@ func TestOpenJobsSubsystemWithoutRegisteredProvider(t *testing.T) {
 			t.Fatalf("bridge = %+v, want unmounted bridge", b)
 		}
 	})
+}
+
+func TestJobsFileStoreAdapter_CanReleaseDatabaseCopy(t *testing.T) {
+	t.Parallel()
+
+	local := storage.NewLocalStorage(t.TempDir(), "/uploads", "")
+	s3Store := &storage.S3Storage{}
+
+	tests := []struct {
+		name  string
+		store storage.Storage
+		want  bool
+	}{
+		{name: "nil store", store: nil, want: false},
+		{name: "local store", store: local, want: false},
+		{name: "s3 store", store: s3Store, want: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			adapter := jobsFileStoreAdapter{store: tt.store}
+			if got := adapter.CanReleaseDatabaseCopy(); got != tt.want {
+				t.Fatalf("CanReleaseDatabaseCopy() = %v, want %v", got, tt.want)
+			}
+		})
+	}
 }

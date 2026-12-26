@@ -3,20 +3,23 @@ package feedback
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/jackc/pgx/v5"
 )
 
 // Repository is the Postgres access layer for product feedback. Queries are
 // hand-written (not sqlc) to keep the admin filter matrix in one readable place.
 type Repository struct {
-	db       *database.DB
-	profiles ProfilePort
+	db          *database.DB
+	profiles    ProfilePort
+	screenshots ScreenshotStorage
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
@@ -194,12 +197,22 @@ func (r *Repository) Create(
 		shotMime          string
 		shotW, shotH, siz int
 		shotData          []byte
+		shotKey           *string
 	)
 	if in.screenshot != nil {
 		shotMime = in.screenshot.Mime
 		shotW, shotH = in.screenshot.Width, in.screenshot.Height
-		shotData = in.screenshot.Data
-		siz = len(shotData)
+		siz = len(in.screenshot.Data)
+		key, uploaded, upErr := uploadFeedbackScreenshot(ctx, r.screenshots, shotMime, in.screenshot.Data)
+		switch {
+		case upErr != nil:
+			slog.Warn("feedback: screenshot bucket upload failed; falling back to database copy", "error", upErr)
+			shotData = in.screenshot.Data
+		case uploaded:
+			shotKey = &key
+		default:
+			shotData = in.screenshot.Data
+		}
 	}
 
 	var targetType, targetID, targetLabel string
@@ -224,10 +237,10 @@ with inserted as (
   returning *
 ), shot as (
   insert into platform.product_feedback_screenshots
-    (feedback_id, mime, width, height, bytes, data)
-  select f.id, $23, $24, $25, $26, $27::bytea
+    (feedback_id, mime, width, height, bytes, data, storage_key)
+  select f.id, $23, $24, $25, $26, $27::bytea, $31
   from inserted f
-  where $27::bytea is not null
+  where ($27::bytea is not null or $31::text is not null)
   returning feedback_id
 )
 select`+selectColumns+`
@@ -238,7 +251,7 @@ left join shot s on s.feedback_id = f.id`,
 			in.AppVersion, string(in.context), clip(userAgent, maxUserAgentLen), ip,
 			in.Priority, in.Status, in.AssigneeID, in.AdminNote, in.Internal,
 			shotMime, shotW, shotH, siz, shotData,
-			targetType, targetID, targetLabel,
+			targetType, targetID, targetLabel, shotKey,
 		)
 		item, err := scanRow(row)
 		if err == nil {
@@ -252,8 +265,11 @@ left join shot s on s.feedback_id = f.id`,
 			// The Go validation mirrors migration 197's CHECKs exactly, so this is
 			// unreachable today; it exists so that the day the two drift apart
 			// costs a picture rather than somebody's bug report.
-			if shotData != nil {
-				shotMime, shotW, shotH, siz, shotData = "", 0, 0, 0, nil
+			if shotData != nil || shotKey != nil {
+				if shotKey != nil {
+					deleteFeedbackScreenshot(ctx, r.screenshots, *shotKey)
+				}
+				shotMime, shotW, shotH, siz, shotData, shotKey = "", 0, 0, 0, nil, nil
 				slog.Warn("feedback: screenshot insert rejected, retrying without it", "error", err)
 				continue
 			}
@@ -261,30 +277,49 @@ left join shot s on s.feedback_id = f.id`,
 		}
 		lastErr = err
 	}
+	if shotKey != nil {
+		deleteFeedbackScreenshot(ctx, r.screenshots, *shotKey)
+	}
 	return Item{}, fmt.Errorf("could not allocate a feedback reference: %w", lastErr)
 }
 
 // Screenshot returns the stored capture for one report, or ("", nil, nil) when
-// the id is unknown or carries no attachment. This is the only query in the
-// package that reads the bytea.
+// the id is unknown or carries no attachment. Bucket-backed captures are read
+// from shared object storage; legacy rows fall back to the bytea column.
 func (r *Repository) Screenshot(ctx context.Context, id string) (string, []byte, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
 		return "", nil, nil
 	}
 	var (
-		mime string
-		data []byte
+		mime       string
+		storageKey string
+		data       []byte
 	)
 	err = r.db.Pool().QueryRow(ctx, `
-select mime, data
+select mime, coalesce(storage_key, ''), data
 from platform.product_feedback_screenshots
-where feedback_id = $1`, database.PgUUIDString(uid)).Scan(&mime, &data)
+where feedback_id = $1`, database.PgUUIDString(uid)).Scan(&mime, &storageKey, &data)
 	if err != nil {
 		if database.IsNoRows(err) {
 			return "", nil, nil
 		}
 		return "", nil, err
+	}
+	if storageKey != "" {
+		loaded, loadErr := downloadFeedbackScreenshot(ctx, r.screenshots, storageKey)
+		if loadErr == nil {
+			return mime, loaded, nil
+		}
+		if len(data) > 0 {
+			slog.Warn("feedback: screenshot bucket read failed; falling back to legacy DB bytes",
+				"feedback_id", id, "error", loadErr)
+			return mime, data, nil
+		}
+		if errors.Is(loadErr, storage.ErrNotFound) {
+			return "", nil, nil
+		}
+		return "", nil, loadErr
 	}
 	return mime, data, nil
 }

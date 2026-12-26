@@ -2,6 +2,7 @@ package feedback
 
 import (
 	"context"
+	"io"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
@@ -22,6 +23,14 @@ type ProfilePort interface {
 	ListAdminCandidates(ctx context.Context, limit int) ([]identitykit.Profile, error)
 }
 
+// ScreenshotStorage persists feedback viewport captures in shared object
+// storage (Railway Bucket / S3) so image bytes stay out of PostgreSQL.
+type ScreenshotStorage interface {
+	Upload(ctx context.Context, key string, reader io.Reader, contentType string) (string, error)
+	Download(ctx context.Context, key string) (io.ReadCloser, error)
+	Delete(ctx context.Context, key string) error
+}
+
 // RepositoryOption configures optional ownership ports on feedback.Repository.
 type RepositoryOption func(*Repository)
 
@@ -29,6 +38,13 @@ type RepositoryOption func(*Repository)
 func WithProfilePort(port ProfilePort) RepositoryOption {
 	return func(r *Repository) {
 		r.profiles = port
+	}
+}
+
+// WithScreenshotStorage wires shared object storage for feedback screenshots.
+func WithScreenshotStorage(store ScreenshotStorage) RepositoryOption {
+	return func(r *Repository) {
+		r.screenshots = store
 	}
 }
 

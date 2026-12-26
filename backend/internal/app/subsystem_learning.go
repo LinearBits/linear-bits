@@ -22,6 +22,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
 	"github.com/LinearBits/linear-bits/shared/aispend"
 	"github.com/LinearBits/linear-bits/shared/mail"
@@ -34,6 +35,7 @@ type learningContentBundle struct {
 	contentRepo          *content.Repository
 	contentHandler       *content.Handler
 	freeAccessSvc        *freeaccess.Service
+	problemCanvasRepo    *problemcanvas.Repository
 	problemCanvasHandler *problemcanvas.Handler
 	prepRepo             *prep.Repository
 	prepHandler          *prep.Handler
@@ -68,6 +70,7 @@ func openLearningAndContent(
 	flagService *featureflags.Service,
 	lateContent *lateContentHooks,
 	limitsReader *runtimeconfig.Reader,
+	mediaStore storage.Storage,
 ) (*learningContentBundle, error) {
 	contentRepo := content.NewRepository(db, ContentOwnership()...)
 	prepRepo := NewPrepRepository(db)
@@ -82,6 +85,7 @@ func openLearningAndContent(
 	learnOpts := append([]learning.RepositoryOption{
 		learning.WithFreeSet(freeAccessSvc),
 		learning.WithPrepPlanReader(prepRepo),
+		learning.WithSceneImageStorage(mediaStore),
 	}, learningOwnershipOptions(db, contentRepo, profileRepo)...)
 	learningRepo := learning.NewRepository(db, learnOpts...)
 	gamesRepo := games.NewRepository(db, GamesOwnership(profileRepo, learningRepo)...)
@@ -94,8 +98,13 @@ func openLearningAndContent(
 		}
 	}
 
+	problemCanvasRepo := problemcanvas.NewRepository(
+		db,
+		problemcanvas.WithItemCatalog(contentRepo),
+		problemcanvas.WithVersionStorage(mediaStore),
+	)
 	problemCanvasHandler := problemcanvas.NewHandler(
-		problemcanvas.NewRepository(db, problemcanvas.WithItemCatalog(contentRepo)),
+		problemCanvasRepo,
 		authSvc,
 		problemcanvas.WithMaxCanvases(func(ctx context.Context) int {
 			return limitsReader.Limits(ctx).ProblemCanvasMaxPerProfile
@@ -207,6 +216,7 @@ func openLearningAndContent(
 		contentRepo:          contentRepo,
 		contentHandler:       contentHandler,
 		freeAccessSvc:        freeAccessSvc,
+		problemCanvasRepo:    problemCanvasRepo,
 		problemCanvasHandler: problemCanvasHandler,
 		prepRepo:             prepRepo,
 		prepHandler:          prepHandler,

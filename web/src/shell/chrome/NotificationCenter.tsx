@@ -5,6 +5,7 @@ import { BellIcon } from 'lucide-react';
 import { queryClient } from '@/platform/api/query/queryClient';
 import { NotificationInboxHeader } from './NotificationInboxHeader';
 import { NotificationInboxPanel } from './NotificationInboxPanel';
+import { useAppHeaderExtraNotifications } from '@/shell/AppHeaderContext';
 import { chromeText } from '@linearbits/design/ui/chromeTypography';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';
 import { productModeForPathname } from '@/lib/navigation/productMode';
@@ -90,6 +91,8 @@ export function NotificationCenter({
   const pathname = useAppPathname();
   const search = useAppSearch();
   const productMode = productModeForPathname(pathname, search);
+  const extraNotifications = useAppHeaderExtraNotifications();
+  const extraCount = productMode === 'jobs' ? extraNotifications.count : 0;
   const activityId = useId();
   const activityRef = useRef<HTMLDivElement>(null);
   const focusPage = useRef(false);
@@ -414,6 +417,15 @@ export function NotificationCenter({
     setBusyAll(false);
   };
 
+  useEffect(() => {
+    const registerClose = extraNotifications.registerClose;
+    if (!registerClose) return undefined;
+    registerClose(() => setOpen(false));
+    return () => registerClose(null);
+  }, [extraNotifications.registerClose]);
+
+  const badgeCount = unreadCount + extraCount;
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -422,14 +434,14 @@ export function NotificationCenter({
         type="button"
         onClick={() => setOpen((was) => !was)}
         className={ICON_BTN}
-        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} unread)` : 'Notifications'}
+        aria-label={badgeCount > 0 ? `Notifications (${badgeCount} unread)` : 'Notifications'}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-haspopup="dialog"
         title="Notifications"
       >
         <BellIcon className="size-5" aria-hidden="true" />
-        {unreadCount > 0 ? (
+        {badgeCount > 0 ? (
           <span
             aria-hidden="true"
             className={cn(
@@ -437,7 +449,7 @@ export function NotificationCenter({
               'absolute -right-0.5 -top-0.5 inline-flex min-w-[1rem] items-center justify-center rounded-full bg-accent px-1 font-bold tabular-nums leading-4 text-accent-contrast shadow-xs',
             )}
           >
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {badgeCount > 99 ? '99+' : badgeCount}
           </span>
         ) : null}
       </button>
@@ -461,7 +473,7 @@ export function NotificationCenter({
             >
               <NotificationInboxHeader
                 unreadCount={
-                  moduleFilter === 'all' || tab !== 'inbox' ? unreadCount : (group?.unread ?? 0)
+                  moduleFilter === 'all' || tab !== 'inbox' ? badgeCount : (group?.unread ?? 0)
                 }
                 inbox={tab === 'inbox'}
                 markAllRef={markAllRef}
@@ -477,42 +489,49 @@ export function NotificationCenter({
               />
 
               {tab === 'inbox' ? (
-                <NotificationInboxPanel
-                  activityId={activityId}
-                  activityRef={activityRef}
-                  unreadToggleRef={unreadToggleRef}
-                  panelRef={panelRef}
-                  scope={scope}
-                  inboxScope={inbox?.scope}
-                  moduleFilter={moduleFilter}
-                  sourceLabel={sourceLabel}
-                  moduleFilters={moduleFilters}
-                  unreadOnly={unreadOnly}
-                  loading={loading}
-                  inboxFailed={inboxFailed}
-                  items={items}
-                  readError={readError}
-                  showPreviews={showPreviews}
-                  markingId={markingId}
-                  busyAll={busyAll}
-                  page={page}
-                  pageCount={pageCount}
-                  total={group?.total}
-                  onModuleFilterChange={(source) => {
-                    if (source !== moduleFilter) setPage(0);
-                    setModuleFilter(source);
-                  }}
-                  onToggleUnreadOnly={() => {
-                    setPage(0);
-                    setUnreadOnly((previous) => !previous);
-                  }}
-                  onRetry={() => setInboxReload((value) => value + 1)}
-                  onOpenItem={(notification, button) => void handleOpenItem(notification, button)}
-                  onPageChange={(next) => {
-                    focusPage.current = next !== page;
-                    setPage(next);
-                  }}
-                />
+                <>
+                  {productMode === 'jobs' &&
+                  (moduleFilter === 'all' || moduleFilter === 'jobs') &&
+                  extraNotifications.setHost ? (
+                    <div ref={extraNotifications.setHost} className="empty:hidden" />
+                  ) : null}
+                  <NotificationInboxPanel
+                    activityId={activityId}
+                    activityRef={activityRef}
+                    unreadToggleRef={unreadToggleRef}
+                    panelRef={panelRef}
+                    scope={scope}
+                    inboxScope={inbox?.scope}
+                    moduleFilter={moduleFilter}
+                    sourceLabel={sourceLabel}
+                    moduleFilters={moduleFilters}
+                    unreadOnly={unreadOnly}
+                    loading={loading}
+                    inboxFailed={inboxFailed}
+                    items={items}
+                    readError={readError}
+                    showPreviews={showPreviews}
+                    markingId={markingId}
+                    busyAll={busyAll}
+                    page={page}
+                    pageCount={pageCount}
+                    total={group?.total}
+                    onModuleFilterChange={(source) => {
+                      if (source !== moduleFilter) setPage(0);
+                      setModuleFilter(source);
+                    }}
+                    onToggleUnreadOnly={() => {
+                      setPage(0);
+                      setUnreadOnly((previous) => !previous);
+                    }}
+                    onRetry={() => setInboxReload((value) => value + 1)}
+                    onOpenItem={(notification, button) => void handleOpenItem(notification, button)}
+                    onPageChange={(next) => {
+                      focusPage.current = next !== page;
+                      setPage(next);
+                    }}
+                  />
+                </>
               ) : (
                 <NotificationPreferences
                   events={preferenceEvents}

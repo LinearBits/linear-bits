@@ -297,6 +297,12 @@ func (a jobsFileStoreAdapter) Delete(ctx context.Context, key string) error {
 	return err
 }
 
+// CanReleaseDatabaseCopy forwards durable object-storage capability to linear-job
+// so RESUME_OBJECT_STORAGE_PRIMARY compaction activates on S3 / Railway Buckets.
+func (a jobsFileStoreAdapter) CanReleaseDatabaseCopy() bool {
+	return storage.IsDurable(a.store)
+}
+
 type jobsProfileStoreAdapter struct {
 	repo *profile.Repository
 }

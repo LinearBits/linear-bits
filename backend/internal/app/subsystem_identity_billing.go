@@ -20,6 +20,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/aispend"
@@ -37,6 +38,7 @@ type identityBillingBundle struct {
 	opsNotifier           *opsalert.Notifier
 	aiGuard               *aispend.Guard
 	hostedDraftSpendGuard *aispend.AccountGuard
+	feedbackRepo          *feedback.Repository
 	feedbackHandler       *feedback.Handler
 	profileHandler        *profile.Handler
 	catalogWG             *sync.WaitGroup
@@ -57,6 +59,7 @@ func openIdentityAndBilling(
 	lateValueSummary *lateBillingValueSummary,
 	lateProfile *lateProfileHooks,
 	lateAuth *lateAuthHooks,
+	mediaStore storage.Storage,
 ) (*identityBillingBundle, error) {
 	databaseURL := strings.TrimSpace(cfg.DatabaseURL)
 	profileRepo := profile.NewRepository(db, privacyPlan, profileRepositoryOptions(db, legacyJobsPrivacy)...)
@@ -137,7 +140,11 @@ func openIdentityAndBilling(
 	var catalogWG sync.WaitGroup
 	billing.StartCatalogRefreshWG(backgroundCtx, db, &catalogWG)
 
-	feedbackRepo := feedback.NewRepository(db, feedback.WithProfilePort(feedbackProfileAdapter{repo: profileRepo, db: db}))
+	feedbackRepo := feedback.NewRepository(
+		db,
+		feedback.WithProfilePort(feedbackProfileAdapter{repo: profileRepo, db: db}),
+		feedback.WithScreenshotStorage(mediaStore),
+	)
 	feedbackHandler := feedback.NewHandler(feedbackRepo, authSvc, feedback.NewNotifierFromEnv(mailSvc),
 		feedback.WithFeatureGate(flags),
 		feedback.WithEventBus(events),
@@ -194,6 +201,7 @@ func openIdentityAndBilling(
 		opsNotifier:           opsNotifier,
 		aiGuard:               aiGuard,
 		hostedDraftSpendGuard: hostedDraftSpendGuard,
+		feedbackRepo:          feedbackRepo,
 		feedbackHandler:       feedbackHandler,
 		profileHandler:        profileHandler,
 		catalogWG:             &catalogWG,

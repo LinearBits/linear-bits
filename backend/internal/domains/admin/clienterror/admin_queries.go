@@ -3,9 +3,12 @@ package clienterror
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"log/slog"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/jackc/pgx/v5"
 )
 
@@ -141,8 +144,105 @@ const (
 	SourceMapConflict
 )
 
-// InsertSourceMapTx stores a release source map, treating identical re-uploads as idempotent.
+// InsertSourceMapTx stores a release source map in PostgreSQL, treating
+// identical re-uploads as idempotent.
 func InsertSourceMapTx(ctx context.Context, tx pgx.Tx, release, asset string, raw []byte) (InsertSourceMapResult, error) {
+	return InsertSourceMapTxWithStorage(ctx, tx, nil, release, asset, raw)
+}
+
+// InsertSourceMapTxWithStorage stores a release source map in durable shared
+// object storage (Railway Bucket / S3) when configured, keeping only metadata
+// and canonical SHA-256 in PostgreSQL. When store is nil or non-durable, it
+// stores the JSON payload in platform.error_source_maps.source_map.
+func InsertSourceMapTxWithStorage(
+	ctx context.Context,
+	tx pgx.Tx,
+	store SourceMapStorage,
+	release, asset string,
+	raw []byte,
+) (InsertSourceMapResult, error) {
+	if storage.IsDurable(store) {
+		digest, err := canonicalSourceMapHash(raw)
+		if err != nil {
+			return 0, err
+		}
+		// Check whether an entry already exists before uploading multi-MB bytes.
+		var (
+			existingSHA        string
+			existingStorageKey string
+			hasLegacyJSON      bool
+		)
+		err = tx.QueryRow(ctx, `
+select coalesce(content_sha256, ''), coalesce(storage_key, ''), (source_map is not null)
+from platform.error_source_maps
+where release_id = $1 and asset = $2`, release, asset).Scan(&existingSHA, &existingStorageKey, &hasLegacyJSON)
+		if err == nil {
+			if existingSHA != "" {
+				if existingSHA == digest {
+					return SourceMapIdentical, nil
+				}
+				return SourceMapConflict, nil
+			}
+			if hasLegacyJSON {
+				var identical bool
+				if cmpErr := tx.QueryRow(ctx,
+					`select source_map = $3::jsonb from platform.error_source_maps where release_id=$1 and asset=$2`,
+					release, asset, string(raw)).Scan(&identical); cmpErr == nil && identical {
+					return SourceMapIdentical, nil
+				}
+			}
+			return SourceMapConflict, nil
+		}
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return 0, err
+		}
+
+		key, uploadedSHA, uploaded, upErr := uploadSourceMapObject(ctx, store, release, asset, raw)
+		if upErr != nil {
+			return 0, upErr
+		}
+		if uploaded {
+			res, insErr := tx.Exec(ctx, `
+insert into platform.error_source_maps(release_id, asset, source_map, storage_key, content_sha256)
+values($1, $2, null, $3, $4)
+on conflict(release_id, asset) do nothing`,
+				release, asset, key, uploadedSHA)
+			if insErr != nil {
+				deleteSourceMapObject(ctx, store, key)
+				return 0, insErr
+			}
+			if res.RowsAffected() > 0 {
+				return SourceMapInserted, nil
+			}
+			// Concurrent writer beat us; check equality and clean up if key differs.
+			var winnerKey, winnerSHA string
+			var winnerLegacy bool
+			if err := tx.QueryRow(ctx, `
+select coalesce(storage_key, ''), coalesce(content_sha256, ''), (source_map is not null)
+from platform.error_source_maps
+where release_id=$1 and asset=$2`, release, asset).Scan(&winnerKey, &winnerSHA, &winnerLegacy); err == nil {
+				if winnerKey != key {
+					deleteSourceMapObject(ctx, store, key)
+				}
+				if winnerSHA != "" {
+					if winnerSHA == uploadedSHA {
+						return SourceMapIdentical, nil
+					}
+					return SourceMapConflict, nil
+				}
+				if winnerLegacy {
+					var identical bool
+					if cmpErr := tx.QueryRow(ctx,
+						`select source_map = $3::jsonb from platform.error_source_maps where release_id=$1 and asset=$2`,
+						release, asset, string(raw)).Scan(&identical); cmpErr == nil && identical {
+						return SourceMapIdentical, nil
+					}
+				}
+			}
+			return SourceMapConflict, nil
+		}
+	}
+
 	res, err := tx.Exec(ctx,
 		`insert into platform.error_source_maps(release_id,asset,source_map) values($1,$2,$3::jsonb) on conflict(release_id,asset) do nothing`,
 		release, asset, string(raw))
@@ -163,12 +263,51 @@ func InsertSourceMapTx(ctx context.Context, tx pgx.Tx, release, asset string, ra
 
 // LoadSourceMap returns the stored source map JSON for (release, asset).
 func LoadSourceMap(ctx context.Context, q AdminQueryer, release, asset string) ([]byte, error) {
-	var raw []byte
-	err := q.QueryRow(ctx, `select source_map from platform.error_source_maps where release_id=$1 and asset=$2`, release, asset).Scan(&raw)
+	return LoadSourceMapWithStorage(ctx, q, nil, release, asset)
+}
+
+// LoadSourceMapWithStorage returns the stored source map JSON for (release, asset),
+// reading from shared object storage when storage_key is set and falling back to
+// legacy database JSONB rows.
+func LoadSourceMapWithStorage(
+	ctx context.Context,
+	q AdminQueryer,
+	store SourceMapStorage,
+	release, asset string,
+) ([]byte, error) {
+	var (
+		storageKey string
+		raw        []byte
+	)
+	err := q.QueryRow(ctx, `
+select coalesce(storage_key, ''), source_map
+from platform.error_source_maps
+where release_id=$1 and asset=$2`, release, asset).Scan(&storageKey, &raw)
 	if database.IsNoRows(err) {
 		return nil, pgx.ErrNoRows
 	}
-	return raw, err
+	if err != nil {
+		return nil, err
+	}
+	if storageKey != "" {
+		loaded, loadErr := downloadSourceMapObject(ctx, store, storageKey)
+		if loadErr == nil {
+			return loaded, nil
+		}
+		if len(raw) > 0 {
+			slog.Warn("clienterror: source map bucket read failed; falling back to legacy DB jsonb",
+				"release", release, "asset", asset, "error", loadErr)
+			return raw, nil
+		}
+		if errors.Is(loadErr, storage.ErrNotFound) {
+			return nil, pgx.ErrNoRows
+		}
+		return nil, loadErr
+	}
+	if len(raw) == 0 {
+		return nil, pgx.ErrNoRows
+	}
+	return raw, nil
 }
 
 // RecentErrorCounts returns (reportCount, affectedNonTestNonAnonUsers) between start and end (or last 24h when end is zero).

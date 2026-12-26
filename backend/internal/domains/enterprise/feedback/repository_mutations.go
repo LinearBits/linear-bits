@@ -198,11 +198,30 @@ func (r *Repository) Delete(ctx context.Context, id string) (bool, error) {
 	if err != nil {
 		return false, nil
 	}
-	tag, err := r.db.Pool().Exec(ctx, `delete from platform.feedback_tickets where id = $1`, database.PgUUIDString(uid))
+	tid := database.PgUUIDString(uid)
+	var (
+		deleted    bool
+		storageKey string
+	)
+	err = r.db.Pool().QueryRow(ctx, `
+with shot as (
+  select storage_key
+  from platform.product_feedback_screenshots
+  where feedback_id = $1
+), del as (
+  delete from platform.feedback_tickets
+  where id = $1
+  returning id
+)
+select exists(select 1 from del), coalesce((select storage_key from shot limit 1), '')`, tid).
+		Scan(&deleted, &storageKey)
 	if err != nil {
 		return false, err
 	}
-	return tag.RowsAffected() > 0, nil
+	if deleted && storageKey != "" {
+		deleteFeedbackScreenshot(ctx, r.screenshots, storageKey)
+	}
+	return deleted, nil
 }
 
 func (r *Repository) DeleteWithAdminAudit(
@@ -222,13 +241,14 @@ func (r *Repository) DeleteWithAdminAudit(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 
-	var reference, subject string
+	var reference, subject, storageKey string
 	var before []byte
 	if err := tx.QueryRow(ctx, `
-select coalesce(reference, ''), coalesce(subject, ''), to_jsonb(f)
+select coalesce(f.reference, ''), coalesce(f.subject, ''), to_jsonb(f), coalesce(s.storage_key, '')
 from platform.feedback_tickets f
-where id = $1
-for update`, tid).Scan(&reference, &subject, &before); err != nil {
+left join platform.product_feedback_screenshots s on s.feedback_id = f.id
+where f.id = $1
+for update of f`, tid).Scan(&reference, &subject, &before, &storageKey); err != nil {
 		if database.IsNoRows(err) {
 			return false, nil
 		}
@@ -246,6 +266,9 @@ for update`, tid).Scan(&reference, &subject, &before); err != nil {
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return false, err
+	}
+	if storageKey != "" {
+		deleteFeedbackScreenshot(ctx, r.screenshots, storageKey)
 	}
 	return true, nil
 }

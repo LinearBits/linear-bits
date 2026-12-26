@@ -71,10 +71,18 @@ func WithItemCatalog(catalog ItemCatalog) RepositoryOption {
 	}
 }
 
+// WithVersionStorage wires shared object storage for cold canvas version snapshots.
+func WithVersionStorage(store VersionStorage) RepositoryOption {
+	return func(r *Repository) {
+		r.versions = store
+	}
+}
+
 type Repository struct {
-	db      *database.DB
-	q       *sqlcgen.Queries
-	catalog ItemCatalog
+	db       *database.DB
+	q        *sqlcgen.Queries
+	catalog  ItemCatalog
+	versions VersionStorage
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
