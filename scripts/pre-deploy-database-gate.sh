@@ -468,6 +468,23 @@ PY
   fi
 
   snapshot_verified=true
+  local age_recipient="${PRE_DEPLOY_SNAPSHOT_AGE_RECIPIENT:-${BACKUP_AGE_RECIPIENT:-}}"
+  if [[ -n "$age_recipient" ]]; then
+    if command -v age >/dev/null 2>&1; then
+      local encrypted_file="${snapshot_file}.age"
+      if age -r "$age_recipient" -o "$encrypted_file" "$snapshot_file"; then
+        chmod 0600 "$encrypted_file"
+        rm -f -- "$snapshot_file"
+        snapshot_file="$encrypted_file"
+      else
+        rm -f -- "$encrypted_file"
+        echo "ERROR: failed to encrypt local pre-deploy snapshot with age." >&2
+        exit 1
+      fi
+    else
+      echo "WARN: PRE_DEPLOY_SNAPSHOT_AGE_RECIPIENT/BACKUP_AGE_RECIPIENT is set but 'age' is not installed; keeping 0600 plaintext dump." >&2
+    fi
+  fi
   if ! cleanup_snapshot_attempt; then
     exit 1
   fi

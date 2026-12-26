@@ -144,7 +144,11 @@ class Settings:
             environment=(
                 os.getenv("RESUME_PARSER_ENVIRONMENT")
                 or os.getenv("LINEAR_ML_ENVIRONMENT")
+                or os.getenv("APP_ENV")
+                or os.getenv("GO_ENV")
                 or os.getenv("ENVIRONMENT")
+                or os.getenv("RAILWAY_ENVIRONMENT_NAME")
+                or os.getenv("RAILWAY_ENVIRONMENT")
                 or "development"
             ),
             api_key=(

@@ -83,6 +83,7 @@ set email = null, username = null, display_name = 'Deleted user', password_hash 
     email_verified_at = null,
     terms_version = null, terms_accepted_at = null,
     avatar_seed = md5(random()::text),
+    avatar_url = null,
     account_status = 'suspended', suspended_at = now(),
     suspension_reason = 'Self-service GDPR erasure', suspended_by_user_id = null,
     session_epoch = session_epoch + 1, updated_at = now()

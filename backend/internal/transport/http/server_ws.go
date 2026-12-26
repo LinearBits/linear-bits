@@ -145,12 +145,13 @@ func wsHandlerWithSession(
 					boardLocked      bool
 					err              error
 				)
+				claim := membersOnly && member && isWebSocketUpgradeRequest(r)
 				if infoAPI, ok := api.(interface {
 					CollabRoomAdmissionInfo(ctx context.Context, roomCode, profileID string, claim bool) (owner, refusal string, membersOnly, locked bool, err error)
 				}); ok {
-					boardOwner, refused, boardMembersOnly, boardLocked, err = infoAPI.CollabRoomAdmissionInfo(admissionCtx, code, profileID, membersOnly && member)
+					boardOwner, refused, boardMembersOnly, boardLocked, err = infoAPI.CollabRoomAdmissionInfo(admissionCtx, code, profileID, claim)
 				} else {
-					boardOwner, refused, err = api.CollabRoomAdmission(admissionCtx, code, profileID, membersOnly && member)
+					boardOwner, refused, err = api.CollabRoomAdmission(admissionCtx, code, profileID, claim)
 				}
 				if err != nil {
 					httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
@@ -322,4 +323,30 @@ func sanitizePid(raw string) string {
 		pid = pid[:40]
 	}
 	return pid
+}
+
+// isWebSocketUpgradeRequest verifies the request carries a genuine RFC 6455
+// WebSocket upgrade handshake before allowing it to claim an unrecorded board.
+func isWebSocketUpgradeRequest(r *http.Request) bool {
+	if r == nil || r.Method != http.MethodGet {
+		return false
+	}
+	if !headerContainsToken(r.Header, "Upgrade", "websocket") {
+		return false
+	}
+	if !headerContainsToken(r.Header, "Connection", "upgrade") {
+		return false
+	}
+	return strings.TrimSpace(r.Header.Get("Sec-WebSocket-Key")) != ""
+}
+
+func headerContainsToken(h http.Header, key, want string) bool {
+	for _, raw := range h.Values(key) {
+		for _, part := range strings.Split(raw, ",") {
+			if strings.EqualFold(strings.TrimSpace(part), want) {
+				return true
+			}
+		}
+	}
+	return false
 }

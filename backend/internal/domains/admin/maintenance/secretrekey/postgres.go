@@ -13,31 +13,34 @@ type transactionBeginner interface {
 }
 
 type PostgresStore struct {
-	db           transactionBeginner
-	schema       string
-	usersTable   string
-	jobSchema    string
-	crmOpsSchema string
+	db             transactionBeginner
+	schema         string
+	usersTable     string
+	jobSchema      string
+	crmOpsSchema   string
+	platformSchema string
 }
 
 func NewPostgresStore(db transactionBeginner) *PostgresStore {
 	return &PostgresStore{
-		db:           db,
-		schema:       "identity",
-		usersTable:   "users",
-		jobSchema:    "jobs",
-		crmOpsSchema: "collab",
+		db:             db,
+		schema:         "identity",
+		usersTable:     "users",
+		jobSchema:      "jobs",
+		crmOpsSchema:   "collab",
+		platformSchema: "platform",
 	}
 }
 
 // newPostgresStoreInSchema reads every target from one schema (integration tests).
 func newPostgresStoreInSchema(db transactionBeginner, schema string) *PostgresStore {
 	return &PostgresStore{
-		db:           db,
-		schema:       schema,
-		usersTable:   "profiles",
-		jobSchema:    schema,
-		crmOpsSchema: schema,
+		db:             db,
+		schema:         schema,
+		usersTable:     "profiles",
+		jobSchema:      schema,
+		crmOpsSchema:   schema,
+		platformSchema: schema,
 	}
 }
 
@@ -150,6 +153,16 @@ func (s *PostgresStore) selectRecords(ctx context.Context, tx pgx.Tx, target Tar
 			order by profile_id, provider
 			limit $3
 			for update`, s.crmOpsTable("calendly_calendar_connections"))
+	case TargetMCPExternalServers:
+		query = fmt.Sprintf(`
+			select profile_id::text, id::text, secret_enc
+			from %s
+			where secret_enc is not null
+			  and octet_length(secret_enc) > 0
+			  and ($1::uuid is null or (profile_id, id) > ($1::uuid, $2::uuid))
+			order by profile_id, id
+			limit $3
+			for update`, s.platformTable("mcp_external_servers"))
 	default:
 		return nil, fmt.Errorf("unsupported re-encryption target")
 	}
@@ -219,6 +232,12 @@ func (s *PostgresStore) updateRecord(ctx context.Context, tx pgx.Tx, target Targ
 			set credentials_enc = $4
 			where profile_id = $1 and provider = $2 and credentials_enc = $3
 		`, s.crmOpsTable("calendly_calendar_connections")), record.ProfileID, record.Provider, record.Encrypted, reencrypted)
+	case TargetMCPExternalServers:
+		command, err = execCommand(ctx, tx, fmt.Sprintf(`
+			update %s
+			set secret_enc = $4
+			where profile_id = $1 and id = $2::uuid and secret_enc = $3
+		`, s.platformTable("mcp_external_servers")), record.ProfileID, record.Provider, record.Encrypted, reencrypted)
 	default:
 		return fmt.Errorf("unsupported re-encryption target")
 	}
@@ -271,6 +290,10 @@ func (s *PostgresStore) jobTable(name string) string {
 
 func (s *PostgresStore) crmOpsTable(name string) string {
 	return pgx.Identifier{s.crmOpsSchema, name}.Sanitize()
+}
+
+func (s *PostgresStore) platformTable(name string) string {
+	return pgx.Identifier{s.platformSchema, name}.Sanitize()
 }
 
 // keyedByProfileOnly reports targets with one row per profile (no Provider).

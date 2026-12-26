@@ -19,6 +19,8 @@ const (
 	TargetAIApplySiteAccounts    Target = "jobtrace_site_accounts.password_enc"
 	// Scheduling's calendar grants, one per profile and calendar provider.
 	TargetCalendarConnections Target = "calendly_calendar_connections.credentials_enc"
+	// External MCP server bearer/header secrets encrypted per profile.
+	TargetMCPExternalServers Target = "mcp_external_servers.secret_enc"
 )
 
 var targets = []Target{
@@ -28,6 +30,7 @@ var targets = []Target{
 	TargetAIApplyDefaultPassword,
 	TargetAIApplySiteAccounts,
 	TargetCalendarConnections,
+	TargetMCPExternalServers,
 }
 
 // Cursor and Record key every target by (profile id, Provider). Provider is
@@ -151,6 +154,8 @@ func scopeFor(target Target) func(Record) string {
 		return func(record Record) string { return aiApplySiteAccountScope(record.ProfileID, record.Provider) }
 	case TargetCalendarConnections:
 		return func(record Record) string { return calendarCredentialScope(record.ProfileID, record.Provider) }
+	case TargetMCPExternalServers:
+		return func(record Record) string { return mcpExternalServerSecretScope(record.ProfileID) }
 	default:
 		return nil
 	}
@@ -179,4 +184,9 @@ func aiApplySiteAccountScope(profileID, siteKey string) string {
 // calendarCredentialScope mirrors calendly.calendarCredentialScope.
 func calendarCredentialScope(profileID, provider string) string {
 	return "calendly/" + profileID + "/" + provider + "-calendar"
+}
+
+// mcpExternalServerSecretScope mirrors mcp.externalServerSecretScope.
+func mcpExternalServerSecretScope(profileID string) string {
+	return profileID + "/mcp_external_server"
 }

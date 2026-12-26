@@ -119,7 +119,7 @@ func (h *Handler) MemberWorkspaces(ctx context.Context, profileID, verifiedEmail
 	if !h.Available(ctx) || strings.TrimSpace(verifiedEmail) == "" || profileID == "" || h.sessions != nil && h.sessions.IsImpersonating(ctx) {
 		return nil, ErrUnavailable
 	}
-	return h.runtime.ListWorkspacesForProfile(ctx, profileID, verifiedEmail)
+	return h.runtime.ListWorkspacesForProfile(h.withSignIn(ctx), profileID, verifiedEmail)
 }
 
 // SearchWorkspaceEntities searches operational ERP records across the member's

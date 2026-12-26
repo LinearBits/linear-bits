@@ -224,7 +224,7 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 		t.Fatal(err)
 	}
 	for _, summary := range first {
-		if isAIApplyTarget(summary.Target) || summary.Target == TargetCalendarConnections {
+		if isAIApplyTarget(summary.Target) || summary.Target == TargetCalendarConnections || summary.Target == TargetMCPExternalServers {
 			continue
 		}
 		if summary.Scanned != 1 || summary.Reencrypted != 1 || summary.Unchanged != 0 {
@@ -267,7 +267,7 @@ func TestPostgresRunnerPreservesDivergentAIThroughMigratedTrigger(t *testing.T) 
 		t.Fatal(err)
 	}
 	for _, summary := range second {
-		if isAIApplyTarget(summary.Target) || summary.Target == TargetCalendarConnections {
+		if isAIApplyTarget(summary.Target) || summary.Target == TargetCalendarConnections || summary.Target == TargetMCPExternalServers {
 			continue
 		}
 		if summary.Scanned != 1 || summary.Reencrypted != 0 || summary.Unchanged != 1 {
@@ -781,6 +781,7 @@ func openRekeyIntegrationSchema(t *testing.T) (context.Context, *pgxpool.Pool, s
 	aiApplySettings := pgx.Identifier{schema, "jobtrace_ai_apply_settings"}.Sanitize()
 	siteAccounts := pgx.Identifier{schema, "jobtrace_site_accounts"}.Sanitize()
 	googleCalendar := pgx.Identifier{schema, "calendly_calendar_connections"}.Sanitize()
+	mcpServers := pgx.Identifier{schema, "mcp_external_servers"}.Sanitize()
 	if _, err := pool.Exec(ctx, fmt.Sprintf(`
 		create table %s (
 			id uuid primary key,
@@ -817,8 +818,13 @@ func openRekeyIntegrationSchema(t *testing.T) (context.Context, *pgxpool.Pool, s
 			provider text not null,
 			credentials_enc bytea not null,
 			primary key (profile_id, provider)
+		);
+		create table %s (
+			id uuid primary key default gen_random_uuid(),
+			profile_id uuid not null,
+			secret_enc bytea
 		)
-	`, profiles, ai, storage, aiApplySettings, siteAccounts, googleCalendar)); err != nil {
+	`, profiles, ai, storage, aiApplySettings, siteAccounts, googleCalendar, mcpServers)); err != nil {
 		t.Fatal(err)
 	}
 	return ctx, pool, schema
@@ -1238,4 +1244,56 @@ func postgresErrorCode(err error) string {
 		return postgresError.Code
 	}
 	return ""
+}
+
+func TestMigratedPostgresRotatesMCPExternalServerSecrets(t *testing.T) {
+	ctx, pool := openMigratedRekeyDatabase(t)
+	oldKey := deterministicTestKey(43)
+	newKey := deterministicTestKey(211)
+	t.Setenv("SECRETS_ENCRYPTION_KEY", base64.StdEncoding.EncodeToString(newKey))
+	t.Setenv("SECRETS_ENCRYPTION_KEY_PREVIOUS", base64.StdEncoding.EncodeToString(oldKey))
+	profileID := "79000000-0000-4000-8000-000000000001"
+	serverID := "89000000-0000-4000-8000-000000000001"
+	if _, err := pool.Exec(ctx, `
+		insert into identity.users (id, display_name, avatar_seed, is_anonymous)
+		values ($1, 'MCP Rekey Test', $2, true)
+	`, profileID, profileID); err != nil {
+		t.Fatal(err)
+	}
+	scope := mcpExternalServerSecretScope(profileID)
+	oldCipher := encryptScopedTestCiphertext(t, oldKey, "sk-mcp-test-secret", scope)
+	if _, err := pool.Exec(ctx, `
+		insert into platform.mcp_external_servers (id, profile_id, name, endpoint_url, auth_type, secret_enc)
+		values ($1, $2, 'Test Server', 'https://mcp.example.com/v1', 'bearer', $3)
+	`, serverID, profileID, oldCipher); err != nil {
+		t.Fatal(err)
+	}
+	runner, err := NewRunner(NewPostgresStore(pool), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := runner.Run(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got Summary
+	for _, s := range first {
+		if s.Target == TargetMCPExternalServers {
+			got = s
+		}
+	}
+	if got.Scanned != 1 || got.Reencrypted != 1 {
+		t.Fatalf("mcp rekey summary = %+v, want scanned=1 reencrypted=1", got)
+	}
+	var rotated []byte
+	if err := pool.QueryRow(ctx, `select secret_enc from platform.mcp_external_servers where id = $1`, serverID).Scan(&rotated); err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Equal(rotated, oldCipher) {
+		t.Fatal("mcp_external_servers.secret_enc was not rotated")
+	}
+	plain, err := sharedcrypto.DecryptSecretScoped(rotated, scope)
+	if err != nil || plain != "sk-mcp-test-secret" {
+		t.Fatalf("decrypt after rotation: plain=%q err=%v", plain, err)
+	}
 }

@@ -154,7 +154,10 @@ func run(args []string, out io.Writer) error {
 	if err := tree.Migrate(ctx, pool, config.LoadMigrateJob().Approval); err != nil {
 		return err
 	}
-	return erpcontract.RunPostMigrate(ctx, pool)
+	if err := erpcontract.RunPostMigrate(ctx, pool); err != nil {
+		return err
+	}
+	return database.EnsureRuntimeGrants(ctx, pool, os.Getenv("DATABASE_URL"), os.Getenv("RLS_BYPASS_DATABASE_URL"))
 }
 
 func printStatus(ctx context.Context, pool *pgxpool.Pool, tree *migrate.Runner, label string, verbose bool, out io.Writer) error {

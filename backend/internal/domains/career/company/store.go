@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // LeadStore persists contact submissions for durable lead capture.
@@ -61,4 +62,16 @@ func PurgeOldLeads(ctx context.Context, db *database.DB, cutoff time.Time) (int6
 		return 0, err
 	}
 	return tag.RowsAffected(), nil
+}
+
+// EraseContactLeadsByEmail deletes contact-form leads matching the erased
+// user's verified email inside the erasure transaction.
+func EraseContactLeadsByEmail(ctx context.Context, exec interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}, verifiedEmail string) error {
+	_, err := exec.Exec(ctx, `
+		DELETE FROM platform.company_contact_leads
+		WHERE lower(btrim(email)) = lower(btrim($1))
+	`, verifiedEmail)
+	return err
 }

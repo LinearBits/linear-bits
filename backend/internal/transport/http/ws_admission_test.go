@@ -158,3 +158,41 @@ func TestWSHandlerAdmitsTheSignedInProfile(t *testing.T) {
 		t.Fatalf("admission saw profile %q, want the signed-in host", admitted)
 	}
 }
+
+type claimRecordingAdmission struct {
+	forbiddenProfileAdmission
+	claims []bool
+}
+
+func (a *claimRecordingAdmission) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return &identitykit.Profile{ID: "member-1", IsAnonymous: false}, 0, ""
+}
+
+func (a *claimRecordingAdmission) InterviewRoomAdmission(context.Context, string, string) (bool, bool, string, error) {
+	return false, false, "", nil
+}
+
+func (a *claimRecordingAdmission) CollabRoomAdmission(_ context.Context, _, _ string, claim bool) (string, string, error) {
+	a.claims = append(a.claims, claim)
+	return "", "", nil
+}
+
+func TestWSHandlerRefusesBoardClaimWithoutWebSocketUpgrade(t *testing.T) {
+	api := &claimRecordingAdmission{}
+	handler := wsHandler(hub.New(), nil, api)
+
+	plain := httptest.NewRequest(http.MethodGet, "/ws?room=ABCDEFGHJK23&members=1", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), plain)
+	if len(api.claims) != 1 || api.claims[0] {
+		t.Fatalf("plain GET /ws claim = %v, want [false]", api.claims)
+	}
+
+	upgrade := httptest.NewRequest(http.MethodGet, "/ws?room=ABCDEFGHJK23&members=1", nil)
+	upgrade.Header.Set("Connection", "keep-alive, Upgrade")
+	upgrade.Header.Set("Upgrade", "websocket")
+	upgrade.Header.Set("Sec-WebSocket-Key", "dGhlIHNhbXBsZSBub25jZQ==")
+	handler.ServeHTTP(httptest.NewRecorder(), upgrade)
+	if len(api.claims) != 2 || !api.claims[1] {
+		t.Fatalf("upgrade GET /ws claim = %v, want [false, true]", api.claims)
+	}
+}
