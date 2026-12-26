@@ -1,3 +1,5 @@
+import type { mathDiagrams } from './mathDiagrams';
+
 export type ExampleRow = {
   label: string;
   values: string[];
@@ -10,7 +12,15 @@ export type PracticeExample = {
   result: string;
   display?: string;
   rows?: ExampleRow[];
-  diagram?: 'mirror' | 'gap' | 'compass' | 'intervals' | 'tree' | 'roads' | 'critical';
+  diagram?:
+    | 'mirror'
+    | 'gap'
+    | 'compass'
+    | 'intervals'
+    | 'tree'
+    | 'roads'
+    | 'critical'
+    | keyof typeof mathDiagrams;
 };
 
 export function scene(
