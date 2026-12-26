@@ -26,6 +26,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
@@ -91,6 +92,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		feedback.PrivacyPlan(),
 		notifications.PrivacyPlan(),
 		audit.PrivacyPlan(),
+		database.PrivacyPlan(),
 		featureflags.PrivacyPlan(),
 		notificationemail.PrivacyPlan(),
 		opsalert.PrivacyPlan(),
