@@ -445,6 +445,7 @@ export function AiCoachDrawer() {
           </select>
           {activeThread ? (
             <button
+              tabIndex={0}
               type="button"
               onClick={() => void handleDeleteThread(activeThread.id)}
               title="Delete conversation"
@@ -481,6 +482,7 @@ export function AiCoachDrawer() {
               <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-ink">
                 No LLM provider is configured yet.{' '}
                 <button
+                  tabIndex={0}
                   type="button"
                   onClick={openAiSettings}
                   className="font-semibold underline underline-offset-2"
@@ -498,6 +500,7 @@ export function AiCoachDrawer() {
                   {visiblePrompts.map((pr) => (
                     <button
                       key={`${pr.source}:${pr.name}`}
+                      tabIndex={0}
                       type="button"
                       onClick={() =>
                         void sendMessage(

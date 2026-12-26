@@ -53,6 +53,7 @@ function CodeBlock({ lang, body }: { lang?: string; body: string }) {
         <span className="font-mono uppercase tracking-wide">{lang || 'code'}</span>
         {canCopy ? (
           <button
+            tabIndex={0}
             type="button"
             className="inline-flex items-center gap-1 text-ink2 transition hover:text-ink"
             onClick={() => {
@@ -220,6 +221,7 @@ export function AiCoachPendingCard({
           ) : null}
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <button
+              tabIndex={0}
               type="button"
               disabled={busy}
               data-testid="coach-drawer-approve-btn"
@@ -229,6 +231,7 @@ export function AiCoachPendingCard({
               {busy ? 'Running…' : 'Approve & run'}
             </button>
             <button
+              tabIndex={0}
               type="button"
               disabled={busy}
               data-testid="coach-drawer-decline-btn"
@@ -239,6 +242,7 @@ export function AiCoachPendingCard({
             </button>
             {pending.kind !== 'resource' ? (
               <button
+                tabIndex={0}
                 type="button"
                 disabled={busy}
                 onClick={() => setEditing((v) => !v)}

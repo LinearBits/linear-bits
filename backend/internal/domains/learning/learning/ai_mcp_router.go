@@ -362,7 +362,7 @@ func (r *coachToolRouter) exec(ctx context.Context, call resumeopenai.ToolCallRe
 	args := map[string]any{}
 	if trimmed := bytes.TrimSpace(call.Arguments); len(trimmed) > 0 {
 		if err := json.Unmarshal(trimmed, &args); err != nil || args == nil {
-			return resumeopenai.ToolCallOutcome{
+			return resumeopenai.ToolCallOutcome{ //nolint:nilerr // malformed tool args are surfaced to the model as a tool error
 				Content: "Invalid tool arguments JSON: expected a JSON object",
 				IsError: true,
 			}, nil
@@ -388,7 +388,7 @@ func (r *coachToolRouter) exec(ctx context.Context, call resumeopenai.ToolCallRe
 	}
 	res, err := r.bridge.ExecuteCoachTool(ctx, r.owner, meta.Source, meta.Name, args, false)
 	if err != nil {
-		return resumeopenai.ToolCallOutcome{Content: err.Error(), IsError: true}, nil
+		return resumeopenai.ToolCallOutcome{Content: err.Error(), IsError: true}, nil //nolint:nilerr // bridge errors are surfaced to the model as a tool error
 	}
 	if res.RequiresConfirmation {
 		return resumeopenai.ToolCallOutcome{

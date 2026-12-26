@@ -317,7 +317,7 @@ func (r *Repository) DeleteAICoachThread(ctx context.Context, profileID, threadI
 	}
 	tid, err := database.ParseUUID(threadID)
 	if err != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // malformed thread UUID maps to not found
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
 		delete from learn.ai_coach_threads where id = $1 and profile_id = $2

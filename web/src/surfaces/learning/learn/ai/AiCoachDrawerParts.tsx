@@ -92,6 +92,7 @@ export function AiCoachDrawerComposer({
         />
         {sending ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onStop}
             title="Stop streaming"
@@ -102,6 +103,7 @@ export function AiCoachDrawerComposer({
           </button>
         ) : (
           <button
+            tabIndex={0}
             type="button"
             disabled={!signedIn || !draft.trim()}
             onClick={onSend}
@@ -151,6 +153,7 @@ export function AiCoachDrawerHeader({
           </div>
           <div className="flex flex-wrap items-center gap-2 text-2xs text-ink3">
             <button
+              tabIndex={0}
               type="button"
               onClick={onOpenSettings}
               className="inline-flex items-center gap-1 hover:text-ink"
@@ -161,6 +164,7 @@ export function AiCoachDrawerHeader({
             </button>
             {status?.mcpAvailable ? (
               <button
+                tabIndex={0}
                 type="button"
                 onClick={onOpenMcpHub}
                 className="inline-flex items-center gap-1 hover:text-ink"
@@ -179,6 +183,7 @@ export function AiCoachDrawerHeader({
       <div className="flex shrink-0 items-center gap-1">
         {signedIn ? (
           <button
+            tabIndex={0}
             type="button"
             onClick={onNewThread}
             title="New conversation"
@@ -189,6 +194,7 @@ export function AiCoachDrawerHeader({
           </button>
         ) : null}
         <button
+          tabIndex={0}
           type="button"
           onClick={onClose}
           title="Close (Esc)"

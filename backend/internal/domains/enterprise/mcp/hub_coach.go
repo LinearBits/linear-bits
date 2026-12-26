@@ -313,7 +313,7 @@ func (s *Service) CoachResourceCatalog(ctx context.Context, p *identitykit.Profi
 	}
 	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
 	if err != nil {
-		return out, nil
+		return out, nil //nolint:nilerr // degrade gracefully to internal resources when external lookup fails
 	}
 	for _, srv := range servers {
 		for _, r := range srv.CachedResources {
@@ -481,7 +481,7 @@ func (s *Service) CoachPromptCatalog(ctx context.Context, p *identitykit.Profile
 	}
 	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
 	if err != nil {
-		return out, nil
+		return out, nil //nolint:nilerr // degrade gracefully to internal prompts when external lookup fails
 	}
 	for _, srv := range servers {
 		for _, pr := range srv.CachedPrompts {
