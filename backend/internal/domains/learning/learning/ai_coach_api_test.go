@@ -289,4 +289,12 @@ func TestAICoachConfirmClosesSiblingsGuardsNilMCPAndRejectsResourceTamper(t *tes
 	if tamperRec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400 on tampered resource arguments, got %d %s", tamperRec.Code, tamperRec.Body.String())
 	}
+
+	// Oversized contextMeta must be rejected cleanly with 400.
+	bigMeta := `{"pad":"` + strings.Repeat("a", coachChatMaxContextMeta+10) + `"}`
+	metaRec := httptest.NewRecorder()
+	mux.ServeHTTP(metaRec, httptest.NewRequest(http.MethodPost, "/api/ai-coach/threads", strings.NewReader(`{"contextKind":"learn","contextMeta":`+bigMeta+`}`)))
+	if metaRec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400 on oversized contextMeta, got %d %s", metaRec.Code, metaRec.Body.String())
+	}
 }

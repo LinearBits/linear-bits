@@ -69,6 +69,8 @@ export function AiCoachDrawer() {
   const loadSeqRef = useRef(0);
   const activeThreadIdRef = useRef<string | null>(null);
   const optimisticIdRef = useRef<string | null>(null);
+  const lastFreshNonceRef = useRef(drawer.freshNonce);
+  const suppressAutoLoadRef = useRef(drawer.freshNonce > 0);
 
   useEffect(() => {
     activeThreadIdRef.current = activeThread?.id ?? null;
@@ -100,6 +102,24 @@ export function AiCoachDrawer() {
       inputRef.current?.focus();
     }
   }, [drawer.open, drawer.draftNonce, drawer.draftPrompt]);
+
+  // Start a clean thread when handed off from a specific item ("Open chat")
+  // so we never append a Learn question onto an unrelated Jobs/ERP thread.
+  useEffect(() => {
+    if (drawer.freshNonce === lastFreshNonceRef.current) return;
+    lastFreshNonceRef.current = drawer.freshNonce;
+    suppressAutoLoadRef.current = true;
+    loadSeqRef.current++;
+    optimisticIdRef.current = null;
+    abortRef.current?.abort();
+    activeThreadIdRef.current = null;
+    setActiveThread(null);
+    setMessages([]);
+    setStreamText('');
+    setLiveSteps([]);
+    setRunningTools([]);
+    setError(null);
+  }, [drawer.freshNonce]);
 
   // Reset account-bound state on account changes.
   useEffect(() => {
@@ -139,7 +159,9 @@ export function AiCoachDrawer() {
       if (loadSeqRef.current !== seq) return;
       setStatus(st);
       setThreads(list);
-      if (signedIn && list.length > 0 && !activeThreadIdRef.current) {
+      const skipAutoLoad = suppressAutoLoadRef.current;
+      suppressAutoLoadRef.current = false;
+      if (signedIn && list.length > 0 && !activeThreadIdRef.current && !skipAutoLoad) {
         const detail = await getAiCoachThread(list[0]!.id);
         if (loadSeqRef.current !== seq) return;
         setActiveThread(detail.thread);
@@ -397,7 +419,7 @@ export function AiCoachDrawer() {
         onOpenSettings={openAiSettings}
         onOpenMcpHub={() => {
           closeAiCoachDrawer();
-          navigateToAppUrl('/profile?section=integrations&mcp=servers');
+          navigateToAppUrl('/profile?mcp=servers#integrations');
         }}
         onNewThread={startNewThread}
         onClose={closeAiCoachDrawer}

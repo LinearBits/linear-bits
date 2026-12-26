@@ -18,13 +18,14 @@ import (
 )
 
 const (
-	coachChatRouteTimeout = 70 * time.Second
-	coachChatLLMTimeout   = 62 * time.Second
-	coachChatMaxBody      = 64 << 10
-	coachChatMaxPrompt    = 8000
-	coachChatMaxMessages  = 40
-	coachChatMaxRounds    = 8
-	coachChatMaxTokens    = 2048
+	coachChatRouteTimeout   = 70 * time.Second
+	coachChatLLMTimeout     = 62 * time.Second
+	coachChatMaxBody        = 64 << 10
+	coachChatMaxContextMeta = 8 << 10
+	coachChatMaxPrompt      = 8000
+	coachChatMaxMessages    = 40
+	coachChatMaxRounds      = 8
+	coachChatMaxTokens      = 2048
 )
 
 // RegisterCoachChat mounts the platform-wide /api/ai-coach/* routes separately
@@ -173,6 +174,10 @@ func (h *Handler) handleCreateAICoachThread(w http.ResponseWriter, r *http.Reque
 	if !decode(w, r, &body) {
 		return
 	}
+	if len(body.ContextMeta) > coachChatMaxContextMeta {
+		httputil.WriteErr(w, http.StatusBadRequest, "contextMeta must be 8 KiB or smaller")
+		return
+	}
 	var itemPtr *string
 	if trimmed := strings.TrimSpace(body.ContextItemID); trimmed != "" {
 		itemPtr = &trimmed
@@ -221,6 +226,10 @@ func (h *Handler) handleUpdateAICoachThread(w http.ResponseWriter, r *http.Reque
 	}
 	var body updateAICoachThreadRequest
 	if !decode(w, r, &body) {
+		return
+	}
+	if len(body.ContextMeta) > coachChatMaxContextMeta {
+		httputil.WriteErr(w, http.StatusBadRequest, "contextMeta must be 8 KiB or smaller")
 		return
 	}
 	threadID := strings.TrimSpace(r.PathValue("id"))

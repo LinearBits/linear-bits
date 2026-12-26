@@ -315,5 +315,33 @@ describe('AiCoachDrawer', () => {
     expect(await screen.findByText('Provider returned 502')).toBeTruthy();
     await waitFor(() => expect(mockGetThread).toHaveBeenCalledWith('thread-1'));
     expect(screen.getByText('Fail mid-stream')).toBeTruthy();
+
+    // MCP Hub badge navigates to /profile?mcp=servers#integrations.
+    const { navigateToAppUrl } = await import('@/lib/navigation/appRoute');
+    fireEvent.click(screen.getByTitle('Manage connected MCP servers'));
+    expect(navigateToAppUrl).toHaveBeenCalledWith('/profile?mcp=servers#integrations');
+  });
+
+  it('starts a clean thread on freshThread handoff without loading prior threads', async () => {
+    mockListThreads.mockResolvedValue([
+      {
+        id: 'jobs-thread',
+        title: 'Old jobs thread',
+        contextKind: 'jobs',
+        createdAt: '2026-12-26T12:00:00Z',
+        updatedAt: '2026-12-26T12:00:00Z',
+      },
+    ]);
+    openAiCoachDrawer({
+      context: { contextKind: 'learn', contextItemId: 'two-sum', label: 'Two Sum' },
+      prompt: 'Walk me through Two Sum',
+      freshThread: true,
+    });
+    render(<AiCoachDrawer />);
+    expect(await screen.findByText(/claude-sonnet-4-6 · BYOK/i)).toBeTruthy();
+    expect(mockGetThread).not.toHaveBeenCalled();
+    expect((screen.getByPlaceholderText(/Ask about lessons/i) as HTMLTextAreaElement).value).toBe(
+      'Walk me through Two Sum',
+    );
   });
 });

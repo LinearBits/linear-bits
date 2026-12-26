@@ -107,6 +107,7 @@ export function openLearnItemCoachChat(item: Item, context: AiCoachContext, lear
       contextMeta: { title: item.title, context },
       label: item.title,
     },
+    freshThread: true,
     ...(learnerNote.trim() ? { prompt: learnerNote.trim() } : {}),
   });
 }

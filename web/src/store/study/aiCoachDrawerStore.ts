@@ -15,6 +15,7 @@ interface AiCoachDrawerState {
   activeContext: AiCoachDrawerContext | null;
   draftPrompt: string | null;
   draftNonce: number;
+  freshNonce: number;
 }
 
 const initialState: AiCoachDrawerState = {
@@ -23,6 +24,7 @@ const initialState: AiCoachDrawerState = {
   activeContext: null,
   draftPrompt: null,
   draftNonce: 0,
+  freshNonce: 0,
 };
 
 const useAiCoachDrawerStore = create<AiCoachDrawerState>(() => initialState);
@@ -37,6 +39,7 @@ onAccountStateCleared(() => {
 export function openAiCoachDrawer(options?: {
   context?: AiCoachDrawerContext;
   prompt?: string;
+  freshThread?: boolean;
 }): void {
   const prev = useAiCoachDrawerStore.getState();
   useAiCoachDrawerStore.setState({
@@ -45,6 +48,7 @@ export function openAiCoachDrawer(options?: {
     activeContext: options?.context ?? prev.activeContext,
     draftPrompt: options?.prompt ?? null,
     draftNonce: options?.prompt ? prev.draftNonce + 1 : prev.draftNonce,
+    freshNonce: options?.freshThread ? prev.freshNonce + 1 : prev.freshNonce,
   });
 }
 

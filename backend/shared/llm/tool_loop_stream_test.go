@@ -17,7 +17,10 @@ func TestRunToolLoopOpenAIStreamDynamicToolsAndResume(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		round++
 		var req struct {
-			Stream   bool `json:"stream"`
+			Stream        bool `json:"stream"`
+			StreamOptions *struct {
+				IncludeUsage bool `json:"include_usage"`
+			} `json:"stream_options"`
 			Messages []struct {
 				Role       string `json:"role"`
 				ToolCallID string `json:"tool_call_id"`
@@ -70,9 +73,13 @@ func TestRunToolLoopOpenAIStreamDynamicToolsAndResume(t *testing.T) {
 	}
 
 	srv2Round := 0
+	var seenIncludeUsage bool
 	srv2 := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		srv2Round++
 		var req struct {
+			StreamOptions *struct {
+				IncludeUsage bool `json:"include_usage"`
+			} `json:"stream_options"`
 			Messages []struct {
 				Role       string `json:"role"`
 				ToolCallID string `json:"tool_call_id"`
@@ -84,6 +91,9 @@ func TestRunToolLoopOpenAIStreamDynamicToolsAndResume(t *testing.T) {
 			} `json:"tools"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&req)
+		if req.StreamOptions != nil && req.StreamOptions.IncludeUsage {
+			seenIncludeUsage = true
+		}
 		if srv2Round == 2 {
 			found := false
 			for _, tl := range req.Tools {
@@ -197,6 +207,9 @@ func TestRunToolLoopOpenAIStreamDynamicToolsAndResume(t *testing.T) {
 	}
 	if !strings.Contains(strings.Join(events, ","), "pending_confirmation") || !strings.Contains(strings.Join(events, ","), "delta") {
 		t.Fatalf("expected streaming events, got %v", events)
+	}
+	if !seenIncludeUsage {
+		t.Fatal("expected OpenAI streaming request to send stream_options.include_usage=true")
 	}
 	_ = seenToolNames
 	_ = seenRoles

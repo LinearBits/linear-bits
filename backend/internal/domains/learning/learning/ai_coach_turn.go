@@ -45,6 +45,10 @@ func (h *Handler) handleSendAICoachMessage(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusBadRequest, "message content must be 1 to 8000 characters")
 		return
 	}
+	if len(body.ContextMeta) > coachChatMaxContextMeta {
+		httputil.WriteErr(w, http.StatusBadRequest, "contextMeta must be 8 KiB or smaller")
+		return
+	}
 	useTools := true
 	if body.UseTools != nil {
 		useTools = *body.UseTools
@@ -470,6 +474,7 @@ func (h *Handler) executeCoachChatTurn(
 
 	saved, finalThread, saveErr := store.AppendAICoachMessages(ctx, owner.ID, thread.ID, persistMsgs, pending, true, "")
 	if saveErr != nil {
+		refund()
 		if stream {
 			sse.send("error", map[string]any{"error": "could not save reply"})
 			return

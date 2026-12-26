@@ -202,7 +202,15 @@ async function consumeCoachStream(
     publishSessionUnauthorized(path);
   }
   if (!res.ok) {
-    const errBody = (await res.json().catch(() => null)) as { error?: string } | null;
+    const errBody = (await res.json().catch(() => null)) as {
+      error?: string;
+      reason?: string;
+    } | null;
+    if (res.status === 402 && errBody?.reason === 'usage_limit_reached') {
+      throw new Error(
+        'Daily AI Coach limit reached on your plan. Add your own API key in Settings → AI Providers or upgrade to Pro.',
+      );
+    }
     throw new Error(errBody?.error || `AI Coach request failed (${res.status})`);
   }
   const ct = (res.headers.get('content-type') || '').toLowerCase();
@@ -216,6 +224,7 @@ async function consumeCoachStream(
   const decoder = new TextDecoder();
   let buffer = '';
   let finalResponse: AiCoachTurnResponse | null = null;
+  let sawTerminal = false;
 
   const dispatchBlock = (block: string) => {
     const lines = block.split('\n');
@@ -259,11 +268,13 @@ async function consumeCoachStream(
         pendingConfirmation: parsed.pendingConfirmation as AiCoachPendingConfirmation,
       });
     } else if (eventName === 'error') {
+      sawTerminal = true;
       onEvent({
         type: 'error',
         error: typeof parsed.error === 'string' ? parsed.error : 'AI Coach failed.',
       });
     } else if (eventName === 'done') {
+      sawTerminal = true;
       finalResponse = parsed as unknown as AiCoachTurnResponse;
       onEvent({ type: 'done', response: finalResponse });
     }
@@ -282,6 +293,11 @@ async function consumeCoachStream(
     }
   }
   if (buffer.trim()) dispatchBlock(buffer);
+  if (!sawTerminal && !signal?.aborted) {
+    throw new Error(
+      'Connection interrupted before AI Coach finished. Try reloading the conversation.',
+    );
+  }
   return finalResponse;
 }
 

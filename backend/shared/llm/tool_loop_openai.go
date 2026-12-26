@@ -224,6 +224,9 @@ func (c *Client) callOpenAIRound(ctx context.Context, payload map[string]any, on
 	}
 
 	payload["stream"] = true
+	if c.provider == "openai" || c.provider == "openrouter" {
+		payload["stream_options"] = map[string]any{"include_usage": true}
+	}
 	body, err := json.Marshal(payload)
 	if err != nil {
 		return "", nil, err
