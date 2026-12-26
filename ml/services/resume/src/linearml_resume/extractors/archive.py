@@ -155,7 +155,9 @@ class SafeZipArchive:
                     raise ExtractionError(
                         ENCRYPTED_FILE, "document ZIP container is encrypted"
                     ) from exc
-                raise ExtractionError(CORRUPT_FILE, f"document entry {name} cannot be read") from exc
+                raise ExtractionError(
+                    CORRUPT_FILE, f"document entry {name} cannot be read"
+                ) from exc
             except (OSError, EOFError, ValueError, zipfile.BadZipFile) as exc:
                 raise ExtractionError(CORRUPT_FILE, f"document entry {name} is corrupt") from exc
             self.context.check()
