@@ -185,7 +185,7 @@ export const ADMIN_WORKFLOW_MODULES = Object.freeze([
   {
     id: 'companies',
     path: 'companies',
-    title: 'Company Plans',
+    title: 'Company plans',
     readPath: '/api/admin/enterprise/companies',
     mutation: {
       mode: 'read_only',

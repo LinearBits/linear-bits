@@ -3,11 +3,15 @@ package app_test
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
+	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
@@ -231,5 +235,75 @@ func TestLearnerRoutesAreMountedAndRequireASession(t *testing.T) {
 	res.Body.Close()
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("public daily learning status: %d (want 200)", res.StatusCode)
+	}
+}
+
+// The CLI probes CORS in addition to discovery and authenticated calls. Exercise
+// the production transport so the preflight reaches the same middleware.
+func TestLiveCLIInteropAgainstGoServer(t *testing.T) {
+	cliPath := strings.TrimSpace(os.Getenv("LINEAR_MCP_CLI"))
+	if cliPath == "" {
+		t.Skip("set LINEAR_MCP_CLI=/path/to/linear-mcp/bin/linearbits-mcp.js to run cross-repo CLI E2E")
+	}
+	t.Setenv("APP_URL", "https://learn.example")
+	t.Setenv("API_PUBLIC_URL", "https://learn.example")
+	t.Setenv("RUN_CONTENT_SEED", "true")
+	ts := publicSurfaceServer(t)
+	jar, err := cookiejar.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client := &http.Client{Jar: jar, Timeout: 10 * time.Second}
+	post := func(path, body string, want int) *http.Response {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, ts.URL+path, strings.NewReader(body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Origin", "https://learn.example")
+		res, err := client.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { res.Body.Close() })
+		if res.StatusCode != want {
+			t.Fatalf("%s returned %d, want %d", path, res.StatusCode, want)
+		}
+		return res
+	}
+	email := fmt.Sprintf("cli-e2e-%d@example.test", time.Now().UnixNano())
+	post("/api/auth/signup", fmt.Sprintf(`{"email":%q,"password":"testpassword123","display_name":"CLI E2E","accept_terms":true}`, email), http.StatusOK)
+	pat := post("/api/mcp/tokens", `{"name":"CLI E2E","scopes":["learn:read"],"expiresInDays":7}`, http.StatusCreated)
+	var token struct {
+		Plaintext string `json:"plaintext"`
+	}
+	if err := json.NewDecoder(pat.Body).Decode(&token); err != nil || token.Plaintext == "" {
+		t.Fatal("missing CLI test token")
+	}
+	run := func(command, input string) string {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		args := []string{cliPath, command, "--url", ts.URL + "/api/mcp"}
+		if command == "doctor" {
+			args = append(args, "--json")
+		}
+		cmd := exec.CommandContext(ctx, "node", args...)
+		cmd.Env = append(cmd.Environ(), "LINEARBITS_MCP_TOKEN="+token.Plaintext)
+		cmd.Stdin = strings.NewReader(input)
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s failed: %v\n%s", command, err, strings.ReplaceAll(string(out), token.Plaintext, "[redacted]"))
+		}
+		return string(out)
+	}
+	run("doctor", "")
+	out := run("serve",
+		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}`+"\n"+
+			`{"jsonrpc":"2.0","method":"notifications/initialized"}`+"\n"+
+			`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search","arguments":{"query":"strings"}}}`+"\n")
+	if !strings.Contains(out, `"websiteUrl":"https://learn.example"`) || !strings.Contains(out, `"url":"https://learn.example/learn/course/strings"`) {
+		t.Fatalf("unexpected CLI bridge output: %s", out)
 	}
 }
