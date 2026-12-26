@@ -2,9 +2,18 @@ package content
 
 import (
 	"context"
+	"net/url"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
+
+func CourseMapPath(id string) string {
+	return "/learn/map/" + url.PathEscape(id)
+}
+
+func StudioItemPath(id string) string {
+	return "/learn/studio?item=" + url.QueryEscape(id)
+}
 
 // SearchHitRow is one course/item search hit returned to enterprise/search.
 type SearchHitRow struct {
@@ -31,7 +40,6 @@ select 'course'::text as kind,
        id,
        title,
        case when $4::bool then '' else left(coalesce(summary, ''), 120) end as subtitle,
-       ('/learn/course/' || id) as url,
        greatest(
          similarity(title, $1::text),
          case when lower(title) = lower($1::text) then 0.95 when title ilike $2 escape '\' then 0.68 else 0.45 end
@@ -39,7 +47,7 @@ select 'course'::text as kind,
 from learn.courses
 where archived_at is null
   and (title ilike $2 escape '\' or summary ilike $2 escape '\')
-order by 7 desc, 4 asc
+order by score desc, title asc
 limit $3`, query, likePattern, limit, titlesOnly)
 	if err != nil {
 		return nil, err
@@ -48,9 +56,10 @@ limit $3`, query, likePattern, limit, titlesOnly)
 	out := make([]SearchHitRow, 0, limit)
 	for rows.Next() {
 		var h SearchHitRow
-		if err := rows.Scan(&h.Kind, &h.Category, &h.ID, &h.Title, &h.Subtitle, &h.URL, &h.Score); err != nil {
+		if err := rows.Scan(&h.Kind, &h.Category, &h.ID, &h.Title, &h.Subtitle, &h.Score); err != nil {
 			return nil, err
 		}
+		h.URL = CourseMapPath(h.ID)
 		out = append(out, h)
 	}
 	return out, rows.Err()
@@ -70,7 +79,6 @@ select case when kind = 'lesson' then 'lesson' else 'problem' end as kind,
        id,
        coalesce(nullif(title, ''), id) as title,
        case when $4::bool then '' else concat_ws(' · ', nullif(course_id, ''), nullif(difficulty, '')) end as subtitle,
-       ('/problem/' || id) as url,
        greatest(
          similarity(coalesce(title, ''), $1::text),
          case when lower(title) = lower($1::text) then 0.94 when title ilike $2 escape '\' then 0.64 else 0.40 end
@@ -79,7 +87,7 @@ from learn.items
 where archived_at is null
   and published_at is not null
   and (title ilike $2 escape '\' or summary ilike $2 escape '\')
-order by 7 desc, 4 asc
+order by score desc, title asc
 limit $3`, query, likePattern, limit, titlesOnly)
 	if err != nil {
 		return nil, err
@@ -88,9 +96,10 @@ limit $3`, query, likePattern, limit, titlesOnly)
 	out := make([]SearchHitRow, 0, limit)
 	for rows.Next() {
 		var h SearchHitRow
-		if err := rows.Scan(&h.Kind, &h.Category, &h.ID, &h.Title, &h.Subtitle, &h.URL, &h.Score); err != nil {
+		if err := rows.Scan(&h.Kind, &h.Category, &h.ID, &h.Title, &h.Subtitle, &h.Score); err != nil {
 			return nil, err
 		}
+		h.URL = StudioItemPath(h.ID)
 		out = append(out, h)
 	}
 	return out, rows.Err()

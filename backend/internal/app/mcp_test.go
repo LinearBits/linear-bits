@@ -39,7 +39,7 @@ type mcpSources struct {
 func (s *mcpSources) SearchKinds(_ context.Context, member, q string, limit int, kinds []string) ([]search.Hit, error) {
 	s.member, s.query, s.limit, s.kinds = member, q, limit, kinds
 	return []search.Hit{
-		{Kind: "course", Title: "Data structures", URL: "/learn/course/data", Subtitle: "private"},
+		{Kind: "course", Title: "Data structures", URL: "/learn/map/data", Subtitle: "private"},
 		{Kind: "room", Title: "Workshop", URL: "/room/private", Subtitle: "private"},
 		{Kind: "interview", Title: "Hidden interview"},
 		{Kind: "person", Title: "private"},
@@ -506,19 +506,25 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 		Tools:  connectorHost.catalog(ctx, pro).Tools,
 	}
 	searchOut := callTool(connectorServer, `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"search","arguments":{"query":"data"}}}`)
-	if !strings.Contains(searchOut, `"results"`) || !strings.Contains(searchOut, `"https://linearbits.com/learn/course/data"`) || strings.Contains(searchOut, "private") {
+	if !strings.Contains(searchOut, `"results"`) || !strings.Contains(searchOut, `"https://linearbits.com/learn/map/data"`) || strings.Contains(searchOut, "private") {
 		t.Fatalf("connector search returned unexpected output: %s", searchOut)
 	}
 	fetchCourse := callTool(connectorServer, `{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"course:dsa"}}}`)
-	if !strings.Contains(fetchCourse, `"id":"course:dsa"`) || !strings.Contains(fetchCourse, `"https://linearbits.com/learn/course/dsa"`) {
+	if !strings.Contains(fetchCourse, `"id":"course:dsa"`) || !strings.Contains(fetchCourse, `"https://linearbits.com/learn/map/dsa"`) {
 		t.Fatalf("connector fetch course returned unexpected output: %s", fetchCourse)
 	}
+	fetchLesson := callTool(connectorServer, `{"jsonrpc":"2.0","id":12,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"lesson:l1"}}}`)
+	if !strings.Contains(fetchLesson, `"https://linearbits.com/learn/studio?item=l1"`) {
+		t.Fatalf("connector fetch lesson returned unexpected output: %s", fetchLesson)
+	}
 	fetchProblem := callTool(connectorServer, `{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:two-sum"}}}`)
-	if !strings.Contains(fetchProblem, `"id":"problem:two-sum"`) || !strings.Contains(fetchProblem, "Two Sum") {
+	if !strings.Contains(fetchProblem, `"id":"problem:two-sum"`) || !strings.Contains(fetchProblem, "Two Sum") ||
+		!strings.Contains(fetchProblem, `"https://linearbits.com/learn/studio?item=two-sum"`) {
 		t.Fatalf("connector fetch problem returned unexpected output: %s", fetchProblem)
 	}
 	fetchCheckpoint := callTool(connectorServer, `{"jsonrpc":"2.0","id":101,"method":"tools/call","params":{"name":"fetch","arguments":{"id":"problem:binary-search-checkpoint"}}}`)
-	if !strings.Contains(fetchCheckpoint, `"id":"problem:binary-search-checkpoint"`) || !strings.Contains(fetchCheckpoint, "Check binary search understanding.") {
+	if !strings.Contains(fetchCheckpoint, `"id":"problem:binary-search-checkpoint"`) || !strings.Contains(fetchCheckpoint, "Check binary search understanding.") ||
+		!strings.Contains(fetchCheckpoint, `"https://linearbits.com/learn/studio?item=binary-search-checkpoint"`) {
 		t.Fatalf("connector fetch must resolve catalog items without a problem row: %s", fetchCheckpoint)
 	}
 	if strings.Contains(fetchCheckpoint, "correctChoiceId") || strings.Contains(fetchCheckpoint, `\"correct\":true`) {
