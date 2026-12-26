@@ -572,7 +572,9 @@ describe('BillingUsagePage product filters', () => {
 
     expect(await screen.findByText('AI Requests')).toBeTruthy();
     expect(screen.queryByText('Job Applies')).toBeNull();
-    expect(pending.fetchBillingUsage).toHaveBeenLastCalledWith('ai_requests', undefined);
+    await waitFor(() =>
+      expect(pending.fetchBillingUsage).toHaveBeenLastCalledWith('ai_requests', undefined),
+    );
     expect(screen.queryByText('Resume Exports')).toBeNull();
     expect(screen.queryByText('Buy more applies')).toBeNull();
     expect(screen.queryByText('Add-ons & packs')).toBeNull();
