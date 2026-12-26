@@ -22,12 +22,7 @@ var privilegedMaintenanceFunctions = []string{
 	"platform.archive_audit_logs(integer, integer)",
 }
 
-// grantRuntimeSchemaDML grants least-privilege DML across non-system schemas
-// from the schema-owning migration role to a non-bypass runtime role.
-func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string) error {
-	return grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, runtimeRole, false)
-}
-
+// grantRuntimeSchemaDMLWithOptions grants least-privilege DML to a runtime role.
 func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string, allowPrivilegedMaintenance bool) error {
 	runtimeRole = strings.TrimSpace(runtimeRole)
 	if runtimeRole == "" {

@@ -3,6 +3,7 @@ package privacy
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -67,7 +68,7 @@ select c.relname::text
 		DeriveErasure: func(ctx context.Context, db Querier) ([]ErasureRule, error) {
 			var relname string
 			if err := db.QueryRow(ctx, tableProbeSQL, schema).Scan(&relname); err != nil {
-				if err == pgx.ErrNoRows {
+				if errors.Is(err, pgx.ErrNoRows) {
 					return nil, nil
 				}
 				return nil, fmt.Errorf("read the %s schema for account unlink fallback: %w", schema, err)

@@ -32,7 +32,7 @@ CREATE SCHEMA v1_cutover; CREATE TABLE v1_cutover.log (value text);
 CREATE SCHEMA cutover_metadata; CREATE TABLE cutover_metadata.audit (value text);`); err != nil {
 		t.Fatal(err)
 	}
-	if err := grantRuntimeSchemaDML(ctx, owner, role); err != nil {
+	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx, `CREATE TABLE public.future (id bigserial, value text);
@@ -112,7 +112,7 @@ func TestRuntimeGrantsRevokePrivilegedFunctionsAndOwnerPolicy(t *testing.T) {
 	`); err != nil {
 		t.Fatal(err)
 	}
-	if err := grantRuntimeSchemaDML(ctx, owner, role); err != nil {
+	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
 		t.Fatal(err)
 	}
 	config := owner.Config().Copy()

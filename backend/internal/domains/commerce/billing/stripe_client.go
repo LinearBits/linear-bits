@@ -16,6 +16,7 @@ import (
 )
 
 type stripeAPI struct {
+	client               *stripe.Client
 	portalConfigurations billingportalconfiguration.Client
 	portalSessions       billingportalsession.Client
 	charges              charge.Client
@@ -32,6 +33,7 @@ type stripeAPI struct {
 func newStripeAPI(key string) *stripeAPI {
 	backend := stripe.GetBackend(stripe.APIBackend)
 	return &stripeAPI{
+		client:               stripe.NewClient(key),
 		portalConfigurations: billingportalconfiguration.Client{B: backend, Key: key},
 		portalSessions:       billingportalsession.Client{B: backend, Key: key},
 		charges:              charge.Client{B: backend, Key: key},

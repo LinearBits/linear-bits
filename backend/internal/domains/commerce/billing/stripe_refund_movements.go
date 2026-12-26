@@ -21,15 +21,13 @@ func (h *Handler) chargeGrantRefs(ctx context.Context, ch *stripe.Charge) ([]str
 	listParams := &stripe.CheckoutSessionListParams{
 		PaymentIntent: stripe.String(ch.PaymentIntent.ID),
 	}
-	listParams.Context = sctx
-	iter := h.stripe.checkoutSessions.List(listParams)
-	for iter.Next() {
-		if s := iter.CheckoutSession(); s != nil && s.ID != "" {
+	for s, err := range h.stripe.client.V1CheckoutSessions.List(sctx, listParams) {
+		if err != nil {
+			return nil, fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
+		}
+		if s != nil && s.ID != "" {
 			refs = append(refs, s.ID)
 		}
-	}
-	if err := iter.Err(); err != nil {
-		return nil, fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
 	}
 	return refs, nil
 }
