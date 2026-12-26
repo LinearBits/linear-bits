@@ -159,3 +159,38 @@ func TestMigrationApprovalUsesApplyOrder(t *testing.T) {
 		t.Errorf("legacy named approval should refuse only the timestamped migration: %v", err)
 	}
 }
+
+func TestMigrationApprovalScopesModularApprovals(t *testing.T) {
+	versions := []string{
+		"identity/001_identity_schema",
+		"platform/001_platform_schema",
+		"platform/002_platform_defaults",
+		"erp/001_erp_schema",
+		"billing/002_billing_defaults",
+	}
+	pending := []string{
+		"platform/002_platform_defaults",
+		"erp/001_erp_schema",
+		"billing/002_billing_defaults",
+	}
+
+	// Approving platform/002 must NOT approve erp/001 or billing/002.
+	err := (Approval{Required: true, Through: "platform/002"}).check(pending, versions)
+	if !errors.Is(err, ErrNotApproved) {
+		t.Fatalf("platform/002 unexpectedly approved other modules: %v", err)
+	}
+	if !strings.Contains(err.Error(), "erp/001_erp_schema") {
+		t.Fatalf("expected refusal to name erp/001_erp_schema, got: %v", err)
+	}
+
+	// Flat numeric approval must NOT cross multiple pending modules.
+	err = (Approval{Required: true, Through: "002"}).check(pending, versions)
+	if !errors.Is(err, ErrNotApproved) {
+		t.Fatalf("flat numeric 002 unexpectedly approved multiple modules: %v", err)
+	}
+
+	// Explicit per-module comma-separated approvals succeed.
+	if err := (Approval{Required: true, Through: "platform/002,erp/001,billing/002_billing_defaults"}).check(pending, versions); err != nil {
+		t.Fatalf("explicit per-module approvals should succeed: %v", err)
+	}
+}

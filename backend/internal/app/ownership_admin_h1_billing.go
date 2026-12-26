@@ -403,7 +403,16 @@ func (a adminBillingAdapter) QueryStripeWebhookMetrics(ctx context.Context, back
 }
 
 func (a adminBillingAdapter) ListStripeWebhookEvents(ctx context.Context, hasDismiss bool, status, likePattern string, offset, limit int) ([]admin.H1StripeWebhookRow, int, map[string]int64, error) {
-	rows, total, summary, err := billing.ListStripeWebhookEvents(ctx, a.db.Pool(), hasDismiss, status, likePattern, offset, limit)
+	var (
+		rows    []billing.AdminStripeWebhookRow
+		total   int
+		summary map[string]int64
+	)
+	err := database.WithBypassRLSTx(ctx, a.db, func(tx pgx.Tx) error {
+		var qErr error
+		rows, total, summary, qErr = billing.ListStripeWebhookEvents(ctx, tx, hasDismiss, status, likePattern, offset, limit)
+		return qErr
+	})
 	if err != nil {
 		return nil, 0, nil, err
 	}

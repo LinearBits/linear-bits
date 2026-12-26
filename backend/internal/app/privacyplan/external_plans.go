@@ -40,7 +40,7 @@ func extkitPrivacyPlan() privacy.Plan {
 func erpPrivacyPlan() privacy.Plan {
 	decl, ok := erpcontract.RegisteredPrivacyPlan()
 	if !ok {
-		return privacy.Plan{Owner: "erp"}
+		return privacy.UnmountedERPAccountFallback("erp", "erp")
 	}
 	out := privacy.Plan{
 		Owner:        "erp",

@@ -45,6 +45,48 @@ func SchemaFallback(owner, schema, accounts string) Plan {
 	}
 }
 
+// UnmountedERPAccountFallback returns a safe fallback plan when the embedded
+// ERP module is not compiled into this binary. It probes pg_class dynamically
+// for a workspace_members table carrying user_id, is_active, and status in
+// schema and, when present, unlinks and deactivates the member login without
+// deleting ERP accounting, HR, or audit records.
+func UnmountedERPAccountFallback(owner, schema string) Plan {
+	const tableProbeSQL = `
+select c.relname::text
+  from pg_class c
+  join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = $1
+   and c.relkind in ('r', 'p')
+   and c.relname = 'workspace_members'
+   and exists (select 1 from pg_attribute a where a.attrelid = c.oid and not a.attisdropped and a.attname = 'user_id')
+   and exists (select 1 from pg_attribute a where a.attrelid = c.oid and not a.attisdropped and a.attname = 'is_active')
+   and exists (select 1 from pg_attribute a where a.attrelid = c.oid and not a.attisdropped and a.attname = 'status')`
+	return Plan{
+		Owner: owner,
+		Scope: SchemaScope(schema),
+		DeriveErasure: func(ctx context.Context, db Querier) ([]ErasureRule, error) {
+			var relname string
+			if err := db.QueryRow(ctx, tableProbeSQL, schema).Scan(&relname); err != nil {
+				if err == pgx.ErrNoRows {
+					return nil, nil
+				}
+				return nil, fmt.Errorf("read the %s schema for account unlink fallback: %w", schema, err)
+			}
+			target := schema + "." + relname
+			return []ErasureRule{
+				{
+					Table:    target,
+					Column:   "user_id",
+					Action:   ErasureScrub,
+					Optional: true,
+					SQL:      "update " + target + " set user_id = null, is_active = false, status = 'deactivated', updated_at = now() where user_id = $1",
+					Reason:   "Unlink and deactivate ERP login access when erasing a Pad account in a binary built without -tags erp_embedded.",
+				},
+			}, nil
+		},
+	}
+}
+
 // schemaCatalogSQL returns, for schema $1 and account table $2: the account references (table,
 // column, ON DELETE action), the profile columns without a foreign key, and
 // the foreign keys between two tables of the schema (child, parent).
@@ -99,7 +141,33 @@ const (
 		"ON DELETE SET NULL, so the row outlives the person and only the link is removed."
 	fallbackRetainReason = "The module that owns this schema is not compiled into this binary. The schema restricts " +
 		"deleting a profile this row references, so the row is somebody else's record."
+	fallbackUnlinkedRetainReason = "The module that owns this schema is not compiled into this binary and the column has no " +
+		"cross-schema foreign key. Because it tracks attribution, shared organization state, or a financial ledger, " +
+		"the fallback retains the row rather than risking destructive cross-tenant deletion."
 )
+
+// isUnlinkedAttributionOrShared reports whether an unlinked uuid profile
+// column must be retained rather than blindly deleted when the owning module's
+// privacy plan is not compiled into this binary.
+func isUnlinkedAttributionOrShared(table, column string) bool {
+	if strings.HasSuffix(column, "_by_profile_id") {
+		return true
+	}
+	switch column {
+	case "actor_profile_id", "author_profile_id", "sender_profile_id",
+		"claimant_profile_id", "candidate_profile_id", "assignee_profile_id":
+		return true
+	}
+	switch table {
+	case "employer_organizations", "employer_job_postings", "employer_memberships",
+		"employer_interviews", "employer_applicant_notes", "employer_applicant_assignments",
+		"employer_applicant_events", "employer_audit_records", "employer_company_claims",
+		"employer_erp_links", "employer_job_posting_versions", "employer_messages",
+		"employer_application_submissions", "jobtrace_credit_ledger":
+		return true
+	}
+	return false
+}
 
 // schemaErasureRules derives the rules from the catalog: links are
 // cleared first, then the person's rows are deleted, referencing tables
@@ -149,6 +217,11 @@ func (cat schemaCatalog) rules() ([]ErasureRule, error) {
 	}
 	for i, table := range cat.unlinkedTables {
 		rule := cat.rule(table, cat.unlinkedColumns[i])
+		if isUnlinkedAttributionOrShared(table, rule.Column) {
+			rule.Action, rule.Reason, rule.SQL = ErasureRetain, fallbackUnlinkedRetainReason, ""
+			retains = append(retains, rule)
+			continue
+		}
 		rule.Action = ErasureDelete
 		deletes = append(deletes, rule)
 	}

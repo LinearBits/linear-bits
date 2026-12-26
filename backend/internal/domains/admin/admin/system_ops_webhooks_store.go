@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/jackc/pgx/v5"
 )
 
 var (
@@ -169,54 +171,52 @@ func (h *Handler) dismissSystemWebhook(
 	eventID string,
 	actorID any,
 ) (systemWebhookRow, error) {
-	tx, err := h.db.Pool().Begin(ctx)
-	if err != nil {
-		return systemWebhookRow{}, &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
-
-	status, processedAt, dismissedAt, found, err := h.h1.Billing.LockStripeWebhookForUpdate(ctx, tx, eventID)
-	if err != nil {
-		return systemWebhookRow{}, &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
-	}
-	if !found {
-		return systemWebhookRow{}, errSystemWebhookNotFound
-	}
-	if !webhookDismissable(status, processedAt, time.Now()) {
-		return systemWebhookRow{}, errSystemWebhookNotDismissed
-	}
-	u, err := h.h1.Billing.DismissStripeWebhookTx(ctx, tx, eventID, actorID)
-	if err != nil {
-		return systemWebhookRow{}, &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
-	}
-	dismissedBy := u.DismissedBy
-	if dismissedBy != nil && *dismissedBy != "" {
-		if summaries, sErr := h.h1.Profiles.ProfileSummariesByIDs(ctx, tx, []string{*dismissedBy}); sErr == nil {
-			if s, ok := summaries[*dismissedBy]; ok {
-				label := s.ID
-				if strings.TrimSpace(s.Email) != "" {
-					label = s.Email
+	var row systemWebhookRow
+	err := database.WithBypassRLSTx(ctx, h.db, func(tx pgx.Tx) error {
+		status, processedAt, dismissedAt, found, err := h.h1.Billing.LockStripeWebhookForUpdate(ctx, tx, eventID)
+		if err != nil {
+			return &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
+		}
+		if !found {
+			return errSystemWebhookNotFound
+		}
+		if !webhookDismissable(status, processedAt, time.Now()) {
+			return errSystemWebhookNotDismissed
+		}
+		u, err := h.h1.Billing.DismissStripeWebhookTx(ctx, tx, eventID, actorID)
+		if err != nil {
+			return &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
+		}
+		dismissedBy := u.DismissedBy
+		if dismissedBy != nil && *dismissedBy != "" {
+			if summaries, sErr := h.h1.Profiles.ProfileSummariesByIDs(ctx, tx, []string{*dismissedBy}); sErr == nil {
+				if s, ok := summaries[*dismissedBy]; ok {
+					label := s.ID
+					if strings.TrimSpace(s.Email) != "" {
+						label = s.Email
+					}
+					dismissedBy = &label
 				}
-				dismissedBy = &label
 			}
 		}
-	}
-	row := systemWebhookRow{
-		Provider: "stripe", EventID: u.EventID, EventType: u.EventType,
-		Status: u.Status, Error: clipSystemText(u.Error, systemErrorRunes),
-		ProcessedAt: u.ProcessedAt, DismissedAt: u.DismissedAt, DismissedBy: dismissedBy,
-	}
-	if dismissedAt == nil {
-		afterJSON, _ := json.Marshal(map[string]any{"dismissedAt": row.DismissedAt, "status": row.Status})
-		if err := insertAudit(ctx, tx, actor, r, auditEntry{
-			Action: auditUpdate, Resource: "stripe_webhook_events", RecordID: eventID,
-			Summary: "Dismissed " + status + " Stripe webhook " + eventID, After: afterJSON,
-		}); err != nil {
-			return systemWebhookRow{}, &systemWebhookStepError{msg: "audit write failed; the webhook was not dismissed", err: err}
+		row = systemWebhookRow{
+			Provider: "stripe", EventID: u.EventID, EventType: u.EventType,
+			Status: u.Status, Error: clipSystemText(u.Error, systemErrorRunes),
+			ProcessedAt: u.ProcessedAt, DismissedAt: u.DismissedAt, DismissedBy: dismissedBy,
 		}
-	}
-	if err := tx.Commit(ctx); err != nil {
-		return systemWebhookRow{}, &systemWebhookStepError{msg: "webhook dismiss failed", err: err}
+		if dismissedAt == nil {
+			afterJSON, _ := json.Marshal(map[string]any{"dismissedAt": row.DismissedAt, "status": row.Status})
+			if err := insertAudit(ctx, tx, actor, r, auditEntry{
+				Action: auditUpdate, Resource: "stripe_webhook_events", RecordID: eventID,
+				Summary: "Dismissed " + status + " Stripe webhook " + eventID, After: afterJSON,
+			}); err != nil {
+				return &systemWebhookStepError{msg: "audit write failed; the webhook was not dismissed", err: err}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return systemWebhookRow{}, err
 	}
 	return row, nil
 }
