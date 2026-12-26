@@ -159,7 +159,7 @@ func (s *PostgresStore) selectRecords(ctx context.Context, tx pgx.Tx, target Tar
 			from %s
 			where secret_enc is not null
 			  and octet_length(secret_enc) > 0
-			  and ($1::uuid is null or (profile_id, id) > ($1::uuid, $2::uuid))
+			  and ($1::uuid is null or (profile_id, id) > ($1::uuid, nullif($2::text, '')::uuid))
 			order by profile_id, id
 			limit $3
 			for update`, s.platformTable("mcp_external_servers"))
