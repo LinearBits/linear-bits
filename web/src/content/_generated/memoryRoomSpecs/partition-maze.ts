@@ -109,7 +109,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(V+E)",
     "climbKey": "O(n)",
-    "trap": "Recursing into the neighbours before recording the copy — a cycle in the graph clones forever.",
+    "trap": "Recursing into the neighbors before recording the copy — a cycle in the graph clones forever.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -223,7 +223,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(V+E)",
     "climbKey": "O(n)",
-    "trap": "Walking the neighbours with no visited set at all — one cycle and the traversal never ends.",
+    "trap": "Walking the neighbors with no visited set at all — one cycle and the traversal never ends.",
     "rug": {
       "color": "green",
       "stripes": 1,
@@ -309,7 +309,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
           "leo"
         ],
         "doing": "trudging back out of an exhausted aisle along his own out-and-back prints, the cell behind him opening again",
-        "face": "Failure — brows drawn in and up at the centre, lids heavy, mouth flat, head down, shoulders dropped, palms turned out and empty, walking"
+        "face": "Failure — brows drawn in and up at the center, lids heavy, mouth flat, head down, shoulders dropped, palms turned out and empty, walking"
       }
     ],
     "cast": [
@@ -573,7 +573,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n³)",
     "climbKey": "O(n²)",
-    "trap": "Assume the blasts are mutual — a bomb can reach its neighbour without the neighbour reaching back.",
+    "trap": "Assume the blasts are mutual — a bomb can reach its neighbor without the neighbor reaching back.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -721,7 +721,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "the lettered maze floor under low partitions",
       "who": "a miner badger trenching one corridor, an explorer coming back empty-handed out of another",
       "impossible": "a headlamp beam bending round a corner to reach the last tile",
-      "means": "DFS from each cell: mark the tile, recurse on the four neighbours, restore it on the way out"
+      "means": "DFS from each cell: mark the tile, recurse on the four neighbors, restore it on the way out"
     }
   },
   {
@@ -886,7 +886,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "props": [],
-    "turn": "Same-ring neighbours break it",
+    "turn": "Same-ring neighbors break it",
     "oddity": "The 0–2 corridor joins two blue sunken-ring nodes and buckles upward with a red crack, exposing the coloring conflict.",
     "tone": {
       "register": "quiet suspense",
@@ -896,7 +896,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(V+E)",
     "climbKey": "O(n)",
-    "trap": "Hunt for an odd cycle by enumerating cycles, when one colouring sweep from each unvisited cell answers it.",
+    "trap": "Hunt for an odd cycle by enumerating cycles, when one coloring sweep from each unvisited cell answers it.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -1137,7 +1137,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(m·n)",
     "climbKey": "O(n²)",
-    "trap": "Count only the four side neighbours — the diagonal corner tiles belong to the same region.",
+    "trap": "Count only the four side neighbors — the diagonal corner tiles belong to the same region.",
     "rug": {
       "color": "amber",
       "stripes": 2,

@@ -348,7 +348,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "a sliding peg above each bin, parked at the best value that capacity has reached"
       }
     ],
-    "turn": "Go backwards; use each once.",
+    "turn": "Go backward; use each once.",
     "oddity": "Exactly two sacks glow and rise into the basket together while the two unchosen sacks stay outside; the capacity plate shows 7 and the answer plaque lights to 9.",
     "tone": {
       "register": "comic chaos",
@@ -551,7 +551,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "the farmhouse larder with a working row beneath a floating prior-row snapshot",
       "who": "the bottom-up performer with a 50%-scale face/chest over a visibly dominant 3:1 waist-down body; a big-headed small girl at one bin, an explorer steadying a crate by the posts",
       "impossible": "the prior row floating above the working row as two gold light arcs merge into the final jar",
-      "means": "one rolling row: each slot adds its left neighbour, and already holds the row above"
+      "means": "one rolling row: each slot adds its left neighbor, and already holds the row above"
     }
   },
   {
@@ -871,7 +871,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(log n)",
     "climbKey": "O(log n)",
-    "trap": "Emit the remainders in the order they fall — the answer comes out backwards.",
+    "trap": "Emit the remainders in the order they fall — the answer comes out backward.",
     "rug": {
       "color": "green",
       "stripes": 1,
@@ -1018,7 +1018,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "witness": {
       "human": "ben",
       "doing": "one pace in on the side wall, donut in one hand, the other flat on the bin run's edge",
-      "face": "Wide-eyed surprise: brows shot up, round O-mouth, chin pulled back, weight rocked onto his heels, body and gaze turned to the cancelling jars"
+      "face": "Wide-eyed surprise: brows shot up, round O-mouth, chin pulled back, weight rocked onto his heels, body and gaze turned to the canceling jars"
     },
     "nullMarker": null,
     "data": "The board reads nums=[4,1,2,1,2] and single=4; the five tiles repeat 4,1,2,1,2 without misleading grouping bands.",
@@ -1489,7 +1489,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "difficulty": "Medium"
     },
     "probe": {
-      "room": "the vaulted cellar bin run with a row of grey shield-bearers and a peg on the wall post",
+      "room": "the vaulted cellar bin run with a row of gray shield-bearers and a peg on the wall post",
       "who": "a white-haired explorer inspecting the best-defense peg at 6 beside the (1,5) shield",
       "impossible": "only (5,2) and (1,5) flash red before the explorer completes the scan",
       "means": "sort attack descending with defense ascending on ties, sweep once, and count everyone whose shield is under the running best"

@@ -148,7 +148,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "the edge itself — two unlike trophies lashed with one short slack cord, standing on the shelf's end"
       }
     ],
-    "turn": "Three neighbours are always enough.",
+    "turn": "Three neighbors are always enough.",
     "oddity": "The trophy he nudges over the edge never falls — it hangs above the bin and dims, the fourth-best that will never be wanted.",
     "tone": {
       "register": "steady craft",
@@ -168,7 +168,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "a clubhouse trophy room with a three-slot shelf and a bin below",
       "who": "a goggled boy lifting a newcomer into its slot while nudging the smallest out",
       "impossible": "the ejected trophy hanging in mid-air above the bin, dimming",
-      "means": "keep each node's three best neighbours, then for every edge try one from each end, all four distinct."
+      "means": "keep each node's three best neighbors, then for every edge try one from each end, all four distinct."
     }
   },
   {
@@ -224,7 +224,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "the flooded stone room with a four-stone grid",
       "who": "a teen detective lifting a chip-lashed trophy into the lowest slot and tipping the settled one out",
       "impossible": "rising water unlocking the path through the final elevation",
-      "means": "a min-heap of frontier cells by elevation; pop the lowest, mark it, push its unvisited neighbours, and the answer is the highest elevation ever popped"
+      "means": "a min-heap of frontier cells by elevation; pop the lowest, mark it, push its unvisited neighbors, and the answer is the highest elevation ever popped"
     }
   },
   {

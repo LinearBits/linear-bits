@@ -354,7 +354,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "face": "Curious recognition — brows lifted and gaze on the selected square"
     },
     "nullMarker": null,
-    "data": "The example four-by-five binary grid has a filled two-by-two block at rows 1-2, columns 2-3; the three neighbouring DP chips each read 1, so the current chip reads side 2 and area 4.",
+    "data": "The example four-by-five binary grid has a filled two-by-two block at rows 1-2, columns 2-3; the three neighboring DP chips each read 1, so the current chip reads side 2 and area 4.",
     "modifiers": [],
     "props": [
       {
@@ -366,7 +366,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "the wooden strip where the padded zero row and column run out at the wall"
       }
     ],
-    "turn": "Square side from three neighbours.",
+    "turn": "Square side from three neighbors.",
     "oddity": "A gold border glows around exactly four 1 chips as the area plaque lights to 4.",
     "tone": {
       "register": "steady craft",
@@ -376,7 +376,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(m*n)",
     "climbKey": "O(n²)",
-    "trap": "Test every candidate square by scanning all its cells — cubic work for a value three neighbours already hold.",
+    "trap": "Test every candidate square by scanning all its cells — cubic work for a value three neighbors already hold.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -477,7 +477,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "the wooden strip where the first row and first column run out, already accumulated along the edge"
       }
     ],
-    "turn": "Each cell adds cheaper neighbour.",
+    "turn": "Each cell adds cheaper neighbor.",
     "oddity": "Golden arrows light up between the cheaper accumulated neighbor and each next cell along the minimum-cost route.",
     "tone": {
       "register": "steady craft",
@@ -497,7 +497,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "the ferry-house hall's narrow checkerboard floor",
       "who": "the bottom-up performer with a 50%-scale face/chest over a visibly dominant 3:1 waist-down body; a big-headed tall man low over one tile, a boy with a mop on the side wall",
       "impossible": "golden arrows lighting the cheapest accumulated route from the first chip to the last",
-      "means": "each cell adds the cheaper of its top and left neighbour, edges accumulated first"
+      "means": "each cell adds the cheaper of its top and left neighbor, edges accumulated first"
     }
   },
   {
@@ -572,7 +572,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "dex"
       ],
       "action": "Holding a trial queen withdrawn from a failed diagonal as the four safe queens now stand in rows zero through three; the final columns are [1,3,0,2].",
-      "face": "Empty-handed return — brows drawn in and up at the centre, lids heavy, mouth flat, head down, shoulders dropped, palms out, walking."
+      "face": "Empty-handed return — brows drawn in and up at the center, lids heavy, mouth flat, head down, shoulders dropped, palms out, walking."
     },
     "support": [
       {
@@ -819,7 +819,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "data": "Rows are 0 1 1 0 / 0 1 1 0 / 0 0 0 1. The diagonal (0,1),(1,2),(2,3) has length 3.",
     "modifiers": [],
     "props": [],
-    "turn": "Four counts, from four neighbours.",
+    "turn": "Four counts, from four neighbors.",
     "oddity": "The longest diagonal crosses three exact one cells and is longer than the other shown runs.",
     "tone": {
       "register": "steady craft",
@@ -829,7 +829,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(m·n)",
     "climbKey": "O(n²)",
-    "trap": "Re-scan four whole lines out of every 1 on the board, when each cell's four counts follow straight from its neighbours' counts.",
+    "trap": "Re-scan four whole lines out of every 1 on the board, when each cell's four counts follow straight from its neighbors' counts.",
     "rug": {
       "color": "amber",
       "stripes": 2,

@@ -173,7 +173,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "bruno"
       ],
       "action": "Bruno holds a removed link while the board marks every second input node 2, 4, and 6 for deletion.",
-      "face": "protective frown: brows down, mouth pressed tight, stance widened, weight dropped, chest turned to the neighbour links snapping shut across the gap."
+      "face": "protective frown: brows down, mouth pressed tight, stance widened, weight dropped, chest turned to the neighbor links snapping shut across the gap."
     },
     "support": [],
     "cast": [
@@ -184,7 +184,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "data": "INPUT [1,2,3,4,5,6], k=2. Delete original positions 2,4,6; RESULT [1,3,5] with both forward and backward links.",
     "modifiers": [],
     "props": [],
-    "turn": "Unclip both sides; neighbours rejoin",
+    "turn": "Unclip both sides; neighbors rejoin",
     "oddity": "before the freed link has left his hands, the links above and below it stretch toward each other and clip together across the gap unaided.",
     "tone": {
       "register": "comic chaos",
@@ -573,7 +573,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "h"
       ],
       "action": "H and his two smaller copies merge the A, B, and C chains into one sorted chain without losing duplicates.",
-      "face": "receiving combiner: brows lifted, lips parted, chin level, arms out at waist height, palms up, weight centred"
+      "face": "receiving combiner: brows lifted, lips parted, chin level, arms out at waist height, palms up, weight centered"
     },
     "support": [
       {
@@ -881,7 +881,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "bruno"
       ],
       "action": "Bruno and two smaller copies sort the halves of 4→2→1→3 and merge to 1→2→3→4.",
-      "face": "receiving combiner: brows lifted, lips parted, chin level, arms out at waist height, palms up, weight centred on wide-planted feet"
+      "face": "receiving combiner: brows lifted, lips parted, chin level, arms out at waist height, palms up, weight centered on wide-planted feet"
     },
     "support": [
       {
@@ -990,7 +990,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Read the values into an array and build the chain afterwards — the in-order visit already gives prev exactly when you need it.",
+    "trap": "Read the values into an array and build the chain afterward — the in-order visit already gives prev exactly when you need it.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -1015,7 +1015,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "tya"
       ],
       "action": "Tya and two smaller copies transform the seven values into a perfectly balanced tree rooted at 4.",
-      "face": "Receiving combiner — brows lifted, lips parted, chin level, arms out at waist height, palms up, weight centred."
+      "face": "Receiving combiner — brows lifted, lips parted, chin level, arms out at waist height, palms up, weight centered."
     },
     "support": [],
     "cast": [

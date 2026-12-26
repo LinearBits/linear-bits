@@ -173,7 +173,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "id": "topological-sort",
     "setting": "bike-stand",
     "kit": "badger",
-    "settingLine": "Far bay of the bike shop: unlabelled bicycle frames beneath a board showing the published five-node DAG.",
+    "settingLine": "Far bay of the bike shop: unlabeled bicycle frames beneath a board showing the published five-node DAG.",
     "anchor": {
       "owner": "badger",
       "beacon": null,

@@ -245,7 +245,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "probe": {
       "room": "the clock-tower works with a ledge of glass jars beside the meshing gears",
       "who": "a small girl with an oversized head, one finger on an already-full jar, setting the next one down",
-      "impossible": "each jar fills itself from its neighbour before the gears finish turning",
+      "impossible": "each jar fills itself from its neighbor before the gears finish turning",
       "means": "recurse the Collatz step but look the answer up in the memo first, then sort by power with value as the tie-break"
     }
   }

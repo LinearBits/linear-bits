@@ -529,7 +529,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Collect the nodes into an array first and stitch afterwards — the in-order walk already hands you the previous node.",
+    "trap": "Collect the nodes into an array first and stitch afterward — the in-order walk already hands you the previous node.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -621,7 +621,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
           "leo"
         ],
         "doing": "trudging back up the flight that held neither target, walking his own out-and-back prints, hands empty",
-        "face": "Empty-handed: brows drawn in and up at the centre, lids heavy, mouth flat, head down, shoulders dropped, palms turned out, walking."
+        "face": "Empty-handed: brows drawn in and up at the center, lids heavy, mouth flat, head down, shoulders dropped, palms turned out, walking."
       }
     ],
     "cast": [
@@ -937,7 +937,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
           "dex"
         ],
         "doing": "trudging back up the deep flight over his own out-and-back prints, both hands empty, the well tilting past him",
-        "face": "Empty-handed: brows drawn in and up at the centre, lids heavy, mouth flat, head down, shoulders dropped, palms turned out, walking."
+        "face": "Empty-handed: brows drawn in and up at the center, lids heavy, mouth flat, head down, shoulders dropped, palms turned out, walking."
       }
     ],
     "cast": [
@@ -1055,7 +1055,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
           "link"
         ],
         "doing": "trudging back up from the landing where the model stopped matching, over his own out-and-back prints, hands empty",
-        "face": "Empty-handed: brows drawn in and up at the centre, lids heavy, mouth flat, head down, shoulders dropped, palms turned out, walking."
+        "face": "Empty-handed: brows drawn in and up at the center, lids heavy, mouth flat, head down, shoulders dropped, palms turned out, walking."
       }
     ],
     "cast": [

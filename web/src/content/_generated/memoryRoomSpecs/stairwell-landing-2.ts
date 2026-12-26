@@ -52,7 +52,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Collect every node and sort by column then row afterwards — the level walk already delivers each column top-down, left-right.",
+    "trap": "Collect every node and sort by column then row afterward — the level walk already delivers each column top-down, left-right.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -95,7 +95,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "witness": {
       "human": "ben",
       "doing": "one pace in on the side wall at the near edge, an empty tile tray under one arm",
-      "face": "Delighted disbelief — brows high, wide open grin, chest out, weight rocked back, both hands up toward the backwards ring"
+      "face": "Delighted disbelief — brows high, wide open grin, chest out, weight rocked back, both hands up toward the backward ring"
     },
     "nullMarker": null,
     "data": "Tree [3,9,20,null,null,15,7]; zigzag order [[3],[20,9],[15,7]].",
@@ -107,7 +107,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     ],
     "props": [],
     "turn": "Only the writing order flips.",
-    "oddity": "At every second landing the ring Gigabyte just set off runs backwards, and the tiles it carries arrive along the landing in reverse order.",
+    "oddity": "At every second landing the ring Gigabyte just set off runs backward, and the tiles it carries arrive along the landing in reverse order.",
     "tone": {
       "register": "comic chaos",
       "intensity": "theatrical",

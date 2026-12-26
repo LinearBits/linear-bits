@@ -883,7 +883,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n) per booking",
     "climbKey": "O(n)",
-    "trap": "Add the booking first and try to unpick the clash afterwards.",
+    "trap": "Add the booking first and try to unpick the clash afterward.",
     "rug": {
       "color": "amber",
       "stripes": 2,

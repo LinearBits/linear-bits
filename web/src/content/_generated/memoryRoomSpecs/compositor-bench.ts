@@ -152,7 +152,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "Multiply first and check afterwards — by the time the value is wrong the evidence is gone.",
+    "trap": "Multiply first and check afterward — by the time the value is wrong the evidence is gone.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -880,7 +880,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "owner": "buffer",
       "beacon": null,
       "performers": [],
-      "action": "Two Buffers back to back at the centre tile, each one step outward, holding up the tile just reached; both held tiles identical, footprints fanning out from centre.",
+      "action": "Two Buffers back to back at the center tile, each one step outward, holding up the tile just reached; both held tiles identical, footprints fanning out from center.",
       "face": "Unbothered serenity on both: lids half-lowered, tiny closed smile, head level, deliberate hands lifting the tiles, weight even on flat feet."
     },
     "support": [
@@ -888,7 +888,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "owner": "buffer",
         "beacon": null,
         "performers": [],
-        "doing": "the second Buffer of the co-anchor pair, one step the other way from the centre, holding up his matching tile toward his twin",
+        "doing": "the second Buffer of the co-anchor pair, one step the other way from the center, holding up his matching tile toward his twin",
         "face": "the same serenity: lids half-lowered, tiny smile, tile held up level, weight even"
       }
     ],
@@ -901,7 +901,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "face": "Caught thinking: brows up, mouth flattened, finger to chin, head and shoulders tipped toward the mirror strip, weight rocked back."
     },
     "nullMarker": null,
-    "data": "the rail b a b a d; the two Buffers one step either side of the centre a of b a b; the peg on the post three tiles high",
+    "data": "the rail b a b a d; the two Buffers one step either side of the center a of b a b; the peg on the post three tiles high",
     "modifiers": [],
     "props": [
       {
@@ -909,12 +909,12 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "a sliding peg on the bench's end post at three tiles high, the longest span so far, no hand on it"
       }
     ],
-    "turn": "grow outward from every centre",
+    "turn": "grow outward from every center",
     "oddity": "The tiles between the two Buffers have turned into a standing mirror strip; each tortoise's held tile reflects exactly onto the other's hand.",
     "tone": {
       "register": "quiet suspense",
       "intensity": "medium",
-      "light": "one warm pool of lamplight over the centre tiles, the rail ends falling to shadow, still air",
+      "light": "one warm pool of lamplight over the center tiles, the rail ends falling to shadow, still air",
       "deepSource": true
     },
     "climb": "O(n^2)",
@@ -927,9 +927,9 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "probe": {
       "room": "the compositor's bench with one long tile rail and a mirror strip standing on it",
-      "who": "two tortoises back to back at the centre, each holding up a matching tile, a small boy in glasses watching",
+      "who": "two tortoises back to back at the center, each holding up a matching tile, a small boy in glasses watching",
       "impossible": "the tiles between them turned into a mirror that reflects each held tile onto the other's hand",
-      "means": "every index is a centre; expand l and r outward while the ends match; keep the longest span"
+      "means": "every index is a center; expand l and r outward while the ends match; keep the longest span"
     }
   },
   {
@@ -1639,7 +1639,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "where": "only the first two neighboring sorted rails have a blue shared-prefix highlight"
       }
     ],
-    "turn": "Sorted neighbours share the most.",
+    "turn": "Sorted neighbors share the most.",
     "oddity": "A blue matched pair spans the first two adjacent rails while two yellow ab windows glow at original indices 0..1 and 2..3.",
     "tone": {
       "register": "steady craft",
