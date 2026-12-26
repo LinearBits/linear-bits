@@ -269,3 +269,282 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 	}, nil
 }
 
+// CoachResourceCatalog returns internal MCP resources/templates (excluding private Jobs scopes)
+// and cached resources from enabled, coach-allowed external MCP servers.
+func (s *Service) CoachResourceCatalog(ctx context.Context, p *identitykit.Profile) ([]CoachResourceSpec, error) {
+	if p == nil || p.IsAnonymous || p.AccountStatus == "suspended" {
+		return nil, nil
+	}
+	out := []CoachResourceSpec{}
+	if s.catalog != nil {
+		cat := s.catalog(ctx, p)
+		for _, r := range cat.Resources {
+			if strings.HasPrefix(r.Scope, "jobs:private:") {
+				continue
+			}
+			out = append(out, CoachResourceSpec{
+				Source:      coachInternalSource,
+				ServerName:  "LinearBits",
+				URI:         r.URI,
+				Name:        r.Name,
+				Title:       r.Title,
+				Description: r.Description,
+				MIMEType:    r.MIMEType,
+			})
+		}
+		for _, tpl := range cat.ResourceTemplates {
+			if strings.HasPrefix(tpl.Scope, "jobs:private:") {
+				continue
+			}
+			out = append(out, CoachResourceSpec{
+				Source:      coachInternalSource,
+				ServerName:  "LinearBits",
+				URI:         tpl.URITemplate,
+				IsTemplate:  true,
+				Name:        tpl.Name,
+				Title:       tpl.Title,
+				Description: tpl.Description,
+				MIMEType:    tpl.MIMEType,
+			})
+		}
+	}
+	if s.store == nil {
+		return out, nil
+	}
+	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
+	if err != nil {
+		return out, nil
+	}
+	for _, srv := range servers {
+		for _, r := range srv.CachedResources {
+			out = append(out, CoachResourceSpec{
+				Source:      srv.ID,
+				ServerName:  srv.Name,
+				URI:         r.URI,
+				Name:        r.Name,
+				Title:       r.Title,
+				Description: r.Description,
+				MIMEType:    r.MIMEType,
+			})
+		}
+	}
+	return out, nil
+}
+
+// ReadCoachResource reads an internal MCP resource or template URI on behalf of AI Coach.
+// External resources require explicit user confirmation (never hit unapproved remote URLs).
+func (s *Service) ReadCoachResource(ctx context.Context, p *identitykit.Profile, source, uri string, confirmed bool) (*CoachToolInvocation, error) {
+	if p == nil || p.IsAnonymous || p.AccountStatus == "suspended" {
+		return nil, errors.New("signed-in account required")
+	}
+	uri = strings.TrimSpace(uri)
+	if uri == "" {
+		return nil, errors.New("resource URI is required")
+	}
+	start := time.Now()
+	if source == "" || source == coachInternalSource {
+		var cat Catalog
+		if s.catalog != nil {
+			cat = s.catalog(ctx, p)
+		}
+		for _, r := range cat.Resources {
+			if r.URI == uri && !strings.HasPrefix(r.Scope, "jobs:private:") && r.Read != nil {
+				contents, err := r.Read(ctx, uri)
+				dur := int(time.Since(start).Milliseconds())
+				if err != nil {
+					s.RecordAudit(ctx, p.ID, AuditEntry{
+						Direction: "outbound", ActorName: "AI Coach", Method: "resources/read",
+						Target: uri, Scope: r.Scope, OK: false, ErrorCode: -1,
+						ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
+					})
+					return &CoachToolInvocation{
+						Source: coachInternalSource, ServerName: "LinearBits", Name: uri,
+						ReadOnly: true, Text: err.Error(), IsError: true,
+					}, nil
+				}
+				s.RecordAudit(ctx, p.ID, AuditEntry{
+					Direction: "outbound", ActorName: "AI Coach", Method: "resources/read",
+					Target: uri, Scope: r.Scope, OK: true, DurationMs: dur,
+				})
+				text := ""
+				if contents != nil {
+					text = contents.Text
+				}
+				return &CoachToolInvocation{
+					Source: coachInternalSource, ServerName: "LinearBits", Name: uri,
+					ReadOnly: true, Text: text,
+				}, nil
+			}
+		}
+		for _, tpl := range cat.ResourceTemplates {
+			if strings.HasPrefix(tpl.Scope, "jobs:private:") || tpl.Read == nil {
+				continue
+			}
+			if tpl.Match != nil && tpl.Match(uri) {
+				contents, err := tpl.Read(ctx, uri)
+				dur := int(time.Since(start).Milliseconds())
+				if err != nil {
+					s.RecordAudit(ctx, p.ID, AuditEntry{
+						Direction: "outbound", ActorName: "AI Coach", Method: "resources/read",
+						Target: uri, Scope: tpl.Scope, OK: false, ErrorCode: -1,
+						ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
+					})
+					return &CoachToolInvocation{
+						Source: coachInternalSource, ServerName: "LinearBits", Name: uri,
+						ReadOnly: true, Text: err.Error(), IsError: true,
+					}, nil
+				}
+				s.RecordAudit(ctx, p.ID, AuditEntry{
+					Direction: "outbound", ActorName: "AI Coach", Method: "resources/read",
+					Target: uri, Scope: tpl.Scope, OK: true, DurationMs: dur,
+				})
+				text := ""
+				if contents != nil {
+					text = contents.Text
+				}
+				return &CoachToolInvocation{
+					Source: coachInternalSource, ServerName: "LinearBits", Name: uri,
+					ReadOnly: true, Text: text,
+				}, nil
+			}
+		}
+		return nil, fmt.Errorf("resource %s is unavailable", uri)
+	}
+	rec, err := s.store.GetExternalServer(ctx, p.ID, source)
+	if err != nil {
+		return nil, err
+	}
+	if rec == nil || !rec.Enabled || !rec.AllowInCoach {
+		return nil, errServerNotFound
+	}
+	if !confirmed {
+		return &CoachToolInvocation{
+			QualifiedName:        source + "__read_resource",
+			Source:               source,
+			ServerName:           rec.Name,
+			Name:                 uri,
+			ReadOnly:             false,
+			RequiresConfirmation: true,
+		}, nil
+	}
+	client, err := s.newRemoteClient(ctx, p.ID, rec)
+	if err != nil {
+		return nil, err
+	}
+	contents, err := client.ReadResource(ctx, uri)
+	dur := int(time.Since(start).Milliseconds())
+	if err != nil {
+		s.RecordAudit(ctx, p.ID, AuditEntry{
+			Direction: "outbound", ActorName: "AI Coach → " + rec.Name, Method: "resources/read",
+			Target: uri, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
+		})
+		return nil, err
+	}
+	s.RecordAudit(ctx, p.ID, AuditEntry{
+		Direction: "outbound", ActorName: "AI Coach → " + rec.Name, Method: "resources/read",
+		Target: uri, OK: true, DurationMs: dur,
+	})
+	var parts []string
+	for _, c := range contents {
+		if c.Text != "" {
+			parts = append(parts, c.Text)
+		}
+	}
+	return &CoachToolInvocation{
+		Source: source, ServerName: rec.Name, Name: uri,
+		ReadOnly: false, Text: strings.Join(parts, "\n"),
+	}, nil
+}
+
+// CoachPromptCatalog returns internal MCP prompts and cached prompts from
+// enabled, coach-allowed external MCP servers.
+func (s *Service) CoachPromptCatalog(ctx context.Context, p *identitykit.Profile) ([]CoachPromptSpec, error) {
+	if p == nil || p.IsAnonymous || p.AccountStatus == "suspended" {
+		return nil, nil
+	}
+	out := []CoachPromptSpec{}
+	if s.catalog != nil {
+		cat := s.catalog(ctx, p)
+		for _, pr := range cat.Prompts {
+			out = append(out, CoachPromptSpec{
+				Source:      coachInternalSource,
+				ServerName:  "LinearBits",
+				Name:        pr.Name,
+				Title:       pr.Title,
+				Description: pr.Description,
+				Arguments:   pr.Arguments,
+			})
+		}
+	}
+	if s.store == nil {
+		return out, nil
+	}
+	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
+	if err != nil {
+		return out, nil
+	}
+	for _, srv := range servers {
+		for _, pr := range srv.CachedPrompts {
+			out = append(out, CoachPromptSpec{
+				Source:      srv.ID,
+				ServerName:  srv.Name,
+				Name:        pr.Name,
+				Title:       pr.Title,
+				Description: pr.Description,
+				Arguments:   pr.Arguments,
+			})
+		}
+	}
+	return out, nil
+}
+
+// GetCoachPrompt renders an internal MCP prompt (or returns an error for unavailable prompts).
+func (s *Service) GetCoachPrompt(ctx context.Context, p *identitykit.Profile, source, name string, args map[string]string) (string, error) {
+	if p == nil || p.IsAnonymous || p.AccountStatus == "suspended" {
+		return "", errors.New("signed-in account required")
+	}
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return "", errors.New("prompt name is required")
+	}
+	if source == "" || source == coachInternalSource {
+		var cat Catalog
+		if s.catalog != nil {
+			cat = s.catalog(ctx, p)
+		}
+		for _, pr := range cat.Prompts {
+			if pr.Name != name {
+				continue
+			}
+			if pr.Render != nil {
+				return pr.Render(ctx, args)
+			}
+			return pr.Text, nil
+		}
+		return "", fmt.Errorf("prompt %s is unavailable", name)
+	}
+	return "", errors.New("external prompts require explicit execution from MCP Hub")
+}
+
+// CoachExternalServers returns non-secret summaries of enabled external MCP servers allowed in AI Coach.
+func (s *Service) CoachExternalServers(ctx context.Context, p *identitykit.Profile) ([]CoachExternalServerSummary, error) {
+	if p == nil || p.IsAnonymous || p.AccountStatus == "suspended" || s.store == nil {
+		return nil, nil
+	}
+	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]CoachExternalServerSummary, 0, len(servers))
+	for _, srv := range servers {
+		out = append(out, CoachExternalServerSummary{
+			ID:            srv.ID,
+			Name:          srv.Name,
+			Status:        srv.LastStatus,
+			ToolCount:     len(srv.CachedTools),
+			ResourceCount: len(srv.CachedResources),
+			PromptCount:   len(srv.CachedPrompts),
+		})
+	}
+	return out, nil
+}

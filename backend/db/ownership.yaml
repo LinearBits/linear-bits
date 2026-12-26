@@ -194,6 +194,8 @@ owners:
     - learn.learning_year_offer
   domains/learning/learning:
     - learn.achievements
+    - learn.ai_coach_messages
+    - learn.ai_coach_threads
     - learn.assessment_results
     - learn.bookmarks
     - learn.code_drafts

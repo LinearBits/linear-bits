@@ -277,6 +277,17 @@ func (h *Handler) ConfigureAI(
 	h.applyEntitlementEngine(h.engine)
 }
 
+// ConfigurePlatformFallbacks attaches ordered server-side chat clients
+// (OpenAI -> Anthropic -> Gemini) so AI Coach keeps working regardless of
+// which platform LLM environment key is configured.
+func (h *Handler) ConfigurePlatformFallbacks(fallbacks []*resumeopenai.Client) {
+	if h.aiGateway != nil {
+		if cfgProv, ok := h.aiGateway.provider.(*configuredLearningAIProvider); ok && cfgProv != nil {
+			cfgProv.fallbacks = fallbacks
+		}
+	}
+}
+
 // ConfigureAIMCP attaches the host MCP bridge so AI Coach can consult internal
 // and user-connected external MCP tools when requested.
 func (h *Handler) ConfigureAIMCP(bridge LearningAIMCPBridge) {
@@ -365,6 +376,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	free.HandleFunc("GET /api/learning/ai/history", h.learnGated(h.handleLearningAIHistory))
 	free.HandleFunc("DELETE /api/learning/ai/history", h.learnGated(h.handleClearLearningAIHistory))
 	free.HandleFunc("DELETE /api/learning/ai/history/{id}", h.learnGated(h.handleDeleteLearningAIHistory))
+	h.registerCoachChatRoutes(mux, free)
 	saved.HandleFunc("GET /api/learning/mastery", h.learnGated(h.handleGetMastery))
 	saved.HandleFunc("GET /api/learning/recommendations", h.learnGated(h.handleGetRecommendations))
 	saved.HandleFunc("GET /api/learning/fsrs-params", h.learnGated(h.handleGetFsrsParams))

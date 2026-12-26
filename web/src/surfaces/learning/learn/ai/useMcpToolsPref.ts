@@ -5,9 +5,9 @@ const MCP_TOOLS_STORAGE_KEY = 'linearbits:ai-coach:mcp-tools:v1';
 export function useMcpToolsPref(): readonly [boolean, (next: boolean) => void] {
   const [useMcpTools, setUseMcpToolsState] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem(MCP_TOOLS_STORAGE_KEY) === '1';
+      return window.localStorage.getItem(MCP_TOOLS_STORAGE_KEY) !== '0';
     } catch {
-      return false;
+      return true;
     }
   });
   const setUseMcpTools = useCallback((next: boolean) => {

@@ -1,5 +1,6 @@
 import {
   ArrowLeftIcon,
+  BotIcon,
   MoonIcon,
   PanelLeftIcon,
   SearchIcon,
@@ -44,6 +45,7 @@ import {
   useWorkspaceNavigation,
 } from '@/store/workspace';
 import { useAppHeaderActionHostRefs, useAppHeaderState } from '@/shell/AppHeaderContext';
+import { toggleAiCoachDrawer, useAiCoachDrawerState } from '@/store/study/aiCoachDrawerStore';
 import { HeaderNavigationMark } from './HeaderWayfindingIcons';
 const AppHeaderMobileDrawer = preloadableLazy(() =>
   import('./AppHeaderMobileDrawer').then((m) => m.AppHeaderMobileDrawer),
@@ -111,6 +113,7 @@ export function AppHeader({
 }) {
   const { onBack, backLabel, variant = 'full' } = useAppHeaderState();
   const { setActionsHost } = useAppHeaderActionHostRefs();
+  const coachDrawer = useAiCoachDrawerState();
   const nav = useNavRegistry();
   const chrome = useOptionalWorkspaceChrome();
   const sidebarShown = useSidebarCarriesMap();
@@ -334,6 +337,22 @@ export function AppHeader({
                 <Suspense fallback={null}>
                   <CollabHeaderCapsule compact={isPhone} />
                 </Suspense>
+              )}
+
+              {signedIn && route !== 'admin' && (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  onClick={() => toggleAiCoachDrawer()}
+                  className={ICON_BTN}
+                  aria-label="AI Coach"
+                  aria-pressed={coachDrawer.open}
+                  aria-keyshortcuts="Meta+J Control+J"
+                  title={`AI Coach (${shortcutHint('J')})`}
+                  data-testid="header-ai-coach-trigger"
+                >
+                  <BotIcon className="size-4" aria-hidden="true" />
+                </button>
               )}
 
               {signedIn && (

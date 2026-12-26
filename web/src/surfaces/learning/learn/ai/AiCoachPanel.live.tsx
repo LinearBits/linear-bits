@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useMcpToolsPref } from './useMcpToolsPref';
 import { createPortal } from 'react-dom';
-import { BotIcon, BrainCircuitIcon, CloudIcon, LightbulbIcon, Loader2Icon } from 'lucide-react';
+import { BrainCircuitIcon, CloudIcon, LightbulbIcon, Loader2Icon } from 'lucide-react';
 import {
   createLearningAiRequest,
   requestLearningAi,
@@ -18,6 +18,11 @@ import {
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { SavedGuidance } from './SavedGuidance';
 import { setAiCoachOptIn, useAiCoachOptIn } from '@/store/study/aiCoachPreferences';
+import {
+  AiCoachMcpToolsToggle,
+  AiCoachOffBanner,
+  openLearnItemCoachChat,
+} from './AiCoachPanelParts';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
@@ -312,43 +317,21 @@ export function AiCoachPanelLive({
 
   if (!optedIn) {
     return (
-      <section className={cn('ai-coach ai-coach--off', compact && 'ai-coach--compact', className)}>
-        <div className="ai-coach__off-icon" aria-hidden="true">
-          <BrainCircuitIcon />
-        </div>
-        <div className="ai-coach__off-copy">
-          <strong>AI Coach is off</strong>
-          <span>
-            Optional cloud help grounded in published course content. Your code, notes, and
-            reflections are never sent. Saved answers remain until you delete them below.
-          </span>
-        </div>
-        <button
-          tabIndex={accountBlocked || quotaLoading || quotaErrored ? -1 : 0}
-          type="button"
-          className="ai-coach__enable"
-          disabled={accountBlocked || quotaLoading || quotaErrored}
-          onClick={() => {
-            if (coachTaster || requireAccount())
-              setAiCoachOptIn(preferenceAccountId, true, runtime);
-          }}
-        >
-          Enable
-        </button>
-        {quotaErrored ? (
-          <button tabIndex={0} type="button" onClick={() => void refreshQuota?.()}>
-            Retry availability
-          </button>
-        ) : null}
-        {!needsSignIn && savedAccountId ? (
-          <SavedGuidance
-            key={`${accountScope}:${item.id}:${item.contentVersion}`}
-            accountId={savedAccountId}
-            item={item}
-            refreshKey={historyRefresh}
-          />
-        ) : null}
-      </section>
+      <AiCoachOffBanner
+        item={item}
+        compact={compact}
+        className={className}
+        disabled={accountBlocked || quotaLoading || quotaErrored}
+        quotaErrored={quotaErrored}
+        needsSignIn={needsSignIn}
+        savedAccountId={savedAccountId}
+        accountScope={accountScope}
+        historyRefresh={historyRefresh}
+        onEnable={() => {
+          if (coachTaster || requireAccount()) setAiCoachOptIn(preferenceAccountId, true, runtime);
+        }}
+        onRetryQuota={() => void refreshQuota?.()}
+      />
     );
   }
 
@@ -439,9 +422,22 @@ export function AiCoachPanelLive({
             <CloudIcon aria-hidden="true" /> Cloud help · sent when asked
           </span>
         </div>
-        <button tabIndex={0} type="button" className="ai-coach__off-button" onClick={turnOff}>
-          Turn off
-        </button>
+        <div className="flex items-center gap-1.5">
+          {!needsSignIn && savedAccountId ? (
+            <button
+              tabIndex={0}
+              type="button"
+              className="ai-coach__off-button"
+              data-testid="ai-coach-open-chat-btn"
+              onClick={() => openLearnItemCoachChat(item, context, learnerNote)}
+            >
+              Open chat
+            </button>
+          ) : null}
+          <button tabIndex={0} type="button" className="ai-coach__off-button" onClick={turnOff}>
+            Turn off
+          </button>
+        </div>
       </header>
 
       {context === 'checkpoint' && wrongAnswers.length > 1 ? (
@@ -496,26 +492,7 @@ export function AiCoachPanelLive({
       </div>
 
       {!needsSignIn && savedAccountId ? (
-        <label
-          className="mt-2 flex items-start gap-2 rounded border border-edge/60 bg-panel2/40 px-2.5 py-2 text-2xs text-ink2"
-          data-testid="ai-coach-mcp-tools-toggle"
-        >
-          <input
-            type="checkbox"
-            checked={useMcpTools}
-            onChange={(event) => setUseMcpTools(event.target.checked)}
-            className="mt-0.5 accent-amber-600"
-          />
-          <span>
-            <strong className="inline-flex items-center gap-1 font-medium text-ink">
-              <BotIcon className="size-3.5" aria-hidden="true" />
-              Use LinearBits &amp; connected MCP tools
-            </strong>
-            <span className="block text-ink3">
-              Read-only lookups run automatically; write actions ask for confirmation first.
-            </span>
-          </span>
-        </label>
+        <AiCoachMcpToolsToggle checked={useMcpTools} onChange={setUseMcpTools} />
       ) : null}
 
       <details className="ai-coach__deep-dives">

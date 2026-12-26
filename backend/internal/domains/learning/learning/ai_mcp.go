@@ -76,15 +76,18 @@ type LearningAIMCPTool struct {
 	Destructive   bool            `json:"destructive"`
 }
 
-// LearningAIConfirmedTool carries a user-approved write/unannotated tool invocation.
+// LearningAIConfirmedTool carries a user-approved write/unannotated tool or external resource invocation.
 type LearningAIConfirmedTool struct {
+	Kind      string          `json:"kind,omitempty"` // "tool" (default) or "resource"
 	Source    string          `json:"source"`
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
 }
 
-// LearningAIPendingToolConfirmation pauses an AI Coach turn until the user approves a write tool.
+// LearningAIPendingToolConfirmation pauses an AI Coach turn until the user approves a write tool or external resource read.
 type LearningAIPendingToolConfirmation struct {
+	Kind          string          `json:"kind,omitempty"` // "tool" (default) or "resource"
+	ToolCallID    string          `json:"toolCallId,omitempty"`
 	Source        string          `json:"source"`
 	ServerName    string          `json:"serverName"`
 	Name          string          `json:"name"`
@@ -113,4 +116,54 @@ type LearningAIMCPCallResult struct {
 type LearningAIMCPBridge interface {
 	CoachTools(ctx context.Context, owner *identitykit.Profile) ([]LearningAIMCPTool, error)
 	ExecuteCoachTool(ctx context.Context, owner *identitykit.Profile, source, name string, args map[string]any, confirmed bool) (LearningAIMCPCallResult, error)
+}
+
+// LearningAIMCPResource describes a readable MCP resource or URI template.
+type LearningAIMCPResource struct {
+	Source      string `json:"source"`
+	ServerName  string `json:"serverName"`
+	URI         string `json:"uri"`
+	IsTemplate  bool   `json:"isTemplate,omitempty"`
+	Name        string `json:"name"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description"`
+	MIMEType    string `json:"mimeType,omitempty"`
+}
+
+// LearningAIMCPPromptArg describes a prompt argument.
+type LearningAIMCPPromptArg struct {
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Required    bool   `json:"required"`
+}
+
+// LearningAIMCPPrompt describes a reusable MCP prompt template.
+type LearningAIMCPPrompt struct {
+	Source      string                   `json:"source"`
+	ServerName  string                   `json:"serverName"`
+	Name        string                   `json:"name"`
+	Title       string                   `json:"title,omitempty"`
+	Description string                   `json:"description"`
+	Arguments   []LearningAIMCPPromptArg `json:"arguments,omitempty"`
+}
+
+// LearningAIMCPExternalServer summarizes one enabled external MCP server allowed in Coach.
+type LearningAIMCPExternalServer struct {
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Status        string `json:"status,omitempty"`
+	ToolCount     int    `json:"toolCount"`
+	ResourceCount int    `json:"resourceCount"`
+	PromptCount   int    `json:"promptCount"`
+}
+
+// LearningAIMCPExtendedBridge optionally exposes MCP resources, prompts, and
+// external server status summaries alongside tools.
+type LearningAIMCPExtendedBridge interface {
+	LearningAIMCPBridge
+	CoachResources(ctx context.Context, owner *identitykit.Profile) ([]LearningAIMCPResource, error)
+	ReadCoachResource(ctx context.Context, owner *identitykit.Profile, source, uri string, confirmed bool) (LearningAIMCPCallResult, error)
+	CoachPrompts(ctx context.Context, owner *identitykit.Profile) ([]LearningAIMCPPrompt, error)
+	GetCoachPrompt(ctx context.Context, owner *identitykit.Profile, source, name string, args map[string]string) (string, error)
+	CoachExternalServers(ctx context.Context, owner *identitykit.Profile) ([]LearningAIMCPExternalServer, error)
 }

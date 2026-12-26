@@ -773,7 +773,6 @@ describe('AiCoachPanel', () => {
     const toggle = screen
       .getByTestId('ai-coach-mcp-tools-toggle')
       .querySelector('input[type="checkbox"]') as HTMLInputElement;
-    fireEvent.click(toggle);
     expect(toggle.checked).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next study steps' }));
@@ -845,7 +844,7 @@ describe('AiCoachPanel', () => {
     const toggle = screen
       .getByTestId('ai-coach-mcp-tools-toggle')
       .querySelector('input[type="checkbox"]') as HTMLInputElement;
-    fireEvent.click(toggle);
+    expect(toggle.checked).toBe(true);
 
     fireEvent.click(screen.getByRole('button', { name: 'First hint' }));
     await screen.findByTestId('ai-coach-tool-confirmation');

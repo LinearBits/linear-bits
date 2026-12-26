@@ -343,9 +343,17 @@ MCP clients (Claude, ChatGPT, MCP Inspector, Smithery) while refusing cookies an
 [Host adapters](../backend/internal/app/mcp.go) wire Learn, Workspace, and ERP capabilities and
 receive Jobs tools/resources/prompts through
 [the connector contract](../backend/shared/jobcontract/mcp.go) when `jobs_embedded`, `jobs`,
-and `jobs_connectors` are active. Inside Learning AI Coach (`POST /api/learning/ai`),
-`useTools` runs read-only platform and external MCP tools automatically and pauses for explicit
-user confirmation (`confirmedTool`) before executing any write or unannotated tool.
+and `jobs_connectors` are active. Inside Learning AI Coach (`POST /api/learning/ai`) and the platform-wide conversational AI Coach
+drawer (`/api/ai-coach/*`, `Cmd/Ctrl+J`, and `linear-mobile`'s `/coach` screen), MCP tools default on
+for signed-in members: a dynamic tool router exposes the entire authorized catalog (Learn,
+Workspace, ERP, Jobs, Profile, and `allowInCoach` external servers — never truncating at 32) via
+domain/keyword selection plus `discover_mcp_tools`, `list_mcp_resources`/`read_mcp_resource`, and
+`list_mcp_prompts`/`get_mcp_prompt`. Internal read-only tools run automatically; write tools and all
+external MCP tool/resource calls pause for explicit user confirmation and resume losslessly from
+persisted `learn.ai_coach_threads` / `learn.ai_coach_messages` transcripts. LLM resolution follows
+the dedicated `coach` per-feature route, active BYOK provider, other BYOK routes, legacy key, then
+ordered platform fallback (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, respecting
+`disabledProviders` and plan quotas).
 
 Run `go -C backend/shared test ./mcp ./llm` for shared transport and tool-loop tests,
 `go -C backend test -tags jobs_embedded ./internal/domains/enterprise/mcp/...` for host OAuth/PAT/Hub/Audit tests,

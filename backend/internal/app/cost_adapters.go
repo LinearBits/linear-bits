@@ -49,6 +49,18 @@ func meteredOpenAIClient(guard *aispend.Guard, source string) *resumeopenai.Clie
 	return c
 }
 
+// meteredPlatformChatClients returns all configured server-keyed chat clients
+// (OpenAI, Anthropic, Gemini) in fallback priority order with metering attached.
+func meteredPlatformChatClients(guard *aispend.Guard, source string) []*resumeopenai.Client {
+	clients := resumeopenai.NewPlatformChatClients()
+	for _, c := range clients {
+		if guard != nil {
+			c.SetMeter(aiMeterAdapter{guard: guard, source: source}).SetSpendGuard(guard).SetSpendSource(source)
+		}
+	}
+	return clients
+}
+
 // termsRecorderAdapter drops the acceptance value for callers that only need
 // the error (the checkout webhook).
 type termsRecorderAdapter struct{ repo *profile.Repository }

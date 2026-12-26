@@ -37,6 +37,8 @@ func PrivacyPlan() privacy.Plan {
 			{Table: "learn.learning_streak_freezes", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "learn.learning_ai_audit", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "learn.learning_ai_saved_replies", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "learn.ai_coach_messages", Column: "profile_id", Action: privacy.ErasureDelete},
+			{Table: "learn.ai_coach_threads", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "learn.learning_ai_daily_usage", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "learn.learning_ai_hint_progress", Column: "profile_id", Action: privacy.ErasureDelete},
 			{Table: "learn.typealong_progress", Column: "profile_id", Action: privacy.ErasureDelete},
@@ -250,6 +252,19 @@ func PrivacyPlan() privacy.Plan {
 		                     answer_text, created_at, updated_at
 		                from learn.learning_ai_saved_replies where profile_id = $1
 		                order by updated_at desc`,
+			},
+			{
+				Key: "ai_coach_threads", Table: "learn.ai_coach_threads",
+				SQL: `select id, title, context_kind, context_item_id, context_meta, created_at, updated_at
+		                from learn.ai_coach_threads where profile_id = $1
+		                order by updated_at desc`,
+			},
+			{
+				Key: "ai_coach_messages", Table: "learn.ai_coach_messages",
+				SQL: `select id, thread_id, seq, role, content, tool_call_id, tool_name,
+		                     tool_calls, tool_trace, citations, provider, model, is_error, created_at
+		                from learn.ai_coach_messages where profile_id = $1
+		                order by thread_id, seq`,
 			},
 			{
 				Key: "activity_days", Table: "learn.learning_activity_days",

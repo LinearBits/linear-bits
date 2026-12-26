@@ -2,14 +2,15 @@ package llm
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"slices"
+	"regexp"
 	"strings"
-	"time"
 )
 
-// ToolDefinition describes a callable tool passed to CompleteWithTools.
+// ToolDefinition describes a callable tool passed to CompleteWithTools or RunToolLoop.
 type ToolDefinition struct {
 	Name        string          `json:"name"`
 	Description string          `json:"description"`
@@ -21,6 +22,23 @@ type ToolCallRequest struct {
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	Arguments json.RawMessage `json:"arguments"`
+}
+
+// ToolCall is a persisted assistant-requested tool call within ConversationMessage.
+type ToolCall struct {
+	ID        string          `json:"id"`
+	Name      string          `json:"name"`
+	Arguments json.RawMessage `json:"arguments"`
+}
+
+// ConversationMessage represents a single turn in a multi-turn tool-capable chat.
+type ConversationMessage struct {
+	Role       string     `json:"role"` // "user", "assistant", "tool"
+	Content    string     `json:"content,omitempty"`
+	ToolCallID string     `json:"toolCallId,omitempty"`
+	ToolName   string     `json:"toolName,omitempty"`
+	ToolCalls  []ToolCall `json:"toolCalls,omitempty"`
+	IsError    bool       `json:"isError,omitempty"`
 }
 
 // PendingToolConfirmation pauses the tool loop when a write or unannotated
@@ -45,15 +63,50 @@ type ExecutedToolStep struct {
 	DurationMs int    `json:"durationMs"`
 }
 
-// ToolTurnResult is the outcome of CompleteWithTools.
+// ToolLoopEvent carries live progress updates when streaming is active.
+type ToolLoopEvent struct {
+	Type                string                   `json:"type"` // "delta", "tool_start", "tool_result", "pending_confirmation"
+	Delta               string                   `json:"delta,omitempty"`
+	ToolCallID          string                   `json:"toolCallId,omitempty"`
+	ToolName            string                   `json:"toolName,omitempty"`
+	Arguments           json.RawMessage          `json:"arguments,omitempty"`
+	OK                  bool                     `json:"ok,omitempty"`
+	DurationMs          int                      `json:"durationMs,omitempty"`
+	PendingConfirmation *PendingToolConfirmation `json:"pendingConfirmation,omitempty"`
+}
+
+// ToolLoopOptions configures a stateful, optionally streaming tool-calling turn.
+type ToolLoopOptions struct {
+	SystemPrompt string
+	Messages     []ConversationMessage
+	Tools        []ToolDefinition
+	// DynamicTools, if set, is polled before each model round so meta-tools
+	// (such as discover_mcp_tools) can inject newly requested tool schemas
+	// into subsequent rounds without bloating round 1.
+	DynamicTools func() []ToolDefinition
+	MaxRounds    int
+	MaxTokens    int
+	Temperature  *float64
+	Exec         func(context.Context, ToolCallRequest) (ToolCallOutcome, error)
+	OnEvent      func(ToolLoopEvent)
+}
+
+// ToolTurnResult is the outcome of CompleteWithTools or RunToolLoop.
 type ToolTurnResult struct {
 	Text                string                   `json:"text"`
 	ToolTrace           []ExecutedToolStep       `json:"toolTrace,omitempty"`
 	PendingConfirmation *PendingToolConfirmation `json:"pendingConfirmation,omitempty"`
+	NewMessages         []ConversationMessage    `json:"newMessages,omitempty"`
 	Rounds              int                      `json:"rounds"`
 }
 
-const maxToolOutputBytes = 12 * 1024
+const (
+	maxToolOutputBytes   = 12 * 1024
+	maxToolCallsPerRound = 8
+	maxWireToolNameLen   = 64
+)
+
+var validToolNameRe = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 
 func clampToolOutput(s string) string {
 	s = strings.TrimSpace(s)
@@ -61,6 +114,59 @@ func clampToolOutput(s string) string {
 		return s
 	}
 	return truncate(s, maxToolOutputBytes) + "\n...[truncated]"
+}
+
+type toolNameCodec struct {
+	toWire   map[string]string
+	fromWire map[string]string
+}
+
+func newToolNameCodec() *toolNameCodec {
+	return &toolNameCodec{
+		toWire:   map[string]string{},
+		fromWire: map[string]string{},
+	}
+}
+
+func (tc *toolNameCodec) encode(orig string) string {
+	if w, ok := tc.toWire[orig]; ok {
+		return w
+	}
+	wire := orig
+	if !validToolNameRe.MatchString(wire) {
+		sum := sha256.Sum256([]byte(orig))
+		suffix := hex.EncodeToString(sum[:4])
+		var clean strings.Builder
+		for _, r := range orig {
+			if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+				clean.WriteRune(r)
+			} else {
+				clean.WriteByte('_')
+			}
+			if clean.Len() >= maxWireToolNameLen-9 {
+				break
+			}
+		}
+		prefix := strings.Trim(clean.String(), "_-")
+		if prefix == "" {
+			prefix = "tool"
+		}
+		wire = prefix + "_" + suffix
+	}
+	if prev, taken := tc.fromWire[wire]; taken && prev != orig {
+		sum := sha256.Sum256([]byte(orig))
+		wire = "t_" + hex.EncodeToString(sum[:12])
+	}
+	tc.toWire[orig] = wire
+	tc.fromWire[wire] = orig
+	return wire
+}
+
+func (tc *toolNameCodec) decode(wire string) string {
+	if orig, ok := tc.fromWire[wire]; ok {
+		return orig
+	}
+	return wire
 }
 
 // CompleteWithTools runs a bounded multi-turn tool-calling conversation across
@@ -72,333 +178,81 @@ func (c *Client) CompleteWithTools(
 	maxRounds, maxTokens int,
 	exec func(context.Context, ToolCallRequest) (ToolCallOutcome, error),
 ) (ToolTurnResult, error) {
+	return c.RunToolLoop(ctx, ToolLoopOptions{
+		SystemPrompt: systemPrompt,
+		Messages:     []ConversationMessage{{Role: "user", Content: userPrompt}},
+		Tools:        tools,
+		MaxRounds:    maxRounds,
+		MaxTokens:    maxTokens,
+		Exec:         exec,
+	})
+}
+
+// RunToolLoop runs a stateful multi-turn tool-calling conversation with optional
+// SSE streaming (when OnEvent is set) and dynamic tool injection across rounds.
+func (c *Client) RunToolLoop(ctx context.Context, opts ToolLoopOptions) (ToolTurnResult, error) {
 	if !c.Enabled() {
 		return ToolTurnResult{}, errNotConfigured()
 	}
+	maxRounds := opts.MaxRounds
 	if maxRounds <= 0 {
-		maxRounds = 4
+		maxRounds = 6
 	}
-	if maxRounds > 8 {
-		maxRounds = 8
+	if maxRounds > 10 {
+		maxRounds = 10
 	}
+	maxTokens := opts.MaxTokens
 	if maxTokens < 128 {
 		maxTokens = openAIMaxTokens
 	}
 	if maxTokens > openAIMaxTokens {
 		maxTokens = openAIMaxTokens
 	}
-	if len(tools) == 0 || exec == nil {
-		text, err := c.completeTextBounded(ctx, systemPrompt, userPrompt, maxTokens)
-		return ToolTurnResult{Text: text, Rounds: 1}, err
+	if opts.Temperature == nil {
+		t := 0.3
+		opts.Temperature = &t
+	}
+	opts.MaxRounds = maxRounds
+	opts.MaxTokens = maxTokens
+
+	if len(opts.Messages) == 0 {
+		return ToolTurnResult{}, fmt.Errorf("at least one conversation message is required")
+	}
+
+	codec := newToolNameCodec()
+	initialTools := opts.Tools
+	if opts.DynamicTools != nil {
+		if dyn := opts.DynamicTools(); len(dyn) > 0 {
+			initialTools = dyn
+		}
+	}
+	for _, t := range initialTools {
+		codec.encode(t.Name)
+	}
+	for _, m := range opts.Messages {
+		for _, tc := range m.ToolCalls {
+			codec.encode(tc.Name)
+		}
+	}
+
+	if len(initialTools) == 0 || opts.Exec == nil {
+		// Allow plain multi-turn chat (with optional streaming) when no tools are active.
+		opts.Tools = nil
+		opts.DynamicTools = nil
 	}
 	if c.provider == "anthropic" {
-		return c.completeWithToolsAnthropic(ctx, systemPrompt, userPrompt, tools, maxRounds, maxTokens, exec)
+		return c.runToolLoopAnthropic(ctx, opts, codec)
 	}
-	return c.completeWithToolsOpenAI(ctx, systemPrompt, userPrompt, tools, maxRounds, maxTokens, exec)
+	return c.runToolLoopOpenAI(ctx, opts, codec)
 }
 
-func (c *Client) completeWithToolsOpenAI(
-	ctx context.Context,
-	systemPrompt, userPrompt string,
-	tools []ToolDefinition,
-	maxRounds, maxTokens int,
-	exec func(context.Context, ToolCallRequest) (ToolCallOutcome, error),
-) (ToolTurnResult, error) {
-	type openAIToolCall struct {
-		ID       string `json:"id"`
-		Type     string `json:"type"`
-		Function struct {
-			Name      string `json:"name"`
-			Arguments string `json:"arguments"`
-		} `json:"function"`
+func (c *Client) currentTools(opts ToolLoopOptions, codec *toolNameCodec) []ToolDefinition {
+	tools := opts.Tools
+	if opts.DynamicTools != nil {
+		tools = opts.DynamicTools()
 	}
-	type openAIMessage struct {
-		Role       string           `json:"role"`
-		Content    any              `json:"content,omitempty"`
-		ToolCallID string           `json:"tool_call_id,omitempty"`
-		ToolCalls  []openAIToolCall `json:"tool_calls,omitempty"`
-	}
-
-	toolSpecs := make([]map[string]any, 0, len(tools))
 	for _, t := range tools {
-		params := t.Parameters
-		if len(params) == 0 {
-			params = json.RawMessage(`{"type":"object","properties":{}}`)
-		}
-		toolSpecs = append(toolSpecs, map[string]any{
-			"type": "function",
-			"function": map[string]any{
-				"name":        t.Name,
-				"description": t.Description,
-				"parameters":  params,
-			},
-		})
+		codec.encode(t.Name)
 	}
-
-	messages := []openAIMessage{
-		{Role: "system", Content: systemPrompt},
-		{Role: "user", Content: userPrompt},
-	}
-
-	var result ToolTurnResult
-	for round := 1; round <= maxRounds; round++ {
-		result.Rounds = round
-		if err := c.allow(ctx); err != nil {
-			return result, err
-		}
-		payload := map[string]any{
-			"model":    c.model,
-			"messages": messages,
-		}
-		if round < maxRounds {
-			payload["tools"] = toolSpecs
-			payload["tool_choice"] = "auto"
-		}
-		if c.reasoningModel() {
-			payload["max_completion_tokens"] = maxTokens
-		} else {
-			payload["temperature"] = 0.3
-			payload["max_tokens"] = maxTokens
-		}
-		body, err := json.Marshal(payload)
-		if err != nil {
-			return result, err
-		}
-		raw, err := c.doPost(ctx, c.chatURL(), body)
-		if err != nil {
-			return result, err
-		}
-		var out struct {
-			Choices []struct {
-				Message struct {
-					Content   string           `json:"content"`
-					ToolCalls []openAIToolCall `json:"tool_calls"`
-				} `json:"message"`
-			} `json:"choices"`
-			Error *struct {
-				Message string `json:"message"`
-			} `json:"error"`
-			Usage *usageBlock `json:"usage"`
-		}
-		if err := json.Unmarshal(raw, &out); err != nil {
-			return result, err
-		}
-		c.meterUsage(ctx, "chat", c.model, out.Usage)
-		if out.Error != nil && out.Error.Message != "" {
-			return result, fmt.Errorf("%s returned an error response", c.provider)
-		}
-		if len(out.Choices) == 0 {
-			return result, fmt.Errorf("%s: empty response", c.provider)
-		}
-		msg := out.Choices[0].Message
-		if len(msg.ToolCalls) == 0 || round == maxRounds {
-			result.Text = strings.TrimSpace(msg.Content)
-			return result, nil
-		}
-
-		const maxToolCallsPerRound = 8
-		calls := msg.ToolCalls
-		if len(calls) > maxToolCallsPerRound {
-			calls = calls[:maxToolCallsPerRound]
-		}
-		messages = append(messages, openAIMessage{
-			Role:      "assistant",
-			Content:   msg.Content,
-			ToolCalls: calls,
-		})
-		for _, tc := range calls {
-			args := json.RawMessage(strings.TrimSpace(tc.Function.Arguments))
-			if len(args) == 0 || !json.Valid(args) {
-				args = json.RawMessage(`{}`)
-			}
-			start := time.Now()
-			outcome, err := exec(ctx, ToolCallRequest{
-				ID:        tc.ID,
-				Name:      tc.Function.Name,
-				Arguments: args,
-			})
-			dur := int(time.Since(start).Milliseconds())
-			if err != nil {
-				result.ToolTrace = append(result.ToolTrace, ExecutedToolStep{Name: tc.Function.Name, OK: false, DurationMs: dur})
-				messages = append(messages, openAIMessage{
-					Role:       "tool",
-					ToolCallID: tc.ID,
-					Content:    clampToolOutput("Error: " + err.Error()),
-				})
-				continue
-			}
-			if outcome.PendingConfirmation != nil {
-				result.PendingConfirmation = outcome.PendingConfirmation
-				return result, nil
-			}
-			result.ToolTrace = append(result.ToolTrace, ExecutedToolStep{
-				Name:       tc.Function.Name,
-				OK:         !outcome.IsError,
-				DurationMs: dur,
-			})
-			messages = append(messages, openAIMessage{
-				Role:       "tool",
-				ToolCallID: tc.ID,
-				Content:    clampToolOutput(outcome.Content),
-			})
-		}
-	}
-	return result, nil
-}
-
-func (c *Client) completeWithToolsAnthropic(
-	ctx context.Context,
-	systemPrompt, userPrompt string,
-	tools []ToolDefinition,
-	maxRounds, maxTokens int,
-	exec func(context.Context, ToolCallRequest) (ToolCallOutcome, error),
-) (ToolTurnResult, error) {
-	type anthropicBlock struct {
-		Type      string          `json:"type"`
-		Text      string          `json:"text,omitempty"`
-		ID        string          `json:"id,omitempty"`
-		Name      string          `json:"name,omitempty"`
-		Input     json.RawMessage `json:"input,omitempty"`
-		ToolUseID string          `json:"tool_use_id,omitempty"`
-		Content   string          `json:"content,omitempty"`
-		IsError   bool            `json:"is_error,omitempty"`
-	}
-	type anthropicMessage struct {
-		Role    string `json:"role"`
-		Content any    `json:"content"`
-	}
-
-	toolSpecs := make([]map[string]any, 0, len(tools))
-	for _, t := range tools {
-		params := t.Parameters
-		if len(params) == 0 {
-			params = json.RawMessage(`{"type":"object","properties":{}}`)
-		}
-		toolSpecs = append(toolSpecs, map[string]any{
-			"name":         t.Name,
-			"description":  t.Description,
-			"input_schema": params,
-		})
-	}
-
-	messages := []anthropicMessage{
-		{Role: "user", Content: userPrompt},
-	}
-
-	var result ToolTurnResult
-	for round := 1; round <= maxRounds; round++ {
-		result.Rounds = round
-		if err := c.allow(ctx); err != nil {
-			return result, err
-		}
-		temp := 0.3
-		payload := map[string]any{
-			"model":       c.model,
-			"system":      systemPrompt,
-			"messages":    messages,
-			"temperature": temp,
-			"max_tokens":  maxTokens,
-		}
-		if round < maxRounds {
-			payload["tools"] = toolSpecs
-		}
-		body, err := json.Marshal(payload)
-		if err != nil {
-			return result, err
-		}
-		raw, err := c.doPost(ctx, c.chatURL(), body)
-		if err != nil {
-			return result, err
-		}
-		var out struct {
-			Content []anthropicBlock `json:"content"`
-			Usage   struct {
-				InputTokens              int `json:"input_tokens"`
-				OutputTokens             int `json:"output_tokens"`
-				CacheReadInputTokens     int `json:"cache_read_input_tokens"`
-				CacheCreationInputTokens int `json:"cache_creation_input_tokens"`
-			} `json:"usage"`
-		}
-		if err := json.Unmarshal(raw, &out); err != nil {
-			return result, fmt.Errorf("anthropic returned an invalid response")
-		}
-		c.meterUsage(ctx, "chat", c.model, &usageBlock{
-			PromptTokens:     out.Usage.InputTokens + out.Usage.CacheReadInputTokens + out.Usage.CacheCreationInputTokens,
-			CompletionTokens: out.Usage.OutputTokens,
-		})
-
-		var textParts []string
-		var toolUses []anthropicBlock
-		for _, b := range out.Content {
-			switch b.Type {
-			case "text":
-				if b.Text != "" {
-					textParts = append(textParts, b.Text)
-				}
-			case "tool_use":
-				toolUses = append(toolUses, b)
-			}
-		}
-		if len(toolUses) == 0 || round == maxRounds {
-			result.Text = strings.TrimSpace(strings.Join(textParts, "\n"))
-			return result, nil
-		}
-
-		const maxToolCallsPerRound = 8
-		echoed := out.Content
-		if len(toolUses) > maxToolCallsPerRound {
-			toolUses = toolUses[:maxToolCallsPerRound]
-			// Every echoed tool_use needs a tool_result, or the API refuses the turn.
-			kept := 0
-			echoed = slices.DeleteFunc(slices.Clone(out.Content), func(b anthropicBlock) bool {
-				if b.Type != "tool_use" {
-					return false
-				}
-				kept++
-				return kept > maxToolCallsPerRound
-			})
-		}
-		messages = append(messages, anthropicMessage{Role: "assistant", Content: echoed})
-		toolResults := make([]anthropicBlock, 0, len(toolUses))
-		for _, tu := range toolUses {
-			args := tu.Input
-			if len(args) == 0 || !json.Valid(args) {
-				args = json.RawMessage(`{}`)
-			}
-			start := time.Now()
-			outcome, err := exec(ctx, ToolCallRequest{
-				ID:        tu.ID,
-				Name:      tu.Name,
-				Arguments: args,
-			})
-			dur := int(time.Since(start).Milliseconds())
-			if err != nil {
-				result.ToolTrace = append(result.ToolTrace, ExecutedToolStep{Name: tu.Name, OK: false, DurationMs: dur})
-				toolResults = append(toolResults, anthropicBlock{
-					Type:      "tool_result",
-					ToolUseID: tu.ID,
-					Content:   clampToolOutput("Error: " + err.Error()),
-					IsError:   true,
-				})
-				continue
-			}
-			if outcome.PendingConfirmation != nil {
-				result.PendingConfirmation = outcome.PendingConfirmation
-				return result, nil
-			}
-			result.ToolTrace = append(result.ToolTrace, ExecutedToolStep{
-				Name:       tu.Name,
-				OK:         !outcome.IsError,
-				DurationMs: dur,
-			})
-			toolResults = append(toolResults, anthropicBlock{
-				Type:      "tool_result",
-				ToolUseID: tu.ID,
-				Content:   clampToolOutput(outcome.Content),
-				IsError:   outcome.IsError,
-			})
-		}
-		messages = append(messages, anthropicMessage{Role: "user", Content: toolResults})
-	}
-	return result, nil
+	return tools
 }

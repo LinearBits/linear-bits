@@ -17,6 +17,11 @@ import { IntegrationMessage, ProActionButton, integrationInputClass } from './in
 
 const FEATURE_OPTIONS = [
   {
+    id: 'coach',
+    label: 'AI Coach',
+    description: 'Powers AI Coach chat, Learn hints, and MCP tool execution.',
+  },
+  {
     id: 'resume',
     label: 'Résumé Studio',
     description: 'Powers Polish with AI, Edit with AI, and Tailoring.',

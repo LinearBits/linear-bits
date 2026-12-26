@@ -22,4 +22,15 @@ shared misses for the same content serialize through a bounded database lease. T
 compact mode-specific grounding and limits output tokens. GET and DELETE `/api/learning/ai/history`
 expose current, account-owned answers and clear them without a cloud call; deleting an account also
 erases its saved answers. In lessons, graded checkpoints, and the problem brief an "Ask AI Coach"
-button opens the Coach controls in `AiCoachPopover`, where saved answers appear on demand.
+button opens the Coach controls in `AiCoachPopover`, where saved answers appear on demand. Signed-in
+learners also get an "Open chat" handoff to the platform-wide conversational AI Coach drawer
+(`AiCoachDrawer.tsx`, `Cmd/Ctrl+J`, mounted lazily via `src/shell/AiCoachDrawerHost.tsx`), backed
+by PostgreSQL-persisted threads (`learn.ai_coach_threads` and `learn.ai_coach_messages`), SSE live
+streaming with tool-call progress pills, JSON fallback, and explicit approval cards for write and
+external MCP calls. MCP tools default on for signed-in users through a dynamic router
+(`discover_mcp_tools`, resources, and prompts) covering Learn, Workspace, ERP, Jobs, Profile, and
+enabled external MCP servers without truncation. Explicit requests for code or complete solutions
+in chat are honored directly while preserving grading/mastery boundaries and untrusted-data
+framing. LLM selection checks the dedicated `coach` per-feature route in Settings → AI Providers,
+active BYOK provider, fallback BYOK providers, legacy key, and ordered platform fallback (OpenAI,
+Anthropic, Gemini).

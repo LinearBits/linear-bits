@@ -179,6 +179,65 @@ func NewClient() *Client {
 	return NewClientWithKey(config.LoadOpenAI().APIKey)
 }
 
+// NewPlatformChatClients returns all configured server-side chat clients in
+// fallback priority order: OpenAI, Anthropic, Gemini.
+func NewPlatformChatClients() []*Client {
+	var clients []*Client
+	if oai := config.LoadOpenAI(); strings.TrimSpace(oai.APIKey) != "" {
+		clients = append(clients, NewClientWithKey(oai.APIKey))
+	}
+	if ant := config.LoadAnthropic(); strings.TrimSpace(ant.APIKey) != "" {
+		ep := providerEndpoints["anthropic"]
+		base := normalizeBaseURL(ant.BaseURL)
+		if base == "" {
+			base = ep.baseURL
+		}
+		model := strings.TrimSpace(ant.Model)
+		if model == "" {
+			model = ep.defaultModel
+		}
+		clients = append(clients, &Client{
+			apiKey:         strings.TrimSpace(ant.APIKey),
+			model:          model,
+			baseURL:        base,
+			chatPath:       ep.chatPath,
+			provider:       "anthropic",
+			structuredJSON: ep.structuredJSON,
+			http:           llmHTTPClient(),
+		})
+	}
+	if gem := config.LoadGemini(); strings.TrimSpace(gem.APIKey) != "" {
+		ep := providerEndpoints["gemini"]
+		base := normalizeBaseURL(gem.BaseURL)
+		if base == "" {
+			base = ep.baseURL
+		}
+		model := strings.TrimSpace(gem.Model)
+		if model == "" {
+			model = ep.defaultModel
+		}
+		clients = append(clients, &Client{
+			apiKey:         strings.TrimSpace(gem.APIKey),
+			model:          model,
+			baseURL:        base,
+			chatPath:       ep.chatPath,
+			provider:       "gemini",
+			structuredJSON: ep.structuredJSON,
+			http:           llmHTTPClient(),
+		})
+	}
+	return clients
+}
+
+// NewPlatformChatClient returns the highest-priority configured server-side
+// chat client (OpenAI -> Anthropic -> Gemini), or an empty disabled Client.
+func NewPlatformChatClient() *Client {
+	if clients := NewPlatformChatClients(); len(clients) > 0 {
+		return clients[0]
+	}
+	return NewClientWithKey("")
+}
+
 // NewClientWithKey returns a server-configured OpenAI client using the given key.
 // The platform may route it through OPENAI_BASE_URL.
 func NewClientWithKey(apiKey string) *Client {

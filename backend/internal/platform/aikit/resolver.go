@@ -14,6 +14,7 @@ const (
 	FeatureResume  = "resume"
 	FeatureWriting = "writing"
 	FeatureApply   = "apply"
+	FeatureCoach   = "coach"
 
 	ModeUser       = "user"
 	ModeBackground = "background"
