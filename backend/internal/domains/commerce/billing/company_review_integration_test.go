@@ -10,7 +10,7 @@ import (
 
 func (w *companyWorld) suspend(person string) {
 	w.t.Helper()
-	if _, err := w.pool.Exec(context.Background(), `update public.profiles set suspended_at = now() where id = $1::uuid`,
+	if _, err := w.pool.Exec(context.Background(), `update identity.users set suspended_at = now() where id = $1::uuid`,
 		w.auth.people[person].ID); err != nil {
 		w.t.Fatal(err)
 	}

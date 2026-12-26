@@ -6,13 +6,24 @@ package sqlcgen
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
+	ClearSubscription(ctx context.Context, id pgtype.UUID) error
+	GetBillingByProfileID(ctx context.Context, id pgtype.UUID) (GetBillingByProfileIDRow, error)
+	GetBillingByStripeCustomerID(ctx context.Context, stripeCustomerID pgtype.Text) (GetBillingByStripeCustomerIDRow, error)
 	MarkStripeWebhookEventProcessed(ctx context.Context, arg MarkStripeWebhookEventProcessedParams) (int64, error)
 	ReleaseStripeWebhookEventClaim(ctx context.Context, arg ReleaseStripeWebhookEventClaimParams) (int64, error)
+	SetStripeCustomerID(ctx context.Context, arg SetStripeCustomerIDParams) (int64, error)
 	StripeWebhookEventExists(ctx context.Context, eventID string) (bool, error)
 	TryInsertStripeWebhookEvent(ctx context.Context, arg TryInsertStripeWebhookEventParams) (int64, error)
+	// Null narg values mean "leave as-is" (COALESCE). Explicit clears use
+	// ClearSubscription or a dedicated UPDATE that sets the column to null.
+	// A sync of the same subscription and plan inside a fully refunded period stays
+	// past_due with the period already ended.
+	UpdateSubscription(ctx context.Context, arg UpdateSubscriptionParams) error
 }
 
 var _ Querier = (*Queries)(nil)

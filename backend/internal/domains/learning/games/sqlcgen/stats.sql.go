@@ -23,19 +23,19 @@ select
   best_streak,
   matches_played,
   updated_at
-from public.game_stats
+from learn.game_stats
 where profile_id = $1::uuid
 `
 
-func (q *Queries) GameStatsByProfile(ctx context.Context, profileID pgtype.UUID) ([]GameStat, error) {
+func (q *Queries) GameStatsByProfile(ctx context.Context, profileID pgtype.UUID) ([]LearnGameStat, error) {
 	rows, err := q.db.Query(ctx, gameStatsByProfile, profileID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []GameStat{}
+	items := []LearnGameStat{}
 	for rows.Next() {
-		var i GameStat
+		var i LearnGameStat
 		if err := rows.Scan(
 			&i.ProfileID,
 			&i.GameID,
@@ -70,8 +70,8 @@ select
   mp.mmr_after,
   mp.created_at,
   row_to_json(m.*) as match
-from public.match_participants mp
-join public.matches m on m.id = mp.match_id
+from learn.match_participants mp
+join learn.matches m on m.id = mp.match_id
 where mp.profile_id = $1::uuid
 order by mp.created_at desc
 limit $2
@@ -127,7 +127,7 @@ func (q *Queries) MatchHistory(ctx context.Context, arg MatchHistoryParams) ([]M
 }
 
 const submitMatchResult = `-- name: SubmitMatchResult :one
-select public.submit_match_result(
+select learn.submit_match_result(
   $1,
   $2,
   $3,

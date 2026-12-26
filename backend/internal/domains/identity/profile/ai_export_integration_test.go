@@ -33,16 +33,20 @@ func integrationPool(t *testing.T) (context.Context, *pgxpool.Pool) {
 // the coach silently ran without one. The most recently saved key takes over.
 func TestDeletingTheActiveAIProviderPromotesTheNewestRemaining(t *testing.T) {
 	ctx, pool := integrationPool(t)
-	cleanup := func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, aiPromoteProfileID) }
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `delete from billing.refunds where stripe_refund_id = 're_export_366'`)
+		_, _ = pool.Exec(ctx, `delete from billing.grants where profile_id = $1`, aiPromoteProfileID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, aiPromoteProfileID)
+	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous)
+insert into identity.users (id, email, display_name, is_anonymous)
 values ($1, 'ai-promote@example.test', 'AI Promote', false)`, aiPromoteProfileID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profile_ai_integrations (profile_id, provider, api_key_enc, model, active, updated_at)
+insert into identity.profile_ai_integrations (profile_id, provider, api_key_enc, model, active, updated_at)
 values ($1, 'openai', '\x00', 'gpt-4o-mini', true, now()),
        ($1, 'anthropic', '\x00', 'claude', false, now() - interval '1 hour'),
        ($1, 'gemini', '\x00', 'gemini', false, now() - interval '2 hours')`, aiPromoteProfileID); err != nil {
@@ -50,7 +54,7 @@ values ($1, 'openai', '\x00', 'gpt-4o-mini', true, now()),
 	}
 	repo := newOwnedRepository(t, pool)
 	active := func() []string {
-		rows, err := pool.Query(ctx, `select provider from public.profile_ai_integrations where profile_id = $1 and active`, aiPromoteProfileID)
+		rows, err := pool.Query(ctx, `select provider from identity.profile_ai_integrations where profile_id = $1 and active`, aiPromoteProfileID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -92,16 +96,20 @@ func TestExportProfileDataCarriesSignInsAndBillingHistory(t *testing.T) {
 	ctx, pool := integrationPool(t)
 	t.Setenv("JOBS_SERVICE_TOKEN", "")
 	t.Setenv("JOBS_API_BASE_URL", "")
-	cleanup := func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, aiPromoteProfileID) }
+	cleanup := func() {
+		_, _ = pool.Exec(ctx, `delete from billing.refunds where stripe_refund_id = 're_export_366'`)
+		_, _ = pool.Exec(ctx, `delete from billing.grants where profile_id = $1`, aiPromoteProfileID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, aiPromoteProfileID)
+	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous)
+insert into identity.users (id, email, display_name, is_anonymous)
 values ($1, 'export-signin@example.test', 'Export Sign In', false)`, aiPromoteProfileID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.auth_identities (profile_id, provider, provider_subject, phone_e164, phone_verified, claims)
+insert into identity.auth_identities (profile_id, provider, provider_subject, phone_e164, phone_verified, claims)
 values ($1, 'phone', '+15555550100', '+15555550100', true, '{"secret":"x"}'::jsonb)`, aiPromoteProfileID); err != nil {
 		t.Fatal(err)
 	}
@@ -143,19 +151,19 @@ func TestExportProfileDataCarriesAIApplySettingsWithoutPasswords(t *testing.T) {
 	t.Setenv("JOBS_SERVICE_TOKEN", "")
 	t.Setenv("JOBS_API_BASE_URL", "")
 	const profileID = "30000000-0000-4000-8000-000000000367"
-	cleanup := func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, profileID) }
+	cleanup := func() { _, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, profileID) }
 	cleanup()
 	t.Cleanup(cleanup)
-	if _, err := pool.Exec(ctx, `insert into public.profiles (id, email, display_name, is_anonymous)
+	if _, err := pool.Exec(ctx, `insert into identity.users (id, email, display_name, is_anonymous)
 		values ($1, 'export-ai-apply@example.test', 'Export AI Apply', false)`, profileID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into linear_job.jobtrace_ai_apply_settings
+	if _, err := pool.Exec(ctx, `insert into jobs.jobtrace_ai_apply_settings
 		(profile_id, enabled, mode, accept_required_consents, site_password_enc)
 		values ($1, true, 'auto', true, $2)`, profileID, []byte("private password")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into linear_job.jobtrace_site_accounts
+	if _, err := pool.Exec(ctx, `insert into jobs.jobtrace_site_accounts
 		(profile_id, site_key, site_label, login_url, username, password_enc)
 		values ($1, 'employer', 'Employer', 'https://example.test/apply', 'candidate@example.test', $2)`,
 		profileID, []byte("private password")); err != nil {

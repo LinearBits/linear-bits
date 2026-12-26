@@ -185,8 +185,8 @@ func TestStudioScriptMetadataSurvivesTheDatabasePostgres(t *testing.T) {
 	t.Setenv("YOUTUBE_STUDIO_ROOT", studioScriptFixture(t))
 	const id = "custom-runtime-postgres"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_scripts WHERE id = ANY($1)`, []string{id, studioFixtureEditorialID})
-		_, _ = pool.Exec(ctx, `DELETE FROM public.studio_script_tombstones WHERE id = ANY($1)`, []string{id, studioFixtureEditorialID})
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_scripts WHERE id = ANY($1)`, []string{id, studioFixtureEditorialID})
+		_, _ = pool.Exec(ctx, `DELETE FROM video.studio_script_tombstones WHERE id = ANY($1)`, []string{id, studioFixtureEditorialID})
 	}
 	cleanup()
 	t.Cleanup(cleanup)

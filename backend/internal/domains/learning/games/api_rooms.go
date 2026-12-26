@@ -179,7 +179,7 @@ func roomFieldProblem(body map[string]any) string {
 	if gameID, ok := body["game_id"].(string); ok && len(gameID) > maxGameIDLen {
 		return fmt.Sprintf("game_id must be %d characters or fewer", maxGameIDLen)
 	}
-	// public.rooms check constraints; a value outside them used to reach the
+	// learn.rooms check constraints; a value outside them used to reach the
 	// insert and come back as a 500. Absent/zero values take the defaults.
 	if mode, ok := body["mode"].(string); ok && mode != "" && !validMatchMode(mode) {
 		return "mode must be duel, ffa or tournament"

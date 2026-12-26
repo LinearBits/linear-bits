@@ -21,7 +21,7 @@ func (h *Handler) queryEngagementUserInsights(ctx context.Context, w engagementW
 
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.created_at
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2`, minAt, w.To)
 	if err != nil {
 		return fmt.Errorf("engagement user insights events: %w", err)
@@ -117,7 +117,7 @@ where e.created_at >= $1 and e.created_at < $2`, minAt, w.To)
 select distinct u.profile_id::text
 from unnest($1::uuid[], $2::timestamptz[]) as u(profile_id, after_at)
 where exists (
-  select 1 from public.product_engagement_events e
+  select 1 from platform.product_engagement_events e
   where e.profile_id = u.profile_id
     and e.created_at >= u.after_at
     and e.created_at < $3

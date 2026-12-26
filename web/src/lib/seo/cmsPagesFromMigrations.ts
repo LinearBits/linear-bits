@@ -1,5 +1,5 @@
 /**
- * Replays the `public.pages` writes in backend/db/migrations to recover each seeded CMS
+ * Replays the `platform.pages` writes in backend/db/migrations to recover each seeded CMS
  * page (Terms, Privacy, Refunds, Cookies, Help, Sub-processors) as the database
  * holds it after the last migration — so the crawler shell can carry the real
  * policy text instead of a title and a link list.
@@ -268,20 +268,31 @@ function rowScope(row: Row, alias?: string): Record<string, Json> {
   for (const column of PAGE_COLUMNS) {
     scope[column] = row[column];
     scope[`pages.${column}`] = row[column];
+    scope[`platform.pages.${column}`] = row[column];
     scope[`public.pages.${column}`] = row[column];
     if (alias) scope[`${alias}.${column}`] = row[column];
   }
   return scope;
 }
 
+function parseContentValue(value: Json): Json {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+      return JSON.parse(trimmed) as Json;
+    }
+  }
+  return value;
+}
+
 function assign(row: Row, column: string, value: Json): void {
-  if (column === 'content') row.content = value;
+  if (column === 'content') row.content = parseContentValue(value);
   else if (column === 'title') row.title = String(value ?? '');
   else if (column === 'summary') row.summary = String(value ?? '');
   else if (column === 'published') row.published = value === true;
 }
 
-/** True when the statement writes `public.pages` (or a bare `pages`). */
+/** True when the statement writes `platform.pages` (or legacy `public.pages` / bare `pages`). */
 function writesPages(tokens: readonly Token[]): boolean {
   for (let i = 0; i < tokens.length; i += 1) {
     const token = tokens[i]!;
@@ -296,7 +307,7 @@ function writesPages(tokens: readonly Token[]): boolean {
     if (a?.kind === 'word' && a.value === 'pages') return true;
     if (
       a?.kind === 'word' &&
-      a.value === 'public' &&
+      (a.value === 'platform' || a.value === 'public') &&
       dot?.kind === 'op' &&
       dot.value === '.' &&
       b?.kind === 'word' &&
@@ -309,8 +320,8 @@ function writesPages(tokens: readonly Token[]): boolean {
 
 function tableName(parser: Parser): void {
   const first = parser.word();
-  if (first === 'public' && parser.maybeOp('.')) parser.word('pages');
-  else if (first !== 'pages') throw new Error(`Expected public.pages, got ${first}`);
+  if ((first === 'platform' || first === 'public') && parser.maybeOp('.')) parser.word('pages');
+  else if (first !== 'pages') throw new Error(`Expected platform.pages, got ${first}`);
 }
 
 function assignments(parser: Parser): { column: string; value: Expr }[] {
@@ -451,17 +462,45 @@ function runStatement(
   }
 }
 
-/** Migrations in apply order: numeric prefix, then name. */
+const MIGRATION_MODULE_ORDER = [
+  'base',
+  'identity',
+  'platform',
+  'erp',
+  'billing',
+  'learn',
+  'jobs',
+  'collab',
+  'video',
+] as const;
+
+function parseMigrationPath(name: string): { moduleRank: number; num: number; tail: string } {
+  const slash = name.indexOf('/');
+  if (slash > 0) {
+    const mod = name.slice(0, slash);
+    const file = name.slice(slash + 1);
+    const rank = MIGRATION_MODULE_ORDER.indexOf(mod as (typeof MIGRATION_MODULE_ORDER)[number]);
+    const n = Number(/^(\d+)/.exec(file)?.[1] ?? Number.NaN);
+    return { moduleRank: rank >= 0 ? rank : MIGRATION_MODULE_ORDER.length, num: n, tail: file };
+  }
+  const n = Number(/^(\d+)/.exec(name)?.[1] ?? Number.NaN);
+  return { moduleRank: -1, num: n, tail: name };
+}
+
+/** Migrations in apply order: module dependency order, numeric prefix, then filename. */
 function migrationOrder(a: MigrationFile, b: MigrationFile): number {
-  const na = Number(/^(\d+)/.exec(a.name)?.[1] ?? Number.NaN);
-  const nb = Number(/^(\d+)/.exec(b.name)?.[1] ?? Number.NaN);
-  if (na !== nb && Number.isFinite(na) && Number.isFinite(nb)) return na - nb;
-  return a.name.localeCompare(b.name);
+  const pa = parseMigrationPath(a.name);
+  const pb = parseMigrationPath(b.name);
+  if (pa.moduleRank !== pb.moduleRank) return pa.moduleRank - pb.moduleRank;
+  if (pa.num !== pb.num && Number.isFinite(pa.num) && Number.isFinite(pb.num)) {
+    return pa.num - pb.num;
+  }
+  return pa.tail.localeCompare(pb.tail);
 }
 
 function toBlocks(content: Json): CmsBlock[] {
-  const root =
-    content && typeof content === 'object' && !Array.isArray(content) ? content.root : null;
+  const parsed = parseContentValue(content);
+  const root = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed.root : null;
   if (!Array.isArray(root)) return [];
   return root.flatMap((node) => {
     if (!node || typeof node !== 'object' || Array.isArray(node)) return [];
@@ -471,10 +510,11 @@ function toBlocks(content: Json): CmsBlock[] {
   });
 }
 
-/** A `public.pages` write inside a DO block or function body, which no token walk sees. */
-const PAGE_WRITE_IN_BODY = /\b(?:insert\s+into|update|delete\s+from)\s+(?:public\s*\.\s*)?pages\b/i;
+/** A `platform.pages` write inside a DO block or function body, which no token walk sees. */
+const PAGE_WRITE_IN_BODY =
+  /\b(?:insert\s+into|update|delete\s+from)\s+(?:(?:platform|public)\s*\.\s*)?pages\b/i;
 
-/** Every `public.pages` row the migrations leave behind, keyed by slug. */
+/** Every `platform.pages` row the migrations leave behind, keyed by slug. */
 export function replayCmsPages(migrations: readonly MigrationFile[]): ReadonlyMap<string, CmsPage> {
   const pages = new Map<string, Row & { source: string }>();
   for (const file of [...migrations].sort(migrationOrder)) {
@@ -494,7 +534,7 @@ export function replayCmsPages(migrations: readonly MigrationFile[]): ReadonlyMa
         runStatement(statement, pages, file.name);
       } catch (error) {
         throw new Error(
-          `${file.name}: cannot replay a public.pages write (${(error as Error).message}). ` +
+          `${file.name}: cannot replay a platform.pages write (${(error as Error).message}). ` +
             'Teach src/lib/seo/cmsPagesFromMigrations.ts this SQL shape so the crawler shell keeps the real page text.',
         );
       }

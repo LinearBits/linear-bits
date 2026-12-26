@@ -29,12 +29,12 @@ func TestSearchProfilesMatchesLikeMetacharactersLiterallyPostgres(t *testing.T) 
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where email like 'srchlike-%@example.test'`)
+		_, _ = pool.Exec(ctx, `delete from identity.users where email like 'srchlike-%@example.test'`)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	for _, email := range []string{"srchlike-a_b@example.test", "srchlike-axb@example.test"} {
-		if _, err := pool.Exec(ctx, `insert into public.profiles (id, email, is_anonymous) values (gen_random_uuid(), $1, false)`, email); err != nil {
+		if _, err := pool.Exec(ctx, `insert into identity.users (id, email, is_anonymous) values (gen_random_uuid(), $1, false)`, email); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -16,7 +16,7 @@ func FreePracticeTemplatePublished(ctx context.Context, pool *pgxpool.Pool) (boo
 	var published bool
 	if err := pool.QueryRow(ctx, `
 select exists (
-  select 1 from public.plan_templates
+  select 1 from learn.plan_templates
   where id = 'free-practice'
     and is_free_set
     and published_at is not null
@@ -34,7 +34,7 @@ func FreePracticeTemplateItems(ctx context.Context, pool *pgxpool.Pool) (count, 
 select count(*)::int,
        count(distinct item_id)::int,
        coalesce(array_agg(item_id order by position), '{}'::text[])
-from public.plan_template_items
+from learn.plan_template_items
 where template_id = 'free-practice'`).Scan(&count, &uniqueCount, &itemIDs); err != nil {
 		return 0, 0, nil, fmt.Errorf("inspect free-practice items: %w", err)
 	}

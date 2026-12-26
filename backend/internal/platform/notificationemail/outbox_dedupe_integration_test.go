@@ -33,14 +33,14 @@ func TestEnqueueDedupesPerRecipientNotAcrossLearnersPostgres(t *testing.T) {
 	first, second := uuid.NewString(), uuid.NewString()
 	for i, id := range []string{first, second} {
 		if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status)
-values ($1, $2, 'Outbox dedupe', false, 'free', 'none')`,
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, $2, 'Outbox dedupe', false)`,
 			id, "outbox-dedupe-"+[]string{"a", "b"}[i]+"-"+id[:8]+"@example.com"); err != nil {
 			t.Fatal(err)
 		}
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = any($1::uuid[])`, []string{first, second})
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = any($1::uuid[])`, []string{first, second})
 	}()
 
 	key := "outbox-dedupe-regression:" + uuid.NewString()
@@ -71,7 +71,7 @@ values ($1, $2, 'Outbox dedupe', false, 'free', 'none')`,
 	}
 
 	var rows int
-	if err := pool.QueryRow(ctx, `select count(*)::int from kernel.notification_email_outbox where dedupe_key = $1`, key).Scan(&rows); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*)::int from platform.notification_email_outbox where dedupe_key = $1`, key).Scan(&rows); err != nil {
 		t.Fatal(err)
 	}
 	if rows != 2 {

@@ -113,13 +113,13 @@ func TestLearningAIStalledReservationTakeoverStaysCharged(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Learning AI takeover test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	}()
 
 	meter := newLedgerMeter()
@@ -134,7 +134,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		if stalled {
 			stalled = false
 			if _, err := pool.Exec(ctx, `
-update public.learning_ai_audit set updated_at = now() - interval '10 minutes'
+update learn.learning_ai_audit set updated_at = now() - interval '10 minutes'
 where profile_id = $1 and request_id = $2`, ownerID, request.RequestID); err != nil {
 				t.Fatal(err)
 			}

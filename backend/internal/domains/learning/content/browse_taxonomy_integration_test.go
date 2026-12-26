@@ -39,7 +39,7 @@ func TestBrowseTaxonomyLearningModesPostgres(t *testing.T) {
 
 	const categoryID = "taxonomy-learning-modes-test"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.browse_categories where id=$1`, categoryID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.browse_categories where id=$1`, categoryID)
 	})
 	mode, contract := "curriculum", "lesson-only"
 	created, err := repo.UpsertBrowseCategory(ctx, BrowseCategoryInput{
@@ -125,25 +125,25 @@ func TestAlgorithmsBrowseMergePreservesExistingCourseState(t *testing.T) {
 	t.Cleanup(func() { _ = tx.Rollback(ctx) })
 
 	if _, err := tx.Exec(ctx, `
-		update public.browse_tracks set title = 'Operator Algorithms' where id = 'algorithms';
-		update public.browse_categories set archived_at = now() where id = 'patterns-choices';
+		update learn.browse_tracks set title = 'Operator Algorithms' where id = 'algorithms';
+		update learn.browse_categories set archived_at = now() where id = 'patterns-choices';
 	`); err != nil {
 		t.Fatal(err)
 	}
 	var profileID string
-	if err := tx.QueryRow(ctx, `insert into public.profiles (id, display_name, avatar_seed, is_test)
+	if err := tx.QueryRow(ctx, `insert into identity.users (id, display_name, avatar_seed, is_test)
 		values (gen_random_uuid(), 'Algorithms browse merge', 'algorithms', true) returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(ctx, `insert into public.course_enrollments (profile_id, course_id, last_item_id, progress)
+	if _, err := tx.Exec(ctx, `insert into learn.course_enrollments (profile_id, course_id, last_item_id, progress)
 		values ($1, 'algorithm-patterns', 'pattern-two-pointers', 0.5)`, profileID); err != nil {
 		t.Fatal(err)
 	}
 
 	var appended []string
 	if err := tx.QueryRow(ctx, `select array_agg(category_id order by sort_order, category_id)
-		from public.browse_track_categories where track_id = 'algorithms' and category_id in (
-			select category_id from public.browse_track_categories where track_id = 'algorithm-patterns'
+		from learn.browse_track_categories where track_id = 'algorithms' and category_id in (
+			select category_id from learn.browse_track_categories where track_id = 'algorithm-patterns'
 		)`).Scan(&appended); err != nil {
 		t.Fatal(err)
 	}
@@ -156,13 +156,13 @@ func TestAlgorithmsBrowseMergePreservesExistingCourseState(t *testing.T) {
 	}
 	var operatorTitle, legacyArchived, chapterArchived, learnerProgress bool
 	if err := tx.QueryRow(ctx, `select
-		exists (select 1 from public.browse_tracks
+		exists (select 1 from learn.browse_tracks
 			where id = 'algorithms' and title = 'Operator Algorithms' and archived_at is null),
-		exists (select 1 from public.browse_tracks
+		exists (select 1 from learn.browse_tracks
 			where id = 'algorithm-patterns' and archived_at is not null),
-		exists (select 1 from public.browse_categories
+		exists (select 1 from learn.browse_categories
 			where id = 'patterns-choices' and archived_at is not null),
-		exists (select 1 from public.course_enrollments
+		exists (select 1 from learn.course_enrollments
 			where profile_id = $1 and course_id = 'algorithm-patterns'
 			  and last_item_id = 'pattern-two-pointers' and progress = 0.5)
 	`, profileID).Scan(&operatorTitle, &legacyArchived, &chapterArchived, &learnerProgress); err != nil {

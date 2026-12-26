@@ -20,12 +20,17 @@ func TestProfileWithAuthFieldsMatchesTheSeparateReads(t *testing.T) {
 	ctx, repo, pool := profileTestRepo(t)
 	var id string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, avatar_seed, is_anonymous, admin_role, admin_modules, session_epoch, email_verified_at)
-values ('Auth fields probe', 'probe', false, 'admin', '{"content":"manage"}'::jsonb, 4, now())
+insert into identity.users (display_name, avatar_seed, is_anonymous, session_epoch, email_verified_at)
+values ('Auth fields probe', 'probe', false, 4, now())
 returning id::text`).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, id) })
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role, granted_modules)
+values ($1::uuid, 'admin', '{"content":"manage"}'::jsonb)`, id); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, id) })
 
 	got, fields, err := repo.ProfileWithAuthFields(ctx, id)
 	if err != nil || got == nil {

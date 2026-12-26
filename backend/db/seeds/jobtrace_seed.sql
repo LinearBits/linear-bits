@@ -24,7 +24,7 @@
 -- self-hosted brand tile (public/logos/{slug}.svg). It only touches rows that
 -- have no logo yet, so a feed-provided logo is never overwritten.
 
-insert into linear_job.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
+insert into jobs.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
 values
   ('Stripe',      'stripe',              'greenhouse', 'stripe',                true),
   ('Figma',       'figma',               'greenhouse', 'figma',                 true),
@@ -87,9 +87,9 @@ on conflict (slug) do update
       board_token  = excluded.board_token,
       poll_enabled = excluded.poll_enabled;
 
-insert into linear_job.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
+insert into jobs.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
 select v.name,
-  case when exists (select 1 from linear_job.jobtrace_companies s where s.slug = v.slug)
+  case when exists (select 1 from jobs.jobtrace_companies s where s.slug = v.slug)
        then v.slug || '-' || v.ats_provider else v.slug end,
   v.ats_provider, v.board_token, true
 from (values
@@ -2107,7 +2107,7 @@ from (values
   ('Zus Health', 'zus-health', 'ashby', 'zus-health')
 ) as v(name, slug, ats_provider, board_token)
 where not exists (
-  select 1 from linear_job.jobtrace_companies c
+  select 1 from jobs.jobtrace_companies c
   where c.ats_provider = v.ats_provider and lower(c.board_token) = lower(v.board_token)
 )
 on conflict (slug) do nothing;
@@ -2115,9 +2115,9 @@ on conflict (slug) do nothing;
 -- 3. Large employers: their own Workday, Oracle Cloud HCM, Eightfold, amazon.jobs
 -- and Atlassian career sites, verified live on 2026-11-11 (Atlassian needs
 -- migration 383).
-insert into linear_job.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
+insert into jobs.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
 select v.name,
-  case when exists (select 1 from linear_job.jobtrace_companies s where s.slug = v.slug)
+  case when exists (select 1 from jobs.jobtrace_companies s where s.slug = v.slug)
        then v.slug || '-' || v.ats_provider else v.slug end,
   v.ats_provider, v.board_token, true
 from (values
@@ -2365,16 +2365,16 @@ from (values
   ('Zillow', 'zillow', 'workday', 'zillow.wd5/Zillow_Group_External')
 ) as v(name, slug, ats_provider, board_token)
 where not exists (
-  select 1 from linear_job.jobtrace_companies c
+  select 1 from jobs.jobtrace_companies c
   where c.ats_provider = v.ats_provider and lower(c.board_token) = lower(v.board_token)
 )
 on conflict (slug) do nothing;
 
 -- 4. SuccessFactors career sites (needs migration 381): read only where the
 -- site's robots.txt allows its job listing, verified live on 2026-11-11.
-insert into linear_job.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
+insert into jobs.jobtrace_companies (name, slug, ats_provider, board_token, poll_enabled)
 select v.name,
-  case when exists (select 1 from linear_job.jobtrace_companies s where s.slug = v.slug)
+  case when exists (select 1 from jobs.jobtrace_companies s where s.slug = v.slug)
        then v.slug || '-' || v.ats_provider else v.slug end,
   v.ats_provider, v.board_token, true
 from (values
@@ -2394,14 +2394,14 @@ from (values
   ('Teradyne', 'teradyne', 'successfactors', 'jobs.teradyne.com')
 ) as v(name, slug, ats_provider, board_token)
 where not exists (
-  select 1 from linear_job.jobtrace_companies c
+  select 1 from jobs.jobtrace_companies c
   where c.ats_provider = v.ats_provider and lower(c.board_token) = lower(v.board_token)
 )
 on conflict (slug) do nothing;
 
 -- Backfill self-hosted brand tiles for curated boards that ship a matching
 -- /logos/{slug}.svg asset. Only when logo_url is still empty.
-update linear_job.jobtrace_companies
+update jobs.jobtrace_companies
    set logo_url = '/logos/' || slug || '.svg'
  where logo_url = ''
    and slug in (
@@ -2415,10 +2415,10 @@ update linear_job.jobtrace_companies
    );
 
 -- Staffing publishers' own public boards. Preserve operator edits and pauses.
-insert into linear_job.jobtrace_companies
+insert into jobs.jobtrace_companies
   (name,slug,ats_provider,board_token,poll_enabled,careers_url,domain)
 select v.name,
-  case when exists(select 1 from linear_job.jobtrace_companies c where c.slug=v.slug)
+  case when exists(select 1 from jobs.jobtrace_companies c where c.slug=v.slug)
        then v.slug||'-careers' else v.slug end,
   'career_jsonld',v.careers_url,true,v.careers_url,v.domain
 from (values
@@ -2430,21 +2430,21 @@ from (values
   ('Pyramid Consulting, Inc.','pyramid-consulting','https://jobs.sprockets.ai/en-US/pyramidinc/jobs','pyramidci.com'),
   ('Primary Talent Partners','primary-talent-partners','https://www1.jobdiva.com/candidates/myjobs/getjobsrssfeed.jsp?SearchString=&a=05jdnwe3z7cmtok623djpsjlfos78k06dbfneln6swpvb8gq6b5tt8axzra3154h&country=&divisions=&miles=50&noofjobs=100&postype=&states=&zip=','primarytalentpartners.com')
 ) as v(name,slug,careers_url,domain)
-where not exists(select 1 from linear_job.jobtrace_companies c
+where not exists(select 1 from jobs.jobtrace_companies c
   where c.ats_provider='career_jsonld' and lower(c.board_token)=lower(v.careers_url))
 on conflict(slug) do nothing;
 
-insert into linear_job.jobtrace_companies(name,slug,ats_provider,board_token,poll_enabled,careers_url,domain)
+insert into jobs.jobtrace_companies(name,slug,ats_provider,board_token,poll_enabled,careers_url,domain)
 select 'Magicforce',
-  case when exists(select 1 from linear_job.jobtrace_companies where slug='magicforce')
+  case when exists(select 1 from jobs.jobtrace_companies where slug='magicforce')
        then 'magicforce-oorwin' else 'magicforce' end,
   'oorwin','eappstech',true,'https://eappstech.oorwin.com/careers/','magicforce.us'
-where not exists(select 1 from linear_job.jobtrace_companies where ats_provider='oorwin' and lower(board_token)='eappstech')
+where not exists(select 1 from jobs.jobtrace_companies where ats_provider='oorwin' and lower(board_token)='eappstech')
 on conflict(slug) do nothing;
 
-insert into linear_job.jobtrace_companies(name,slug,ats_provider,board_token,poll_enabled,careers_url,domain)
+insert into jobs.jobtrace_companies(name,slug,ats_provider,board_token,poll_enabled,careers_url,domain)
 select 'Prudent Technologies and Consulting, Inc.',
-  case when exists(select 1 from linear_job.jobtrace_companies where slug='prudent-consulting') then 'prudent-consulting-bullhorn' else 'prudent-consulting' end,
+  case when exists(select 1 from jobs.jobtrace_companies where slug='prudent-consulting') then 'prudent-consulting-bullhorn' else 'prudent-consulting' end,
   'bullhorn','https://www.prudentconsulting.com/wp-content/plugins/bullhorn-oscp/',true,'https://www.prudentconsulting.com/job-openings-in-usa/','prudentconsulting.com'
-where not exists(select 1 from linear_job.jobtrace_companies where ats_provider='bullhorn' and board_token='https://www.prudentconsulting.com/wp-content/plugins/bullhorn-oscp/')
+where not exists(select 1 from jobs.jobtrace_companies where ats_provider='bullhorn' and board_token='https://www.prudentconsulting.com/wp-content/plugins/bullhorn-oscp/')
 on conflict(slug) do nothing;

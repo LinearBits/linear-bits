@@ -60,7 +60,7 @@ func (h *Handler) queryEngagementPlans(ctx context.Context, w engagementWindow, 
 	if len(planIDs) > 0 {
 		rows, err := h.db.Pool().Query(ctx, `
 select e.plan_id, e.profile_id::text, e.session_id::text, e.name, e.problem_id
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.plan_id = any($3::text[])
   and e.created_at >= $1 and e.created_at < $2
   and e.name in ('plan_viewed','plan_run_started','plan_run_finished','plan_item_completed')`,
@@ -117,7 +117,7 @@ where e.plan_id = any($3::text[])
 	tvByTemplate := map[string]*tvStats{}
 	tvRows, err := h.db.Pool().Query(ctx, `
 select e.plan_id, e.profile_id::text
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.name='plan_template_viewed'
   and e.created_at >= $1 and e.created_at < $2`, w.From, w.To)
 	if err != nil {

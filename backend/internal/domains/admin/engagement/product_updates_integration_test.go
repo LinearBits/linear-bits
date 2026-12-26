@@ -37,20 +37,22 @@ func TestCampaignReachesRecipientsPastAnUnreadableTimezone(t *testing.T) {
 	}
 	cleanup := func() {
 		for id := range recipients {
-			_, _ = pool.Exec(t.Context(), `delete from public.profiles where id=$1::uuid`, id)
+			_, _ = pool.Exec(t.Context(), `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, id)
+			_, _ = pool.Exec(t.Context(), `delete from platform.notification_email_outbox where profile_id=$1::uuid`, id)
+			_, _ = pool.Exec(t.Context(), `delete from identity.users where id=$1::uuid`, id)
 		}
-		_, _ = pool.Exec(t.Context(), `delete from public.admin_product_update_campaigns where id=$1::uuid`, campaign)
+		_, _ = pool.Exec(t.Context(), `delete from platform.admin_product_update_campaigns where id=$1::uuid`, campaign)
 	}
 	cleanup()
 	defer cleanup()
 	for id, timezone := range recipients {
 		if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, display_name, email, is_anonymous, email_verified_at)
+insert into identity.users (id, display_name, email, is_anonymous, email_verified_at)
 values ($1::uuid, 'Campaign', $1 || '@example.test', false, now())`, id); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := pool.Exec(ctx, `
-insert into public.learning_engagement_email_preferences (profile_id, product_updates, timezone, unsubscribe_token)
+insert into learn.learning_engagement_email_preferences (profile_id, product_updates, timezone, unsubscribe_token)
 values ($1::uuid, true, $2, $3)
 on conflict (profile_id) do update set product_updates=true, timezone=excluded.timezone`,
 			id, timezone, strings.ReplaceAll(id, "-", "")+"-token"); err != nil {
@@ -59,7 +61,7 @@ on conflict (profile_id) do update set product_updates=true, timezone=excluded.t
 	}
 	const lease = "ffffffff-ffff-4fff-bfff-fffffffffffe"
 	if _, err := pool.Exec(ctx, `
-insert into public.admin_product_update_campaigns (id, subject, body, status, cursor_profile_id, lease_token)
+insert into platform.admin_product_update_campaigns (id, subject, body, status, cursor_profile_id, lease_token)
 values ($1::uuid, 'News', 'Body', 'preparing', $2::uuid, $3::uuid)`, campaign, cursor, lease); err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +75,7 @@ values ($1::uuid, 'News', 'Body', 'preparing', $2::uuid, $3::uuid)`, campaign, c
 		t.Fatal(err)
 	}
 	var queued int
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.notification_email_outbox where dedupe_key=$1`,
+	if err := pool.QueryRow(ctx, `select count(*) from platform.notification_email_outbox where dedupe_key=$1`,
 		"product-update:"+campaign).Scan(&queued); err != nil {
 		t.Fatal(err)
 	}

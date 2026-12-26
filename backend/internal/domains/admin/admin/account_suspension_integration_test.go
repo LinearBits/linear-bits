@@ -67,25 +67,40 @@ func TestAccountSuspensionLifecycleIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id in ($1::uuid, $2::uuid) or record_id in ($1::text, $2::text)`, accountStatusActorID, accountStatusTargetID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, accountStatusActorID, accountStatusTargetID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id in ($1::uuid, $2::uuid) or record_id in ($1::text, $2::text)`, accountStatusActorID, accountStatusTargetID)
+		_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id in ($1, $2)`, accountStatusActorID, accountStatusTargetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, accountStatusActorID, accountStatusTargetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, accountStatusActorID, accountStatusTargetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, accountStatusActorID, accountStatusTargetID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 
 	_, err = pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status)
+insert into identity.users (id, email, display_name, is_anonymous, account_status)
 values
-  ($1, 'suspension-admin@example.com', 'Suspension Admin', 'SUS173', false, true, 'admin', 'free', 'none', 'active'),
-  ($2, 'suspension-target@example.com', 'Suspension Target', 'TGT173', false, false, null, 'pro', 'active', 'active')`,
+  ($1, 'suspension-admin@example.com', 'Suspension Admin', false, 'active'),
+  ($2, 'suspension-target@example.com', 'Suspension Target', false, 'active')`,
 		accountStatusActorID, accountStatusTargetID)
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, accountStatusActorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into collab.collab_profiles (user_id, personal_room_code)
+values ($1, 'SUS173'), ($2, 'TGT173')`, accountStatusActorID, accountStatusTargetID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none'), ($2, 'pro', 'active')`, accountStatusActorID, accountStatusTargetID); err != nil {
+		t.Fatal(err)
+	}
 	_, err = pool.Exec(ctx, `
-insert into public.password_reset_tokens (profile_id, token_hash, expires_at)
+insert into identity.password_reset_tokens (profile_id, token_hash, expires_at)
 values ($1, 'suspension-reset-token-173', now() + interval '1 hour')`, accountStatusTargetID)
 	if err != nil {
 		t.Fatal(err)
@@ -122,8 +137,11 @@ values ($1, 'suspension-reset-token-173', now() + interval '1 hour')`, accountSt
 	var epoch int
 	var suspendedAt *time.Time
 	if err := pool.QueryRow(ctx, `
-select account_status, suspension_reason, suspended_at, session_epoch, plan_id, subscription_status
-from public.profiles where id = $1`, accountStatusTargetID).Scan(
+select u.account_status, u.suspension_reason, u.suspended_at, u.session_epoch,
+       coalesce(ba.plan_id, 'free'), coalesce(ba.subscription_status, 'none')
+from identity.users u
+left join billing.accounts ba on ba.user_id = u.id
+where u.id = $1`, accountStatusTargetID).Scan(
 		&status, &reason, &suspendedAt, &epoch, &planID, &subscriptionStatus,
 	); err != nil {
 		t.Fatal(err)
@@ -135,7 +153,7 @@ from public.profiles where id = $1`, accountStatusTargetID).Scan(
 		t.Fatalf("suspension changed billing: plan=%q status=%q", planID, subscriptionStatus)
 	}
 	var resetUsed bool
-	if err := pool.QueryRow(ctx, `select used_at is not null from public.password_reset_tokens where token_hash = 'suspension-reset-token-173'`).Scan(&resetUsed); err != nil || !resetUsed {
+	if err := pool.QueryRow(ctx, `select used_at is not null from identity.password_reset_tokens where token_hash = 'suspension-reset-token-173'`).Scan(&resetUsed); err != nil || !resetUsed {
 		t.Fatalf("reset token invalidated = %v, error = %v", resetUsed, err)
 	}
 
@@ -145,9 +163,11 @@ from public.profiles where id = $1`, accountStatusTargetID).Scan(
 	}
 	var reasonCleared, atCleared bool
 	if err := pool.QueryRow(ctx, `
-select account_status, session_epoch, suspension_reason is null, suspended_at is null,
-       plan_id, subscription_status
-from public.profiles where id = $1`, accountStatusTargetID).Scan(
+select u.account_status, u.session_epoch, u.suspension_reason is null, u.suspended_at is null,
+       coalesce(ba.plan_id, 'free'), coalesce(ba.subscription_status, 'none')
+from identity.users u
+left join billing.accounts ba on ba.user_id = u.id
+where u.id = $1`, accountStatusTargetID).Scan(
 		&status, &epoch, &reasonCleared, &atCleared, &planID, &subscriptionStatus,
 	); err != nil {
 		t.Fatal(err)
@@ -157,7 +177,7 @@ from public.profiles where id = $1`, accountStatusTargetID).Scan(
 	}
 	var auditCount int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where actor_profile_id = $1 and record_id = $2
   and action in ('account_suspend', 'account_reactivate')`, accountStatusActorID, accountStatusTargetID).Scan(&auditCount); err != nil {
 		t.Fatal(err)
@@ -174,19 +194,15 @@ where actor_profile_id = $1 and record_id = $2
 	}
 
 	rows, err := pool.Query(ctx, `
-update public.profiles
+update identity.users u
 set account_status = 'suspended'
-where id not in ($1, $2)
-  and account_status = 'active'
-  and is_anonymous = false
-  and case coalesce(admin_role, '')
-        when 'owner' then true
-        when 'admin' then true
-        when 'support' then false
-        when 'editor' then false
-        else is_admin
-      end
-returning id::text`, accountStatusActorID, accountStatusTargetID)
+from identity.user_roles ur
+where ur.user_id = u.id
+  and u.id not in ($1, $2)
+  and u.account_status = 'active'
+  and u.is_anonymous = false
+  and ur.role in ('owner', 'admin')
+returning u.id::text`, accountStatusActorID, accountStatusTargetID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,13 +222,13 @@ returning id::text`, accountStatusActorID, accountStatusTargetID)
 	rows.Close()
 	t.Cleanup(func() {
 		for _, id := range temporarilySuspendedAdmins {
-			_, _ = pool.Exec(context.Background(), `update public.profiles set account_status = 'active' where id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `update identity.users set account_status = 'active' where id = $1`, id)
 		}
 	})
 
-	_, err = pool.Exec(ctx, `update public.profiles set account_status = 'suspended' where id = $1`, accountStatusActorID)
+	_, err = pool.Exec(ctx, `update identity.users set account_status = 'suspended' where id = $1`, accountStatusActorID)
 	if err == nil {
-		_, err = pool.Exec(ctx, `update public.profiles set is_admin = true, admin_role = 'admin' where id = $1`, accountStatusTargetID)
+		_, err = pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'admin') on conflict (user_id) do update set role = 'admin'`, accountStatusTargetID)
 	}
 	if err != nil {
 		t.Fatal(err)
@@ -269,8 +285,11 @@ func rankFixture(t *testing.T) (context.Context, *pgxpool.Pool) {
 	}
 	ids := []string{rankSupportID, rankOwnerID, rankAdminID, rankOperatorID, rankSecondAdmin}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($2::text[])`, ids, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($2::text[])`, ids, ids)
+		_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -279,21 +298,31 @@ func rankFixture(t *testing.T) (context.Context, *pgxpool.Pool) {
 
 func insertRankProfile(ctx context.Context, t *testing.T, pool *pgxpool.Pool, id, room, role, plan, status string) {
 	t.Helper()
-	isAdmin := role == identitykit.RoleOwner || role == identitykit.RoleAdmin
 	email := room + "@example.com"
 	if role == identitykit.RoleOwner {
-		email = identitykit.PlatformAdminEmail
-	}
-	var roleArg any
-	if role != "" {
-		roleArg = role
+		email = identitykit.ConfiguredPlatformAdminEmail()
+		if email == "" {
+			email = identitykit.PlatformAdminEmail
+		}
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status)
-values ($1, $2, $3, $4, false, $5, $6, $7, $8, 'active')`,
-		id, email, "Rank "+room, room, isAdmin, roleArg, plan, status); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, account_status, email_verified_at)
+values ($1, $2, $3, false, 'active', now())`,
+		id, email, "Rank "+room); err != nil {
+		t.Fatal(err)
+	}
+	if role != "" {
+		if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, $2)`, id, role); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := pool.Exec(ctx, `
+insert into collab.collab_profiles (user_id, personal_room_code) values ($1, $2)`, id, room); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, $2, $3)`, id, plan, status); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -320,7 +349,7 @@ func TestRefusedAccountChangesNeverReachBillingIntegration(t *testing.T) {
 		return rec
 	}
 	state := func(id string) (status string, epoch int) {
-		if err := pool.QueryRow(ctx, `select account_status, session_epoch from public.profiles where id = $1`, id).Scan(&status, &epoch); err != nil {
+		if err := pool.QueryRow(ctx, `select account_status, session_epoch from identity.users where id = $1`, id).Scan(&status, &epoch); err != nil {
 			t.Fatal(err)
 		}
 		return status, epoch
@@ -364,19 +393,15 @@ func TestLastAdminRefusalDoesNotCancelTheirSubscriptionIntegration(t *testing.T)
 	insertRankProfile(ctx, t, pool, rankAdminID, "RNK190A", identitykit.RoleAdmin, "pro", "active")
 
 	rows, err := pool.Query(ctx, `
-update public.profiles
+update identity.users u
 set account_status = 'suspended'
-where id <> all($1::uuid[])
-  and account_status = 'active'
-  and is_anonymous = false
-  and case coalesce(admin_role, '')
-        when 'owner' then true
-        when 'admin' then true
-        when 'support' then false
-        when 'editor' then false
-        else is_admin
-      end
-returning id::text`, []string{rankOperatorID, rankAdminID, rankSecondAdmin})
+from identity.user_roles ur
+where ur.user_id = u.id
+  and u.id <> all($1::uuid[])
+  and u.account_status = 'active'
+  and u.is_anonymous = false
+  and ur.role in ('owner', 'admin')
+returning u.id::text`, []string{rankOperatorID, rankAdminID, rankSecondAdmin})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,7 +417,7 @@ returning id::text`, []string{rankOperatorID, rankAdminID, rankSecondAdmin})
 	rows.Close()
 	t.Cleanup(func() {
 		for _, id := range setAside {
-			_, _ = pool.Exec(context.Background(), `update public.profiles set account_status = 'active' where id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `update identity.users set account_status = 'active' where id = $1`, id)
 		}
 	})
 
@@ -468,10 +493,10 @@ func TestSuspensionCompletesAfterBillingStopsEvenIfTheRequestEndsIntegration(t *
 	}
 	var status string
 	var audited int
-	if err := pool.QueryRow(ctx, `select account_status from public.profiles where id = $1`, rankOperatorID).Scan(&status); err != nil {
+	if err := pool.QueryRow(ctx, `select account_status from identity.users where id = $1`, rankOperatorID).Scan(&status); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.audit_logs where record_id = $1 and action = 'account_suspend'`, rankOperatorID).Scan(&audited); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.audit_logs where record_id = $1 and action = 'account_suspend'`, rankOperatorID).Scan(&audited); err != nil {
 		t.Fatal(err)
 	}
 	if status != "suspended" || audited != 1 {

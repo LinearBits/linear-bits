@@ -14,7 +14,8 @@ func TestExportProfileDataIncludesOwnedPrepPlanItems(t *testing.T) {
 	const owner = "30000000-0000-4000-8000-000000000461"
 	const otherOwner = "30000000-0000-4000-8000-000000000462"
 	cleanup := func() {
-		_, err := pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, owner, otherOwner)
+		_, _ = pool.Exec(ctx, `delete from learn.prep_plans where owner_profile_id in ($1, $2)`, owner, otherOwner)
+		_, err := pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, owner, otherOwner)
 		if err != nil {
 			t.Error(err)
 		}
@@ -22,21 +23,21 @@ func TestExportProfileDataIncludesOwnedPrepPlanItems(t *testing.T) {
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous)
+insert into identity.users (id, email, display_name, is_anonymous)
 values ($1, 'prep-export-owner@example.test', 'Plan Owner', false),
        ($2, 'prep-export-other@example.test', 'Other Plan Owner', false)`, owner, otherOwner); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
 with plans as (
-  insert into public.prep_plans
+  insert into learn.prep_plans
     (owner_profile_id, title, notes, origin, source_template_id, archived_at, created_at)
   values ($1, 'Archived plan', 'My plan notes', 'template', 'export-template', now(), now()),
          ($1, 'Empty plan', '', 'template', null, null, now() - interval '1 day'),
          ($2, 'Another account plan', '', 'template', null, null, now())
   returning id, title
 )
-insert into public.prep_plan_items (plan_id, item_id, position, completed)
+insert into learn.prep_plan_items (plan_id, item_id, position, completed)
 select p.id, i.item_id, i.position, i.completed
 from plans p join (values
   ('Archived plan', 'second-item', 7, false),

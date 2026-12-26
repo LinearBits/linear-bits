@@ -11,7 +11,7 @@ import (
 var errJobsNotMounted = errors.New("jobs: not mounted")
 
 // JobsProgress is billing's view of the member's Jobs pipeline; the Jobs
-// module owns the linear_job queries behind it.
+// module owns the jobs queries behind it.
 func (b *jobsBridge) JobsProgress(ctx context.Context, profileID string) (billing.JobsProgress, error) {
 	if !b.Mounted() {
 		return billing.JobsProgress{}, errJobsNotMounted

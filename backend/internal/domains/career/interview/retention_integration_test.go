@@ -38,7 +38,7 @@ func TestEndSessionsIdleSinceClosesOnlyAbandonedRooms(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-		insert into public.profiles (display_name, is_anonymous)
+		insert into identity.users (display_name, is_anonymous)
 		values ('Interview idle-close integration', false)
 		returning id::text`).Scan(&ownerID); err != nil {
 		pool.Close()
@@ -46,16 +46,16 @@ func TestEndSessionsIdleSinceClosesOnlyAbandonedRooms(t *testing.T) {
 	}
 	cleanup := func() {
 		_, _ = pool.Exec(ctx, `
-			delete from crm_ops.appointments
+			delete from collab.appointments
 			where interview_session_id in (
-			  select id from public.interview_sessions where title like $1
+			  select id from collab.interview_sessions where title like $1
 			)`, idleSweepTitlePrefix+"%")
 		_, _ = pool.Exec(ctx, `
-			delete from crm_ops.calendly_event_types
+			delete from collab.calendly_event_types
 			where public_token like $1`, idleSweepTitlePrefix+"%")
 		_, _ = pool.Exec(ctx, `
-			delete from public.interview_sessions where title like $1`, idleSweepTitlePrefix+"%")
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, ownerID)
+			delete from collab.interview_sessions where title like $1`, idleSweepTitlePrefix+"%")
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, ownerID)
 	}
 	t.Cleanup(pool.Close)
 	t.Cleanup(cleanup)
@@ -67,7 +67,7 @@ func TestEndSessionsIdleSinceClosesOnlyAbandonedRooms(t *testing.T) {
 	canceledID := seedIdleSession(t, ctx, pool, ownerID, "canceled-booking", 16*24*time.Hour)
 
 	if _, err := pool.Exec(ctx, `
-		insert into public.interview_participants (session_id, profile_id, role, admission_status, last_seen_at)
+		insert into collab.interview_participants (session_id, profile_id, role, admission_status, last_seen_at)
 		values ($1::uuid, $2::uuid, 'host', 'approved', now() - interval '1 day')`,
 		seenID, ownerID,
 	); err != nil {
@@ -76,14 +76,14 @@ func TestEndSessionsIdleSinceClosesOnlyAbandonedRooms(t *testing.T) {
 
 	var eventTypeID string
 	if err := pool.QueryRow(ctx, `
-		insert into crm_ops.calendly_event_types (owner_profile_id, public_token, title)
+		insert into collab.calendly_event_types (owner_profile_id, public_token, title)
 		values ($1::uuid, $2, 'Idle-close booking')
 		returning id::text`, ownerID, idleSweepTitlePrefix+"token",
 	).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into crm_ops.appointments (
+		insert into collab.appointments (
 		  booking_origin, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token,
 		  interview_session_id, status
 		) values (
@@ -94,7 +94,7 @@ func TestEndSessionsIdleSinceClosesOnlyAbandonedRooms(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into crm_ops.appointments (
+		insert into collab.appointments (
 		  booking_origin, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token,
 		  interview_session_id, status
 		) values (
@@ -147,7 +147,7 @@ func seedIdleSession(
 	t.Helper()
 	var id string
 	if err := pool.QueryRow(ctx, `
-		insert into public.interview_sessions (owner_profile_id, title, guest_token, updated_at)
+		insert into collab.interview_sessions (owner_profile_id, title, guest_token, updated_at)
 		values ($1::uuid, $2, $3, now() - $4::interval)
 		returning id::text`,
 		ownerID, idleSweepTitlePrefix+suffix, idleSweepTitlePrefix+suffix+"-token", age.String(),
@@ -168,7 +168,7 @@ func sessionStatuses(
 	for _, id := range ids {
 		var status string
 		if err := pool.QueryRow(ctx,
-			`select status from public.interview_sessions where id = $1::uuid`, id,
+			`select status from collab.interview_sessions where id = $1::uuid`, id,
 		).Scan(&status); err != nil {
 			t.Fatal(err)
 		}

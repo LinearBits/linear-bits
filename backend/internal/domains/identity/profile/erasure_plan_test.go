@@ -88,7 +88,9 @@ func (r stubRow) Scan(dest ...any) error {
 var (
 	// A profiles reference declared inline in a create-table body.
 	profileRefPattern = regexp.MustCompile(
-		`(?im)^\s*([a-z_0-9]+)\s+[^,\n]*?references\s+public\.profiles\b`)
+		`(?im)^\s*([a-z_0-9]+)\s+[^,\n]*?references\s+identity\.users\b`)
+	inlineFKPattern = regexp.MustCompile(
+		`(?im)^\s*(?:constraint\s+[a-z_0-9]+\s+)?foreign\s+key\s*\(([^)]*)\)\s*references\s+identity\.users\b`)
 	createTablePattern = regexp.MustCompile(
 		`(?is)create table (?:if not exists )?([a-z_]+\.[a-z_0-9]+)\s*\((.*?)\n\);`)
 	dropTablePattern = regexp.MustCompile(
@@ -104,11 +106,11 @@ var (
 	addColumnPattern = regexp.MustCompile(
 		`(?is)^\s*add\s+column\s+(?:if\s+not\s+exists\s+)?([a-z_0-9]+)\s+(.*)$`)
 	addForeignKeyPattern = regexp.MustCompile(
-		`(?is)^\s*add\s+(?:constraint\s+[a-z_0-9]+\s+)?foreign\s+key\s*\(([^)]*)\)\s*references\s+(?:public\.)?profiles\b`)
-	referencesProfilesPattern = regexp.MustCompile(`(?is)\breferences\s+(?:public\.)?profiles\b`)
+		`(?is)^\s*add\s+(?:constraint\s+[a-z_0-9]+\s+)?foreign\s+key\s*\(([^)]*)\)\s*references\s+(?:(?:identity|public)\.)?users\b`)
+	referencesProfilesPattern = regexp.MustCompile(`(?is)\breferences\s+identity\.users\b`)
 	sqlLineCommentPattern     = regexp.MustCompile(`(?m)--[^\n]*`)
 	// A column that names a profile but declares no foreign key. This is the
-	// class that hid public.voice_profiles.owner_key from every previous
+	// class that hid video.voice_profiles.owner_key from every previous
 	// erasure list: it holds the profile id as text, so no FK sweep could see
 	// it, and both paths walked straight past somebody's voice recording.
 	ownerishColumnPattern = regexp.MustCompile(
@@ -118,7 +120,7 @@ var (
 type tableColumn struct{ table, column string }
 
 // alterProfileRefs lists the columns that ALTER TABLE statements in one
-// migration point at public.profiles: ADD COLUMN ... REFERENCES, wherever the
+// migration point at identity.users: ADD COLUMN ... REFERENCES, wherever the
 // REFERENCES clause falls in the definition, and ADD [CONSTRAINT x] FOREIGN KEY.
 func alterProfileRefs(src string) []tableColumn {
 	src = sqlLineCommentPattern.ReplaceAllString(src, "")
@@ -164,52 +166,50 @@ func splitTopLevel(s string) []string {
 }
 
 // unreferencedProfileColumns are the profile-owning columns that carry no
-// foreign key to public.profiles. Each needs a rule exactly like an FK column
+// foreign key to identity.users. Each needs a rule exactly like an FK column
 // does; they are listed here because no schema sweep can derive them.
 var unreferencedProfileColumns = map[tableColumn]string{
-	{"public.admin_product_update_campaigns", "cursor_profile_id"}: "Campaign delivery cursor can contain a profile id without a foreign key.",
-	{"public.youtube_studio_preferences", "profile_id"}:            "Per-admin preferences and API key use a text profile id without a foreign key.",
-	{"public.voice_profiles", "owner_key"}:                         "Profile id stored as text. Points at the voice sample on disk.",
-	{"public.voice_jobs", "owner_key"}:                             "Profile id stored as text.",
-	{"public.voice_jobs", "profile_id"}:                            "References voice_profiles(id), not public.profiles(id).",
-	{"public.learning_skill_evidence", "profile_id"}: "Projection off problem_attempts; " +
+	{"platform.admin_product_update_campaigns", "cursor_profile_id"}: "Campaign delivery cursor can contain a profile id without a foreign key.",
+	{"video.youtube_studio_preferences", "profile_id"}:               "Per-admin preferences and API key use a text profile id without a foreign key.",
+	{"video.voice_profiles", "owner_key"}:                            "Profile id stored as text. Points at the voice sample on disk.",
+	{"video.voice_jobs", "owner_key"}:                                "Profile id stored as text.",
+	{"video.voice_jobs", "profile_id"}:                               "References voice_profiles(id), not identity.users(id).",
+	{"learn.learning_skill_evidence", "profile_id"}: "Projection off problem_attempts; " +
 		"denormalised profile_id with no FK of its own.",
-	{"public.problem_canvas_versions", "profile_id"}: "References the owned canvas through a composite foreign key.",
-	{"linear_job.jobtrace_applicant_profile", "profile_id"}: "Pre-cutover copy of the " +
-		"applicant vault; the live table lives in the linear-pad-jobs database.",
-	{"linear_job.jobtrace_email_apply_resolution_audit", "profile_id"}: "Append-only " +
+	{"learn.problem_canvas_versions", "profile_id"}: "References the owned canvas through a composite foreign key.",
+	{"jobs.jobtrace_applicant_profile", "profile_id"}: "Pre-cutover copy of the " +
+		"applicant vault; the live table lives in the jobs schema.",
+	{"jobs.jobtrace_email_apply_resolution_audit", "profile_id"}: "Append-only " +
 		"credit-restoration audit; profile_id is not null and carries no FK.",
-	{"linear_job.jobtrace_ai_apply_screenshot_objects", "profile_id"}: "AI Apply screenshot ownership is recorded without a profile FK.",
-	{"linear_job.jobtrace_device_notes", "profile_id"}:                "Per-device notes use the Jobs profile ID without a profile FK.",
-	{"linear_job.jobtrace_extension_pairing_codes", "profile_id"}:     "Extension pairing codes identify their owner without a profile FK.",
-	{"linear_job.jobtrace_job_reports", "profile_id"}:                 "Listing reports identify the submitter without a profile FK.",
-	{"public.yjs_documents", "name"}: "Board bodies, keyed by the room code of a " +
+	{"jobs.jobtrace_ai_apply_screenshot_objects", "profile_id"}: "AI Apply screenshot ownership is recorded without a profile FK.",
+	{"jobs.jobtrace_device_notes", "profile_id"}:                "Per-device notes use the Jobs profile ID without a profile FK.",
+	{"jobs.jobtrace_extension_pairing_codes", "profile_id"}:     "Extension pairing codes identify their owner without a profile FK.",
+	{"jobs.jobtrace_job_reports", "profile_id"}:                 "Listing reports identify the submitter without a profile FK.",
+	{"collab.yjs_documents", "name"}: "Board bodies, keyed by the room code of a " +
 		"collab board, 'interview:' + a session id, or a personal room code. Nothing " +
 		"references them, so only the plan connects one to the person who drew it.",
-	{"public.profiles", "personal_room_code"}: "The code that names a person's " +
+	{"collab.collab_profiles", "personal_room_code"}: "The code that names a person's " +
 		"personal Yjs room; knowing it is enough to join and write there.",
-	{"crm_ops.calendly_booking_outbox", "booking_id"}: "Notification payloads " +
+	{"collab.calendly_booking_outbox", "booking_id"}: "Notification payloads " +
 		"copy the booker's contact details; only the appointment names the booker.",
-	{"kernel.audit_logs", "before_json"}: "Community moderation rows copy the " +
+	{"platform.audit_logs", "before_json"}: "Community moderation rows copy the " +
 		"comment, its author's profileId, address and name included, into the JSON.",
-	{"kernel.audit_logs_archive", "before_json"}: "The same rows once archived.",
-	{"kernel.audit_logs_archive", "actor_profile_id"}: "Has a foreign key, but its " +
-		"migration names no schema, so the sweep of the migrations cannot place it.",
+	{"platform.audit_logs_archive", "before_json"}:      "The same rows once archived.",
+	{"platform.audit_logs_archive", "actor_profile_id"}: "Historical audit archive actor link.",
 }
 
 func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map[tableColumn]bool) {
 	t.Helper()
-	entries, err := fs.ReadDir(db.Migrations, "migrations")
-	if err != nil {
-		t.Fatalf("read migrations: %v", err)
-	}
 	refs = map[tableColumn]bool{}
 	ownerish = map[tableColumn]bool{}
 	dropped := map[string]bool{}
-	for _, entry := range entries {
-		body, err := fs.ReadFile(db.Migrations, "migrations/"+entry.Name())
+	err := fs.WalkDir(db.Migrations, "migrations", func(path string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".sql") {
+			return err
+		}
+		body, err := fs.ReadFile(db.Migrations, path)
 		if err != nil {
-			t.Fatalf("read %s: %v", entry.Name(), err)
+			return fmt.Errorf("read %s: %w", path, err)
 		}
 		src := string(body)
 		for _, drop := range dropTablePattern.FindAllStringSubmatch(src, -1) {
@@ -217,14 +217,25 @@ func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map
 		}
 		for _, table := range createTablePattern.FindAllStringSubmatch(src, -1) {
 			name, columns := strings.ToLower(table[1]), table[2]
-			for _, ref := range profileRefPattern.FindAllStringSubmatch(columns, -1) {
-				refs[tableColumn{name, strings.ToLower(ref[1])}] = true
-			}
-			for _, own := range ownerishColumnPattern.FindAllStringSubmatch(columns, -1) {
-				if strings.Contains(strings.ToLower(own[3]), "references") {
+			for _, line := range strings.Split(columns, "\n") {
+				if fk := inlineFKPattern.FindStringSubmatch(line); fk != nil {
+					for _, col := range strings.Split(fk[1], ",") {
+						refs[tableColumn{name, strings.ToLower(strings.TrimSpace(col))}] = true
+					}
 					continue
 				}
-				ownerish[tableColumn{name, strings.ToLower(own[1])}] = true
+				if notAColumn.MatchString(line) {
+					continue
+				}
+				for _, ref := range profileRefPattern.FindAllStringSubmatch(line, -1) {
+					refs[tableColumn{name, strings.ToLower(ref[1])}] = true
+				}
+				for _, own := range ownerishColumnPattern.FindAllStringSubmatch(line, -1) {
+					if strings.Contains(strings.ToLower(own[3]), "references") {
+						continue
+					}
+					ownerish[tableColumn{name, strings.ToLower(own[1])}] = true
+				}
 			}
 		}
 		for _, ref := range alterProfileRefs(src) {
@@ -247,6 +258,10 @@ func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map
 				}
 			}
 		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("read migrations: %v", err)
 	}
 	// A table that was dropped cannot hold anything.
 	for key := range refs {
@@ -286,29 +301,29 @@ func TestAlterProfileRefsFindsEveryWayToAddAProfileReference(t *testing.T) {
 alter table billing.grants
   add column if not exists revocation_reason text,
   add column if not exists revoked_by_profile_id uuid
-    references public.profiles (id) on delete set null;
+    references identity.users (id) on delete set null;
 
 create index if not exists grants_admin_history_idx on billing.grants (created_at desc);`,
 			[]tableColumn{{"billing.grants", "revoked_by_profile_id"}}},
 		{"upper case, several columns, one reference (migration 173)", `
-ALTER TABLE public.profiles
+ALTER TABLE identity.users
   ADD COLUMN IF NOT EXISTS account_status TEXT NOT NULL DEFAULT 'active',
-  ADD COLUMN IF NOT EXISTS suspended_by_profile_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL;`,
-			[]tableColumn{{"public.profiles", "suspended_by_profile_id"}}},
+  ADD COLUMN IF NOT EXISTS suspended_by_user_id UUID REFERENCES identity.users(id) ON DELETE SET NULL;`,
+			[]tableColumn{{"identity.users", "suspended_by_user_id"}}},
 		{"named foreign key over two columns", `
 alter table public.things
-  add constraint things_people_fk foreign key (author_id, editor_id) references public.profiles (id);`,
+  add constraint things_people_fk foreign key (author_id, editor_id) references identity.users (id);`,
 			[]tableColumn{{"public.things", "author_id"}, {"public.things", "editor_id"}}},
 		{"unnamed foreign key, if exists and only", `
-alter table if exists only public.things add foreign key (owner_id) references profiles(id);`,
+alter table if exists only public.things add foreign key (owner_id) references users(id);`,
 			[]tableColumn{{"public.things", "owner_id"}}},
 		{"a definition with a comma inside brackets", `
 alter table public.things
   add column weight numeric(10,2) check (weight in (1,2)),
-  add column reviewer_id uuid references public.profiles (id);`,
+  add column reviewer_id uuid references identity.users (id);`,
 			[]tableColumn{{"public.things", "reviewer_id"}}},
 		{"other tables, other actions and comments are not profile references", `
--- alter table public.things add column ghost_id uuid references public.profiles (id);
+-- alter table public.things add column ghost_id uuid references identity.users (id);
 alter table public.things add column team_id uuid references public.teams (id);
 alter table public.things add column archive_id uuid references public.profiles_archive (id);
 alter table public.things drop column old_id;
@@ -331,13 +346,50 @@ alter table public.things set schema billing;`,
 	}
 }
 
+// crossSchemaIdentityRef reports whether key is a user-owning column in a
+// non-identity schema (which in v2 intentionally omits cross-schema foreign keys).
+func crossSchemaIdentityRef(key tableColumn) bool {
+	schema, _, ok := strings.Cut(key.table, ".")
+	if !ok || schema == "identity" || schema == "public" {
+		return false
+	}
+	if key.column == "user_id" || key.column == "profile_id" || key.column == "owner_key" ||
+		strings.HasSuffix(key.column, "_profile_id") {
+		return true
+	}
+	switch key {
+	case tableColumn{"billing.stripe_webhook_events", "dismissed_by"},
+		tableColumn{"learn.study_group_passes", "creator_id"},
+		tableColumn{"platform.admin_platform_report_runs", "requested_by"},
+		tableColumn{"platform.admin_platform_report_settings", "updated_by"},
+		tableColumn{"platform.admin_product_update_campaigns", "created_by"},
+		tableColumn{"platform.admin_product_update_starters", "updated_by"},
+		tableColumn{"platform.analytics_integration_configs", "updated_by"},
+		tableColumn{"platform.client_error_triage", "updated_by"},
+		tableColumn{"platform.feature_flag_overrides", "updated_by"},
+		tableColumn{"platform.feedback_saved_replies", "created_by"},
+		tableColumn{"platform.ops_alert_events", "acknowledged_by"}:
+		return true
+	}
+	return false
+}
+
 // If this fails, a migration added somewhere to keep a profile id and nobody
 // said what erasure should do with it. Add a rule to erasureRules — delete if
 // the row is that person's, scrub if it outlives them, retain with a reason if
 // it is somebody else's record.
 func TestEveryProfileReferenceIsClassified(t *testing.T) {
 	t.Parallel()
-	refs, _ := schemaProfileColumns(t)
+	refs, ownerish := schemaProfileColumns(t)
+	allCols := schemaColumns(t)
+	for table, cols := range allCols {
+		for col := range cols {
+			k := tableColumn{table, col}
+			if ownerish[k] || crossSchemaIdentityRef(k) {
+				refs[k] = true
+			}
+		}
+	}
 	if len(refs) < 100 {
 		t.Fatalf("only found %d profiles references in the migrations; the scan is broken, "+
 			"not the schema", len(refs))
@@ -362,11 +414,11 @@ func TestEveryProfileReferenceIsClassified(t *testing.T) {
 // nobody exercises until somebody asks to be forgotten.
 func TestEveryRuleMatchesTheSchema(t *testing.T) {
 	t.Parallel()
-	refs, _ := schemaProfileColumns(t)
+	allCols := schemaColumns(t)
 	var unknown []string
 	for _, rule := range plannedErasureRulesForTest(t) {
 		key := tableColumn{strings.ToLower(rule.Table), strings.ToLower(rule.Column)}
-		if refs[key] {
+		if cols := allCols[key.table]; cols != nil && cols[key.column] {
 			continue
 		}
 		if _, ok := unreferencedProfileColumns[key]; ok {
@@ -383,13 +435,15 @@ func TestEveryRuleMatchesTheSchema(t *testing.T) {
 
 // The voice-recording hole: a column that holds a profile id without declaring a
 // foreign key is invisible to the sweep above, so it has to be enumerated by
-// hand. This fails when a migration adds another one.
+// hand. In v2, non-identity schemas hold user references without cross-schema
+// FKs and are verified by TestEveryProfileReferenceIsClassified above; any
+// unreferenced column within identity.* or non-standard columns still must be listed.
 func TestProfileColumnsWithoutForeignKeysAreEnumerated(t *testing.T) {
 	t.Parallel()
 	refs, ownerish := schemaProfileColumns(t)
 	var undeclared []string
 	for key := range ownerish {
-		if refs[key] {
+		if refs[key] || crossSchemaIdentityRef(key) {
 			continue
 		}
 		if _, ok := unreferencedProfileColumns[key]; ok {
@@ -461,8 +515,8 @@ func TestEraseProfileDataReachesTheDataThatWasBeingLeftBehind(t *testing.T) {
 	t.Parallel()
 	rec := &erasureRecorder{
 		present: []string{
-			"linear_job.jobtrace_applicant_profile",
-			"linear_job.resumes",
+			"jobs.jobtrace_applicant_profile",
+			"jobs.resumes",
 		},
 		// What a binary without a Jobs plan reads from the schema instead.
 		catalog: stubCatalog{
@@ -477,34 +531,34 @@ func TestEraseProfileDataReachesTheDataThatWasBeingLeftBehind(t *testing.T) {
 	joined := strings.Join(rec.statements, "\n---\n")
 	// linear-job's plan clears the applicant vault in place; the schema
 	// fallback deletes it.
-	vault := []string{"delete from linear_job.jobtrace_applicant_profile where profile_id = $1"}
+	vault := []string{"delete from jobs.jobtrace_applicant_profile where profile_id = $1"}
 	if registeredJobsPlan() != nil {
 		vault = []string{
-			"update linear_job.jobtrace_applicant_profile", // special-category data
-			"gender = '', veteran_status = ''",             // the applicant vault
+			"update jobs.jobtrace_applicant_profile", // special-category data
+			"gender = '', veteran_status = ''",       // the applicant vault
 		}
 	}
 	for _, want := range append(vault,
-		"delete from linear_job.resumes",                   // the CV itself
-		"delete from public.voice_profiles",                // the voice sample
-		"delete from public.learning_ai_audit",             // every prompt they sent
-		"delete from public.yjs_documents",                 // the bodies of their boards
-		"delete from crm_ops.collab_boards",                // their canvases and rooms
-		"delete from public.interview_sessions",            // notes and recommendations
-		"delete from public.code_drafts",                   // their unsaved code
-		"delete from public.problem_submissions",           // their solutions
-		"delete from crm_ops.product_feedback_screenshots", // a picture of their screen
-		"set contact_email = '', allow_contact = false",    // the address they typed
-		"invitee_name = '', invitee_email = ''",            // their details on another calendar
-		"client_ip = '', user_agent = ''",                  // their IP on a crash report
-		"deleted_at = coalesce(deleted_at, now())",         // their public comments
+		"delete from jobs.resumes",                          // the CV itself
+		"delete from video.voice_profiles",                  // the voice sample
+		"delete from learn.learning_ai_audit",               // every prompt they sent
+		"delete from collab.yjs_documents",                  // the bodies of their boards
+		"delete from collab.collab_boards",                  // their canvases and rooms
+		"delete from collab.interview_sessions",             // notes and recommendations
+		"delete from learn.code_drafts",                     // their unsaved code
+		"delete from learn.problem_submissions",             // their solutions
+		"delete from platform.product_feedback_screenshots", // a picture of their screen
+		"set contact_email = '', allow_contact = false",     // the address they typed
+		"invitee_name = '', invitee_email = ''",             // their details on another calendar
+		"client_ip = '', user_agent = ''",                   // their IP on a crash report
+		"deleted_at = coalesce(deleted_at, now())",          // their public comments
 	) {
 		if !strings.Contains(joined, want) {
 			t.Errorf("erasure did not run %q", want)
 		}
 	}
 	// The support report itself is kept: the bug it describes is still real.
-	if strings.Contains(joined, "delete from crm_ops.tickets where") {
+	if strings.Contains(joined, "delete from platform.feedback_tickets where") {
 		t.Error("erasure deleted the support report itself, which must survive")
 	}
 	// Financial records are kept under Art. 17(3)(b).
@@ -542,7 +596,7 @@ func TestEraseProfileDataScrubsWhatARetainedSupportReportStillCarries(t *testing
 		}
 		return ""
 	}
-	report := statement("update crm_ops.tickets set")
+	report := statement("update platform.feedback_tickets set")
 	if report == "" {
 		t.Fatal("no statement scrubs the support report")
 	}
@@ -558,8 +612,8 @@ func TestEraseProfileDataScrubsWhatARetainedSupportReportStillCarries(t *testing
 	if !strings.Contains(report, "client_ip <> ''") || !strings.Contains(report, "user_agent <> ''") {
 		t.Errorf("the support report scrub skips rows that carry only an IP address or user agent:\n  %s", report)
 	}
-	replies := statement("update crm_ops.ticket_comments set")
-	if want := "update crm_ops.ticket_comments set author_profile_id = null, author_name = '' where author_profile_id = $1"; replies != want {
+	replies := statement("update platform.feedback_ticket_comments set")
+	if want := "update platform.feedback_ticket_comments set author_profile_id = null, author_name = '' where author_profile_id = $1"; replies != want {
 		t.Errorf("reply scrub:\n  got  %s\n  want %s", replies, want)
 	}
 }
@@ -582,10 +636,10 @@ func TestEraseProfileDataDeletesRoomBodiesBeforeTheRowsThatNameThem(t *testing.T
 		}
 		return -1
 	}
-	bodies := index("delete from public.yjs_documents")
-	canvases := index("delete from crm_ops.collab_boards")
-	sessions := index("delete from public.interview_sessions")
-	rotation := index("update public.profiles set personal_room_code")
+	bodies := index("delete from collab.yjs_documents")
+	canvases := index("delete from collab.collab_boards")
+	sessions := index("delete from collab.interview_sessions")
+	rotation := index("update collab.collab_profiles set personal_room_code")
 	if bodies < 0 || canvases < 0 || sessions < 0 || rotation < 0 {
 		t.Fatalf("missing statement: bodies=%d canvases=%d sessions=%d rotation=%d", bodies, canvases, sessions, rotation)
 	}
@@ -598,9 +652,9 @@ func TestEraseProfileDataDeletesRoomBodiesBeforeTheRowsThatNameThem(t *testing.T
 	// Every kind of document name must be derived from the person's own rows.
 	flat := strings.Join(strings.Fields(rec.statements[bodies]), " ")
 	for _, want := range []string{
-		"select cb.room_code from crm_ops.collab_boards cb where cb.owner_profile_id = $1",
-		"select 'interview:' || id::text from public.interview_sessions where owner_profile_id = $1",
-		"select p.personal_room_code from public.profiles p where p.id = $1",
+		"select cb.room_code from collab.collab_boards cb where cb.owner_profile_id = $1",
+		"select 'interview:' || id::text from collab.interview_sessions where owner_profile_id = $1",
+		"select cp.personal_room_code from collab.collab_profiles cp where cp.user_id = $1",
 	} {
 		if !strings.Contains(flat, want) {
 			t.Errorf("the room-body delete does not select %q:\n  %s", want, flat)
@@ -622,9 +676,9 @@ func TestEraseProfileDataDeletesBookingNoticesBeforeUnlinkingTheBooker(t *testin
 	for i, stmt := range rec.statements {
 		flat := strings.Join(strings.Fields(stmt), " ")
 		switch {
-		case strings.HasPrefix(flat, "delete from crm_ops.calendly_booking_outbox where booking_id in (select id from crm_ops.appointments where booker_profile_id = $1)"):
+		case strings.HasPrefix(flat, "delete from collab.calendly_booking_outbox where booking_id in (select id from collab.appointments where booker_profile_id = $1)"):
 			notices = i
-		case strings.HasPrefix(flat, "update crm_ops.appointments set booker_profile_id = null"):
+		case strings.HasPrefix(flat, "update collab.appointments set booker_profile_id = null"):
 			unlink = i
 		}
 	}
@@ -648,13 +702,13 @@ func TestEraseProfileDataClearsOperatorBylineAddressesOnTheirOwnRowsOnly(t *test
 		flat[i] = strings.Join(strings.Fields(stmt), " ")
 	}
 	for _, byline := range []struct{ table, who string }{
-		{"public.memory_room_annotations", "updated_by"},
-		{"public.memory_room_overrides", "updated_by"},
-		{"public.memory_scene_display", "updated_by"},
-		{"public.memory_scene_images", "created_by"},
-		{"public.memory_scene_overrides", "created_by"},
-		{"public.memory_scene_overrides", "updated_by"},
-		{"public.memory_scene_retirements", "retired_by"},
+		{"learn.memory_room_annotations", "updated_by"},
+		{"learn.memory_room_overrides", "updated_by"},
+		{"learn.memory_scene_display", "updated_by"},
+		{"learn.memory_scene_images", "created_by"},
+		{"learn.memory_scene_overrides", "created_by"},
+		{"learn.memory_scene_overrides", "updated_by"},
+		{"learn.memory_scene_retirements", "retired_by"},
 	} {
 		want := fmt.Sprintf("update %[1]s set %[2]s_profile_id = null, %[2]s_email = null where %[2]s_profile_id = $1",
 			byline.table, byline.who)
@@ -672,7 +726,7 @@ func TestEraseProfileDataClearsOperatorBylineAddressesOnTheirOwnRowsOnly(t *test
 	cleared := regexp.MustCompile(`\b([a-z]+(?:_by)?)_email = null\b`)
 	for _, stmt := range flat {
 		for _, match := range cleared.FindAllStringSubmatch(stmt, -1) {
-			if match[1] == "user" && (strings.HasPrefix(stmt, "update kernel.audit_logs ") || strings.HasPrefix(stmt, "update kernel.audit_logs_archive ")) &&
+			if match[1] == "user" && (strings.HasPrefix(stmt, "update platform.audit_logs ") || strings.HasPrefix(stmt, "update platform.audit_logs_archive ")) &&
 				strings.Contains(stmt, " where actor_profile_id = $1") {
 				continue
 			}
@@ -697,9 +751,9 @@ func TestEraseProfileDataOverwritesCommentWordsAndTheirModerationCopies(t *testi
 	for _, stmt := range rec.statements {
 		flat := strings.Join(strings.Fields(stmt), " ")
 		switch {
-		case strings.HasPrefix(flat, "update public.orbit_comments set profile_id = null"):
+		case strings.HasPrefix(flat, "update learn.orbit_comments set profile_id = null"):
 			comment = flat
-		case strings.HasPrefix(flat, "update kernel.audit_logs ") && strings.Contains(flat, "resource = 'orbit_comments'"):
+		case strings.HasPrefix(flat, "update platform.audit_logs ") && strings.Contains(flat, "resource = 'orbit_comments'"):
 			moderation = flat
 		}
 	}
@@ -727,9 +781,9 @@ func TestEraseProfileDataDeletesClippedJobsWithoutHidingPublicDuplicates(t *test
 	t.Parallel()
 	requireJobsPlan(t)
 	rec := &erasureRecorder{present: []string{
-		"linear_job.jobtrace_applications",
-		"linear_job.jobtrace_bookmarks",
-		"linear_job.jobtrace_jobs",
+		"jobs.jobtrace_applications",
+		"jobs.jobtrace_bookmarks",
+		"jobs.jobtrace_jobs",
 	}}
 	if err := testPrivacyPlan(t).Erase(context.Background(), rec, "profile-1"); err != nil {
 		t.Fatalf("erase: %v", err)
@@ -742,7 +796,7 @@ func TestEraseProfileDataDeletesClippedJobsWithoutHidingPublicDuplicates(t *test
 		}
 		return -1
 	}
-	jobs := position("delete from linear_job.jobtrace_jobs where owner_profile_id = $1")
+	jobs := position("delete from jobs.jobtrace_jobs where owner_profile_id = $1")
 	if jobs < 0 {
 		t.Fatal("erasure never deleted the person's clipped jobs")
 	}
@@ -751,7 +805,7 @@ func TestEraseProfileDataDeletesClippedJobsWithoutHidingPublicDuplicates(t *test
 		t.Fatalf("clipped jobs are unlinked (published) instead of deleted: %s", stmt)
 	}
 	promote := strings.Index(stmt, "set canonical_job_id = null, is_canonical = true")
-	if promote < 0 || promote > strings.Index(stmt, "delete from linear_job.jobtrace_jobs") {
+	if promote < 0 || promote > strings.Index(stmt, "delete from jobs.jobtrace_jobs") {
 		t.Fatalf("public duplicates of a clipped job are not promoted before the delete: %s", stmt)
 	}
 	if !strings.Contains(stmt, "owner_profile_id is distinct from $1") {
@@ -763,13 +817,13 @@ func TestEraseProfileDataDeletesClippedJobsWithoutHidingPublicDuplicates(t *test
 		!strings.Contains(stmt, "canonical_job_id = case when j.id = w.winner_id then null else w.winner_id end") {
 		t.Fatalf("a clip's public children are not collapsed under one winner: %s", stmt)
 	}
-	if move := strings.Index(stmt, "insert into linear_job.jobtrace_job_sources"); move < 0 ||
-		move > strings.Index(stmt, "delete from linear_job.jobtrace_jobs") {
+	if move := strings.Index(stmt, "insert into jobs.jobtrace_job_sources"); move < 0 ||
+		move > strings.Index(stmt, "delete from jobs.jobtrace_jobs") {
 		t.Fatalf("the clip's source sightings are not moved to the winner before the delete: %s", stmt)
 	}
 	for _, before := range []string{
-		"delete from linear_job.jobtrace_applications",
-		"delete from linear_job.jobtrace_bookmarks",
+		"delete from jobs.jobtrace_applications",
+		"delete from jobs.jobtrace_bookmarks",
 	} {
 		if at := position(before); at < 0 || at > jobs {
 			t.Errorf("%q must run before the clipped jobs are deleted (at %d, jobs at %d)", before, at, jobs)
@@ -777,7 +831,7 @@ func TestEraseProfileDataDeletesClippedJobsWithoutHidingPublicDuplicates(t *test
 	}
 }
 
-// A missing linear_job table must be skipped, not run. The schema moved to the
+// A missing jobs table must be skipped, not run. The schema moved to the
 // jobs service at cutover, so a pad database may not have it — and a statement
 // against a missing relation aborts the whole erasure transaction, which would
 // turn "your account is deleted" into a 500 for everybody.
@@ -788,13 +842,13 @@ func TestOptionalTablesAreSkippedWhenAbsent(t *testing.T) {
 		t.Fatalf("erase: %v", err)
 	}
 	for _, stmt := range rec.statements {
-		if strings.Contains(stmt, "linear_job.") {
+		if strings.Contains(stmt, "jobs.") {
 			t.Errorf("ran a statement against an absent table: %s", stmt)
 		}
 	}
 	// The rest of the plan still ran.
 	if len(rec.statements) < 50 {
-		t.Errorf("only %d statements ran with linear_job absent; the plan was skipped",
+		t.Errorf("only %d statements ran with jobs absent; the plan was skipped",
 			len(rec.statements))
 	}
 }
@@ -809,7 +863,7 @@ func TestEraseProfileDataStopsOnTheFirstFailure(t *testing.T) {
 	if err == nil {
 		t.Fatal("erasure swallowed a failed statement")
 	}
-	if !strings.Contains(err.Error(), "erase public.") {
+	if !strings.Contains(err.Error(), "erase identity.") {
 		t.Errorf("error does not name the table that failed: %v", err)
 	}
 	if len(rec.statements) != 3 {

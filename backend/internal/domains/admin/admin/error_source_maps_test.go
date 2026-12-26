@@ -41,11 +41,13 @@ func TestSourceMapsTranslateOnlyMatchingRelease(t *testing.T) {
 	}
 	defer pool.Close()
 	raw := `{"version":3,"file":"app.js","sources":["src/Checkout.tsx"],"names":["renderCheckout"],"mappings":"AAAAA"}`
-	_, err = pool.Exec(ctx, `insert into public.error_source_maps(release_id,asset,source_map) values('map-test','app.js',$1::jsonb) on conflict(release_id,asset) do update set source_map=excluded.source_map`, raw)
+	_, err = pool.Exec(ctx, `insert into platform.error_source_maps(release_id,asset,source_map) values('map-test','app.js',$1::jsonb) on conflict(release_id,asset) do update set source_map=excluded.source_map`, raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `delete from public.error_source_maps where release_id='map-test'`)
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.error_source_maps where release_id='map-test'`)
+	}()
 	h := NewHandler(database.NewDB(pool), nil, nil, nil, nil, TestOwnership(database.NewDB(pool)))
 	request := httptest.NewRequest("GET", "/", nil)
 	stack := "Error: boom\n at render (https://linearbits.com/assets/app.js:1:1)"

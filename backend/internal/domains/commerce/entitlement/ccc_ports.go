@@ -29,7 +29,7 @@ type CatalogSource interface {
 	AllTokenPriceActionKeys(ctx context.Context, q database.DBTX) ([]string, error)
 }
 
-// ProfileLocker locks a public.profiles row FOR UPDATE inside the caller's tx.
+// ProfileLocker locks an identity.users row FOR UPDATE inside the caller's tx.
 type ProfileLocker interface {
 	LockProfileForUpdate(ctx context.Context, q database.DBTX, uid pgtype.UUID) (bool, error)
 }

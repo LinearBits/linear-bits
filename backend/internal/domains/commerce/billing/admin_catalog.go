@@ -14,7 +14,7 @@ import (
 
 // Canonical table name constants for generic admin explorer resolution.
 const (
-	AdminTablePlanCatalog         = "public.plan_catalog"
+	AdminTablePlanCatalog         = "billing.plan_catalog"
 	AdminTableStripeWebhookEvents = "billing.stripe_webhook_events"
 )
 

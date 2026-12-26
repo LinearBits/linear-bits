@@ -160,9 +160,9 @@ func replaceAdminResetToken(ctx context.Context, db *sql.DB, profileID, tokenHas
 	var adminLastHour int
 	if err := tx.QueryRowContext(ctx, `
 select
-  exists(select 1 from public.password_reset_tokens
+  exists(select 1 from identity.password_reset_tokens
          where profile_id = $1::uuid and created_at > now() - make_interval(secs => $2)),
-  (select count(*) from public.password_reset_tokens
+  (select count(*) from identity.password_reset_tokens
    where profile_id = $1::uuid and created_at > now() - interval '1 hour'
      and user_agent like $3)`,
 		id, AdminResetCooldown.Seconds(), adminResetUAPrefix+"%").Scan(&recent, &adminLastHour); err != nil {
@@ -175,12 +175,12 @@ select
 		return ErrAdminResetHourlyCap
 	}
 	if _, err := tx.ExecContext(ctx, `
-update public.password_reset_tokens set used_at = coalesce(used_at, now())
+update identity.password_reset_tokens set used_at = coalesce(used_at, now())
 where profile_id = $1::uuid and used_at is null`, id); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `
-insert into public.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
+insert into identity.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
 values ($1::uuid, $2, $3, $4)`, id, tokenHash, expiresAt, userAgent); err != nil {
 		return err
 	}

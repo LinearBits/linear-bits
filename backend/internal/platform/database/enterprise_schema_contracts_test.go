@@ -8,7 +8,8 @@ import (
 )
 
 // TestEnterpriseSchemaContracts pins the durable cross-domain invariants across
-// the 9-file greenfield enterprise migration tree (001..009).
+// the modular per-business migration tree (base, identity, platform, erp,
+// billing, learn, jobs, collab, video).
 func TestEnterpriseSchemaContracts(t *testing.T) {
 	read := func(name string) string {
 		t.Helper()
@@ -19,110 +20,152 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 		return strings.ToLower(string(b))
 	}
 
-	t.Run("001 extensions and schemas", func(t *testing.T) {
-		sql := read("001_platform_extensions_and_schemas.sql")
+	t.Run("base extensions and functions", func(t *testing.T) {
+		sql := read("base/001_extensions_and_ledger.sql")
 		for _, want := range []string{
-			"create schema if not exists kernel",
-			"create schema if not exists billing",
-			"create schema if not exists linear_job",
-			"create schema if not exists crm_ops",
-			"create schema if not exists people",
-			"kernel.system_tenant_id()",
-			"kernel.system_company_id()",
+			"create extension if not exists",
+			"public.schema_migrations",
 		} {
 			if !strings.Contains(sql, want) {
-				t.Errorf("001 missing %q", want)
+				t.Errorf("base/001_extensions_and_ledger.sql missing %q", want)
 			}
 		}
 	})
 
-	t.Run("002 erp enterprise schema", func(t *testing.T) {
-		sql := read("002_erp_enterprise_schema.sql")
+	t.Run("identity unified human account and roles", func(t *testing.T) {
+		sql := read("identity/001_identity_schema.sql")
 		for _, want := range []string{
-			"create table kernel.tenants",
-			"tenant_type",
-			"owner_profile_id",
-			"kernel.system_tenant_id()",
+			"create schema if not exists identity",
+			"create table identity.users",
+			"create table identity.user_roles",
+			"create table identity.platform_owner_policy",
+			"user_roles_one_platform_owner_idx",
 		} {
 			if !strings.Contains(sql, want) {
-				t.Errorf("002 missing %q", want)
+				t.Errorf("identity/001_identity_schema.sql missing %q", want)
 			}
 		}
-		if strings.Contains(sql, "create table kernel.erp_stripe_webhook_events") {
-			t.Error("002 must not recreate retired duplicate kernel.erp_stripe_webhook_events")
-		}
-	})
-
-	t.Run("003 identity and personal tenant auto-provisioning", func(t *testing.T) {
-		sql := read("003_identity_and_access.sql")
-		for _, want := range []string{
-			"create table public.profiles",
+		for _, retired := range []string{
 			"personal_tenant_id",
-			"profiles_one_platform_owner_idx",
-			"trg_profiles_provision_personal_tenant_before",
-			"trg_profiles_provision_personal_tenant_after",
+			"trg_profiles_provision_personal_tenant",
 			"trg_profiles_sync_erp_users",
 		} {
-			if !strings.Contains(sql, want) {
-				t.Errorf("003 missing %q", want)
+			if strings.Contains(sql, retired) {
+				t.Errorf("identity/001_identity_schema.sql must not contain retired %q", retired)
 			}
 		}
 	})
 
-	t.Run("005 unified billing and revenue ledger", func(t *testing.T) {
-		sql := read("005_billing_and_revenue.sql")
+	t.Run("erp single schema and workspace identity", func(t *testing.T) {
+		sql := read("erp/001_erp_schema.sql")
 		for _, want := range []string{
+			"create schema if not exists erp",
+			"create table erp.tenants",
+			"tenant_type",
+			"owner_profile_id",
+			"erp.system_tenant_id()",
+			"create table erp.workspace_members",
+			"create table erp.user_roles",
+			"create table erp.ml_predictions",
+			"create table erp.audit_logs",
+			"create table erp.notifications",
+		} {
+			if !strings.Contains(sql, want) {
+				t.Errorf("erp/001_erp_schema.sql missing %q", want)
+			}
+		}
+		for _, retired := range []string{
+			"create table kernel.",
+			"create table erp.erp_stripe_webhook_events",
+			"create table erp.suite_fk_archive",
+		} {
+			if strings.Contains(sql, retired) {
+				t.Errorf("erp/001_erp_schema.sql must not contain retired %q", retired)
+			}
+		}
+	})
+
+	t.Run("platform control plane and notification outbox", func(t *testing.T) {
+		sql := read("platform/001_platform_schema.sql")
+		for _, want := range []string{
+			"create schema if not exists platform",
+			"create table platform.audit_logs",
+			"create table platform.notifications",
+			"create table platform.notification_email_outbox",
+			"create table platform.notification_preferences",
+			"create table platform.feedback_tickets",
+			"create table platform.feedback_ticket_comments",
+			"create table platform.site_config",
+			"create table platform.pages",
+		} {
+			if !strings.Contains(sql, want) {
+				t.Errorf("platform/001_platform_schema.sql missing %q", want)
+			}
+		}
+	})
+
+	t.Run("billing unified ledger", func(t *testing.T) {
+		sql := read("billing/001_billing_schema.sql")
+		for _, want := range []string{
+			"create schema if not exists billing",
+			"create table billing.accounts",
 			"create table billing.stripe_webhook_events",
 			"create table billing.checkout_starts",
 			"create table billing.refunds",
 			"create table billing.subscription_events",
-			"create or replace view billing.unified_revenue_ledger",
+			"create view billing.unified_revenue_ledger",
 		} {
 			if !strings.Contains(sql, want) {
-				t.Errorf("005 missing %q", want)
+				t.Errorf("billing/001_billing_schema.sql missing %q", want)
 			}
 		}
 	})
 
-	t.Run("006 jobs, employer ATS, and resume ingestion", func(t *testing.T) {
-		sql := read("006_jobs_and_resumes.sql")
+	t.Run("jobs schema and resume ingestion", func(t *testing.T) {
+		sql := read("jobs/001_jobs_schema.sql")
 		for _, want := range []string{
-			"create table linear_job.employer_organizations",
-			"create table linear_job.employer_job_postings",
-			"create table linear_job.employer_application_submissions",
-			"create table linear_job.employer_messages",
-			"create table linear_job.resumes",
-			"create table linear_job.resume_chunks",
-			"create table linear_job.resume_parse_runs",
+			"create schema if not exists jobs",
+			"create table jobs.employer_organizations",
+			"create table jobs.employer_job_postings",
+			"create table jobs.employer_application_submissions",
+			"create table jobs.employer_messages",
+			"create table jobs.resumes",
+			"create table jobs.resume_chunks",
+			"create table jobs.resume_variants",
 			"26214400", // 25 MiB resume source cap
 			"parse_diagnostics",
 			"erp_job_application_id",
 			"interview_session_id",
 		} {
 			if !strings.Contains(sql, want) {
-				t.Errorf("006 missing %q", want)
+				t.Errorf("jobs/001_jobs_schema.sql missing %q", want)
 			}
 		}
 	})
 
-	t.Run("008 unified enterprise pillars", func(t *testing.T) {
-		sql := read("008_erp_unified_enterprise_pillars.sql")
+	t.Run("collab and video schemas", func(t *testing.T) {
+		collabSQL := read("collab/001_collab_schema.sql")
 		for _, want := range []string{
-			"alter table kernel.audit_logs",
-			"alter table kernel.notifications",
-			"create table kernel.notification_email_outbox",
-			"create table kernel.notification_preferences",
-			"alter table crm_ops.appointments",
-			"alter table crm_ops.tickets",
-			"alter table crm_ops.ticket_comments",
-			"alter table crm_ops.documents",
-			"alter table crm_ops.document_versions",
-			"create table crm_ops.collab_boards",
-			"create table people.employee_certifications",
-			"on delete set null",
+			"create schema if not exists collab",
+			"create table collab.appointments",
+			"create table collab.collab_boards",
+			"create table collab.collab_profiles",
+			"create table collab.interview_sessions",
 		} {
-			if !strings.Contains(sql, want) {
-				t.Errorf("008 missing %q", want)
+			if !strings.Contains(collabSQL, want) {
+				t.Errorf("collab/001_collab_schema.sql missing %q", want)
+			}
+		}
+		videoSQL := read("video/001_video_schema.sql")
+		for _, want := range []string{
+			"create schema if not exists video",
+			"create table video.youtube_scripts",
+			"create table video.voice_profiles",
+			"create table video.videos",
+			"create table video.voice_takes",
+		} {
+			if !strings.Contains(videoSQL, want) {
+				t.Errorf("video/001_video_schema.sql missing %q", want)
 			}
 		}
 	})

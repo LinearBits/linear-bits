@@ -42,8 +42,10 @@ func TestSyncedRecordsRequireProAndFollowTheAccount(t *testing.T) {
 	defer func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
+		_, _ = svc.db.Pool().Exec(cleanupCtx, `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = svc.db.Pool().Exec(cleanupCtx, `delete from identity.user_roles where user_id = $1::uuid`, profileID)
 		if _, err := svc.db.Pool().Exec(cleanupCtx,
-			`delete from public.profiles where id = $1::uuid`, profileID); err != nil {
+			`delete from identity.users where id = $1::uuid`, profileID); err != nil {
 			t.Errorf("cleanup: %v", err)
 		}
 	}()

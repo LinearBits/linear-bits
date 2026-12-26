@@ -189,10 +189,10 @@ func (r *Repository) SaveSyncedRecords(
 // SaveSyncedRecords. An older write never replaces or deletes a newer one.
 const (
 	deleteSyncedRecordSQL = `
-delete from public.learner_synced_records
+delete from learn.learner_synced_records
 where profile_id = $1 and collection = $2 and record_key = $3 and client_updated_at <= $4`
 	upsertSyncedRecordSQL = `
-insert into public.learner_synced_records (profile_id, collection, record_key, body, client_updated_at)
+insert into learn.learner_synced_records (profile_id, collection, record_key, body, client_updated_at)
 values ($1, $2, $3, $4, $5)
 on conflict (profile_id, collection, record_key) do update
 set body = excluded.body,

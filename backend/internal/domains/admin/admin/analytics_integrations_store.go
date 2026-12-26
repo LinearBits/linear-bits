@@ -22,7 +22,7 @@ func (h *Handler) listAnalyticsIntegrations(ctx context.Context) ([]analyticsInt
 select provider, display_name, enabled, public_identifier, sample_rate::float8,
        consent_required, debug_mode, notes,
        to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-from public.analytics_integration_configs
+from platform.analytics_integration_configs
 order by provider`)
 	if err != nil {
 		if isMissingRelationError(err) {
@@ -47,7 +47,7 @@ func (h *Handler) listAnalyticsAlertRules(ctx context.Context) ([]analyticsAlert
 	ruleRows, err := h.db.Pool().Query(ctx, `
 select id::text, rule_key, title, metric_key, comparator, threshold::float8,
        window_hours, enabled, severity
-from public.analytics_alert_rules
+from platform.analytics_alert_rules
 order by created_at desc, rule_key
 limit $1`, maxAnalyticsAlertRules)
 	if err != nil {
@@ -78,7 +78,7 @@ select
   count(*)::int,
   count(*) filter (where outcome = 'failure')::int,
   count(*) filter (where outcome = 'denied')::int
-from public.analytics_telemetry_logs
+from platform.analytics_telemetry_logs
 where created_at >= now() - interval '24 hours'`).Scan(&summary.TotalLogs24h, &summary.FailureLogs24h, &summary.DeniedLogs24h)
 	if err != nil && isMissingRelationError(err) {
 		return summary, nil
@@ -95,7 +95,7 @@ func (h *Handler) listAnalyticsTelemetryLogs(
 	logRows, err := h.db.Pool().Query(ctx, `
 select id, category, event_name, outcome, plan_id, feature_key, meter_key, metadata,
        to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
-from public.analytics_telemetry_logs
+from platform.analytics_telemetry_logs
 where ($1 = '' or category = $1)
   and ($2 = '' or outcome = $2)
   and ($3 = '' or event_name ilike $3 escape '\'
@@ -136,7 +136,7 @@ func (h *Handler) updateAnalyticsIntegrationTx(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	err = tx.QueryRow(ctx, `
-update public.analytics_integration_configs
+update platform.analytics_integration_configs
 set enabled = $2,
     public_identifier = $3,
     sample_rate = $4,
@@ -187,7 +187,7 @@ func (h *Handler) upsertAnalyticsAlertRuleTx(
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	err = tx.QueryRow(ctx, `
-insert into public.analytics_alert_rules (
+insert into platform.analytics_alert_rules (
   rule_key, title, metric_key, comparator, threshold, window_hours, enabled, severity
 ) values ($1, $2, $3, $4, $5, $6, $7, $8)
 on conflict (rule_key) do update set
@@ -232,7 +232,7 @@ func (h *Handler) deleteAnalyticsAlertRuleTx(
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	tag, err := tx.Exec(ctx, `delete from public.analytics_alert_rules where id = $1::uuid`, id)
+	tag, err := tx.Exec(ctx, `delete from platform.analytics_alert_rules where id = $1::uuid`, id)
 	if err != nil {
 		return err
 	}

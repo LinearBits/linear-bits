@@ -54,8 +54,8 @@ func (r *Repository) listCoachingNotesPage(
 	rows, err := r.db.Pool().Query(ctx, `
 select n.id::text, n.learner_profile_id::text, n.educator_profile_id::text,
        n.body, n.created_at, n.updated_at
-from public.learning_coaching_notes n
-join public.learning_coaching_shares s
+from learn.learning_coaching_notes n
+join learn.learning_coaching_shares s
   on s.learner_profile_id = n.learner_profile_id
  and s.educator_profile_id = n.educator_profile_id
  and 'notes' = any(s.scopes)
@@ -91,12 +91,12 @@ limit $5`, educator, learner, cursorCreatedAt, cursorID, int32(limit+1))
 const createCoachingNoteSQL = `
 with active_share as (
   select learner_profile_id, educator_profile_id
-  from public.learning_coaching_shares
+  from learn.learning_coaching_shares
   where learner_profile_id = $1 and educator_profile_id = $2
     and 'notes' = any(scopes)
   for update
 ), inserted as (
-  insert into public.learning_coaching_notes (learner_profile_id, educator_profile_id, body)
+  insert into learn.learning_coaching_notes (learner_profile_id, educator_profile_id, body)
   select learner_profile_id, educator_profile_id, $3
   from active_share
   returning id, learner_profile_id, educator_profile_id, body, created_at, updated_at
@@ -139,9 +139,9 @@ func (r *Repository) UpdateCoachingNote(
 		return nil, err
 	}
 	out, err := scanCoachingNote(r.db.Pool().QueryRow(ctx, `
-update public.learning_coaching_notes n
+update learn.learning_coaching_notes n
 set body = $3, updated_at = now()
-from public.learning_coaching_shares s
+from learn.learning_coaching_shares s
 where n.id = $1 and n.educator_profile_id = $2
   and s.learner_profile_id = n.learner_profile_id
   and s.educator_profile_id = n.educator_profile_id
@@ -169,8 +169,8 @@ func (r *Repository) DeleteCoachingNote(
 	// Same active-share predicate as update: revoked / missing notes scope must
 	// not delete coaching notes.
 	command, err := r.db.Pool().Exec(ctx, `
-delete from public.learning_coaching_notes n
-using public.learning_coaching_shares s
+delete from learn.learning_coaching_notes n
+using learn.learning_coaching_shares s
 where n.id = $1 and n.educator_profile_id = $2
   and s.learner_profile_id = n.learner_profile_id
   and s.educator_profile_id = n.educator_profile_id
@@ -213,9 +213,9 @@ func (r *Repository) learnerSnapshot(
 		if err := r.db.Pool().QueryRow(ctx, `
 select coalesce(array_agg(item_id order by item_id), '{}'::text[])
 from (
-  select item_id from public.lesson_reads where profile_id = $1
+  select item_id from learn.lesson_reads where profile_id = $1
   union
-  select problem_id from public.problem_progress where profile_id = $1 and mastered
+  select problem_id from learn.problem_progress where profile_id = $1 and mastered
 ) completed`, learnerID).Scan(&completedIDs); err != nil {
 			return nil, err
 		}
@@ -227,11 +227,11 @@ from (
 			rows, err := r.db.Pool().Query(ctx, `
 select 'lesson:' || item_id as evidence_id, 'lesson_read', item_id,
        read_at as occurred_at, null::int, null::boolean, null::timestamptz
-from public.lesson_reads where profile_id = $1
+from learn.lesson_reads where profile_id = $1
 union all
 select 'practice:' || problem_id, 'practice', problem_id,
        coalesce(last_attempt_at, updated_at), null::int, mastered, null::timestamptz
-from public.problem_progress where profile_id = $1
+from learn.problem_progress where profile_id = $1
   and problem_id not like 'dojo:%'
 order by occurred_at desc, evidence_id
 limit $2`, learnerID, maxEducatorEvidencePerSource)
@@ -262,7 +262,7 @@ select skill_id,
        round(avg(score))::int as mastery_pct,
        count(*)::int as evidence_count,
        max(created_at) as last_practiced_at
-from public.learning_skill_evidence
+from learn.learning_skill_evidence
 where profile_id = $1
 group by skill_id
 order by mastery_pct asc, evidence_count desc, skill_id
@@ -292,7 +292,7 @@ limit 20`, learnerID)
 		var completedIDs []string
 		if err := r.db.Pool().QueryRow(ctx, `
 select coalesce(array_agg(checkpoint_id order by checkpoint_id), '{}'::text[])
-from public.assessment_results
+from learn.assessment_results
 where profile_id = $1 and passed_at is not null
   and checkpoint_id not like 'recall-dojo:%' and checkpoint_id not like 'mock:%'`, learnerID).Scan(&completedIDs); err != nil {
 			return nil, err
@@ -304,7 +304,7 @@ where profile_id = $1 and passed_at is not null
 		err = func() error {
 			rows, err := r.db.Pool().Query(ctx, `
 select 'assessment:' || checkpoint_id, checkpoint_id, updated_at, best_pct, passed_at is not null
-from public.assessment_results
+from learn.assessment_results
 where profile_id = $1
   and checkpoint_id not like 'recall-dojo:%' and checkpoint_id not like 'mock:%'
 order by updated_at desc, checkpoint_id
@@ -334,7 +334,7 @@ limit $2`, learnerID, maxEducatorEvidencePerSource)
 
 	if hasScope(sharing.Scopes, "reviews") {
 		if err := r.db.Pool().QueryRow(ctx, `
-select count(*)::int from public.review_schedule
+select count(*)::int from learn.review_schedule
 where profile_id = $1 and due <= now()`, learnerID).Scan(&snapshot.ReviewBacklog); err != nil {
 			return nil, err
 		}
@@ -342,7 +342,7 @@ where profile_id = $1 and due <= now()`, learnerID).Scan(&snapshot.ReviewBacklog
 		err = func() error {
 			rows, err := r.db.Pool().Query(ctx, `
 select 'review:' || problem_id, problem_id, updated_at, due
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1
 order by updated_at desc, problem_id
 limit $2`, learnerID, maxEducatorEvidencePerSource)

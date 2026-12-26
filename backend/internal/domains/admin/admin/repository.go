@@ -101,6 +101,26 @@ func (h *Handler) listUsers(ctx context.Context, f listUsersFilter) ([]identityk
 		return nil, 0, errH1PortsUnavailable
 	}
 	whereSQL, args := buildListUsersWhere(f)
+	if f.PlanID != "" || f.Status != "" {
+		if h.h1.Billing == nil {
+			return nil, 0, errH1PortsUnavailable
+		}
+		exclude, matchedIDs, err := h.h1.Billing.MatchUserIDsByBilling(ctx, f.PlanID, f.Status)
+		if err != nil {
+			return nil, 0, err
+		}
+		if !exclude && len(matchedIDs) == 0 {
+			return []identitykit.Profile{}, 0, nil
+		}
+		if len(matchedIDs) > 0 {
+			args = append(args, matchedIDs)
+			if exclude {
+				whereSQL += fmt.Sprintf(" AND NOT (u.id::text = any($%d::text[]))", len(args))
+			} else {
+				whereSQL += fmt.Sprintf(" AND u.id::text = any($%d::text[])", len(args))
+			}
+		}
+	}
 	orderBy := listUsersOrderBy(f)
 	limit := f.Limit
 	if limit <= 0 {

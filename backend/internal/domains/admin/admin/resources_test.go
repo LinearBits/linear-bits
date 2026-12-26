@@ -35,14 +35,14 @@ func TestRoomsListProjectionKeepsPrimaryKey(t *testing.T) {
 
 func TestPrepareResourceImportRowsUsesOnlyWritableFields(t *testing.T) {
 	def := adminResourceByName["tags"]
-	def.Table = "public.tags"
+	def.Table = "learn.tags"
 	query, args, err := prepareResourceInsert(def, map[string]json.RawMessage{
 		"id": json.RawMessage(`"arrays"`),
 	}, true)
 	if err != nil {
 		t.Fatalf("valid tag: %v", err)
 	}
-	if !strings.Contains(query, `insert into public.tags`) || !strings.Contains(query, `"id"`) || len(args) != 1 {
+	if !strings.Contains(query, `insert into learn.tags`) || !strings.Contains(query, `"id"`) || len(args) != 1 {
 		t.Fatalf("unexpected insert: %q, args=%v", query, args)
 	}
 	for _, row := range []map[string]json.RawMessage{
@@ -114,13 +114,15 @@ func TestResourceRegistryIntegrity(t *testing.T) {
 			t.Fatalf("duplicate resource name %q", d.Name)
 		}
 		seen[d.Name] = true
-		if d.Table != "" && !strings.HasPrefix(d.Table, "public.") &&
-			!strings.HasPrefix(d.Table, "linear_job.") &&
+		if d.Table != "" && !strings.HasPrefix(d.Table, "identity.") &&
+			!strings.HasPrefix(d.Table, "platform.") &&
 			!strings.HasPrefix(d.Table, "billing.") &&
-			!strings.HasPrefix(d.Table, "kernel.") &&
-			!strings.HasPrefix(d.Table, "crm_ops.") &&
-			!strings.HasPrefix(d.Table, "people.") {
-			t.Errorf("%s: table should be schema-qualified (public./linear_job./billing./kernel./crm_ops./people.), got %q", d.Name, d.Table)
+			!strings.HasPrefix(d.Table, "learn.") &&
+			!strings.HasPrefix(d.Table, "jobs.") &&
+			!strings.HasPrefix(d.Table, "collab.") &&
+			!strings.HasPrefix(d.Table, "video.") &&
+			!strings.HasPrefix(d.Table, "erp.") {
+			t.Errorf("%s: table should be schema-qualified (v2 business schema), got %q", d.Name, d.Table)
 		}
 		if d.Perm == nil {
 			t.Errorf("%s: nil Perm (would default silently)", d.Name)
@@ -346,7 +348,7 @@ func TestSelectColsQuotesReservedWord(t *testing.T) {
 
 func TestBuildWhereSearch(t *testing.T) {
 	def := adminResourceByName["profiles"]
-	r := httptest.NewRequest("GET", "/x?q=alice&plan_id=pro", nil)
+	r := httptest.NewRequest("GET", "/x?q=alice&account_status=active", nil)
 	args := []any{}
 	where := def.buildWhere(r, &args)
 	if !strings.Contains(where, "ilike $1") {
@@ -355,9 +357,9 @@ func TestBuildWhereSearch(t *testing.T) {
 	if len(args) < 1 || args[0] != "%alice%" {
 		t.Errorf("expected wildcard search arg, got %v", args)
 	}
-	// plan_id is a declared field, so it becomes an exact filter.
-	if !strings.Contains(where, `"plan_id"`) {
-		t.Errorf("expected plan_id filter, got %q", where)
+	// account_status is a declared field, so it becomes an exact filter.
+	if !strings.Contains(where, `"account_status"`) {
+		t.Errorf("expected account_status filter, got %q", where)
 	}
 }
 

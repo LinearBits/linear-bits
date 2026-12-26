@@ -40,27 +40,41 @@ func TestAdminGrantIsIdempotentOnTheSuppliedKey(t *testing.T) {
 
 	const ownerID = "52000000-0000-4000-8000-000000000278"
 	const targetID = "52000000-0000-4000-8000-000000000279"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from billing.meter_balances where profile_id = $1`, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.meter_ledger where profile_id = $1`, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.grants where profile_id = $1`, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, ownerID, targetID)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Grant Owner', false, true, 'owner', 'free', 'none'),
-  ($2, 'grant-idem-target-278@example.com', 'Grant Target', false, false, null, 'free', 'none')`,
-		ownerID, targetID); err != nil {
+  ($1, $3, 'Grant Owner', false, now()),
+  ($2, 'grant-idem-target-278@example.com', 'Grant Target', false, now())`,
+		ownerID, targetID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none'), ($2, 'free', 'none')`, ownerID, targetID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	engine := app.NewEntitlementEngine(db)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
-			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
+			ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner",
 		}},
 		admin.WithEntitlementEngine(engine), app.AdminOwnership(db))
 	h.Register(mux)
@@ -86,7 +100,7 @@ values
 select (select count(*) from billing.grants where profile_id = $1 and source_kind = 'admin'),
        (select count(*) from billing.meter_ledger
         where profile_id = $1 and meter_key = $2 and reason = 'admin_grant'),
-       (select count(*) from kernel.audit_logs
+       (select count(*) from platform.audit_logs
         where actor_profile_id = $3 and action = 'billing.grant_create')`,
 			targetID, entitlementkit.MeterAIRequests, ownerID).Scan(&grants, &credits, &audits); err != nil {
 			t.Fatal(err)
@@ -143,27 +157,38 @@ func TestAdminGrantReasonsDropNULIntegration(t *testing.T) {
 	}
 	const ownerID = "52000000-0000-4000-8000-000000000288"
 	const targetID = "52000000-0000-4000-8000-000000000289"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, ownerID)
 		_, _ = pool.Exec(ctx, `delete from billing.grants where profile_id = $1`, targetID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, ownerID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, ownerID, targetID)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Grant Owner', false, true, 'owner', 'free', 'none'),
-  ($2, 'grant-nul-target-289@example.com', 'Grant Target', false, false, null, 'free', 'none')`,
-		ownerID, targetID); err != nil {
+  ($1, $2, 'Grant Owner', false, now()),
+  ($3, 'grant-nul-target-289@example.com', 'Grant Target', false, now())`,
+		ownerID, ownerEmail, targetID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none'), ($2, 'free', 'none')`, ownerID, targetID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
-			ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner",
+			ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner",
 		}},
 		admin.WithEntitlementEngine(app.NewEntitlementEngine(db)), app.AdminOwnership(db))
 	h.Register(mux)
@@ -194,8 +219,8 @@ values
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-select (select after_json->>'reason' from kernel.audit_logs where actor_profile_id = $1 and action = 'billing.grant_create'),
-       (select summary from kernel.audit_logs where actor_profile_id = $1 and action = 'billing.grant_revoke')`,
+select (select after_json->>'reason' from platform.audit_logs where actor_profile_id = $1 and action = 'billing.grant_create'),
+       (select summary from platform.audit_logs where actor_profile_id = $1 and action = 'billing.grant_revoke')`,
 		ownerID).Scan(&reason, &summary); err != nil {
 		t.Fatal(err)
 	}

@@ -36,17 +36,20 @@ func TestStaffReadsOfALearnerAreAuditedOncePerWindow(t *testing.T) {
 	const actorID = "53000000-0000-4000-8000-000000000401"
 	const targetID = "53000000-0000-4000-8000-000000000402"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1 or record_id = $2`, actorID, targetID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1 or record_id = $2`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, actorID, targetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, actorID, targetID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status, account_status)
-values ($1, 'staff-view-401@linearbits.com', 'Support', false, false, 'support', 'free', 'none', 'active'),
-       ($2, 'staff-view-402@example.com', 'Learner', false, false, null, 'free', 'none', 'active')`,
+insert into identity.users (id, email, display_name, is_anonymous, account_status, email_verified_at)
+values ($1, 'staff-view-401@linearbits.com', 'Support', false, 'active', now()),
+       ($2, 'staff-view-402@example.com', 'Learner', false, 'active', now())`,
 		actorID, targetID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'support')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	mux := http.NewServeMux()
@@ -66,7 +69,7 @@ values ($1, 'staff-view-401@linearbits.com', 'Support', false, false, 'support',
 		t.Helper()
 		var n int
 		if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where actor_profile_id = $1 and record_id = $2 and resource = 'profiles' and action = 'view'
   and after_json ->> 'block' = $3`, actorID, targetID, block).Scan(&n); err != nil {
 			t.Fatal(err)
@@ -81,7 +84,7 @@ where actor_profile_id = $1 and record_id = $2 and resource = 'profiles' and act
 			t.Errorf("%s read twice in the window left %d view rows, want 1", block, got)
 		}
 	}
-	if _, err := pool.Exec(ctx, `update kernel.audit_logs set created_at = now() - interval '1 hour'
+	if _, err := pool.Exec(ctx, `update platform.audit_logs set created_at = now() - interval '1 hour'
 where actor_profile_id = $1 and action = 'view'`, actorID); err != nil {
 		t.Fatal(err)
 	}

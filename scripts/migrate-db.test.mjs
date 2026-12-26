@@ -75,11 +75,11 @@ const ledger = JSON.parse(process.env.SEED_LEDGER_JSON);
 const rowCountFailures = new Set(JSON.parse(process.env.SEED_ROW_COUNT_FAILURES));
 const invariantFailures = new Set(JSON.parse(process.env.SEED_INVARIANT_FAILURES));
 const markers = {
-  achievements: 'insert into public.achievements',
-  jobtrace_companies: 'insert into linear_job.jobtrace_companies',
-  content: 'insert into public.courses',
-  content_enrichment: 'insert into public.pattern_cards',
-  memory_rooms: 'insert into public.memory_room_specs',
+  achievements: 'insert into learn.achievements',
+  jobtrace_companies: 'insert into jobs.jobtrace_companies',
+  content: 'insert into learn.courses',
+  content_enrichment: 'insert into learn.pattern_cards',
+  memory_rooms: 'insert into learn.memory_room_specs',
 };
 const conditions = {
   seed_unchanged: ledger[name] === checksum,
@@ -242,6 +242,25 @@ test('unchanged seed checksums skip every canonical seed body', () => {
     for (const name of Object.keys(seedFiles)) {
       assert.match(run.sql(name), /\\if :seed_unchanged[\s\S]+\\else[\s\S]+insert into/i);
     }
+  } finally {
+    run.cleanup();
+  }
+});
+
+test('MIGRATION_MODULES=shop migrates ERP + core schemas and skips learn/jobs seeds', () => {
+  const run = runMigration({
+    ledgerOverrides: {
+      achievements: '0'.repeat(64),
+      jobtrace_companies: '0'.repeat(64),
+      content: '0'.repeat(64),
+    },
+    env: { MIGRATION_MODULES: 'shop' },
+  });
+  try {
+    assert.equal(run.result.status, 0, `${run.result.stdout}\n${run.result.stderr}`);
+    assert.equal(run.migrateRuns.length, 1);
+    assert.deepEqual(run.events, []);
+    assert.deepEqual(run.seeded, []);
   } finally {
     run.cleanup();
   }

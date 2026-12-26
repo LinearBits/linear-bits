@@ -36,6 +36,8 @@ type Database struct {
 	// MigrationApproval is MIGRATIONS_APPROVED_THROUGH and whether this
 	// environment needs it (see migrate.ApprovalFrom).
 	MigrationApproval migrate.Approval
+	// MigrationModules selects which schema modules boot migrations apply.
+	MigrationModules []string
 }
 
 // NeedsLifecycle reports a boot that migrates or seeds, which is when the
@@ -45,6 +47,7 @@ func (d Database) NeedsLifecycle() bool {
 }
 
 func loadDatabase(get Lookup, env Environment) Database {
+	mods, _ := migrate.ParseModules(get(migrate.ModulesEnv))
 	return Database{
 		URL:               strings.TrimSpace(get("DATABASE_URL")),
 		BypassURL:         strings.TrimSpace(get("RLS_BYPASS_DATABASE_URL")),
@@ -57,6 +60,7 @@ func loadDatabase(get Lookup, env Environment) Database {
 		RunJobtraceSeed:   sharedconfig.EnabledIn(get, "RUN_JOBTRACE_SEED"),
 		Production:        env.Production,
 		MigrationApproval: migrate.ApprovalFrom(get),
+		MigrationModules:  mods,
 	}
 }
 

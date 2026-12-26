@@ -29,7 +29,7 @@ func validateItemBindingsForPublish(ctx context.Context, q itemQuerier, item *Co
 		} else {
 			var live bool
 			err := q.QueryRow(ctx, `
-select archived_at is null from public.problems where id = $1 for share`, *item.ProblemID).Scan(&live)
+select archived_at is null from learn.problems where id = $1 for share`, *item.ProblemID).Scan(&live)
 			if err != nil && !database.IsNoRows(err) {
 				return err
 			}
@@ -77,7 +77,7 @@ func lockItemsForPublish(ctx context.Context, tx pgx.Tx, id string, published bo
 	ids := []string{id}
 	if published {
 		var prereqs []string
-		err := tx.QueryRow(ctx, `select prereqs from public.items where id = $1`, id).Scan(&prereqs)
+		err := tx.QueryRow(ctx, `select prereqs from learn.items where id = $1`, id).Scan(&prereqs)
 		if database.IsNoRows(err) {
 			return nil, false, nil
 		}
@@ -97,7 +97,7 @@ func lockItemsForPublish(ctx context.Context, tx pgx.Tx, id string, published bo
 			mode = "update"
 		}
 		var got string
-		err := tx.QueryRow(ctx, `select id from public.items where id = $1 for `+mode, lockID).Scan(&got)
+		err := tx.QueryRow(ctx, `select id from learn.items where id = $1 for `+mode, lockID).Scan(&got)
 		if database.IsNoRows(err) {
 			continue
 		}
@@ -115,7 +115,7 @@ func lockItemsForPublish(ctx context.Context, tx pgx.Tx, id string, published bo
 // order lockItemsForPublish uses.
 func lockItemRows(ctx context.Context, tx pgx.Tx, ids []string) error {
 	rows, err := tx.Query(ctx, `
-select id from public.items where id = any($1::text[]) order by id collate "C" for update`, ids)
+select id from learn.items where id = any($1::text[]) order by id collate "C" for update`, ids)
 	if err != nil {
 		return err
 	}
@@ -232,7 +232,7 @@ func (r *Repository) UpdateItemPublished(
 
 func setPublishedAt(ctx context.Context, tx pgx.Tx, id string, published bool) error {
 	_, err := tx.Exec(ctx, `
-update public.items
+update learn.items
 set published_at = case when $2 then coalesce(published_at, now()) else null end,
     updated_at = now()
 where id = $1`, id, published)
@@ -246,7 +246,7 @@ func (r *Repository) ListItemRevisions(
 ) ([]ContentItemRevision, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select id, item_id, content_version, action, snapshot, created_at
-from public.content_item_revisions
+from learn.content_item_revisions
 where item_id = $1
 order by created_at desc, id desc
 limit $2`, id, limit)

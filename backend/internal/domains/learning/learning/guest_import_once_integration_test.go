@@ -28,10 +28,10 @@ func TestGuestImportIsOncePerAccountAndLatchesInsideTheTransaction(t *testing.T)
 		t.Fatal(err)
 	}
 	var attempts, reps int
-	if err := pool.QueryRow(ctx, `select attempts from public.problem_progress where profile_id = $1 and problem_id = 'guest-once-problem'`, owner).Scan(&attempts); err != nil {
+	if err := pool.QueryRow(ctx, `select attempts from learn.problem_progress where profile_id = $1 and problem_id = 'guest-once-problem'`, owner).Scan(&attempts); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select reps from public.review_schedule where profile_id = $1 and problem_id = 'guest-once-problem'`, owner).Scan(&reps); err != nil {
+	if err := pool.QueryRow(ctx, `select reps from learn.review_schedule where profile_id = $1 and problem_id = 'guest-once-problem'`, owner).Scan(&reps); err != nil {
 		t.Fatal(err)
 	}
 	if attempts >= 10000 || reps >= 9999 {

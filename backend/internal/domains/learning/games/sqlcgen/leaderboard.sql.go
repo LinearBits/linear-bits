@@ -12,6 +12,7 @@ import (
 )
 
 const leaderboardGameRows = `-- name: LeaderboardGameRows :many
+
 select
   row_number() over (order by gs.mmr desc, gs.wins desc) as rank,
   gs.profile_id,
@@ -19,7 +20,7 @@ select
   gs.wins,
   gs.losses,
   gs.matches_played
-from public.game_stats gs
+from learn.game_stats gs
 where gs.game_id = $1
 order by gs.mmr desc, gs.wins desc
 limit $2
@@ -39,6 +40,8 @@ type LeaderboardGameRowsRow struct {
 	MatchesPlayed int32       `json:"matches_played"`
 }
 
+// LeaderboardGameRows and LeaderboardRecentRows remain; GlobalLearnerScores
+// lives in domains/learning/learning (owner of learn.learner_profiles).
 func (q *Queries) LeaderboardGameRows(ctx context.Context, arg LeaderboardGameRowsParams) ([]LeaderboardGameRowsRow, error) {
 	rows, err := q.db.Query(ctx, leaderboardGameRows, arg.Game, arg.RowLimit)
 	if err != nil {
@@ -71,8 +74,8 @@ select
   row_number() over (order by count(*) desc) as rank,
   mp.profile_id,
   count(*) as wins
-from public.match_participants mp
-join public.matches m on m.id = mp.match_id
+from learn.match_participants mp
+join learn.matches m on m.id = mp.match_id
 where mp.placement = 1
   and m.ended_at >= $1
   and ($2::text is null or m.game_id = $2::text)

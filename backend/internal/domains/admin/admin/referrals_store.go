@@ -17,7 +17,7 @@ func referralCodeFor(ctx context.Context, q interface {
 }, profileID string, mintIfMissing bool) (string, error) {
 	var code string
 	err := q.QueryRow(ctx,
-		`select code from public.referral_codes where profile_id = $1::uuid`, profileID,
+		`select code from platform.referral_codes where profile_id = $1::uuid`, profileID,
 	).Scan(&code)
 	if err == nil {
 		return code, nil
@@ -37,7 +37,7 @@ func referralCodeFor(ctx context.Context, q interface {
 		// whatever the winner wrote; only a code collision (unique on code)
 		// surfaces as an error, and that is retried with a fresh draw.
 		err = q.QueryRow(ctx, `
-insert into public.referral_codes (profile_id, code)
+insert into platform.referral_codes (profile_id, code)
 values ($1::uuid, $2)
 on conflict (profile_id) do update set profile_id = excluded.profile_id
 returning code`, profileID, candidate).Scan(&code)
@@ -69,9 +69,9 @@ select
   count(*) filter (where c.referrer_profile_id = $1::uuid and c.referrer_rewarded_at is not null
                      and c.revoked_at is null),
   max(c.granted_until) filter (where c.redeemed_by_profile_id = $1::uuid and c.referral_claim and c.revoked_at is null),
-  exists (select 1 from public.referral_codes rc where rc.profile_id = $1::uuid and rc.disabled_at is not null),
-  (select count(*) from public.referral_visits v where $3 <> '' and v.code = $3)
-from public.comp_invitations c
+  exists (select 1 from platform.referral_codes rc where rc.profile_id = $1::uuid and rc.disabled_at is not null),
+  (select count(*) from platform.referral_visits v where $3 <> '' and v.code = $3)
+from platform.comp_invitations c
 where c.source = 'referral'
   and (c.referrer_profile_id = $1::uuid or c.redeemed_by_profile_id = $1::uuid)`,
 		profileID, time.Now().UTC().Add(-program.window()), code,
@@ -87,7 +87,7 @@ where c.source = 'referral'
 
 	awardedAt := map[int]time.Time{}
 	awardRows, err := h.db.Pool().Query(ctx, `
-select referrals, awarded_at from public.referral_milestone_awards where profile_id = $1::uuid`, profileID)
+select referrals, awarded_at from platform.referral_milestone_awards where profile_id = $1::uuid`, profileID)
 	if err != nil {
 		return err
 	}
@@ -108,7 +108,7 @@ select referrals, awarded_at from public.referral_milestone_awards where profile
 
 	historyRows, err := h.db.Pool().Query(ctx, `
 select c.id::text, coalesce(c.email, ''), c.redeemed_at, c.referrer_rewarded_at, c.revoked_at
-from public.comp_invitations c
+from platform.comp_invitations c
 where c.source = 'referral' and c.referrer_profile_id = $1::uuid and c.redeemed_at is not null
 order by c.redeemed_at desc, c.id desc
 limit $2`, profileID, referralHistoryLimit)
@@ -173,7 +173,7 @@ func (h *Handler) claimReferralOnTx(ctx context.Context, tx pgx.Tx, claimantID, 
 	}
 	var referrerID string
 	err := tx.QueryRow(ctx,
-		`select profile_id::text from public.referral_codes where code = $1 and disabled_at is null`, code,
+		`select profile_id::text from platform.referral_codes where code = $1 and disabled_at is null`, code,
 	).Scan(&referrerID)
 	if database.IsNoRows(err) {
 		return time.Time{}, errReferralUnknownCode
@@ -204,7 +204,7 @@ func (h *Handler) claimReferralOnTx(ctx context.Context, tx pgx.Tx, claimantID, 
 	var claimedBefore bool
 	if err := tx.QueryRow(ctx, `
 select exists (
-  select 1 from public.comp_invitations c
+  select 1 from platform.comp_invitations c
   where c.source = 'referral'
     and (c.referral_claim or c.note like 'Referral: %')
     and c.redeemed_by_profile_id = $1::uuid
@@ -252,7 +252,7 @@ select exists (
 		return time.Time{}, err
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, plan_id, duration, note, expires_at, redeemed_at, redeemed_by_profile_id,
    granted_until, source, referrer_profile_id, referral_claim, granted_from)
 values ($1, $2, $3, $4, now(), now(), $5::uuid, $6, 'referral', $7::uuid, true, $8)`,
@@ -271,9 +271,9 @@ values ($1, $2, $3, $4, now(), now(), $5::uuid, $6, 'referral', $7::uuid, true, 
 
 func (h *Handler) recordReferralVisit(ctx context.Context, code, visitor, landingPath string) error {
 	_, err := h.db.Pool().Exec(ctx, `
-insert into public.referral_visits (code, visitor_hash, landing_path)
+insert into platform.referral_visits (code, visitor_hash, landing_path)
 select $1, $2, $3
-where exists (select 1 from public.referral_codes where code = $1)
+where exists (select 1 from platform.referral_codes where code = $1)
 on conflict do nothing`, code, visitor, landingPath)
 	return err
 }

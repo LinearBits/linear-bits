@@ -286,8 +286,8 @@ func UpsertAssessmentResultBatch(ctx context.Context, conn BatchSender, args []U
 
 // UpsertProblemMemoryPersonalBatch pipelines many UpsertProblemMemoryPersonal
 // statements into one round trip.
-func UpsertProblemMemoryPersonalBatch(ctx context.Context, conn BatchSender, args []UpsertProblemMemoryPersonalParams) ([]ProblemMemoryCard, error) {
-	return mapBatchChunks(args, func(chunk []UpsertProblemMemoryPersonalParams) ([]ProblemMemoryCard, error) {
+func UpsertProblemMemoryPersonalBatch(ctx context.Context, conn BatchSender, args []UpsertProblemMemoryPersonalParams) ([]LearnProblemMemoryCard, error) {
+	return mapBatchChunks(args, func(chunk []UpsertProblemMemoryPersonalParams) ([]LearnProblemMemoryCard, error) {
 		batch := &pgx.Batch{}
 		for _, arg := range chunk {
 			batch.Queue(upsertProblemMemoryPersonal,
@@ -296,9 +296,9 @@ func UpsertProblemMemoryPersonalBatch(ctx context.Context, conn BatchSender, arg
 		}
 		br := conn.SendBatch(ctx, batch)
 		defer br.Close()
-		out := make([]ProblemMemoryCard, 0, len(chunk))
+		out := make([]LearnProblemMemoryCard, 0, len(chunk))
 		for range chunk {
-			var i ProblemMemoryCard
+			var i LearnProblemMemoryCard
 			if err := br.QueryRow().Scan(
 				&i.ProfileID, &i.ProblemID, &i.PersonalTitle, &i.PersonalBody, &i.PersonalUpdatedAt,
 				&i.Scene, &i.SceneUpdatedAt, &i.CreatedAt, &i.UpdatedAt,
@@ -313,8 +313,8 @@ func UpsertProblemMemoryPersonalBatch(ctx context.Context, conn BatchSender, arg
 
 // UpsertProblemMemorySceneBatch pipelines many UpsertProblemMemoryScene
 // statements into one round trip.
-func UpsertProblemMemorySceneBatch(ctx context.Context, conn BatchSender, args []UpsertProblemMemorySceneParams) ([]ProblemMemoryCard, error) {
-	return mapBatchChunks(args, func(chunk []UpsertProblemMemorySceneParams) ([]ProblemMemoryCard, error) {
+func UpsertProblemMemorySceneBatch(ctx context.Context, conn BatchSender, args []UpsertProblemMemorySceneParams) ([]LearnProblemMemoryCard, error) {
+	return mapBatchChunks(args, func(chunk []UpsertProblemMemorySceneParams) ([]LearnProblemMemoryCard, error) {
 		batch := &pgx.Batch{}
 		for _, arg := range chunk {
 			batch.Queue(upsertProblemMemoryScene,
@@ -323,9 +323,9 @@ func UpsertProblemMemorySceneBatch(ctx context.Context, conn BatchSender, args [
 		}
 		br := conn.SendBatch(ctx, batch)
 		defer br.Close()
-		out := make([]ProblemMemoryCard, 0, len(chunk))
+		out := make([]LearnProblemMemoryCard, 0, len(chunk))
 		for range chunk {
-			var i ProblemMemoryCard
+			var i LearnProblemMemoryCard
 			if err := br.QueryRow().Scan(
 				&i.ProfileID, &i.ProblemID, &i.PersonalTitle, &i.PersonalBody, &i.PersonalUpdatedAt,
 				&i.Scene, &i.SceneUpdatedAt, &i.CreatedAt, &i.UpdatedAt,
@@ -340,17 +340,17 @@ func UpsertProblemMemorySceneBatch(ctx context.Context, conn BatchSender, args [
 
 // UpsertMemoryRoomChoiceBatch pipelines many UpsertMemoryRoomChoice statements
 // into one round-trip, same as UpsertLessonReadBatch etc. above.
-func UpsertMemoryRoomChoiceBatch(ctx context.Context, conn BatchSender, args []UpsertMemoryRoomChoiceParams) ([]MemoryRoomChoice, error) {
-	return mapBatchChunks(args, func(chunk []UpsertMemoryRoomChoiceParams) ([]MemoryRoomChoice, error) {
+func UpsertMemoryRoomChoiceBatch(ctx context.Context, conn BatchSender, args []UpsertMemoryRoomChoiceParams) ([]LearnMemoryRoomChoice, error) {
+	return mapBatchChunks(args, func(chunk []UpsertMemoryRoomChoiceParams) ([]LearnMemoryRoomChoice, error) {
 		batch := &pgx.Batch{}
 		for _, arg := range chunk {
 			batch.Queue(upsertMemoryRoomChoice, arg.ProfileID, arg.ItemID, arg.RoomID, arg.ChosenAt)
 		}
 		br := conn.SendBatch(ctx, batch)
 		defer br.Close()
-		out := make([]MemoryRoomChoice, 0, len(chunk))
+		out := make([]LearnMemoryRoomChoice, 0, len(chunk))
 		for range chunk {
-			var i MemoryRoomChoice
+			var i LearnMemoryRoomChoice
 			if err := br.QueryRow().Scan(
 				&i.ProfileID, &i.ItemID, &i.RoomID, &i.ChosenAt, &i.CreatedAt, &i.UpdatedAt,
 			); err != nil {

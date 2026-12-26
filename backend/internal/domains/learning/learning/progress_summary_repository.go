@@ -21,11 +21,11 @@ func (r *Repository) ResumePortfolioProgress(ctx context.Context, profileID stri
 		  coalesce((select max(run_length)::int from (
 		    select count(*) as run_length from (
 		      select day - row_number() over (order by day)::int as run_key
-		      from (select distinct day from public.learning_activity_days
+		      from (select distinct day from learn.learning_activity_days
 		            where profile_id = $1 and day <= current_date) activity
 		    ) grouped_days group by run_key
 		  ) runs), 0)
-		from public.problem_progress
+		from learn.problem_progress
 		where profile_id = $1`,
 		oid,
 	).Scan(&solvedCount, &masteredCount, &bestStreakDays)
@@ -54,15 +54,15 @@ func (r *Repository) ValueProgress(ctx context.Context, profileID string) (Value
 		  coalesce((select max(run_length)::int from (
 		    select count(*) as run_length from (
 		      select day - row_number() over (order by day)::int as run_key
-		      from (select distinct day from public.learning_activity_days
+		      from (select distinct day from learn.learning_activity_days
 		            where profile_id = $1 and day <= current_date) activity
 		    ) grouped_days group by run_key
 		  ) runs), 0),
-		  (select count(*)::int from public.review_schedule where profile_id = $1 and due <= now()),
-		  (select count(distinct day)::int from public.learning_activity_days
+		  (select count(*)::int from learn.review_schedule where profile_id = $1 and due <= now()),
+		  (select count(distinct day)::int from learn.learning_activity_days
 		    where profile_id = $1 and day >= current_date - 29 and day <= current_date),
-		  (select count(*)::int from public.learning_mistake_journal where profile_id = $1 and resolved_at is null)
-		from public.problem_progress
+		  (select count(*)::int from learn.learning_mistake_journal where profile_id = $1 and resolved_at is null)
+		from learn.problem_progress
 		where profile_id = $1`, oid,
 	).Scan(&v.Solved, &v.Mastered, &v.BestStreakDays, &v.DueReviews, &v.ActiveDays30, &v.OpenMistakes)
 	return v, err
@@ -84,13 +84,13 @@ func (r *Repository) WeeklyLearningProgress(ctx context.Context, profileID strin
 		        and coalesce(run_passed_at, last_attempt_at) > $2
 		        and coalesce(run_passed_at, last_attempt_at) <= $3
 		    )::int as solved_in_window
-		  from public.problem_progress
+		  from learn.problem_progress
 		  where profile_id = $1
 		)
 		select
 		  progress.total_solved,
 		  progress.solved_in_window,
-		  (select count(*)::int from public.learning_mistake_journal where profile_id = $1 and resolved_at is null)
+		  (select count(*)::int from learn.learning_mistake_journal where profile_id = $1 and resolved_at is null)
 		from progress`,
 		oid, since, until,
 	).Scan(&totalSolved, &solvedInWindow, &openMistakes)

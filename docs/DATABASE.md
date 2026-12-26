@@ -19,73 +19,38 @@ into shared tables with one tenancy model. Later changes are timestamped migrati
 
 | Schema | Owner | Holds |
 | --- | --- | --- |
-| `public` | Pad API (`backend/internal`) | Identity and access (`profiles`, auth providers, sessions, admin roles, the single platform owner), learning and content (courses, topics, items, problems, progress, memory rooms, pattern cards, `extension_account_storage`, `extension_course_migrations`), interviews and canvases, `yjs_documents`, platform ops (feature flags, analytics telemetry, client errors, retention), the lifecycle ledgers (`schema_migrations`, `seed_runs`, `seed_metadata`), and module tables `ext_<module>_*` |
-| `linear_job` | Embedded Linear Jobs (`../linear-job/backend` via `backend/shared/jobcontract`) | Jobs: `jobtrace_*` boards, jobs, applications, AI Apply, mail, saved searches; `employer_*` workspaces; `resumes` and their variants, snapshots and AI cache; the company registry |
-| `billing` | Pad API (`backend/internal/domains/commerce/billing`) | Services, entitlements, plans, prices, offers, grants, meters, promo codes, purchases, `stripe_webhook_events` (Pad and ERP, by `source_domain`), `checkout_starts`, `refunds`, `subscription_events`, `erp_revenue_postings`, and the `unified_revenue_ledger` view |
-| `kernel` | Embedded ERP | Tenants, companies, users (`users.pad_profile_id` links a LinearBits account), roles, the unified `audit_logs`, `notifications`, `notification_email_outbox` and `notification_preferences`, event outbox, entity revisions |
-| `commerce`, `supply`, `finance`, `people`, `crm_ops`, `analytics`, `automation` | Embedded ERP suites (`../linear-erp/backend/internal/suites`) | One schema per suite. `crm_ops` also holds the unified `appointments` and `calendly_*` scheduling, `tickets` and `ticket_comments` (support and product feedback), `documents` (knowledge base and studio articles), and `collab_boards`; `people` holds `employee_certifications`, Learn credentials synced into HR |
+| `public` | Platform migration engine | PostgreSQL extensions (`pgcrypto`, `pg_trgm`, `btree_gist`, and `vector` where available) and `public.schema_migrations` only (**0 application tables**) |
+| `identity` | Pad API (`domains/identity/profile`, `domains/identity/auth`) | Unified human accounts (`identity.users` `uuid` PK), sessions, OAuth/SSO identities, native sign-in, `user_roles`, `platform_owner_policy`, `user_files` |
+| `platform` | Pad API (`platform/*`, `domains/admin/*`, `domains/enterprise/*`) | Feature flags, `pages`, `audit_logs`, `notifications`, `notification_email_outbox`, `notification_preferences`, `feedback_tickets`, `erp_learning_sync_watermarks`, `seed_runs`, `seed_metadata`, referrals, comp invitations, analytics/telemetry, client errors, retention |
+| `billing` | Pad API (`domains/commerce/billing`, `domains/commerce/entitlement`) | Services, entitlements, plans, prices, `accounts`, offers, grants, meters, promo codes, purchases, `stripe_webhook_events`, `checkout_starts`, `refunds`, `subscription_events`, `erp_revenue_postings`, `unified_revenue_ledger` |
+| `learn` | Pad API (`domains/learning/*`, `domains/admin/youtubestudio`) | Courses, topics, items, problems, solutions, memory rooms, pattern cards, quizzes, FSRS progress, study journals, `articles`, `credentials`, `extension_account_storage`, `ext_<module>_*` |
+| `jobs` | Embedded Linear Jobs (`../linear-job/backend` via `backend/shared/jobcontract`) | Jobs: `jobtrace_*`, `employer_*`, `resumes` and AI cache, jobseeker profile & company registry |
+| `collab` | Pad API (`domains/collab/*`, `domains/career/*`) | `collab_profiles`, `collab_boards`, `collab_room_bans`, `interview_sessions`, `yjs_documents`, `appointments`, `calendly_*`, `company_prep`, `voice_clones` |
+| `video` | Video Studio & YouTube Studio (`repo:linear-video`, `domains/admin/youtubestudio`) | `youtube_*`/`voice_*` tables and the 17 standalone `linear-video` studio tables |
+| `erp` | Embedded Linear ERP (`../linear-erp/backend`) | Single unified business schema: `tenants`, `companies`, `workspace_members` (`user_id` linking to `identity.users(id)`), `user_roles`, `roles`, `audit_logs`, `notifications`, `ml_predictions`, and all ERP workspace entities under RLS |
 
-Pad code reaches ERP data only through the ERP's ports and the unified tables above; ERP code
-never reads Pad's tables except `public.profiles` by link. Every migrated database holds every
-schema; `ERP_ENABLED=false` only keeps the ERP runtime off.
+Pad code reaches ERP data only through `shared/erpcontract`; ERP code never queries Pad tables directly across schemas (**zero cross-schema foreign keys**). `MIGRATION_MODULES` (`shop` vs `all`, default `all`) controls which business schema modules are migrated. `ERP_ENABLED=false` only keeps the ERP runtime off.
 
 ### Tenancy and row-level security
 
-Shared tables carry `tenant_id` referencing `kernel.tenants`. Three kinds of tenant exist: the
-deterministic **system** tenant (`kernel.system_tenant_id()`, `00000000-0000-4000-8000-000000000001`;
-`database.SystemTenantID` in Go) for platform-scoped rows, an auto-provisioned **personal**
-tenant per member, and an **organization** tenant per ERP workspace. Every table in a suite
-schema that carries `tenant_id` has `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`
+ERP tables in the `erp` schema carry `tenant_id` referencing `erp.tenants`. Two primary tenant scopes exist in ERP: the
+deterministic **system** tenant (`erp.system_tenant_id()`, `00000000-0000-4000-8000-000000000001`;
+`database.SystemTenantID` in Go) and **organization** tenants per ERP workspace (`personal` tenants are no longer auto-provisioned on signup). Every tenant-scoped table in `erp` has `ENABLE ROW LEVEL SECURITY`, `FORCE ROW LEVEL SECURITY`
 (so the table owner is bound too) and one `tenant_isolation` policy:
 
 ```sql
 USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
 ```
 
-No session setting reads across tenants: `20261214094616_rls_bypass_role_boundary.sql` removed
-the old `app.bypass_rls` escape from every policy, and `scripts/check-migrations.sh` rejects a
-later migration that mentions it. Only a role that bypasses row-level security reads across
+No session setting reads across tenants: only a role that bypasses row-level security reads across
 tenants, so the database is reached through three roles:
 
-- `DATABASE_URL`, the runtime role, is `NOSUPERUSER NOBYPASSRLS` and sees one tenant at a time.
-- `OWNER_DATABASE_URL` runs migrations, seeds and backups and owns the `SECURITY DEFINER`
-  functions, among them the signup triggers that write a new member's personal tenant. It must be
-  a superuser or `BYPASSRLS`; the boundary migration refuses to run otherwise.
-- `RLS_BYPASS_DATABASE_URL` is a `LOGIN NOSUPERUSER BYPASSRLS` role with DML only. The Pad API and
-  the embedded ERP each open a small pool on it (`RLS_BYPASS_DB_MAX_CONNS`, default 5) for
-  cross-tenant work. Production refuses to start without it. Boot checks the role and that it
-  reaches the same database as `DATABASE_URL` before migrating, so a wrong URL leaves the schema
-  as it was. Elsewhere, a superuser `DATABASE_URL` serves that work itself, and otherwise it fails
-  with `ErrNoBypassPool`. The pool carries every cross-tenant path (notification inbox, admin
-  audit and revenue scans, erasure, the ERP's outbox, scheduler, logins and platform console), so
-  raise `RLS_BYPASS_DB_MAX_CONNS` when those queue.
+- `DATABASE_URL`, the runtime role, is `NOSUPERUSER NOBYPASSRLS` and sees one tenant at a time inside `erp`.
+- `OWNER_DATABASE_URL` runs migrations, seeds and backups and owns `SECURITY DEFINER` functions.
+- `RLS_BYPASS_DATABASE_URL` is a `LOGIN NOSUPERUSER BYPASSRLS` role with DML only. Both the Pad API and
+  the embedded ERP open a small pool on it (`RLS_BYPASS_DB_MAX_CONNS`, default 5) for cross-tenant work.
 
-The compose stack creates both roles when it initializes an empty volume. On a volume created
-before the bypass role existed, run the same idempotent script once:
-`docker compose exec postgres sh /docker-entrypoint-initdb.d/01-init-roles.sh`.
-
-The Pad pool (`backend/internal/platform/database/db.go`) starts every connection with
-`app.tenant_id` set to the system tenant, so platform code reads platform rows without ceremony and scopes member rows by `owner_profile_id` in SQL. The tables
-Pad brought into `crm_ops` (the `calendly_*` scheduling tables, `collab_boards`,
-`collab_room_bans`, `feedback_saved_replies`, `product_feedback_screenshots`, the feedback digest
-tables) carry a second permissive policy, `pad_platform_session`
-(`20261201025645_pad_session_access_to_member_tenant_rows.sql`): a session running as the system
-tenant may read and write their rows whatever tenant they carry, so the rows Pad stamps with a
-member's personal tenant (scheduling event types and availability, bookings, boards) stay
-reachable under a `NOSUPERUSER NOBYPASSRLS` runtime role such as the one the compose stack
-creates. On `crm_ops.appointments`, which the ERP shares, the grant covers only rows Pad books
-(`booking_origin <> 'erp'`). Policies are OR-ed, so `tenant_isolation` still isolates ERP
-sessions, which run as an organization or personal tenant. Code that acts for a tenant runs inside
-`database.WithTenantTx`, which pins `app.tenant_id` transaction-locally. The few platform-wide
-operations (owner audit browsing, notification inboxes, revenue ledgers, GDPR erasure and account
-closure across tenants) run on the bypass pool through `database.WithBypassRLSTx` or
-`DB.BypassPool`. The ERP's own pool wrapper (`db.RLSPool`) sets the request's tenant per
-connection and resets it on release; a scope with no tenant that only a platform operator may use
-(`tenant.BypassContext`, a tenant-less `platform_admin`, a pre-onboarding `setup_admin`) runs on
-the bypass pool instead, and the packages allowed to build one are listed in
-`../linear-erp/backend/internal/quality/rls_bypass_test.go`. `public`, `linear_job` and `billing`
-tables are profile-scoped by the application rather than by RLS; the four `billing` tables that
-carry `tenant_id` are the exception and follow the suite rule.
+The Pad pool (`backend/internal/platform/database/db.go`) sets `app.tenant_id` to the system tenant when executing ERP system queries, and scopes member rows in `identity`, `platform`, `billing`, `learn`, `collab`, `jobs`, and `video` directly by `user_id` / `profile_id` / `owner_profile_id`. Code that acts for an ERP tenant runs inside `database.WithTenantTx`, which pins `app.tenant_id` transaction-locally, while platform-wide operations run via `database.WithBypassRLSTx` or `DB.BypassPool` (for ERP, gated by `../linear-erp/backend/internal/quality/rls_bypass_test.go`).
 
 ### Conventions for new tables
 
@@ -106,16 +71,12 @@ and fails on any gap; run it against a disposable database after writing a migra
 - Do not add an index whose columns are a leading prefix of another index on the same table
   (a btree is read left to right, so the wider one answers the same lookups), and never two
   indexes with the same definition.
-- A table in a suite schema carries `tenant_id` and the RLS triple above. Write ERP migrations
-  with unqualified suite table names (`users`, not `public.users` or `kernel.users`), so they
-  resolve in every `ERP_SUITE_SCHEMAS` layout; `TestSuiteTables_AreNotNamedPublicQualified`
-  fails `public.<suite table>`.
-- Account data lives with the account: profile-owned rows reference `public.profiles` with
-  `ON DELETE CASCADE`, audit stamps with `ON DELETE SET NULL`, and every new table is covered by
-  the owning domain's `privacy.Plan` (`backend/internal/platform/privacy`) or, for a module, by its
-  `PrivacyPlan()` (see [Extending](EXTENDING.md#5-add-a-backend-api-module--database-migration)).
-- Module tables are `public.ext_<module>_*`; a module that only needs per-account JSON uses
-  `public.extension_account_storage` through `host.state` instead of a table.
+- A table in the unified `erp` schema carries `tenant_id` and `FORCE ROW LEVEL SECURITY`, written schema-qualified (`erp.<table>`). Cross-schema foreign keys are forbidden across all schemas.
+- Account data lives with the account: intra-schema child rows reference `identity.users(id)` with
+  `ON DELETE CASCADE` while cross-schema tables erase and export through the owning domain's
+  `privacy.Plan` (`backend/internal/platform/privacy`) or module `PrivacyPlan()` (see [Extending](EXTENDING.md#5-add-a-backend-api-module--database-migration)).
+- Module tables live in `learn.ext_<module>_*` (or `erp.*` for ERP modules); a module that only needs per-account JSON uses
+  `learn.extension_account_storage` through `host.state` instead of a table.
 - `SECURITY DEFINER` functions pin `SET search_path`.
 - DDL is idempotent (`IF NOT EXISTS`, `DROP ... IF EXISTS`, `ON CONFLICT`), one concern per file,
   no `BEGIN`/`COMMIT` (the engine runs each file in its own transaction with
@@ -126,36 +87,20 @@ and fails on any gap; run it against a disposable database after writing a migra
 
 ### Tree layout
 
-`public.schema_migrations.version` is the migration's full basename, with its SHA-256 in
-`checksum`. The engine applies the three-digit files first (`001`–`009`, the baseline) and then
-the fourteen-digit UTC-timestamped files in order; renaming an applied file orphans its ledger
-row and fails the `/readyz` gate described under [Railway](#railway).
+`public.schema_migrations.version` records each migration as `<module>/<filename>` (for example
+`identity/001_identity_schema`), with its SHA-256 in `checksum`, ordered by dependency module
+(`base` → `identity` → `platform` → `billing` → `learn` → `jobs` → `erp` → `collab` → `video`).
+`MIGRATION_MODULES` selects either `shop` (`base`, `identity`, `platform`, `erp`) or `all` (every business module):
 
-- `001_platform_extensions_and_schemas.sql` — extensions (`pgcrypto`, `pg_trgm`, `btree_gist`,
-  and `vector` where the server provides it), every schema, the database `search_path`, the
-  system tenant and company id functions, the lifecycle ledgers and the `updated_at` trigger
-  functions.
-- `002_erp_enterprise_schema.sql` — the embedded ERP baseline across `kernel` and the seven
-  suites, with `FORCE ROW LEVEL SECURITY`.
-- `003_identity_and_access.sql` — `public.profiles`, sessions, OAuth/SSO identities, native
-  sign-in, admin roles, the single platform owner constraint, `kernel.users.pad_profile_id`.
-- `004_learning_and_content.sql` — courses, topics, items, problems, solutions, memory rooms,
-  checkpoints, FSRS progress, study journals, AI coaching, `extension_account_storage`.
-- `005_billing_and_revenue.sql` — the `billing` schema.
-- `006_jobs_and_resumes.sql` — the `linear_job` schema.
-- `007_collab_and_interviews.sql` — interview sessions and participants, problem canvases and
-  their versions, `yjs_documents`.
-- `008_erp_unified_enterprise_pillars.sql` — the unified pillars listed under
-  [Schemas and ownership](#schemas-and-ownership) and their policies.
-- `009_platform_defaults_and_cms.sql` — seeded rows: the billing catalog (services,
-  entitlements, plans, grant rules), platform defaults and feature-flag baselines, twin item
-  aliases, company interview practice templates, and the CMS legal and help pages (`public.pages`;
-  `web/src/lib/seo/cmsPagesFromMigrations.ts` replays every `public.pages` write into the
-  prerendered shells and `legalParity.test.ts` checks the wording against what is sold).
-- `20261201013502_platform_fk_indexes_and_hardening.sql` — the index, RLS and cleanup pass
-  the conventions above come from; `20261201013503_erp_drop_duplicate_indexes.sql` — its ERP
-  half; `20261201025645_pad_session_access_to_member_tenant_rows.sql` — the
-  `pad_platform_session` policies under [Tenancy and row-level security](#tenancy-and-row-level-security).
+- `base/001_extensions_and_ledger.sql` — extensions (`pgcrypto`, `pg_trgm`, `btree_gist`, and `vector` where available) and `touch_updated_at()`.
+- `identity/001_identity_schema.sql` — `identity.users`, sessions, OAuth/SSO identities, `user_roles`, `platform_owner_policy`, `user_files`.
+- `platform/001_platform_schema.sql`, `platform/002_platform_defaults.sql` — `platform.audit_logs`, `notifications`, `feedback_*`, `pages` (`web/src/lib/seo/cmsPagesFromMigrations.ts` replays `pages` writes and `legalParity.test.ts` checks wording), `feature_flags`, `site_config`, `seed_runs`, `seed_metadata`, referrals, comp invitations, analytics/telemetry, platform reports.
+- `billing/001_billing_schema.sql`, `billing/002_billing_defaults.sql` — `billing.accounts`, plans/prices/offers, grants, meters, promos, purchases, `stripe_webhook_events`, `erp_revenue_postings`.
+- `learn/001_learn_schema.sql`, `learn/002_learn_defaults.sql` — `learn.courses`, `topics`, `items`, `problems`, `problem_progress`, `review_schedule`, memory rooms, `articles`, `credentials`, `extension_account_storage`, `ext_study_journal_entries`.
+- `jobs/001_jobs_schema.sql`, `jobs/002_jobs_defaults.sql` — `jobs.*` (`jobtrace_*`, `employer_*`, `resumes`, AI apply).
+- `erp/001_erp_schema.sql`, `erp/002_erp_defaults.sql` — unified `erp.*` schema (`erp.tenants`, `erp.companies`, `erp.workspace_members`, `erp.user_roles`, `erp.ml_predictions`, ERP module tables, RLS policies).
+- `collab/001_collab_schema.sql` — `collab.collab_profiles`, `collab_boards`, `collab_room_bans`, `interview_sessions`, `yjs_documents`, `appointments`, `calendly_*`, `company_prep`, `voice_clones`.
+- `video/001_video_schema.sql` — `video.youtube_*`, `video.voice_*`, and the 17 standalone `linear-video` studio tables.
 
 `backend/db/migrations/` is the single canonical migration tree embedded directly into the Go
 service (`backend/db/embed.go`). `make db-check` runs `scripts/check-migrations.sh` and the
@@ -445,24 +390,21 @@ The content seed includes authored notebook dialogue in reading lesson bodies. F
 
 The content seed refreshes a built-in item from its source only while that item has no editorial revision (`content_item_revisions.action` other than `created` or `source-sync`), so Content Studio edits are never overwritten. The seed and the pack-catalog apply set `linearbits.content_writer = 'source'` in their transaction, and the revision trigger records their writes as `source-sync`. Updates that change only derived columns (`updated_at`, the `embedding*` columns) record no revision. Migration `20261215055319_pad_content_revisions_ignore_source_sync.sql` reclassified earlier no-op `updated` revisions; any `updated` revision written by an older seed still blocks refreshes for its item, so an operator who wants that item to follow source again reviews its revision history and archives or reverts the editorial change. Item hard deletes answer 409 while learners hold reads, results, bookmarks, notes, drafts or a resume pointer under the item's id: archive it instead.
 
-Pad API startup creates reserved QA accounts `test1@linearbits.com` through `test20@linearbits.com` when `SEED_TEST_USER_PASSWORD` is set in a non-production runtime. Production boots refuse that variable (`APP_ENV` / `GO_ENV` / `ENVIRONMENT` / `RAILWAY_ENVIRONMENT_NAME` = `production` or `prod`). Those rows are marked `profiles.is_test` so admin metrics can exclude them. The password is never stored in SQL; it is hashed from that environment variable and re-synced when the value changes.
+Pad API startup creates reserved QA accounts `test1@linearbits.com` through `test20@linearbits.com` when `SEED_TEST_USER_PASSWORD` is set in a non-production runtime. Production boots refuse that variable (`APP_ENV` / `GO_ENV` / `ENVIRONMENT` / `RAILWAY_ENVIRONMENT_NAME` = `production` or `prod`). Those rows are marked `identity.users.is_test` so admin metrics can exclude them. The password is never stored in SQL; it is hashed from that environment variable and re-synced when the value changes.
 
 Run it twice against a fresh disposable database when validating lifecycle changes; the second run must be clean and idempotent.
 
-## Embedded Linear ERP schema
+Every ERP table lives directly in the unified `erp` schema (`backend/db/migrations/erp/`). `internal/quality/table_ownership_test.go` replays the ERP migrations and fails on a table without an owner or on SQL accessing another module's unowned table. Data crosses ERP domain modules strictly through Go ports, with zero multi-schema suite relocation (`ERP_SUITE_SCHEMAS`, `suiteschema`, and `refguard` are retired) and single-schema intra-ERP foreign keys.
 
-Pad and the embedded Linear ERP share one PostgreSQL 18 database (`DATABASE_URL`, one `*pgxpool.Pool`), one migration tree and one ledger, `public.schema_migrations`. The ERP's schema is part of `backend/db/migrations`, so every migrated database holds the ERP tables; `ERP_ENABLED=false` only keeps the ERP runtime off. Set `OWNER_DATABASE_URL` when the runtime role is a non-superuser subject to ERP `FORCE ROW LEVEL SECURITY`: migrations then run as that owner, which also owns the ERP's `SECURITY DEFINER` functions, and the runtime role is granted DML only on active schemas afterwards. Schemas beginning `legacy_` or named `cutover` / `cutover_*` remain outside runtime grants; cutovers also revoke public access to archived schemas. Owner-scoped default privileges grant access to future tables, sequences and functions in active schemas. The embedded relay uses `HOCUSPOCUS_DATABASE_URL`, a distinct `NOSUPERUSER NOBYPASSRLS` role granted only the `public.yjs_documents` privileges it needs. The baseline creates the `btree_gist`, `pg_trgm` and `pgcrypto` extensions when they are missing. All three are trusted, so a database owner without superuser can migrate, and every PostgreSQL 18 build ships them.
-
-- **Baseline.** `002_erp_enterprise_schema.sql` (`migrate.ERPBaselineVersion`) and `008_erp_unified_enterprise_pillars.sql` define the embedded ERP tables and the merged enterprise pillars inside the one tree, with the tenancy model under [Tenancy and row-level security](#tenancy-and-row-level-security). The ERP's query-performance view reads `pg_stat_statements` only where the server provides it and answers 503 otherwise. Pad's sqlc runs over `backend/sqlc.yaml`; the ERP generates `dbgen` from `../linear-erp/backend/sqlc.yaml`.
-- **Later ERP changes** are ordinary migrations whose name starts with `erp_` after the timestamp (`npm run new-migration -- erp_<what>`), such as `20261201013503_erp_drop_duplicate_indexes.sql`. The ERP's static gates (`internal/testutil/schemasql`, table ownership, suite boundaries, the FK index gate) read `001`, `002`, `008`, and any later `erp_*` migrations. List each migration or its equivalent catalog file in `../linear-erp/backend/sqlc.yaml`. Pad's sqlc run (`scripts/db/check-backend-sqlc.py`) reads every migration.
-- **Documents booked from another system**: `invoices.external_source` and `invoices.external_ref` (set together, unique per company) ensure a Linear Learn Stripe charge (`linear_learn_stripe`, the Stripe id) or refund (`refund:<id>`) books one invoice or credit note however often its posting is retried.
-- **Pad → ERP bridge ledgers**: `public.erp_learning_sync_watermarks` tracks Learn progress and HR certification catch-up (`people.employee_certifications`), and `billing.erp_revenue_postings` tracks billing money movements booked in the ERP. `billing.unified_revenue_ledger` provides a unified view across Pad Stripe revenue and ERP SaaS invoices for `GET /api/admin/billing/unified-ledger`.
-- **Unified webhook ledger**: `billing.stripe_webhook_events` holds the Stripe webhook receipts of both Pad and the ERP (`source_domain` discriminator).
-- **Retired settings**: a boot that sets `ERP_DATABASE_URL` (the old separate ERP database) is refused unless `ERP_ENABLED=false`; `RUN_ERP_MIGRATIONS`, `ERP_MIGRATIONS_DIR` and `ERP_MIGRATIONS_TABLE` are ignored with a warning.
+Pad and ERP share PostgreSQL 18 (`DATABASE_URL`, one `*pgxpool.Pool`), while `MIGRATION_MODULES` selects `shop` (`base`, `identity`, `platform`, `erp`) or `all` (every business schema). `erp.workspace_members` uses a `uuid` PK with nullable `user_id uuid` linking to `identity.users(id)` without a cross-schema FK (`erp.user_roles` references `member_id uuid` and carries `user_id`), and `erp.ml_predictions` holds ERP ML predictions inside `erp`.
+- **Documents booked from another system**: `erp.invoices` (`external_source`, `external_ref`) ensure a Linear Learn Stripe charge or refund books one invoice or credit note idempotently.
+- **Pad → ERP bridge ledgers**: `platform.erp_learning_sync_watermarks` tracks Learn progress and HR certification catch-up (`erp.employee_certifications`), and `billing.erp_revenue_postings` tracks billing money movements booked in the ERP. `billing.unified_revenue_ledger` provides a unified view across Pad Stripe revenue and ERP SaaS invoices for `GET /api/admin/billing/unified-ledger`.
+- **Unified webhook ledger**: `billing.stripe_webhook_events` holds Stripe webhook receipts across Pad and ERP (`source_domain` discriminator).
+- **Retired settings**: `ERP_DATABASE_URL`, `RUN_ERP_MIGRATIONS`, `ERP_MIGRATIONS_DIR`, `ERP_MIGRATIONS_TABLE`, `ERP_SUITE_SCHEMAS`, and `ERP_DECOUPLE_SUITE_FKS` are retired.
 
 `job_postings` and `job_applications` carry `external_source` and `external_id`, unique per workspace where set (`job_postings_external_ref_uidx`, `job_applications_external_ref_uidx`); LinearBits Jobs mirrors its postings and applicants there as `linear_jobs` with its own IDs. The triggers `employees_link_member_*_trg` and `customers_link_member_*_trg` link an employee or customer created with the email of a LinearBits member's account in the same workspace to that account in both directions, keeping any link already set.
 
-The ERP links Pad-authenticated members and platform operators directly through `users.pad_profile_id` and `users.is_platform_operator`, with a nullable `password_hash` (no synthetic emails, dummy password hashes, or mirror tables: `users.pad_profile_id` is the single source of truth). Under GDPR Art. 17 erasure, Pad clears `users.pad_profile_id` and deactivates ERP login access without deleting ERP accounting, HR, payroll, or audit ledgers; GDPR Art. 20 account export reads workspace memberships directly via `users.pad_profile_id`.
+Every ERP member record lives in `erp.workspace_members` with a `uuid` primary key and nullable `user_id uuid` referencing `identity.users(id)` logically (no cross-schema foreign key); platform owners use `identity.user_roles` and `identity.platform_owner_policy`. Under GDPR Art. 17 erasure, Pad clears `erp.workspace_members.user_id` and deactivates ERP login access without deleting ERP accounting, HR, payroll, or audit ledgers; GDPR Art. 20 account export reads workspace memberships directly via `erp.workspace_members.user_id`.
 
 Apply every migration and seed idempotently with:
 
@@ -508,15 +450,7 @@ The same generator turns `@linearbits/industry-packs` into `../linear-erp/backen
 
 Every ERP table belongs to exactly one domain suite: the tables plugin manifests declare as entities, plus `../linear-erp/backend/internal/suites/tables.go` for the rest (ledgers, queues, tokens, migration backups). `internal/quality/table_ownership_test.go` replays the ERP's migrations and fails on a table without an owner; `TestSuiteBoundaries_CrossSuiteRawSQLRatchet` fails when a module runs SQL on another suite's table (only the kernel's `tenants`, `companies`, `users` and other platform tables are shared). Data crosses suites through `plugincaps` ports declared as `Uses`. The kernel's `system` module keeps only platform tables: documents, document versions and knowledge-base bookmarks belong to `knowledge` (module code `knowledge_management`), tasks, task templates and comments to `collaboration` (both CRM & Service Operations, and on by default for every workspace like payroll — `shopDefaultOnIDs` — so a workspace with no row for them keeps them), leave types to `hr`, import histories to `export`, template partials to `templates`, and packages to `catalog`. User preferences are account data: `auth` owns `user_preferences`, so the kernel keeps them without the CRM suite. A new company's operational defaults come from their owners in the provisioning transaction (`hr.accounts` for the owner's employee record, `inventory.provisioning` for the main warehouse, `pos.provisioning` for the first register), and only when those suites run.
 
-The ERP baseline creates one schema per suite (`kernel`, `commerce`, `supply`, `finance`, `people`, `crm_ops`, `analytics`, `automation`) and `public.suite_fk_archive`. After every migration run (the Pad API's boot migration with an ERP runtime, `scripts/migrate-db.sh`, `erp-migrate`), `internal/platform/suiteschema` reconciles the database in one locked transaction:
-
-- sets the database `search_path` to `public, kernel, commerce, supply, finance, people, crm_ops, analytics, automation` (the ERP pool and Pad's shared pool also set it per connection), widens `SECURITY DEFINER` functions pinned to `pg_catalog, public`, puts `pg_temp` last in the path of every such function (a caller's temporary table would otherwise stand in for a real one), and gives each suite schema the grants and default privileges `public` has. Unqualified table names resolve wherever a table lives, so code and migrations work in either layout. Write suite tables unqualified: `TestSuiteTables_AreNotNamedPublicQualified` fails Go code and ERP migrations after the baseline that write `public.<suite table>`. With a layout set, reconcile also rewrites the `public.<table>` names that function bodies and trigger arguments keep as text (foreign keys, policies, defaults and views follow a move by themselves);
-- **`ERP_SUITE_SCHEMAS`** (unset or `all` for every suite, `none`, or a list such as `automation,analytics`) moves the named suites' tables out of `public` into their schema, and moves a suite back when it leaves the list. Sequences, indexes, RLS policies and grants move with each table. Every suite has its own schema by default; `none` keeps the old all-`public` layout;
-- **`ERP_DECOUPLE_SUITE_FKS`** (unset or `0`: off; `1`: on) archives and drops the foreign keys between two suites whose referenced table is not the kernel's (about 130 today, many of them composite company keys, all `NO ACTION` or `SET NULL`), keeping an index on each referencing column. It is off by default because every suite shares one database and the guard below covers only entity-API writes and the module code named there: stock movements, sales, invoices and other module SQL would otherwise write cross-suite references, a product or customer of another company included, that nothing checks. A database decoupled by an earlier default gets its keys back on the next boot (see the end of this item). When decoupled, the entity API enforces them (`internal/platform/refguard`), before a create or update and again on the written row in its transaction (a key column the database generates, or one an update leaves as stored), with the database's own 409 messages: a write pointing at a missing record, and a hard delete of a referenced record, are refused (`SET NULL` keys clear the reference). An update that changes a column those keys reference (a product moved to another company, a variant re-parented) is refused while rows still point at the old values, as the keys' `ON UPDATE NO ACTION` did (`refguard.CheckKeyUpdate`, run by the entity update and the catalog's company move). Module code that writes a decoupled referencing column with its own SQL calls `refguard.CheckWrite` in its transaction (loyalty accounts and ledgers, gift cards). The nightly soft-delete purge (`internal/platform/jobs/retention_purge.go`) goes through the same check row by row for a table those keys reference, and only ever purges ERP-owned tables, so Pad's rows in a shared database are left alone. The guard is bound to the pool at boot before anything else can fail, so it never silently enforces nothing. The purge checks each row at READ COMMITTED, as the database would; an entity-API hard delete runs in its request's REPEATABLE READ transaction, so a reference committed between that transaction's first read and the row lock goes unseen (a narrow window the database's own key closed). Turning it off restores every archived key, `NOT VALID` first and then validated; the log names any key whose rows no longer all match.
-
-A new database gets the full layout on its first migration run (tables are created in `public`, then moved while empty). A database that already holds ERP data in `public` moves on the next boot of a build with this default, so set `ERP_SUITE_SCHEMAS=none` before deploying to one, take a backup (`scripts/migrate-db.sh` policy), and roll the layout out one leaf suite per release: `automation`, `analytics`, `people`, `crmops`, `finance`, `supply`, `commerce`, and `kernel` last; the cross-suite keys stay in the database throughout. To roll back, remove the suite from `ERP_SUITE_SCHEMAS` (or set `none`) and redeploy. `GOWORK=off go -C backend test -tags integration github.com/LinearBits/linear-erp/internal/platform/suiteschema/` moves every suite out and back on a scratch database.
-
-A suite has no migrations of its own: its changes are ERP migrations in `backend/db/migrations`. An unqualified `CREATE TABLE` there lands in `public`, and the reconcile that follows the run moves it to its suite's schema. Generate `docs/entity-schemas.json` against a database whose cross-suite keys are in place (the default): the generator refuses a decoupled one.
+Every ERP table lives directly in the unified `erp` business schema (`backend/db/migrations/erp/`). `internal/quality/table_ownership_test.go` replays `erp/` migrations and fails on any unowned table or cross-module SQL touching another suite's unowned table (`TestSuiteBoundaries_CrossSuiteRawSQLRatchet`), while `schema_qualified_refs_test.go` keeps queries unqualified so the session `search_path` (`erp, public`) resolves consistently everywhere. Generate `docs/entity-schemas.json` against a freshly migrated database containing the full `erp` schema.
 
 Journals cross suites without a shared transaction. Finance owns `journal_post_requests` (schema `finance` by default): one row per dedupe key for a journal another suite asked for that the ledger refused, that waited for finance to be turned on, or whose reversal arrived first (a `cancelled` tombstone, so the late post is skipped). A suite posts through `journalpost.DeferringPost` (finance's post port while finance resolves for the tenant, so a refusal still fails the step) or, for sales journals that must never block a sale, `journalpost.Submit`/`Reverse` over `finance.journal_requests`. A deferred journal is dated when it is requested, not when it finally posts. Tip payouts defer too: with finance off a payout marks its tips paid without a payout journal, and when the ledger posts a request that was deferred or kept pending it enqueues `finance.journal_request_posted` (dedupe key, source type and id, journal id) in the same transaction, which tips uses to fill `payout_journal_id` (a request posted while its caller waits is not reported). When finance is not built or is off for the tenant, the request is an outbox event (`finance.journal_post_requested`, `finance.journal_reverse_requested`) committed with the source record; finance's subscriber files it and the `journal-request-retry` job posts pending rows every five minutes. Post and reverse for one key take one advisory lock and both write the key's row (a direct post records itself as `posted`, without the request body), so under REPEATABLE READ the one that waited fails to serialize and retries on a fresh snapshot instead of acting on a stale read: they end the same way in either order. The job gives up on a request after 50 refusals (about four hours); a person's retry from the Journals page still posts it. A build without finance has no ledger: those events are logged as unroutable. Finance moves goods and drawer cash the same way (`internal/platform/stockpost`): an issued or voided invoice or credit note calls inventory's invoice stock port, and a voided settlement's cash refund calls POS, in finance's transaction while they resolve; otherwise the request goes on the outbox (`inventory.invoice_stock_requested`, `pos.register_cash_requested`), and inventory or POS applies it in its own transaction (skipped for a tenant with the module off). Both are idempotent per document and idempotency key. A void can reach inventory before the issue it reverses (a failed delivery retries later, or the void runs directly while the issue waits): every invoice stock operation first upserts the document's `invoice_stock_documents` row, so concurrent ones serialize even under REPEATABLE READ, and a void that finds nothing to reverse marks the row voided so the late issue moves nothing.
 
@@ -550,7 +484,7 @@ See the [database restore runbook](RUNBOOK-DB-RESTORE.md#enabling-the-pre-deploy
 
 `server --migrate-only` applies pending migrations from the new image and exits. Railway runs it as the app service's pre-deploy command (`preDeploy` in linear-private's `railway.ts`), before any traffic moves. It applies them behind `MIGRATIONS_APPROVED_THROUGH`, runs the embedded ERP's suite reconcile, the achievement seed and the enabled content and Jobs seeds, and grants the runtime roles. A failure stops the deploy, and the previous release keeps serving. With `RUN_MIGRATIONS=false` the server only checks the ledger: in production it refuses to start while a migration is pending. With `RUN_MIGRATIONS=true` boot repeats the step, which is how local development and single-unit installs migrate.
 
-Migrations run while the previous API keeps serving, and its Jobs workers keep writing `linear_job` tables. A migration that locks such tables takes every table lock it needs first, in the strongest mode it will need, so nothing is upgraded later (an `EXCLUSIVE` lock upgraded by `ALTER TABLE` deadlocked against an ingest upsert). Take it with a short `lock_timeout` wait and retry on `lock_not_available` or `deadlock_detected`, with a short retry loop around the lock; `NOWAIT` never makes autovacuum yield. Put a slow backfill in its own migration under `EXCLUSIVE`, so reads continue while it runs. The backend health check allows 300 seconds for boot. Time a backfill on a restored snapshot before release.
+Migrations run while the previous API keeps serving, and its Jobs workers keep writing `jobs.*` tables. A migration that locks such tables takes every table lock it needs first, in the strongest mode it will need, so nothing is upgraded later (an `EXCLUSIVE` lock upgraded by `ALTER TABLE` deadlocked against an ingest upsert). Take it with a short `lock_timeout` wait and retry on `lock_not_available` or `deadlock_detected`, with a short retry loop around the lock; `NOWAIT` never makes autovacuum yield. Put a slow backfill in its own migration under `EXCLUSIVE`, so reads continue while it runs. The backend health check allows 300 seconds for boot. Time a backfill on a restored snapshot before release.
 
 ### Production migration approval
 
@@ -607,8 +541,8 @@ After the backend deployment reaches `SUCCESS`, the release gate waits for API `
 
 ## Verified résumé object sources
 
-A verified private object in media storage (`public.user_files`, linked from
-`linear_job.resumes.original_file_id`) may replace `resumes.file_bytes` while `file_size_bytes` is
+A verified private object in media storage (`identity.user_files`, linked from
+`jobs.resumes.original_file_id`) may replace `resumes.file_bytes` while `file_size_bytes` is
 kept; `original_file_verified_at` and its partial index bound the backfill. The application
 releases bytes only after an authenticated object read verifies size and checksum against the
 matching database row; no ad-hoc SQL compaction is safe. Retain and test private-object recovery

@@ -45,7 +45,7 @@ type EngagementEmailEligibility struct {
 
 // EngagementTestProfileIDs returns the IDs of all profiles marked is_test.
 func EngagementTestProfileIDs(ctx context.Context, q database.DBTX) ([]string, error) {
-	rows, err := q.Query(ctx, `select id::text from public.profiles where is_test`)
+	rows, err := q.Query(ctx, `select id::text from identity.users where is_test`)
 	if err != nil {
 		return nil, err
 	}
@@ -68,8 +68,8 @@ func EngagementProfileMetaByIDs(ctx context.Context, q database.DBTX, ids []stri
 		return out, nil
 	}
 	rows, err := q.Query(ctx, `
-select p.id::text, p.is_test, p.is_anonymous, coalesce(p.plan_id, ''), p.created_at
-from public.profiles p
+select p.id::text, p.is_test, p.is_anonymous, ''::text, p.created_at
+from identity.users p
 where p.id = any($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err
@@ -94,7 +94,7 @@ select
   count(*) filter (where p.created_at < $2)::int,
   count(*) filter (where p.created_at >= $1 and p.created_at < $2)::int,
   count(*) filter (where p.created_at >= $3 and p.created_at < $1)::int
-from public.profiles p
+from identity.users p
 where not p.is_anonymous and not p.is_test and p.created_at < $2`,
 		from, to, prevFrom).Scan(&out.RegisteredUsers, &out.NewUsers, &out.PreviousNewUsers)
 	return out, err
@@ -109,7 +109,7 @@ func CountInactiveNonTestProfilesBefore(ctx context.Context, q database.DBTX, cu
 	var n int
 	err := q.QueryRow(ctx, `
 select count(*)::int
-from public.profiles p
+from identity.users p
 where not p.is_anonymous and not p.is_test
   and p.created_at < $1
   and not (p.id = any($2::uuid[]))`, cutoff, activeIDs).Scan(&n)
@@ -120,7 +120,7 @@ where not p.is_anonymous and not p.is_test
 func ListNewNonTestProfiles(ctx context.Context, q database.DBTX, from, to time.Time) ([]EngagementNewProfile, error) {
 	rows, err := q.Query(ctx, `
 select p.id::text, p.created_at
-from public.profiles p
+from identity.users p
 where not p.is_anonymous and not p.is_test
   and p.created_at >= $1 and p.created_at < $2`, from, to)
 	if err != nil {
@@ -143,7 +143,7 @@ where not p.is_anonymous and not p.is_test
 func DailyNonTestSignups(ctx context.Context, q database.DBTX, from, to time.Time) (map[string]int, error) {
 	rows, err := q.Query(ctx, `
 select (p.created_at at time zone 'UTC')::date, count(*)::int
-from public.profiles p
+from identity.users p
 where not p.is_test and not p.is_anonymous
   and p.created_at >= $1 and p.created_at < $2
 group by 1`, from, to)
@@ -168,7 +168,7 @@ group by 1`, from, to)
 func ListCohortProfiles(ctx context.Context, q database.DBTX, since, to time.Time) ([]EngagementCohortProfile, error) {
 	rows, err := q.Query(ctx, `
 select p.id::text, p.created_at, date_trunc('week', p.created_at at time zone 'UTC')::date
-from public.profiles p
+from identity.users p
 where not p.is_test and not p.is_anonymous
   and p.created_at >= $1 and p.created_at < $2`, since, to)
 	if err != nil {
@@ -197,7 +197,7 @@ func ActiveEmailEligibilityByIDs(ctx context.Context, q database.DBTX, ids []str
 	}
 	rows, err := q.Query(ctx, `
 select p.id::text, lower(btrim(p.email)), p.email_verified_at is not null
-from public.profiles p
+from identity.users p
 where p.id = any($1::uuid[])
   and not p.is_anonymous and not p.is_test
   and p.account_status = 'active'
@@ -222,7 +222,7 @@ where p.id = any($1::uuid[])
 func ListEmailAccountsForMetrics(ctx context.Context, q database.DBTX) ([]EngagementEmailEligibility, error) {
 	rows, err := q.Query(ctx, `
 select p.id::text, lower(btrim(p.email)), p.email_verified_at is not null
-from public.profiles p
+from identity.users p
 where not p.is_anonymous and not p.is_test
   and nullif(btrim(p.email), '') is not null`)
 	if err != nil {

@@ -33,7 +33,7 @@ func TestPublicBookingCapsAreCountedInTheDatabase(t *testing.T) {
 
 	var ownerID, eventTypeID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Calendly caps integration', true)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
@@ -41,16 +41,16 @@ returning id::text`).Scan(&ownerID); err != nil {
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.appointments where event_type_id = $1::uuid`, eventTypeID)
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where id = $1::uuid`, eventTypeID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.appointments where event_type_id = $1::uuid`, eventTypeID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_event_types where id = $1::uuid`, eventTypeID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	token, err := database.NewSessionToken()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.calendly_event_types (owner_profile_id, public_token, title)
+insert into collab.calendly_event_types (owner_profile_id, public_token, title)
 values ($1::uuid, $2, 'Caps integration')
 returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ returning id::text`, ownerID, token).Scan(&eventTypeID); err != nil {
 		t.Fatalf("unverified phone: to=%q err=%v, want no SMS", to, err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.auth_identities (profile_id, provider, provider_subject, phone_e164, phone_verified)
+insert into identity.auth_identities (profile_id, provider, provider_subject, phone_e164, phone_verified)
 values ($1::uuid, 'phone', $2, $2, true)`, ownerID, verifiedPhone); err != nil {
 		t.Fatal(err)
 	}

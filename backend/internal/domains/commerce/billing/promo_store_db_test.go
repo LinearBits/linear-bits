@@ -32,14 +32,21 @@ func TestPromoCodeStoreRedemptionLifecycle(t *testing.T) {
 	const bob = "56000000-0000-4000-8000-000000000337"
 	clean := func() {
 		_, _ = pool.Exec(ctx, `delete from billing.promo_codes where code = 'ITEST-336'`)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1::uuid, $2::uuid)`, alice, bob)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1::uuid, $2::uuid)`, alice, bob)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1::uuid, $2::uuid)`, alice, bob)
 	}
 	clean()
 	t.Cleanup(clean)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status)
-values ($1::uuid, 'promo-alice-336@example.com', 'Alice', false, 'free', 'none'),
-       ($2::uuid, 'promo-bob-336@example.com', 'Bob', false, 'free', 'none')`, alice, bob); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1::uuid, 'promo-alice-336@example.com', 'Alice', false),
+       ($2::uuid, 'promo-bob-336@example.com', 'Bob', false)`, alice, bob); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1::uuid, 'free', 'none'),
+       ($2::uuid, 'free', 'none')`, alice, bob); err != nil {
 		t.Fatal(err)
 	}
 	var promoID string
@@ -158,11 +165,20 @@ select status, "interval" from billing.promo_redemptions where checkout_session_
 	// and finishes one. Her leftover neither holds a second slot nor stays
 	// "started", and Supersede closes an older open session.
 	const carol = "56000000-0000-4000-8000-000000000338"
-	_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, carol)
-	t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, carol) })
+	_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1::uuid`, carol)
+	_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, carol)
+	t.Cleanup(func() {
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1::uuid`, carol)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, carol)
+	})
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status)
-values ($1::uuid, 'promo-carol-336@example.com', 'Carol', false, 'free', 'none')`, carol); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1::uuid, 'promo-carol-336@example.com', 'Carol', false)`, carol); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1::uuid, 'free', 'none')`, carol); err != nil {
 		t.Fatal(err)
 	}
 	var twoSlot string

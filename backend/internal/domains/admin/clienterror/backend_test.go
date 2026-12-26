@@ -125,9 +125,11 @@ func TestBackendReporterRetriesPoolAcquisitionIntegration(t *testing.T) {
 	time.Sleep(1500 * time.Millisecond)
 	conn.Release()
 	reporter.Close()
-	defer pool.Exec(ctx, `delete from public.client_error_reports where message=$1`, message)
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_reports where message=$1`, message)
+	}()
 	var count int
-	if err := pool.QueryRow(ctx, `select count(*) from public.client_error_reports where message=$1`, message).Scan(&count); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.client_error_reports where message=$1`, message).Scan(&count); err != nil {
 		t.Fatal(err)
 	}
 	if count != 1 || reporter.Dropped() != 0 {
@@ -168,13 +170,17 @@ func TestRecurringReportsReopenResolvedButKeepMuted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Exec(ctx, `delete from public.client_error_reports where fingerprint=$1`, report.Fingerprint)
-	defer pool.Exec(ctx, `delete from public.client_error_triage where fingerprint=$1`, report.Fingerprint)
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_reports where fingerprint=$1`, report.Fingerprint)
+	}()
+	defer func() {
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_triage where fingerprint=$1`, report.Fingerprint)
+	}()
 	if err := repo.Create(ctx, report, nil, "", ""); err != nil {
 		t.Fatal(err)
 	}
 	for _, state := range []string{"resolved", "muted"} {
-		_, err := pool.Exec(ctx, `insert into public.client_error_triage(fingerprint,status,note) values($1,$2,'fixed in release') on conflict(fingerprint) do update set status=excluded.status`, report.Fingerprint, state)
+		_, err := pool.Exec(ctx, `insert into platform.client_error_triage(fingerprint,status,note) values($1,$2,'fixed in release') on conflict(fingerprint) do update set status=excluded.status`, report.Fingerprint, state)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -182,7 +188,7 @@ func TestRecurringReportsReopenResolvedButKeepMuted(t *testing.T) {
 			t.Fatal(err)
 		}
 		var status, note string
-		if err := pool.QueryRow(ctx, `select status,note from public.client_error_triage where fingerprint=$1`, report.Fingerprint).Scan(&status, &note); err != nil {
+		if err := pool.QueryRow(ctx, `select status,note from platform.client_error_triage where fingerprint=$1`, report.Fingerprint).Scan(&status, &note); err != nil {
 			t.Fatal(err)
 		}
 		want := "open"

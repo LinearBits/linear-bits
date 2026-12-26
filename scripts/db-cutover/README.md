@@ -1,30 +1,24 @@
-# Legacy → unified database cutover
+# Database cutover scripts (`legacy -> v1` & `v1 -> v2`)
 
-Tooling for moving a database that the retired pre-unification migration tree
-built onto the unified tree (`backend/db/migrations/001`–`009` and later). The runbook,
-the order of the steps and the operator decisions live in
-[docs/DATABASE.md](../../docs/DATABASE.md#databases-migrated-by-the-retired-tree);
-this directory holds the executable parts:
+Tooling for cutting over between schema generations:
+1. **`v1 -> v2` per-business schema cutover** (current): moves v1 (`public`/`kernel`/`linear_job`/ERP suite schemas) onto the 8-schema v2 layout (`identity`, `platform`, `billing`, `learn`, `jobs`, `erp`, `collab`, `video`), unifying accounts into `identity.users`, separating shared pillar tables, and preserving 0 application tables in `public` (only extensions + `public.schema_migrations`).
+   - `prepare_v1_schemas.sql` — renames v1 schemas aside (`public -> legacy_public`, `kernel -> legacy_kernel`, etc.) and recreates clean `public` + extensions.
+   - `v1_to_v2.sql` — migrates every row in one atomic transaction into `identity`, `platform`, `billing`, `learn`, `jobs`, `erp`, `collab`, and `video`.
+   - `verify_v2.sql` — verifies primary keys, row counts, 0 application tables in `public`, 0 cross-schema FKs, `identity.users` unification, and sequence watermarks.
+   - `rehearse_v1_to_v2.sh` — end-to-end PG18 rehearsal (`MIGRATION_MODULES=all` and `shop`).
+
+2. **Pre-unification (`legacy -> unified v1`, historical reference)**:
 
 | File | Step | Runs on |
 | --- | --- | --- |
-| `prepare_legacy_schemas.sql` | Move the restored legacy schemas aside (`public` → `legacy_public`, …) | the target database, after `pg_restore` |
-| `legacy_to_unified.sql` | Copy every legacy row into the unified tables, in one transaction | the target database, after the unified migrations and before the seeds |
-| `verify.sql` | Prove the copy: primary keys, replaced tables row by row, every foreign key, sequences, tenants, per-account counts | the target database, after the cutover |
-| `fixtures/legacy_fixture.sql` | Synthetic accounts and rows in the legacy schema for the rehearsal | the legacy rehearsal database only |
-| `rehearse.sh` | The whole sequence on a disposable PostgreSQL 18 instance, timed | a laptop with Go and native PostgreSQL 18 with pgvector or Docker |
+| `prepare_legacy_schemas.sql` | Move restored pre-unification schemas aside (`public` → `legacy_public`, …) | the target database, after `pg_restore` |
+| `legacy_to_unified.sql` | Copy legacy rows into the unified tables | the target database, after migrations and before seeds |
+| `verify.sql` | Prove the copy row by row | the target database, after the cutover |
+| `fixtures/legacy_fixture.sql` | Synthetic rehearsal fixture | the legacy rehearsal database only |
+| `rehearse.sh` | Rehearsal on a disposable PostgreSQL 18 instance | a laptop with Go and PostgreSQL 18 / Docker |
 
 ```bash
-./scripts/db-cutover/rehearse.sh          # builds, migrates, cuts over, verifies, cleans up
-./scripts/db-cutover/rehearse.sh --keep   # leaves the loopback instance and worktree for inspection
-./scripts/db-cutover/rehearse.sh --docker # explicitly select the container
+./scripts/db-cutover/rehearse_v1_to_v2.sh  # rehearses v1 -> v2 on a disposable PostgreSQL 18 instance
 ```
 
-Each run keeps its logs and dump in a new directory under `.local/db-cutover/`
-(or `CUTOVER_OUT_DIR`). Set `LINEAR_TEST_POSTGRES_BIN` when the native PostgreSQL
-18 binaries are outside the standard search paths. To reuse a kept Docker
-legacy database, run with `--skip-legacy-build`. The existing container stays
-running and the rehearsal creates a new target database.
-
-Never point these scripts at a live database that still serves traffic; the
-runbook takes the restore point and the read-only window first.
+Never point cutover scripts at a live database that still serves traffic; always take the restore point and read-only window first. See [docs/DATABASE.md](../../docs/DATABASE.md).

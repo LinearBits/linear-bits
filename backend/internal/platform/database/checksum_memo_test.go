@@ -10,8 +10,16 @@ import (
 )
 
 func TestEmbeddedChecksumsAreMemoizedFromTheEmbed(t *testing.T) {
-	entries, err := fs.Glob(db.Migrations, "migrations/*.sql")
-	if err != nil {
+	var entries []string
+	if err := fs.WalkDir(db.Migrations, "migrations", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() && strings.HasSuffix(path, ".sql") {
+			entries = append(entries, path)
+		}
+		return nil
+	}); err != nil {
 		t.Fatal(err)
 	}
 	checksums, err := migrations.Checksums()

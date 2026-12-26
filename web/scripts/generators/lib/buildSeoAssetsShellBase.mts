@@ -354,16 +354,35 @@ export async function articleShells(
   }
 }
 
-/** Every `public.pages` row as the migrations leave it (see cmsPagesFromMigrations.ts). */
+const MIGRATION_MODULES = [
+  'base',
+  'identity',
+  'platform',
+  'erp',
+  'billing',
+  'learn',
+  'jobs',
+  'collab',
+  'video',
+] as const;
+
+/** Every `platform.pages` row as the migrations leave it (see cmsPagesFromMigrations.ts). */
 function seededCmsPages(migrationsDir: string): ReadonlyMap<string, CmsPage> {
   if (!existsSync(migrationsDir)) {
     throw new Error(
       `Missing ${migrationsDir}: the legal and help shells are built from the migrations`,
     );
   }
-  const files = readdirSync(migrationsDir)
-    .filter((name) => /^\d+_.+\.sql$/.test(name))
-    .map((name) => ({ name, sql: readFileSync(join(migrationsDir, name), 'utf8') }));
+  const files: { name: string; sql: string }[] = [];
+  for (const mod of MIGRATION_MODULES) {
+    const modDir = join(migrationsDir, mod);
+    if (!existsSync(modDir)) continue;
+    for (const name of readdirSync(modDir)) {
+      if (/^\d+_.+\.sql$/.test(name)) {
+        files.push({ name: `${mod}/${name}`, sql: readFileSync(join(modDir, name), 'utf8') });
+      }
+    }
+  }
   return replayCmsPages(files);
 }
 

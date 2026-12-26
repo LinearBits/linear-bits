@@ -117,7 +117,7 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 	if limit <= 0 {
 		return 0, nil
 	}
-	if s.guards.FilterProtectedInterviewDocs == nil || s.guards.FilterPersonalRoomCodes == nil {
+	if s.guards.FilterProtectedInterviewDocs == nil {
 		return 0, errRoomClaimGuardsUnavailable
 	}
 	protected := []string{}
@@ -144,11 +144,11 @@ func (s *YjsStore) DeleteDocumentsIdleSince(
 	for totalDeleted < int64(limit) {
 		rows, err := s.db.Pool().Query(ctx, `
 select doc.name, doc.updated_at
-from public.yjs_documents doc
+from collab.yjs_documents doc
 where doc.updated_at < $1
   and not (doc.name = any($3::text[]))
   and not exists (
-    select 1 from crm_ops.collab_boards cb
+    select 1 from collab.collab_boards cb
     where cb.board_kind = 'canvas' and cb.room_code = doc.name
   )
   and (not $4::boolean or (doc.updated_at, doc.name) > ($5::timestamptz, $6::text))
@@ -190,7 +190,7 @@ limit $2`, cutoff, pageSize, protected, hasCursor, cursorAt, cursorName)
 		for name, keep := range boards {
 			skip[name] = skip[name] || keep
 		}
-		personal, err := s.guards.FilterPersonalRoomCodes(ctx, s.db.Pool(), names)
+		personal, err := FilterPersonalRoomCodes(ctx, s.db.Pool(), names)
 		if err != nil {
 			return totalDeleted, err
 		}
@@ -211,11 +211,11 @@ limit $2`, cutoff, pageSize, protected, hasCursor, cursorAt, cursorName)
 		}
 		if len(toDelete) > 0 {
 			tag, err := s.db.Pool().Exec(ctx, `
-delete from public.yjs_documents doc
+delete from collab.yjs_documents doc
 where doc.name = any($1::text[])
   and doc.updated_at < $2
   and not exists (
-    select 1 from crm_ops.collab_boards cb
+    select 1 from collab.collab_boards cb
     where cb.board_kind = 'canvas' and cb.room_code = doc.name
   )`, toDelete, cutoff)
 			if err != nil {
@@ -234,7 +234,7 @@ var _ yjsPruner = (*YjsStore)(nil)
 
 // YjsSweeper reclaims abandoned CRDT documents.
 //
-// public.yjs_documents grew without bound: DeleteCanvas now takes the blob with
+// collab.yjs_documents grew without bound: DeleteCanvas now takes the blob with
 // the canvas, but a freeform room has no canvas row to delete, and an interview
 // that ends leaves its board behind. Study boards remain linked to an account
 // session and are reclaimed by account erasure instead.

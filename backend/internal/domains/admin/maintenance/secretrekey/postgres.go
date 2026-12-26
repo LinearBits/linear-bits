@@ -15,17 +15,30 @@ type transactionBeginner interface {
 type PostgresStore struct {
 	db           transactionBeginner
 	schema       string
+	usersTable   string
 	jobSchema    string
 	crmOpsSchema string
 }
 
 func NewPostgresStore(db transactionBeginner) *PostgresStore {
-	return &PostgresStore{db: db, schema: "public", jobSchema: "linear_job", crmOpsSchema: "crm_ops"}
+	return &PostgresStore{
+		db:           db,
+		schema:       "identity",
+		usersTable:   "users",
+		jobSchema:    "jobs",
+		crmOpsSchema: "collab",
+	}
 }
 
 // newPostgresStoreInSchema reads every target from one schema (integration tests).
 func newPostgresStoreInSchema(db transactionBeginner, schema string) *PostgresStore {
-	return &PostgresStore{db: db, schema: schema, jobSchema: schema, crmOpsSchema: schema}
+	return &PostgresStore{
+		db:           db,
+		schema:       schema,
+		usersTable:   "profiles",
+		jobSchema:    schema,
+		crmOpsSchema: schema,
+	}
 }
 
 func (s *PostgresStore) RewriteBatch(
@@ -94,7 +107,7 @@ func (s *PostgresStore) selectRecords(ctx context.Context, tx pgx.Tx, target Tar
 			  and ($1::uuid is null or id > $1::uuid)
 			order by id
 			limit $2
-			for update`, s.table("profiles"))
+			for update`, s.table(s.usersTable))
 	case TargetAI:
 		query = fmt.Sprintf(`
 			select profile_id::text, provider, api_key_enc
@@ -238,7 +251,7 @@ func (s *PostgresStore) updateProfileRecord(
 		update %s
 		set openai_api_key_enc = $3
 		where id = $1 and openai_api_key_enc = $2
-	`, s.table("profiles")), record.ProfileID, record.Encrypted, reencrypted)
+	`, s.table(s.usersTable)), record.ProfileID, record.Encrypted, reencrypted)
 	if err != nil {
 		return fmt.Errorf("update profile secret: %w", err)
 	}

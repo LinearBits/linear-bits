@@ -25,9 +25,9 @@ func TestPublicContentQueriesHideDraftsAndEmptyAuthoringShells(t *testing.T) {
 func TestPublicItemQueryRequiresActiveParents(t *testing.T) {
 	query := strings.ToLower(publicContentItemByID)
 	for _, required := range []string{
-		"join public.courses c",
+		"join learn.courses c",
 		"c.archived_at is null",
-		"left join public.topics t",
+		"left join learn.topics t",
 		"t.course_id = i.course_id",
 		"t.archived_at is null",
 		"i.published_at is not null",
@@ -47,9 +47,9 @@ func TestPublicItemQueryRequiresActiveParents(t *testing.T) {
 func TestSessionCandidatePoolMirrorsPublicVisibility(t *testing.T) {
 	query := strings.ToLower(listSessionCandidateItems)
 	for _, required := range []string{
-		"join public.problems p on p.id = i.problem_id and p.archived_at is null",
-		"join public.topics t on t.id = i.topic_id and t.archived_at is null",
-		"join public.courses c on c.id = i.course_id and c.archived_at is null",
+		"join learn.problems p on p.id = i.problem_id and p.archived_at is null",
+		"join learn.topics t on t.id = i.topic_id and t.archived_at is null",
+		"join learn.courses c on c.id = i.course_id and c.archived_at is null",
 		"i.kind = 'problem'",
 		"i.archived_at is null",
 		"i.published_at is not null",

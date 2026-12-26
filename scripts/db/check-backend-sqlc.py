@@ -21,23 +21,56 @@ if command not in {"diff", "generate"} or len(sys.argv) > 2:
     raise SystemExit("usage: check-backend-sqlc.py [diff|generate]")
 
 
-def migration_order(name):
-    return len(name.split("_", 1)[0]), name
+MODULE_ORDER = [
+    "base",
+    "identity",
+    "platform",
+    "erp",
+    "billing",
+    "learn",
+    "jobs",
+    "collab",
+    "video",
+]
+MODULE_RANK = {mod: idx for idx, mod in enumerate(MODULE_ORDER)}
 
 
-names = sorted((path.name for path in migration_dir.glob("*.sql")), key=migration_order)
+def migration_sort_key(rel_path: str):
+    if "/" in rel_path:
+        mod, name = rel_path.split("/", 1)
+        m_rank = MODULE_RANK.get(mod, len(MODULE_ORDER))
+    else:
+        mod, name = "", rel_path
+        m_rank = -1
+    prefix = name.split("_", 1)[0]
+    ts_rank = 1 if len(prefix) >= 14 and prefix[:14].isdigit() else 0
+    return (m_rank, mod, ts_rank, name)
+
+
+expected = []
+for mod in MODULE_ORDER:
+    mod_dir = migration_dir / mod
+    if not mod_dir.is_dir():
+        continue
+    for path in sorted(mod_dir.glob("*.sql"), key=lambda p: migration_sort_key(f"{mod}/{p.name}")):
+        expected.append(f"{mod}/{path.name}")
+if not expected:
+    expected = sorted((path.name for path in migration_dir.glob("*.sql")), key=migration_sort_key)
 
 config = (backend / "sqlc.yaml").read_text()
 schema_pattern = re.compile(r"^    schema:\n((?:      - \"[^\"]+\"\n)+)", re.MULTILINE)
 blocks = list(schema_pattern.finditer(config))
 if not blocks:
     raise SystemExit("backend/sqlc.yaml schema must be a list of db/migrations patterns")
-expected = list(names)
 covered = None
 for block in blocks:
     block_covered = []
     for pattern in re.findall(r"\"([^\"]+)\"", block.group(1)):
-        block_covered += sorted(Path(p).name for p in glob.glob(str(backend / pattern)))
+        matched = sorted(
+            Path(p).relative_to(migration_dir).as_posix()
+            for p in glob.glob(str(backend / pattern))
+        )
+        block_covered += sorted(matched, key=migration_sort_key)
     if block_covered != expected:
         missing = sorted(set(expected) - set(block_covered))
         extra = sorted(set(block_covered) - set(expected))
@@ -45,7 +78,7 @@ for block in blocks:
         raise SystemExit(
             "backend/sqlc.yaml schema patterns must list every migration exactly once, in order "
             f"(missing={missing} extra={extra} duplicated={duplicated} "
-            f"in_order={sorted(block_covered, key=migration_order) == block_covered})"
+            f"in_order={sorted(block_covered, key=migration_sort_key) == block_covered})"
         )
     covered = block_covered
 
@@ -63,41 +96,9 @@ with tempfile.TemporaryDirectory(prefix="sqlc-", dir=backend / "bin") as tmp:
     def relative(path):
         return os.path.relpath(backend / path, tmp)
 
-    # sqlc v1.31.1 ignores SET search_path; qualify only these catalog references
-    # in temporary projections, keeping the applied migrations and all DDL intact.
-    projections = {
-        "20261202213500_erp_batch_expiry_calendar_date.sql": (
-            # All VALUES arms are date, date - integer, or date + integer.
-            # The explicit date type bridges sqlc's LATERAL VALUES inference.
-            ("b.id, candidate.day\n", "b.id, candidate.day::date AS day\n", 1),
-            ("FROM goods_receipts ", "FROM supply.goods_receipts ", 1),
-            ("JOIN batches ", "JOIN supply.batches ", 1),
-            ("ALTER TABLE batches ", "ALTER TABLE supply.batches ", 1),
-            ("UPDATE batches ", "UPDATE supply.batches ", 1),
-        ),
-        "20261202230000_erp_attendance_intervals.sql": (
-            ("ALTER TABLE attendance ", "ALTER TABLE people.attendance ", 1),
-            ("ON attendance (", "ON people.attendance (", 2),
-            ("ALTER TABLE timesheet_entries ", "ALTER TABLE people.timesheet_entries ", 1),
-            ("FROM timesheet_entries ", "FROM people.timesheet_entries ", 1),
-            ("JOIN attendance ", "JOIN people.attendance ", 1),
-            ("UPDATE timesheet_entries ", "UPDATE people.timesheet_entries ", 1),
-            ("ON timesheet_entries (", "ON people.timesheet_entries (", 1),
-        ),
-    }
-    schema_paths = []
-    for name in covered:
-        rules = projections.get(name)
-        if rules is None:
-            schema_paths.append(relative("db/migrations/" + name))
-            continue
-        projected = (migration_dir / name).read_text()
-        for original, qualified, expected_count in rules:
-            if projected.count(original) != expected_count:
-                raise SystemExit(f"sqlc projection drift in {name}: {original!r}")
-            projected = projected.replace(original, qualified)
-        (Path(tmp) / name).write_text(projected)
-        schema_paths.append(name)
+    # All current migrations live under explicit <module>/* schemas, so sqlc reads
+    # the canonical files directly via relative paths.
+    schema_paths = [relative(f"db/migrations/{rel}") for rel in covered]
     schema = "".join(f'      - "{path}"\n' for path in schema_paths)
     pinned = schema_pattern.sub("    schema:\n" + schema, config)
     pinned = re.sub(

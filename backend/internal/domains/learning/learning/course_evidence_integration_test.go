@@ -27,23 +27,23 @@ func TestCourseEvidenceParityAcrossCompletionRewardsAndCredentials(t *testing.T)
 	problemID, itemID := "parity-problem-"+suffix, "parity-item-"+suffix
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.course_enrollments where course_id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.course_enrollments where course_id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Parity course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Parity topic')`, []any{topicID, courseID}},
-		{`insert into public.problems (id, title) values ($1, 'Parity problem')`, []any{problemID}},
-		{`insert into public.items (id, course_id, topic_id, kind, title, published_at, content_version, pass_pct, sort_order) values
+		{`insert into learn.courses (id, title) values ($1, 'Parity course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Parity topic')`, []any{topicID, courseID}},
+		{`insert into learn.problems (id, title) values ($1, 'Parity problem')`, []any{problemID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, title, published_at, content_version, pass_pct, sort_order) values
 		   ($1, $2, $3, 'reading', 'Parity reading', now(), '4', null, 1),
 		   ($4, $2, $3, 'quiz', 'Parity quiz', now(), '1', 100, 2)`, []any{readingID, courseID, topicID, quizID}},
-		{`insert into public.items (id, course_id, topic_id, kind, problem_id, title, published_at, sort_order)
+		{`insert into learn.items (id, course_id, topic_id, kind, problem_id, title, published_at, sort_order)
 		  values ($1, $2, $3, 'problem', $4, 'Parity item', now(), 3)`, []any{itemID, courseID, topicID, problemID}},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {
@@ -78,20 +78,20 @@ func TestCourseEvidenceParityAcrossCompletionRewardsAndCredentials(t *testing.T)
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at, passed_content_version)
+insert into learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at, passed_content_version)
 values ($1, $2, 100, 1, now(), now(), '1')`, owner, quizID); err != nil {
 		t.Fatal(err)
 	}
 	// Type-along below any threshold is not an input either way.
 	if _, err := pool.Exec(ctx, `
-insert into public.typealong_progress (profile_id, item_id, best_progress, required, updated_at)
+insert into learn.typealong_progress (profile_id, item_id, best_progress, required, updated_at)
 values ($1, $2, 0, true, now())`, owner, itemID); err != nil {
 		t.Fatal(err)
 	}
 	assertAgree("problem unsolved", false)
 
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, attempts, correct, mastered, run_passed, run_passed_version, run_passed_at,
    run_passed_assisted, solution_viewed_at, updated_at)
 values ($1, $2, 1, 1, true, true, '1', now(), true, now() - interval '1 minute', now())`, owner, itemID); err != nil {
@@ -133,19 +133,19 @@ func TestSolutionViewMarksLaterPassAssisted(t *testing.T) {
 	problemID, itemID := "peek-problem-"+suffix, "peek-item-"+suffix
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Peek course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Peek topic')`, []any{topicID, courseID}},
-		{`insert into public.problems (id, title) values ($1, 'Peek problem')`, []any{problemID}},
-		{`insert into public.items (id, course_id, topic_id, kind, problem_id, title, published_at)
+		{`insert into learn.courses (id, title) values ($1, 'Peek course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Peek topic')`, []any{topicID, courseID}},
+		{`insert into learn.problems (id, title) values ($1, 'Peek problem')`, []any{problemID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, problem_id, title, published_at)
 		  values ($1, $2, $3, 'problem', $4, 'Peek item', now())`, []any{itemID, courseID, topicID, problemID}},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {
@@ -157,7 +157,7 @@ func TestSolutionViewMarksLaterPassAssisted(t *testing.T) {
 	}
 	var viewed bool
 	if err := pool.QueryRow(ctx, `
-select solution_viewed_at is not null from public.problem_progress
+select solution_viewed_at is not null from learn.problem_progress
 where profile_id = $1 and problem_id = $2`, owner, itemID).Scan(&viewed); err != nil || !viewed {
 		t.Fatalf("view not stamped on the item row: viewed=%v err=%v", viewed, err)
 	}
@@ -173,12 +173,12 @@ where profile_id = $1 and problem_id = $2`, owner, itemID).Scan(&viewed); err !=
 		var prior runPassPrior
 		if err := tx.QueryRow(ctx, `
 select run_passed, run_passed_assisted, coalesce(run_passed_version, ''), solution_viewed_at
-from public.problem_progress where profile_id = $1 and problem_id = $2 for update`, uid, itemID).Scan(
+from learn.problem_progress where profile_id = $1 and problem_id = $2 for update`, uid, itemID).Scan(
 			&prior.runPassed, &prior.assisted, &prior.version, &prior.solutionViewedAt); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := tx.Exec(ctx, `
-update public.problem_progress set run_passed = true, run_passed_version = '1', run_passed_at = now()
+update learn.problem_progress set run_passed = true, run_passed_version = '1', run_passed_at = now()
 where profile_id = $1 and problem_id = $2`, uid, itemID); err != nil {
 			t.Fatal(err)
 		}
@@ -192,7 +192,7 @@ where profile_id = $1 and problem_id = $2`, uid, itemID); err != nil {
 		}
 		var assisted bool
 		if err := pool.QueryRow(ctx, `
-select run_passed_assisted from public.problem_progress where profile_id = $1 and problem_id = $2`,
+select run_passed_assisted from learn.problem_progress where profile_id = $1 and problem_id = $2`,
 			owner, itemID).Scan(&assisted); err != nil {
 			t.Fatal(err)
 		}
@@ -202,7 +202,7 @@ select run_passed_assisted from public.problem_progress where profile_id = $1 an
 		t.Fatal("a pass on a challenge issued after the view was not assisted")
 	}
 	if _, err := pool.Exec(ctx, `
-update public.problem_progress set run_passed_assisted = false where profile_id = $1 and problem_id = $2`,
+update learn.problem_progress set run_passed_assisted = false where profile_id = $1 and problem_id = $2`,
 		owner, itemID); err != nil {
 		t.Fatal(err)
 	}

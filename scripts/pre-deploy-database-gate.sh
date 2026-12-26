@@ -55,7 +55,7 @@ verify_database_tree() (
 database_changes_pending() {
   local base="$database_base_sha"
   local paths=(backend/db/migrations/ backend/db/seeds/)
-  local untracked_paths=(':(glob)backend/db/migrations/*.sql' ':(glob)backend/db/seeds/*.sql')
+  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql')
 
   if [[ -n "$(git -C "$ROOT" ls-files --others -- "${untracked_paths[@]}")" ]]; then
     echo "    (untracked migration or seed — assuming the database may change)" >&2
@@ -477,17 +477,56 @@ PY
 )
 
 # The highest migration the release embeds, as the backend names it
-# (public.schema_migrations.version). Legacy NNN_ sorts before YYYYMMDDHHMMSS_.
+# (public.schema_migrations.version: <module>/<stem> for modular trees, or <stem>
+# for flat legacy test fixtures). Within each module, 3-digit NNN_ sorts before
+# 14-digit YYYYMMDDHHMMSS_.
 release_latest_migration() {
   local latest=""
   if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
-    latest="$(find "$ROOT/backend/db/migrations" -maxdepth 1 -type f -name '*.sql' \
-      -exec basename {} .sql \; | awk '/^[0-9]{14}_/ { print "1\t" $0; next } { print "0\t" $0 }' | \
-      LC_ALL=C sort -t $'\t' -k1,1n -k2,2 | tail -n 1 | cut -f2)"
+    latest="$(find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
+      sed "s#^$ROOT/backend/db/migrations/##" |
+      awk '
+        BEGIN {
+          split("base identity platform erp billing learn jobs collab video", mods, " ");
+          for (i in mods) rank[mods[i]] = i + 0;
+        }
+        {
+          sub(/\.sql$/, "", $0);
+          n = split($0, parts, "/");
+          if (n == 2) {
+            m = parts[1]; f = parts[2];
+            r = (m in rank) ? rank[m] : 999;
+          } else if (n == 1) {
+            m = ""; f = parts[1]; r = 0;
+          } else {
+            next;
+          }
+          sr = (f ~ /^[0-9]{14}_/) ? 1 : 0;
+          printf "%03d\t%d\t%s\t%s\n", r, sr, f, $0;
+        }
+      ' | LC_ALL=C sort -t $'\t' -k1,1n -k2,2n -k3,3 | tail -n 1 | cut -f4)"
   else
-    latest="$(git -C "$ROOT" ls-tree --name-only "$pad_sha" backend/db/migrations/ |
-      sed -n 's#^.*/\([^/]*\)\.sql$#\1#p' | awk '/^[0-9]{14}_/ { print "1\t" $0; next } { print "0\t" $0 }' | \
-      LC_ALL=C sort -t $'\t' -k1,1n -k2,2 | tail -n 1 | cut -f2)"
+    latest="$(git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
+      sed -n 's#^backend/db/migrations/\(.*\)\.sql$#\1#p' |
+      awk '
+        BEGIN {
+          split("base identity platform erp billing learn jobs collab video", mods, " ");
+          for (i in mods) rank[mods[i]] = i + 0;
+        }
+        {
+          n = split($0, parts, "/");
+          if (n == 2) {
+            m = parts[1]; f = parts[2];
+            r = (m in rank) ? rank[m] : 999;
+          } else if (n == 1) {
+            m = ""; f = parts[1]; r = 0;
+          } else {
+            next;
+          }
+          sr = (f ~ /^[0-9]{14}_/) ? 1 : 0;
+          printf "%03d\t%d\t%s\t%s\n", r, sr, f, $0;
+        }
+      ' | LC_ALL=C sort -t $'\t' -k1,1n -k2,2n -k3,3 | tail -n 1 | cut -f4)"
   fi
   if [[ -z "$latest" ]]; then
     echo "ERROR: could not read the release's embedded migrations (backend/db/migrations)." >&2

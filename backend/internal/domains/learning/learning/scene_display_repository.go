@@ -38,7 +38,7 @@ func (r *Repository) ReorderMemorySceneDisplay(
 	if err != nil {
 		return err
 	}
-	existing := make(map[string]sqlcgen.MemorySceneDisplay, len(existingRows))
+	existing := make(map[string]sqlcgen.LearnMemorySceneDisplay, len(existingRows))
 	for _, row := range existingRows {
 		existing[row.SceneID] = row
 	}
@@ -135,7 +135,7 @@ func (r *Repository) SaveDefaultMemoryScene(
 	if err != nil {
 		return err
 	}
-	var target *sqlcgen.MemorySceneDisplay
+	var target *sqlcgen.LearnMemorySceneDisplay
 	for i := range existingRows {
 		if existingRows[i].SceneID == sceneID {
 			target = &existingRows[i]
@@ -221,7 +221,7 @@ var _ memorySceneStore = (*Repository)(nil)
 
 func retiredMemorySceneIDs(ctx context.Context, tx pgx.Tx, problemID string) (map[string]bool, error) {
 	rows, err := tx.Query(ctx, `
-select scene_id from public.memory_scene_retirements where problem_id = $1`, problemID)
+select scene_id from learn.memory_scene_retirements where problem_id = $1`, problemID)
 	if err != nil {
 		return nil, err
 	}

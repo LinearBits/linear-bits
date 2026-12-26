@@ -43,7 +43,7 @@ func TestCalendlyBookingLinkLimit(t *testing.T) {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
 		if _, err := svc.db.Pool().Exec(cleanupCtx,
-			`delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID); err != nil {
+			`delete from collab.calendly_event_types where owner_profile_id = $1::uuid`, ownerID); err != nil {
 			t.Errorf("cleanup: %v", err)
 		}
 	}()

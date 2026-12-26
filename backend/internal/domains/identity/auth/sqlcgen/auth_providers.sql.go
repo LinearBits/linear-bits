@@ -12,7 +12,7 @@ import (
 )
 
 const activateAuthOTPChallenge = `-- name: ActivateAuthOTPChallenge :execrows
-update public.auth_otp_challenges
+update identity.auth_otp_challenges
 set provider_challenge_id = $1
 where id = $2::uuid
   and provider_challenge_id like 'pending:%'
@@ -34,7 +34,7 @@ func (q *Queries) ActivateAuthOTPChallenge(ctx context.Context, arg ActivateAuth
 }
 
 const beginAuthOTPVerification = `-- name: BeginAuthOTPVerification :one
-update public.auth_otp_challenges
+update identity.auth_otp_challenges
 set attempts = attempts + 1
 where id = $1::uuid
   and consumed_at is null
@@ -97,7 +97,7 @@ func (q *Queries) BeginAuthOTPVerification(ctx context.Context, arg BeginAuthOTP
 }
 
 const cancelAuthOTPChallenge = `-- name: CancelAuthOTPChallenge :exec
-delete from public.auth_otp_challenges
+delete from identity.auth_otp_challenges
 where id = $1::uuid
   and provider_challenge_id like 'pending:%'
 `
@@ -108,7 +108,7 @@ func (q *Queries) CancelAuthOTPChallenge(ctx context.Context, id pgtype.UUID) er
 }
 
 const consumeAuthOAuthState = `-- name: ConsumeAuthOAuthState :one
-delete from public.auth_oauth_states
+delete from identity.auth_oauth_states
 where state_hash = $1
   and provider = $2
   and expires_at > now()
@@ -162,7 +162,7 @@ func (q *Queries) ConsumeAuthOAuthState(ctx context.Context, arg ConsumeAuthOAut
 }
 
 const consumeAuthOTPChallenge = `-- name: ConsumeAuthOTPChallenge :one
-update public.auth_otp_challenges
+update identity.auth_otp_challenges
 set consumed_at = now()
 where id = $1::uuid
   and consumed_at is null
@@ -183,7 +183,7 @@ func (q *Queries) ConsumeAuthOTPChallenge(ctx context.Context, id pgtype.UUID) (
 }
 
 const pruneAuthOAuthStates = `-- name: PruneAuthOAuthStates :exec
-delete from public.auth_oauth_states
+delete from identity.auth_oauth_states
 where expires_at <= now()
 `
 
@@ -193,7 +193,7 @@ func (q *Queries) PruneAuthOAuthStates(ctx context.Context) error {
 }
 
 const pruneAuthOTPChallenges = `-- name: PruneAuthOTPChallenges :exec
-delete from public.auth_otp_challenges
+delete from identity.auth_otp_challenges
 where expires_at < now() - interval '24 hours'
    or consumed_at < now() - interval '1 hour'
 `
@@ -204,7 +204,7 @@ func (q *Queries) PruneAuthOTPChallenges(ctx context.Context) error {
 }
 
 const reserveAuthOTPChallenge = `-- name: ReserveAuthOTPChallenge :one
-insert into public.auth_otp_challenges (
+insert into identity.auth_otp_challenges (
   profile_id, phone_e164, channel, provider_challenge_id,
   session_binding_hash, expires_at
 ) select
@@ -215,17 +215,17 @@ insert into public.auth_otp_challenges (
   $4,
   $5
 where not exists (
-  select 1 from public.auth_otp_challenges
+  select 1 from identity.auth_otp_challenges
   where phone_e164 = $2
     and created_at > now() - interval '30 seconds'
 )
 and (
-  select count(*) from public.auth_otp_challenges
+  select count(*) from identity.auth_otp_challenges
   where phone_e164 = $2
     and created_at > now() - interval '1 hour'
 ) < 5
 and (
-  select count(*) from public.auth_otp_challenges
+  select count(*) from identity.auth_otp_challenges
   where session_binding_hash = $4
     and created_at > now() - interval '1 hour'
 ) < 10
@@ -285,7 +285,7 @@ func (q *Queries) ReserveAuthOTPChallenge(ctx context.Context, arg ReserveAuthOT
 }
 
 const saveAuthOAuthState = `-- name: SaveAuthOAuthState :exec
-insert into public.auth_oauth_states (
+insert into identity.auth_oauth_states (
   state_hash, provider, profile_id, nonce_hash, session_binding_hash,
   pkce_verifier_enc, return_origin, return_to, expires_at,
   native_client_id, native_state, native_code_challenge

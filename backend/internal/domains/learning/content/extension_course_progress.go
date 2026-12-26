@@ -24,8 +24,8 @@ func moveCourseProgress(ctx context.Context, tx pgx.Tx, packID string, migration
 	if err := tx.QueryRow(ctx, courseProgressMappings+`
 		select exists (
 			select 1 from moves
-			left join public.items source on source.id = moves.previous
-			left join public.items target on target.id = moves.current
+			left join learn.items source on source.id = moves.previous
+			left join learn.items target on target.id = moves.current
 			where target.extension_pack_id is distinct from $3 or target.course_id is distinct from $4
 			   or target.archived_at is not null
 			   or (source.id is not null and (

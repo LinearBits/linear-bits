@@ -11,111 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const leaderboardGlobal = `-- name: LeaderboardGlobal :many
-select
-  row_number() over (order by p.xp desc) as rank,
-  p.id as profile_id,
-  p.display_name,
-  p.avatar_seed,
-  p.level,
-  p.xp
-from public.profiles p
-where not p.is_anonymous
-order by p.xp desc
-limit $1
-`
-
-type LeaderboardGlobalRow struct {
-	Rank        int64       `json:"rank"`
-	ProfileID   pgtype.UUID `json:"profile_id"`
-	DisplayName string      `json:"display_name"`
-	AvatarSeed  string      `json:"avatar_seed"`
-	Level       pgtype.Int4 `json:"level"`
-	Xp          int32       `json:"xp"`
-}
-
-func (q *Queries) LeaderboardGlobal(ctx context.Context, rowLimit int32) ([]LeaderboardGlobalRow, error) {
-	rows, err := q.db.Query(ctx, leaderboardGlobal, rowLimit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []LeaderboardGlobalRow{}
-	for rows.Next() {
-		var i LeaderboardGlobalRow
-		if err := rows.Scan(
-			&i.Rank,
-			&i.ProfileID,
-			&i.DisplayName,
-			&i.AvatarSeed,
-			&i.Level,
-			&i.Xp,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const leaderboardGlobalAccounts = `-- name: LeaderboardGlobalAccounts :many
-select
-  row_number() over (order by p.xp desc) as rank,
-  p.id as profile_id,
-  p.display_name,
-  p.avatar_seed,
-  p.level,
-  p.xp
-from public.profiles p
-where not p.is_anonymous
-order by p.xp desc
-limit $1
-`
-
-type LeaderboardGlobalAccountsRow struct {
-	Rank        int64       `json:"rank"`
-	ProfileID   pgtype.UUID `json:"profile_id"`
-	DisplayName string      `json:"display_name"`
-	AvatarSeed  string      `json:"avatar_seed"`
-	Level       pgtype.Int4 `json:"level"`
-	Xp          int32       `json:"xp"`
-}
-
-// Global XP board, accounts only. Anonymous guest profiles are throwaway, so
-// ranking them lets one person farm the board from a fresh session each time.
-func (q *Queries) LeaderboardGlobalAccounts(ctx context.Context, rowLimit int32) ([]LeaderboardGlobalAccountsRow, error) {
-	rows, err := q.db.Query(ctx, leaderboardGlobalAccounts, rowLimit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []LeaderboardGlobalAccountsRow{}
-	for rows.Next() {
-		var i LeaderboardGlobalAccountsRow
-		if err := rows.Scan(
-			&i.Rank,
-			&i.ProfileID,
-			&i.DisplayName,
-			&i.AvatarSeed,
-			&i.Level,
-			&i.Xp,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const leaderboardProfilesByIDs = `-- name: LeaderboardProfilesByIDs :many
-select id, display_name, avatar_seed, level
-from public.profiles
+select id, display_name, avatar_seed, is_anonymous
+from identity.users
 where id = any($1::uuid[])
 `
 
@@ -123,7 +21,7 @@ type LeaderboardProfilesByIDsRow struct {
 	ID          pgtype.UUID `json:"id"`
 	DisplayName string      `json:"display_name"`
 	AvatarSeed  string      `json:"avatar_seed"`
-	Level       pgtype.Int4 `json:"level"`
+	IsAnonymous bool        `json:"is_anonymous"`
 }
 
 func (q *Queries) LeaderboardProfilesByIDs(ctx context.Context, ids []pgtype.UUID) ([]LeaderboardProfilesByIDsRow, error) {
@@ -139,7 +37,7 @@ func (q *Queries) LeaderboardProfilesByIDs(ctx context.Context, ids []pgtype.UUI
 			&i.ID,
 			&i.DisplayName,
 			&i.AvatarSeed,
-			&i.Level,
+			&i.IsAnonymous,
 		); err != nil {
 			return nil, err
 		}

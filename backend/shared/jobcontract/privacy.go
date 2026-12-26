@@ -10,19 +10,19 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// The Jobs privacy plan: which linear_job tables hold a member's data and what
+// The Jobs privacy plan: which jobs tables hold a member's data and what
 // account erasure, the portability export, retention and a forced logout do to
 // them. linear-job owns this knowledge and registers it from init(), so it is
 // in force whenever Jobs is compiled in, mounted or not. The host runs every
 // statement inside its own transactions.
 //
-// When no plan is registered (-tags no_jobs) the linear_job schema still
+// When no plan is registered (-tags no_jobs) the jobs schema still
 // exists, because core migrations create it. The host then falls back to the
 // foreign keys the schema itself declares; see privacy.SchemaFallback in
 // internal/platform/privacy.
 
 // JobsSchema is the schema every table a PrivacyPlan names lives in.
-const JobsSchema = "linear_job"
+const JobsSchema = "jobs"
 
 // ErasureAction is what erasure does to the rows a profile id appears in.
 type ErasureAction string

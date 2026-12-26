@@ -100,7 +100,6 @@ func TestSignupConflictMapsUniqueViolationByConstraint(t *testing.T) {
 	}{
 		{"email index", violation("profiles_email_ci_idx"), identitykit.ErrEmailTaken},
 		{"username index", violation("profiles_username_ci_idx"), identitykit.ErrUsernameTaken},
-		{"room code collision", violation("profiles_personal_room_code_key"), nil},
 		{"other postgres error", &pgconn.PgError{Code: "23503", ConstraintName: "profiles_email_ci_idx"}, nil},
 		{"plain error", errors.New("email already registered"), nil},
 		{"nil", nil, nil},

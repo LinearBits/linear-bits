@@ -31,12 +31,12 @@ func TestSpendReplayAfterUsingFinalCreditStillSucceeds(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('meter replay test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID) }()
+	defer func() { _, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID) }()
 
 	engine := newOwnedEngine(pool)
 	if balance, err := engine.Balance(ctx, ownerID, entitlementkit.MeterAIRequests, 1); err != nil || balance != 1 {
@@ -68,12 +68,12 @@ func TestAdjustCreditsWithAuditRollsBackAndDoesNotReauditReplay(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('atomic credit audit test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID) }()
+	defer func() { _, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID) }()
 
 	engine := newOwnedEngine(pool)
 	if balance, err := engine.Balance(ctx, ownerID, entitlementkit.MeterJobApplies, 10); err != nil || balance != 10 {
@@ -126,7 +126,7 @@ func TestAdjustLearnTokensWithAuditRollsBackAndAuditsOnlyNewMovements(t *testing
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('atomic token audit test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	defer func() {
 		_, _ = pool.Exec(context.Background(), `delete from billing.meter_ledger where profile_id = $1`, ownerID)
 		_, _ = pool.Exec(context.Background(), `delete from billing.meter_balances where profile_id = $1`, ownerID)
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	}()
 
 	engine := newOwnedEngine(pool)
@@ -217,12 +217,12 @@ func TestGrantPeriodClaimsPeriodWhenAlreadyAtTarget(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('period grant claim test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID) }()
+	defer func() { _, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID) }()
 
 	engine := newOwnedEngine(pool)
 	const limit = 3

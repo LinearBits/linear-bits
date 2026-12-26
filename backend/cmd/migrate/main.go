@@ -25,9 +25,10 @@ import (
 )
 
 type options struct {
-	dryRun bool
-	status bool
-	dir    string
+	dryRun  bool
+	status  bool
+	dir     string
+	modules string
 }
 
 func main() {
@@ -44,6 +45,7 @@ func parseArgs(args []string) (options, error) {
 	fs.BoolVar(&opts.dryRun, "dry-run", false, "print pending migrations without applying")
 	fs.BoolVar(&opts.status, "status", false, "print applied and pending migration status")
 	fs.StringVar(&opts.dir, "dir", "", "optional filesystem migrations directory override")
+	fs.StringVar(&opts.modules, "modules", "", "optional schema module preset/list (all, shop, or comma-separated)")
 	if err := fs.Parse(args); err != nil {
 		return options{}, err
 	}
@@ -108,7 +110,17 @@ func run(args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	tree := migrate.Tree(treeFS)
+	job := config.LoadMigrateJob()
+	modules := job.Modules
+	if strings.TrimSpace(opts.modules) != "" {
+		modules, err = migrate.ParseModules(opts.modules)
+		if err != nil {
+			return err
+		}
+	} else if job.ModulesInvalid != nil {
+		return fmt.Errorf("%s: %w", migrate.ModulesEnv, job.ModulesInvalid)
+	}
+	tree := migrate.TreeWithModules(treeFS, modules)
 
 	sigCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stopSignals()

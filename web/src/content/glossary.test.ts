@@ -5,13 +5,13 @@ import { describe, expect, it } from 'vitest';
 import { GLOSSARY, glossaryTermsForTags } from './glossary';
 import { getTag } from './tags';
 
-/** Tag ids the live catalog can assign: the seed's `public.tags` rows. */
+/** Tag ids the live catalog can assign: the seed's `learn.tags` rows. */
 function seededTagIds(): Set<string> {
   const seed = readFileSync(
     join(dirname(fileURLToPath(import.meta.url)), '../../../backend/db/seeds/content_seed.sql'),
     'utf8',
   );
-  const block = seed.split('insert into public.tags (id, label) values')[1]?.split(';')[0] ?? '';
+  const block = seed.split('insert into learn.tags (id, label) values')[1]?.split(';')[0] ?? '';
   return new Set([...block.matchAll(/\(\s*'([a-z0-9-]+)'/g)].map((match) => match[1]!));
 }
 

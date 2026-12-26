@@ -63,31 +63,42 @@ func TestCompGrantRevokeAndRedeemCommitTogether(t *testing.T) {
 	const ownerID = "52000000-0000-4000-8000-000000000231"
 	const targetID = "52000000-0000-4000-8000-000000000232"
 	const inviteeID = "52000000-0000-4000-8000-000000000233"
-	const missingOwnerID = "52000000-0000-4000-8000-000000000234"
+	const missingOwnerID = "not-a-uuid"
 	const targetEmail = "comp-target-231@example.com"
 	const targetNewEmail = "comp-target-new-231@example.com"
 	const inviteEmail = "comp-invite-231@example.com"
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where email in ($1, $2, $3)`, targetEmail, targetNewEmail, inviteEmail)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id in ($1, $2, $3) or record_id in ($1, $2, $3)`, ownerID, targetID, inviteeID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2, $3)`, ownerID, targetID, inviteeID)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where email in ($1, $2, $3)`, targetEmail, targetNewEmail, inviteEmail)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id in ($1, $2, $3) or record_id in ($1, $2, $3)`, ownerID, targetID, inviteeID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2, $3)`, ownerID, targetID, inviteeID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2, $3)`, ownerID, targetID, inviteeID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2, $3)`, ownerID, targetID, inviteeID)
 	}
 	clean()
 	defer clean()
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status, email_verified_at)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Comp Owner', false, true, 'owner', 'free', 'none', null),
-  ($2, $3, 'Comp Target', false, false, null, 'free', 'none', now())`,
-		ownerID, targetID, targetEmail); err != nil {
+  ($1, $4, 'Comp Owner', false, now()),
+  ($2, $3, 'Comp Target', false, now())`,
+		ownerID, targetID, targetEmail, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none'), ($2, 'free', 'none')`, ownerID, targetID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	mailer := &compTestMail{}
 	newMux := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+		h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 			billingOverrideAuth{actor: actor}, admin.WithMailStatus(mailer), app.AdminOwnership(db))
 		h.Register(mux)
 		return mux
@@ -99,18 +110,18 @@ values
 		mux.ServeHTTP(rec, req)
 		return rec
 	}
-	owner := newMux(&identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"})
+	owner := newMux(&identitykit.Profile{ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner"})
 	invalidOwner := newMux(&identitykit.Profile{ID: missingOwnerID, Email: "missing@example.com", IsAdmin: true, AdminRole: "owner"})
 	grantBody := `{"email":"` + targetEmail + `","duration":"week"}`
 	if rec := request(invalidOwner, http.MethodPost, "/api/admin/comps", grantBody); rec.Code != http.StatusInternalServerError {
 		t.Fatalf("audit failure status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var plan, status string
-	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from public.profiles where id = $1`, targetID).Scan(&plan, &status); err != nil || plan != "free" || status != "none" {
+	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from billing.accounts where user_id = $1`, targetID).Scan(&plan, &status); err != nil || plan != "free" || status != "none" {
 		t.Fatalf("grant survived audit rollback: plan=%s status=%s err=%v", plan, status, err)
 	}
 	var count int
-	if err := pool.QueryRow(ctx, `select count(*) from public.comp_invitations where email = $1`, targetEmail).Scan(&count); err != nil || count != 0 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.comp_invitations where email = $1`, targetEmail).Scan(&count); err != nil || count != 0 {
 		t.Fatalf("ledger survived audit rollback: count=%d err=%v", count, err)
 	}
 
@@ -131,19 +142,19 @@ values
 		}
 	}
 	var periodEnd time.Time
-	if err := pool.QueryRow(ctx, `select current_period_end from public.profiles where id = $1`, targetID).Scan(&periodEnd); err != nil || periodEnd.Before(time.Now().Add(13*24*time.Hour)) {
+	if err := pool.QueryRow(ctx, `select current_period_end from billing.accounts where user_id = $1`, targetID).Scan(&periodEnd); err != nil || periodEnd.Before(time.Now().Add(13*24*time.Hour)) {
 		t.Fatalf("grants did not stack: end=%v err=%v", periodEnd, err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set email = $2 where id = $1`, targetID, targetNewEmail); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set email = $2 where id = $1`, targetID, targetNewEmail); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.comp_invitations (email, plan_id, duration, token_hash, granted_by_profile_id, expires_at)
+insert into platform.comp_invitations (email, plan_id, duration, token_hash, granted_by_profile_id, expires_at)
 values ($1, 'pro', 'week', 'pending-comp-231', $2, now() + interval '1 day')`, targetNewEmail, ownerID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.comp_invitations (email, plan_id, duration, token_hash, granted_by_profile_id, expires_at)
+insert into platform.comp_invitations (email, plan_id, duration, token_hash, granted_by_profile_id, expires_at)
 values ($1, 'pro', 'week', 'pending-other-231', $2, now() + interval '1 day')`, targetEmail, ownerID); err != nil {
 		t.Fatal(err)
 	}
@@ -154,19 +165,19 @@ values ($1, 'pro', 'week', 'pending-other-231', $2, now() + interval '1 day')`, 
 		!strings.Contains(revoked.Body.String(), targetNewEmail) || !strings.Contains(revoked.Body.String(), `"access_until"`) {
 		t.Fatalf("revoke status=%d body=%s", revoked.Code, revoked.Body.String())
 	}
-	if err := pool.QueryRow(ctx, `select plan_id, subscription_status, current_period_end from public.profiles where id = $1`, targetID).Scan(&plan, &status, &periodEnd); err != nil ||
+	if err := pool.QueryRow(ctx, `select plan_id, subscription_status, current_period_end from billing.accounts where user_id = $1`, targetID).Scan(&plan, &status, &periodEnd); err != nil ||
 		plan != "pro" || status != "comp" || (periodEnd.Sub(time.Now().Add(7*24*time.Hour))).Abs() > time.Hour {
 		t.Fatalf("revoking one gift ended the other: plan=%s status=%s end=%v err=%v", plan, status, periodEnd, err)
 	}
 	var secondUntil time.Time
-	if err := pool.QueryRow(ctx, `select granted_until from public.comp_invitations where id = $1`, second.ID).Scan(&secondUntil); err != nil ||
+	if err := pool.QueryRow(ctx, `select granted_until from platform.comp_invitations where id = $1`, second.ID).Scan(&secondUntil); err != nil ||
 		(secondUntil.Sub(periodEnd)).Abs() > time.Second {
 		t.Fatalf("the remaining gift's end did not move up with the account: gift=%v account=%v err=%v", secondUntil, periodEnd, err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.comp_invitations where revoked_at is not null and email in ($1, $2)`, targetEmail, targetNewEmail).Scan(&count); err != nil || count != 1 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.comp_invitations where revoked_at is not null and email in ($1, $2)`, targetEmail, targetNewEmail).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("revoke ended other gifts: revoked=%d err=%v", count, err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.comp_invitations where email in ($1, $2) and redeemed_at is null and revoked_at is null`, targetEmail, targetNewEmail).Scan(&count); err != nil || count != 2 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.comp_invitations where email in ($1, $2) and redeemed_at is null and revoked_at is null`, targetEmail, targetNewEmail).Scan(&count); err != nil || count != 2 {
 		t.Fatalf("revoke withdrew unclaimed invitations: count=%d err=%v", count, err)
 	}
 	if rec := request(owner, http.MethodPost, "/api/admin/comps/"+first.ID+"/revoke", ""); rec.Code != http.StatusNotFound {
@@ -177,11 +188,11 @@ values ($1, 'pro', 'week', 'pending-other-231', $2, now() + interval '1 day')`, 
 		strings.Contains(rec.Body.String(), `"access_until"`) {
 		t.Fatalf("last gift revoke status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from public.profiles where id = $1`, targetID).Scan(&plan, &status); err != nil || plan != "free" || status != "none" {
+	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from billing.accounts where user_id = $1`, targetID).Scan(&plan, &status); err != nil || plan != "free" || status != "none" {
 		t.Fatalf("revoking the last gift left access: plan=%s status=%s err=%v", plan, status, err)
 	}
 	// The flow below starts with no unclaimed invitation for the target.
-	if _, err := pool.Exec(ctx, `update public.comp_invitations set revoked_at = now() where email in ($1, $2) and redeemed_at is null and revoked_at is null`, targetEmail, targetNewEmail); err != nil {
+	if _, err := pool.Exec(ctx, `update platform.comp_invitations set revoked_at = now() where email in ($1, $2) and redeemed_at is null and revoked_at is null`, targetEmail, targetNewEmail); err != nil {
 		t.Fatal(err)
 	}
 
@@ -201,13 +212,18 @@ values ($1, 'pro', 'week', 'pending-other-231', $2, now() + interval '1 day')`, 
 	if rec := request(owner, http.MethodPost, "/api/admin/comps", inviteBody); rec.Code != http.StatusBadGateway {
 		t.Fatalf("failed replacement status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.comp_invitations where email = $1 and revoked_at is null`, inviteEmail).Scan(&count); err != nil || count != 1 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.comp_invitations where email = $1 and revoked_at is null`, inviteEmail).Scan(&count); err != nil || count != 1 {
 		t.Fatalf("failed replacement invalidated prior link: count=%d err=%v", count, err)
 	}
 	mailer.failed = false
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status, email_verified_at)
-values ($1, $2, 'Invited Learner', false, 'free', 'none', now())`, inviteeID, inviteEmail); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Invited Learner', false, now())`, inviteeID, inviteEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none')`, inviteeID); err != nil {
 		t.Fatal(err)
 	}
 	invitee := newMux(&identitykit.Profile{ID: inviteeID, Email: inviteEmail})
@@ -218,14 +234,14 @@ values ($1, $2, 'Invited Learner', false, 'free', 'none', now())`, inviteeID, in
 	if rec := request(invitee, http.MethodPost, "/api/comps/redeem", claimBody); rec.Code != http.StatusBadRequest {
 		t.Fatalf("second redeem status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from public.profiles where id = $1`, inviteeID).Scan(&plan, &status); err != nil || plan != "pro" || status != "comp" {
+	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from billing.accounts where user_id = $1`, inviteeID).Scan(&plan, &status); err != nil || plan != "pro" || status != "comp" {
 		t.Fatalf("redemption did not grant Pro: plan=%s status=%s err=%v", plan, status, err)
 	}
 	var grantedUntil *time.Time
-	if err := pool.QueryRow(ctx, `select granted_until from public.comp_invitations where token_hash = $1`, compTokenHash(token)).Scan(&grantedUntil); err != nil || grantedUntil == nil {
+	if err := pool.QueryRow(ctx, `select granted_until from platform.comp_invitations where token_hash = $1`, compTokenHash(token)).Scan(&grantedUntil); err != nil || grantedUntil == nil {
 		t.Fatalf("redemption missing ledger period: end=%v err=%v", grantedUntil, err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set email = 'changed-231@example.com' where id = $1`, inviteeID); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set email = 'changed-231@example.com' where id = $1`, inviteeID); err != nil {
 		t.Fatal(err)
 	}
 	var staleInvite struct {
@@ -247,13 +263,13 @@ values ($1, $2, 'Invited Learner', false, 'free', 'none', now())`, inviteeID, in
 		t.Fatalf("pending revoke status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var staleRedeemedAt, revokedAt *time.Time
-	if err := pool.QueryRow(ctx, `select redeemed_at, revoked_at from public.comp_invitations where id = $1`, staleInvite.ID).Scan(&staleRedeemedAt, &revokedAt); err != nil || staleRedeemedAt != nil || revokedAt == nil {
+	if err := pool.QueryRow(ctx, `select redeemed_at, revoked_at from platform.comp_invitations where id = $1`, staleInvite.ID).Scan(&staleRedeemedAt, &revokedAt); err != nil || staleRedeemedAt != nil || revokedAt == nil {
 		t.Fatalf("pending link remained claimable: redeemed=%v revoked=%v err=%v", staleRedeemedAt, revokedAt, err)
 	}
 
 	invalidToken := "unsupported-plan-231"
 	if _, err := pool.Exec(ctx, `
-insert into public.comp_invitations (email, plan_id, duration, token_hash, granted_by_profile_id, expires_at)
+insert into platform.comp_invitations (email, plan_id, duration, token_hash, granted_by_profile_id, expires_at)
 values ($1, 'enterprise', 'week', $2, $3, now() + interval '1 day')`,
 		targetNewEmail, compTokenHash(invalidToken), ownerID); err != nil {
 		t.Fatal(err)
@@ -266,7 +282,7 @@ values ($1, 'enterprise', 'week', $2, $3, now() + interval '1 day')`,
 		t.Fatalf("unsupported plan status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var redeemedAt *time.Time
-	if err := pool.QueryRow(ctx, `select redeemed_at from public.comp_invitations where token_hash = $1`, compTokenHash(invalidToken)).Scan(&redeemedAt); err != nil || redeemedAt != nil {
+	if err := pool.QueryRow(ctx, `select redeemed_at from platform.comp_invitations where token_hash = $1`, compTokenHash(invalidToken)).Scan(&redeemedAt); err != nil || redeemedAt != nil {
 		t.Fatalf("unsupported plan consumed link: redeemed=%v err=%v", redeemedAt, err)
 	}
 }
@@ -294,26 +310,37 @@ func TestCompGiftToAnUnverifiedAccountWaitsForAClaimPostgres(t *testing.T) {
 	const squatterID = "52000000-0000-4000-8000-000000000462"
 	const squatterEmail = "comp-squatted-046@example.com"
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where email = $1`, squatterEmail)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id in ($1, $2) or record_id in ($1, $2)`, ownerID, squatterID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, ownerID, squatterID)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where email = $1`, squatterEmail)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id in ($1, $2) or record_id in ($1, $2)`, ownerID, squatterID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, ownerID, squatterID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, ownerID, squatterID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, ownerID, squatterID)
 	}
 	clean()
 	defer clean()
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Comp Owner', false, true, 'owner', 'free', 'none'),
-  ($2, $3, 'Squatter', false, false, null, 'free', 'none')`,
-		ownerID, squatterID, squatterEmail); err != nil {
+  ($1, $4, 'Comp Owner', false, now()),
+  ($2, $3, 'Squatter', false, null)`,
+		ownerID, squatterID, squatterEmail, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none'), ($2, 'free', 'none')`, ownerID, squatterID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	mailer := &compTestMail{}
 	newMux := func(actor *identitykit.Profile) *http.ServeMux {
 		mux := http.NewServeMux()
-		h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+		h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 			billingOverrideAuth{actor: actor}, admin.WithMailStatus(mailer), app.AdminOwnership(db))
 		h.Register(mux)
 		return mux
@@ -326,12 +353,12 @@ values
 		return rec
 	}
 	plan := func() (plan string) {
-		if err := pool.QueryRow(ctx, `select plan_id from public.profiles where id = $1`, squatterID).Scan(&plan); err != nil {
+		if err := pool.QueryRow(ctx, `select plan_id from billing.accounts where user_id = $1`, squatterID).Scan(&plan); err != nil {
 			t.Fatal(err)
 		}
 		return plan
 	}
-	owner := newMux(&identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"})
+	owner := newMux(&identitykit.Profile{ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner"})
 
 	rec := request(owner, "/api/admin/comps", `{"email":"`+squatterEmail+`","duration":"year"}`)
 	var created struct {
@@ -354,7 +381,7 @@ values
 	if rec := request(squatter, "/api/comps/redeem", claimBody); rec.Code != http.StatusForbidden || plan() != "free" {
 		t.Fatalf("unverified claimant redeemed: status=%d body=%s plan=%s", rec.Code, rec.Body.String(), plan())
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set email_verified_at = now() where id = $1`, squatterID); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set email_verified_at = now() where id = $1`, squatterID); err != nil {
 		t.Fatal(err)
 	}
 	if rec := request(squatter, "/api/comps/redeem", claimBody); rec.Code != http.StatusOK || plan() != "pro" {
@@ -388,21 +415,29 @@ func TestCompListPagesNewestFirstWithAStableTieBreak(t *testing.T) {
 		"52000000-0000-4000-8000-0000000002a3",
 	}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, ownerID)
 	}
 	clean()
 	defer clean()
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, 'admin@linearbits.com', 'Comp Pager', false, true, 'owner')`, ownerID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Comp Pager', false, now())`, ownerID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
 		t.Fatal(err)
 	}
 	// One shared created_at far ahead of any real row: these three are the
 	// newest gifts, and only id can order them.
 	for i, id := range ids {
 		if _, err := pool.Exec(ctx, `
-insert into public.comp_invitations (id, email, plan_id, duration, granted_by_profile_id, created_at, expires_at)
+insert into platform.comp_invitations (id, email, plan_id, duration, granted_by_profile_id, created_at, expires_at)
 values ($1, $2, 'pro', 'week', $3, '2999-01-01T00:00:00Z', '2999-02-01T00:00:00Z')`,
 			id, "comp-pager-"+string(rune('a'+i))+"@example.com", ownerID); err != nil {
 			t.Fatal(err)
@@ -411,7 +446,7 @@ values ($1, $2, 'pro', 'week', $3, '2999-01-01T00:00:00Z', '2999-02-01T00:00:00Z
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
 	admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
-		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}}, app.AdminOwnership(db)).Register(mux)
+		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner"}}, app.AdminOwnership(db)).Register(mux)
 	page := func(start, end int) (got []string, total, live int) {
 		t.Helper()
 		rec := httptest.NewRecorder()
@@ -479,23 +514,35 @@ func TestCompInvitationSavedOnceItsEmailWentOutIntegration(t *testing.T) {
 	const ownerID = "52000000-0000-4000-8000-000000000241"
 	const inviteEmail = "comp-invite-241@example.com"
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where email = $1`, inviteEmail)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where email = $1`, inviteEmail)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, ownerID)
 	}
 	clean()
 	defer clean()
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'admin@linearbits.com', 'Comp Owner', false, true, 'owner', 'free', 'none')`, ownerID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Comp Owner', false, now())`, ownerID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none')`, ownerID); err != nil {
 		t.Fatal(err)
 	}
 	reqCtx, cancelReq := context.WithCancel(context.Background())
 	defer cancelReq()
 	mailer := &cancelAfterSendMail{cancelRequest: cancelReq}
 	db := database.NewDB(pool)
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
-		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}},
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
+		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner"}},
 		admin.WithMailStatus(mailer), app.AdminOwnership(db))
 	mux := http.NewServeMux()
 	h.Register(mux)
@@ -515,7 +562,7 @@ values ($1, 'admin@linearbits.com', 'Comp Owner', false, true, 'owner', 'free', 
 	sum := sha256.Sum256([]byte(claimURL.Query().Get("token")))
 	var pending int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where email = $1 and token_hash = $2 and redeemed_at is null and revoked_at is null`,
 		inviteEmail, hex.EncodeToString(sum[:])).Scan(&pending); err != nil {
 		t.Fatal(err)

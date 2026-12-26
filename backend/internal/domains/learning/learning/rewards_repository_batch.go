@@ -2,7 +2,6 @@ package learning
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -50,7 +49,7 @@ func (r *Repository) AwardDayXP(
 	var total int32
 	if err := tx.QueryRow(ctx, `
 with claimed as (
-  insert into public.learning_xp_events (profile_id, earned_on, source, amount)
+  insert into learn.learning_xp_events (profile_id, earned_on, source, amount)
   select $1, $2, s.source, s.amount
   from unnest($3::text[], $4::int[]) as s(source, amount)
   on conflict (profile_id, earned_on, source) do nothing
@@ -62,10 +61,7 @@ select coalesce((select sum(amount)::int from claimed), 0)`,
 		return 0, err
 	}
 	if total > 0 {
-		if r.profiles == nil {
-			return 0, errors.New("learning profile port not configured")
-		}
-		if err := r.profiles.AddProfileXPTx(ctx, tx, ownerID, int(total)); err != nil {
+		if err := AddLearnerXPTx(ctx, tx, ownerID, int(total)); err != nil {
 			return 0, err
 		}
 	}

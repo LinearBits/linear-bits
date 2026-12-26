@@ -33,15 +33,15 @@ func TestPublishingPrerequisitesFollowPublicVisibility(t *testing.T) {
 	const prerequisiteItem = "publish-prereq-item-test"
 	const dependentItem = "publish-dependent-item-test"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id in ($1, $2)`, prerequisiteCourse, dependentCourse)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id in ($1, $2)`, prerequisiteCourse, dependentCourse)
 	})
 	for _, id := range []string{prerequisiteCourse, dependentCourse} {
-		if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, $1)`, id); err != nil {
+		if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, $1)`, id); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, pair := range [][2]string{{prerequisiteTopic, prerequisiteCourse}, {dependentTopic, dependentCourse}} {
-		if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, $1)`, pair[0], pair[1]); err != nil {
+		if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, $1)`, pair[0], pair[1]); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -53,7 +53,7 @@ func TestPublishingPrerequisitesFollowPublicVisibility(t *testing.T) {
 		{dependentItem, dependentCourse, dependentTopic, []string{prerequisiteItem}},
 	} {
 		if _, err := pool.Exec(ctx, `
-insert into public.items (
+insert into learn.items (
   id, course_id, topic_id, kind, title, curriculum_role, required_for_completion, prereqs, lesson_body
 ) values ($1, $2, $3, 'reading', $1, 'reference', false, $4,
           '{"kind":"lesson","blocks":[]}'::jsonb)`,

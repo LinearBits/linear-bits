@@ -56,9 +56,9 @@ func TestMemorySceneDisplayReorderCreatesRowsAndEnforcesCAS(t *testing.T) {
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-editor@example.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_display where problem_id = $1`, problem.ProblemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_display where problem_id = $1`, problem.ProblemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
+delete from platform.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
 	if err := repo.ReorderMemorySceneDisplay(ctx, problem.TopicID, problem.ProblemID, []memorySceneDisplayOrderItem{
@@ -127,7 +127,7 @@ delete from kernel.audit_logs where resource = 'memory_scene_display' and record
 
 	var reorderAudits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_scene_display' and record_id = $1 and action = 'reorder'`, problem.ProblemID,
 	).Scan(&reorderAudits); err != nil {
 		t.Fatal(err)
@@ -146,9 +146,9 @@ func TestMemorySceneSetDefaultClearsPreviousDefaultAtomically(t *testing.T) {
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-default@example.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_display where problem_id = $1`, problem.ProblemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_display where problem_id = $1`, problem.ProblemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
+delete from platform.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
 	if err := repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, sceneA, 0, audit); err != nil {
@@ -211,7 +211,7 @@ delete from kernel.audit_logs where resource = 'memory_scene_display' and record
 
 	var setDefaultAudits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where resource = 'memory_scene_display' and action = 'set_default' and record_id like $1`,
 		problem.ProblemID+"/%",
 	).Scan(&setDefaultAudits); err != nil {
@@ -231,9 +231,9 @@ func TestMemorySceneReorderSurvivesAFrontIllustrationDefault(t *testing.T) {
 	sceneA, sceneB := problem.Samples[0].ID, problem.Samples[1].ID
 	audit := memorySceneDisplayTestAudit(actorID, "scene-display-editor@example.com")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.memory_scene_display where problem_id = $1`, problem.ProblemID)
+		_, _ = pool.Exec(ctx, `delete from learn.memory_scene_display where problem_id = $1`, problem.ProblemID)
 		_, _ = pool.Exec(ctx, `
-delete from kernel.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
+delete from platform.audit_logs where resource = 'memory_scene_display' and record_id like $1`, problem.ProblemID+"%")
 	})
 
 	if err := repo.SaveDefaultMemoryScene(ctx, problem.TopicID, problem.ProblemID, platformFrontSceneID, 0, audit); err != nil {

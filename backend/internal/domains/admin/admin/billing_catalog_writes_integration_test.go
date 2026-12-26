@@ -42,21 +42,26 @@ func newCatalogWriteHarness(t *testing.T, actorID string) catalogWriteHarness {
 		ownerEmail = identitykit.PlatformAdminEmail
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, $2, 'Catalog Admin', false, true, 'owner', 'free', 'none')`,
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Catalog Admin', false, now())`,
 		actorID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'owner')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	h := admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
+	h := admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
 		billingOverrideAuth{actor: &identitykit.Profile{
 			ID: actorID, Email: ownerEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner,
 		}},
@@ -195,13 +200,19 @@ func TestBillingOverrideLogsASubscriptionEvent(t *testing.T) {
 	const targetID = "52000000-0000-4000-8000-000000000206"
 	cleanup := func() {
 		_, _ = c.pool.Exec(ctx, `delete from billing.subscription_events where profile_id = $1`, targetID)
-		_, _ = c.pool.Exec(ctx, `delete from public.profiles where id = $1`, targetID)
+		_, _ = c.pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, targetID)
+		_, _ = c.pool.Exec(ctx, `delete from identity.users where id = $1`, targetID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := c.pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status)
-values ($1, 'override-target@example.com', 'Target', false, 'free', 'none')`, targetID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'override-target@example.com', 'Target', false)`, targetID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none')`, targetID); err != nil {
 		t.Fatal(err)
 	}
 	if rec := c.do(t, http.MethodPatch, "/api/admin/users/"+targetID+"/billing",

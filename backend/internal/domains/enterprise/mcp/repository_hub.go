@@ -17,7 +17,7 @@ func (r *Repository) CreateExternalServer(ctx context.Context, profileID, name, 
 	}
 	var s ExternalServer
 	err = r.db.Pool().QueryRow(ctx, `
-		INSERT INTO public.mcp_external_servers
+		INSERT INTO platform.mcp_external_servers
 			(profile_id, name, endpoint_url, auth_type, secret_enc, secret_hint, allow_in_coach)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		RETURNING id::text, name, endpoint_url, auth_type, secret_hint, enabled, allow_in_coach,
@@ -73,7 +73,7 @@ func (r *Repository) ListExternalServers(ctx context.Context, profileID string) 
 		SELECT id::text, name, endpoint_url, auth_type, NULL::bytea AS secret_enc, secret_hint,
 		       enabled, allow_in_coach, cached_tools, cached_resources, cached_prompts, server_info,
 		       last_status, last_error, last_synced_at, created_at, updated_at
-		FROM public.mcp_external_servers
+		FROM platform.mcp_external_servers
 		WHERE profile_id = $1
 		ORDER BY created_at DESC`, pid)
 	if err != nil {
@@ -105,7 +105,7 @@ func (r *Repository) GetExternalServer(ctx context.Context, profileID, serverID 
 		SELECT id::text, name, endpoint_url, auth_type, secret_enc, secret_hint,
 		       enabled, allow_in_coach, cached_tools, cached_resources, cached_prompts, server_info,
 		       last_status, last_error, last_synced_at, created_at, updated_at
-		FROM public.mcp_external_servers
+		FROM platform.mcp_external_servers
 		WHERE id = $1 AND profile_id = $2`, sid, pid)
 	if err != nil {
 		return nil, err
@@ -131,7 +131,7 @@ func (r *Repository) ListEnabledCoachServers(ctx context.Context, profileID stri
 		SELECT id::text, name, endpoint_url, auth_type, secret_enc, secret_hint,
 		       enabled, allow_in_coach, cached_tools, cached_resources, cached_prompts, server_info,
 		       last_status, last_error, last_synced_at, created_at, updated_at
-		FROM public.mcp_external_servers
+		FROM platform.mcp_external_servers
 		WHERE profile_id = $1 AND enabled AND allow_in_coach
 		ORDER BY created_at DESC`, pid)
 	if err != nil {
@@ -161,7 +161,7 @@ func (r *Repository) UpdateExternalServer(ctx context.Context, profileID, server
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-		UPDATE public.mcp_external_servers
+		UPDATE platform.mcp_external_servers
 		SET name           = COALESCE($3, name),
 		    endpoint_url   = COALESCE($4, endpoint_url),
 		    cached_tools     = CASE WHEN $4 <> endpoint_url THEN '[]'::jsonb ELSE cached_tools END,
@@ -194,7 +194,7 @@ func (r *Repository) RecordExternalServerError(ctx context.Context, profileID, s
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		UPDATE public.mcp_external_servers
+		UPDATE platform.mcp_external_servers
 		SET last_status = 'error', last_error = $3, updated_at = now()
 		WHERE id = $1 AND profile_id = $2`, sid, pid, errMsg)
 	return err
@@ -223,7 +223,7 @@ func (r *Repository) UpdateExternalServerCache(ctx context.Context, profileID, s
 		serverInfo = json.RawMessage("{}")
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		UPDATE public.mcp_external_servers
+		UPDATE platform.mcp_external_servers
 		SET cached_tools     = $3,
 		    cached_resources = $4,
 		    cached_prompts   = $5,
@@ -248,7 +248,7 @@ func (r *Repository) DeleteExternalServer(ctx context.Context, profileID, server
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-		DELETE FROM public.mcp_external_servers
+		DELETE FROM platform.mcp_external_servers
 		WHERE id = $1 AND profile_id = $2`, sid, pid)
 	if err != nil {
 		return false, err
@@ -263,7 +263,7 @@ func (r *Repository) InsertAuditLog(ctx context.Context, profileID string, entry
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		INSERT INTO public.mcp_audit_logs
+		INSERT INTO platform.mcp_audit_logs
 			(profile_id, direction, actor_name, method, target, scope, ok, error_code, error_summary, duration_ms)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		pid, entry.Direction, clampRunes(entry.ActorName, 80), clampRunes(entry.Method, 40),
@@ -287,7 +287,7 @@ func (r *Repository) CountRecentAuditLogs(ctx context.Context, profileID string,
 		SELECT count(*)::int
 		FROM (
 			SELECT 1
-			FROM public.mcp_audit_logs
+			FROM platform.mcp_audit_logs
 			WHERE profile_id = $1
 			LIMIT $2
 		) recent`, pid, limit).Scan(&count)
@@ -305,7 +305,7 @@ func (r *Repository) ListAuditLogs(ctx context.Context, profileID string, limit 
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		SELECT id::text, direction, actor_name, method, target, scope, ok, error_code, error_summary, duration_ms, created_at
-		FROM public.mcp_audit_logs
+		FROM platform.mcp_audit_logs
 		WHERE profile_id = $1
 		ORDER BY created_at DESC
 		LIMIT $2`, pid, limit)

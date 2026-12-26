@@ -55,7 +55,7 @@ func TestExternalPhoneIdentityConvergesAcrossConcurrentProfiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1 or id = $2`, guestOne.ProfileID, guestTwo.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1 or id = $2`, guestOne.ProfileID, guestTwo.ProfileID)
 	})
 
 	phone := uniqueAuthTestPhone()
@@ -105,7 +105,7 @@ func TestExternalPhoneIdentityConvergesAcrossConcurrentProfiles(t *testing.T) {
 	}
 	var identityCount int
 	if err := pool.QueryRow(ctx, `
-		select count(*) from public.auth_identities
+		select count(*) from identity.auth_identities
 		where provider = 'phone' and provider_subject = $1
 	`, phone).Scan(&identityCount); err != nil {
 		t.Fatal(err)
@@ -122,7 +122,7 @@ func TestOTPChallengeCanOnlyCompleteOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	})
 	phone := uniqueAuthTestPhone()
 	bindingHash := make([]byte, 32)
@@ -185,7 +185,7 @@ func TestOTPChallengeSessionRateLimitIsConcurrentSafe(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	})
 	bindingHash := make([]byte, 32)
 	bindingHash[0] = 1
@@ -233,7 +233,7 @@ func TestReplacePasswordResetTokenSerializesConcurrentRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, guest.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, guest.ProfileID)
 	})
 
 	start := make(chan struct{})
@@ -262,7 +262,7 @@ func TestReplacePasswordResetTokenSerializesConcurrentRequests(t *testing.T) {
 	var total, active int
 	if err := pool.QueryRow(ctx, `
 		select count(*), count(*) filter (where used_at is null)
-		from public.password_reset_tokens
+		from identity.password_reset_tokens
 		where profile_id = $1
 	`, guest.ProfileID).Scan(&total, &active); err != nil {
 		t.Fatal(err)
@@ -283,7 +283,7 @@ func TestConsumePasswordResetCommitsPasswordTokenAndSessionEpoch(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id in ($1, $2)`, guest.ProfileID, user.ProfileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id in ($1, $2)`, guest.ProfileID, user.ProfileID)
 	})
 	guestHash := fmt.Sprintf("reset-guest-%d", time.Now().UnixNano())
 	if _, err := repo.ReplacePasswordResetToken(ctx, guest.ProfileID, guestHash, "integration-test", time.Now().Add(time.Hour)); err != nil {
@@ -309,7 +309,7 @@ func TestConsumePasswordResetCommitsPasswordTokenAndSessionEpoch(t *testing.T) {
 	var afterEpoch int
 	if err := pool.QueryRow(ctx, `
 		select p.password_hash, p.session_epoch, t.used_at is not null
-		from public.profiles p join public.password_reset_tokens t on t.profile_id = p.id
+		from identity.users p join identity.password_reset_tokens t on t.profile_id = p.id
 		where p.id = $1 and t.token_hash = $2
 	`, user.ProfileID, tokenHash).Scan(&storedHash, &afterEpoch, &used); err != nil {
 		t.Fatal(err)

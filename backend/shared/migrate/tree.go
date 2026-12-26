@@ -10,8 +10,8 @@ import (
 )
 
 const (
-	lifecycleVersion     = "001_platform_extensions_and_schemas"
-	platformOwnerVersion = "003_identity_and_access"
+	lifecycleVersion     = "base/001_extensions_and_ledger"
+	platformOwnerVersion = "identity/001_identity_schema"
 )
 
 // retiredMigrationVersions records ledger rows whose migration file was deleted
@@ -20,12 +20,19 @@ const (
 // scripts/check-migrations.sh (verified by scripts/check-migrations.test.mjs).
 var retiredMigrationVersions = map[string]struct{}{}
 
-// Tree returns the runner for the linear-pad migration tree held at the root
-// of fsys (backend/db/migrations or the Pad API's embedded copy).
+// Tree returns the runner for the linear-pad modular migration tree held in
+// fsys (backend/db/migrations or the Pad API's embedded copy).
 func Tree(fsys fs.FS) *Runner {
+	return TreeWithModules(fsys, nil)
+}
+
+// TreeWithModules returns the runner configured to apply only modules (plus
+// base), or all modules when modules is empty.
+func TreeWithModules(fsys fs.FS, modules []string) *Runner {
 	return New(fsys, Rules{
 		Retired:   retiredMigrationVersions,
 		Lifecycle: lifecycleVersion,
+		Modules:   modules,
 		Before: map[string]func(context.Context, pgx.Tx, Migration) error{
 			platformOwnerVersion: configurePlatformOwner,
 		},

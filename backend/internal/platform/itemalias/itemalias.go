@@ -3,7 +3,7 @@
 //
 // The same interview problem was imported twice under two ids. Migration
 // 375_item_aliases_merge_twins retired the secondary twin of each pair: it
-// stores the pairs in public.item_aliases, moves every learner row onto the
+// stores the pairs in learn.item_aliases, moves every learner row onto the
 // canonical id, and unpublishes the retired item. A client that still names a
 // retired id (an old link, a cached catalog, a device that has not synced since)
 // must land on the canonical item, so every API edge that accepts an item or

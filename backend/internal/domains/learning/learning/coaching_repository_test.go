@@ -43,10 +43,16 @@ func TestCoachingRepositoryPagesByImmutableCreationOrderAndKeepsCancellation(t *
 		t.Helper()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous, admin_role)
-values ($1, false, nullif($2, ''))
-returning id::text`, name, role).Scan(&id); err != nil {
+insert into identity.users (display_name, is_anonymous)
+values ($1, false)
+returning id::text`, name).Scan(&id); err != nil {
 			t.Fatal(err)
+		}
+		if role != "" {
+			if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1::uuid, $2)`, id, role); err != nil {
+				t.Fatal(err)
+			}
 		}
 		return id
 	}
@@ -55,12 +61,17 @@ returning id::text`, name, role).Scan(&id); err != nil {
 	defer func() {
 		_, _ = pool.Exec(
 			context.Background(),
-			`delete from public.profiles where id = any($1::uuid[])`,
+			`delete from identity.user_roles where user_id = any($1::uuid[])`,
+			[]string{educatorID, learnerID},
+		)
+		_, _ = pool.Exec(
+			context.Background(),
+			`delete from identity.users where id = any($1::uuid[])`,
 			[]string{educatorID, learnerID},
 		)
 	}()
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_coaching_shares
+insert into learn.learning_coaching_shares
   (learner_profile_id, educator_profile_id, scopes, granted_at)
 values ($1, $2, array['progress', 'notes'], now())`, learnerID, educatorID); err != nil {
 		t.Fatal(err)
@@ -88,7 +99,7 @@ values ($1, $2, array['progress', 'notes'], now())`, learnerID, educatorID); err
 			createdAt = base.Add(-time.Hour)
 		}
 		if _, err := pool.Exec(ctx, `
-insert into public.learning_assignments (
+insert into learn.learning_assignments (
   id, learner_profile_id, educator_profile_id, title, item_ids,
   due_at, status, created_at, updated_at
 ) values ($1, $2, $3, $4, array['two-sum'], $5, $6, $7, $7)`,
@@ -112,7 +123,7 @@ insert into public.learning_assignments (
 		t.Fatalf("first assignment page=%+v cursor=%+v", firstAssignments, assignmentCursor)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.learning_assignments
+update learn.learning_assignments
 set status = 'assigned', due_at = $2, updated_at = now()
 where id = $1`, assignmentIDs[2], base.Add(-24*time.Hour)); err != nil {
 		t.Fatal(err)
@@ -122,7 +133,7 @@ where id = $1`, assignmentIDs[2], base.Add(-24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_assignments (
+insert into learn.learning_assignments (
   id, learner_profile_id, educator_profile_id, title, item_ids,
   status, created_at, updated_at
 ) values ($1, $2, $3, 'New snapshot assignment', array['two-sum'], 'assigned', $4, $4)`,
@@ -148,7 +159,7 @@ insert into public.learning_assignments (
 		}
 		updatedAt := base.Add(time.Duration(i) * time.Hour)
 		if _, err := pool.Exec(ctx, `
-insert into public.learning_coaching_notes (
+insert into learn.learning_coaching_notes (
   id, learner_profile_id, educator_profile_id, body, created_at, updated_at
 ) values ($1, $2, $3, $4, $5, $6)`,
 			id, learnerID, educatorID, "Note "+id, createdAt, updatedAt,
@@ -167,7 +178,7 @@ insert into public.learning_coaching_notes (
 		t.Fatalf("first note page=%+v cursor=%+v", firstNotes, noteCursor)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.learning_coaching_notes
+update learn.learning_coaching_notes
 set updated_at = $2
 where id = $1`, noteIDs[2], base.Add(24*time.Hour)); err != nil {
 		t.Fatal(err)
@@ -177,7 +188,7 @@ where id = $1`, noteIDs[2], base.Add(24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_coaching_notes (
+insert into learn.learning_coaching_notes (
   id, learner_profile_id, educator_profile_id, body, created_at, updated_at
 ) values ($1, $2, $3, 'New snapshot note', $4, $4)`,
 		newNoteID, learnerID, educatorID, base.Add(time.Hour)); err != nil {
@@ -213,10 +224,17 @@ func TestEducatorRepositoryRequiresSharedScopes(t *testing.T) {
 		t.Helper()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous, admin_role)
-values ($1, false, nullif($2, ''))
-returning id::text`, name, role).Scan(&id); err != nil {
+insert into identity.users (display_name, is_anonymous)
+values ($1, false)
+returning id::text`, name).Scan(&id); err != nil {
 			t.Fatal(err)
+		}
+		if role != "" {
+			if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role)
+values ($1::uuid, $2)`, id, role); err != nil {
+				t.Fatal(err)
+			}
 		}
 		return id
 	}
@@ -224,14 +242,13 @@ returning id::text`, name, role).Scan(&id); err != nil {
 	sharedID := insertProfile("Shared learner", "")
 	unsharedID := insertProfile("Unshared learner", "")
 	defer func() {
-		_, _ = pool.Exec(
-			context.Background(),
-			`delete from public.profiles where id = any($1::uuid[])`,
-			[]string{educatorID, sharedID, unsharedID},
-		)
+		bg := context.Background()
+		_, _ = pool.Exec(bg, `delete from learn.learning_coaching_shares where educator_profile_id = $1::uuid`, educatorID)
+		_, _ = pool.Exec(bg, `delete from identity.user_roles where user_id = any($1::uuid[])`, []string{educatorID, sharedID, unsharedID})
+		_, _ = pool.Exec(bg, `delete from identity.users where id = any($1::uuid[])`, []string{educatorID, sharedID, unsharedID})
 	}()
 	if _, err := pool.Exec(ctx, `
-insert into public.learning_coaching_shares
+insert into learn.learning_coaching_shares
   (learner_profile_id, educator_profile_id, scopes, granted_at)
 values ($1, $2, array['assignments', 'notes'], now())`, sharedID, educatorID); err != nil {
 		t.Fatal(err)
@@ -281,7 +298,7 @@ values ($1, $2, array['assignments', 'notes'], now())`, sharedID, educatorID); e
 		t.Fatalf("assignment-and-notes detail=%+v err=%v", detail, err)
 	}
 	if _, err := pool.Exec(ctx, `
-update public.learning_coaching_shares
+update learn.learning_coaching_shares
 set scopes = '{}', granted_at = null, updated_at = now()
 where learner_profile_id = $1 and educator_profile_id = $2`, sharedID, educatorID); err != nil {
 		t.Fatal(err)
@@ -318,24 +335,29 @@ func TestRevokeCoachingShareSurvivesEducatorDemotion(t *testing.T) {
 	}
 	var educatorID, learnerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous, admin_role)
-values ('Demoted educator', false, 'editor') returning id::text`).Scan(&educatorID); err != nil {
+insert into identity.users (display_name, is_anonymous)
+values ('Demoted educator', false) returning id::text`).Scan(&educatorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1::uuid, 'editor')`, educatorID); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Revoking learner', false) returning id::text`).Scan(&learnerID); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
 		_, _ = pool.Exec(context.Background(),
-			`delete from public.profiles where id = any($1::uuid[])`, []string{educatorID, learnerID})
+			`delete from identity.user_roles where user_id = any($1::uuid[])`, []string{educatorID, learnerID})
+		_, _ = pool.Exec(context.Background(),
+			`delete from identity.users where id = any($1::uuid[])`, []string{educatorID, learnerID})
 	}()
 	repository := TestRepository(database.NewDB(pool))
 	if _, err := repository.SaveCoachingShare(ctx, learnerID, educatorID, []string{"assignments", "notes"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set admin_role = null where id = $1`, educatorID); err != nil {
+	if _, err := pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, educatorID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repository.SaveCoachingShare(ctx, learnerID, educatorID, []string{"notes"}); !errors.Is(err, ErrEducatorNotEligible) {
@@ -348,7 +370,7 @@ values ('Revoking learner', false) returning id::text`).Scan(&learnerID); err !=
 	if len(revoked.Scopes) != 0 || revoked.GrantedAt != nil {
 		t.Fatalf("revoked share = %+v", revoked)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set admin_role = 'editor' where id = $1`, educatorID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'editor') on conflict (user_id) do update set role = 'editor'`, educatorID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repository.GetEducatorLearner(ctx, educatorID, learnerID); !errors.Is(err, ErrCoachingConsentRequired) {

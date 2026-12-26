@@ -69,7 +69,7 @@ func (r *Repository) ListProgressBefore(
 	rows, err := r.db.Pool().Query(ctx, `
 select problem_id, attempts, correct, streak, best_streak, mastered,
        run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1::uuid
   and updated_at < $2::timestamptz
 order by updated_at desc, problem_id desc
@@ -251,7 +251,7 @@ select id::text as id, problem_id, kind, correct, duration_ms,
     'answer', nullif(coalesce(detail->>'answer', detail#>>'{learningEvent,answer}'), '')
   )) as detail,
   created_at
-from public.problem_attempts
+from learn.problem_attempts
 where profile_id = $1::uuid and correct = false
   and coalesce(detail#>>'{learningEvent,recommendationAction}', '') = ''
   and created_at < $2::timestamptz
@@ -285,7 +285,7 @@ func (r *Repository) CountDojoProgress(ctx context.Context, ownerID string) (int
 	}
 	var n int
 	if err := r.db.Pool().QueryRow(ctx, `
-select count(*)::int from public.problem_progress
+select count(*)::int from learn.problem_progress
 where profile_id = $1 and problem_id like 'dojo:%'`, uid).Scan(&n); err != nil {
 		return 0, err
 	}
@@ -308,7 +308,7 @@ func (r *Repository) ListProgressByIDs(ctx context.Context, ownerID string, prob
 // the guest-import transaction).
 func listProgressByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, ids []string) ([]ProblemProgressDTO, error) {
 	query := `select problem_id, attempts, correct, streak, best_streak, mastered, run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
-	          from public.problem_progress 
+	          from learn.problem_progress 
 	          where profile_id = $1 and problem_id = any($2)`
 	rows, err := conn.Query(ctx, query, uid, ids)
 	if err != nil {

@@ -17,7 +17,7 @@ func (h *Handler) queryEngagementProblems(ctx context.Context, w engagementWindo
 	if w.Pattern != "" {
 		rows, err := h.db.Pool().Query(ctx, `
 select distinct e.problem_id
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.pattern = $3 and e.problem_id <> ''
   and e.created_at >= $1 and e.created_at < $2`, w.From, w.To, w.Pattern)
 		if err != nil {
@@ -47,7 +47,7 @@ where e.pattern = $3 and e.problem_id <> ''
 	opened := map[string]*openAgg{}
 	rows, err := h.db.Pool().Query(ctx, `
 select e.problem_id, e.profile_id::text
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where not (e.profile_id = any($5::uuid[]))
   and e.name = 'problem_opened' and e.problem_id <> ''
   and e.created_at >= $1 and e.created_at < $2
@@ -145,7 +145,7 @@ func (h *Handler) queryEngagementRooms(ctx context.Context, w engagementWindow, 
 	}
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.problem_id, e.room_id, e.name
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.problem_id <> ''
   and e.created_at >= $1 and e.created_at < $2
   and e.name in ('room_opened', 'room_interaction')
@@ -235,7 +235,7 @@ where e.problem_id <> ''
 func (h *Handler) queryEngagementPatterns(ctx context.Context, w engagementWindow, testIDs []string, out *engagementReport) error {
 	rows, err := h.db.Pool().Query(ctx, `
 select e.profile_id::text, e.name, e.action, e.pattern, e.problem_id
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where not (e.profile_id = any($5::uuid[]))
   and e.created_at >= $1 and e.created_at < $2
   and ($4 = '' or e.problem_id = $4)
@@ -335,7 +335,7 @@ func (h *Handler) queryEngagementNavigation(ctx context.Context, w engagementWin
 with path as (
  select e.profile_id, e.session_id, e.section as target,
  lag(e.section) over (partition by e.profile_id,e.session_id order by e.created_at,e.id) as source
- from public.product_engagement_events e
+ from platform.product_engagement_events e
  where not (e.profile_id = any($3::uuid[]))
    and e.name='screen_view' and e.section<>''
    and e.created_at >= $1 and e.created_at < $2

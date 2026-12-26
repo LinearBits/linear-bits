@@ -122,7 +122,7 @@ dump_database() {
 # database that cannot take the row only costs the warning, never the backup.
 report_backup() {
   local name="$1" size="$2" started="$3"
-  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -q -c "SET search_path TO public, kernel;
+  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -q -c "SET search_path TO erp, public;
     INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
     VALUES ('hosted', to_timestamp(${started}), now(), true, false, ${size}, '${name}')" >/dev/null \
     || log "the app could not be told about this backup"

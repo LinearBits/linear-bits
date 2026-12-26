@@ -17,7 +17,7 @@ func (r *Repository) GetAIFeatureRoutesForProfile(ctx context.Context, profileID
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select feature, provider, model, updated_at
-		from public.profile_ai_feature_routes
+		from identity.profile_ai_feature_routes
 		where profile_id = $1
 	`, uid)
 	if err != nil {
@@ -62,7 +62,7 @@ func (r *Repository) SaveAIFeatureRoutesForProfile(ctx context.Context, profileI
 		if provider == "" || provider == "default" {
 			// Clear override for this feature so it follows the profile's active default
 			if _, err := tx.Exec(ctx, `
-				delete from public.profile_ai_feature_routes
+				delete from identity.profile_ai_feature_routes
 				where profile_id = $1 and feature = $2
 			`, uid, feature); err != nil {
 				return fmt.Errorf("delete AI route: %w", err)
@@ -76,7 +76,7 @@ func (r *Repository) SaveAIFeatureRoutesForProfile(ctx context.Context, profileI
 		var exists bool
 		if err := tx.QueryRow(ctx, `
 			select exists(
-				select 1 from public.profile_ai_integrations
+				select 1 from identity.profile_ai_integrations
 				where profile_id = $1 and provider = $2
 			)
 		`, uid, provider).Scan(&exists); err != nil {
@@ -90,7 +90,7 @@ func (r *Repository) SaveAIFeatureRoutesForProfile(ctx context.Context, profileI
 			return fmt.Errorf("%w: %w", errInvalidAIFeatureRoute, err)
 		}
 		if _, err := tx.Exec(ctx, `
-			insert into public.profile_ai_feature_routes (profile_id, feature, provider, model, updated_at)
+			insert into identity.profile_ai_feature_routes (profile_id, feature, provider, model, updated_at)
 			values ($1, $2, $3, $4, now())
 			on conflict (profile_id, feature) do update set
 				provider = excluded.provider,
@@ -147,7 +147,7 @@ func (r *Repository) RecordAIUsageEvent(ctx context.Context, event aikit.AIUsage
 		status = "ok"
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		insert into public.profile_ai_usage_events (
+		insert into identity.profile_ai_usage_events (
 			profile_id, feature, provider, model, status,
 			prompt_tokens, completion_tokens, latency_ms, error_message, created_at
 		) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
@@ -167,7 +167,7 @@ func (r *Repository) GetAIUsageStats(ctx context.Context) (aikit.AIProviderStats
 	var totalProfiles int
 	err := r.db.Pool().QueryRow(ctx, `
 		select count(distinct profile_id)
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 	`).Scan(&totalProfiles)
 	if err != nil {
 		return stats, fmt.Errorf("count profiles with AI keys: %w", err)
@@ -176,7 +176,7 @@ func (r *Repository) GetAIUsageStats(ctx context.Context) (aikit.AIProviderStats
 
 	rows, err := r.db.Pool().Query(ctx, `
 		select provider, count(*)
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		group by provider
 	`)
 	if err != nil {
@@ -199,7 +199,7 @@ func (r *Repository) GetAIUsageStats(ctx context.Context) (aikit.AIProviderStats
 		select provider,
 			count(*) as total_calls,
 			count(*) filter (where status = 'error') as error_calls
-		from public.profile_ai_usage_events
+		from identity.profile_ai_usage_events
 		where created_at >= now() - interval '24 hours'
 		group by provider
 	`)

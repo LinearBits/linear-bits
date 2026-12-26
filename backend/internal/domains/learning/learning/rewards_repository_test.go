@@ -40,13 +40,14 @@ func TestRewardAwardsLockProfileBeforeLedgerAndSurviveConcurrentRecompute(t *tes
 
 	var ownerID string
 	if err := observerPool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Reward concurrency test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = observerPool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = observerPool.Exec(context.Background(), `delete from learn.learner_profiles where user_id = $1`, ownerID)
+		_, _ = observerPool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	})
 
 	probeRepository := TestRepository(database.NewDB(probePool))
@@ -63,7 +64,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := control.Exec(ctx, `select 1 from public.profiles where id = $1 for update`, ownerID); err != nil {
+		if _, err := control.Exec(ctx, `select 1 from identity.users where id = $1 for update`, ownerID); err != nil {
 			_ = control.Rollback(context.Background())
 			t.Fatal(err)
 		}
@@ -92,12 +93,12 @@ with held as materialized (
 )
 select exists(
          select 1 from held
-         where relation = 'public.profiles'::regclass
+         where relation = 'identity.users'::regclass
            and mode = 'RowShareLock' and granted
        ),
        exists(
          select 1 from held
-         where relation = 'public.learning_xp_events'::regclass
+         where relation = 'learn.learning_xp_events'::regclass
            and mode = 'RowExclusiveLock' and granted
        ),
        exists(select 1 from held where not granted)`, backendPID).Scan(
@@ -153,11 +154,11 @@ select exists(
 		return err
 	})
 	if _, err := observerPool.Exec(
-		ctx, `delete from public.learning_xp_events where profile_id = $1`, ownerID,
+		ctx, `delete from learn.learning_xp_events where profile_id = $1`, ownerID,
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := observerPool.Exec(ctx, `update public.profiles set xp = 0 where id = $1`, ownerID); err != nil {
+	if _, err := observerPool.Exec(ctx, `update learn.learner_profiles set xp = 0 where user_id = $1`, ownerID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -222,10 +223,10 @@ select exists(
 select p.xp,
        count(e.*)::int,
        coalesce(sum(e.amount), 0)::int
-from public.profiles p
-left join public.learning_xp_events e
-  on e.profile_id = p.id and e.earned_on = $2
-where p.id = $1
+from learn.learner_profiles p
+left join learn.learning_xp_events e
+  on e.profile_id = p.user_id and e.earned_on = $2
+where p.user_id = $1
 group by p.xp`, ownerID, pgDate(utcDay(day))).Scan(&profileXP, &ledgerRows, &ledgerXP); err != nil {
 		t.Fatal(err)
 	}
@@ -253,13 +254,13 @@ func rewardEvidenceTestOwner(t *testing.T) (*Repository, *pgxpool.Pool, string) 
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Reward evidence test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	})
 	return TestRepository(database.NewDB(pool)), pool, ownerID
 }
@@ -272,7 +273,7 @@ func TestRewardEvidenceIgnoresTimedMockResults(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	if _, err := pool.Exec(ctx, `
-insert into public.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at)
+insert into learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at)
 values ($1::uuid, 'mock:' || gen_random_uuid()::text, 100, 1, $2, $2)`,
 		ownerID, utcDay(now).Add(time.Hour)); err != nil {
 		t.Fatal(err)
@@ -298,7 +299,7 @@ func TestRewardEvidenceStudyDaysSurviveARepass(t *testing.T) {
 	ctx := context.Background()
 	now := time.Now().UTC()
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, run_passed, run_passed_version, run_passed_at)
 values ($1::uuid, 'two-sum', true, '1', $2)`,
 		ownerID, now); err != nil {

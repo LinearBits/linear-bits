@@ -80,7 +80,7 @@ func (r *Repository) LookupLearningAIReply(
 	var contentHash []byte
 	err = r.db.Pool().QueryRow(ctx, `
 select id::text, content_hash, item_id, mode, hint_level, policy_version, policy_hash, provider, model, answer_text, updated_at
-from public.learning_ai_saved_replies
+from learn.learning_ai_saved_replies
 where profile_id = $1 and cache_key = $2`, owner, key[:]).Scan(
 		&reply.ID, &contentHash, &reply.ItemID, &reply.Mode, &reply.HintLevel, &reply.PolicyVersion, &policyHash,
 		&reply.Provider, &reply.Model, &reply.Text, &reply.UpdatedAt,
@@ -99,7 +99,7 @@ where profile_id = $1 and cache_key = $2`, owner, key[:]).Scan(
 	}
 	err = r.db.Pool().QueryRow(ctx, `
 select content_hash, item_id, mode, hint_level, policy_version, policy_hash, provider, model, answer_text, created_at
-from public.learning_ai_shared_replies
+from learn.learning_ai_shared_replies
 where cache_key = $1`, key[:]).Scan(
 		&contentHash, &reply.ItemID, &reply.Mode, &reply.HintLevel, &reply.PolicyVersion, &policyHash,
 		&reply.Provider, &reply.Model, &reply.Text, &reply.UpdatedAt,
@@ -132,7 +132,7 @@ func saveLearningAIReply(
 	}
 	if share {
 		_, err = exec.Exec(ctx, `
-insert into public.learning_ai_shared_replies
+insert into learn.learning_ai_shared_replies
   (cache_key, content_hash, item_id, mode, hint_level, policy_version, policy_hash, provider, model, answer_text)
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 on conflict (cache_key) do update set
@@ -146,7 +146,7 @@ on conflict (cache_key) do update set
 		}
 	}
 	_, err = exec.Exec(ctx, `
-insert into public.learning_ai_saved_replies
+insert into learn.learning_ai_saved_replies
   (id, profile_id, cache_key, content_hash, item_id, mode, hint_level,
    policy_version, policy_hash, provider, model, answer_text, created_at, updated_at)
 values ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13)
@@ -209,7 +209,7 @@ func (r *Repository) ListLearningAIHistory(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, item_id, mode, hint_level, policy_version, provider, model, answer_text, updated_at
-from public.learning_ai_saved_replies
+from learn.learning_ai_saved_replies
 where profile_id = $1 and item_id = $2 and content_hash = $3 and policy_version = $4 and policy_hash = $5
 order by updated_at desc, id desc
 limit $6`, owner, itemID, contentHash[:], policyVersion, policyHash[:], limit)
@@ -240,7 +240,7 @@ func (r *Repository) DeleteLearningAIHistory(
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-delete from public.learning_ai_saved_replies
+delete from learn.learning_ai_saved_replies
 where profile_id = $1 and id = $2::uuid`, owner, id)
 	return err
 }
@@ -251,7 +251,7 @@ func (r *Repository) ClearLearningAIHistory(ctx context.Context, ownerID string)
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-delete from public.learning_ai_saved_replies where profile_id = $1`, owner)
+delete from learn.learning_ai_saved_replies where profile_id = $1`, owner)
 	return err
 }
 

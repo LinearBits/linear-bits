@@ -17,7 +17,7 @@ type SearchHit struct {
 	Score    float64
 }
 
-// SearchPrepPlans runs owner-scoped FTS + trigram search against public.prep_plans.
+// SearchPrepPlans runs owner-scoped FTS + trigram search against learn.prep_plans.
 func (r *Repository) SearchPrepPlans(ctx context.Context, ownerID, query, likePattern string, limit int, titlesOnly bool) ([]SearchHit, error) {
 	if limit <= 0 {
 		return []SearchHit{}, nil
@@ -37,7 +37,7 @@ func (r *Repository) SearchPrepPlans(ctx context.Context, ownerID, query, likePa
 		         case when $5::boolean then 0 else ts_rank(search_vector, websearch_to_tsquery('english', $2)) end,
 		         similarity(title, $2) * 0.5
 		       )::float8 as score
-		from public.prep_plans
+		from learn.prep_plans
 		where owner_profile_id = $1
 		  and case when $5::boolean then title ilike $3 escape '\'
 		           else search_vector @@ websearch_to_tsquery('english', $2) or title % $2 end
@@ -63,7 +63,7 @@ func (r *Repository) PlanTemplateVisible(ctx context.Context, id string) (bool, 
 	var visible bool
 	err := r.db.Pool().QueryRow(ctx, `
 		select exists (
-		  select 1 from public.plan_templates
+		  select 1 from learn.plan_templates
 		  where id = $1 and published_at is not null and archived_at is null
 		)`, id).Scan(&visible)
 	return visible, err
@@ -74,8 +74,8 @@ func (r *Repository) PlanTemplateVisible(ctx context.Context, id string) (bool, 
 func (r *Repository) CanonicalFreePracticeItemIDsIfPublished(ctx context.Context) ([]string, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 		select pti.item_id
-		from public.plan_template_items pti
-		join public.plan_templates pt
+		from learn.plan_template_items pti
+		join learn.plan_templates pt
 		  on pt.id = pti.template_id
 		 and pt.id = 'free-practice'
 		 and pt.is_free_set

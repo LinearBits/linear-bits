@@ -25,7 +25,7 @@ type wiredRepositories struct {
 
 func newWiredRepositories(db *database.DB) wiredRepositories {
 	contentRepo := content.NewRepository(db)
-	profiles := profile.NewRepository(db, nil)
+	profiles := profile.NewRepository(db, nil, profileRepositoryOptions(db, nil)...)
 	learningRepo := learning.NewRepository(db, learningOwnershipOptions(db, contentRepo, profiles)...)
 	return wiredRepositories{
 		profiles:    profiles,

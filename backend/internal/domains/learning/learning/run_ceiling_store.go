@@ -23,30 +23,30 @@ select pg_advisory_xact_lock($1::int, ($2::date - date '2000-01-01')::int)`
 const admitRunMintQuery = `
 with counts as (
   select
-    coalesce((select count from public.run_token_mints where profile_id = $1::uuid and day = $2::date), 0) as for_user,
-    coalesce((select count from public.run_token_mint_days where day = $2::date), 0) as for_everyone
+    coalesce((select count from learn.run_token_mints where profile_id = $1::uuid and day = $2::date), 0) as for_user,
+    coalesce((select count from learn.run_token_mint_days where day = $2::date), 0) as for_everyone
 ), user_mint as (
-  insert into public.run_token_mints (profile_id, day, count)
+  insert into learn.run_token_mints (profile_id, day, count)
   select $1::uuid, $2::date, 1 from counts where for_user < $3::int and for_everyone < $4::int
   on conflict (profile_id, day) do update
-    set count = public.run_token_mints.count + 1, updated_at = now()
+    set count = learn.run_token_mints.count + 1, updated_at = now()
   returning day
 ), day_mint as (
-  insert into public.run_token_mint_days (day, count)
+  insert into learn.run_token_mint_days (day, count)
   select day, 1 from user_mint
   on conflict (day) do update
-    set count = public.run_token_mint_days.count + 1, updated_at = now()
+    set count = learn.run_token_mint_days.count + 1, updated_at = now()
 )
 select for_user, for_everyone from counts`
 
 const releaseRunMintQuery = `
 with released as (
-  update public.run_token_mints
+  update learn.run_token_mints
   set count = count - 1, updated_at = now()
   where profile_id = $1::uuid and day = $2::date and count > 0
   returning day
 )
-update public.run_token_mint_days d
+update learn.run_token_mint_days d
 set count = greatest(d.count - 1, 0), updated_at = now()
 from released
 where d.day = released.day`
@@ -58,13 +58,13 @@ where d.day = released.day`
 // the greater value never lowers the total; releases that only one table saw
 // leave it high, which errs toward refusing.
 const reconcileRunMintDayQuery = `
-insert into public.run_token_mint_days (day, count)
+insert into learn.run_token_mint_days (day, count)
 select $1::date, coalesce(sum(count), 0)::integer
-from public.run_token_mints
+from learn.run_token_mints
 where day = $1::date
 on conflict (day) do update
-  set count = greatest(public.run_token_mint_days.count, excluded.count), updated_at = now()
-  where public.run_token_mint_days.count < excluded.count`
+  set count = greatest(learn.run_token_mint_days.count, excluded.count), updated_at = now()
+  where learn.run_token_mint_days.count < excluded.count`
 
 // runMintReconcileInterval bounds how long an older instance's mints can go
 // uncounted by the global cap; the reconcile is one indexed sum per interval.

@@ -15,7 +15,7 @@ func (r *Repository) ListMemorySceneRetirements(
 	rows, err := r.db.Pool().Query(ctx, `
 select topic_id, problem_id, scene_id, retired_at,
        retired_by_profile_id::text, retired_by_email
-from public.memory_scene_retirements
+from learn.memory_scene_retirements
 order by topic_id, problem_id, scene_id`)
 	if err != nil {
 		return nil, err
@@ -66,7 +66,7 @@ func (r *Repository) RetireMemoryScene(
 	var alreadyRetired bool
 	if err := tx.QueryRow(ctx, `
 select exists(
-  select 1 from public.memory_scene_retirements
+  select 1 from learn.memory_scene_retirements
   where problem_id = $1 and scene_id = $2
 )`, problemID, sceneID).Scan(&alreadyRetired); err != nil {
 		return false, err
@@ -78,7 +78,7 @@ select exists(
 		return false, nil
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.memory_scene_retirements
+insert into learn.memory_scene_retirements
   (topic_id, problem_id, scene_id, retired_by_profile_id, retired_by_email)
 values ($1, $2, $3, $4::uuid, $5)`,
 		topicID, problemID, sceneID, audit.ActorProfileID, sceneNullIfEmpty(audit.ActorEmail),
@@ -116,7 +116,7 @@ func (r *Repository) RestoreMemoryScene(
 		return false, err
 	}
 	tag, err := tx.Exec(ctx, `
-delete from public.memory_scene_retirements
+delete from learn.memory_scene_retirements
 where problem_id = $1 and scene_id = $2`, problemID, sceneID)
 	if err != nil {
 		return false, err

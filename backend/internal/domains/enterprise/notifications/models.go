@@ -1,5 +1,5 @@
 // Package notifications serves the unified cross-module Notification & Activity
-// Center backed by kernel.notifications and kernel.notification_preferences.
+// Center backed by platform.notifications and platform.notification_preferences.
 package notifications
 
 import (
@@ -9,7 +9,7 @@ import (
 )
 
 // ValidSourceModules enumerates the built-in module sources stored in
-// kernel.notifications.source_module. Dynamic extension modules matching
+// platform.notifications.source_module. Dynamic extension modules matching
 // SourceModulePattern are also accepted.
 var ValidSourceModules = map[string]bool{
 	"erp":      true,

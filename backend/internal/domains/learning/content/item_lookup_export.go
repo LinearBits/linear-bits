@@ -15,7 +15,7 @@ type TemplateItemMeta struct {
 	Resolved         bool
 }
 
-// CatalogItemExists reports whether itemID exists in public.items.
+// CatalogItemExists reports whether itemID exists in learn.items.
 func (r *Repository) CatalogItemExists(ctx context.Context, itemID string) (bool, error) {
 	return r.q.CatalogItemExists(ctx, itemID)
 }

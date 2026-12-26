@@ -47,28 +47,28 @@ func TestPublicCatalogIncludesOnlyVisibleTopicItems(t *testing.T) {
 	topiclessProblem := "catalog-topicless-problem-" + suffix
 	courseIDs := []string{emptyCourse, visibleCourse, otherCourse}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = any($1::text[])`, courseIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where course_id = any($1::text[])`, courseIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = any($1::text[])`, courseIDs)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, problemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = any($1::text[])`, courseIDs)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where course_id = any($1::text[])`, courseIDs)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = any($1::text[])`, courseIDs)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)
 	})
 	if _, err := pool.Exec(ctx, `
-insert into public.courses (id, title) values
+insert into learn.courses (id, title) values
   ($1, 'Standalone only'), ($2, 'Visible course'), ($3, 'Other course')`,
 		emptyCourse, visibleCourse, otherCourse); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.topics (id, course_id, title) values
+insert into learn.topics (id, course_id, title) values
   ($1, $2, 'Visible topic'), ($3, $4, 'Other topic')`,
 		visibleTopic, visibleCourse, otherTopic, otherCourse); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.problems (id, title, difficulty) values ($1, 'Topicless problem', 'Easy')`, problemID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.problems (id, title, difficulty) values ($1, 'Topicless problem', 'Easy')`, problemID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, problem_id, kind, title, published_at) values
+insert into learn.items (id, course_id, topic_id, problem_id, kind, title, published_at) values
   ($1, $2, null, null, 'reading', 'Standalone', now()),
   ($3, $4, $5, null, 'reading', 'Visible', now()),
   ($6, $7, $8, null, 'reading', 'Other', now()),
@@ -237,7 +237,7 @@ func insertLegacyMisplacedItem(ctx context.Context, t *testing.T, pool *pgxpool.
 		t.Skipf("a legacy misplaced item needs a superuser to bypass items_topic_course_fkey: %v", err)
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.items (id, course_id, topic_id, problem_id, kind, title, published_at)
+insert into learn.items (id, course_id, topic_id, problem_id, kind, title, published_at)
 values ($1, $2, $3, null, 'reading', 'Wrong course', now())`, id, courseID, topicID); err != nil {
 		t.Fatal(err)
 	}

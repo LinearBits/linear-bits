@@ -28,12 +28,12 @@ func TestSignupsPausedRefusesOnlyFirstTimeMembership(t *testing.T) {
 	var cleanup []string
 	t.Cleanup(func() {
 		for _, id := range cleanup {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, id)
+			_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, id)
 		}
 	})
 	countIdentity := func(identity ExternalIdentity) int {
 		var n int
-		if err := pool.QueryRow(ctx, `select count(*) from public.auth_identities where provider = $1 and provider_subject = $2`,
+		if err := pool.QueryRow(ctx, `select count(*) from identity.auth_identities where provider = $1 and provider_subject = $2`,
 			identity.Provider, identity.Subject).Scan(&n); err != nil {
 			t.Fatal(err)
 		}

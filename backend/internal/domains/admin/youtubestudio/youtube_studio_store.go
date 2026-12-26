@@ -155,7 +155,7 @@ func (h *Handler) loadArticleTombstones(ctx context.Context) (map[string]bool, e
 		}
 		return out, nil
 	}
-	rows, err := h.db.Pool().Query(ctx, `SELECT slug FROM crm_ops.document_tombstones WHERE tenant_id = kernel.system_tenant_id()`)
+	rows, err := h.db.Pool().Query(ctx, `SELECT slug FROM learn.article_tombstones`)
 	err = collectStudioRows(rows, err, func(rows pgx.Rows) error {
 		var slug string
 		if err := rows.Scan(&slug); err != nil {
@@ -179,8 +179,8 @@ func tombstoneArticle(ctx context.Context, q studioQuerier, slug string, at time
 		return nil
 	}
 	_, err := q.Exec(ctx, `
-		INSERT INTO crm_ops.document_tombstones (tenant_id, slug, deleted_at) VALUES (kernel.system_tenant_id(), $1, $2)
-		ON CONFLICT (tenant_id, slug) DO UPDATE SET deleted_at = EXCLUDED.deleted_at
+		INSERT INTO learn.article_tombstones (slug, deleted_at) VALUES ($1, $2)
+		ON CONFLICT (slug) DO UPDATE SET deleted_at = EXCLUDED.deleted_at
 	`, slug, at)
 	return err
 }
@@ -194,7 +194,7 @@ func clearArticleTombstone(ctx context.Context, q studioQuerier, slug string) er
 		delete(globalYouTubeMemStore.articleTombstones, slug)
 		return nil
 	}
-	_, err := q.Exec(ctx, `DELETE FROM crm_ops.document_tombstones WHERE tenant_id = kernel.system_tenant_id() AND slug = $1`, slug)
+	_, err := q.Exec(ctx, `DELETE FROM learn.article_tombstones WHERE slug = $1`, slug)
 	return err
 }
 
@@ -212,7 +212,7 @@ func (h *Handler) loadScriptTombstones(ctx context.Context) (map[string]bool, er
 		}
 		return out, nil
 	}
-	rows, err := h.db.Pool().Query(ctx, `SELECT id FROM public.studio_script_tombstones`)
+	rows, err := h.db.Pool().Query(ctx, `SELECT id FROM video.studio_script_tombstones`)
 	err = collectStudioRows(rows, err, func(rows pgx.Rows) error {
 		var id string
 		if err := rows.Scan(&id); err != nil {
@@ -236,7 +236,7 @@ func tombstoneScript(ctx context.Context, q studioQuerier, id string, at time.Ti
 		return nil
 	}
 	_, err := q.Exec(ctx, `
-		INSERT INTO public.studio_script_tombstones (id, deleted_at) VALUES ($1, $2)
+		INSERT INTO video.studio_script_tombstones (id, deleted_at) VALUES ($1, $2)
 		ON CONFLICT (id) DO UPDATE SET deleted_at = EXCLUDED.deleted_at
 	`, id, at)
 	return err
@@ -251,7 +251,7 @@ func clearScriptTombstone(ctx context.Context, q studioQuerier, id string) error
 		delete(globalYouTubeMemStore.scriptTombstones, id)
 		return nil
 	}
-	_, err := q.Exec(ctx, `DELETE FROM public.studio_script_tombstones WHERE id = $1`, id)
+	_, err := q.Exec(ctx, `DELETE FROM video.studio_script_tombstones WHERE id = $1`, id)
 	return err
 }
 
@@ -265,7 +265,7 @@ func scriptTombstonedIn(ctx context.Context, q studioQuerier, id string) (bool, 
 		return ok, nil
 	}
 	var exists bool
-	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM public.studio_script_tombstones WHERE id = $1)`, id).Scan(&exists)
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM video.studio_script_tombstones WHERE id = $1)`, id).Scan(&exists)
 	if err != nil {
 		return false, studioReadError{err}
 	}
@@ -281,7 +281,7 @@ func articleTombstonedIn(ctx context.Context, q studioQuerier, slug string) (boo
 		return ok, nil
 	}
 	var exists bool
-	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM crm_ops.document_tombstones WHERE tenant_id = kernel.system_tenant_id() AND slug = $1)`, slug).Scan(&exists)
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM learn.article_tombstones WHERE slug = $1)`, slug).Scan(&exists)
 	if err != nil {
 		return false, studioReadError{err}
 	}

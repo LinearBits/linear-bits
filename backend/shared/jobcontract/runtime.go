@@ -139,7 +139,7 @@ var (
 	companyCountProbe RowCountProbe
 )
 
-// RegisterCompanyCountProbe installs the boot-time linear_job.jobtrace_companies
+// RegisterCompanyCountProbe installs the boot-time jobs.jobtrace_companies
 // row-count probe registered by github.com/LinearBits/linear-job.
 func RegisterCompanyCountProbe(fn RowCountProbe) {
 	providerMu.Lock()

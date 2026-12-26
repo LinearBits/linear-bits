@@ -241,7 +241,7 @@ func (h *Handler) InvalidateSessionForEmail(email string) {
 }
 
 // SyncPadProfile mirrors Pad account identity changes (display name,
-// pad_profile_id link) into ERP accounts and drops cached claims.
+// user_id link) into ERP accounts and drops cached claims.
 func (h *Handler) SyncPadProfile(ctx context.Context, profileID, email, displayName string) {
 	if h == nil || h.runtime == nil {
 		return

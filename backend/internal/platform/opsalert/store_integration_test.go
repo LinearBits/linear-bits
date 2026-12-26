@@ -40,14 +40,14 @@ func TestMarkFiredStoresALongMultiByteMessagePostgres(t *testing.T) {
 	ctx := context.Background()
 	key := "test.multibyte." + time.Now().UTC().Format("150405.000000000")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.ops_alert_events where key = $1`, key)
+		_, _ = pool.Exec(context.Background(), `delete from platform.ops_alert_events where key = $1`, key)
 	})
 	store := NewPostgresStore(pool)
 	if err := store.MarkFired(ctx, key, time.Now(), strings.Repeat("€", 1000)); err != nil {
 		t.Fatalf("MarkFired with a long multi-byte message: %v", err)
 	}
 	var stored string
-	if err := pool.QueryRow(ctx, `select last_message from public.ops_alert_events where key = $1`, key).Scan(&stored); err != nil {
+	if err := pool.QueryRow(ctx, `select last_message from platform.ops_alert_events where key = $1`, key).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	if len(stored) > maxStoredMessage || !utf8.ValidString(stored) || stored == "" {
@@ -60,7 +60,7 @@ func TestClaimIsAtomicAndReleasablePostgres(t *testing.T) {
 	ctx := context.Background()
 	key := "test.claim." + time.Now().UTC().Format("150405.000000000")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.ops_alert_events where key = $1`, key)
+		_, _ = pool.Exec(context.Background(), `delete from platform.ops_alert_events where key = $1`, key)
 	})
 	store := NewPostgresStore(pool)
 	first := time.Now().UTC().Add(-time.Hour)
@@ -82,7 +82,7 @@ func TestClaimIsAtomicAndReleasablePostgres(t *testing.T) {
 		at    time.Time
 		count int
 	)
-	if err := pool.QueryRow(ctx, `select last_fired_at, fire_count from public.ops_alert_events where key = $1`, key).Scan(&at, &count); err != nil {
+	if err := pool.QueryRow(ctx, `select last_fired_at, fire_count from platform.ops_alert_events where key = $1`, key).Scan(&at, &count); err != nil {
 		t.Fatal(err)
 	}
 	if !at.Equal(prev) || count != 1 {
@@ -97,7 +97,7 @@ func TestRecoveryDoesNotCountAsAFiringPostgres(t *testing.T) {
 	ctx := context.Background()
 	key := "test.recover." + time.Now().UTC().Format("150405.000000000")
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.ops_alert_events where key in ($1, $2)`, key, key+".recovered")
+		_, _ = pool.Exec(context.Background(), `delete from platform.ops_alert_events where key in ($1, $2)`, key, key+".recovered")
 	})
 	clock := &fakeClock{at: time.Now().UTC()}
 	n := newTestNotifier(&fakeSink{}, NewPostgresStore(pool), clock, true)
@@ -111,7 +111,7 @@ func TestRecoveryDoesNotCountAsAFiringPostgres(t *testing.T) {
 		at    time.Time
 		count int
 	)
-	if err := pool.QueryRow(ctx, `select last_fired_at, fire_count from public.ops_alert_events where key = $1`, key).Scan(&at, &count); err != nil {
+	if err := pool.QueryRow(ctx, `select last_fired_at, fire_count from platform.ops_alert_events where key = $1`, key).Scan(&at, &count); err != nil {
 		t.Fatal(err)
 	}
 	if !at.Equal(recoveredMark) || count != 1 {
@@ -173,7 +173,7 @@ func TestLastFiredManyReadsEveryKeyAtOncePostgres(t *testing.T) {
 	prefix := "test.many." + time.Now().UTC().Format("150405.000000000")
 	fired, never := prefix+".fired", prefix+".never"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.ops_alert_events where key like $1`, prefix+"%")
+		_, _ = pool.Exec(context.Background(), `delete from platform.ops_alert_events where key like $1`, prefix+"%")
 	})
 	store := NewPostgresStore(pool)
 	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Microsecond)

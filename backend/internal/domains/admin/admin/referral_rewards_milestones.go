@@ -33,14 +33,14 @@ func awardReferralMilestonesOnTx(
 	}
 	var rewarded int
 	if err := tx.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where source = 'referral' and referrer_profile_id = $1::uuid
   and referrer_rewarded_at is not null and revoked_at is null`, referrerID,
 	).Scan(&rewarded); err != nil {
 		return nil, err
 	}
 	rows, err := tx.Query(ctx,
-		`select referrals from public.referral_milestone_awards where profile_id = $1::uuid`, referrerID)
+		`select referrals from platform.referral_milestone_awards where profile_id = $1::uuid`, referrerID)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +60,7 @@ where source = 'referral' and referrer_profile_id = $1::uuid
 	var grants []referralMilestoneGrant
 	for _, m := range referralMilestonesDue(milestones, rewarded, awarded) {
 		tag, err := tx.Exec(ctx, `
-insert into public.referral_milestone_awards (profile_id, referrals, reward, awarded_at)
+insert into platform.referral_milestone_awards (profile_id, referrals, reward, awarded_at)
 values ($1::uuid, $2, $3, $4)
 on conflict (profile_id, referrals) do nothing`, referrerID, m.Referrals, m.Reward, now)
 		if err != nil {
@@ -75,7 +75,7 @@ on conflict (profile_id, referrals) do nothing`, referrerID, m.Referrals, m.Rewa
 		}
 		var compID string
 		if err := tx.QueryRow(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, plan_id, duration, note, expires_at, redeemed_at, redeemed_by_profile_id,
    granted_until, source, granted_from)
 values ($1, $2, $3, $4, $5, $5, $6::uuid, $7, 'referral', $8)
@@ -85,7 +85,7 @@ returning id::text`,
 			return nil, err
 		}
 		if _, err := tx.Exec(ctx, `
-update public.referral_milestone_awards set comp_invitation_id = $3::uuid
+update platform.referral_milestone_awards set comp_invitation_id = $3::uuid
 where profile_id = $1::uuid and referrals = $2`, referrerID, m.Referrals, compID); err != nil {
 			return nil, err
 		}

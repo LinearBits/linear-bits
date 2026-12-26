@@ -37,13 +37,13 @@ func tokenIntegrationEngine(t *testing.T) (*Engine, string, context.Context) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('learn tokens test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1`, ownerID)
 	})
 	return newOwnedEngine(pool), ownerID, ctx
 }

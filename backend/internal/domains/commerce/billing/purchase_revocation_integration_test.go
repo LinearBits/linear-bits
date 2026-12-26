@@ -22,7 +22,8 @@ func seedRefundableOffer(t *testing.T, pool *pgxpool.Pool, profileID string) (of
 	offerID = "refund-pack-" + profileID
 	meterA, meterB = "refund_meter_a_"+profileID, "refund_meter_b_"+profileID
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, profileID)
 		_, _ = pool.Exec(ctx, `delete from billing.grant_rules where source_kind = 'offer' and source_id = $1`, offerID)
 		_, _ = pool.Exec(ctx, `delete from billing.offers where id = $1`, offerID)
 		_, _ = pool.Exec(ctx, `delete from billing.entitlements where key = any($1::text[])`, []string{meterA, meterB})
@@ -181,7 +182,7 @@ func TestSubscriptionEventWatermarkIsPerSubscriptionPostgres(t *testing.T) {
 select stripe_subscription_event_at,
        (stripe_subscription_event_marks ->> 'sub_plan')::timestamptz,
        (stripe_subscription_event_marks ->> 'sub_addon')::timestamptz
-from public.profiles where id = $1::uuid`, profileID).Scan(&stamp, &planMark, &addonMark); err != nil {
+from billing.accounts where user_id = $1::uuid`, profileID).Scan(&stamp, &planMark, &addonMark); err != nil {
 		t.Fatal(err)
 	}
 	if !stamp.Equal(base.Add(10 * time.Minute)) {
@@ -193,10 +194,10 @@ from public.profiles where id = $1::uuid`, profileID).Scan(&stamp, &planMark, &a
 
 	// Marks too old to meet a Stripe retry are dropped on the next write.
 	if _, err := pool.Exec(ctx, `
-update public.profiles
+update billing.accounts
 set stripe_subscription_event_marks = stripe_subscription_event_marks
   || jsonb_build_object('sub_ancient', now() - interval '200 days')
-where id = $1::uuid`, profileID); err != nil {
+where user_id = $1::uuid`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	if !apply("sub_addon", base.Add(11*time.Minute)) {
@@ -205,7 +206,7 @@ where id = $1::uuid`, profileID); err != nil {
 	var keys []string
 	if err := pool.QueryRow(ctx, `
 select array(select jsonb_object_keys(stripe_subscription_event_marks) order by 1)
-from public.profiles where id = $1::uuid`, profileID).Scan(&keys); err != nil {
+from billing.accounts where user_id = $1::uuid`, profileID).Scan(&keys); err != nil {
 		t.Fatal(err)
 	}
 	if len(keys) != 2 || keys[0] != "sub_addon" || keys[1] != "sub_plan" {
@@ -230,7 +231,8 @@ func TestListBillableAddonSubscriptionIDsPostgres(t *testing.T) {
 		offerIDs = append(offerIDs, "withdrawal-"+row.offer+"-"+profileID)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, profileID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, profileID)
 		_, _ = pool.Exec(ctx, `delete from billing.offers where id = any($1::text[])`, offerIDs)
 	})
 	for i, row := range rows {

@@ -36,9 +36,9 @@ func TestDailyPoolsRequirePublicCatalogVisibility(t *testing.T) {
 func TestDailyPoolSiblingPaywallsRequirePublicPlacement(t *testing.T) {
 	for _, required := range []string{
 		"placement.problem_id = any($1::text[])",
-		"join public.courses placement_course",
+		"join learn.courses placement_course",
 		"placement_course.archived_at is null",
-		"left join public.topics placement_topic",
+		"left join learn.topics placement_topic",
 		"placement_topic.course_id = placement.course_id",
 		"placement_topic.archived_at is null",
 		"(placement.topic_id is null or placement_topic.id is not null)",

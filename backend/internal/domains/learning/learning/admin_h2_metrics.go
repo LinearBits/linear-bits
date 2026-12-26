@@ -40,7 +40,7 @@ with account_created as (
 ),
 first_run as (
   select distinct on (s.profile_id) s.profile_id, s.problem_id, s.ingested_at as first_run_at
-  from public.problem_submissions s
+  from learn.problem_submissions s
   join account_created a on a.profile_id=s.profile_id
   where s.ingested_at >= a.account_created_at
   order by s.profile_id, s.ingested_at, s.id
@@ -53,7 +53,7 @@ recent_first_run as (
 ),
 public_recall as (
   select pa.profile_id, pa.problem_id, min(pa.created_at) as recall_at
-  from public.problem_attempts pa
+  from learn.problem_attempts pa
   where pa.kind='recall' and pa.detail->>'source'='public_problem'
     and exists (select 1 from recent_first_run rr where rr.profile_id=pa.profile_id and rr.problem_id=pa.problem_id)
   group by pa.profile_id, pa.problem_id
@@ -66,7 +66,7 @@ activated_legacy as (
 ),
 activated_days as (
   select a.profile_id, min(d.first_at) as activated_at
-  from account_created a join public.learning_activity_days d on d.profile_id=a.profile_id
+  from account_created a join learn.learning_activity_days d on d.profile_id=a.profile_id
   where d.first_at >= now()-interval '90 days'
     and d.first_at >= a.account_created_at
     and d.first_at <= a.account_created_at+interval '24 hours'
@@ -78,13 +78,13 @@ activated as (
   group by profile_id
 ),
 activity as (
-  select profile_id, ingested_at as created_at from public.problem_submissions where ingested_at >= now()-interval '90 days'
+  select profile_id, ingested_at as created_at from learn.problem_submissions where ingested_at >= now()-interval '90 days'
   union all
-  select profile_id, created_at from public.problem_attempts where created_at >= now()-interval '90 days'
+  select profile_id, created_at from learn.problem_attempts where created_at >= now()-interval '90 days'
   union all
-  select profile_id, last_attempt_at from public.problem_progress where last_attempt_at >= now()-interval '90 days'
+  select profile_id, last_attempt_at from learn.problem_progress where last_attempt_at >= now()-interval '90 days'
   union all
-  select profile_id, first_at from public.learning_activity_days where first_at >= now()-interval '90 days'
+  select profile_id, first_at from learn.learning_activity_days where first_at >= now()-interval '90 days'
 )
 select a.profile_id::text, a.activated_at,
   exists (select 1 from activity x where x.profile_id=a.profile_id and x.created_at >= a.activated_at+interval '1 day' and x.created_at < a.activated_at+interval '2 days'),
@@ -118,13 +118,13 @@ func QueryAcquisitionPaidD30(
 	}
 	err = pool.QueryRow(ctx, `
 with activity as (
-  select profile_id, ingested_at as created_at from public.problem_submissions where ingested_at >= now()-interval '90 days'
+  select profile_id, ingested_at as created_at from learn.problem_submissions where ingested_at >= now()-interval '90 days'
   union all
-  select profile_id, created_at from public.problem_attempts where created_at >= now()-interval '90 days'
+  select profile_id, created_at from learn.problem_attempts where created_at >= now()-interval '90 days'
   union all
-  select profile_id, last_attempt_at from public.problem_progress where last_attempt_at >= now()-interval '90 days'
+  select profile_id, last_attempt_at from learn.problem_progress where last_attempt_at >= now()-interval '90 days'
   union all
-  select profile_id, first_at from public.learning_activity_days where first_at >= now()-interval '90 days'
+  select profile_id, first_at from learn.learning_activity_days where first_at >= now()-interval '90 days'
 ),
 fp as (select id, paid_at from unnest($1::uuid[], $2::timestamptz[]) as f(id, paid_at))
 select count(*)::int,
@@ -144,13 +144,13 @@ func QueryAcquisitionActivityDays(
 ) (one, two, threeToFive, sixToTen, elevenPlus int, err error) {
 	err = pool.QueryRow(ctx, `
 with activity as (
-  select profile_id, ingested_at as created_at from public.problem_submissions where ingested_at >= now()-interval '90 days'
+  select profile_id, ingested_at as created_at from learn.problem_submissions where ingested_at >= now()-interval '90 days'
   union all
-  select profile_id, created_at from public.problem_attempts where created_at >= now()-interval '90 days'
+  select profile_id, created_at from learn.problem_attempts where created_at >= now()-interval '90 days'
   union all
-  select profile_id, last_attempt_at from public.problem_progress where last_attempt_at >= now()-interval '90 days'
+  select profile_id, last_attempt_at from learn.problem_progress where last_attempt_at >= now()-interval '90 days'
   union all
-  select profile_id, first_at from public.learning_activity_days where first_at >= now()-interval '90 days'
+  select profile_id, first_at from learn.learning_activity_days where first_at >= now()-interval '90 days'
 ),
 activity_days_per_member as (
   select x.profile_id, count(distinct date_trunc('day', x.created_at)) as days
@@ -184,7 +184,7 @@ func CountFunnelActivated(
 select count(*)::int
 from unnest($1::uuid[], $2::timestamptz[]) as s(profile_id, created_at)
 where exists (
-  select 1 from public.learning_activity_days d
+  select 1 from learn.learning_activity_days d
   where d.profile_id = s.profile_id
     and d.first_at >= s.created_at
     and d.first_at <= s.created_at + interval '24 hours'
@@ -195,7 +195,7 @@ where exists (
 // CountDashboardAchievements returns the total number of defined achievements.
 func CountDashboardAchievements(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 	var n int
-	err := pool.QueryRow(ctx, `select count(*)::int from public.achievements`).Scan(&n)
+	err := pool.QueryRow(ctx, `select count(*)::int from learn.achievements`).Scan(&n)
 	return n, err
 }
 
@@ -209,16 +209,16 @@ func QueryDailyReportActivity(
 	var out AdminDailyReportActivity
 	err := pool.QueryRow(ctx, `
 with active_learners as (
-  select profile_id from public.problem_submissions where ingested_at >= $1 and ingested_at < $2
+  select profile_id from learn.problem_submissions where ingested_at >= $1 and ingested_at < $2
   union
-  select profile_id from public.problem_attempts where created_at >= $1 and created_at < $2
+  select profile_id from learn.problem_attempts where created_at >= $1 and created_at < $2
 )
 select
   (select count(*)::int from active_learners a where not (a.profile_id::text = any($3::text[]))),
-  (select count(*)::int from public.problem_submissions s where not (s.profile_id::text = any($3::text[])) and s.ingested_at >= $1 and s.ingested_at < $2),
-  (select count(*)::int from public.problem_submissions s where not (s.profile_id::text = any($3::text[])) and s.ingested_at >= $1 and s.ingested_at < $2 and s.verdict='accepted'),
-  (select count(*)::int from public.problem_attempts a where not (a.profile_id::text = any($3::text[])) and a.created_at >= $1 and a.created_at < $2),
-  (select count(*)::int from public.problem_attempts a where not (a.profile_id::text = any($3::text[])) and a.created_at >= $1 and a.created_at < $2 and a.correct)`,
+  (select count(*)::int from learn.problem_submissions s where not (s.profile_id::text = any($3::text[])) and s.ingested_at >= $1 and s.ingested_at < $2),
+  (select count(*)::int from learn.problem_submissions s where not (s.profile_id::text = any($3::text[])) and s.ingested_at >= $1 and s.ingested_at < $2 and s.verdict='accepted'),
+  (select count(*)::int from learn.problem_attempts a where not (a.profile_id::text = any($3::text[])) and a.created_at >= $1 and a.created_at < $2),
+  (select count(*)::int from learn.problem_attempts a where not (a.profile_id::text = any($3::text[])) and a.created_at >= $1 and a.created_at < $2 and a.correct)`,
 		start, end, testIDs).Scan(
 		&out.ActiveLearners, &out.Submissions, &out.LearnerReportedAcceptedSubmissions,
 		&out.PracticeAttempts, &out.CorrectAttempts,
@@ -231,14 +231,14 @@ func QueryProblemStatsRefreshState(
 	ctx context.Context,
 	pool *pgxpool.Pool,
 ) (available bool, watermark, refreshedAt *time.Time, err error) {
-	if err = pool.QueryRow(ctx, `select to_regclass('public.problem_stats_refresh') is not null`).Scan(&available); err != nil {
+	if err = pool.QueryRow(ctx, `select to_regclass('learn.problem_stats_refresh') is not null`).Scan(&available); err != nil {
 		return false, nil, nil, err
 	}
 	if !available {
 		return false, nil, nil, nil
 	}
 	err = pool.QueryRow(ctx, `select nullif(watermark, '-infinity'::timestamptz), refreshed_at
-  from public.problem_stats_refresh limit 1`).Scan(&watermark, &refreshedAt)
+  from learn.problem_stats_refresh limit 1`).Scan(&watermark, &refreshedAt)
 	if err != nil && !database.IsNoRows(err) {
 		return true, nil, nil, err
 	}
@@ -254,9 +254,9 @@ func ActivatedProfileIDs(ctx context.Context, pool *pgxpool.Pool, profileIDs []s
 	}
 	rows, err := pool.Query(ctx, `
 select distinct id::text from (
-  select pa.profile_id as id from public.problem_attempts pa where pa.profile_id = any($1::uuid[])
+  select pa.profile_id as id from learn.problem_attempts pa where pa.profile_id = any($1::uuid[])
   union
-  select ps.profile_id as id from public.problem_submissions ps where ps.profile_id = any($1::uuid[])
+  select ps.profile_id as id from learn.problem_submissions ps where ps.profile_id = any($1::uuid[])
 ) act`, profileIDs)
 	if err != nil {
 		return nil, err

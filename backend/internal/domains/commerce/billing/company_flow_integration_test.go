@@ -308,7 +308,8 @@ func newCompanyWorld(t *testing.T) *companyWorld {
 		w.plans.billing.WaitNotifications()
 		ctx := context.Background()
 		_, _ = pool.Exec(ctx, `delete from billing.company_accounts where name like '%' || $1`, w.tag)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where email like '%' || $1 || '%'`, w.tag)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in (select id from identity.users where email like '%' || $1 || '%')`, w.tag)
+		_, _ = pool.Exec(ctx, `delete from identity.users where email like '%' || $1 || '%'`, w.tag)
 		_, _ = pool.Exec(ctx, `update billing.seat_prices set active = false, stripe_price_id = null, stripe_product_id = null,
  unit_cents = case "interval" when 'month' then 1700 else 7900 end, min_seats = 2, price_cap_seats = 100`)
 	})
@@ -326,7 +327,7 @@ func (w *companyWorld) person(name string, email ...string) *identitykit.Profile
 		p.Email = email[0]
 	}
 	if err := w.pool.QueryRow(context.Background(), `
-insert into public.profiles (display_name, email, email_verified_at) values ($1, $2, now()) returning id::text`,
+insert into identity.users (display_name, email, email_verified_at) values ($1, $2, now()) returning id::text`,
 		p.DisplayName, p.Email).Scan(&p.ID); err != nil {
 		w.t.Fatal(err)
 	}

@@ -131,7 +131,7 @@ func (m *MemoryStore) RecoverFiring(_ context.Context, key string, local time.Ti
 	return true, nil
 }
 
-// PostgresStore persists the debounce in public.ops_alert_events (migration 285).
+// PostgresStore persists the debounce in platform.ops_alert_events.
 type PostgresStore struct{ pool *pgxpool.Pool }
 
 // NewPostgresStore wraps a pool. A nil pool yields a store that errors, which
@@ -147,7 +147,7 @@ func (s *PostgresStore) LastFired(ctx context.Context, key string) (time.Time, b
 	}
 	var at time.Time
 	err := s.pool.QueryRow(ctx,
-		`select last_fired_at from public.ops_alert_events where key = $1`, key).Scan(&at)
+		`select last_fired_at from platform.ops_alert_events where key = $1`, key).Scan(&at)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, false, nil
 	}
@@ -163,7 +163,7 @@ func (s *PostgresStore) LastFiredMany(ctx context.Context, keys []string) (map[s
 		return nil, errNoPool
 	}
 	rows, err := s.pool.Query(ctx,
-		`select key, last_fired_at from public.ops_alert_events where key = any($1::text[])`, keys)
+		`select key, last_fired_at from platform.ops_alert_events where key = any($1::text[])`, keys)
 	if err != nil {
 		return nil, err
 	}
@@ -192,12 +192,12 @@ func (s *PostgresStore) MarkFired(ctx context.Context, key string, at time.Time,
 	// recoveredMark through here and is not one: counting it showed a probe
 	// that paged once as fired twice.
 	_, err := s.pool.Exec(ctx, `
-insert into public.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
+insert into platform.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
 values ($1, $2::timestamptz, $3, case when $2::timestamptz > $4::timestamptz then 1 else 0 end, now())
 on conflict (key) do update
   set last_fired_at = excluded.last_fired_at,
       last_message = excluded.last_message,
-      fire_count = public.ops_alert_events.fire_count + excluded.fire_count,
+      fire_count = platform.ops_alert_events.fire_count + excluded.fire_count,
       updated_at = now()`, key, at.UTC(), message, recoveredMark)
 	return err
 }
@@ -212,13 +212,13 @@ func (s *PostgresStore) MarkFiredMany(ctx context.Context, keys []string, at tim
 	}
 	message = truncateMessage(message, maxStoredMessage)
 	_, err := s.pool.Exec(ctx, `
-insert into public.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
+insert into platform.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
 select distinct k, $2::timestamptz, $3, case when $2::timestamptz > $4::timestamptz then 1 else 0 end, now()
 from unnest($1::text[]) as k
 on conflict (key) do update
   set last_fired_at = excluded.last_fired_at,
       last_message = excluded.last_message,
-      fire_count = public.ops_alert_events.fire_count + excluded.fire_count,
+      fire_count = platform.ops_alert_events.fire_count + excluded.fire_count,
       updated_at = now()`, keys, at.UTC(), message, recoveredMark)
 	return err
 }
@@ -233,15 +233,15 @@ func (s *PostgresStore) Claim(ctx context.Context, key string, at, notBefore tim
 	}
 	var prev *time.Time
 	err := s.pool.QueryRow(ctx, `
-with prev as (select last_fired_at from public.ops_alert_events where key = $1)
-insert into public.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
+with prev as (select last_fired_at from platform.ops_alert_events where key = $1)
+insert into platform.ops_alert_events (key, last_fired_at, last_message, fire_count, updated_at)
 values ($1, $2, $3, 1, now())
 on conflict (key) do update
   set last_fired_at = excluded.last_fired_at,
       last_message = excluded.last_message,
-      fire_count = public.ops_alert_events.fire_count + 1,
+      fire_count = platform.ops_alert_events.fire_count + 1,
       updated_at = now()
-  where public.ops_alert_events.last_fired_at <= $4
+  where platform.ops_alert_events.last_fired_at <= $4
 returning (select last_fired_at from prev)`,
 		key, at.UTC(), truncateMessage(message, maxStoredMessage), notBefore.UTC()).Scan(&prev)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -264,11 +264,11 @@ func (s *PostgresStore) Release(ctx context.Context, key string, at, prev time.T
 	}
 	if prev.IsZero() {
 		_, err := s.pool.Exec(ctx,
-			`delete from public.ops_alert_events where key = $1 and last_fired_at = $2`, key, at.UTC())
+			`delete from platform.ops_alert_events where key = $1 and last_fired_at = $2`, key, at.UTC())
 		return err
 	}
 	_, err := s.pool.Exec(ctx, `
-update public.ops_alert_events
+update platform.ops_alert_events
    set last_fired_at = $3, fire_count = greatest(fire_count - 1, 0), updated_at = now()
  where key = $1 and last_fired_at = $2`, key, at.UTC(), prev.UTC())
 	return err
@@ -302,7 +302,7 @@ func (s *PostgresStore) RecoverFiring(ctx context.Context, key string, local tim
 	}()
 	var fired time.Time
 	found := true
-	err = conn.QueryRow(ctx, `select last_fired_at from public.ops_alert_events where key = $1`, key).Scan(&fired)
+	err = conn.QueryRow(ctx, `select last_fired_at from platform.ops_alert_events where key = $1`, key).Scan(&fired)
 	if errors.Is(err, pgx.ErrNoRows) {
 		found = false
 		err = nil
@@ -321,11 +321,11 @@ func (s *PostgresStore) RecoverFiring(ctx context.Context, key string, local tim
 	// A relapse may have fired while the recovery was in transit. Reset only the incident we actually observed.
 	if found {
 		_, err = conn.Exec(ack, `
-			update public.ops_alert_events set last_fired_at=$2, last_message='recovered', updated_at=now()
+			update platform.ops_alert_events set last_fired_at=$2, last_message='recovered', updated_at=now()
 			where key=$1 and last_fired_at=$3`, key, recoveredMark, fired)
 	} else {
 		_, err = conn.Exec(ack, `
-			insert into public.ops_alert_events(key,last_fired_at,last_message,fire_count,updated_at)
+			insert into platform.ops_alert_events(key,last_fired_at,last_message,fire_count,updated_at)
 			values($1,$2,'recovered',1,now()) on conflict(key) do nothing`, key, recoveredMark)
 	}
 	return true, err

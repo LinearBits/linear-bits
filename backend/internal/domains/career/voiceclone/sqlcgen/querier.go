@@ -15,18 +15,18 @@ type Querier interface {
 	CompleteVoiceJob(ctx context.Context, arg CompleteVoiceJobParams) (int64, error)
 	CountActiveVoiceJobsForOwner(ctx context.Context, ownerKey string) (int32, error)
 	CountActiveVoiceJobsForProfile(ctx context.Context, arg CountActiveVoiceJobsForProfileParams) (int32, error)
-	CreateVoiceJob(ctx context.Context, arg CreateVoiceJobParams) (VoiceJob, error)
-	CreateVoiceProfile(ctx context.Context, arg CreateVoiceProfileParams) (VoiceProfile, error)
+	CreateVoiceJob(ctx context.Context, arg CreateVoiceJobParams) (VideoVoiceJob, error)
+	CreateVoiceProfile(ctx context.Context, arg CreateVoiceProfileParams) (VideoVoiceProfile, error)
 	DeleteVoiceProfile(ctx context.Context, arg DeleteVoiceProfileParams) (int64, error)
 	FailInterruptedVoiceWork(ctx context.Context) error
 	FailVoiceJob(ctx context.Context, arg FailVoiceJobParams) (int64, error)
-	GetVoiceJobByIDForOwner(ctx context.Context, arg GetVoiceJobByIDForOwnerParams) (VoiceJob, error)
-	GetVoiceProfileByIDForOwner(ctx context.Context, arg GetVoiceProfileByIDForOwnerParams) (VoiceProfile, error)
+	GetVoiceJobByIDForOwner(ctx context.Context, arg GetVoiceJobByIDForOwnerParams) (VideoVoiceJob, error)
+	GetVoiceProfileByIDForOwner(ctx context.Context, arg GetVoiceProfileByIDForOwnerParams) (VideoVoiceProfile, error)
 	// Terminal 'failed' jobs whose on-disk cleanup did not succeed the one time
 	// failJob tried it (see cleanup_pending's own comment, migration 201).
 	ListFailedVoiceJobsPendingCleanup(ctx context.Context) ([]ListFailedVoiceJobsPendingCleanupRow, error)
 	ListVoiceJobsForCleanup(ctx context.Context) ([]ListVoiceJobsForCleanupRow, error)
-	ListVoiceProfilesByOwner(ctx context.Context, ownerKey string) ([]VoiceProfile, error)
+	ListVoiceProfilesByOwner(ctx context.Context, ownerKey string) ([]VideoVoiceProfile, error)
 	LockVoiceJobOwner(ctx context.Context, ownerKey string) error
 	MarkVoiceJobCleanupPending(ctx context.Context, id pgtype.UUID) error
 	MarkVoiceJobRunning(ctx context.Context, arg MarkVoiceJobRunningParams) (int64, error)

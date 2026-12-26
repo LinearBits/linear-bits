@@ -4,7 +4,7 @@
 //
 // It owns no tables. Each product reports through a port the app wires
 // (LearnSource, JobsSource, ERPSource), so this package imports no other
-// domain; the directory reads public.profiles and asks the ports about a
+// domain; the directory reads identity.users and asks the ports about a
 // whole page of people at once.
 package people
 
@@ -177,7 +177,7 @@ func WithStore(store Store) HandlerOption {
 	}
 }
 
-// WithProfileDirectory wires the public.profiles directory port owned by
+// WithProfileDirectory wires the identity.users directory port owned by
 // domains/identity/profile.
 func WithProfileDirectory(port ProfileDirectoryPort) HandlerOption {
 	return func(h *Handler) {

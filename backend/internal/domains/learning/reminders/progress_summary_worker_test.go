@@ -93,15 +93,15 @@ func (db *fakeProgressDB) Query(_ context.Context, sql string, _ ...any) (pgx.Ro
 	db.queryCalls++
 	lower := strings.ToLower(sql)
 	switch {
-	case strings.Contains(lower, "kernel.notification_email_outbox"):
+	case strings.Contains(lower, "platform.notification_email_outbox"):
 		rows := make([][]any, 0, len(db.queuedIDs))
 		for _, id := range db.queuedIDs {
 			rows = append(rows, []any{id})
 		}
 		return &fakeProgressRows{rows: rows}, nil
-	case strings.Contains(lower, "public.learning_activity_days"):
+	case strings.Contains(lower, "learn.learning_activity_days"):
 		return &fakeProgressRows{rows: db.activity}, nil
-	case strings.Contains(lower, "public.learning_run_challenges"):
+	case strings.Contains(lower, "learn.learning_run_challenges"):
 		return &fakeProgressRows{rows: db.solves}, nil
 	default:
 		return nil, fmt.Errorf("unexpected query: %s", sql)

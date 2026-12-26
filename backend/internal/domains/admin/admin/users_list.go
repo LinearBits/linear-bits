@@ -19,9 +19,9 @@ const maxUserSearchLen = 200
 // the whitelist: anything else is refused before it can reach SQL. profiles has
 // no last-active column, so there is no `last_active` sort.
 var userListSorts = map[string]string{
-	"created_at":   "created_at",
-	"email":        "lower(email)",
-	"display_name": "lower(display_name)",
+	"created_at":   "u.created_at",
+	"email":        "lower(u.email)",
+	"display_name": "lower(u.display_name)",
 }
 
 // parseListUsersQuery validates the account directory's filters. Pagination is
@@ -104,7 +104,7 @@ func parseJoinedBound(raw string, upper bool) (*time.Time, error) {
 // buildListUsersWhere is the account directory's WHERE clause. Pure so the SQL
 // shape is unit-testable without a database.
 func buildListUsersWhere(f listUsersFilter) (string, []any) {
-	where := []string{"is_anonymous = false"}
+	where := []string{"u.is_anonymous = false"}
 	args := []any{}
 	add := func(clause string, value any) {
 		args = append(args, value)
@@ -114,32 +114,26 @@ func buildListUsersWhere(f listUsersFilter) (string, []any) {
 		// A pasted profile id is an exact lookup, so the operator coming from an
 		// audit row or a support ticket lands on that one account.
 		if uid, err := database.ParseUUID(f.Query); err == nil {
-			add("id = $?", uid)
+			add("u.id = $?", uid)
 		} else {
-			add(`(lower(email) like $? escape '\' or lower(display_name) like $? escape '\')`,
+			add(`(lower(u.email) like $? escape '\' or lower(u.display_name) like $? escape '\')`,
 				likeContains(strings.ToLower(f.Query)))
 		}
 	}
 	if f.Email != "" {
-		add(`lower(email) like $? escape '\'`, likeContains(strings.ToLower(f.Email)))
-	}
-	if f.PlanID != "" {
-		add("plan_id = $?", f.PlanID)
-	}
-	if f.Status != "" {
-		add("subscription_status = $?", f.Status)
+		add(`lower(u.email) like $? escape '\'`, likeContains(strings.ToLower(f.Email)))
 	}
 	if f.AccountStatus != "" {
-		add("account_status = $?", f.AccountStatus)
+		add("u.account_status = $?", f.AccountStatus)
 	}
 	if f.StaffFilter != nil {
-		add("(is_admin or coalesce(admin_role, '') in ('owner', 'admin', 'support', 'editor')) = $?", *f.StaffFilter)
+		add("(coalesce(ur.role, '') in ('owner', 'admin', 'support', 'editor')) = $?", *f.StaffFilter)
 	}
 	if f.JoinedAfter != nil {
-		add("created_at >= $?", *f.JoinedAfter)
+		add("u.created_at >= $?", *f.JoinedAfter)
 	}
 	if f.JoinedBefore != nil {
-		add("created_at < $?", *f.JoinedBefore)
+		add("u.created_at < $?", *f.JoinedBefore)
 	}
 	return strings.Join(where, " AND "), args
 }
@@ -150,11 +144,11 @@ func buildListUsersWhere(f listUsersFilter) (string, []any) {
 func listUsersOrderBy(f listUsersFilter) string {
 	expr, ok := userListSorts[f.Sort]
 	if !ok {
-		expr = "created_at"
+		expr = "u.created_at"
 	}
 	dir := "desc"
 	if f.Dir == "asc" {
 		dir = "asc"
 	}
-	return fmt.Sprintf("%s %s nulls last, id %s", expr, dir, dir)
+	return fmt.Sprintf("%s %s nulls last, u.id %s", expr, dir, dir)
 }

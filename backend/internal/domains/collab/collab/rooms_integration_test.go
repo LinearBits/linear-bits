@@ -44,7 +44,7 @@ func TestPgRoomStoreSeparatesRoomsFromOtherBoardKinds(t *testing.T) {
 				t.Fatalf("close room = (%t, %v)", changed, err)
 			}
 			var locked, closed bool
-			if err := pool.QueryRow(ctx, `select locked, closed from crm_ops.collab_boards
+			if err := pool.QueryRow(ctx, `select locked, closed from collab.collab_boards
 				where room_code = $1 and board_kind = $2`, code, kind).Scan(&locked, &closed); err != nil || locked || closed {
 				t.Fatalf("separate %s policy = (%t, %t, %v), want unchanged", kind, locked, closed, err)
 			}
@@ -105,15 +105,15 @@ func openRoomStoreTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *PgRoomS
 func seedRoomBoard(t *testing.T, ctx context.Context, pool *pgxpool.Pool, kind string) (code, owner, visitor string) {
 	t.Helper()
 	code, owner, visitor = "admission-"+uuid.NewString(), uuid.NewString(), uuid.NewString()
-	if _, err := pool.Exec(ctx, `insert into public.profiles (id) values ($1::uuid), ($2::uuid)`, owner, visitor); err != nil {
+	if _, err := pool.Exec(ctx, `insert into identity.users (id) values ($1::uuid), ($2::uuid)`, owner, visitor); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(ctx, `delete from public.profiles where id in ($1::uuid, $2::uuid)`, owner, visitor); err != nil {
+		if _, err := pool.Exec(ctx, `delete from identity.users where id in ($1::uuid, $2::uuid)`, owner, visitor); err != nil {
 			t.Error(err)
 		}
 	})
-	if _, err := pool.Exec(ctx, `insert into crm_ops.collab_boards (board_kind, room_code, owner_profile_id)
+	if _, err := pool.Exec(ctx, `insert into collab.collab_boards (board_kind, room_code, owner_profile_id)
 		values ($1, $2, $3::uuid)`, kind, code, owner); err != nil {
 		t.Fatal(err)
 	}

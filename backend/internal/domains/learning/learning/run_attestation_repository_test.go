@@ -27,20 +27,30 @@ func TestRunChallengeRepositoryAtomicConsumeAndConcurrency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer pool.Close()
+	t.Cleanup(pool.Close)
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('runner challenge atomic test', false)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, ownerID)
-	}()
+	t.Cleanup(func() {
+		if err := eraseLearningTestAccount(context.Background(), pool, ownerID); err != nil {
+			t.Errorf("erase learning test account: %v", err)
+		}
+	})
+	for _, label := range []string{"streak-keep", "post-consume"} {
+		d := sha256.Sum256([]byte(label))
+		_, _ = pool.Exec(ctx, `delete from learn.learning_run_challenges where nonce_hash = $1`, d[:])
+	}
+	for i := range maxPendingChallenges {
+		d := sha256.Sum256([]byte(fmt.Sprintf("pending-%d", i)))
+		_, _ = pool.Exec(ctx, `delete from learn.learning_run_challenges where nonce_hash = $1`, d[:])
+	}
 
 	repo := TestRepository(database.NewDB(pool))
 	now := time.Now().UTC().Truncate(time.Millisecond)
@@ -111,7 +121,7 @@ returning id::text`).Scan(&ownerID); err != nil {
 	var version string
 	if err := pool.QueryRow(ctx, `
 select run_passed, run_passed_version
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1 and problem_id = $2`, ownerID, challenge.ProblemID).Scan(&runPassed, &version); err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +135,7 @@ where profile_id = $1 and problem_id = $2`, ownerID, challenge.ProblemID).Scan(&
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, attempts, correct, streak, best_streak, last_attempt_at, updated_at)
 values ($1, $2, 6, 5, 5, 5, $3, now())`, ownerID, streakChallenge.ProblemID, now.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
@@ -141,7 +151,7 @@ values ($1, $2, 6, 5, 5, 5, $3, now())`, ownerID, streakChallenge.ProblemID, now
 	}
 	var streak, bestStreak int
 	if err := pool.QueryRow(ctx, `
-select streak, best_streak from public.problem_progress
+select streak, best_streak from learn.problem_progress
 where profile_id = $1 and problem_id = $2`, ownerID, streakChallenge.ProblemID).Scan(&streak, &bestStreak); err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +181,7 @@ where profile_id = $1 and problem_id = $2`, ownerID, streakChallenge.ProblemID).
 	}
 	var progressCount int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.problem_progress
+select count(*) from learn.problem_progress
 where profile_id = $1 and problem_id = $2`, ownerID, second.ProblemID).Scan(&progressCount); err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +190,7 @@ where profile_id = $1 and problem_id = $2`, ownerID, second.ProblemID).Scan(&pro
 	}
 	var consumed bool
 	if err := pool.QueryRow(ctx, `
-select consumed_at is not null from public.learning_run_challenges
+select consumed_at is not null from learn.learning_run_challenges
 where nonce_hash = $1`, second.NonceHash).Scan(&consumed); err != nil {
 		t.Fatal(err)
 	}

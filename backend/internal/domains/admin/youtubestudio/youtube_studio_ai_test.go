@@ -63,7 +63,7 @@ func TestStudioAIKeyIsNeverStoredInPlainTextPostgres(t *testing.T) {
 	ctx := context.Background()
 	const profileID = "studio-ai-key-plaintext"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_studio_preferences WHERE profile_id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_studio_preferences WHERE profile_id = $1`, profileID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -78,7 +78,7 @@ func TestStudioAIKeyIsNeverStoredInPlainTextPostgres(t *testing.T) {
 		t.Fatalf("status=%d body=%s, want 503", rec.Code, rec.Body.String())
 	}
 	var stored int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.youtube_studio_preferences WHERE profile_id = $1 AND coalesce(ai_api_key, '') <> ''`, profileID).Scan(&stored); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.youtube_studio_preferences WHERE profile_id = $1 AND coalesce(ai_api_key, '') <> ''`, profileID).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	if stored != 0 {
@@ -107,16 +107,21 @@ func TestStudioAIKeyFollowsTheEncryptedIntegrationPostgres(t *testing.T) {
 	ctx := context.Background()
 	const profileID = "52000000-0000-4000-8000-000000000207"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_studio_preferences WHERE profile_id = $1`, profileID)
-		_, _ = pool.Exec(ctx, `DELETE FROM public.profile_ai_integrations WHERE profile_id = $1`, profileID)
-		_, _ = pool.Exec(ctx, `DELETE FROM public.profiles WHERE id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_studio_preferences WHERE profile_id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM identity.profile_ai_integrations WHERE profile_id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM identity.user_roles WHERE user_id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM identity.users WHERE id = $1`, profileID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	clearStudioAITestProfile(t, profileID)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, 'studio-ai-owner@linearbits.com', 'Studio AI', false, true, 'admin')`, profileID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'studio-ai-owner@linearbits.com', 'Studio AI', false)`, profileID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)

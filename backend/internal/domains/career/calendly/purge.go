@@ -15,9 +15,9 @@ func PurgeFinishedBookingOutbox(ctx context.Context, db *database.DB, cutoff tim
 		return 0, err
 	}
 	tag, err := pool.Exec(ctx, `
-delete from crm_ops.calendly_booking_outbox
+delete from collab.calendly_booking_outbox
 where ctid in (
-  select ctid from crm_ops.calendly_booking_outbox
+  select ctid from collab.calendly_booking_outbox
   where coalesce(delivered_at, dead_lettered_at) < $1
   limit $2
 )`, cutoff, limit)

@@ -13,7 +13,7 @@ function makeValidExport(root) {
     mkdirSync(dirname(abs), { recursive: true });
     writeFileSync(abs, 'ok\n');
   }
-  const migration = 'backend/db/migrations/009_platform_defaults_and_cms.sql';
+  const migration = 'backend/db/migrations/platform/002_platform_defaults.sql';
   const publicMigration = sanitizeReportMigration(
     readFileSync(new URL(`../${migration}`, import.meta.url)),
   );
@@ -66,7 +66,7 @@ test('passes on a clean synthetic source-export tree', () => {
     makeValidExport(sandbox);
     assert.deepEqual(checkOssProof(sandbox, { sourceExport: true }), []);
     writeFileSync(
-      join(sandbox, 'backend/db/migrations/009_platform_defaults_and_cms.sql'),
+      join(sandbox, 'backend/db/migrations/platform/002_platform_defaults.sql'),
       '-- unreviewed\n',
     );
     assert.ok(

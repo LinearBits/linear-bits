@@ -15,12 +15,12 @@ func TestResourceBulkDeleteAuditsBeforeImages(t *testing.T) {
 	ctx := context.Background()
 	ids := []string{"p3-bulk-audit-a", "p3-bulk-audit-b"}
 	cleanup := func() {
-		_, _ = c.pool.Exec(ctx, `delete from public.achievements where id = any($1)`, ids)
+		_, _ = c.pool.Exec(ctx, `delete from learn.achievements where id = any($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := c.pool.Exec(ctx, `
-insert into public.achievements (id, title, description, points)
+insert into learn.achievements (id, title, description, points)
 values ($1, 'Alpha', 'first', 11), ($2, 'Beta', 'second', 22)`, ids[0], ids[1]); err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ values ($1, 'Alpha', 'first', 11), ($2, 'Beta', 'second', 22)`, ids[0], ids[1]);
 	}
 	var raw []byte
 	if err := c.pool.QueryRow(ctx, `
-select before_json from kernel.audit_logs
+select before_json from platform.audit_logs
 where actor_profile_id = $1 and resource = 'achievements' and action = 'delete'
 order by seq_id desc limit 1`, actorID).Scan(&raw); err != nil {
 		t.Fatal(err)
@@ -63,12 +63,12 @@ func TestResourceUpdateRenamingTheKeyReturnsTheRenamedRow(t *testing.T) {
 	ctx := context.Background()
 	ids := []string{"p3-rename-before", "p3-rename-after"}
 	cleanup := func() {
-		_, _ = c.pool.Exec(ctx, `delete from public.achievements where id = any($1)`, ids)
+		_, _ = c.pool.Exec(ctx, `delete from learn.achievements where id = any($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := c.pool.Exec(ctx, `
-insert into public.achievements (id, title, description, points)
+insert into learn.achievements (id, title, description, points)
 values ($1, 'Rename me', 'before', 5)`, ids[0]); err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ values ($1, 'Rename me', 'before', 5)`, ids[0]); err != nil {
 	}
 	var after []byte
 	if err := c.pool.QueryRow(ctx, `
-select after_json from kernel.audit_logs
+select after_json from platform.audit_logs
 where actor_profile_id = $1 and resource = 'achievements' and action = 'update'
 order by seq_id desc limit 1`, actorID).Scan(&after); err != nil {
 		t.Fatal(err)

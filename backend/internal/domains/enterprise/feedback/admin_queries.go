@@ -8,7 +8,7 @@ import (
 )
 
 // AdminTableTickets is the canonical schema-qualified table name.
-const AdminTableTickets = "crm_ops.tickets"
+const AdminTableTickets = "platform.feedback_tickets"
 
 // AdminQueryer is satisfied by *pgxpool.Pool and pgx.Tx.
 type AdminQueryer interface {
@@ -33,9 +33,8 @@ func QueryProductFeedbackStats(ctx context.Context, q AdminQueryer, testProfileI
 	err := q.QueryRow(ctx, `
 with customer_feedback as (
   select f.*
-  from crm_ops.tickets f
-  where f.ticket_origin = 'product_feedback'
-    and not f.is_internal
+  from platform.feedback_tickets f
+  where not f.is_internal
     and (f.reporter_profile_id is null or not (f.reporter_profile_id::text = any($1::text[])))
 ),
 open_feedback as (
@@ -68,9 +67,8 @@ select
 func CountProductFeedbackBetween(ctx context.Context, q AdminQueryer, start, end time.Time, testProfileIDs []string) (int, error) {
 	var n int
 	err := q.QueryRow(ctx, `
-select count(*) from crm_ops.tickets f
-where f.ticket_origin = 'product_feedback'
-  and not f.is_internal
+select count(*) from platform.feedback_tickets f
+where not f.is_internal
   and (f.reporter_profile_id is null or not (f.reporter_profile_id::text = any($3::text[])))
   and f.created_at >= $1 and f.created_at < $2`,
 		start, end, testProfileIDs).Scan(&n)

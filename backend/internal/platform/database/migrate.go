@@ -56,6 +56,14 @@ func MigrateWithApproval(ctx context.Context, pool *pgxpool.Pool, approval Migra
 	return migrations.Migrate(ctx, pool, approval)
 }
 
+// MigrateModules applies embedded migrations limited to the given schema modules.
+func MigrateModules(ctx context.Context, pool *pgxpool.Pool, approval MigrationApproval, modules []string) error {
+	if len(modules) == 0 {
+		return migrations.Migrate(ctx, pool, approval)
+	}
+	return migrate.TreeWithModules(migrationFS, modules).Migrate(ctx, pool, approval)
+}
+
 // InspectMigrations compares the database's ledger with the embedded tree.
 func InspectMigrations(ctx context.Context, pool *pgxpool.Pool) (MigrationStatus, error) {
 	return migrations.Inspect(ctx, pool)

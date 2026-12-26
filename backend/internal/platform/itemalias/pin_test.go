@@ -9,11 +9,11 @@ import (
 	"testing"
 )
 
-const migrationFile = "009_platform_defaults_and_cms.sql"
+const migrationFile = "learn/002_learn_defaults.sql"
 
 var (
-	migrationInsert = regexp.MustCompile(`(?is)insert\s+into\s+public\.item_aliases\s*\(\s*retired_id\s*,\s*canonical_id\s*\)\s*values(.*?)on\s+conflict`)
-	migrationTuple  = regexp.MustCompile(`\(\s*'([^']+)'\s*,\s*'([^']+)'\s*\)`)
+	migrationInsert = regexp.MustCompile(`(?is)insert\s+into\s+learn\.item_aliases\s*\(\s*retired_id\s*,\s*canonical_id(?:\s*,\s*created_at)?\s*\)\s*values(.*?)(?:on\s+conflict|;)`)
+	migrationTuple  = regexp.MustCompile(`\(\s*'([^']+)'\s*,\s*'([^']+)'`)
 	twinEntry       = regexp.MustCompile(`\{\s*primary:\s*'([^']+)',\s*twins:\s*\[([^\]]*)\]\s*,?\s*\}`)
 	quoted          = regexp.MustCompile(`'([^']+)'`)
 )
@@ -24,16 +24,18 @@ func migrationPairs(t *testing.T, path string) map[string]string {
 	if err != nil {
 		t.Fatalf("read %s: %v", path, err)
 	}
-	block := migrationInsert.FindSubmatch(raw)
-	if block == nil {
-		t.Fatalf("%s: no `insert into public.item_aliases (retired_id, canonical_id) values … on conflict` block", path)
-	}
 	out := map[string]string{}
-	for _, m := range migrationTuple.FindAllStringSubmatch(string(block[1]), -1) {
-		if _, dup := out[m[1]]; dup {
-			t.Errorf("%s lists %s twice", path, m[1])
+	// Each INSERT in learn/002_learn_defaults.sql may be its own statement.
+	for _, match := range migrationInsert.FindAllSubmatch(raw, -1) {
+		for _, m := range migrationTuple.FindAllStringSubmatch(string(match[1]), -1) {
+			if _, dup := out[m[1]]; dup {
+				t.Errorf("%s lists %s twice", path, m[1])
+			}
+			out[m[1]] = m[2]
 		}
-		out[m[1]] = m[2]
+	}
+	if len(out) == 0 {
+		t.Fatalf("%s: no `insert into learn.item_aliases (retired_id, canonical_id, ...)` rows", path)
 	}
 	return out
 }

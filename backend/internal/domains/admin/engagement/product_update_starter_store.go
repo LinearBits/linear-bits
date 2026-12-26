@@ -24,7 +24,7 @@ func (s productUpdateStarterStore) available() bool {
 func (s productUpdateStarterStore) list(ctx context.Context) ([]productUpdateStarter, error) {
 	rows, err := s.pool.Query(ctx, `
 select id, label, badge, subject, body, sort_order, updated_at
-from public.admin_product_update_starters
+from platform.admin_product_update_starters
 order by sort_order asc, id asc`)
 	if err != nil {
 		return nil, err
@@ -49,7 +49,7 @@ func (s productUpdateStarterStore) upsert(ctx context.Context, actor *identityki
 	}
 	defer tx.Rollback(ctx)
 	err = tx.QueryRow(ctx, `
-insert into public.admin_product_update_starters (id, label, badge, subject, body, sort_order, updated_at, updated_by)
+insert into platform.admin_product_update_starters (id, label, badge, subject, body, sort_order, updated_at, updated_by)
 values ($1, $2, $3, $4, $5, $6, now(), $7::uuid)
 on conflict (id) do update set
   label = excluded.label,
@@ -81,7 +81,7 @@ func (s productUpdateStarterStore) delete(ctx context.Context, actor *identityki
 		return false, err
 	}
 	defer tx.Rollback(ctx)
-	tag, err := tx.Exec(ctx, `delete from public.admin_product_update_starters where id = $1`, id)
+	tag, err := tx.Exec(ctx, `delete from platform.admin_product_update_starters where id = $1`, id)
 	if err != nil || tag.RowsAffected() == 0 {
 		return false, err
 	}

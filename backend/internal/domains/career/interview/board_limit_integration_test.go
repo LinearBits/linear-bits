@@ -35,17 +35,17 @@ func TestBoardCapsHoldUnderParallelWrites(t *testing.T) {
 	newProfile := func(name string) string {
 		var id string
 		if err := pool.QueryRow(ctx, `
-			insert into public.profiles (display_name, is_anonymous)
+			insert into identity.users (display_name, is_anonymous)
 			values ($1, false)
 			returning id::text`, name).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `delete from public.interview_participants where profile_id = $1::uuid`, id)
-			_, _ = pool.Exec(ctx, `delete from crm_ops.appointments where owner_profile_id = $1::uuid`, id)
-			_, _ = pool.Exec(ctx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, id)
-			_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1::uuid`, id)
-			_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.interview_participants where profile_id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.appointments where owner_profile_id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.calendly_event_types where owner_profile_id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, id)
 		})
 		return id
 	}
@@ -102,13 +102,13 @@ func TestBoardCapsHoldUnderParallelWrites(t *testing.T) {
 	// A new booking needs the same slot as a manually created board.
 	var eventTypeID, bookingID string
 	if err := pool.QueryRow(ctx, `
-		insert into crm_ops.calendly_event_types (owner_profile_id, public_token, title, kind)
+		insert into collab.calendly_event_types (owner_profile_id, public_token, title, kind)
 		values ($1::uuid, 'board-cap-' || $1::text, 'Booked interview', 'interview')
 		returning id::text`, ownerID).Scan(&eventTypeID); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-		insert into crm_ops.appointments (
+		insert into collab.appointments (
 		  booking_origin, event_type_id, owner_profile_id, appointment_start, appointment_end, manage_token, status
 		) values (
 		  'calendly', $1::uuid, $2::uuid, now() + interval '7 days', now() + interval '7 days 1 hour',
@@ -177,7 +177,7 @@ func TestBoardCapsHoldUnderParallelWrites(t *testing.T) {
 	}
 	var approved string
 	if err := pool.QueryRow(ctx, `
-		select profile_id::text from public.interview_participants
+		select profile_id::text from collab.interview_participants
 		where session_id = $1::uuid and admission_status = 'approved' and role <> 'host'`, board.ID).Scan(&approved); err != nil {
 		t.Fatal(err)
 	}

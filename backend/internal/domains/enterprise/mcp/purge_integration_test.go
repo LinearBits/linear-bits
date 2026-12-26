@@ -28,21 +28,21 @@ func TestPurgeDeletesOnlyExpiredGrants(t *testing.T) {
 		t.Fatal(err)
 	}
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (display_name) values ('MCP retention') returning id::text`).Scan(&profileID); err != nil {
+	if err := pool.QueryRow(ctx, `insert into identity.users (display_name) values ('MCP retention') returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id=$1::uuid`, profileID)
-		_, _ = pool.Exec(context.Background(), `delete from public.mcp_oauth_clients where client_id='retention-client'`)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from platform.mcp_oauth_clients where client_id='retention-client'`)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.mcp_oauth_clients (client_id, client_name, redirect_uris)
+	if _, err := pool.Exec(ctx, `insert into platform.mcp_oauth_clients (client_id, client_name, redirect_uris)
 values ('retention-client', 'Retention', array['https://a.example.test/cb']) on conflict do nothing`); err != nil {
 		t.Fatal(err)
 	}
 	old, ahead := time.Now().Add(-400*24*time.Hour), time.Now().Add(24*time.Hour)
 	for hash, expires := range map[string]time.Time{"code-old": old, "code-live": ahead} {
 		if _, err := pool.Exec(ctx, `
-insert into public.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
+insert into platform.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
 values ($1, 'retention-client', $2::uuid, 'https://a.example.test/cb', '', 'learn:read', $3)`, hash, profileID, expires); err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +58,7 @@ values ($1, 'retention-client', $2::uuid, 'https://a.example.test/cb', '', 'lear
 		{"token-live", ahead, &ahead, nil},
 	} {
 		if _, err := pool.Exec(ctx, `
-insert into public.mcp_oauth_tokens (client_id, profile_id, access_hash, refresh_hash, scope, access_expires_at, refresh_expires_at, revoked_at)
+insert into platform.mcp_oauth_tokens (client_id, profile_id, access_hash, refresh_hash, scope, access_expires_at, refresh_expires_at, revoked_at)
 values ('retention-client', $1::uuid, $2, $2, 'learn:read', $3, $4, $5)`,
 			profileID, token.hash, token.access, token.refresh, token.gone); err != nil {
 			t.Fatal(err)
@@ -75,8 +75,8 @@ values ('retention-client', $1::uuid, $2, $2, 'learn:read', $3, $4, $5)`,
 
 	var left []string
 	if err := pool.QueryRow(ctx, `select array_agg(h order by h) from (
- select code_hash as h from public.mcp_oauth_codes where profile_id=$1::uuid
- union all select access_hash from public.mcp_oauth_tokens where profile_id=$1::uuid) s`, profileID).Scan(&left); err != nil {
+ select code_hash as h from platform.mcp_oauth_codes where profile_id=$1::uuid
+ union all select access_hash from platform.mcp_oauth_tokens where profile_id=$1::uuid) s`, profileID).Scan(&left); err != nil {
 		t.Fatal(err)
 	}
 	want := []string{"code-live", "token-live", "token-no-expiry", "token-revoked-unexpired"}
@@ -106,12 +106,12 @@ func TestPurgeDeletesUnusedClientsAndOldAuditLogs(t *testing.T) {
 		}
 	}
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (display_name) values ('MCP client retention') returning id::text`).Scan(&profileID); err != nil {
+	if err := pool.QueryRow(ctx, `insert into identity.users (display_name) values ('MCP client retention') returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id=$1::uuid`, profileID)
-		_, _ = pool.Exec(context.Background(), `delete from public.mcp_oauth_clients where client_id like 'purge-%'`)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from platform.mcp_oauth_clients where client_id like 'purge-%'`)
 	})
 	old, now := time.Now().Add(-400*24*time.Hour), time.Now()
 	for _, client := range []struct {
@@ -126,14 +126,14 @@ func TestPurgeDeletesUnusedClientsAndOldAuditLogs(t *testing.T) {
 		{"purge-token", old, nil},
 		{"purge-connecting", old, nil},
 	} {
-		exec(`insert into public.mcp_oauth_clients (client_id, client_name, redirect_uris, created_at, refreshed_at)
+		exec(`insert into platform.mcp_oauth_clients (client_id, client_name, redirect_uris, created_at, refreshed_at)
 values ($1, 'Purge', array['https://a.example.test/cb'], $2, $3)`, client.id, client.created, client.refreshed)
 	}
-	exec(`insert into public.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
+	exec(`insert into platform.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
 values ('purge-code', 'purge-code', $1::uuid, 'https://a.example.test/cb', '', 'learn:read', now())`, profileID)
-	exec(`insert into public.mcp_oauth_tokens (client_id, profile_id, access_hash, scope, access_expires_at)
+	exec(`insert into platform.mcp_oauth_tokens (client_id, profile_id, access_hash, scope, access_expires_at)
 values ('purge-token', $1::uuid, 'purge-token', 'learn:read', now())`, profileID)
-	exec(`insert into public.mcp_audit_logs (profile_id, direction, method, target, ok, created_at)
+	exec(`insert into platform.mcp_audit_logs (profile_id, direction, method, target, ok, created_at)
 values ($1::uuid, 'inbound', 'tools/call', 'old', true, $2), ($1::uuid, 'inbound', 'tools/call', 'recent', true, now())`, profileID, old)
 
 	// A sign-in to this app is being stored while the sweep runs.
@@ -142,7 +142,7 @@ values ($1::uuid, 'inbound', 'tools/call', 'old', true, $2), ($1::uuid, 'inbound
 		t.Fatal(err)
 	}
 	defer func() { _ = connecting.Rollback(ctx) }()
-	if _, err := connecting.Exec(ctx, `insert into public.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
+	if _, err := connecting.Exec(ctx, `insert into platform.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
 values ('purge-connecting', 'purge-connecting', $1::uuid, 'https://a.example.test/cb', '', 'learn:read', now())`, profileID); err != nil {
 		t.Fatal(err)
 	}
@@ -160,8 +160,8 @@ values ('purge-connecting', 'purge-connecting', $1::uuid, 'https://a.example.tes
 
 	var clients, logs []string
 	if err := pool.QueryRow(ctx, `select
- (select array_agg(client_id order by client_id) from public.mcp_oauth_clients where client_id like 'purge-%'),
- (select array_agg(target) from public.mcp_audit_logs where profile_id=$1::uuid)`, profileID).Scan(&clients, &logs); err != nil {
+ (select array_agg(client_id order by client_id) from platform.mcp_oauth_clients where client_id like 'purge-%'),
+ (select array_agg(target) from platform.mcp_audit_logs where profile_id=$1::uuid)`, profileID).Scan(&clients, &logs); err != nil {
 		t.Fatal(err)
 	}
 	if want := []string{"purge-code", "purge-connecting", "purge-new", "purge-refreshed", "purge-token"}; !slices.Equal(clients, want) {

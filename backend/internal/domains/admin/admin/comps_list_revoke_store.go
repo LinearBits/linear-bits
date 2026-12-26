@@ -24,7 +24,7 @@ func findCompByOperationRef(ctx context.Context, q compRowQueryer, ref string) (
 	var c compReplay
 	err := q.QueryRow(ctx, `
 select id::text, email, plan_id, duration, `+compStatusSQL+`, redeemed_at is not null, granted_until
-from public.comp_invitations where operation_ref = $1`, ref,
+from platform.comp_invitations where operation_ref = $1`, ref,
 	).Scan(&c.ID, &c.Email, &c.PlanID, &c.Duration, &c.Status, &c.Applied, &c.GrantedUntil)
 	if database.IsNoRows(err) {
 		return nil, nil
@@ -63,7 +63,7 @@ func (h *Handler) listComps(
 ) ([]compRow, int, int, error) {
 	const ledger = `
 from (
-  select i.*, ` + compStatusSQL + ` as status from public.comp_invitations i
+  select i.*, ` + compStatusSQL + ` as status from platform.comp_invitations i
 ) c`
 	var total, live int
 	if err := h.db.Pool().QueryRow(ctx, `
@@ -142,7 +142,7 @@ func (h *Handler) revokeCompTx(
 	var redeemedBy *string
 	if err := h.db.Pool().QueryRow(ctx, `
 select email, redeemed_at, redeemed_by_profile_id::text
-from public.comp_invitations where id = $1::uuid and revoked_at is null`,
+from platform.comp_invitations where id = $1::uuid and revoked_at is null`,
 		id).Scan(&email, &redeemedAt, &redeemedBy); err != nil {
 		if database.IsNoRows(err) {
 			return compRevokeResult{}, errCompRevokeNotFoundLive
@@ -156,7 +156,7 @@ from public.comp_invitations where id = $1::uuid and revoked_at is null`,
 		}
 		defer tx.Rollback(ctx) //nolint:errcheck
 		if err := tx.QueryRow(ctx, `
-update public.comp_invitations
+update platform.comp_invitations
 set revoked_at = now(), revoked_by_profile_id = $2::uuid
 where id = $1::uuid and redeemed_at is null and revoked_at is null and expires_at > now()
 returning email`, id, actor.ID).Scan(&email); err != nil {
@@ -186,7 +186,7 @@ returning email`, id, actor.ID).Scan(&email); err != nil {
 			var duration string
 			var grantedUntil, grantedFrom, giftRedeemedAt *time.Time
 			err := tx.QueryRow(ctx, `
-select duration, granted_until, granted_from, redeemed_at from public.comp_invitations
+select duration, granted_until, granted_from, redeemed_at from platform.comp_invitations
 where id = $1::uuid and redeemed_by_profile_id = $2::uuid and revoked_at is null
   and (granted_until is null or granted_until > now()) for update`,
 				id, *redeemedBy).Scan(&duration, &grantedUntil, &grantedFrom, &giftRedeemedAt)
@@ -206,7 +206,7 @@ where id = $1::uuid and redeemed_by_profile_id = $2::uuid and revoked_at is null
 			// recipient's unclaimed invitations with them, took away time an
 			// operator never meant to revoke.
 			if _, err := tx.Exec(ctx, `
-update public.comp_invitations
+update platform.comp_invitations
 set revoked_at = now(), revoked_by_profile_id = $2::uuid
 where id = $1::uuid`, id, actor.ID); err != nil {
 				return err
@@ -220,7 +220,7 @@ where id = $1::uuid`, id, actor.ID); err != nil {
 				// Gifts stacked after this one started where it ended; they
 				// move up by the time it no longer covers.
 				if _, err := tx.Exec(ctx, `
-update public.comp_invitations
+update platform.comp_invitations
 set granted_until = granted_until - make_interval(secs => $3),
     granted_from = granted_from - make_interval(secs => $3)
 where redeemed_by_profile_id = $1::uuid and id <> $2::uuid and revoked_at is null
@@ -244,7 +244,7 @@ where redeemed_by_profile_id = $1::uuid and id <> $2::uuid and revoked_at is nul
 				// no other gift is still running.
 				var others int
 				if err := tx.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where redeemed_by_profile_id = $1::uuid and id <> $2::uuid and revoked_at is null
   and redeemed_at is not null and (granted_until is null or granted_until > now())`,
 					*redeemedBy, id).Scan(&others); err != nil {

@@ -1,21 +1,40 @@
 #!/usr/bin/env node
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const MIGRATIONS_DIR = resolve(REPO_ROOT, 'backend/db/migrations');
 const MEMORY_ROOM_SEED_PATH = resolve(REPO_ROOT, 'backend/db/seeds/memory_room_seed.sql');
+const MIGRATION_MODULES = [
+  'base',
+  'identity',
+  'platform',
+  'erp',
+  'billing',
+  'learn',
+  'jobs',
+  'collab',
+  'video',
+];
 
 function requiredMigration() {
-  const migrations = readdirSync(MIGRATIONS_DIR)
-    .map((name) => name.match(/^(\d+_[^.]+)\.sql$/)?.[1])
-    .filter(Boolean)
-    .sort((left, right) => {
-      const numberDelta = Number(left.split('_', 1)[0]) - Number(right.split('_', 1)[0]);
-      return numberDelta || left.localeCompare(right);
-    });
+  const migrations = [];
+  for (const mod of MIGRATION_MODULES) {
+    const modDir = resolve(MIGRATIONS_DIR, mod);
+    if (!existsSync(modDir)) continue;
+    const modFiles = readdirSync(modDir)
+      .map((name) => name.match(/^(\d+_[^.]+)\.sql$/)?.[1])
+      .filter(Boolean)
+      .sort((left, right) => {
+        const numberDelta = Number(left.split('_', 1)[0]) - Number(right.split('_', 1)[0]);
+        return numberDelta || left.localeCompare(right);
+      });
+    for (const file of modFiles) {
+      migrations.push(`${mod}/${file}`);
+    }
+  }
   const latest = migrations.at(-1);
   if (!latest) throw new Error(`no canonical migrations found in ${MIGRATIONS_DIR}`);
   return latest;

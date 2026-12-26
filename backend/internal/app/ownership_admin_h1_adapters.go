@@ -18,7 +18,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -241,10 +240,6 @@ func toH1ProfileSummary(s profile.AdminProfileSummary) admin.H1ProfileSummary {
 	}
 }
 
-func (a adminProfileAdapter) ListAdminUsers(ctx context.Context, whereSQL, orderBySQL string, args []any, offset, limit int) ([]identitykit.Profile, int, error) {
-	return profile.ListAdminUsers(ctx, a.db.Pool(), whereSQL, orderBySQL, args, offset, limit)
-}
-
 func (a adminProfileAdapter) ListAdminAccessRows(ctx context.Context) ([]admin.H1AdminAccessRow, error) {
 	rows, err := profile.ListAdminAccessRows(ctx, a.db.Pool())
 	if err != nil {
@@ -338,18 +333,6 @@ func (a adminProfileAdapter) BumpSessionEpochTx(ctx context.Context, tx pgx.Tx, 
 	return profile.BumpSessionEpochTx(ctx, tx, id)
 }
 
-func (a adminProfileAdapter) LockProfileForXP(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (int, bool, string, bool, error) {
-	return profile.LockProfileForXP(ctx, tx, uid)
-}
-
-func (a adminProfileAdapter) AdjustProfileXPTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, delta int) (int, error) {
-	return profile.AdjustProfileXPTx(ctx, tx, uid, delta)
-}
-
-func (a adminProfileAdapter) GetProfileXPAndTerms(ctx context.Context, uid pgtype.UUID) (int, *string, bool, error) {
-	return profile.GetProfileXPAndTerms(ctx, a.db.Pool(), uid)
-}
-
 func (a adminProfileAdapter) HasTermsAcceptancesTable(ctx context.Context) (bool, error) {
 	return profile.HasTermsAcceptancesTable(ctx, a.db.Pool())
 }
@@ -357,18 +340,6 @@ func (a adminProfileAdapter) HasTermsAcceptancesTable(ctx context.Context) (bool
 func (a adminProfileAdapter) LatestTermsAcceptance(ctx context.Context, uid pgtype.UUID) (admin.H1LatestTermsRow, error) {
 	r, err := profile.LatestTermsAcceptance(ctx, a.db.Pool(), uid)
 	return admin.H1LatestTermsRow{Version: r.Version, AcceptedAt: r.AcceptedAt, Surface: r.Surface}, err
-}
-
-func (a adminProfileAdapter) ProfileSummariesByIDs(ctx context.Context, q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) }, ids []string) (map[string]admin.H1ProfileSummary, error) {
-	rows, err := profile.ProfileSummariesByIDs(ctx, q.(profile.AdminQueryer), ids)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]admin.H1ProfileSummary, len(rows))
-	for id, s := range rows {
-		out[id] = toH1ProfileSummary(s)
-	}
-	return out, nil
 }
 
 func (a adminProfileAdapter) FindNonAnonProfileByEmail(ctx context.Context, email string) (string, string, bool, bool, error) {
@@ -379,72 +350,8 @@ func (a adminProfileAdapter) GetProfileEmailLower(ctx context.Context, tx pgx.Tx
 	return profile.GetProfileEmailLower(ctx, tx, profileID)
 }
 
-func (a adminProfileAdapter) GetProfileBillingState(ctx context.Context, tx pgx.Tx, profileID string) (string, string, string, *time.Time, error) {
-	return profile.GetProfileBillingState(ctx, tx, profileID)
-}
-
-func (a adminProfileAdapter) ApplyCompBillingTx(ctx context.Context, tx pgx.Tx, profileID, planID string, until time.Time) error {
-	return profile.ApplyCompBillingTx(ctx, tx, profileID, planID, until)
-}
-
-func (a adminProfileAdapter) UpdateCompPeriodEndTx(ctx context.Context, tx pgx.Tx, profileID string, newEnd time.Time) error {
-	return profile.UpdateCompPeriodEndTx(ctx, tx, profileID, newEnd)
-}
-
-func (a adminProfileAdapter) EndCompBillingTx(ctx context.Context, tx pgx.Tx, profileID string) error {
-	return profile.EndCompBillingTx(ctx, tx, profileID)
-}
-
-func (a adminProfileAdapter) BillingProfileAuditSnapshot(ctx context.Context, tx pgx.Tx, profileID string, lock bool) (json.RawMessage, bool, error) {
-	return profile.BillingProfileAuditSnapshot(ctx, tx, profileID, lock)
-}
-
-func (a adminProfileAdapter) GetProfileStripeBilling(ctx context.Context, tx pgx.Tx, profileID string) (string, string, error) {
-	return profile.GetProfileStripeBilling(ctx, tx, profileID)
-}
-
-func (a adminProfileAdapter) UpdateProfileBillingOverrideTx(ctx context.Context, tx pgx.Tx, profileID, planID, status string, clearPeriodEnd bool, periodEnd *time.Time) error {
-	return profile.UpdateProfileBillingOverrideTx(ctx, tx, profileID, planID, status, clearPeriodEnd, periodEnd)
-}
-
-func (a adminProfileAdapter) ClearProfileBillingTx(ctx context.Context, tx pgx.Tx, profileID string) error {
-	return profile.ClearProfileBillingTx(ctx, tx, profileID)
-}
-
 func (a adminProfileAdapter) LockReferrerForRewardTx(ctx context.Context, tx pgx.Tx, referrerID string) (string, string, bool, bool, error) {
 	return profile.LockReferrerForRewardTx(ctx, tx, referrerID)
-}
-
-func (a adminProfileAdapter) ListPastDueProfiles(ctx context.Context) ([]admin.H1ProfileSummary, error) {
-	rows, err := profile.ListPastDueProfiles(ctx, a.db.Pool())
-	if err != nil {
-		return nil, err
-	}
-	out := make([]admin.H1ProfileSummary, len(rows))
-	for i, s := range rows {
-		out[i] = toH1ProfileSummary(s)
-	}
-	return out, nil
-}
-
-func (a adminProfileAdapter) ListProfilesForMetrics(ctx context.Context) ([]admin.H1ProfileSummary, error) {
-	rows, err := profile.ListProfilesForMetrics(ctx, a.db.Pool())
-	if err != nil {
-		return nil, err
-	}
-	out := make([]admin.H1ProfileSummary, len(rows))
-	for i, s := range rows {
-		out[i] = toH1ProfileSummary(s)
-	}
-	return out, nil
-}
-
-func (a adminProfileAdapter) QueryDashboardProfileCounts(ctx context.Context) (admin.H1DashboardProfileCounts, error) {
-	c, err := profile.QueryDashboardProfileCounts(ctx, a.db.Pool())
-	return admin.H1DashboardProfileCounts{
-		UsersTotal: c.UsersTotal, UsersNew7d: c.UsersNew7d, UsersPrev7d: c.UsersPrev7d,
-		Admins: c.Admins, ReportAdmins: c.ReportAdmins, Starter: c.Starter, Pro: c.Pro, ActivePaying: c.ActivePaying,
-	}, err
 }
 
 func (a adminProfileAdapter) SearchProfileIDs(ctx context.Context, likePattern string) ([]string, error) {

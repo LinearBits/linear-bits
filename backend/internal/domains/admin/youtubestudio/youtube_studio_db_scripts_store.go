@@ -21,7 +21,7 @@ func (h *Handler) loadScriptsFromDB(ctx context.Context) ([]*YouTubeScriptRecord
 		       is_bookmarked, is_pinned, is_featured, key_concept, thumbnail_idea,
 		       youtube_desc, visual_cues_json, slides_json, review_json, metadata_json,
 		       created_at, updated_at
-		FROM public.youtube_scripts
+		FROM video.youtube_scripts
 		ORDER BY is_pinned DESC, is_bookmarked DESC, updated_at DESC, id ASC
 	`)
 	if err != nil {
@@ -103,16 +103,16 @@ const scriptVersionsSelect = `
 		SELECT id, script_id, version_number, version_label, stage, source_script_id,
 		       title, duration_label, est_seconds, spoken_words, transcript,
 		       blocks_json, chapters_json, notes, created_at
-		FROM public.youtube_script_versions`
+		FROM video.youtube_script_versions`
 
 const scriptTagsSelect = `
 		SELECT id, script_id, tag, color, created_at
-		FROM public.youtube_script_tags`
+		FROM video.youtube_script_tags`
 
 const scriptBookmarksSelect = `
 		SELECT id, script_id, version_id, line_index, block_id, chapter_title,
 		       timestamp_label, excerpt, note, color, created_at, updated_at
-		FROM public.youtube_script_bookmarks`
+		FROM video.youtube_script_bookmarks`
 
 func scanScriptVersion(rows pgx.Rows) (YouTubeScriptVersion, error) {
 	var v YouTubeScriptVersion
@@ -154,7 +154,7 @@ func loadScriptByID(ctx context.Context, pool studioQuerier, id string) (*YouTub
 		       is_bookmarked, is_pinned, is_featured, key_concept, thumbnail_idea,
 		       youtube_desc, visual_cues_json, slides_json, review_json, metadata_json,
 		       created_at, updated_at
-		FROM public.youtube_scripts
+		FROM video.youtube_scripts
 		WHERE id = $1
 	`, id).Scan(
 		&rec.ID, &rec.Title, &rec.CategoryID, &rec.Series, &rec.Pattern, &rec.Difficulty, &rec.LeetcodeNumber,
@@ -253,7 +253,7 @@ func (h *Handler) findScriptRecordIn(ctx context.Context, q studioQuerier, id st
 
 func deleteScriptRecordIn(ctx context.Context, q studioQuerier, id string) (bool, error) {
 	if q != nil {
-		tag, err := q.Exec(ctx, `DELETE FROM public.youtube_scripts WHERE id = $1`, id)
+		tag, err := q.Exec(ctx, `DELETE FROM video.youtube_scripts WHERE id = $1`, id)
 		if err != nil {
 			return false, err
 		}

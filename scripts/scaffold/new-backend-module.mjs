@@ -448,14 +448,14 @@ const privacySource = `package ${pkg}
 import "github.com/LinearBits/linear-bits/internal/platform/privacy"
 
 // PrivacyPlan is what account erasure and the portability export do with
-// public.${pkg}_entries. The module loader registers it in the account-data
+// platform.${pkg}_entries. The module loader registers it in the account-data
 // plan when the module mounts, confined to this module's own tables and keys.
 func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
 		Owner: privacy.ExtensionOwner("${routeSlug}"),
 		ErasureRules: []privacy.ErasureRule{
 			{
-				Table:    "public.${pkg}_entries",
+				Table:    "platform.${pkg}_entries",
 				Column:   "profile_id",
 				Action:   privacy.ErasureDelete,
 				Optional: true,
@@ -464,9 +464,9 @@ func PrivacyPlan() privacy.Plan {
 		ExportQueries: []privacy.ExportQuery{
 			{
 				Key:      "${pkg}_entries",
-				Table:    "public.${pkg}_entries",
+				Table:    "platform.${pkg}_entries",
 				Optional: true,
-				SQL:      "select id, created_at from public.${pkg}_entries where profile_id = $1 order by created_at desc",
+				SQL:      "select id, created_at from platform.${pkg}_entries where profile_id = $1 order by created_at desc",
 			},
 		},
 	}
@@ -479,19 +479,19 @@ const stamp = (() => {
   return `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}${pad(now.getUTCSeconds())}`;
 })();
 const migrationName = `${stamp}_${pkg}.sql`;
-const migrationPath = join(repoRoot, 'backend', 'db', 'migrations', migrationName);
-const migrationSource = `-- Migration: ${migrationName}
+const migrationPath = join(repoRoot, 'backend', 'db', 'migrations', 'platform', migrationName);
+const migrationSource = `-- Migration: platform/${migrationName}
 -- Drop-in extension schema for the ${pascal} module (${pkg}). Its erasure and
 -- export rules live in backend/${pkgRel}/privacy_plan.go.
 
-create table if not exists public.${pkg}_entries (
+create table if not exists platform.${pkg}_entries (
   id uuid primary key default gen_random_uuid(),
-  profile_id uuid not null references public.profiles(id) on delete cascade,
+  profile_id uuid not null,
   created_at timestamptz not null default now()
 );
 
 create index if not exists idx_${pkg}_entries_profile_created
-  on public.${pkg}_entries (profile_id, created_at desc);
+  on platform.${pkg}_entries (profile_id, created_at desc);
 `;
 
 if (dryRun) {
@@ -504,7 +504,7 @@ if (dryRun) {
   if (withPrivacy) {
     console.log(`# (dry run) would write backend/${pkgRel}/privacy_plan.go`);
     console.log(privacySource);
-    console.log(`# (dry run) would write backend/db/migrations/${migrationName}`);
+    console.log(`# (dry run) would write backend/db/migrations/platform/${migrationName}`);
     console.log(migrationSource);
   }
 } else {
@@ -527,7 +527,7 @@ if (dryRun) {
   console.log(`✓ created backend/internal/app/${pkg}.go`);
   if (withPrivacy) {
     console.log(`✓ created backend/${pkgRel}/privacy_plan.go`);
-    console.log(`✓ created backend/db/migrations/${migrationName}`);
+    console.log(`✓ created backend/db/migrations/platform/${migrationName}`);
     console.log('Next: apply the migration. Run make backend-sqlc-generate only after adding a query in backend/db/queries/.');
   }
   console.log(`Run: GOWORK=off go -C backend test ./${pkgRel} ./internal/app`);

@@ -40,9 +40,9 @@ select count(*) filter (where b.created_at >= $1 and b.created_at < $2)::int,
        count(*) filter (where b.status='confirmed' and b.appointment_start >= $3)::int,
        count(distinct b.booker_profile_id) filter (where b.created_at >= $1 and b.created_at < $2)::int,
        count(distinct b.booker_profile_id) filter (where b.created_at >= $1 and b.created_at < $2
-         and exists (select 1 from crm_ops.appointments previous
+         and exists (select 1 from collab.appointments previous
            where previous.event_type_id is not null and previous.booker_profile_id=b.booker_profile_id and previous.created_at < $1))::int
-from crm_ops.appointments b
+from collab.appointments b
 where b.event_type_id is not null
   and (b.owner_profile_id is null or not (b.owner_profile_id = any($4::uuid[])))
   and b.created_at < $2`, from, to, now, testProfileIDs).Scan(

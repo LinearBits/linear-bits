@@ -28,7 +28,7 @@ func (r *Repository) GetActiveStorageIntegration(ctx context.Context, profileID 
 	err = r.db.Pool().QueryRow(ctx, `
 		select provider, auth_kind, credentials_enc, secret_hint, account_label,
 		       config, scopes, token_expires_at, active
-		from public.profile_storage_integrations
+		from identity.profile_storage_integrations
 		where profile_id = $1 and active
 	`, uid).Scan(
 		&integration.Provider,
@@ -131,7 +131,7 @@ type storageOperationFinalizer interface {
 func claimStorageOperationWithQueryer(ctx context.Context, queryer storageOperationQueryer, uid pgtype.UUID, provider, kind, token string) (string, error) {
 	var claimed string
 	err := queryer.QueryRow(ctx, `
-		insert into public.profile_storage_operations as current_operation (
+		insert into identity.profile_storage_operations as current_operation (
 			profile_id, provider, lease_token, operation_kind, expires_at
 		) values ($1, $2, $3, $4, now() + make_interval(secs => $5))
 		on conflict (profile_id, provider) do update set
@@ -162,7 +162,7 @@ func (r *Repository) releaseStorageOperation(ctx context.Context, profileID, pro
 	releaseCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 	_, _ = r.db.Pool().Exec(releaseCtx, `
-		delete from public.profile_storage_operations
+		delete from identity.profile_storage_operations
 		where profile_id = $1 and provider = $2 and lease_token = $3
 	`, uid, strings.ToLower(strings.TrimSpace(provider)), token)
 }
@@ -171,7 +171,7 @@ func verifyStorageOperationLease(ctx context.Context, tx storageOperationQueryer
 	var valid bool
 	err := tx.QueryRow(ctx, `
 		select lease_token = $3 and expires_at > now()
-		from public.profile_storage_operations
+		from identity.profile_storage_operations
 		where profile_id = $1 and provider = $2
 		for update
 	`, uid, provider, token).Scan(&valid)
@@ -207,21 +207,21 @@ func (r *Repository) setStorageIntegrationWithLease(ctx context.Context, profile
 	}
 	var hasActive bool
 	if err := tx.QueryRow(ctx, `
-		select exists(select 1 from public.profile_storage_integrations where profile_id = $1 and active)
+		select exists(select 1 from identity.profile_storage_integrations where profile_id = $1 and active)
 	`, uid).Scan(&hasActive); err != nil {
 		return fmt.Errorf("check active storage integration: %w", err)
 	}
 	activate = activate || !hasActive
 	if activate {
 		if _, err := tx.Exec(ctx, `
-			update public.profile_storage_integrations set active = false, updated_at = now()
+			update identity.profile_storage_integrations set active = false, updated_at = now()
 			where profile_id = $1 and active
 		`, uid); err != nil {
 			return fmt.Errorf("clear active storage integration: %w", err)
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-		insert into public.profile_storage_integrations (
+		insert into identity.profile_storage_integrations (
 			profile_id, provider, auth_kind, credentials_enc, secret_hint, account_label,
 			config, scopes, token_expires_at, active
 		) values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
@@ -233,7 +233,7 @@ func (r *Repository) setStorageIntegrationWithLease(ctx context.Context, profile
 			config = excluded.config,
 			scopes = excluded.scopes,
 			token_expires_at = excluded.token_expires_at,
-			active = case when excluded.active then true else public.profile_storage_integrations.active end,
+			active = case when excluded.active then true else identity.profile_storage_integrations.active end,
 			updated_at = now()
 	`, uid, integration.Provider, integration.AuthKind, integration.CredentialsEnc, integration.Hint,
 		integration.AccountLabel, config, scopes, integration.TokenExpiresAt, activate); err != nil {
@@ -263,7 +263,7 @@ func finalizeStorageCredentialLease(ctx context.Context, tx storageOperationFina
 		return err
 	}
 	command, err := tx.Exec(ctx, `
-		update public.profile_storage_integrations
+		update identity.profile_storage_integrations
 		set credentials_enc = $4, token_expires_at = $5, updated_at = now()
 		where profile_id = $1 and provider = $2 and credentials_enc = $3
 	`, uid, provider, expectedEncrypted, encrypted, expiresAt)
@@ -290,7 +290,7 @@ func (r *Repository) deleteStorageIntegrationWithLease(ctx context.Context, prof
 		return err
 	}
 	if _, err := tx.Exec(ctx, `
-		delete from public.profile_storage_integrations
+		delete from identity.profile_storage_integrations
 		where profile_id = $1 and provider = $2
 	`, uid, provider); err != nil {
 		return fmt.Errorf("delete storage integration: %w", err)

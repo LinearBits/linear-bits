@@ -60,7 +60,7 @@ test('dry-runs and imports the exact export into its own history with bounded ar
   const out = join(root, 'public $artifact');
   const temporary = join(root, 'temporary');
   const previews = 'web/public/assets/memory-scene-previews';
-  const migration = 'backend/db/migrations/009_platform_defaults_and_cms.sql';
+  const migration = 'backend/db/migrations/platform/002_platform_defaults.sql';
   mkdirSync(join(source, 'scripts'), { recursive: true });
   mkdirSync(temporary);
   for (const file of ['prepare-source-export.mjs', 'source-export-push.mjs']) {

@@ -87,8 +87,9 @@ if [[ "$checksum_available" != "t" ]]; then
 fi
 
 updated=0
-for f in "$ROOT/backend/db/migrations/"*.sql; do
-  version="$(basename "$f" .sql)"
+while IFS= read -r -d '' f; do
+  version="${f#"$ROOT/backend/db/migrations/"}"
+  version="${version%.sql}"
   checksum="$(sha256_file "$f")"
   applied="$(printf '%s\n' \
     "select exists(select 1 from public.schema_migrations where version = :'version');" \
@@ -107,7 +108,7 @@ for f in "$ROOT/backend/db/migrations/"*.sql; do
     | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -v version="$version" -v checksum="$checksum"
   echo "    - $version"
   updated=$((updated + 1))
-done
+done < <(find "$ROOT/backend/db/migrations" -type f -name '*.sql' -print0 | sort -z)
 
 if [[ "$updated" -eq 0 ]]; then
   echo "Migration checksums already match backend/db/migrations/."

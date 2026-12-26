@@ -40,25 +40,25 @@ func openProblemCanvasTestDB(t *testing.T) (context.Context, *Repository) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.problem_canvases where profile_id = $1`, problemCanvasOwnerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, problemCanvasOwnerID)
-		_, _ = pool.Exec(ctx, `delete from public.items where course_id = $1`, problemCanvasCourseID)
-		_, _ = pool.Exec(ctx, `delete from public.courses where id = $1`, problemCanvasCourseID)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_canvases where profile_id = $1`, problemCanvasOwnerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, problemCanvasOwnerID)
+		_, _ = pool.Exec(ctx, `delete from learn.items where course_id = $1`, problemCanvasCourseID)
+		_, _ = pool.Exec(ctx, `delete from learn.courses where id = $1`, problemCanvasCourseID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx,
-		`insert into public.profiles (id, email, display_name) values ($1, $2, 'Study Canvas Owner')`,
+		`insert into identity.users (id, email, display_name) values ($1, $2, 'Study Canvas Owner')`,
 		problemCanvasOwnerID, problemCanvasOwnerID+"@example.test",
 	); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, 'Study canvas course')`, problemCanvasCourseID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, 'Study canvas course')`, problemCanvasCourseID); err != nil {
 		t.Fatal(err)
 	}
 	for _, id := range problemCanvasItems {
 		if _, err := pool.Exec(ctx,
-			`insert into public.items (id, course_id, kind, title, published_at) values ($1, $2, 'reading', $1, now())`,
+			`insert into learn.items (id, course_id, kind, title, published_at) values ($1, $2, 'reading', $1, now())`,
 			id, problemCanvasCourseID,
 		); err != nil {
 			t.Fatal(err)
@@ -282,7 +282,7 @@ func TestStudyCanvasVersionCapsAndOwnershipAgainstPostgres(t *testing.T) {
 	}
 	var count, total int
 	if err := repo.db.Pool().QueryRow(ctx, `select count(*),sum(octet_length(doc))
-from public.problem_canvas_versions where profile_id=$1`, problemCanvasOwnerID).Scan(&count, &total); err != nil {
+from learn.problem_canvas_versions where profile_id=$1`, problemCanvasOwnerID).Scan(&count, &total); err != nil {
 		t.Fatal(err)
 	}
 	if count != maxHistoryBytes/maxVersionBytes || count > maxOwnerVersions || total > maxHistoryBytes {
@@ -318,7 +318,7 @@ from public.problem_canvas_versions where profile_id=$1`, problemCanvasOwnerID).
 			}
 		}
 	}
-	if err := repo.db.Pool().QueryRow(ctx, `select count(*) from public.problem_canvas_versions where profile_id=$1`, problemCanvasOwnerID).Scan(&count); err != nil || count != maxOwnerVersions {
+	if err := repo.db.Pool().QueryRow(ctx, `select count(*) from learn.problem_canvas_versions where profile_id=$1`, problemCanvasOwnerID).Scan(&count); err != nil || count != maxOwnerVersions {
 		t.Fatalf("small checkpoint account count = %d, %v", count, err)
 	}
 	save(t, ctx, repo, item, make([]byte, maxVersionBytes+1), false, 10)

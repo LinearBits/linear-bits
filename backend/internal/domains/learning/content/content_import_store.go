@@ -44,29 +44,29 @@ func insertContentImportRow(ctx context.Context, tx pgx.Tx, paywalls ProblemPayw
 	}
 	switch row.Type {
 	case "course":
-		_, err = tx.Exec(ctx, `insert into public.courses (id, title, summary, icon, "group", family, sort_order)
+		_, err = tx.Exec(ctx, `insert into learn.courses (id, title, summary, icon, "group", family, sort_order)
 			values ($1, $2, $3, 'BookOpen', 'curated', 'Other',
-			        coalesce($4::int, (select coalesce(max(sort_order) + 1, 0) from public.courses)))`,
+			        coalesce($4::int, (select coalesce(max(sort_order) + 1, 0) from learn.courses)))`,
 			row.ID, row.Title, summary, row.SortOrder)
 	case "topic":
-		_, err = tx.Exec(ctx, `insert into public.topics (id, course_id, title, summary, sort_order)
+		_, err = tx.Exec(ctx, `insert into learn.topics (id, course_id, title, summary, sort_order)
 			values ($1, $2, $3, $4,
-			        coalesce($5::int, (select coalesce(max(sort_order) + 1, 0) from public.topics where course_id = $2)))`,
+			        coalesce($5::int, (select coalesce(max(sort_order) + 1, 0) from learn.topics where course_id = $2)))`,
 			row.ID, row.CourseID, row.Title, summary, row.SortOrder)
 	case "problem":
 		if err = validateItemPlacement(ctx, tx, "", row.item); err != nil {
 			return err
 		}
-		_, err = tx.Exec(ctx, `insert into public.problems (id, title, difficulty, summary, plugin_id)
+		_, err = tx.Exec(ctx, `insert into learn.problems (id, title, difficulty, summary, plugin_id)
 			values ($1, $2, $3, $4, $1)`, row.ID, row.Title, row.Difficulty, summary)
 		if err == nil {
-			_, err = tx.Exec(ctx, `insert into public.items
+			_, err = tx.Exec(ctx, `insert into learn.items
 				(id, course_id, topic_id, problem_id, kind, title, summary, difficulty,
 				 curriculum_role, required_for_completion, skill_ids, learning_objectives,
 				 content_version, sort_order)
 				values ($1, $2, $3, $1, 'problem', $4, $5, $6,
 				        'core', true, '{}'::text[], '{}'::text[], '1',
-				        coalesce($7::int, (select coalesce(max(sort_order) + 1, 0) from public.items where topic_id = $3)))`,
+				        coalesce($7::int, (select coalesce(max(sort_order) + 1, 0) from learn.items where topic_id = $3)))`,
 				row.ID, row.CourseID, row.TopicID, row.Title, summary, row.Difficulty, row.SortOrder)
 		}
 		if err == nil {
@@ -87,7 +87,7 @@ func insertContentImportRow(ctx context.Context, tx pgx.Tx, paywalls ProblemPayw
 
 func auditContentImportRow(ctx context.Context, tx pgx.Tx, actor *identitykit.Profile, request *http.Request, resource string, row contentImportRow) error {
 	var after []byte
-	query := "select to_jsonb(t) from public." + resource + " t where id = $1"
+	query := "select to_jsonb(t) from learn." + resource + " t where id = $1"
 	if err := tx.QueryRow(ctx, query, row.ID).Scan(&after); err != nil {
 		return err
 	}

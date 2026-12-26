@@ -17,20 +17,20 @@ days as (
 ),
 attempts as (
   select (pa.created_at at time zone 'UTC')::date as day, count(*) as n
-  from public.problem_attempts pa, bounds b
+  from learn.problem_attempts pa, bounds b
   where pa.kind <> 'learning_event'
     and pa.created_at >= b.lo and pa.created_at < b.hi
   group by 1
 ),
 submissions as (
   select (s.ingested_at at time zone 'UTC')::date as day, count(*) as n
-  from public.problem_submissions s, bounds b
+  from learn.problem_submissions s, bounds b
   where s.ingested_at >= b.lo and s.ingested_at < b.hi
   group by 1
 ),
 active as (
   select d.day, count(distinct d.profile_id) as n
-  from public.learning_activity_days d
+  from learn.learning_activity_days d
   where d.day between $1::date and $2::date
   group by d.day
 )

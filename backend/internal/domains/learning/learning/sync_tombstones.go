@@ -11,7 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
-// Collections in public.learning_sync_tombstones (migration 354).
+// Collections in learn.learning_sync_tombstones (migration 354).
 const (
 	tombstoneNotes       = "note"
 	tombstoneDrafts      = "draft"

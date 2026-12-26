@@ -21,7 +21,7 @@ func ResolveNotificationRecipientEmail(ctx context.Context, q database.DBTX, pro
 	var toAddress string
 	err := q.QueryRow(ctx, `
 		select lower(btrim(p.email))
-		from public.profiles p
+		from identity.users p
 		where p.id=$1::uuid
 		  and not p.is_anonymous
 		  and p.account_status = 'active'
@@ -46,7 +46,7 @@ func FilterEligibleNotificationRecipients(ctx context.Context, q database.DBTX, 
 	}
 	rows, err := q.Query(ctx, `
 		select p.id::text
-		from public.profiles p
+		from identity.users p
 		where p.id = any($1::uuid[])
 		  and p.account_status = 'active'
 		  and not p.is_anonymous
@@ -77,7 +77,7 @@ func CheckNotificationRecipientEligibility(
 	var st NotificationProfileStatus
 	err := q.QueryRow(ctx, `
 		select lower(btrim(p.email)), p.email_verified_at is not null
-		from public.profiles p
+		from identity.users p
 		where p.id=$1::uuid
 		  and not p.is_anonymous
 		  and p.account_status = 'active'

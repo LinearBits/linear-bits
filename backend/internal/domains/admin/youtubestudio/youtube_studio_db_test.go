@@ -631,9 +631,9 @@ func TestYouTubeStudioPostgresEndToEndPersistence(t *testing.T) {
 	ctx := context.Background()
 
 	// Clean tables before running E2E check
-	_, _ = pool.Exec(ctx, `TRUNCATE TABLE public.youtube_scripts, public.youtube_script_tombstones, public.youtube_studio_preferences CASCADE`)
-	_, _ = pool.Exec(ctx, `DELETE FROM crm_ops.documents WHERE doc_kind = 'studio_article'`)
-	_, _ = pool.Exec(ctx, `DELETE FROM crm_ops.document_tombstones`)
+	_, _ = pool.Exec(ctx, `TRUNCATE TABLE video.youtube_scripts, video.studio_script_tombstones, video.youtube_studio_preferences CASCADE`)
+	_, _ = pool.Exec(ctx, `DELETE FROM learn.articles `)
+	_, _ = pool.Exec(ctx, `DELETE FROM learn.article_tombstones`)
 
 	t.Setenv("YOUTUBE_STUDIO_ROOT", realRoot)
 
@@ -643,10 +643,15 @@ func TestYouTubeStudioPostgresEndToEndPersistence(t *testing.T) {
 	// still runs as the owner bookAuth below supplies.
 	const studioActorID = "5e1d0c4a-7a43-4c55-9d0e-6b1f3a2c9e10"
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'studio-e2e@linearbits.com', 'Studio E2E', false, false, 'admin', 'free', 'none')
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'studio-e2e@linearbits.com', 'Studio E2E', false)
 on conflict (id) do nothing`, studioActorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role)
+values ($1::uuid, 'admin')
+on conflict (user_id) do nothing`, studioActorID); err != nil {
 		t.Fatal(err)
 	}
 	started := time.Now().Add(-time.Second)
@@ -664,23 +669,23 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 	}
 
 	var scriptCount, versionCount, tagCount int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.youtube_scripts`).Scan(&scriptCount); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.youtube_scripts`).Scan(&scriptCount); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.youtube_script_versions`).Scan(&versionCount); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.youtube_script_versions`).Scan(&versionCount); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.youtube_script_tags`).Scan(&tagCount); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.youtube_script_tags`).Scan(&tagCount); err != nil {
 		t.Fatal(err)
 	}
 	if scriptCount < 513 {
-		t.Fatalf("expected >= 513 rows in public.youtube_scripts, got %d", scriptCount)
+		t.Fatalf("expected >= 513 rows in video.youtube_scripts, got %d", scriptCount)
 	}
 	if versionCount < 720 {
-		t.Fatalf("expected >= 720 multi-version rows in public.youtube_script_versions, got %d", versionCount)
+		t.Fatalf("expected >= 720 multi-version rows in video.youtube_script_versions, got %d", versionCount)
 	}
 	if tagCount < 600 {
-		t.Fatalf("expected >= 600 rows in public.youtube_script_tags, got %d", tagCount)
+		t.Fatalf("expected >= 600 rows in video.youtube_script_tags, got %d", tagCount)
 	}
 
 	// 2. Save a new version v5 on pe-two-sum-hash-map in PostgreSQL
@@ -695,7 +700,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 	}
 
 	var twoSumVersions int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.youtube_script_versions WHERE script_id = 'pe-two-sum-hash-map'`).Scan(&twoSumVersions); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.youtube_script_versions WHERE script_id = 'pe-two-sum-hash-map'`).Scan(&twoSumVersions); err != nil {
 		t.Fatal(err)
 	}
 	if twoSumVersions != 5 {
@@ -713,7 +718,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 		t.Fatalf("POST bookmark status=%d body=%s", bmRec.Code, bmRec.Body.String())
 	}
 	var bmCount int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.youtube_script_bookmarks WHERE script_id = 'pe-two-sum-hash-map'`).Scan(&bmCount); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.youtube_script_bookmarks WHERE script_id = 'pe-two-sum-hash-map'`).Scan(&bmCount); err != nil {
 		t.Fatal(err)
 	}
 	if bmCount != 1 {
@@ -721,10 +726,10 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 	}
 	// Another script naming that bookmark's id must not rewrite it.
 	var victimID, otherScript string
-	if err := pool.QueryRow(ctx, `SELECT id FROM public.youtube_script_bookmarks WHERE script_id = 'pe-two-sum-hash-map'`).Scan(&victimID); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT id FROM video.youtube_script_bookmarks WHERE script_id = 'pe-two-sum-hash-map'`).Scan(&victimID); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `SELECT id FROM public.youtube_scripts WHERE id <> 'pe-two-sum-hash-map' ORDER BY id LIMIT 1`).Scan(&otherScript); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT id FROM video.youtube_scripts WHERE id <> 'pe-two-sum-hash-map' ORDER BY id LIMIT 1`).Scan(&otherScript); err != nil {
 		t.Fatal(err)
 	}
 	crossRec := httptest.NewRecorder()
@@ -737,7 +742,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 		t.Fatalf("POST cross-script bookmark status=%d body=%s", crossRec.Code, crossRec.Body.String())
 	}
 	var victimScript, victimNote string
-	if err := pool.QueryRow(ctx, `SELECT script_id, note FROM public.youtube_script_bookmarks WHERE id = $1`, victimID).Scan(&victimScript, &victimNote); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT script_id, note FROM video.youtube_script_bookmarks WHERE id = $1`, victimID).Scan(&victimScript, &victimNote); err != nil {
 		t.Fatal(err)
 	}
 	if victimScript != "pe-two-sum-hash-map" || victimNote != "Hold eye contact" {
@@ -747,7 +752,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 	// 4. Upsert an article and transition status (published -> review -> unpublished) in PostgreSQL.
 	// The bundled seed already stored this slug, so the edit carries its version.
 	var seededArticleAt time.Time
-	if err := pool.QueryRow(ctx, `SELECT updated_at FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = 'why-you-remember-the-road'`).Scan(&seededArticleAt); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+	if err := pool.QueryRow(ctx, `SELECT updated_at FROM learn.articles WHERE slug = 'why-you-remember-the-road'`).Scan(&seededArticleAt); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatal(err)
 	}
 	artRec := httptest.NewRecorder()
@@ -769,7 +774,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 		t.Fatalf("PATCH article status=%d body=%s", patchRec.Code, patchRec.Body.String())
 	}
 	var dbArticleStatus, dbReviewNotes string
-	if err := pool.QueryRow(ctx, `SELECT status, coalesce(review_notes, '') FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = 'why-you-remember-the-road'`).Scan(&dbArticleStatus, &dbReviewNotes); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT status, coalesce(review_notes, '') FROM learn.articles WHERE slug = 'why-you-remember-the-road'`).Scan(&dbArticleStatus, &dbReviewNotes); err != nil {
 		t.Fatal(err)
 	}
 	if dbArticleStatus != "review" || dbReviewNotes != "Ready for final copyedit" {
@@ -787,7 +792,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 		t.Fatalf("PATCH clear reviewNotes status=%d body=%s", clearPatchRec.Code, clearPatchRec.Body.String())
 	}
 	var dbFeatured, dbBookmarked bool
-	if err := pool.QueryRow(ctx, `SELECT status, coalesce(review_notes, ''), featured, is_bookmarked FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = 'why-you-remember-the-road'`).Scan(&dbArticleStatus, &dbReviewNotes, &dbFeatured, &dbBookmarked); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT status, coalesce(review_notes, ''), featured, is_bookmarked FROM learn.articles WHERE slug = 'why-you-remember-the-road'`).Scan(&dbArticleStatus, &dbReviewNotes, &dbFeatured, &dbBookmarked); err != nil {
 		t.Fatal(err)
 	}
 	if dbArticleStatus != "published" || dbReviewNotes != "" || !dbFeatured || !dbBookmarked {
@@ -797,7 +802,7 @@ on conflict (id) do nothing`, studioActorID); err != nil {
 	var publishAudits, unpublishAudits int
 	if err := pool.QueryRow(ctx, `
 select count(*) filter (where action = 'publish'), count(*) filter (where action = 'unpublish')
-from kernel.audit_logs
+from platform.audit_logs
 where resource = 'studio_articles' and record_id = 'why-you-remember-the-road'
   and actor_profile_id = $1 and created_at >= $2`, studioActorID, started).Scan(&publishAudits, &unpublishAudits); err != nil {
 		t.Fatal(err)
@@ -817,7 +822,7 @@ where resource = 'studio_articles' and record_id = 'why-you-remember-the-road'
 		t.Fatalf("PUT preferences status=%d body=%s", prefRec.Code, prefRec.Body.String())
 	}
 	var dbModel string
-	if err := pool.QueryRow(ctx, `SELECT ai_model FROM public.youtube_studio_preferences WHERE profile_id = $1`, studioActorID).Scan(&dbModel); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT ai_model FROM video.youtube_studio_preferences WHERE profile_id = $1`, studioActorID).Scan(&dbModel); err != nil {
 		t.Fatal(err)
 	}
 	if dbModel != "o3-mini" {

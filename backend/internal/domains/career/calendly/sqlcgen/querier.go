@@ -37,11 +37,11 @@ type Querier interface {
 	LinkCalendlyBookingInterview(ctx context.Context, arg LinkCalendlyBookingInterviewParams) (LinkCalendlyBookingInterviewRow, error)
 	LinkCalendlyBookingJob(ctx context.Context, arg LinkCalendlyBookingJobParams) (LinkCalendlyBookingJobRow, error)
 	// ---------------------------------------------------------------------------
-	// Bookings (unified in crm_ops.appointments)
+	// Bookings (unified in collab.appointments)
 	// ---------------------------------------------------------------------------
 	ListCalendlyBookingsForOwner(ctx context.Context, ownerID pgtype.UUID) ([]ListCalendlyBookingsForOwnerRow, error)
 	ListCalendlyConfirmedBookingsInRange(ctx context.Context, arg ListCalendlyConfirmedBookingsInRangeParams) ([]ListCalendlyConfirmedBookingsInRangeRow, error)
-	// Calendly scheduling domain queries backed by unified crm_ops.appointments and crm_ops.calendly_*.
+	// Calendly scheduling domain queries backed by collab.appointments and collab.calendly_*.
 	// Owner-scoped queries always filter on owner_profile_id; public (token) queries
 	// gate on the capability token instead. Times are UTC timestamptz.
 	// ---------------------------------------------------------------------------

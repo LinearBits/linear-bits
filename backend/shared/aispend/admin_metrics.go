@@ -12,7 +12,7 @@ type Queryer interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
-// DailySpendRow is one aggregated row from public.ai_usage_ledger.
+// DailySpendRow is one aggregated row from platform.ai_usage_ledger.
 type DailySpendRow struct {
 	Day              string
 	Source           string
@@ -24,10 +24,10 @@ type DailySpendRow struct {
 	CostCents        float64
 }
 
-// HasUsageLedger reports whether public.ai_usage_ledger exists in the database.
+// HasUsageLedger reports whether platform.ai_usage_ledger exists in the database.
 func HasUsageLedger(ctx context.Context, q Queryer) (bool, error) {
 	var ok bool
-	err := q.QueryRow(ctx, `select to_regclass('public.ai_usage_ledger') is not null`).Scan(&ok)
+	err := q.QueryRow(ctx, `select to_regclass('platform.ai_usage_ledger') is not null`).Scan(&ok)
 	return ok, err
 }
 
@@ -35,7 +35,7 @@ func HasUsageLedger(ctx context.Context, q Queryer) (bool, error) {
 func MonthToDateCostCents(ctx context.Context, q Queryer) (float64, error) {
 	var cents float64
 	err := q.QueryRow(ctx, `
-select coalesce((select sum(cost_cents) from public.ai_usage_ledger
+select coalesce((select sum(cost_cents) from platform.ai_usage_ledger
   where occurred_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc'), 0)::float8`).Scan(&cents)
 	return cents, err
 }
@@ -48,7 +48,7 @@ func QueryDailySpend(ctx context.Context, q Queryer, days, limit int) ([]DailySp
   model, kind, count(*)::bigint,
   coalesce(sum(prompt_tokens), 0)::bigint, coalesce(sum(completion_tokens), 0)::bigint,
   coalesce(sum(cost_cents), 0)::float8
-  from public.ai_usage_ledger
+  from platform.ai_usage_ledger
   where occurred_at >= (((now() at time zone 'utc')::date - ($1::int - 1))::timestamp at time zone 'utc')
   group by 1, 2, 3, 4
   order by 1 desc, 8 desc

@@ -7,17 +7,16 @@ import (
 )
 
 // ERPBaselineVersion is the unified enterprise ERP schema baseline in the
-// linear-pad migration tree (all 8 ERP suite schemas: kernel, commerce, supply,
-// finance, people, crm_ops, analytics, automation).
-const ERPBaselineVersion = "002_erp_enterprise_schema"
+// linear-pad modular migration tree (erp schema).
+const ERPBaselineVersion = "erp/001_erp_schema"
 
-// ERPVersions returns the ERP's share of versions in apply order: the baseline
-// and every later migration whose name starts with erp_ (<prefix>_erp_<what>).
+// ERPVersions returns the ERP's share of versions in apply order: all versions
+// under the erp/ module directory.
 func ERPVersions(versions []string) []string {
 	var out []string
 	for _, version := range versions {
-		_, name, _ := strings.Cut(version, "_")
-		if version == ERPBaselineVersion || (strings.HasPrefix(name, "erp_") && CompareVersions(version, ERPBaselineVersion) > 0) {
+		mod, _ := cutModule(version)
+		if mod == "erp" {
 			out = append(out, version)
 		}
 	}
@@ -54,8 +53,7 @@ func parseERPObjects(body []byte) erpObjects {
 		return out
 	}
 	objs := erpObjects{
-		schemas: collect(baselineSchema,
-			"public", "kernel", "commerce", "supply", "finance", "people", "crm_ops", "analytics", "automation"),
+		schemas:   collect(baselineSchema, "public", "erp"),
 		relations: collect(baselineRelation),
 		functions: collect(baselineFunction),
 		types:     collect(baselineType),

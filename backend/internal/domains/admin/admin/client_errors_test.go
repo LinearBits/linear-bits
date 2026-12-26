@@ -100,7 +100,7 @@ func TestClientErrorListAndDetail(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.client_error_reports where fingerprint like 'admintest-%'`)
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_reports where fingerprint like 'admintest-%'`)
 	}
 	cleanup()
 	defer cleanup()
@@ -108,7 +108,7 @@ func TestClientErrorListAndDetail(t *testing.T) {
 	insert := func(fingerprint, name string, receivedAt time.Time) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `
-insert into public.client_error_reports
+insert into platform.client_error_reports
   (fingerprint, name, message, stack, where_at, url, release_id, app, user_agent, client_ip, occurred_at, received_at)
 values ($1, $2, 'boom', 'at boot (app.js:1)', 'shell-boundary', 'https://x.test/p', 'rel-1', 'learn', 'ua', '10.0.0.1', $3, $3)`,
 			fingerprint, name, receivedAt,

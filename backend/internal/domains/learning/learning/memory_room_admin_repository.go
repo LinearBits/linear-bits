@@ -17,7 +17,7 @@ func errMemoryRoomOverrideStoreUnavailable() error {
 	return fmt.Errorf("memory room override store unavailable")
 }
 
-func memoryRoomOverrideRowFromDB(row sqlcgen.MemoryRoomOverride) memoryRoomOverrideRow {
+func memoryRoomOverrideRowFromDB(row sqlcgen.LearnMemoryRoomOverride) memoryRoomOverrideRow {
 	out := memoryRoomOverrideRow{
 		ItemID: row.ItemID, RoomID: row.RoomID, PublishStatus: row.PublishStatus,
 		StatusChangedAt: utc(row.StatusChangedAt),
@@ -99,7 +99,7 @@ func (r *Repository) PutMemoryRoomOverrides(
 	if err != nil {
 		return nil, err
 	}
-	existing := make(map[string]sqlcgen.MemoryRoomOverride, len(existingRows))
+	existing := make(map[string]sqlcgen.LearnMemoryRoomOverride, len(existingRows))
 	for _, row := range existingRows {
 		existing[row.RoomID] = row
 	}
@@ -347,7 +347,7 @@ func (r *Repository) UpdateMemoryRoomPublishStatus(
 }
 
 // A status change is not a reorder: the room keeps whatever rank it had.
-func existingSortOrder(row sqlcgen.MemoryRoomOverride, hasRow bool) pgtype.Int4 {
+func existingSortOrder(row sqlcgen.LearnMemoryRoomOverride, hasRow bool) pgtype.Int4 {
 	if !hasRow {
 		return pgtype.Int4{}
 	}

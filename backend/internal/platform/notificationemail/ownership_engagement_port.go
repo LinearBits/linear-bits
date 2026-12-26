@@ -33,7 +33,7 @@ func ProductUpdateCampaignStats(
 select o.dedupe_key,
        count(*)::int,
        count(*) filter (where o.delivered_at is not null)::int
-from kernel.notification_email_outbox o
+from platform.notification_email_outbox o
 where o.event = 'product_updates'
   and o.dedupe_key = any($1::text[])
 group by o.dedupe_key`, dedupeKeys)
@@ -69,7 +69,7 @@ select o.event,
        count(*) filter (where o.delivered_at >= $2 and o.delivered_at < $3)::int,
        count(*) filter (where o.dead_lettered_at >= $2 and o.dead_lettered_at < $3)::int,
        count(*) filter (where o.suppressed_at >= $2 and o.suppressed_at < $3)::int
-from kernel.notification_email_outbox o
+from platform.notification_email_outbox o
 where o.event = any($1::text[])
   and ((o.delivered_at >= $2 and o.delivered_at < $3)
     or (o.dead_lettered_at >= $2 and o.dead_lettered_at < $3)

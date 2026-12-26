@@ -65,12 +65,12 @@ type anchorLeaf struct {
 func (r *Repository) PendingForAnchor(ctx context.Context, limit int) ([]anchorCandidate, error) {
 	const q = `
 		select c.id::text, ce.evidence_hash
-		from public.credentials c
-		join public.credential_evidence ce on ce.id = c.evidence_id
+		from learn.credentials c
+		join learn.credential_evidence ce on ce.id = c.evidence_id
 		where c.status = 'issued'
 		  and not exists (
 			select 1
-			from public.credential_anchor_leaves cal
+			from learn.credential_anchor_leaves cal
 			where cal.credential_id = c.id
 			  and cal.evidence_hash = ce.evidence_hash
 		  )
@@ -121,14 +121,14 @@ func (r *Repository) SaveAnchor(ctx context.Context, root []byte, chainID int64,
 	credentialUIDs := make([]pgtype.UUID, len(leaves))
 	const lockCandidate = `
 		select ce.evidence_hash
-		from public.credentials c
-		join public.credential_evidence ce on ce.id = c.evidence_id
+		from learn.credentials c
+		join learn.credential_evidence ce on ce.id = c.evidence_id
 		where c.id = $1 and c.status = 'issued'
 		for update of c`
 	const membershipExists = `
 		select exists (
 			select 1
-			from public.credential_anchor_leaves
+			from learn.credential_anchor_leaves
 			where credential_id = $1 and evidence_hash = $2
 		)`
 	// Pipelined: a batch is up to hundreds of leaves, and one round trip per
@@ -175,7 +175,7 @@ func (r *Repository) SaveAnchor(ctx context.Context, root []byte, chainID int64,
 	}
 	var anchorID string
 	const insertAnchor = `
-		insert into public.credential_anchors (merkle_root, chain_id, tx_hash, status, leaf_count, confirmed_at)
+		insert into learn.credential_anchors (merkle_root, chain_id, tx_hash, status, leaf_count, confirmed_at)
 		values ($1, $2, $3, $4, $5, $6)
 		returning id::text`
 	if err := tx.QueryRow(ctx, insertAnchor, root, chainID, tx32, status, len(leaves), confirmedAt).Scan(&anchorID); err != nil {
@@ -186,7 +186,7 @@ func (r *Repository) SaveAnchor(ctx context.Context, root []byte, chainID int64,
 		return "", err
 	}
 	const insertLeaf = `
-		insert into public.credential_anchor_leaves
+		insert into learn.credential_anchor_leaves
 			(anchor_id, credential_id, evidence_hash, leaf_index, proof)
 		values ($1, $2, $3, $4, $5::jsonb)`
 	inserts := &pgx.Batch{}

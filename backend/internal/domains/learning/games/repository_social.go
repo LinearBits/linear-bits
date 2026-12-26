@@ -203,7 +203,7 @@ func (r *Repository) OpenDailyAttempt(ctx context.Context, profileID, date strin
 	}
 	var nonce string
 	err = r.db.Pool().QueryRow(ctx, `
-select nonce from public.daily_challenge_attempts
+select nonce from learn.daily_challenge_attempts
 where profile_id = $1 and challenge_date = $2 and consumed_at is null
 order by created_at desc
 limit 1`, uid, d).Scan(&nonce)
@@ -240,7 +240,7 @@ func (r *Repository) DailyScore(ctx context.Context, profileID, date string) (in
 	}
 	var score int32
 	err = r.db.Pool().QueryRow(ctx, `
-select score from public.daily_challenge_scores
+select score from learn.daily_challenge_scores
 where challenge_date = $1 and profile_id = $2`, d, uid).Scan(&score)
 	if database.IsNoRows(err) {
 		return 0, false, nil
@@ -258,7 +258,7 @@ where challenge_date = $1 and profile_id = $2`, d, uid).Scan(&score)
 //
 // The first scored play of the day is kept (insert, do nothing on conflict),
 // so a replay is practice and never raises the leaderboard. This deliberately
-// bypasses public.submit_daily_score, which keeps greatest() (migration 002).
+// bypasses learn.submit_daily_score, which keeps greatest() (migration 002).
 func (r *Repository) ScoreDailyAttempt(ctx context.Context, nonce, profileID, date string, score int) (DailyScoreResult, error) {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
@@ -283,7 +283,7 @@ func (r *Repository) ScoreDailyAttempt(ctx context.Context, nonce, profileID, da
 		return DailyScoreResult{}, err
 	}
 	tag, err := tx.Exec(ctx, `
-insert into public.daily_challenge_scores (challenge_date, profile_id, score)
+insert into learn.daily_challenge_scores (challenge_date, profile_id, score)
 values ($1, $2, $3)
 on conflict (challenge_date, profile_id) do nothing`, d, uid, int32(score))
 	if err != nil {
@@ -293,7 +293,7 @@ on conflict (challenge_date, profile_id) do nothing`, d, uid, int32(score))
 	if !out.Counted {
 		var standing int32
 		if err := tx.QueryRow(ctx, `
-select score from public.daily_challenge_scores
+select score from learn.daily_challenge_scores
 where challenge_date = $1 and profile_id = $2`, d, uid).Scan(&standing); err != nil {
 			return DailyScoreResult{}, err
 		}
@@ -338,7 +338,7 @@ func (r *Repository) GetGame(ctx context.Context, id string) (map[string]any, er
 	return m, nil
 }
 
-func gameStatToMap(s sqlcgen.GameStat) map[string]any {
+func gameStatToMap(s sqlcgen.LearnGameStat) map[string]any {
 	return map[string]any{
 		"profile_id":     database.PgUUIDString(s.ProfileID),
 		"game_id":        s.GameID,
@@ -353,7 +353,7 @@ func gameStatToMap(s sqlcgen.GameStat) map[string]any {
 	}
 }
 
-func roomToMap(r sqlcgen.Room) map[string]any {
+func roomToMap(r sqlcgen.LearnRoom) map[string]any {
 	return map[string]any{
 		"code":            r.Code,
 		"host_profile_id": database.PgUUIDString(r.HostProfileID),
@@ -381,7 +381,7 @@ func friendToMap(f sqlcgen.ListFriendsRow) map[string]any {
 	}
 }
 
-func dailyChallengeToMap(d sqlcgen.DailyChallenge) map[string]any {
+func dailyChallengeToMap(d sqlcgen.LearnDailyChallenge) map[string]any {
 	return map[string]any{
 		"challenge_date": database.PgDateString(d.ChallengeDate),
 		"game_id":        d.GameID,

@@ -41,7 +41,7 @@ func (r *Repository) CreateOAuthClient(ctx context.Context, c OAuthClient) error
 		authMethod = "none"
 	}
 	_, err := r.db.Pool().Exec(ctx, `
-		INSERT INTO public.mcp_oauth_clients
+		INSERT INTO platform.mcp_oauth_clients
 			(client_id, client_name, redirect_uris, client_kind, token_endpoint_auth_method, client_secret_hash, metadata_url, logo_uri, client_uri, refreshed_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
 		c.ClientID, c.ClientName, c.RedirectURIs, kind, authMethod, c.ClientSecretHash, c.MetadataURL, c.LogoURI, c.ClientURI, c.RefreshedAt)
@@ -52,7 +52,7 @@ func (r *Repository) CreateOAuthClient(ctx context.Context, c OAuthClient) error
 func (r *Repository) UpsertCIMDClient(ctx context.Context, c OAuthClient) error {
 	now := time.Now().UTC()
 	_, err := r.db.Pool().Exec(ctx, `
-		INSERT INTO public.mcp_oauth_clients
+		INSERT INTO platform.mcp_oauth_clients
 			(client_id, client_name, redirect_uris, client_kind, token_endpoint_auth_method, client_secret_hash, metadata_url, logo_uri, client_uri, refreshed_at)
 		VALUES ($1, $2, $3, 'cimd', 'none', '', $4, $5, $6, $7)
 		ON CONFLICT (client_id) DO UPDATE SET
@@ -74,7 +74,7 @@ func (r *Repository) GetOAuthClient(ctx context.Context, clientID string) (*OAut
 	var c OAuthClient
 	err := r.db.Pool().QueryRow(ctx, `
 		SELECT client_id, client_name, redirect_uris, client_kind, token_endpoint_auth_method, client_secret_hash, metadata_url, logo_uri, client_uri, refreshed_at
-		FROM public.mcp_oauth_clients
+		FROM platform.mcp_oauth_clients
 		WHERE client_id = $1`, clientID).
 		Scan(&c.ClientID, &c.ClientName, &c.RedirectURIs, &c.ClientKind, &c.TokenEndpointAuthMethod, &c.ClientSecretHash, &c.MetadataURL, &c.LogoURI, &c.ClientURI, &c.RefreshedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -93,7 +93,7 @@ func (r *Repository) CreateOAuthCode(ctx context.Context, codeHash, clientID, pr
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		INSERT INTO public.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
+		INSERT INTO platform.mcp_oauth_codes (code_hash, client_id, profile_id, redirect_uri, code_challenge, scope, expires_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		codeHash, clientID, pid, redirectURI, challenge, scope, expires)
 	return err
@@ -103,7 +103,7 @@ func (r *Repository) CreateOAuthCode(ctx context.Context, codeHash, clientID, pr
 func (r *Repository) TakeOAuthCode(ctx context.Context, codeHash string) (clientID, profileID, redirectURI, challenge, scope string, found bool, err error) {
 	var expires time.Time
 	err = r.db.Pool().QueryRow(ctx, `
-		DELETE FROM public.mcp_oauth_codes WHERE code_hash = $1
+		DELETE FROM platform.mcp_oauth_codes WHERE code_hash = $1
 		RETURNING client_id, profile_id::text, redirect_uri, code_challenge, scope, expires_at`, codeHash).
 		Scan(&clientID, &profileID, &redirectURI, &challenge, &scope, &expires)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -125,7 +125,7 @@ func (r *Repository) IssueOAuthTokens(ctx context.Context, clientID, profileID, 
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-		INSERT INTO public.mcp_oauth_tokens
+		INSERT INTO platform.mcp_oauth_tokens
 			(client_id, profile_id, access_hash, refresh_hash, scope, access_expires_at, refresh_expires_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		clientID, pid, accessHash, refreshHash, scope, accessExp, refreshExp)
@@ -152,7 +152,7 @@ func (r *Repository) LookupRefreshToken(ctx context.Context, refreshHash, client
 	if clientID != "" {
 		err = r.db.Pool().QueryRow(ctx, `
 			SELECT profile_id::text, client_id
-			FROM public.mcp_oauth_tokens
+			FROM platform.mcp_oauth_tokens
 			WHERE refresh_hash = $1
 			  AND client_id = $2
 			  AND revoked_at IS NULL
@@ -161,7 +161,7 @@ func (r *Repository) LookupRefreshToken(ctx context.Context, refreshHash, client
 	} else {
 		err = r.db.Pool().QueryRow(ctx, `
 			SELECT profile_id::text, client_id
-			FROM public.mcp_oauth_tokens
+			FROM platform.mcp_oauth_tokens
 			WHERE refresh_hash = $1
 			  AND revoked_at IS NULL
 			  AND (refresh_expires_at IS NULL OR refresh_expires_at > now())`, refreshHash).
@@ -190,7 +190,7 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 	var familyID string
 	err = tx.QueryRow(ctx, `
 		SELECT id::text, profile_id::text, scope, revoked_at, refresh_expires_at, family_id::text
-		FROM public.mcp_oauth_tokens
+		FROM platform.mcp_oauth_tokens
 		WHERE refresh_hash = $1 AND client_id = $2
 		FOR UPDATE`, refreshHash, clientID).
 		Scan(&id, &profileID, &scope, &revoked, &refreshExpires, &familyID)
@@ -206,7 +206,7 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 		// independent devices/grants using the same client_id are unaffected,
 		// and a second login can never suppress theft detection.
 		if _, err := tx.Exec(ctx, `
-			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+			UPDATE platform.mcp_oauth_tokens SET revoked_at = now()
 			WHERE family_id = $1::uuid AND revoked_at IS NULL`,
 			familyID); err != nil {
 			return "", "", false, false, err
@@ -216,11 +216,11 @@ func (r *Repository) RotateRefreshToken(ctx context.Context, refreshHash, client
 	if refreshExpires != nil && now.After(*refreshExpires) {
 		return "", "", false, false, nil
 	}
-	if _, err := tx.Exec(ctx, `UPDATE public.mcp_oauth_tokens SET revoked_at = now() WHERE id = $1::uuid`, id); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE platform.mcp_oauth_tokens SET revoked_at = now() WHERE id = $1::uuid`, id); err != nil {
 		return "", "", false, false, err
 	}
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO public.mcp_oauth_tokens
+		INSERT INTO platform.mcp_oauth_tokens
 			(client_id, profile_id, access_hash, refresh_hash, scope, access_expires_at, refresh_expires_at, family_id)
 		VALUES ($1, $2::uuid, $3, $4, $5, $6, $7, $8::uuid)`,
 		clientID, profileID, accessHash, newRefreshHash, scope, accessExp, refreshExp, familyID); err != nil {
@@ -237,14 +237,14 @@ func (r *Repository) LookupAccessToken(ctx context.Context, accessHash string) (
 	err := r.db.Pool().QueryRow(ctx, `
 		WITH tok AS (
 			SELECT t.id, t.profile_id, t.client_id, c.client_name, t.scope, t.last_used_at
-			FROM public.mcp_oauth_tokens t
-			JOIN public.mcp_oauth_clients c ON c.client_id = t.client_id
+			FROM platform.mcp_oauth_tokens t
+			JOIN platform.mcp_oauth_clients c ON c.client_id = t.client_id
 			WHERE t.access_hash = $1
 			  AND t.revoked_at IS NULL
 			  AND t.access_expires_at > now()
 		),
 		touched AS (
-			UPDATE public.mcp_oauth_tokens t
+			UPDATE platform.mcp_oauth_tokens t
 			SET last_used_at = now()
 			FROM tok
 			WHERE t.id = tok.id
@@ -279,8 +279,8 @@ func (r *Repository) ListConnectedApps(ctx context.Context, profileID string) ([
 		       array_to_string(array_agg(DISTINCT s), ' ') AS scopes,
 		       min(t.created_at) AS connected_at,
 		       max(t.last_used_at) AS last_used_at
-		FROM public.mcp_oauth_tokens t
-		JOIN public.mcp_oauth_clients c ON c.client_id = t.client_id
+		FROM platform.mcp_oauth_tokens t
+		JOIN platform.mcp_oauth_clients c ON c.client_id = t.client_id
 		CROSS JOIN LATERAL regexp_split_to_table(t.scope, '\s+') AS s
 		WHERE t.profile_id = $1
 		  AND t.revoked_at IS NULL
@@ -315,17 +315,17 @@ func RevokeAllForProfileTx(ctx context.Context, tx pgx.Tx, profileID string) (in
 	var affected int64
 	err = tx.QueryRow(ctx, `
 		WITH codes AS (
-			DELETE FROM public.mcp_oauth_codes
+			DELETE FROM platform.mcp_oauth_codes
 			WHERE profile_id = $1
 			RETURNING 1
 		),
 		oauth_toks AS (
-			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+			UPDATE platform.mcp_oauth_tokens SET revoked_at = now()
 			WHERE profile_id = $1 AND revoked_at IS NULL
 			RETURNING 1
 		),
 		pats AS (
-			UPDATE public.mcp_personal_tokens SET revoked_at = now()
+			UPDATE platform.mcp_personal_tokens SET revoked_at = now()
 			WHERE profile_id = $1 AND revoked_at IS NULL
 			RETURNING 1
 		)
@@ -345,12 +345,12 @@ func (r *Repository) RevokeConnectedApp(ctx context.Context, profileID, clientID
 	var affected int
 	err = r.db.Pool().QueryRow(ctx, `
 		WITH codes AS (
-			DELETE FROM public.mcp_oauth_codes
+			DELETE FROM platform.mcp_oauth_codes
 			WHERE profile_id = $1 AND client_id = $2
 			RETURNING 1
 		),
 		toks AS (
-			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+			UPDATE platform.mcp_oauth_tokens SET revoked_at = now()
 			WHERE profile_id = $1 AND client_id = $2 AND revoked_at IS NULL
 			RETURNING 1
 		)
@@ -365,17 +365,17 @@ func (r *Repository) RevokeConnectedApp(ctx context.Context, profileID, clientID
 func (r *Repository) RevokeByRefresh(ctx context.Context, refreshHash, clientID string) error {
 	if clientID != "" {
 		_, err := r.db.Pool().Exec(ctx, `
-			UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+			UPDATE platform.mcp_oauth_tokens SET revoked_at = now()
 			WHERE family_id IN (
-				SELECT family_id FROM public.mcp_oauth_tokens
+				SELECT family_id FROM platform.mcp_oauth_tokens
 				WHERE refresh_hash = $1 AND client_id = $2
 			) AND revoked_at IS NULL`, refreshHash, clientID)
 		return err
 	}
 	_, err := r.db.Pool().Exec(ctx, `
-		UPDATE public.mcp_oauth_tokens SET revoked_at = now()
+		UPDATE platform.mcp_oauth_tokens SET revoked_at = now()
 		WHERE family_id IN (
-			SELECT family_id FROM public.mcp_oauth_tokens
+			SELECT family_id FROM platform.mcp_oauth_tokens
 			WHERE refresh_hash = $1
 		) AND revoked_at IS NULL`, refreshHash)
 	return err
@@ -389,7 +389,7 @@ func (r *Repository) CreatePersonalToken(ctx context.Context, profileID, name, p
 	}
 	var out PersonalToken
 	err = r.db.Pool().QueryRow(ctx, `
-		INSERT INTO public.mcp_personal_tokens (profile_id, name, token_prefix, token_hash, scopes, expires_at)
+		INSERT INTO platform.mcp_personal_tokens (profile_id, name, token_prefix, token_hash, scopes, expires_at)
 		VALUES ($1, $2, $3, $4, $5, $6)
 		RETURNING id::text, name, token_prefix, scopes, expires_at, last_used_at, created_at`,
 		pid, name, prefix, tokenHash, scopes, expiresAt).
@@ -408,7 +408,7 @@ func (r *Repository) ListPersonalTokens(ctx context.Context, profileID string) (
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		SELECT id::text, name, token_prefix, scopes, expires_at, last_used_at, created_at
-		FROM public.mcp_personal_tokens
+		FROM platform.mcp_personal_tokens
 		WHERE profile_id = $1 AND revoked_at IS NULL
 		ORDER BY created_at DESC`, pid)
 	if err != nil {
@@ -437,7 +437,7 @@ func (r *Repository) RevokePersonalToken(ctx context.Context, profileID, tokenID
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-		UPDATE public.mcp_personal_tokens SET revoked_at = now()
+		UPDATE platform.mcp_personal_tokens SET revoked_at = now()
 		WHERE id = $1 AND profile_id = $2 AND revoked_at IS NULL`, tid, pid)
 	if err != nil {
 		return false, err
@@ -453,13 +453,13 @@ func (r *Repository) LookupPersonalToken(ctx context.Context, tokenHash string) 
 	err := r.db.Pool().QueryRow(ctx, `
 		WITH tok AS (
 			SELECT id, profile_id, name, scopes, last_used_at
-			FROM public.mcp_personal_tokens
+			FROM platform.mcp_personal_tokens
 			WHERE token_hash = $1
 			  AND revoked_at IS NULL
 			  AND (expires_at IS NULL OR expires_at > now())
 		),
 		touched AS (
-			UPDATE public.mcp_personal_tokens t
+			UPDATE platform.mcp_personal_tokens t
 			SET last_used_at = now()
 			FROM tok
 			WHERE t.id = tok.id

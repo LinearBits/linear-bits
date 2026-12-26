@@ -180,9 +180,9 @@ func (w *ReferralRewardWorker) PruneVisits(ctx context.Context) (int64, error) {
 		return 0, errors.New("referral rewards unavailable")
 	}
 	tag, err := w.pool.Exec(ctx, `
-delete from public.referral_visits
+delete from platform.referral_visits
 where id in (
-  select id from public.referral_visits
+  select id from platform.referral_visits
   where created_at < $1
   order by created_at
   limit $2
@@ -342,7 +342,7 @@ func (w *ReferralRewardWorker) pendingClaims(
 ) ([]dueReferral, error) {
 	rows, err := w.pool.Query(ctx, `
 select c.id::text, c.referrer_profile_id::text, c.redeemed_by_profile_id::text, c.redeemed_at
-from public.comp_invitations c
+from platform.comp_invitations c
 where c.source = 'referral'
   and c.referrer_profile_id is not null
   and c.redeemed_by_profile_id is not null
@@ -350,14 +350,14 @@ where c.source = 'referral'
   and c.redeemed_at is not null
   and c.revoked_at is null
   and (
-    select count(*) from public.comp_invitations r
+    select count(*) from platform.comp_invitations r
     where r.source = 'referral'
       and r.referrer_profile_id = c.referrer_profile_id
       and r.referrer_rewarded_at >= $1
       and r.revoked_at is null
   ) < $2
   and not exists (
-    select 1 from public.referral_codes rc
+    select 1 from platform.referral_codes rc
     where rc.profile_id = c.referrer_profile_id and rc.disabled_at is not null
   )
   and ($4::timestamptz is null or (c.redeemed_at, c.id) > ($4::timestamptz, $5::uuid))
@@ -448,7 +448,7 @@ func (w *ReferralRewardWorker) rewardOne(
 	// first wins, and this one walks away.
 	var alreadyRewarded *time.Time
 	if err := tx.QueryRow(ctx, `
-select referrer_rewarded_at from public.comp_invitations
+select referrer_rewarded_at from platform.comp_invitations
 where id = $1::uuid and revoked_at is null for update`, claim.ID,
 	).Scan(&alreadyRewarded); err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -464,7 +464,7 @@ where id = $1::uuid and revoked_at is null for update`, claim.ID,
 	// one pass cannot both squeeze under it.
 	var rewardedInWindow int
 	if err := tx.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where source = 'referral' and referrer_profile_id = $1::uuid and referrer_rewarded_at >= $2 and revoked_at is null`,
 		claim.ReferrerID, now.Add(-program.window()),
 	).Scan(&rewardedInWindow); err != nil {
@@ -480,7 +480,7 @@ where source = 'referral' and referrer_profile_id = $1::uuid and referrer_reward
 	}
 	if !found {
 		_, err := tx.Exec(ctx, `
-update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid`, claim.ID, now)
+update platform.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid`, claim.ID, now)
 		if err != nil {
 			return false, err
 		}
@@ -488,7 +488,7 @@ update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid
 	}
 	var codeDisabled bool
 	if err := tx.QueryRow(ctx, `
-select exists (select 1 from public.referral_codes rc where rc.profile_id = $1::uuid and rc.disabled_at is not null)`,
+select exists (select 1 from platform.referral_codes rc where rc.profile_id = $1::uuid and rc.disabled_at is not null)`,
 		claim.ReferrerID).Scan(&codeDisabled); err != nil {
 		return false, err
 	}
@@ -513,7 +513,7 @@ select exists (select 1 from public.referral_codes rc where rc.profile_id = $1::
 	// The referrer's own ledger row. No referrer_profile_id: it is a reward, not
 	// a claim, so the once-per-claimant index does not apply.
 	if _, err := tx.Exec(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, plan_id, duration, note, expires_at, redeemed_at, redeemed_by_profile_id,
    granted_until, source, granted_from)
 values ($1, $2, $3, $4, $5, $5, $6::uuid, $7, 'referral', $8)`,
@@ -523,7 +523,7 @@ values ($1, $2, $3, $4, $5, $5, $6::uuid, $7, 'referral', $8)`,
 		return false, err
 	}
 	if _, err := tx.Exec(ctx, `
-update public.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid`,
+update platform.comp_invitations set referrer_rewarded_at = $2 where id = $1::uuid`,
 		claim.ID, now); err != nil {
 		return false, err
 	}

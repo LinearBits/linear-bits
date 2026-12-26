@@ -30,14 +30,14 @@ func PrivacyPlan() PrivacyPlanDecl {
 	return PrivacyPlanDecl{
 		Owner: "shared/extkit",
 		ErasureRules: []PrivacyErasureRule{
-			{Table: "public.extension_account_storage", Column: "profile_id", Action: "delete"},
+			{Table: "platform.extension_account_storage", Column: "profile_id", Action: "delete"},
 		},
 		ExportQueries: []PrivacyExportQuery{
 			{
 				// Values extensions saved for them through host.accountStorage.
-				Key: "extension_account_storage", Table: "public.extension_account_storage",
+				Key: "extension_account_storage", Table: "platform.extension_account_storage",
 				SQL: `select extension_id, key, value, updated_at
-                from public.extension_account_storage where profile_id = $1
+                from platform.extension_account_storage where profile_id = $1
                 order by extension_id, key`,
 			},
 		},

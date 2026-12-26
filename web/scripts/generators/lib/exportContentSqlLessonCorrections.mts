@@ -387,7 +387,7 @@ export function emitLessonAndSkillReconciliationSql(
     .filter((item) => item.id.startsWith('prep-arrays-') && item.skillIds?.includes('two-pointers'))
     .map((item) => item.id);
   if (twoPointerArrayItems.length) {
-    L.push(`update public.items as items
+    L.push(`update learn.items as items
 set skill_ids = array_append(items.skill_ids, 'two-pointers')
 where items.id in (${twoPointerArrayItems.map(q).join(', ')})
   and items.kind = 'problem'
@@ -399,7 +399,7 @@ where items.id in (${twoPointerArrayItems.map(q).join(', ')})
     if (!item) throw new Error(`Missing reviewed skill correction item: ${id}`);
     const addedSkills = (item.skillIds ?? []).filter((skill) => !priorSkills.includes(skill));
     if (!addedSkills.length) throw new Error(`No reviewed skills added for ${id}`);
-    L.push(`update public.items as items
+    L.push(`update learn.items as items
 set skill_ids = items.skill_ids || array[${addedSkills.map(q).join(', ')}]::text[]
 where items.id = ${q(id)}
   and items.kind = 'problem'
@@ -422,7 +422,7 @@ where items.id = ${q(id)}
         `  (${q(row.id)}, array[${row.digests.map(q).join(', ')}]::text[], ${jsonb(row.blocks)})${index === historicalLessonBlockRows.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.items as items
+    L.push(`) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{blocks}', historical_lesson_blocks.next_blocks, true),
     updated_at = now()
 from historical_lesson_blocks
@@ -452,7 +452,7 @@ where items.id = historical_lesson_blocks.item_id
         `  (${q(row.id)}, ${jsonb(row.warning)}, ${jsonb(row.comic)})${index === notebookComicRows.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.items as items
+    L.push(`) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', authored_notebook_comics.comic, true),
     updated_at = now()
 from authored_notebook_comics
@@ -670,7 +670,7 @@ where items.id = authored_notebook_comics.item_id
   for (const correction of exactLessonFieldCorrections) {
     const path = `{${correction.path.join(',')}}`;
     const guardPath = `{${correction.guardPath.join(',')}}`;
-    L.push(`update public.items as items
+    L.push(`update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '${path}', ${jsonb(authoredLessonField(correction.itemId, 'authoredPath' in correction ? correction.authoredPath : correction.path))}, false),
     updated_at = now()
 where items.id = ${q(correction.itemId)}
@@ -691,7 +691,7 @@ where items.id = ${q(correction.itemId)}
   ]) {
     L.push(
       [
-        'update public.items as items',
+        'update learn.items as items',
         'set summary = ' + q(authoredLessonField(correction.itemId, ['summary'])) + ',',
         '    updated_at = now()',
         'where items.id = ' + q(correction.itemId),
@@ -702,7 +702,7 @@ where items.id = ${q(correction.itemId)}
     L.push('');
   }
 
-  L.push(`update public.items as items
+  L.push(`update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', ${jsonb(slidingWindowComic)}, false),
     updated_at = now()
 where items.id = 'pattern-sliding-window'
@@ -713,7 +713,7 @@ where items.id = 'pattern-sliding-window'
   for (const correction of oldNotebookComicCorrections) {
     const nextComic = NOTEBOOK_LESSON_AUTHORING_CONTENT[correction.itemId]?.comic;
     if (!nextComic) throw new Error(`Notebook comic correction is missing: ${correction.itemId}`);
-    L.push(`update public.items as items
+    L.push(`update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookComic}', ${jsonb(nextComic)}, false),
     updated_at = now()
 where items.id = ${q(correction.itemId)}
@@ -737,7 +737,7 @@ where items.id = ${q(correction.itemId)}
         `  (${q(row.id)}, ${jsonb(row.blocks)}, ${jsonb(row.content)})${index === notebookContentRows.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.items as items
+    L.push(`) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{notebookContent}', authored_notebook_content.content, true),
     updated_at = now()
 from authored_notebook_content
@@ -764,7 +764,7 @@ where items.id = authored_notebook_content.item_id
         `  (${q(row.id)}, ${jsonb(row.blocks)}, ${jsonb(row.book)})${index === lessonBookRows.length - 1 ? '' : ','}`,
       );
     });
-    L.push(`) update public.items as items
+    L.push(`) update learn.items as items
 set lesson_body = jsonb_set(items.lesson_body, '{lessonBook}', authored_lesson_book.book, true),
     updated_at = now()
 from authored_lesson_book

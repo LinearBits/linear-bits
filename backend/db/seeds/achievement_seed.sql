@@ -1,5 +1,5 @@
 -- Achievement catalog for the Games Arcade. Safe to re-run.
-insert into public.achievements (id, title, description, icon, points, sort_order) values
+insert into learn.achievements (id, title, description, icon, points, sort_order) values
   ('first-match',  'First Steps',     'Play your first match.',                 'sparkles', 5,  10),
   ('first-win',    'First Blood',     'Win your first match.',                  'trophy',   10, 20),
   ('streak-5',     'On Fire',         'Win 5 matches in a row.',                'flame',    25, 30),

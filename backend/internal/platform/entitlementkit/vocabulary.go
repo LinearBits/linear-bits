@@ -39,7 +39,7 @@ const (
 	// accounts without Personalization (migration 301).
 	MeterCertificateClaims = "certificate_claims"
 	// MeterStreakFreezes counts monthly streak-freeze shields in the learner's
-	// local calendar month (public.learning_streak_freezes).
+	// local calendar month (learn.learning_streak_freezes).
 	MeterStreakFreezes = "streak_freezes"
 	// MeterTrackedJobs counts the jobs a member adds or applies to per period in
 	// Linear Jobs, each job once.

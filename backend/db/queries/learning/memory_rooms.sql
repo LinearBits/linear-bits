@@ -1,11 +1,11 @@
 -- name: ListMemoryRoomOverrides :many
 select *
-from public.memory_room_overrides
+from learn.memory_room_overrides
 order by item_id, coalesce(sort_order, 2147483647), room_id;
 
 -- name: ListMemoryRoomOverridesForItem :many
 select *
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = sqlc.arg(item_id)
 order by coalesce(sort_order, 2147483647), room_id;
 
@@ -16,7 +16,7 @@ order by coalesce(sort_order, 2147483647), room_id;
 -- pg_advisory_xact_lock keyed by item_id before running this query — mirrors
 -- lockMemorySceneProblem in scene_retirements_repository.go.
 select *
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = sqlc.arg(item_id)
 order by coalesce(sort_order, 2147483647), room_id
 for update;
@@ -27,7 +27,7 @@ for update;
 -- memory_room_overrides_hidden_matches_status_check would reject that anyway).
 -- status_changed_at only moves when the status actually changes: a reorder or
 -- a default pin must not reset the review desk's clock.
-insert into public.memory_room_overrides
+insert into learn.memory_room_overrides
   (item_id, room_id, publish_status, status_note, hidden, is_default, sort_order,
    version, updated_by_profile_id, updated_by_email)
 values
@@ -56,14 +56,14 @@ returning *;
 -- Single-row lock for the per-room publish/review/unpublish transition, which
 -- touches exactly one (item_id, room_id) instead of an item's whole gallery.
 select *
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = sqlc.arg(item_id) and room_id = sqlc.arg(room_id)
 for update;
 
 -- name: ClearMemoryRoomOverrideDefaults :exec
 -- Clears is_default on every other row for the item so the caller can pin a
 -- new default without tripping memory_room_overrides_one_default_per_item.
-update public.memory_room_overrides
+update learn.memory_room_overrides
 set is_default = false,
     version = version + 1,
     updated_at = now(),
@@ -74,7 +74,7 @@ where item_id = sqlc.arg(item_id)
   and is_default;
 
 -- name: DeleteMemoryRoomOverridesForItem :exec
-delete from public.memory_room_overrides where item_id = sqlc.arg(item_id);
+delete from learn.memory_room_overrides where item_id = sqlc.arg(item_id);
 
 -- name: ListMemoryRoomAnnotations :many
 -- The learner-facing mirror: at most ONE row per (item_id, room_id).
@@ -86,9 +86,9 @@ delete from public.memory_room_overrides where item_id = sqlc.arg(item_id);
 -- revision must not put its dots back over the new painting. Rooms outside the
 -- inventory fall back to the newest write.
 select distinct on (a.item_id, a.room_id) *
-from public.memory_room_annotations a
+from learn.memory_room_annotations a
 where not exists (
-  select 1 from public.memory_room_assets cur
+  select 1 from learn.memory_room_assets cur
   where cur.item_id = a.item_id
     and cur.room_id = a.room_id
     and cur.asset_key <> a.asset_key
@@ -100,7 +100,7 @@ order by a.item_id, a.room_id, a.updated_at desc, a.asset_key;
 -- have since been republished. An operator needs to see those — they are the
 -- evidence that a re-render dropped a room's dots.
 select *
-from public.memory_room_annotations
+from learn.memory_room_annotations
 order by item_id, room_id, updated_at desc;
 
 -- name: ListMemoryRoomAnnotationsForRoomForUpdate :many
@@ -111,13 +111,13 @@ order by item_id, room_id, updated_at desc;
 -- and a publish transition for the same item do not serialize against each
 -- other for no reason.
 select *
-from public.memory_room_annotations
+from learn.memory_room_annotations
 where item_id = sqlc.arg(item_id) and room_id = sqlc.arg(room_id)
 order by asset_key
 for update;
 
 -- name: UpsertMemoryRoomAnnotation :one
-insert into public.memory_room_annotations
+insert into learn.memory_room_annotations
   (item_id, room_id, asset_key, placements, spec_grammar, plate_aligned, note,
    version, updated_by_profile_id, updated_by_email)
 values
@@ -140,5 +140,5 @@ returning *;
 -- Clears a room's dots outright rather than storing an empty placement array:
 -- absence is already the "no authored placements" state every reader
 -- understands, and it takes superseded plate revisions with it.
-delete from public.memory_room_annotations
+delete from learn.memory_room_annotations
 where item_id = sqlc.arg(item_id) and room_id = sqlc.arg(room_id);

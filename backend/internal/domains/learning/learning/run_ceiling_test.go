@@ -202,17 +202,24 @@ func TestRunCeilingLimitsAreAtomicPostgres(t *testing.T) {
 	ids := make([]string, accounts)
 	for i := range ids {
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('run ceiling concurrency test', false)
 returning id::text`).Scan(&ids[i]); err != nil {
 			t.Fatal(err)
 		}
 		defer func(id string) {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1`, id)
+			_ = eraseLearningTestAccount(context.Background(), pool, id)
 		}(ids[i])
 	}
 	store := NewRunMintStore(database.NewDB(pool))
 	day := time.Date(2199, 1, 1, 0, 0, 0, 0, time.UTC)
+	secondDay := day.AddDate(0, 0, 1)
+	cleanDays := func() {
+		_, _ = pool.Exec(context.Background(), `delete from learn.run_token_mint_days where day in ($1, $2)`, day, secondDay)
+		_, _ = pool.Exec(context.Background(), `delete from learn.run_token_mints where day in ($1, $2)`, day, secondDay)
+	}
+	cleanDays()
+	t.Cleanup(cleanDays)
 	start := make(chan struct{})
 	results := make(chan RunMintVerdict, accounts)
 	errors := make(chan error, accounts)
@@ -248,8 +255,7 @@ returning id::text`).Scan(&ids[i]); err != nil {
 
 	// Hold the account's row while two requests read the same pre-update count.
 	// The second request must recheck after the first commits.
-	secondDay := day.AddDate(0, 0, 1)
-	_, err = pool.Exec(ctx, `insert into public.run_token_mints (profile_id, day, count) values ($1, $2, 0)`, ids[0], secondDay)
+	_, err = pool.Exec(ctx, `insert into learn.run_token_mints (profile_id, day, count) values ($1, $2, 0)`, ids[0], secondDay)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +265,7 @@ returning id::text`).Scan(&ids[i]); err != nil {
 	}
 	defer blocker.Rollback(ctx) //nolint:errcheck
 	var heldCount int
-	if err := blocker.QueryRow(ctx, `select count from public.run_token_mints where profile_id = $1 and day = $2 for update`, ids[0], secondDay).Scan(&heldCount); err != nil {
+	if err := blocker.QueryRow(ctx, `select count from learn.run_token_mints where profile_id = $1 and day = $2 for update`, ids[0], secondDay).Scan(&heldCount); err != nil {
 		t.Fatal(err)
 	}
 	start = make(chan struct{})
@@ -317,20 +323,20 @@ where datname = current_database() and application_name = 'run_ceiling_atomic_te
 }
 
 // Regression test (F014): PostgresRunMintStore queries must read/increment/
-// release the O(1) daily total in public.run_token_mint_days without scanning
+// release the O(1) daily total in learn.run_token_mint_days without scanning
 // all per-user rows with SUM(count).
 func TestPostgresRunMintQueriesUseAtomicDailyCounter(t *testing.T) {
 	admit := strings.ToLower(admitRunMintQuery)
 	if strings.Contains(admit, "sum(") {
 		t.Fatalf("admitRunMintQuery still performs SUM scan:\n%s", admitRunMintQuery)
 	}
-	for _, want := range []string{"from public.run_token_mint_days", "into public.run_token_mint_days"} {
+	for _, want := range []string{"from learn.run_token_mint_days", "into learn.run_token_mint_days"} {
 		if !strings.Contains(admit, want) {
 			t.Fatalf("admitRunMintQuery missing %q:\n%s", want, admitRunMintQuery)
 		}
 	}
-	if !strings.Contains(strings.ToLower(releaseRunMintQuery), "public.run_token_mint_days") {
-		t.Fatalf("releaseRunMintQuery does not decrement public.run_token_mint_days:\n%s", releaseRunMintQuery)
+	if !strings.Contains(strings.ToLower(releaseRunMintQuery), "learn.run_token_mint_days") {
+		t.Fatalf("releaseRunMintQuery does not decrement learn.run_token_mint_days:\n%s", releaseRunMintQuery)
 	}
 }
 
@@ -350,7 +356,7 @@ func TestRunMintReconcileDueOncePerInterval(t *testing.T) {
 
 func TestReconcileRunMintDayQueryNeverLowersDayTotal(t *testing.T) {
 	q := strings.ToLower(reconcileRunMintDayQuery)
-	for _, want := range []string{"from public.run_token_mints", "greatest(public.run_token_mint_days.count, excluded.count)"} {
+	for _, want := range []string{"from learn.run_token_mints", "greatest(learn.run_token_mint_days.count, excluded.count)"} {
 		if !strings.Contains(q, want) {
 			t.Fatalf("reconcileRunMintDayQuery missing %q:\n%s", want, reconcileRunMintDayQuery)
 		}

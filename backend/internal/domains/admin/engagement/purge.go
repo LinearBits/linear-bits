@@ -12,22 +12,21 @@ import (
 // than cutoff.
 func PurgeProductEngagementEvents(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
 	return purgeRows(ctx, db, `
-delete from public.product_engagement_events
+delete from platform.product_engagement_events
 where ctid in (
-  select ctid from public.product_engagement_events
+  select ctid from platform.product_engagement_events
   where created_at < $1
   limit $2
 )`, cutoff, limit)
 }
 
 // PurgeFeedbackDigestDeliveries removes up to limit finished feedback digest
-// deliveries created before cutoff. crm_ops.admin_feedback_digest_deliveries is
-// tenant-RLS-protected, so this purge runs on the RLS bypass pool.
+// deliveries created before cutoff.
 func PurgeFeedbackDigestDeliveries(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
 	return purgeRowsBypass(ctx, db, `
-delete from crm_ops.admin_feedback_digest_deliveries
+delete from platform.admin_feedback_digest_deliveries
 where ctid in (
-  select ctid from crm_ops.admin_feedback_digest_deliveries
+  select ctid from platform.admin_feedback_digest_deliveries
   where status in ('sent','failed','suppressed') and created_at < $1
   limit $2
 )`, cutoff, limit)
@@ -37,9 +36,9 @@ where ctid in (
 // update campaigns created before cutoff.
 func PurgeProductUpdateCampaigns(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
 	return purgeRows(ctx, db, `
-delete from public.admin_product_update_campaigns
+delete from platform.admin_product_update_campaigns
 where ctid in (
-  select ctid from public.admin_product_update_campaigns
+  select ctid from platform.admin_product_update_campaigns
   where status in ('prepared','failed') and created_at < $1
   limit $2
 )`, cutoff, limit)

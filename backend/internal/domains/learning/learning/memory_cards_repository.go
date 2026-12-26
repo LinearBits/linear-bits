@@ -11,7 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func problemMemoryCardFromRow(row sqlcgen.ProblemMemoryCard) (ProblemMemoryCardDTO, error) {
+func problemMemoryCardFromRow(row sqlcgen.LearnProblemMemoryCard) (ProblemMemoryCardDTO, error) {
 	card := ProblemMemoryCardDTO{
 		ProblemID: row.ProblemID,
 		UpdatedAt: utc(row.UpdatedAt),
@@ -153,7 +153,7 @@ func upsertProblemMemoryCardRows(
 		}
 	}
 
-	rowByCard := make([]sqlcgen.ProblemMemoryCard, len(cards))
+	rowByCard := make([]sqlcgen.LearnProblemMemoryCard, len(cards))
 	written := make([]bool, len(cards))
 
 	personalRows, err := sqlcgen.UpsertProblemMemoryPersonalBatch(ctx, conn, personalArgs)

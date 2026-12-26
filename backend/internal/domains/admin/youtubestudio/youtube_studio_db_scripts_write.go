@@ -42,7 +42,7 @@ func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScript
 	}
 
 	_, err := tx.Exec(ctx, `
-		INSERT INTO public.youtube_scripts (
+		INSERT INTO video.youtube_scripts (
 			id, title, category_id, series, pattern, difficulty, leetcode_number,
 			production_status, active_version_id, active_version_number,
 			is_bookmarked, is_pinned, is_featured, key_concept, thumbnail_idea,
@@ -112,7 +112,7 @@ func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScript
 			v.CreatedAt = rec.UpdatedAt
 		}
 		_, err = tx.Exec(ctx, `
-			INSERT INTO public.youtube_script_versions (
+			INSERT INTO video.youtube_script_versions (
 				id, script_id, version_number, version_label, stage, source_script_id,
 				title, duration_label, est_seconds, spoken_words, transcript,
 				blocks_json, chapters_json, notes, created_at
@@ -144,7 +144,7 @@ func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScript
 	}
 
 	if rec.Tags != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM public.youtube_script_tags WHERE script_id = $1`, rec.ID); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM video.youtube_script_tags WHERE script_id = $1`, rec.ID); err != nil {
 			return err
 		}
 		seenTags := make(map[string]bool, len(rec.Tags))
@@ -166,7 +166,7 @@ func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScript
 				t.CreatedAt = rec.UpdatedAt
 			}
 			_, err = tx.Exec(ctx, `
-				INSERT INTO public.youtube_script_tags (id, script_id, tag, color, created_at)
+				INSERT INTO video.youtube_script_tags (id, script_id, tag, color, created_at)
 				VALUES ($1, $2, $3, $4, $5)
 				ON CONFLICT (script_id, tag) DO UPDATE SET color = EXCLUDED.color
 			`, t.ID, t.ScriptID, t.Tag, t.Color, t.CreatedAt)
@@ -177,7 +177,7 @@ func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScript
 	}
 
 	if rec.Bookmarks != nil {
-		if _, err := tx.Exec(ctx, `DELETE FROM public.youtube_script_bookmarks WHERE script_id = $1`, rec.ID); err != nil {
+		if _, err := tx.Exec(ctx, `DELETE FROM video.youtube_script_bookmarks WHERE script_id = $1`, rec.ID); err != nil {
 			return err
 		}
 		for i := range rec.Bookmarks {
@@ -198,7 +198,7 @@ func writeScriptRecord(ctx context.Context, tx studioQuerier, rec *YouTubeScript
 			// Bookmark ids are global, so the update is fenced to this script:
 			// an id another script owns must not rewrite that script's row.
 			tag, err := tx.Exec(ctx, `
-				INSERT INTO public.youtube_script_bookmarks (
+				INSERT INTO video.youtube_script_bookmarks (
 					id, script_id, version_id, line_index, block_id, chapter_title,
 					timestamp_label, excerpt, note, color, created_at, updated_at
 				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
@@ -242,7 +242,7 @@ func (h *Handler) persistYouTubeEditorialScriptDB(ctx context.Context, previous,
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 	var updatedAt time.Time
-	if err := tx.QueryRow(ctx, `SELECT updated_at FROM public.youtube_scripts WHERE id = $1 FOR UPDATE`, previous.ID).Scan(&updatedAt); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT updated_at FROM video.youtube_scripts WHERE id = $1 FOR UPDATE`, previous.ID).Scan(&updatedAt); err != nil {
 		return err
 	}
 	if !updatedAt.Equal(previous.UpdatedAt) {
@@ -250,7 +250,7 @@ func (h *Handler) persistYouTubeEditorialScriptDB(ctx context.Context, previous,
 	}
 	version := next.Versions[len(next.Versions)-1]
 	tag, err := tx.Exec(ctx, `
-		INSERT INTO public.youtube_script_versions (
+		INSERT INTO video.youtube_script_versions (
 			id, script_id, version_number, version_label, stage, source_script_id,
 			title, duration_label, est_seconds, spoken_words, transcript,
 			blocks_json, chapters_json, notes, created_at
@@ -270,7 +270,7 @@ func (h *Handler) persistYouTubeEditorialScriptDB(ctx context.Context, previous,
 	}
 	if next.ActiveVersionID != previous.ActiveVersionID {
 		_, err = tx.Exec(ctx, `
-			UPDATE public.youtube_scripts SET
+			UPDATE video.youtube_scripts SET
 				title = $2, key_concept = $3, thumbnail_idea = $4, youtube_desc = $5,
 				production_status = $6, active_version_id = $7, active_version_number = $8, updated_at = $9,
 				metadata_json = $10
@@ -279,7 +279,7 @@ func (h *Handler) persistYouTubeEditorialScriptDB(ctx context.Context, previous,
 			next.ProductionStatus, next.ActiveVersionID, next.ActiveVersionNumber, next.UpdatedAt,
 			normalizeJSONOrDefault(next.MetadataJSON, "{}"))
 	} else {
-		_, err = tx.Exec(ctx, `UPDATE public.youtube_scripts SET updated_at = $2, metadata_json = $3 WHERE id = $1`,
+		_, err = tx.Exec(ctx, `UPDATE video.youtube_scripts SET updated_at = $2, metadata_json = $3 WHERE id = $1`,
 			next.ID, next.UpdatedAt, normalizeJSONOrDefault(next.MetadataJSON, "{}"))
 	}
 	if err != nil {

@@ -504,11 +504,10 @@ jobs:
       - name: Run the backend integration lane
         run: make backend-integration-check
 
-  # The pinned ERP's own database tests against this tree's migrations, once for
-  # each table layout ERP_SUITE_SCHEMAS allows. linear-erp runs the same script
-  # on its pull requests.
+  # The pinned ERP's own database tests against this tree's migrations on the
+  # unified erp schema. linear-erp runs the same script on its pull requests.
   erp-database:
-    name: erp-database (${{ matrix.layout }}, ${{ matrix.shard }}/3)
+    name: erp-database (${{ matrix.shard }}/3)
     needs: docs-and-oss-proof
     if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.erp-database == 'true' }}
     runs-on: ubuntu-latest
@@ -516,7 +515,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        layout: [suite-schemas, public]
         shard: [1, 2, 3]
     services:
       postgres:
@@ -534,7 +532,6 @@ jobs:
           --health-retries 20
     env:
       GOWORK: 'off'
-      ERP_SUITE_SCHEMAS: ${{ matrix.layout == 'public' && 'none' || '' }}
       INTEGRATION_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_integration_test?sslmode=disable
       OPENAPI_CONTRACT_DATABASE_URL: postgres://erp_test:erp_test@127.0.0.1:5432/erp_openapi_integration_test?sslmode=disable
     defaults:

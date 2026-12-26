@@ -10,8 +10,8 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// ProfileSummary is a narrow projection of public.profiles for cross-schema
-// consumers that must not query public.profiles directly.
+// ProfileSummary is a narrow projection of identity.users for cross-schema
+// consumers that must not query identity.users directly.
 type ProfileSummary struct {
 	ID              string
 	DisplayName     string
@@ -64,7 +64,7 @@ const profileSummarySelect = `
 	       is_anonymous,
 	       coalesce(account_status, 'active'),
 	       created_at
-	from public.profiles`
+	from identity.users`
 
 // ProfileSummaryByID returns a narrow projection of a single profile, or nil when absent.
 func (r *Repository) ProfileSummaryByID(ctx context.Context, id string) (*ProfileSummary, error) {
@@ -228,7 +228,7 @@ func (r *Repository) ListProfileIDsMatchingNameOrEmail(ctx context.Context, quer
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select id::text
-		from public.profiles
+		from identity.users
 		where strpos(lower(coalesce(display_name, '')), $1) > 0
 		   or strpos(lower(coalesce(email, '')), $1) > 0
 		limit $2`,
@@ -261,7 +261,7 @@ func (r *Repository) ListProfileIDsMatchingEmail(ctx context.Context, query stri
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select id::text
-		from public.profiles
+		from identity.users
 		where strpos(lower(coalesce(email, '')), $1) > 0
 		limit $2`,
 		q, limit,

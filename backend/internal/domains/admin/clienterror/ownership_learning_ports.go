@@ -11,7 +11,7 @@ func (r *Repository) DailyCounts(ctx context.Context, from, to time.Time) (map[s
 	rows, err := r.db.Pool().Query(ctx, `
 select to_char((e.received_at at time zone 'UTC')::date, 'YYYY-MM-DD'),
        count(*)::float8
-from public.client_error_reports e
+from platform.client_error_reports e
 where e.received_at >= ($1::date)::timestamp at time zone 'UTC'
   and e.received_at < ($2::date + 1)::timestamp at time zone 'UTC'
 group by 1`,

@@ -46,19 +46,19 @@ func TestArcadeMemoryRoomsOpenUngatedPublishedProblemsForFreeAndGuests(t *testin
 	defer ts.Close()
 
 	curatedIDs := queryStrings(t, svc, `
-select pti.item_id from public.plan_template_items pti
-join public.plan_templates pt on pt.id = pti.template_id and pt.is_free_set
+select pti.item_id from learn.plan_template_items pti
+join learn.plan_templates pt on pt.id = pti.template_id and pt.is_free_set
 order by pti.position`)
 	if len(curatedIDs) == 0 {
 		t.Fatal("the seeded database has no Free Practice Plan steps")
 	}
 	uncuratedIDs := queryStrings(t, svc, `
-select i.id from public.items i
+select i.id from learn.items i
 where i.kind = 'problem' and i.published_at is not null and i.archived_at is null
   and i.problem_id is not null
   and not exists (
-    select 1 from public.plan_template_items pti
-    join public.plan_templates pt on pt.id = pti.template_id and pt.is_free_set
+    select 1 from learn.plan_template_items pti
+    join learn.plan_templates pt on pt.id = pti.template_id and pt.is_free_set
     where pti.item_id = i.id)
   and not exists (
     select 1 from billing.paywalls pw
@@ -71,8 +71,8 @@ limit 60`)
 	}
 
 	easyIDs := queryStrings(t, svc, `
-select i.id from public.items i
-join public.problems p on p.id = i.problem_id
+select i.id from learn.items i
+join learn.problems p on p.id = i.problem_id
 where i.kind = 'problem' and lower(p.difficulty) = 'easy'`)
 
 	email := fmt.Sprintf("rooms-%d@example.com", time.Now().UnixNano())

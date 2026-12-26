@@ -22,12 +22,12 @@ func TestExportAuditKeepsOnlyFiltersTheListApplies(t *testing.T) {
 	got, err := def.normalizeExportAudit(resourceExportAudit{
 		Format: " CSV ", Rows: 120, Q: "  alice ", Sort: "created_at", Order: "DESC",
 		Filters: map[string]string{
-			"plan_id":                   "pro",
-			"created_at_gte":            "2026-01-01",
-			"bogus_column":              "1;DROP",
-			"email_like":                "",
-			"_start":                    "0",
-			"current_period_end_isnull": "true",
+			"account_status":      "active",
+			"created_at_gte":      "2026-01-01",
+			"bogus_column":        "1;DROP",
+			"email_like":          "",
+			"_start":              "0",
+			"suspended_at_isnull": "true",
 		},
 	})
 	if err != nil {
@@ -37,7 +37,7 @@ func TestExportAuditKeepsOnlyFiltersTheListApplies(t *testing.T) {
 		t.Fatalf("normalized = %+v", got)
 	}
 	want := map[string]string{
-		"plan_id": "pro", "created_at_gte": "2026-01-01", "current_period_end_isnull": "true",
+		"account_status": "active", "created_at_gte": "2026-01-01", "suspended_at_isnull": "true",
 	}
 	if len(got.Filters) != len(want) {
 		t.Fatalf("filters = %v, want %v", got.Filters, want)
@@ -49,7 +49,7 @@ func TestExportAuditKeepsOnlyFiltersTheListApplies(t *testing.T) {
 	}
 	summary := def.exportAuditSummary(got)
 	if !strings.HasPrefix(summary, "Exported 120 ") || !strings.Contains(summary, "as CSV") ||
-		!strings.Contains(summary, "plan_id=pro") || !strings.Contains(summary, `search "alice"`) {
+		!strings.Contains(summary, "account_status=active") || !strings.Contains(summary, `search "alice"`) {
 		t.Errorf("summary = %q", summary)
 	}
 }
@@ -137,14 +137,21 @@ func TestExportAuditWritesOneRow(t *testing.T) {
 		t.Fatal(err)
 	}
 	const actorID = "52000000-0000-4000-8000-000000000261"
-	const actorEmail = identitykit.PlatformAdminEmail
+	actorEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if actorEmail == "" {
+		actorEmail = identitykit.PlatformAdminEmail
+	}
 	defer func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, $2, 'Export Auditor', false, true, 'owner')`, actorID, actorEmail); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Export Auditor', false, now())`, actorID, actorEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	actor := &identitykit.Profile{ID: actorID, Email: actorEmail, IsAdmin: true, AdminRole: identitykit.RoleOwner}
@@ -159,7 +166,7 @@ values ($1, $2, 'Export Auditor', false, true, 'owner')`, actorID, actorEmail); 
 	var action, resource, summary string
 	var after []byte
 	if err := pool.QueryRow(ctx, `
-select action, resource, coalesce(summary, ''), after_json from kernel.audit_logs
+select action, resource, coalesce(summary, ''), after_json from platform.audit_logs
 where actor_profile_id = $1`, actorID).Scan(&action, &resource, &summary, &after); err != nil {
 		t.Fatal(err)
 	}

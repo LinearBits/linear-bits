@@ -47,12 +47,12 @@ func TestAuditFilterBuildsEveryClauseInOrder(t *testing.T) {
 	}.Encode())
 	sql, args := f.where()
 	want := []string{
-		"coalesce(resource, entity_type, entity_name, '') = $1",
+		"coalesce(resource, '') = $1",
 		"action = $2",
 		"actor_profile_id = $3::uuid",
-		`lower(coalesce(actor_email, user_email, '')) like $4 escape '\'`,
-		"coalesce(record_id, entity_id) = $5",
-		`(coalesce(summary, '') ilike $6 escape '\' or coalesce(record_id, entity_id, '') ilike $6 escape '\' or coalesce(actor_email, user_email, '') ilike $6 escape '\')`,
+		`lower(coalesce(actor_email, '')) like $4 escape '\'`,
+		"record_id = $5",
+		`(coalesce(summary, '') ilike $6 escape '\' or coalesce(record_id, '') ilike $6 escape '\' or coalesce(actor_email, '') ilike $6 escape '\')`,
 		"created_at >= $7",
 		"created_at < $8",
 	}
@@ -84,7 +84,7 @@ func TestAuditFilterResourceList(t *testing.T) {
 		t.Fatalf("resources = %v, want deduped pair", f.Resources)
 	}
 	sql, args := f.where()
-	if sql != "true and coalesce(resource, entity_type, entity_name, '') = any($1::text[])" {
+	if sql != "true and coalesce(resource, '') = any($1::text[])" {
 		t.Fatalf("where = %q", sql)
 	}
 	if got := args[0].([]string); len(got) != 2 || got[0] != "feature_flags" || got[1] != "profiles" {

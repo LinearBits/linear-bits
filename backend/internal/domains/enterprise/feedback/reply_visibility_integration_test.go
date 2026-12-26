@@ -11,9 +11,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-// ERP operators write internal notes, and void or archive comments, in the
-// same table the reporter's thread is read from. None of those may reach the
-// reporter's GET /api/feedback/mine.
+// Product feedback replies live in platform.feedback_ticket_comments, physically
+// separated from erp.ticket_comments so ERP internal notes, voided comments,
+// and archived comments cannot mix with customer feedback threads.
 func TestListRepliesLeavesOutERPInternalAndRetractedCommentsPostgres(t *testing.T) {
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
@@ -29,7 +29,7 @@ func TestListRepliesLeavesOutERPInternalAndRetractedCommentsPostgres(t *testing.
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where ticket_origin = 'product_feedback' and description like 'replyvis %'`)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where description like 'replyvis %'`)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -46,12 +46,16 @@ func TestListRepliesLeavesOutERPInternalAndRetractedCommentsPostgres(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, column := range []string{"internal", "voided", "archived"} {
-		if _, err := pool.Exec(ctx, `
-insert into crm_ops.ticket_comments (ticket_id, author_role, body, `+column+`)
-values ($1, 'operator', 'staff only', true)`, item.ID); err != nil {
-			t.Fatal(err)
-		}
+	var erpCols int
+	if err := pool.QueryRow(ctx, `
+select count(*)::int from information_schema.columns
+where table_schema = 'platform'
+  and table_name = 'feedback_ticket_comments'
+  and column_name in ('internal', 'voided', 'archived')`).Scan(&erpCols); err != nil {
+		t.Fatal(err)
+	}
+	if erpCols != 0 {
+		t.Fatalf("platform.feedback_ticket_comments still carries %d ERP internal/voided/archived columns", erpCols)
 	}
 
 	byID, err := repo.ListReplies(ctx, []string{item.ID})

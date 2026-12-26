@@ -12,7 +12,7 @@ import (
 )
 
 const clearProblemMemorySection = `-- name: ClearProblemMemorySection :execrows
-update public.problem_memory_cards set
+update learn.problem_memory_cards set
   personal_title      = case when $1::boolean then null else personal_title end,
   personal_body       = case when $1::boolean then null else personal_body end,
   personal_updated_at = case when $1::boolean then null else personal_updated_at end,
@@ -51,7 +51,7 @@ func (q *Queries) ClearProblemMemorySection(ctx context.Context, arg ClearProble
 }
 
 const deleteBookmarksForOwner = `-- name: DeleteBookmarksForOwner :exec
-delete from public.bookmarks where profile_id = $1::uuid
+delete from learn.bookmarks where profile_id = $1::uuid
 `
 
 func (q *Queries) DeleteBookmarksForOwner(ctx context.Context, profileID pgtype.UUID) error {
@@ -61,13 +61,13 @@ func (q *Queries) DeleteBookmarksForOwner(ctx context.Context, profileID pgtype.
 
 const deleteCodeDraft = `-- name: DeleteCodeDraft :execrows
 with tombstone as (
-  insert into public.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
+  insert into learn.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
   values ($1::uuid, 'draft', $2::text, $3::text,
           $4::timestamptz)
   on conflict (profile_id, collection, item_id, variant) do update set
-    deleted_at = greatest(public.learning_sync_tombstones.deleted_at, excluded.deleted_at)
+    deleted_at = greatest(learn.learning_sync_tombstones.deleted_at, excluded.deleted_at)
 )
-delete from public.code_drafts
+delete from learn.code_drafts
 where profile_id = $1::uuid
   and item_id = $2::text
   and language = $3::text
@@ -96,13 +96,13 @@ func (q *Queries) DeleteCodeDraft(ctx context.Context, arg DeleteCodeDraftParams
 
 const deleteLessonRead = `-- name: DeleteLessonRead :execrows
 with tombstone as (
-  insert into public.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
+  insert into learn.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
   values ($1::uuid, 'read', $2::text, '',
           $3::timestamptz)
   on conflict (profile_id, collection, item_id, variant) do update set
-    deleted_at = greatest(public.learning_sync_tombstones.deleted_at, excluded.deleted_at)
+    deleted_at = greatest(learn.learning_sync_tombstones.deleted_at, excluded.deleted_at)
 )
-delete from public.lesson_reads
+delete from learn.lesson_reads
 where profile_id = $1::uuid and item_id = $2::text
 `
 
@@ -122,13 +122,13 @@ func (q *Queries) DeleteLessonRead(ctx context.Context, arg DeleteLessonReadPara
 
 const deleteNote = `-- name: DeleteNote :execrows
 with tombstone as (
-  insert into public.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
+  insert into learn.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
   values ($1::uuid, 'note', $2::text, $3::text,
           $4::timestamptz)
   on conflict (profile_id, collection, item_id, variant) do update set
-    deleted_at = greatest(public.learning_sync_tombstones.deleted_at, excluded.deleted_at)
+    deleted_at = greatest(learn.learning_sync_tombstones.deleted_at, excluded.deleted_at)
 )
-delete from public.learning_notes
+delete from learn.learning_notes
 where profile_id = $1::uuid and item_id = $2::text and kind = $3::text
   and updated_at <= $4::timestamptz
 `
@@ -157,7 +157,7 @@ func (q *Queries) DeleteNote(ctx context.Context, arg DeleteNoteParams) (int64, 
 }
 
 const deleteProblemMemoryCardSection = `-- name: DeleteProblemMemoryCardSection :execrows
-delete from public.problem_memory_cards
+delete from learn.problem_memory_cards
 where profile_id = $1::uuid
   and problem_id = $2::text
   and case
@@ -190,7 +190,7 @@ func (q *Queries) DeleteProblemMemoryCardSection(ctx context.Context, arg Delete
 }
 
 const deleteProblemTagsForOwner = `-- name: DeleteProblemTagsForOwner :exec
-delete from public.learner_problem_tags where profile_id = $1::uuid
+delete from learn.learner_problem_tags where profile_id = $1::uuid
 `
 
 func (q *Queries) DeleteProblemTagsForOwner(ctx context.Context, profileID pgtype.UUID) error {
@@ -200,7 +200,7 @@ func (q *Queries) DeleteProblemTagsForOwner(ctx context.Context, profileID pgtyp
 
 const getEnrollment = `-- name: GetEnrollment :one
 select course_id, enrolled_at, last_item_id, progress, completed_at, updated_at
-from public.course_enrollments
+from learn.course_enrollments
 where profile_id = $1::uuid and course_id = $2
 `
 
@@ -233,7 +233,7 @@ func (q *Queries) GetEnrollment(ctx context.Context, arg GetEnrollmentParams) (G
 }
 
 const insertBookmark = `-- name: InsertBookmark :exec
-insert into public.bookmarks (profile_id, item_id)
+insert into learn.bookmarks (profile_id, item_id)
 values ($1::uuid, $2)
 on conflict (profile_id, item_id) do nothing
 `
@@ -249,7 +249,7 @@ func (q *Queries) InsertBookmark(ctx context.Context, arg InsertBookmarkParams) 
 }
 
 const insertBookmarks = `-- name: InsertBookmarks :exec
-insert into public.bookmarks (profile_id, item_id)
+insert into learn.bookmarks (profile_id, item_id)
 select $1::uuid, unnest($2::text[])
 on conflict (profile_id, item_id) do nothing
 `
@@ -266,15 +266,15 @@ func (q *Queries) InsertBookmarks(ctx context.Context, arg InsertBookmarksParams
 
 const insertProblemAttempt = `-- name: InsertProblemAttempt :execrows
 
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct, duration_ms, detail)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct, duration_ms, detail)
 values ($1::uuid, $2::uuid, $3,
         $4, $5, $6, $7)
 on conflict (id) do update set id = excluded.id
-where public.problem_attempts.profile_id = excluded.profile_id
-  and public.problem_attempts.problem_id = excluded.problem_id
-  and public.problem_attempts.kind = excluded.kind
-  and public.problem_attempts.correct = excluded.correct
-  and public.problem_attempts.duration_ms is not distinct from excluded.duration_ms
+where learn.problem_attempts.profile_id = excluded.profile_id
+  and learn.problem_attempts.problem_id = excluded.problem_id
+  and learn.problem_attempts.kind = excluded.kind
+  and learn.problem_attempts.correct = excluded.correct
+  and learn.problem_attempts.duration_ms is not distinct from excluded.duration_ms
 `
 
 type InsertProblemAttemptParams struct {
@@ -308,7 +308,7 @@ const listActivityDays = `-- name: ListActivityDays :many
 
 select coalesce(payload->>'date', '')::text as day,
        coalesce((payload->>'count')::int, 0)::int as count
-from public.study_events
+from learn.study_events
 where profile_id = $1::uuid
   and kind = 'activity_day'
 order by payload->>'date' desc
@@ -349,7 +349,7 @@ func (q *Queries) ListActivityDays(ctx context.Context, arg ListActivityDaysPara
 const listAssessmentResults = `-- name: ListAssessmentResults :many
 
 select checkpoint_id, best_pct, attempts, passed_at, updated_at, correct_question_ids
-from public.assessment_results
+from learn.assessment_results
 where profile_id = $1::uuid
   and checkpoint_id not like 'recall-dojo:%'
 order by updated_at desc
@@ -401,7 +401,7 @@ func (q *Queries) ListAssessmentResults(ctx context.Context, arg ListAssessmentR
 const listBookmarks = `-- name: ListBookmarks :many
 
 select item_id
-from public.bookmarks
+from learn.bookmarks
 where profile_id = $1::uuid
 order by created_at desc
 limit $2
@@ -436,7 +436,7 @@ func (q *Queries) ListBookmarks(ctx context.Context, arg ListBookmarksParams) ([
 const listCodeDrafts = `-- name: ListCodeDrafts :many
 
 select item_id, language, code, updated_at
-from public.code_drafts
+from learn.code_drafts
 where profile_id = $1::uuid
 order by updated_at desc
 limit $2
@@ -482,7 +482,7 @@ func (q *Queries) ListCodeDrafts(ctx context.Context, arg ListCodeDraftsParams) 
 
 const listCodeDraftsPage = `-- name: ListCodeDraftsPage :many
 select item_id, language, code, updated_at
-from public.code_drafts
+from learn.code_drafts
 where profile_id = $1::uuid
   and (
     not $2::boolean
@@ -546,7 +546,7 @@ func (q *Queries) ListCodeDraftsPage(ctx context.Context, arg ListCodeDraftsPage
 
 const listDueReviews = `-- name: ListDueReviews :many
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1::uuid and due <= $2
 order by due asc
 limit $3
@@ -597,7 +597,7 @@ func (q *Queries) ListDueReviews(ctx context.Context, arg ListDueReviewsParams) 
 const listEnrollments = `-- name: ListEnrollments :many
 
 select course_id, enrolled_at, last_item_id, progress, completed_at, updated_at
-from public.course_enrollments
+from learn.course_enrollments
 where profile_id = $1::uuid
 order by updated_at desc
 limit $2
@@ -648,7 +648,7 @@ func (q *Queries) ListEnrollments(ctx context.Context, arg ListEnrollmentsParams
 const listLessonReads = `-- name: ListLessonReads :many
 
 select item_id, read_at
-from public.lesson_reads
+from learn.lesson_reads
 where profile_id = $1::uuid
 order by read_at desc
 limit $2
@@ -687,7 +687,7 @@ func (q *Queries) ListLessonReads(ctx context.Context, arg ListLessonReadsParams
 
 const listMemoryRoomChoices = `-- name: ListMemoryRoomChoices :many
 select profile_id, item_id, room_id, chosen_at, created_at, updated_at
-from public.memory_room_choices
+from learn.memory_room_choices
 where profile_id = $1::uuid
 order by updated_at desc
 limit $2
@@ -698,15 +698,15 @@ type ListMemoryRoomChoicesParams struct {
 	Lim       int32       `json:"lim"`
 }
 
-func (q *Queries) ListMemoryRoomChoices(ctx context.Context, arg ListMemoryRoomChoicesParams) ([]MemoryRoomChoice, error) {
+func (q *Queries) ListMemoryRoomChoices(ctx context.Context, arg ListMemoryRoomChoicesParams) ([]LearnMemoryRoomChoice, error) {
 	rows, err := q.db.Query(ctx, listMemoryRoomChoices, arg.ProfileID, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomChoice{}
+	items := []LearnMemoryRoomChoice{}
 	for rows.Next() {
-		var i MemoryRoomChoice
+		var i LearnMemoryRoomChoice
 		if err := rows.Scan(
 			&i.ProfileID,
 			&i.ItemID,
@@ -728,7 +728,7 @@ func (q *Queries) ListMemoryRoomChoices(ctx context.Context, arg ListMemoryRoomC
 const listNotes = `-- name: ListNotes :many
 
 select item_id, kind, body, updated_at, archived_at
-from public.learning_notes
+from learn.learning_notes
 where profile_id = $1::uuid
 order by updated_at desc
 limit $2
@@ -776,7 +776,7 @@ func (q *Queries) ListNotes(ctx context.Context, arg ListNotesParams) ([]ListNot
 
 const listNotesPage = `-- name: ListNotesPage :many
 select item_id, kind, body, updated_at, archived_at
-from public.learning_notes
+from learn.learning_notes
 where profile_id = $1::uuid
   and (
     not $2::boolean
@@ -844,7 +844,7 @@ const listProblemMemoryCards = `-- name: ListProblemMemoryCards :many
 
 
 select profile_id, problem_id, personal_title, personal_body, personal_updated_at, scene, scene_updated_at, created_at, updated_at
-from public.problem_memory_cards
+from learn.problem_memory_cards
 where profile_id = $1::uuid
 order by updated_at desc
 limit $2
@@ -859,15 +859,15 @@ type ListProblemMemoryCardsParams struct {
 // Personal prose and scene JSON merge independently by client edit time. Every
 // statement remains owner-scoped; opaque problem ids intentionally have no
 // content-table foreign key.
-func (q *Queries) ListProblemMemoryCards(ctx context.Context, arg ListProblemMemoryCardsParams) ([]ProblemMemoryCard, error) {
+func (q *Queries) ListProblemMemoryCards(ctx context.Context, arg ListProblemMemoryCardsParams) ([]LearnProblemMemoryCard, error) {
 	rows, err := q.db.Query(ctx, listProblemMemoryCards, arg.ProfileID, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ProblemMemoryCard{}
+	items := []LearnProblemMemoryCard{}
 	for rows.Next() {
-		var i ProblemMemoryCard
+		var i LearnProblemMemoryCard
 		if err := rows.Scan(
 			&i.ProfileID,
 			&i.ProblemID,
@@ -894,7 +894,7 @@ const listProblemProgress = `-- name: ListProblemProgress :many
 
 select problem_id, attempts, correct, streak, best_streak, mastered,
        run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1::uuid
 order by updated_at desc, problem_id desc
 limit $2
@@ -960,7 +960,7 @@ func (q *Queries) ListProblemProgress(ctx context.Context, arg ListProblemProgre
 const listProblemProgressPage = `-- name: ListProblemProgressPage :many
 select problem_id, attempts, correct, streak, best_streak, mastered,
        run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1::uuid
   and (
     not $2::boolean
@@ -1038,7 +1038,7 @@ func (q *Queries) ListProblemProgressPage(ctx context.Context, arg ListProblemPr
 const listProblemTags = `-- name: ListProblemTags :many
 
 select item_id, tags
-from public.learner_problem_tags
+from learn.learner_problem_tags
 where profile_id = $1::uuid
 order by updated_at desc, item_id
 limit $2
@@ -1083,7 +1083,7 @@ select id::text as id, problem_id, kind, correct, duration_ms,
     'answer', nullif(coalesce(detail->>'answer', detail#>>'{learningEvent,answer}'), '')
   )) as detail,
   created_at
-from public.problem_attempts
+from learn.problem_attempts
 where profile_id = $1::uuid and correct = false
   -- A recommendation impression or click is logged as a non-correct event, not a mistake.
   and coalesce(detail#>>'{learningEvent,recommendationAction}', '') = ''
@@ -1142,7 +1142,7 @@ select id::text as id, problem_id, kind, correct, duration_ms,
     'answer', nullif(coalesce(detail->>'answer', detail#>>'{learningEvent,answer}'), '')
   )) as detail,
   created_at
-from public.problem_attempts
+from learn.problem_attempts
 where profile_id = $1::uuid and correct = false
   -- A recommendation impression or click is logged as a non-correct event, not a mistake.
   and coalesce(detail#>>'{learningEvent,recommendationAction}', '') = ''
@@ -1212,7 +1212,7 @@ func (q *Queries) ListRecentMistakesPage(ctx context.Context, arg ListRecentMist
 const listReviewSchedule = `-- name: ListReviewSchedule :many
 
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1::uuid
 order by due asc, problem_id desc
 limit $2
@@ -1262,7 +1262,7 @@ func (q *Queries) ListReviewSchedule(ctx context.Context, arg ListReviewSchedule
 
 const listReviewSchedulePage = `-- name: ListReviewSchedulePage :many
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1::uuid
   and (
     not $2::boolean
@@ -1327,7 +1327,7 @@ func (q *Queries) ListReviewSchedulePage(ctx context.Context, arg ListReviewSche
 
 const listSyncTombstones = `-- name: ListSyncTombstones :many
 select item_id, variant, deleted_at
-from public.learning_sync_tombstones
+from learn.learning_sync_tombstones
 where profile_id = $1::uuid
   and collection = $2::text
   and (not $3::boolean or item_id = any($4::text[]))
@@ -1379,7 +1379,7 @@ func (q *Queries) ListSyncTombstones(ctx context.Context, arg ListSyncTombstones
 
 const listSyncTombstonesForRows = `-- name: ListSyncTombstonesForRows :many
 select item_id, variant, deleted_at
-from public.learning_sync_tombstones
+from learn.learning_sync_tombstones
 where profile_id = $1::uuid
   and collection = $2::text
   and (item_id, variant) in (
@@ -1429,7 +1429,7 @@ func (q *Queries) ListSyncTombstonesForRows(ctx context.Context, arg ListSyncTom
 }
 
 const setNoteArchived = `-- name: SetNoteArchived :one
-update public.learning_notes
+update learn.learning_notes
 set archived_at = case when $1::boolean then coalesce(archived_at, now()) else null end
 where profile_id = $2::uuid and item_id = $3 and kind = $4
 returning archived_at
@@ -1455,7 +1455,7 @@ func (q *Queries) SetNoteArchived(ctx context.Context, arg SetNoteArchivedParams
 }
 
 const upsertActivityDay = `-- name: UpsertActivityDay :one
-insert into public.study_events (id, profile_id, kind, payload, created_at)
+insert into learn.study_events (id, profile_id, kind, payload, created_at)
 values (
   $1::uuid,
   $2::uuid,
@@ -1467,13 +1467,13 @@ on conflict (id) do update set
   payload = jsonb_build_object(
     'date', excluded.payload->>'date',
     'count', greatest(
-      coalesce((public.study_events.payload->>'count')::int, 0),
+      coalesce((learn.study_events.payload->>'count')::int, 0),
       coalesce((excluded.payload->>'count')::int, 0)
     )
   )
-where public.study_events.profile_id = excluded.profile_id
-  and public.study_events.kind = 'activity_day'
-  and public.study_events.payload->>'date' = excluded.payload->>'date'
+where learn.study_events.profile_id = excluded.profile_id
+  and learn.study_events.kind = 'activity_day'
+  and learn.study_events.payload->>'date' = excluded.payload->>'date'
 returning coalesce(payload->>'date', '')::text as day,
           coalesce((payload->>'count')::int, 0)::int as count
 `
@@ -1506,49 +1506,49 @@ func (q *Queries) UpsertActivityDay(ctx context.Context, arg UpsertActivityDayPa
 
 const upsertAssessmentResult = `-- name: UpsertAssessmentResult :one
 with upserted as (
-insert into public.assessment_results
+insert into learn.assessment_results
   (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
 values
   ($1::uuid, $2, $3,
    $4, $5,
    coalesce($6::text[], '{}'::text[]), now())
 on conflict (profile_id, checkpoint_id) do update set
-  best_pct   = greatest(public.assessment_results.best_pct, excluded.best_pct),
-  attempts   = greatest(public.assessment_results.attempts, excluded.attempts),
+  best_pct   = greatest(learn.assessment_results.best_pct, excluded.best_pct),
+  attempts   = greatest(learn.assessment_results.attempts, excluded.attempts),
   passed_at  = case
-                 when public.assessment_results.passed_at is null then excluded.passed_at
-                 when excluded.passed_at is null then public.assessment_results.passed_at
-                 else least(public.assessment_results.passed_at, excluded.passed_at)
+                 when learn.assessment_results.passed_at is null then excluded.passed_at
+                 when excluded.passed_at is null then learn.assessment_results.passed_at
+                 else least(learn.assessment_results.passed_at, excluded.passed_at)
                end,
   correct_question_ids = coalesce(
     $6::text[],
-    public.assessment_results.correct_question_ids
+    learn.assessment_results.correct_question_ids
   ),
   updated_at = now()
 where (
-  greatest(public.assessment_results.best_pct, excluded.best_pct),
-  greatest(public.assessment_results.attempts, excluded.attempts),
+  greatest(learn.assessment_results.best_pct, excluded.best_pct),
+  greatest(learn.assessment_results.attempts, excluded.attempts),
   case
-    when public.assessment_results.passed_at is null then excluded.passed_at
-    when excluded.passed_at is null then public.assessment_results.passed_at
-    else least(public.assessment_results.passed_at, excluded.passed_at)
+    when learn.assessment_results.passed_at is null then excluded.passed_at
+    when excluded.passed_at is null then learn.assessment_results.passed_at
+    else least(learn.assessment_results.passed_at, excluded.passed_at)
   end,
   coalesce(
     $6::text[],
-    public.assessment_results.correct_question_ids
+    learn.assessment_results.correct_question_ids
   )
 ) is distinct from (
-  public.assessment_results.best_pct,
-  public.assessment_results.attempts,
-  public.assessment_results.passed_at,
-  public.assessment_results.correct_question_ids
+  learn.assessment_results.best_pct,
+  learn.assessment_results.attempts,
+  learn.assessment_results.passed_at,
+  learn.assessment_results.correct_question_ids
 )
 returning checkpoint_id, best_pct, attempts, passed_at, updated_at, correct_question_ids
 )
 select checkpoint_id, best_pct, attempts, passed_at, updated_at, correct_question_ids from upserted
 union all
 select checkpoint_id, best_pct, attempts, passed_at, updated_at, correct_question_ids
-from public.assessment_results
+from learn.assessment_results
 where profile_id = $1::uuid and checkpoint_id = $2
   and not exists (select 1 from upserted)
 `
@@ -1598,15 +1598,15 @@ func (q *Queries) UpsertAssessmentResult(ctx context.Context, arg UpsertAssessme
 }
 
 const upsertCodeDraft = `-- name: UpsertCodeDraft :one
-insert into public.code_drafts (profile_id, item_id, language, code, updated_at)
+insert into learn.code_drafts (profile_id, item_id, language, code, updated_at)
 values ($1::uuid, $2, $3, $4, $5)
 on conflict (profile_id, item_id, language) do update set
   code = case
-    when excluded.updated_at >= public.code_drafts.updated_at
+    when excluded.updated_at >= learn.code_drafts.updated_at
     then excluded.code
-    else public.code_drafts.code
+    else learn.code_drafts.code
   end,
-  updated_at = greatest(public.code_drafts.updated_at, excluded.updated_at)
+  updated_at = greatest(learn.code_drafts.updated_at, excluded.updated_at)
 returning item_id, language, code, updated_at
 `
 
@@ -1646,7 +1646,7 @@ func (q *Queries) UpsertCodeDraft(ctx context.Context, arg UpsertCodeDraftParams
 }
 
 const upsertEnrollment = `-- name: UpsertEnrollment :one
-insert into public.course_enrollments
+insert into learn.course_enrollments
   (profile_id, course_id, last_item_id, progress, completed_at, updated_at)
 values
   ($1::uuid, $2, $3,
@@ -1655,20 +1655,20 @@ on conflict (profile_id, course_id) do update set
   last_item_id = case
     when excluded.last_item_id is not null
       and coalesce($6::timestamptz, statement_timestamp()) + interval '2 minutes'
-        > public.course_enrollments.updated_at
+        > learn.course_enrollments.updated_at
     then excluded.last_item_id
-    else public.course_enrollments.last_item_id
+    else learn.course_enrollments.last_item_id
   end,
-  progress     = greatest(public.course_enrollments.progress, excluded.progress),
-  completed_at = coalesce(public.course_enrollments.completed_at, excluded.completed_at),
-  updated_at   = greatest(public.course_enrollments.updated_at, clock_timestamp())
+  progress     = greatest(learn.course_enrollments.progress, excluded.progress),
+  completed_at = coalesce(learn.course_enrollments.completed_at, excluded.completed_at),
+  updated_at   = greatest(learn.course_enrollments.updated_at, clock_timestamp())
 where (
   excluded.last_item_id is not null
-  and excluded.last_item_id is distinct from public.course_enrollments.last_item_id
+  and excluded.last_item_id is distinct from learn.course_enrollments.last_item_id
   and coalesce($6::timestamptz, statement_timestamp()) + interval '2 minutes'
-    > public.course_enrollments.updated_at
-) or excluded.progress > public.course_enrollments.progress
-  or (public.course_enrollments.completed_at is null and excluded.completed_at is not null)
+    > learn.course_enrollments.updated_at
+) or excluded.progress > learn.course_enrollments.progress
+  or (learn.course_enrollments.completed_at is null and excluded.completed_at is not null)
 returning course_id, enrolled_at, last_item_id, progress, completed_at, updated_at
 `
 
@@ -1715,11 +1715,11 @@ func (q *Queries) UpsertEnrollment(ctx context.Context, arg UpsertEnrollmentPara
 }
 
 const upsertLessonRead = `-- name: UpsertLessonRead :one
-insert into public.lesson_reads (profile_id, item_id, read_at, content_version)
+insert into learn.lesson_reads (profile_id, item_id, read_at, content_version)
 values ($1::uuid, $2, $3,
         $4::text)
 on conflict (profile_id, item_id) do update set
-  read_at = least(public.lesson_reads.read_at, excluded.read_at)
+  read_at = least(learn.lesson_reads.read_at, excluded.read_at)
 returning item_id, read_at, (xmax = 0)::boolean as inserted
 `
 
@@ -1755,18 +1755,18 @@ func (q *Queries) UpsertLessonRead(ctx context.Context, arg UpsertLessonReadPara
 }
 
 const upsertMemoryRoomChoice = `-- name: UpsertMemoryRoomChoice :one
-insert into public.memory_room_choices
+insert into learn.memory_room_choices
   (profile_id, item_id, room_id, chosen_at)
 values
   ($1::uuid, $2, $3,
    $4::timestamptz)
 on conflict (profile_id, item_id) do update set
   room_id = case
-    when excluded.chosen_at >= public.memory_room_choices.chosen_at
+    when excluded.chosen_at >= learn.memory_room_choices.chosen_at
     then excluded.room_id
-    else public.memory_room_choices.room_id
+    else learn.memory_room_choices.room_id
   end,
-  chosen_at = greatest(public.memory_room_choices.chosen_at, excluded.chosen_at),
+  chosen_at = greatest(learn.memory_room_choices.chosen_at, excluded.chosen_at),
   updated_at = now()
 returning profile_id, item_id, room_id, chosen_at, created_at, updated_at
 `
@@ -1780,14 +1780,14 @@ type UpsertMemoryRoomChoiceParams struct {
 
 // Last write wins on the client's pick time, so a stale device replaying an old
 // pick cannot overwrite a newer one made elsewhere.
-func (q *Queries) UpsertMemoryRoomChoice(ctx context.Context, arg UpsertMemoryRoomChoiceParams) (MemoryRoomChoice, error) {
+func (q *Queries) UpsertMemoryRoomChoice(ctx context.Context, arg UpsertMemoryRoomChoiceParams) (LearnMemoryRoomChoice, error) {
 	row := q.db.QueryRow(ctx, upsertMemoryRoomChoice,
 		arg.ProfileID,
 		arg.ItemID,
 		arg.RoomID,
 		arg.ChosenAt,
 	)
-	var i MemoryRoomChoice
+	var i LearnMemoryRoomChoice
 	err := row.Scan(
 		&i.ProfileID,
 		&i.ItemID,
@@ -1800,15 +1800,15 @@ func (q *Queries) UpsertMemoryRoomChoice(ctx context.Context, arg UpsertMemoryRo
 }
 
 const upsertNote = `-- name: UpsertNote :one
-insert into public.learning_notes (profile_id, item_id, kind, body, updated_at)
+insert into learn.learning_notes (profile_id, item_id, kind, body, updated_at)
 values ($1::uuid, $2, $3, $4, $5)
 on conflict (profile_id, item_id, kind) do update set
   body       = case
-                 when excluded.updated_at >= public.learning_notes.updated_at
+                 when excluded.updated_at >= learn.learning_notes.updated_at
                  then excluded.body
-                 else public.learning_notes.body
+                 else learn.learning_notes.body
                end,
-  updated_at = greatest(public.learning_notes.updated_at, excluded.updated_at)
+  updated_at = greatest(learn.learning_notes.updated_at, excluded.updated_at)
 returning item_id, kind, body, updated_at
 `
 
@@ -1846,7 +1846,7 @@ func (q *Queries) UpsertNote(ctx context.Context, arg UpsertNoteParams) (UpsertN
 }
 
 const upsertProblemMemoryPersonal = `-- name: UpsertProblemMemoryPersonal :one
-insert into public.problem_memory_cards
+insert into learn.problem_memory_cards
   (profile_id, problem_id, personal_title, personal_body, personal_updated_at)
 values
   ($1::uuid, $2, $3,
@@ -1854,31 +1854,31 @@ values
 on conflict (profile_id, problem_id) do update set
   personal_title = case
     when excluded.personal_updated_at >= coalesce(
-      public.problem_memory_cards.personal_updated_at,
+      learn.problem_memory_cards.personal_updated_at,
       '-infinity'::timestamptz
     )
     then excluded.personal_title
-    else public.problem_memory_cards.personal_title
+    else learn.problem_memory_cards.personal_title
   end,
   personal_body = case
     when excluded.personal_updated_at >= coalesce(
-      public.problem_memory_cards.personal_updated_at,
+      learn.problem_memory_cards.personal_updated_at,
       '-infinity'::timestamptz
     )
     then excluded.personal_body
-    else public.problem_memory_cards.personal_body
+    else learn.problem_memory_cards.personal_body
   end,
   personal_updated_at = greatest(
-    public.problem_memory_cards.personal_updated_at,
+    learn.problem_memory_cards.personal_updated_at,
     excluded.personal_updated_at
   ),
   updated_at = case
     when excluded.personal_updated_at >= coalesce(
-      public.problem_memory_cards.personal_updated_at,
+      learn.problem_memory_cards.personal_updated_at,
       '-infinity'::timestamptz
     )
     then now()
-    else public.problem_memory_cards.updated_at
+    else learn.problem_memory_cards.updated_at
   end
 returning profile_id, problem_id, personal_title, personal_body, personal_updated_at, scene, scene_updated_at, created_at, updated_at
 `
@@ -1891,7 +1891,7 @@ type UpsertProblemMemoryPersonalParams struct {
 	PersonalUpdatedAt pgtype.Timestamptz `json:"personal_updated_at"`
 }
 
-func (q *Queries) UpsertProblemMemoryPersonal(ctx context.Context, arg UpsertProblemMemoryPersonalParams) (ProblemMemoryCard, error) {
+func (q *Queries) UpsertProblemMemoryPersonal(ctx context.Context, arg UpsertProblemMemoryPersonalParams) (LearnProblemMemoryCard, error) {
 	row := q.db.QueryRow(ctx, upsertProblemMemoryPersonal,
 		arg.ProfileID,
 		arg.ProblemID,
@@ -1899,7 +1899,7 @@ func (q *Queries) UpsertProblemMemoryPersonal(ctx context.Context, arg UpsertPro
 		arg.PersonalBody,
 		arg.PersonalUpdatedAt,
 	)
-	var i ProblemMemoryCard
+	var i LearnProblemMemoryCard
 	err := row.Scan(
 		&i.ProfileID,
 		&i.ProblemID,
@@ -1915,7 +1915,7 @@ func (q *Queries) UpsertProblemMemoryPersonal(ctx context.Context, arg UpsertPro
 }
 
 const upsertProblemMemoryScene = `-- name: UpsertProblemMemoryScene :one
-insert into public.problem_memory_cards
+insert into learn.problem_memory_cards
   (profile_id, problem_id, scene, scene_updated_at)
 values
   ($1::uuid, $2, $3::jsonb,
@@ -1923,23 +1923,23 @@ values
 on conflict (profile_id, problem_id) do update set
   scene = case
     when excluded.scene_updated_at >= coalesce(
-      public.problem_memory_cards.scene_updated_at,
+      learn.problem_memory_cards.scene_updated_at,
       '-infinity'::timestamptz
     )
     then excluded.scene
-    else public.problem_memory_cards.scene
+    else learn.problem_memory_cards.scene
   end,
   scene_updated_at = greatest(
-    public.problem_memory_cards.scene_updated_at,
+    learn.problem_memory_cards.scene_updated_at,
     excluded.scene_updated_at
   ),
   updated_at = case
     when excluded.scene_updated_at >= coalesce(
-      public.problem_memory_cards.scene_updated_at,
+      learn.problem_memory_cards.scene_updated_at,
       '-infinity'::timestamptz
     )
     then now()
-    else public.problem_memory_cards.updated_at
+    else learn.problem_memory_cards.updated_at
   end
 returning profile_id, problem_id, personal_title, personal_body, personal_updated_at, scene, scene_updated_at, created_at, updated_at
 `
@@ -1951,14 +1951,14 @@ type UpsertProblemMemorySceneParams struct {
 	SceneUpdatedAt pgtype.Timestamptz `json:"scene_updated_at"`
 }
 
-func (q *Queries) UpsertProblemMemoryScene(ctx context.Context, arg UpsertProblemMemorySceneParams) (ProblemMemoryCard, error) {
+func (q *Queries) UpsertProblemMemoryScene(ctx context.Context, arg UpsertProblemMemorySceneParams) (LearnProblemMemoryCard, error) {
 	row := q.db.QueryRow(ctx, upsertProblemMemoryScene,
 		arg.ProfileID,
 		arg.ProblemID,
 		arg.Scene,
 		arg.SceneUpdatedAt,
 	)
-	var i ProblemMemoryCard
+	var i LearnProblemMemoryCard
 	err := row.Scan(
 		&i.ProfileID,
 		&i.ProblemID,
@@ -1975,7 +1975,7 @@ func (q *Queries) UpsertProblemMemoryScene(ctx context.Context, arg UpsertProble
 
 const upsertProblemProgress = `-- name: UpsertProblemProgress :one
 with upserted as (
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, attempts, correct, streak, best_streak, mastered,
    run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels)
 values
@@ -1990,74 +1990,74 @@ values
         else null end,
    $11, now(), coalesce($12::jsonb, '{}'::jsonb))
 on conflict (profile_id, problem_id) do update set
-  attempts        = greatest(public.problem_progress.attempts, excluded.attempts),
+  attempts        = greatest(learn.problem_progress.attempts, excluded.attempts),
   correct         = case
                       when excluded.problem_id like 'dojo:_%'
-                      then greatest(public.problem_progress.correct, excluded.correct)
+                      then greatest(learn.problem_progress.correct, excluded.correct)
                       else least(
-                        greatest(public.problem_progress.correct, excluded.correct),
-                        greatest(public.problem_progress.attempts, excluded.attempts))
+                        greatest(learn.problem_progress.correct, excluded.correct),
+                        greatest(learn.problem_progress.attempts, excluded.attempts))
                     end,
-  best_streak     = greatest(public.problem_progress.best_streak, excluded.best_streak),
-  mastered        = public.problem_progress.mastered or excluded.mastered,
+  best_streak     = greatest(learn.problem_progress.best_streak, excluded.best_streak),
+  mastered        = learn.problem_progress.mastered or excluded.mastered,
   run_passed_version = case
                          when excluded.run_passed
                           and (
-                            public.problem_progress.run_passed = false
-                            or public.problem_progress.run_passed_at is null
-                            or excluded.run_passed_at >= public.problem_progress.run_passed_at
+                            learn.problem_progress.run_passed = false
+                            or learn.problem_progress.run_passed_at is null
+                            or excluded.run_passed_at >= learn.problem_progress.run_passed_at
                           )
                          then excluded.run_passed_version
-                         else public.problem_progress.run_passed_version end,
+                         else learn.problem_progress.run_passed_version end,
   run_passed_at   = greatest(
-                      public.problem_progress.run_passed_at,
+                      learn.problem_progress.run_passed_at,
                       excluded.run_passed_at),
-  run_passed      = public.problem_progress.run_passed or excluded.run_passed,
+  run_passed      = learn.problem_progress.run_passed or excluded.run_passed,
   streak          = case
                       when excluded.last_attempt_at is not null
-                       and (public.problem_progress.last_attempt_at is null
-                            or excluded.last_attempt_at >= public.problem_progress.last_attempt_at)
+                       and (learn.problem_progress.last_attempt_at is null
+                            or excluded.last_attempt_at >= learn.problem_progress.last_attempt_at)
                       then excluded.streak
-                      else public.problem_progress.streak end,
-  last_attempt_at = greatest(public.problem_progress.last_attempt_at, excluded.last_attempt_at),
-  dojo_levels     = public.merge_dojo_level_progress(public.problem_progress.dojo_levels, excluded.dojo_levels),
+                      else learn.problem_progress.streak end,
+  last_attempt_at = greatest(learn.problem_progress.last_attempt_at, excluded.last_attempt_at),
+  dojo_levels     = learn.merge_dojo_level_progress(learn.problem_progress.dojo_levels, excluded.dojo_levels),
   updated_at      = now()
 where (
-  greatest(public.problem_progress.attempts, excluded.attempts),
+  greatest(learn.problem_progress.attempts, excluded.attempts),
   case
     when excluded.problem_id like 'dojo:_%'
-    then greatest(public.problem_progress.correct, excluded.correct)
+    then greatest(learn.problem_progress.correct, excluded.correct)
     else least(
-      greatest(public.problem_progress.correct, excluded.correct),
-      greatest(public.problem_progress.attempts, excluded.attempts))
+      greatest(learn.problem_progress.correct, excluded.correct),
+      greatest(learn.problem_progress.attempts, excluded.attempts))
   end,
-  greatest(public.problem_progress.best_streak, excluded.best_streak),
-  public.problem_progress.mastered or excluded.mastered,
+  greatest(learn.problem_progress.best_streak, excluded.best_streak),
+  learn.problem_progress.mastered or excluded.mastered,
   case
     when excluded.run_passed
      and (
-       public.problem_progress.run_passed = false
-       or public.problem_progress.run_passed_at is null
-       or excluded.run_passed_at >= public.problem_progress.run_passed_at
+       learn.problem_progress.run_passed = false
+       or learn.problem_progress.run_passed_at is null
+       or excluded.run_passed_at >= learn.problem_progress.run_passed_at
      )
     then excluded.run_passed_version
-    else public.problem_progress.run_passed_version end,
-  greatest(public.problem_progress.run_passed_at, excluded.run_passed_at),
-  public.problem_progress.run_passed or excluded.run_passed,
+    else learn.problem_progress.run_passed_version end,
+  greatest(learn.problem_progress.run_passed_at, excluded.run_passed_at),
+  learn.problem_progress.run_passed or excluded.run_passed,
   case
     when excluded.last_attempt_at is not null
-     and (public.problem_progress.last_attempt_at is null
-          or excluded.last_attempt_at >= public.problem_progress.last_attempt_at)
+     and (learn.problem_progress.last_attempt_at is null
+          or excluded.last_attempt_at >= learn.problem_progress.last_attempt_at)
     then excluded.streak
-    else public.problem_progress.streak end,
-  greatest(public.problem_progress.last_attempt_at, excluded.last_attempt_at),
-  public.merge_dojo_level_progress(public.problem_progress.dojo_levels, excluded.dojo_levels)
+    else learn.problem_progress.streak end,
+  greatest(learn.problem_progress.last_attempt_at, excluded.last_attempt_at),
+  learn.merge_dojo_level_progress(learn.problem_progress.dojo_levels, excluded.dojo_levels)
 ) is distinct from (
-  public.problem_progress.attempts, public.problem_progress.correct,
-  public.problem_progress.best_streak, public.problem_progress.mastered,
-  public.problem_progress.run_passed_version, public.problem_progress.run_passed_at,
-  public.problem_progress.run_passed, public.problem_progress.streak,
-  public.problem_progress.last_attempt_at, public.problem_progress.dojo_levels
+  learn.problem_progress.attempts, learn.problem_progress.correct,
+  learn.problem_progress.best_streak, learn.problem_progress.mastered,
+  learn.problem_progress.run_passed_version, learn.problem_progress.run_passed_at,
+  learn.problem_progress.run_passed, learn.problem_progress.streak,
+  learn.problem_progress.last_attempt_at, learn.problem_progress.dojo_levels
 )
 returning problem_id, attempts, correct, streak, best_streak, mastered,
           run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
@@ -2068,7 +2068,7 @@ from upserted
 union all
 select problem_id, attempts, correct, streak, best_streak, mastered,
        run_passed, run_passed_version, run_passed_at, last_attempt_at, updated_at, dojo_levels
-from public.problem_progress
+from learn.problem_progress
 where profile_id = $1::uuid and problem_id = $2
   and not exists (select 1 from upserted)
 `
@@ -2144,7 +2144,7 @@ func (q *Queries) UpsertProblemProgress(ctx context.Context, arg UpsertProblemPr
 }
 
 const upsertProblemTag = `-- name: UpsertProblemTag :exec
-insert into public.learner_problem_tags (profile_id, item_id, tags, updated_at)
+insert into learn.learner_problem_tags (profile_id, item_id, tags, updated_at)
 values (
   $1::uuid,
   $2,
@@ -2169,79 +2169,79 @@ func (q *Queries) UpsertProblemTag(ctx context.Context, arg UpsertProblemTagPara
 
 const upsertReviewCard = `-- name: UpsertReviewCard :one
 with upserted as (
-insert into public.review_schedule
+insert into learn.review_schedule
   (profile_id, problem_id, due, interval_days, reps, fsrs, updated_at)
 values
   ($1::uuid, $2, $3,
    $4, $5, $6, now())
 on conflict (profile_id, problem_id) do update set
-  reps          = greatest(public.review_schedule.reps, excluded.reps),
-  due           = case when excluded.reps > public.review_schedule.reps
-                         or (excluded.reps = public.review_schedule.reps
-                             and excluded.due > public.review_schedule.due)
-                       then excluded.due else public.review_schedule.due end,
-  interval_days = case when excluded.reps > public.review_schedule.reps
-                         or (excluded.reps = public.review_schedule.reps
-                             and excluded.due > public.review_schedule.due)
-                       then excluded.interval_days else public.review_schedule.interval_days end,
+  reps          = greatest(learn.review_schedule.reps, excluded.reps),
+  due           = case when excluded.reps > learn.review_schedule.reps
+                         or (excluded.reps = learn.review_schedule.reps
+                             and excluded.due > learn.review_schedule.due)
+                       then excluded.due else learn.review_schedule.due end,
+  interval_days = case when excluded.reps > learn.review_schedule.reps
+                         or (excluded.reps = learn.review_schedule.reps
+                             and excluded.due > learn.review_schedule.due)
+                       then excluded.interval_days else learn.review_schedule.interval_days end,
   fsrs          = case
-                    when excluded.reps > public.review_schedule.reps
-                      or (excluded.reps = public.review_schedule.reps
-                          and excluded.due > public.review_schedule.due)
+                    when excluded.reps > learn.review_schedule.reps
+                      or (excluded.reps = learn.review_schedule.reps
+                          and excluded.due > learn.review_schedule.due)
                     then case
                       when excluded.fsrs is null
                         or excluded.fsrs = 'null'::jsonb
                         or excluded.fsrs = '{}'::jsonb
-                      then public.review_schedule.fsrs
+                      then learn.review_schedule.fsrs
                       else excluded.fsrs
                     end
-                    when excluded.reps < public.review_schedule.reps
-                      or (excluded.reps = public.review_schedule.reps
-                          and excluded.due < public.review_schedule.due)
+                    when excluded.reps < learn.review_schedule.reps
+                      or (excluded.reps = learn.review_schedule.reps
+                          and excluded.due < learn.review_schedule.due)
                     then case
-                      when public.review_schedule.fsrs is null
-                        or public.review_schedule.fsrs = 'null'::jsonb
-                        or public.review_schedule.fsrs = '{}'::jsonb
+                      when learn.review_schedule.fsrs is null
+                        or learn.review_schedule.fsrs = 'null'::jsonb
+                        or learn.review_schedule.fsrs = '{}'::jsonb
                       then excluded.fsrs
-                      else public.review_schedule.fsrs
+                      else learn.review_schedule.fsrs
                     end
                     else case
                       when excluded.fsrs is null
                         or excluded.fsrs = 'null'::jsonb
                         or excluded.fsrs = '{}'::jsonb
-                      then public.review_schedule.fsrs
+                      then learn.review_schedule.fsrs
                       else excluded.fsrs
                     end
                   end,
   updated_at    = now()
-where excluded.reps > public.review_schedule.reps
-   or (excluded.reps = public.review_schedule.reps
-       and excluded.due > public.review_schedule.due)
+where excluded.reps > learn.review_schedule.reps
+   or (excluded.reps = learn.review_schedule.reps
+       and excluded.due > learn.review_schedule.due)
    or case
-        when excluded.reps < public.review_schedule.reps
-          or (excluded.reps = public.review_schedule.reps
-              and excluded.due < public.review_schedule.due)
+        when excluded.reps < learn.review_schedule.reps
+          or (excluded.reps = learn.review_schedule.reps
+              and excluded.due < learn.review_schedule.due)
         then case
-          when public.review_schedule.fsrs is null
-            or public.review_schedule.fsrs = 'null'::jsonb
-            or public.review_schedule.fsrs = '{}'::jsonb
+          when learn.review_schedule.fsrs is null
+            or learn.review_schedule.fsrs = 'null'::jsonb
+            or learn.review_schedule.fsrs = '{}'::jsonb
           then excluded.fsrs
-          else public.review_schedule.fsrs
+          else learn.review_schedule.fsrs
         end
         else case
           when excluded.fsrs is null
             or excluded.fsrs = 'null'::jsonb
             or excluded.fsrs = '{}'::jsonb
-          then public.review_schedule.fsrs
+          then learn.review_schedule.fsrs
           else excluded.fsrs
         end
-      end is distinct from public.review_schedule.fsrs
+      end is distinct from learn.review_schedule.fsrs
 returning problem_id, due, interval_days, reps, fsrs, updated_at
 )
 select problem_id, due, interval_days, reps, fsrs, updated_at from upserted
 union all
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1::uuid and problem_id = $2
   and not exists (select 1 from upserted)
 `
@@ -2294,11 +2294,11 @@ func (q *Queries) UpsertReviewCard(ctx context.Context, arg UpsertReviewCardPara
 
 const upsertSyncTombstone = `-- name: UpsertSyncTombstone :exec
 
-insert into public.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
+insert into learn.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
 values ($1::uuid, $2::text, $3::text,
         $4::text, $5::timestamptz)
 on conflict (profile_id, collection, item_id, variant) do update set
-  deleted_at = greatest(public.learning_sync_tombstones.deleted_at, excluded.deleted_at)
+  deleted_at = greatest(learn.learning_sync_tombstones.deleted_at, excluded.deleted_at)
 `
 
 type UpsertSyncTombstoneParams struct {

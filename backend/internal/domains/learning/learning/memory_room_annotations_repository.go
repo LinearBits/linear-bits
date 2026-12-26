@@ -31,7 +31,7 @@ func decodeMemoryRoomPlacements(raw []byte) []memoryRoomPlacement {
 	return placements
 }
 
-func memoryRoomAnnotationRowFromDB(row sqlcgen.MemoryRoomAnnotation) memoryRoomAnnotationRow {
+func memoryRoomAnnotationRowFromDB(row sqlcgen.LearnMemoryRoomAnnotation) memoryRoomAnnotationRow {
 	out := memoryRoomAnnotationRow{
 		ItemID: row.ItemID, RoomID: row.RoomID, AssetKey: row.AssetKey,
 		Placements:  decodeMemoryRoomPlacements(row.Placements),
@@ -140,7 +140,7 @@ func (r *Repository) PutMemoryRoomAnnotation(
 	if err != nil {
 		return memoryRoomAnnotationRow{}, err
 	}
-	var existing sqlcgen.MemoryRoomAnnotation
+	var existing sqlcgen.LearnMemoryRoomAnnotation
 	hasRow := false
 	for _, row := range existingRows {
 		if row.AssetKey == req.AssetKey {

@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/billingtest"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/profiletest"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -42,7 +43,8 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
-	member := profiletest.EngagementProfile(t, ctx, pool, "free", false)
+	member := profiletest.EngagementProfile(t, ctx, pool, false)
+	billingtest.SeedAccountPlan(t, ctx, pool, member, "free")
 	repos := newWiredRepositories(db)
 	profiles := newJobsProfileStoreAdapter(repos.profiles)
 	session := mcpConsentSession{}
@@ -101,7 +103,7 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 	token := "ljx_daily-limit-" + member
 	hash := sha256.Sum256([]byte(token))
 	if _, err := pool.Exec(ctx, `
-		insert into linear_job.jobtrace_extension_tokens (profile_id, name, token_hash, token_prefix, scopes, expires_at)
+		insert into jobs.jobtrace_extension_tokens (profile_id, name, token_hash, token_prefix, scopes, expires_at)
 		values ($1::uuid, 'Daily limit', $2, 'ljx_daily', '{applications:read,applications:write}', now() + interval '1 hour')`,
 		member, hex.EncodeToString(hash[:])); err != nil {
 		t.Fatal(err)
@@ -141,7 +143,7 @@ func TestJobsDailyLimitUsesTheBillingCatalog(t *testing.T) {
 		t.Fatalf("capture past the limit: %d %v", code, body)
 	}
 
-	if _, err := pool.Exec(ctx, `update public.profiles set plan_id = 'pro', subscription_status = 'active', current_period_end = now() + interval '30 days' where id = $1::uuid`, member); err != nil {
+	if _, err := pool.Exec(ctx, `update billing.accounts set plan_id = 'pro', subscription_status = 'active', current_period_end = now() + interval '30 days' where user_id = $1::uuid`, member); err != nil {
 		t.Fatal(err)
 	}
 	if session.member, err = profiles.ProfileByID(ctx, member); err != nil {

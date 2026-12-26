@@ -26,7 +26,7 @@ func EndSessionsForBookingTx(ctx context.Context, q database.DBTX, bookingID, li
 		}
 	}
 	rows, err := q.Query(ctx, `
-update public.interview_sessions s
+update collab.interview_sessions s
 set status = 'ended', ended_at = coalesce(s.ended_at, now()), updated_at = now()
 where s.status <> 'ended'
   and (
@@ -54,7 +54,7 @@ func RoomCodeClaimed(ctx context.Context, q database.DBTX, roomCode string) (boo
 	var claimed bool
 	err := q.QueryRow(ctx, `
 select exists (
-  select 1 from public.interview_sessions s
+  select 1 from collab.interview_sessions s
   where s.room_code = $1
 )`, roomCode).Scan(&claimed)
 	return claimed, err
@@ -69,12 +69,12 @@ func FilterProtectedYjsDocs(ctx context.Context, q database.DBTX, docPrefix stri
 	}
 	rows, err := q.Query(ctx, `
 select $2 || s.id::text
-from public.interview_sessions s
+from collab.interview_sessions s
 where (s.purpose = 'study' or s.status = 'active')
   and ($2 || s.id::text) = any($1::text[])
 union
 select s.room_code
-from public.interview_sessions s
+from collab.interview_sessions s
 where (s.purpose = 'study' or s.status = 'active')
   and s.room_code = any($1::text[])`, candidates, docPrefix)
 	if err != nil {
@@ -95,7 +95,7 @@ where (s.purpose = 'study' or s.status = 'active')
 // interview session claims roomExpr (parameterised by $1).
 func SessionRoomClaimGuardSQL(roomExpr string) string {
 	return `not exists (
-		        select 1 from public.interview_sessions s
+		        select 1 from collab.interview_sessions s
 		        where s.room_code = ` + roomExpr + ` and s.owner_profile_id is distinct from $1
 		      )`
 }
@@ -104,10 +104,10 @@ func SessionRoomClaimGuardSQL(roomExpr string) string {
 // doc names and unshared room codes owned by profile $1.
 func SessionOwnedRoomDocsSQL(extraGuards ...string) string {
 	var b strings.Builder
-	b.WriteString(`select 'interview:' || id::text from public.interview_sessions
+	b.WriteString(`select 'interview:' || id::text from collab.interview_sessions
 		    where owner_profile_id = $1
 		   union
-		   select s.room_code from public.interview_sessions s
+		   select s.room_code from collab.interview_sessions s
 		    where s.owner_profile_id = $1 and s.room_code is not null`)
 	for _, g := range extraGuards {
 		b.WriteString("\n\t\t      and ")
@@ -115,7 +115,7 @@ func SessionOwnedRoomDocsSQL(extraGuards ...string) string {
 	}
 	b.WriteString(`
 		      and not exists (
-		        select 1 from public.interview_sessions other
+		        select 1 from collab.interview_sessions other
 		        where other.room_code = s.room_code and other.owner_profile_id is distinct from $1
 		      )`)
 	return b.String()

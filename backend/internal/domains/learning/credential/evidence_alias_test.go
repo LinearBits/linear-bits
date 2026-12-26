@@ -18,7 +18,7 @@ func TestEvidenceQueriesAcceptItemAndProblemIDs(t *testing.T) {
 	aliasSQL := strings.ToLower(string(aliasBytes))
 	for _, want := range []string{
 		"where nullif(i.problem_id, '') = $1",
-		"from public.items i where i.id = $1",
+		"from learn.items i where i.id = $1",
 	} {
 		if !strings.Contains(aliasSQL, want) {
 			t.Errorf("content alias query is missing %q", want)
@@ -56,20 +56,20 @@ func TestEvidenceAcceptsRunUnderEitherIDPostgres(t *testing.T) {
 	itemID := "cred-alias-item-" + suffix
 	t.Cleanup(func() {
 		bg := context.Background()
-		_, _ = pool.Exec(bg, `delete from public.problem_progress where profile_id = $1::uuid`, profileID)
-		_, _ = pool.Exec(bg, `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(bg, `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(bg, `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(bg, `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problem_progress where profile_id = $1::uuid`, profileID)
+		_, _ = pool.Exec(bg, `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(bg, `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(bg, `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(bg, `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Alias course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Alias topic')`, []any{topicID, courseID}},
-		{`insert into public.problems (id, title) values ($1, 'Alias problem')`, []any{problemID}},
-		{`insert into public.items (id, course_id, topic_id, kind, problem_id, title, published_at)
+		{`insert into learn.courses (id, title) values ($1, 'Alias course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Alias topic')`, []any{topicID, courseID}},
+		{`insert into learn.problems (id, title) values ($1, 'Alias problem')`, []any{problemID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, problem_id, title, published_at)
 		  values ($1, $2, $3, 'problem', $4, 'Alias item', now())`, []any{itemID, courseID, topicID, problemID}},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {
@@ -78,11 +78,11 @@ func TestEvidenceAcceptsRunUnderEitherIDPostgres(t *testing.T) {
 	}
 
 	for _, latchedUnder := range []string{itemID, problemID} {
-		if _, err := pool.Exec(ctx, `delete from public.problem_progress where profile_id = $1::uuid`, profileID); err != nil {
+		if _, err := pool.Exec(ctx, `delete from learn.problem_progress where profile_id = $1::uuid`, profileID); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_progress
+insert into learn.problem_progress
   (profile_id, problem_id, attempts, correct, mastered, run_passed, run_passed_version, run_passed_at, updated_at)
 values ($1::uuid, $2, 1, 1, true, true, '1', now(), now())`, profileID, latchedUnder); err != nil {
 			t.Fatal(err)

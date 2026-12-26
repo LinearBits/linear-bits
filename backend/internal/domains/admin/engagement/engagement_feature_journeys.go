@@ -45,7 +45,7 @@ func (h *Handler) queryEngagementFeatureJourneys(ctx context.Context, w engageme
 with first_use as (
   select e.profile_id,e.session_id,e.name,e.problem_id,e.room_id,e.content_id,
          min(e.created_at) used_at
-  from public.product_engagement_events e
+  from platform.product_engagement_events e
   where e.created_at >= $1 and e.created_at < $2
     and e.name in ('room_opened','animation_started','dojo_started','similarity_opened',
       'explanation_requested','room_3d_activated','library_viewed','big_o_viewed','alphabet_viewed')
@@ -55,12 +55,12 @@ with first_use as (
   group by e.profile_id,e.session_id,e.name,e.problem_id,e.room_id,e.content_id
 )
 select f.profile_id::text, f.session_id::text, f.name, f.problem_id, f.used_at,
-  exists (select 1 from public.product_engagement_events e
+  exists (select 1 from platform.product_engagement_events e
     where e.profile_id=f.profile_id and e.name='editor_action' and e.action in ('run','submit')
       and e.created_at > f.used_at and e.created_at < $2
       and ((f.problem_id<>'' and e.problem_id=f.problem_id and e.created_at < f.used_at+interval '7 days')
         or (f.problem_id='' and e.session_id=f.session_id and e.created_at < f.used_at+interval '1 hour'))) attempted,
-  exists (select 1 from public.product_engagement_events e
+  exists (select 1 from platform.product_engagement_events e
     where e.profile_id=f.profile_id and e.session_id=f.session_id
       and e.name=case when f.name='animation_started' then 'animation_completed'
                       when f.name='dojo_started' then 'dojo_completed' else '' end
@@ -168,14 +168,14 @@ select e.profile_id::text, e.name,
   e.action,
   case when e.name='room_3d_activated' then e.room_id
        when e.problem_id<>'' then e.problem_id else e.content_id end subject,
-  exists (select 1 from public.product_engagement_events next
+  exists (select 1 from platform.product_engagement_events next
     where next.profile_id=e.profile_id and next.session_id=e.session_id and next.name='problem_opened'
       and next.created_at>e.created_at and next.created_at<least(e.created_at+interval '1 hour',$2)) later_problem,
-  exists (select 1 from public.product_engagement_events next
+  exists (select 1 from platform.product_engagement_events next
     where next.profile_id=e.profile_id and next.session_id=e.session_id
       and (next.name='run_completed' or (next.name='editor_action' and next.action in ('run','submit')))
       and next.created_at>e.created_at and next.created_at<least(e.created_at+interval '1 hour',$2)) later_run
-from public.product_engagement_events e
+from platform.product_engagement_events e
 where e.created_at >= $1 and e.created_at < $2
   and e.name in ('room_opened','animation_started','dojo_started','similarity_opened',
     'similar_problem_opened','explanation_requested','room_3d_activated',

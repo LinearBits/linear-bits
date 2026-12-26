@@ -23,7 +23,7 @@ func (h *Handler) loadStudioPreferencesIn(ctx context.Context, q studioQuerier, 
 		var pref YouTubeStudioPreferences
 		err := q.QueryRow(ctx, `
 			SELECT profile_id, ai_provider, ai_model, ai_api_key, teleprompter_settings_json, updated_at
-			FROM public.youtube_studio_preferences
+			FROM video.youtube_studio_preferences
 			WHERE profile_id = $1
 		`, key).Scan(
 			&pref.ProfileID,
@@ -77,7 +77,7 @@ func (h *Handler) saveStudioPreferencesIn(ctx context.Context, q studioQuerier, 
 		// process memory answered 200 while the next database read showed the
 		// old row.
 		_, err := q.Exec(ctx, `
-			INSERT INTO public.youtube_studio_preferences (
+			INSERT INTO video.youtube_studio_preferences (
 				profile_id, ai_provider, ai_model, ai_api_key, teleprompter_settings_json, updated_at
 			) VALUES ($1, $2, $3, $4, $5, $6)
 			ON CONFLICT (profile_id) DO UPDATE SET

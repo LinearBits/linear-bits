@@ -28,14 +28,14 @@ func TestStudyBoardPurposeRoundTrip(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-		insert into public.profiles (display_name, is_anonymous)
+		insert into identity.users (display_name, is_anonymous)
 		values ('Study board purpose integration', false)
 		returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 
 	db := database.NewDB(pool)

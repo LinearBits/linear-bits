@@ -16,12 +16,12 @@ func TestActivityDayRepositoryPreservesBothLocalDatesAfterOutOfOrderWrites(t *te
 	ctx := context.Background()
 	const profileID = "30000000-0000-4000-8000-000000000730"
 	if _, err := pool.Exec(ctx,
-		`insert into public.profiles (id, email, display_name) values ($1, $2, 'Activity Days')`,
+		`insert into identity.users (id, email, display_name) values ($1, $2, 'Activity Days')`,
 		profileID, profileID+"@example.test"); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		if _, err := pool.Exec(ctx, `delete from public.profiles where id = $1`, profileID); err != nil {
+		if _, err := pool.Exec(ctx, `delete from identity.users where id = $1`, profileID); err != nil {
 			t.Error(err)
 		}
 	})

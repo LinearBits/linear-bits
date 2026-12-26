@@ -202,8 +202,9 @@ at boot. The details are in [Database](DATABASE.md#account-data-export-erasure-a
 Every table the migrations in `backend/db/migrations/` create has one owner in
 [`backend/db/ownership.yaml`](../backend/db/ownership.yaml): a backend unit (`domains/<group>/<pkg>`,
 `platform/<pkg>`, `app` or `shared/<pkg>`, the units `imports_test.go` uses) or a sibling repository
-(`repo:linear-erp`, `repo:linear-job`). A schema may name a default owner; every `public` table is
-listed. Only the owner reads or writes its tables, and everyone else calls the owner.
+(`repo:linear-erp`, `repo:linear-job`, `repo:linear-video`). A schema may name a default owner; tables
+in explicit schemas (`identity`, `platform`, `learn`, `collab`, `video`) list their owners individually,
+while `public` holds only extensions and `public.schema_migrations`. Only the owner reads or writes its tables, and everyone else calls the owner.
 [`table_ownership_test.go`](../backend/internal/archtest/table_ownership_test.go) enforces it, with
 today's cross-owner pairs frozen shrink-only in
 `backend/internal/archtest/testdata/table_ownership_baseline.txt`; a new table needs an entry before
@@ -227,8 +228,8 @@ inventory with each declaration, and `route_access_test.go` and `route_entitleme
 | State                                                       | System of record                                                                                                            |
 | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Accounts, entitlements, learning progress, content, billing | Go API + PostgreSQL                                                                                                         |
-| Jobs applications, résumés, employer data                   | Embedded Linear Jobs (`../linear-job/backend` via `backend/shared/jobcontract`) + PostgreSQL `linear_job` schema                                                        |
-| Live collaborative document state                           | Hocuspocus/Yjs + PostgreSQL (`yjs_documents`), reached at the Go API `/collab` websocket when `COLLAB_RELAY_EMBEDDED=true`  |
+| Jobs applications, résumés, employer data                   | Embedded Linear Jobs (`../linear-job/backend` via `backend/shared/jobcontract`) + PostgreSQL `jobs` schema                                                        |
+| Live collaborative document state                           | Hocuspocus/Yjs + PostgreSQL (`collab.yjs_documents`), reached at the Go API `/collab` websocket when `COLLAB_RELAY_EMBEDDED=true`  |
 | Browser preferences and recoverable guest progress          | Client storage, migrated after sign-in                                                                                      |
 | Problem and lesson source                                   | TypeScript content sources plus generated SQL/catalog artifacts                                                             |
 | Animation modules                                           | `packages/anim-runtime` (which also exports `@linear-anim/runtime/loader`) and `packages/anim-animations`, shipped inside the Learn bundle |
@@ -369,14 +370,14 @@ This repository keeps only the integration contract:
   `-tags jobs_embedded` through `backend/shared/jobcontract` and
   `backend/internal/app/subsystem_jobs_embedded.go`; the host never imports Jobs packages
   elsewhere.
-- **Data:** Jobs owns the `linear_job` schema, migrated from this repository's
-  `backend/db/migrations/` (see [DATABASE.md](DATABASE.md)).
+- **Data:** Jobs owns the `jobs` schema, migrated from this repository's
+  `backend/db/migrations/jobs/` (see [DATABASE.md](DATABASE.md)).
 - The optional Jobs private workspace receives its own download-only object store, verified
   admin email and encryption key through `shared/jobcontract.PrivateWorkspace`. Its
   `JOBS_PRIVATE_*` settings are independent of the media bucket. Incomplete settings or
   a shared bucket disable this feature. Impersonation guards cover the full private route
   prefix. Jobs stores the designated administrator's tracker and reminder history in
-  `linear_job.private_follow_ups` as a revisioned ciphertext, separate from the shared
+  `jobs.private_follow_ups` as a revisioned ciphertext, separate from the shared
   pipeline and notification outbox. The two private follow-up and reminder routes accept
   `X-Jobs-Profile` to detect session changes. The dedicated object store remains read-only.
 - **Host seams Jobs may import:** `@/lib`, `@/platform`, `@/design` and `@/shell/<slice>`

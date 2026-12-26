@@ -18,7 +18,7 @@ type SearchHitRow struct {
 	Score    float64
 }
 
-// SearchSessions runs full-text/trigram search over public.interview_sessions.
+// SearchSessions runs full-text/trigram search over collab.interview_sessions.
 func SearchSessions(
 	ctx context.Context,
 	q database.DBTX,
@@ -35,7 +35,7 @@ select 'interview'::text as kind,
        case when $5::bool then '' else left(coalesce(notes, ''), 120) end as subtitle,
        ('/interview/' || id::text) as url,
        greatest(case when $5::bool then 0 else ts_rank(search_vector, websearch_to_tsquery('english', $2)) end, similarity(title, $2::text) * 0.5)::float8 as score
-from public.interview_sessions
+from collab.interview_sessions
 where owner_profile_id = $1
   and case when $5::bool then title ilike $3 escape '\'
            else search_vector @@ websearch_to_tsquery('english', $2) or title % $2::text end

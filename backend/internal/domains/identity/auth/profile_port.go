@@ -17,7 +17,7 @@ type ResetProfileState struct {
 	EmailVerified bool
 }
 
-// ProfileAuthPort abstracts every direct read/write of public.profiles (owned
+// ProfileAuthPort abstracts every direct read/write of identity.users (owned
 // by domains/identity/profile) that auth's sign-in, activation, grant-flag, and
 // password-reset flows execute inside their own transactions.
 type ProfileAuthPort interface {
@@ -36,14 +36,14 @@ type ProfileAuthPort interface {
 
 var errProfileAuthPortUnavailable = errors.New("auth: profile auth port not configured")
 
-// WithProfileAuthPort wires the public.profiles auth adapter into CredentialStore.
+// WithProfileAuthPort wires the identity.users auth adapter into CredentialStore.
 func WithProfileAuthPort(port ProfileAuthPort) CredentialStoreOption {
 	return func(s *CredentialStore) {
 		s.profileAuth = port
 	}
 }
 
-// WithHandlerProfileAuthPort wires the public.profiles auth adapter into Handler.
+// WithHandlerProfileAuthPort wires the identity.users auth adapter into Handler.
 func WithHandlerProfileAuthPort(port ProfileAuthPort) Option {
 	return func(s *Handler) {
 		s.profileAuth = port

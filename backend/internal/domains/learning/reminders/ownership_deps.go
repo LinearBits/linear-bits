@@ -44,7 +44,7 @@ type CatalogPort interface {
 	AccessibleReviewProblemIDs(ctx context.Context, reviewProblemIDs []string, fullLibrary bool, freeIDs []string) (map[string]bool, error)
 }
 
-// ReviewScheduleItem is one row from public.review_schedule.
+// ReviewScheduleItem is one row from learn.review_schedule.
 type ReviewScheduleItem struct {
 	ProblemID string
 	Due       time.Time

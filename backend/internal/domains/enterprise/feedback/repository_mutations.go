@@ -104,13 +104,13 @@ func updateFeedback(ctx context.Context, q feedbackRowQueryer, id string, patch 
 	var previousStatus string
 	item, err := scanRow(trailingScan{q.QueryRow(ctx, fmt.Sprintf(`
 with prior as (
-  select status from crm_ops.tickets where id = $1 and ticket_origin = 'product_feedback'
+  select status from platform.feedback_tickets where id = $1
 ), updated as (
-  update crm_ops.tickets set %s where id = $1 and ticket_origin = 'product_feedback' returning *
+  update platform.feedback_tickets set %s where id = $1 returning *
 )
 select`+selectColumns+`, (select status from prior)
 from updated f
-left join crm_ops.product_feedback_screenshots s on s.feedback_id = f.id`, strings.Join(sets, ", ")), args...), []any{&previousStatus}})
+left join platform.product_feedback_screenshots s on s.feedback_id = f.id`, strings.Join(sets, ", ")), args...), []any{&previousStatus}})
 	if err != nil {
 		if database.IsNoRows(err) {
 			return nil, nil
@@ -154,7 +154,7 @@ func (r *Repository) UpdateWithAdminAudit(
 	var before []byte
 	var updatedAt time.Time
 	if err := tx.QueryRow(ctx,
-		`select to_jsonb(f), f.updated_at from crm_ops.tickets f where id = $1 and ticket_origin = 'product_feedback' for update`, tid,
+		`select to_jsonb(f), f.updated_at from platform.feedback_tickets f where id = $1 for update`, tid,
 	).Scan(&before, &updatedAt); err != nil {
 		if database.IsNoRows(err) {
 			return nil, nil
@@ -172,7 +172,7 @@ func (r *Repository) UpdateWithAdminAudit(
 	}
 	var after []byte
 	if err := tx.QueryRow(ctx,
-		`select to_jsonb(f) from crm_ops.tickets f where id = $1`, tid,
+		`select to_jsonb(f) from platform.feedback_tickets f where id = $1`, tid,
 	).Scan(&after); err != nil {
 		return nil, err
 	}
@@ -198,7 +198,7 @@ func (r *Repository) Delete(ctx context.Context, id string) (bool, error) {
 	if err != nil {
 		return false, nil
 	}
-	tag, err := r.db.Pool().Exec(ctx, `delete from crm_ops.tickets where id = $1 and ticket_origin = 'product_feedback'`, database.PgUUIDString(uid))
+	tag, err := r.db.Pool().Exec(ctx, `delete from platform.feedback_tickets where id = $1`, database.PgUUIDString(uid))
 	if err != nil {
 		return false, err
 	}
@@ -226,15 +226,15 @@ func (r *Repository) DeleteWithAdminAudit(
 	var before []byte
 	if err := tx.QueryRow(ctx, `
 select coalesce(reference, ''), coalesce(subject, ''), to_jsonb(f)
-from crm_ops.tickets f
-where id = $1 and ticket_origin = 'product_feedback'
+from platform.feedback_tickets f
+where id = $1
 for update`, tid).Scan(&reference, &subject, &before); err != nil {
 		if database.IsNoRows(err) {
 			return false, nil
 		}
 		return false, err
 	}
-	if _, err := tx.Exec(ctx, `delete from crm_ops.tickets where id = $1`, tid); err != nil {
+	if _, err := tx.Exec(ctx, `delete from platform.feedback_tickets where id = $1`, tid); err != nil {
 		return false, err
 	}
 	summary := clip("Deleted feedback "+reference+" ("+subject+")", 200)
@@ -293,8 +293,7 @@ select
       then count(*) filter (where is_internal)
     else count(*)
   end as cnt
-from crm_ops.tickets
-where ticket_origin = 'product_feedback'
+from platform.feedback_tickets
 group by grouping sets (
   (status),
   (kind),
@@ -338,7 +337,7 @@ group by grouping sets (
 	trend, err := r.db.Pool().Query(ctx, `
 select to_char(d.day, 'YYYY-MM-DD'), count(f.id)
 from generate_series(current_date - interval '13 days', current_date, interval '1 day') as d(day)
-left join crm_ops.tickets f on f.ticket_origin = 'product_feedback' and f.created_at >= d.day and f.created_at < d.day + interval '1 day'
+left join platform.feedback_tickets f on f.created_at >= d.day and f.created_at < d.day + interval '1 day'
 group by d.day
 order by d.day`)
 	if err != nil {

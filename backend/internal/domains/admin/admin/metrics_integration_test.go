@@ -15,6 +15,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -134,7 +135,12 @@ func TestMetricsReportsMigrationAndSeedState(t *testing.T) {
 	if err := database.SeedAchievements(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.SeedJobtraceCompanies(ctx, pool); err != nil {
+	if err := database.SeedJobtraceCompanies(ctx, pool, database.SeedProbes{
+		CountJobtraceCompanies: func(ctx context.Context, tx pgx.Tx) (int64, error) {
+			var n int64
+			return n, tx.QueryRow(ctx, `select count(*)::bigint from jobs.jobtrace_companies`).Scan(&n)
+		},
+	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := database.SeedContent(ctx, pool); err != nil {

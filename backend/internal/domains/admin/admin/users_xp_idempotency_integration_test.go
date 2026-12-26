@@ -48,18 +48,33 @@ func TestAdjustXPIsIdempotentAndTierChecked(t *testing.T) {
 		learnerID = "30000000-0000-4000-8000-000000000278"
 	)
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id in ($1, $2)`, supportID, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2, $3)`, supportID, ownerID, learnerID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id in ($1, $2)`, supportID, ownerID)
+		_, _ = pool.Exec(ctx, `delete from learn.learner_profiles where user_id in ($1, $2, $3)`, supportID, ownerID, learnerID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2, $3)`, supportID, ownerID, learnerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2, $3)`, supportID, ownerID, learnerID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status, xp)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'xp-support-278@example.com', 'XP Support', false, false, 'support', 'free', 'none', 0),
-  ($2, 'admin@linearbits.com', 'XP Owner', false, true, 'owner', 'free', 'none', 50),
-  ($3, 'xp-learner-278@example.com', 'XP Learner', false, false, null, 'free', 'none', 10)`,
+  ($1, 'xp-support-278@example.com', 'XP Support', false, now()),
+  ($2, $4, 'XP Owner', false, now()),
+  ($3, 'xp-learner-278@example.com', 'XP Learner', false, now())`,
+		supportID, ownerID, learnerID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'support'), ($2, 'owner')`,
+		supportID, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into learn.learner_profiles (user_id, xp) values ($1, 0), ($2, 50), ($3, 10)`,
 		supportID, ownerID, learnerID); err != nil {
 		t.Fatal(err)
 	}
@@ -84,8 +99,8 @@ values
 	}
 	state := func(id string) (xp, audits int) {
 		if err := pool.QueryRow(ctx, `
-select (select xp from public.profiles where id = $1::uuid),
-       (select count(*) from kernel.audit_logs where record_id = $1::text and action = 'xp_adjust')`,
+select (select xp from learn.learner_profiles where user_id = $1::uuid),
+       (select count(*) from platform.audit_logs where record_id = $1::text and action = 'xp_adjust')`,
 			id).Scan(&xp, &audits); err != nil {
 			t.Fatal(err)
 		}

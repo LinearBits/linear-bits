@@ -8,7 +8,7 @@ func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
 		Owner: "platform/featureflags",
 		ErasureRules: []privacy.ErasureRule{
-			{Table: "public.feature_flag_overrides", Column: "updated_by", Action: privacy.ErasureScrub,
+			{Table: "platform.feature_flag_overrides", Column: "updated_by", Action: privacy.ErasureScrub,
 				Reason: "Operator attribution on a platform-wide setting."},
 		},
 	}

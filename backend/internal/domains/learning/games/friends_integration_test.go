@@ -46,12 +46,12 @@ func TestAddFriendRefusesGuestsAndCapsDailyRequests(t *testing.T) {
 
 	var guest string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('Friend cap guest', true)
+insert into identity.users (display_name, is_anonymous) values ('Friend cap guest', true)
 returning id::text`).Scan(&guest); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, guest)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, guest)
 	})
 	if err := repo.AddFriend(ctx, requester, guest, "pending"); !errors.Is(err, ErrFriendNotFound) {
 		t.Fatalf("request to a guest err=%v, want ErrFriendNotFound", err)
@@ -59,16 +59,16 @@ returning id::text`).Scan(&guest); err != nil {
 
 	if _, err := pool.Exec(ctx, `
 with targets as (
-  insert into public.profiles (display_name, is_anonymous)
+  insert into identity.users (display_name, is_anonymous)
   select 'Friend cap target ' || n, false from generate_series(1, $2::int) n
   returning id
 )
-insert into public.friends (profile_id, friend_profile_id, status)
+insert into learn.friends (profile_id, friend_profile_id, status)
 select $1::uuid, id, 'pending' from targets`, requester, maxFriendRequestsPerDay); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where display_name like 'Friend cap target %'`)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where display_name like 'Friend cap target %'`)
 	})
 	one := gamesTestProfile(t, pool, "Friend cap one too many")
 	if err := repo.AddFriend(ctx, requester, one, "pending"); !errors.Is(err, ErrFriendRequestLimit) {
@@ -91,16 +91,16 @@ func TestListFriendsBoundsIncomingRequests(t *testing.T) {
 	}
 	if _, err := pool.Exec(ctx, `
 with swarm as (
-  insert into public.profiles (display_name, is_anonymous)
+  insert into identity.users (display_name, is_anonymous)
   select 'Friend swarm requester ' || n, false from generate_series(1, $2::int) n
   returning id
 )
-insert into public.friends (profile_id, friend_profile_id, status)
+insert into learn.friends (profile_id, friend_profile_id, status)
 select id, $1::uuid, 'pending' from swarm`, me, maxIncomingFriendRequests+25); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where display_name like 'Friend swarm requester %'`)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where display_name like 'Friend swarm requester %'`)
 	})
 
 	list, err := repo.ListFriends(ctx, me)

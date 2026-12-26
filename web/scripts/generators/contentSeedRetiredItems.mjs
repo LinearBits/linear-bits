@@ -1,5 +1,5 @@
 // Built-in items the content seed shipped before but whose source is gone.
-// The committed seed is the ledger: its `public.items` rows plus the IDs it
+// The committed seed is the ledger: its `learn.items` rows plus the IDs it
 // already retired. Retired items are archived, never deleted, so learner
 // progress keeps pointing at a real row.
 
@@ -15,7 +15,10 @@ export function seededItemIds(previousSql) {
       for (const id of JSON.parse(line.slice(RETIRED_MARKER.length))) ids.add(id);
       continue;
     }
-    if (line.startsWith('insert into public.items (')) {
+    if (
+      line.startsWith('insert into learn.items (') ||
+      line.startsWith('insert into public.items (')
+    ) {
       inItems = true;
       continue;
     }
@@ -43,7 +46,7 @@ export function retiredItemsStatement(ids) {
   const list = ids.map((id) => `'${id.replaceAll("'", "''")}'`).join(', ');
   return [
     `${RETIRED_MARKER}${JSON.stringify(ids)}`,
-    `update public.items as items
+    `update learn.items as items
 set archived_at = coalesce(archived_at, now()),
     published_at = null
 where items.extension_pack_id is null

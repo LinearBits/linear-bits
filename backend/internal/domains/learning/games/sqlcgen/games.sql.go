@@ -12,7 +12,7 @@ import (
 )
 
 const acceptFriendRequest = `-- name: AcceptFriendRequest :execrows
-update public.friends
+update learn.friends
 set status = 'accepted'
 where profile_id = $1::uuid
   and friend_profile_id = $2::uuid
@@ -36,15 +36,15 @@ func (q *Queries) AcceptFriendRequest(ctx context.Context, arg AcceptFriendReque
 const achievementEvidence = `-- name: AchievementEvidence :one
 select
   (
-    select count(*) from public.rooms r
+    select count(*) from learn.rooms r
     where r.host_profile_id = $1::uuid
   ) as rooms_hosted,
   (
-    select count(*) from public.daily_challenge_scores d
+    select count(*) from learn.daily_challenge_scores d
     where d.profile_id = $1::uuid
   ) as daily_entries,
   (
-    select count(*) from public.friends f
+    select count(*) from learn.friends f
     where (f.profile_id = $1::uuid or f.friend_profile_id = $1::uuid)
       and f.status = 'accepted'
   ) as accepted_friends
@@ -66,7 +66,7 @@ func (q *Queries) AchievementEvidence(ctx context.Context, profileID pgtype.UUID
 }
 
 const consumeDailyAttempt = `-- name: ConsumeDailyAttempt :execrows
-update public.daily_challenge_attempts
+update learn.daily_challenge_attempts
 set consumed_at = now()
 where nonce = $1
   and profile_id = $2::uuid
@@ -89,7 +89,7 @@ func (q *Queries) ConsumeDailyAttempt(ctx context.Context, arg ConsumeDailyAttem
 
 const countRecentMatchResults = `-- name: CountRecentMatchResults :one
 select count(*)::int
-from public.match_participants
+from learn.match_participants
 where profile_id = $1::uuid
   and created_at > now() - interval '1 day'
 `
@@ -106,7 +106,7 @@ func (q *Queries) CountRecentMatchResults(ctx context.Context, profileID pgtype.
 
 const dailyAttemptByNonce = `-- name: DailyAttemptByNonce :one
 select nonce, profile_id, challenge_date, consumed_at
-from public.daily_challenge_attempts
+from learn.daily_challenge_attempts
 where nonce = $1
 `
 
@@ -130,7 +130,7 @@ func (q *Queries) DailyAttemptByNonce(ctx context.Context, nonce string) (DailyA
 }
 
 const declineFriendRequest = `-- name: DeclineFriendRequest :execrows
-delete from public.friends
+delete from learn.friends
 where profile_id = $1::uuid
   and friend_profile_id = $2::uuid
   and status = 'pending'
@@ -151,15 +151,15 @@ func (q *Queries) DeclineFriendRequest(ctx context.Context, arg DeclineFriendReq
 
 const getDailyChallenge = `-- name: GetDailyChallenge :one
 select challenge_date, game_id, seed, config, created_at
-from public.daily_challenges
+from learn.daily_challenges
 where challenge_date = $1::date
 `
 
 // Read-only lookup. get_or_create_daily_challenge inserts, so unauthenticated
 // callers must never reach it with a caller-supplied date.
-func (q *Queries) GetDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (DailyChallenge, error) {
+func (q *Queries) GetDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (LearnDailyChallenge, error) {
 	row := q.db.QueryRow(ctx, getDailyChallenge, challengeDate)
-	var i DailyChallenge
+	var i LearnDailyChallenge
 	err := row.Scan(
 		&i.ChallengeDate,
 		&i.GameID,
@@ -172,7 +172,7 @@ func (q *Queries) GetDailyChallenge(ctx context.Context, challengeDate pgtype.Da
 
 const getGameByID = `-- name: GetGameByID :one
 select id, title, sort_order, active, created_at
-from public.games
+from learn.games
 where id = $1::text
 `
 
@@ -199,7 +199,7 @@ func (q *Queries) GetGameByID(ctx context.Context, gameID string) (GetGameByIDRo
 
 const listActiveGames = `-- name: ListActiveGames :many
 select id, title, sort_order, active, created_at
-from public.games
+from learn.games
 where active = true
 order by sort_order, id
 `
@@ -239,7 +239,7 @@ func (q *Queries) ListActiveGames(ctx context.Context) ([]ListActiveGamesRow, er
 }
 
 const startDailyAttempt = `-- name: StartDailyAttempt :exec
-insert into public.daily_challenge_attempts (nonce, profile_id, challenge_date)
+insert into learn.daily_challenge_attempts (nonce, profile_id, challenge_date)
 values ($1, $2::uuid, $3::date)
 `
 

@@ -21,7 +21,7 @@ func (s memberYouTubeDB) List(ctx context.Context, owner string) ([]memberYouTub
 	// creates were serialised) still loads its newest scripts.
 	rows, err := s.db.Pool().Query(ctx, `
 		SELECT document, revision
-		FROM public.member_youtube_scripts
+		FROM video.member_youtube_scripts
 		WHERE owner_profile_id = $1
 		ORDER BY updated_at DESC
 		LIMIT $2`, uid, maxMemberScripts)
@@ -87,20 +87,20 @@ func (s memberYouTubeDB) Put(ctx context.Context, owner, id string, script json.
 	if revision == 0 {
 		err = insertUnderOwnerCap(ctx, s.db, "member_youtube_scripts:"+strings.ToLower(owner), func(tx pgx.Tx) error {
 			err := tx.QueryRow(ctx, `
-				INSERT INTO public.member_youtube_scripts (owner_profile_id, script_id, document)
+				INSERT INTO video.member_youtube_scripts (owner_profile_id, script_id, document)
 				SELECT $1, $2, $3::jsonb
-				WHERE (SELECT count(*) FROM public.member_youtube_scripts WHERE owner_profile_id = $1) < $4
+				WHERE (SELECT count(*) FROM video.member_youtube_scripts WHERE owner_profile_id = $1) < $4
 				ON CONFLICT DO NOTHING
 				RETURNING revision`, uid, id, script, maxMemberScripts).Scan(&next)
 			if errors.Is(err, pgx.ErrNoRows) {
-				return capOrConflict(ctx, tx, `SELECT EXISTS (SELECT 1 FROM public.member_youtube_scripts
+				return capOrConflict(ctx, tx, `SELECT EXISTS (SELECT 1 FROM video.member_youtube_scripts
 					WHERE owner_profile_id = $1 AND script_id = $2)`, uid, id)
 			}
 			return err
 		})
 	} else {
 		err = s.db.Pool().QueryRow(ctx, `
-			UPDATE public.member_youtube_scripts
+			UPDATE video.member_youtube_scripts
 			SET document = $4::jsonb, revision = revision + 1, updated_at = now()
 			WHERE owner_profile_id = $1 AND script_id = $2 AND revision = $3
 			RETURNING revision`, uid, id, revision, script).Scan(&next)
@@ -117,7 +117,7 @@ func (s memberYouTubeDB) Delete(ctx context.Context, owner, id string, revision 
 		return err
 	}
 	tag, err := s.db.Pool().Exec(ctx, `
-		DELETE FROM public.member_youtube_scripts
+		DELETE FROM video.member_youtube_scripts
 		WHERE owner_profile_id = $1 AND script_id = $2 AND revision = $3`, uid, id, revision)
 	if err != nil {
 		return err

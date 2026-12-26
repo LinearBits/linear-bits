@@ -86,8 +86,8 @@ where ($1 = '%%' or lower(concat_ws(' ', c.id::text, c.public_slug, c.subject_ki
 	var total int
 	if err := r.db.Pool().QueryRow(ctx, `
 select count(*)
-from public.credentials c
-join public.credential_evidence ce on ce.id = c.evidence_id
+from learn.credentials c
+join learn.credential_evidence ce on ce.id = c.evidence_id
 `+where, query, filter.Status, profileID, matchProfileIDs).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -95,8 +95,8 @@ join public.credential_evidence ce on ce.id = c.evidence_id
 select c.id::text, c.profile_id::text,
        c.subject_kind, ce.subject_id, ce.content_version, c.status, c.public_slug,
        c.signing_key_id, c.issued_at, c.revoked_at, coalesce(c.revocation_reason, '')
-from public.credentials c
-join public.credential_evidence ce on ce.id = c.evidence_id
+from learn.credentials c
+join learn.credential_evidence ce on ce.id = c.evidence_id
 `+where+`
 order by c.issued_at desc, c.id desc
 offset $5 limit $6`, query, filter.Status, profileID, matchProfileIDs, offset, limit)
@@ -152,8 +152,8 @@ func (r *Repository) AdminRevokeCredential(
 select c.id::text, c.profile_id::text,
        c.subject_kind, ce.subject_id, ce.content_version, c.status, c.public_slug,
        c.signing_key_id, c.issued_at, c.revoked_at, coalesce(c.revocation_reason, '')
-from public.credentials c
-join public.credential_evidence ce on ce.id = c.evidence_id
+from learn.credentials c
+join learn.credential_evidence ce on ce.id = c.evidence_id
 where c.id = $1
 for update of c`
 	before, err := scanAdminCredential(tx.QueryRow(ctx, selectRow, uid).Scan)
@@ -167,7 +167,7 @@ for update of c`
 		return nil, ErrAdminCredentialNotRevocable
 	}
 	if _, err := tx.Exec(ctx, `
-update public.credentials
+update learn.credentials
 set status = 'revoked', revoked_at = now(), revocation_reason = $2
 where id = $1`, uid, reason); err != nil {
 		return nil, err

@@ -13,12 +13,12 @@ import (
 
 const getOrCreateDailyChallenge = `-- name: GetOrCreateDailyChallenge :one
 select challenge_date, game_id, seed, config, created_at
-from public.get_or_create_daily_challenge($1::date)
+from learn.get_or_create_daily_challenge($1::date)
 `
 
-func (q *Queries) GetOrCreateDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (DailyChallenge, error) {
+func (q *Queries) GetOrCreateDailyChallenge(ctx context.Context, challengeDate pgtype.Date) (LearnDailyChallenge, error) {
 	row := q.db.QueryRow(ctx, getOrCreateDailyChallenge, challengeDate)
-	var i DailyChallenge
+	var i LearnDailyChallenge
 	err := row.Scan(
 		&i.ChallengeDate,
 		&i.GameID,
@@ -30,7 +30,7 @@ func (q *Queries) GetOrCreateDailyChallenge(ctx context.Context, challengeDate p
 }
 
 const submitDailyScore = `-- name: SubmitDailyScore :exec
-select public.submit_daily_score($1::uuid, $2::date, $3)
+select learn.submit_daily_score($1::uuid, $2::date, $3)
 `
 
 type SubmitDailyScoreParams struct {

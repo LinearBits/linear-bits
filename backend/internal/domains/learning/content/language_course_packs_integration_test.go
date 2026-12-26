@@ -40,12 +40,12 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles
+	if err := pool.QueryRow(ctx, `insert into identity.users
 		(id, display_name, avatar_seed, is_anonymous, is_test)
 		values (gen_random_uuid(), 'Language pack test', 'course-pack', true, true) returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = pool.Exec(ctx, "delete from public.profiles where id = $1", profileID) })
+	t.Cleanup(func() { _, _ = pool.Exec(ctx, "delete from identity.users where id = $1", profileID) })
 
 	type expectedCourse struct {
 		packID, courseID, lessonID, checkpointID string
@@ -75,19 +75,19 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pool.Exec(ctx, `insert into public.courses (id, title, summary, icon, sort_order)
+		if _, err := pool.Exec(ctx, `insert into learn.courses (id, title, summary, icon, sort_order)
 			values ($1, $2, $3, 'Braces', 100) on conflict (id) do nothing`,
 			course.ID, course.Title, course.Summary); err != nil {
 			t.Fatal(err)
 		}
 		for topicIndex, topic := range []extensionTopic{course.Topics[0], checkpointTopic} {
-			if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title, summary, sort_order)
+			if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title, summary, sort_order)
 				values ($1, $2, $3, $4, $5) on conflict (id) do nothing`,
 				topic.ID, course.ID, topic.Title, topic.Summary, topicIndex); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if _, err := pool.Exec(ctx, `insert into public.items
+		if _, err := pool.Exec(ctx, `insert into learn.items
 			(id, course_id, topic_id, kind, title, summary, sort_order, lesson_body, content_version, learning_objectives, prereqs, skill_ids, curriculum_role, required_for_completion, published_at)
 			values ($1, $2, $3, 'reading', $4, $5, 0, $6, $7, $8, $9, $10, 'core', true, now())
 			on conflict (id) do nothing`,
@@ -95,7 +95,7 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 			packLesson.ContentVersion, nonNilStrings(packLesson.LearningObjectives), nonNilStrings(packLesson.Prereqs), nonNilStrings(packLesson.SkillIDs)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pool.Exec(ctx, `insert into public.items
+		if _, err := pool.Exec(ctx, `insert into learn.items
 			(id, course_id, topic_id, kind, title, summary, sort_order, lesson_body, content_version, pass_pct, learning_objectives, prereqs, skill_ids, curriculum_role, required_for_completion, published_at)
 			values ($1, $2, $3, 'quiz', $4, $5, 0, $6, $7, 100, $8, $9, $10, 'assessment', true, now())
 			on conflict (id) do nothing`,
@@ -103,7 +103,7 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 			packCheckpoint.ContentVersion, nonNilStrings(packCheckpoint.LearningObjectives), nonNilStrings(packCheckpoint.Prereqs), nonNilStrings(packCheckpoint.SkillIDs)); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pool.Exec(ctx, `update public.items set lesson_body = lesson_body || '{"operatorNote":"Retain existing edit"}'
+		if _, err := pool.Exec(ctx, `update learn.items set lesson_body = lesson_body || '{"operatorNote":"Retain existing edit"}'
 			where id = $1`, lessonID); err != nil {
 			t.Fatal(err)
 		}
@@ -126,11 +126,11 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 		if !ok {
 			t.Fatalf("legacy checkpoint %s is unavailable", checkpointID)
 		}
-		if _, err := pool.Exec(ctx, `insert into public.lesson_reads (profile_id, item_id, read_at)
+		if _, err := pool.Exec(ctx, `insert into learn.lesson_reads (profile_id, item_id, read_at)
 			values ($1, $2, '2026-01-01T00:00:00Z')`, profileID, lessonID); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := pool.Exec(ctx, `insert into public.assessment_results
+		if _, err := pool.Exec(ctx, `insert into learn.assessment_results
 			(profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at)
 			values ($1, $2, 100, 2, '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')`, profileID, checkpointID); err != nil {
 			t.Fatal(err)
@@ -227,8 +227,8 @@ func TestLanguageCoursePacksAdoptLegacyProgress(t *testing.T) {
 		}
 		var hasRead, passed bool
 		if err := pool.QueryRow(ctx, `select
-			exists (select 1 from public.lesson_reads where profile_id = $1 and item_id = $2 and read_at = '2026-01-01T00:00:00Z'),
-			exists (select 1 from public.assessment_results where profile_id = $1 and checkpoint_id = $3
+			exists (select 1 from learn.lesson_reads where profile_id = $1 and item_id = $2 and read_at = '2026-01-01T00:00:00Z'),
+			exists (select 1 from learn.assessment_results where profile_id = $1 and checkpoint_id = $3
 				and best_pct = 100 and attempts = 2 and passed_at = '2026-01-01T00:00:00Z')`,
 			profileID, course.lessonID, course.checkpointID).Scan(&hasRead, &passed); err != nil || !hasRead || !passed {
 			t.Fatalf("learning evidence for %s lost: %v", course.courseID, err)

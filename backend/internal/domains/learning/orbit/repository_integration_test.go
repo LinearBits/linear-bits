@@ -44,17 +44,23 @@ func TestRepositoryClipsLegacyAuthorNamesInSQL(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.orbit_comments where entity_id = $1`, legacyEntityID)
-		_, _ = pool.Exec(ctx, `delete from public.orbit_reactions where entity_id = $1`, legacyEntityID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, legacyAuthorID)
+		_, _ = pool.Exec(ctx, `delete from learn.orbit_comments where entity_id = $1`, legacyEntityID)
+		_, _ = pool.Exec(ctx, `delete from learn.orbit_reactions where entity_id = $1`, legacyEntityID)
+		_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id = $1`, legacyAuthorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, legacyAuthorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 
 	// Written straight into the table, as a row from before the limit would be.
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, display_name, avatar_seed, personal_room_code, is_anonymous)
-values ($1, repeat('N', 200000), repeat('S', 100000), 'ORB001', false)`, legacyAuthorID); err != nil {
+insert into identity.users (id, display_name, avatar_seed, is_anonymous)
+values ($1, repeat('N', 200000), repeat('S', 100000), false)`, legacyAuthorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into collab.collab_profiles (user_id, personal_room_code)
+values ($1, 'ORB001')`, legacyAuthorID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -140,14 +146,20 @@ func TestConcurrentCommentsStopAtTheBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.orbit_comments where profile_id = $1`, budgetAuthorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, budgetAuthorID)
+		_, _ = pool.Exec(ctx, `delete from learn.orbit_comments where profile_id = $1`, budgetAuthorID)
+		_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id = $1`, budgetAuthorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, budgetAuthorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, display_name, avatar_seed, personal_room_code, is_anonymous)
-values ($1, 'Burst', 'b', 'ORB002', false)`, budgetAuthorID); err != nil {
+insert into identity.users (id, display_name, avatar_seed, is_anonymous)
+values ($1, 'Burst', 'b', false)`, budgetAuthorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into collab.collab_profiles (user_id, personal_room_code)
+values ($1, 'ORB002')`, budgetAuthorID); err != nil {
 		t.Fatal(err)
 	}
 

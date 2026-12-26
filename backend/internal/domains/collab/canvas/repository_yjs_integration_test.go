@@ -45,19 +45,20 @@ func openCanvasTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *Repository
 	}
 	db := database.NewDB(pool)
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.yjs_documents where name = any($1)`,
+		_, _ = pool.Exec(ctx, `delete from collab.yjs_documents where name = any($1)`,
 			[]string{yjsDeletedRoom, yjsKeptRoom, yjsSharedRoom})
 		for _, id := range []string{yjsCanvasOwnerID, yjsOtherMemberID} {
-			_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1`, id)
-			_, _ = pool.Exec(ctx, `delete from crm_ops.collab_boards where owner_profile_id = $1`, id)
-			_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id = $1`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.collab_boards where owner_profile_id = $1`, id)
+			_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, id)
 		}
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 
 	if _, err := pool.Exec(ctx,
-		`insert into public.profiles (id, email, display_name) values ($1, $2, 'Yjs Canvas Owner')`,
+		`insert into identity.users (id, email, display_name) values ($1, $2, 'Yjs Canvas Owner')`,
 		yjsCanvasOwnerID, yjsCanvasOwnerID+"@example.test",
 	); err != nil {
 		t.Fatal(err)
@@ -68,7 +69,7 @@ func openCanvasTestDB(t *testing.T) (context.Context, *pgxpool.Pool, *Repository
 func seedRoomDocument(t *testing.T, ctx context.Context, pool *pgxpool.Pool, room string) {
 	t.Helper()
 	if _, err := pool.Exec(ctx,
-		`insert into public.yjs_documents (name, data, updated_at) values ($1, $2, now())
+		`insert into collab.yjs_documents (name, data, updated_at) values ($1, $2, now())
 		 on conflict (name) do update set data = excluded.data, updated_at = now()`,
 		room, []byte{0x01, 0x02, 0x03},
 	); err != nil {
@@ -80,7 +81,7 @@ func roomDocumentExists(t *testing.T, ctx context.Context, pool *pgxpool.Pool, r
 	t.Helper()
 	var exists bool
 	if err := pool.QueryRow(ctx,
-		`select exists (select 1 from public.yjs_documents where name = $1)`, room,
+		`select exists (select 1 from collab.yjs_documents where name = $1)`, room,
 	).Scan(&exists); err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +171,7 @@ func TestDeleteCanvasLeavesASharedRoomsDocument(t *testing.T) {
 	ctx, pool, repo := openCanvasTestDB(t)
 	room := yjsSharedRoom
 	if _, err := pool.Exec(ctx,
-		`insert into public.profiles (id, email, display_name) values ($1, $2, 'Other member')`,
+		`insert into identity.users (id, email, display_name) values ($1, $2, 'Other member')`,
 		yjsOtherMemberID, yjsOtherMemberID+"@example.test",
 	); err != nil {
 		t.Fatal(err)
@@ -193,7 +194,7 @@ func TestDeleteCanvasLeavesASharedRoomsDocument(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `delete from crm_ops.collab_boards where owner_profile_id = $1`, yjsOtherMemberID)
+			_, _ = pool.Exec(ctx, `delete from collab.collab_boards where owner_profile_id = $1`, yjsOtherMemberID)
 		})
 		deleteLegacyCanvas(t)
 		if !roomDocumentExists(t, ctx, pool, room) {
@@ -203,12 +204,14 @@ func TestDeleteCanvasLeavesASharedRoomsDocument(t *testing.T) {
 
 	t.Run("it is another member's personal room", func(t *testing.T) {
 		if _, err := pool.Exec(ctx,
-			`update public.profiles set personal_room_code = $2 where id = $1`, yjsOtherMemberID, room,
+			`insert into collab.collab_profiles (user_id, personal_room_code) values ($1, $2)
+			 on conflict (user_id) do update set personal_room_code = excluded.personal_room_code`,
+			yjsOtherMemberID, room,
 		); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `update public.profiles set personal_room_code = null where id = $1`, yjsOtherMemberID)
+			_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id = $1`, yjsOtherMemberID)
 		})
 		deleteLegacyCanvas(t)
 		if !roomDocumentExists(t, ctx, pool, room) {
@@ -218,12 +221,12 @@ func TestDeleteCanvasLeavesASharedRoomsDocument(t *testing.T) {
 
 	t.Run("another member's interview holds the room", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
-insert into public.interview_sessions (owner_profile_id, title, guest_token, room_code)
+insert into collab.interview_sessions (owner_profile_id, title, guest_token, room_code)
 values ($1, 'Their interview', md5(random()::text), $2)`, yjsOtherMemberID, room); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1`, yjsOtherMemberID)
+			_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1`, yjsOtherMemberID)
 		})
 		deleteLegacyCanvas(t)
 		if !roomDocumentExists(t, ctx, pool, room) {
@@ -233,12 +236,12 @@ values ($1, 'Their interview', md5(random()::text), $2)`, yjsOtherMemberID, room
 
 	t.Run("the deleter's own interview holds the room", func(t *testing.T) {
 		if _, err := pool.Exec(ctx, `
-insert into public.interview_sessions (owner_profile_id, title, guest_token, room_code)
+insert into collab.interview_sessions (owner_profile_id, title, guest_token, room_code)
 values ($1, 'My interview', md5(random()::text), $2)`, yjsCanvasOwnerID, room); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1`, yjsCanvasOwnerID)
+			_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1`, yjsCanvasOwnerID)
 		})
 		deleteLegacyCanvas(t)
 		if !roomDocumentExists(t, ctx, pool, room) {
@@ -248,12 +251,14 @@ values ($1, 'My interview', md5(random()::text), $2)`, yjsCanvasOwnerID, room); 
 
 	t.Run("the room is the deleter's own", func(t *testing.T) {
 		if _, err := pool.Exec(ctx,
-			`update public.profiles set personal_room_code = $2 where id = $1`, yjsCanvasOwnerID, room,
+			`insert into collab.collab_profiles (user_id, personal_room_code) values ($1, $2)
+			 on conflict (user_id) do update set personal_room_code = excluded.personal_room_code`,
+			yjsCanvasOwnerID, room,
 		); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `update public.profiles set personal_room_code = null where id = $1`, yjsCanvasOwnerID)
+			_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id = $1`, yjsCanvasOwnerID)
 		})
 		deleteLegacyCanvas(t)
 		// Deleting a saved canvas must leave the owner's live personal room intact.
@@ -295,7 +300,7 @@ func TestDeleteLegacyCanvasLeavesAnUnclaimedRoomsDocument(t *testing.T) {
 	room := yjsSharedRoom
 	var id string
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.collab_boards (owner_profile_id, title, doc, room_code)
+insert into collab.collab_boards (owner_profile_id, title, doc, room_code)
 values ($1::uuid, 'legacy', '{}'::jsonb, $2) returning id::text`, yjsCanvasOwnerID, room).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +316,7 @@ values ($1::uuid, 'legacy', '{}'::jsonb, $2) returning id::text`, yjsCanvasOwner
 func TestListCanvasesPagesPastTheFirstHundred(t *testing.T) {
 	ctx, pool, repo := openCanvasTestDB(t)
 	if _, err := pool.Exec(ctx, `
-insert into crm_ops.collab_boards (owner_profile_id, title, doc, updated_at)
+insert into collab.collab_boards (owner_profile_id, title, doc, updated_at)
 select $1::uuid, 'canvas ' || g, '{}'::jsonb, timestamptz '2026-01-01' + (g % 50) * interval '1 minute'
 from generate_series(1, 130) g`, yjsCanvasOwnerID); err != nil {
 		t.Fatal(err)
@@ -386,7 +391,7 @@ func TestSetCanvasArchivedKeepsTheCanvas(t *testing.T) {
 		t.Fatalf("restore: at=%v ok=%v err=%v", at, ok, err)
 	}
 	var archived *time.Time
-	if err := pool.QueryRow(ctx, `select archived_at from crm_ops.collab_boards where id = $1`, id).Scan(&archived); err != nil {
+	if err := pool.QueryRow(ctx, `select archived_at from collab.collab_boards where id = $1`, id).Scan(&archived); err != nil {
 		t.Fatal(err)
 	}
 	if archived != nil {
@@ -428,7 +433,7 @@ func TestUpdateCanvasRefusesAStaleVersion(t *testing.T) {
 func TestCreateCanvasRefusesPastThePerAccountCap(t *testing.T) {
 	ctx, pool, repo := openCanvasTestDB(t)
 	if _, err := pool.Exec(ctx,
-		`insert into crm_ops.collab_boards (owner_profile_id, title, doc)
+		`insert into collab.collab_boards (owner_profile_id, title, doc)
 		 select $1::uuid, 'filler', '{}'::jsonb from generate_series(1, $2::int)`,
 		yjsCanvasOwnerID, MaxCanvasesPerProfile-1,
 	); err != nil {
@@ -449,8 +454,8 @@ func TestCanvasWritesLeaveRoomRecordsAlone(t *testing.T) {
 
 	var roomRecordID string
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.collab_boards (tenant_id, board_kind, room_code, owner_profile_id, locked)
-values (kernel.system_tenant_id(), 'room', $1, $2, true)
+insert into collab.collab_boards (board_kind, room_code, owner_profile_id, locked)
+values ('room', $1, $2, true)
 returning id::text`, yjsSharedRoom, yjsCanvasOwnerID).Scan(&roomRecordID); err != nil {
 		t.Fatal(err)
 	}
@@ -477,7 +482,7 @@ returning id::text`, yjsSharedRoom, yjsCanvasOwnerID).Scan(&roomRecordID); err !
 	}
 	var locked bool
 	if err := pool.QueryRow(ctx,
-		`select locked from crm_ops.collab_boards where id = $1::uuid and title is distinct from $2`,
+		`select locked from collab.collab_boards where id = $1::uuid and title is distinct from $2`,
 		roomRecordID, title).Scan(&locked); err != nil {
 		t.Fatalf("the room record was changed or deleted: %v", err)
 	}

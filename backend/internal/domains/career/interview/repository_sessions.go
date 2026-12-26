@@ -92,8 +92,8 @@ func buildUpdateInterviewQuery(
 	// write carried no expectedUpdatedAt (a board autosave) may only adopt the
 	// new version when the replaced one is the version it already knew; adopting
 	// it regardless let a stale notes save through after another device wrote.
-	q := `with prev as (select id, room_code, updated_at from public.interview_sessions where ` + where + ` for update) ` +
-		`update public.interview_sessions as s set ` + strings.Join(sets, ", ") +
+	q := `with prev as (select id, room_code, updated_at from collab.interview_sessions where ` + where + ` for update) ` +
+		`update collab.interview_sessions as s set ` + strings.Join(sets, ", ") +
 		` from prev where s.id = prev.id`
 	withRoom := p.RoomCode != nil
 	if p.AccessOnly {

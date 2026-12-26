@@ -123,7 +123,7 @@ func validateItemPlacement(ctx context.Context, conn sqlcgen.DBTX, id string, in
 	if id != "" {
 		var currentCourseID string
 		var currentTopicID pgtype.Text
-		err := conn.QueryRow(ctx, `select course_id, topic_id from public.items where id = $1 for update`, id).Scan(&currentCourseID, &currentTopicID)
+		err := conn.QueryRow(ctx, `select course_id, topic_id from learn.items where id = $1 for update`, id).Scan(&currentCourseID, &currentTopicID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -141,7 +141,7 @@ func validateItemPlacement(ctx context.Context, conn sqlcgen.DBTX, id string, in
 		return nil
 	}
 	var valid bool
-	if err := conn.QueryRow(ctx, `select exists(select 1 from public.topics where id = $1 and course_id = $2 for share)`, topicID.String, courseID).Scan(&valid); err != nil {
+	if err := conn.QueryRow(ctx, `select exists(select 1 from learn.topics where id = $1 and course_id = $2 for share)`, topicID.String, courseID).Scan(&valid); err != nil {
 		return err
 	}
 	if !valid {
@@ -331,7 +331,7 @@ func (r *Repository) UnarchiveItem(ctx context.Context, id string) (bool, error)
 	defer tx.Rollback(ctx) //nolint:errcheck
 	var problemID pgtype.Text
 	err = tx.QueryRow(ctx,
-		`select problem_id from public.items where id = $1 and archived_at is not null for update`, id,
+		`select problem_id from learn.items where id = $1 and archived_at is not null for update`, id,
 	).Scan(&problemID)
 	if database.IsNoRows(err) {
 		return false, nil
@@ -362,19 +362,19 @@ func (r *Repository) UnarchiveItem(ctx context.Context, id string) (bool, error)
 // editor archived on its own is left alone.
 const unarchiveCascadedProblemSQL = `
 with cascaded as (
-  select p.id, p.archived_at from public.problems p
+  select p.id, p.archived_at from learn.problems p
   where p.id = $1 and p.archived_at is not null
     and exists (
-      select 1 from public.items i
+      select 1 from learn.items i
       where i.problem_id = p.id and i.archived_at = p.archived_at
     )
   for update of p
 ), restored as (
-  update public.problems p set archived_at = null, updated_at = now()
+  update learn.problems p set archived_at = null, updated_at = now()
   from cascaded c where p.id = c.id
   returning c.archived_at
 )
-update public.quiz_questions q set archived_at = null
+update learn.quiz_questions q set archived_at = null
 from restored r
 where q.problem_id = $1 and q.archived_at = r.archived_at`
 
@@ -407,7 +407,7 @@ func (r *Repository) DeleteItem(ctx context.Context, id string) (bool, error) {
 		return false, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	if _, err := tx.Exec(ctx, `select 1 from public.items where id = $1 for update`, id); err != nil {
+	if _, err := tx.Exec(ctx, `select 1 from learn.items where id = $1 for update`, id); err != nil {
 		return false, err
 	}
 	if err := refuseItemWithLearnerRows(ctx, tx, r.hasLearnerRows, id); err != nil {

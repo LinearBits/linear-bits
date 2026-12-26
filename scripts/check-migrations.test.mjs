@@ -142,11 +142,15 @@ test('every retired Go migration stem has its number accounted for here', () => 
 });
 
 test('a retired stem shares its number with a live migration only when declared', () => {
-  const live = new Map(
-    readdirSync(join(repoRoot, 'backend', 'db', 'migrations'))
-      .filter((name) => name.endsWith('.sql'))
-      .map((name) => [name.slice(0, 3), name]),
-  );
+  const live = new Map();
+  for (const mod of readdirSync(join(repoRoot, 'backend', 'db', 'migrations'), { withFileTypes: true })) {
+    if (!mod.isDirectory()) continue;
+    for (const name of readdirSync(join(repoRoot, 'backend', 'db', 'migrations', mod.name))) {
+      if (name.endsWith('.sql')) {
+        live.set(`${mod.name}/${name.slice(0, 3)}`, `${mod.name}/${name}`);
+      }
+    }
+  }
   const duplicates = new Set(shellNumbers('MIGRATION_RETIRED_DUPLICATE_NUMBERS'));
 
   for (const version of goRetiredVersions()) {

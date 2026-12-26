@@ -53,7 +53,7 @@ type SearchHit struct {
 	Score    float64
 }
 
-// NotificationInput is a cross-module notification payload published into kernel.notifications.
+// NotificationInput is a cross-module notification payload published into platform.notifications.
 type NotificationInput struct {
 	ProfileID    string
 	SourceModule string

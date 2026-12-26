@@ -31,28 +31,28 @@ func TestErasureClearsTheAuditLogAsTheServersRole(t *testing.T) {
 	}
 
 	var person string
-	if err := tx.QueryRow(e.ctx, `insert into public.profiles (email) values ('erasure-audit-log@example.test') returning id::text`).Scan(&person); err != nil {
+	if err := tx.QueryRow(e.ctx, `insert into identity.users (email) values ('erasure-audit-log@example.test') returning id::text`).Scan(&person); err != nil {
 		t.Fatal(err)
 	}
 	comment := fmt.Sprintf(`{"profileId": %q, "authorEmail": "a@example.test", "authorName": "Ann", "body": "hello"}`, person)
-	tables := []string{"kernel.audit_logs", "kernel.audit_logs_archive"}
+	tables := []string{"platform.audit_logs", "platform.audit_logs_archive"}
 	for _, age := range []string{"0 days", "3 years"} {
-		exec(`insert into kernel.audit_logs (record_id, actor_profile_id, actor_email, user_email, user_name, ip_address, user_agent, action, resource, created_at)
-			values ('erasure-actor', $1, 'a@example.test', 'a@example.test', 'Ann', '203.0.113.9', 'Firefox', 'erasure_it', 'erasure_it', now() - $2::text::interval)`, person, age)
-		exec(`insert into kernel.audit_logs (record_id, action, resource, before_json, after_json, created_at)
+		exec(`insert into platform.audit_logs (record_id, actor_profile_id, actor_email, ip_address, user_agent, action, resource, created_at)
+			values ('erasure-actor', $1, 'a@example.test', '203.0.113.9', 'Firefox', 'erasure_it', 'erasure_it', now() - $2::text::interval)`, person, age)
+		exec(`insert into platform.audit_logs (record_id, action, resource, before_json, after_json, created_at)
 			values ('erasure-comment', 'erasure_it', 'orbit_comments', $1::jsonb, jsonb_build_object('comment', $1::jsonb, 'reason', 'spam'), now() - $2::text::interval)`, comment, age)
 	}
-	exec(`select public.archive_audit_logs(365, 100000)`)
+	exec(`select platform.archive_audit_logs(365, 100000)`)
 
 	role := pgx.Identifier{fmt.Sprintf("erasure_audit_%d", time.Now().UnixNano())}.Sanitize()
 	exec(`create role ` + role + ` nosuperuser bypassrls`)
-	exec(`grant usage on schema kernel, public to ` + role)
+	exec(`grant usage on schema platform, public to ` + role)
 	exec(`grant select, insert, update, delete on ` + strings.Join(tables, ", ") + ` to ` + role)
 	exec(`set local role ` + role)
 
 	ran := 0
 	for _, rule := range testPrivacyPlan(t).DeclaredErasureRules() {
-		if !strings.HasPrefix(rule.Table, "kernel.audit_logs") {
+		if !strings.HasPrefix(rule.Table, "platform.audit_logs") {
 			continue
 		}
 		tag, err := tx.Exec(e.ctx, rule.SQL, person)

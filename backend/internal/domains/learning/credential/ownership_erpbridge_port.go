@@ -43,8 +43,8 @@ func (r *Repository) ERPCredentialByID(ctx context.Context, credentialID string)
 		       CASE WHEN c.status = 'revoked' OR c.revoked_at IS NOT NULL THEN 'revoked' ELSE 'active' END,
 		       c.issued_at,
 		       c.revoked_at
-		  FROM public.credentials c
-		  JOIN public.credential_evidence e ON e.id = c.evidence_id
+		  FROM learn.credentials c
+		  JOIN learn.credential_evidence e ON e.id = c.evidence_id
 		 WHERE c.id = $1::uuid`, trimmed).Scan(
 		&row.CredentialID,
 		&row.ProfileID,
@@ -87,8 +87,8 @@ func (r *Repository) ERPCredentialsForProfilesPage(
 		       CASE WHEN c.status = 'revoked' OR c.revoked_at IS NOT NULL THEN 'revoked' ELSE 'active' END,
 		       c.issued_at,
 		       c.revoked_at
-		  FROM public.credentials c
-		  JOIN public.credential_evidence e ON e.id = c.evidence_id
+		  FROM learn.credentials c
+		  JOIN learn.credential_evidence e ON e.id = c.evidence_id
 		 WHERE c.profile_id = ANY($1::uuid[])`
 	args := []any{profileIDs}
 	if afterID != "" {

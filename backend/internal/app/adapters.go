@@ -110,7 +110,7 @@ func (a calendlyInterviewAdapter) CreateInterviewSessionForBooking(ctx context.C
 
 // calendlyLinkOwnership verifies booking link targets belong to the caller:
 // interview sessions through the interview repository, Jobs jobs and
-// applications through linear_job (same database).
+// applications through jobs (same database).
 type calendlyLinkOwnership struct {
 	jobs       *jobsBridge
 	interviews *interview.Repository

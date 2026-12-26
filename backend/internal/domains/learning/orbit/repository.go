@@ -150,7 +150,7 @@ func (r *Repository) UpsertReaction(ctx context.Context, entityType, entityID, p
 }
 
 const upsertReactionSQL = `
-insert into public.orbit_reactions (entity_type, entity_id, profile_id, reaction)
+insert into learn.orbit_reactions (entity_type, entity_id, profile_id, reaction)
 values ($1, $2, $3, $4)
 on conflict (entity_type, entity_id, profile_id)
 do update set reaction = excluded.reaction, updated_at = now()`
@@ -161,7 +161,7 @@ func (r *Repository) DeleteReaction(ctx context.Context, entityType, entityID, p
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-delete from public.orbit_reactions
+delete from learn.orbit_reactions
 where entity_type = $1 and entity_id = $2 and profile_id = $3`,
 		entityType, entityID, uid)
 	return err
@@ -170,7 +170,7 @@ where entity_type = $1 and entity_id = $2 and profile_id = $3`,
 func (r *Repository) Levels(ctx context.Context, entityType, entityID string) (map[string]int, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select reaction, count(*)::int
-from public.orbit_reactions
+from learn.orbit_reactions
 where entity_type = $1 and entity_id = $2
 group by reaction`, entityType, entityID)
 	if err != nil {
@@ -196,7 +196,7 @@ func (r *Repository) MyReaction(ctx context.Context, entityType, entityID, profi
 	}
 	var reaction string
 	err = r.db.Pool().QueryRow(ctx, `
-select reaction from public.orbit_reactions
+select reaction from learn.orbit_reactions
 where entity_type = $1 and entity_id = $2 and profile_id = $3`,
 		entityType, entityID, uid).Scan(&reaction)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -220,7 +220,7 @@ with ranked as (
   select x.profile_id, x.reaction, x.updated_at,
          row_number() over (partition by x.reaction order by x.updated_at desc, x.profile_id) as rn,
          count(*) over (partition by x.reaction)::int as shell_total
-  from public.orbit_reactions x
+  from learn.orbit_reactions x
   where x.entity_type = $1 and x.entity_id = $2
 )
 select k.profile_id::text, k.reaction, k.updated_at, k.shell_total,
@@ -228,7 +228,7 @@ select k.profile_id::text, k.reaction, k.updated_at, k.shell_total,
 from ranked k
 left join lateral (
   select c.id, c.body
-  from public.orbit_comments c
+  from learn.orbit_comments c
   where c.entity_type = $1 and c.entity_id = $2
     and c.profile_id = k.profile_id and c.deleted_at is null
   order by c.created_at desc
@@ -297,7 +297,7 @@ func (r *Repository) ListComments(ctx context.Context, entityType, entityID stri
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select`+commentColumns+`
-from public.orbit_comments c
+from learn.orbit_comments c
 where c.entity_type = $1 and c.entity_id = $2 and c.deleted_at is null
   and (
     $3::timestamptz is null
@@ -345,7 +345,7 @@ func (r *Repository) ListCommentsByAuthor(ctx context.Context, profileID string,
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select`+commentColumns+`
-from public.orbit_comments c
+from learn.orbit_comments c
 where c.profile_id = $1 and c.deleted_at is null
   and (
     $3::timestamptz is null
@@ -378,7 +378,7 @@ limit $2`, uid, int32(limit), cursor, cursorID)
 func (r *Repository) CountComments(ctx context.Context, entityType, entityID string) (int, error) {
 	var count int
 	err := r.db.Pool().QueryRow(ctx, `
-select count(*)::int from public.orbit_comments
+select count(*)::int from learn.orbit_comments
 where entity_type = $1 and entity_id = $2 and deleted_at is null`,
 		entityType, entityID).Scan(&count)
 	return count, err
@@ -386,7 +386,7 @@ where entity_type = $1 and entity_id = $2 and deleted_at is null`,
 
 var insertCommentSQL = `
 with c as (
-  insert into public.orbit_comments (entity_type, entity_id, profile_id, reaction, body)
+  insert into learn.orbit_comments (entity_type, entity_id, profile_id, reaction, body)
   values ($1, $2, $3, nullif($4, ''), $5)
   returning *
 )
@@ -421,7 +421,7 @@ func (r *Repository) InsertCommentWithinBudget(ctx context.Context, entityType, 
 	}
 	var recent int
 	if err := tx.QueryRow(ctx, `
-select count(*)::int from public.orbit_comments
+select count(*)::int from learn.orbit_comments
 where profile_id = $1 and created_at > $2`, uid, since).Scan(&recent); err != nil {
 		return Comment{}, err
 	}
@@ -450,7 +450,7 @@ func (r *Repository) GetComment(ctx context.Context, id string) (Comment, error)
 	}
 	comment, err := scanComment(r.db.Pool().QueryRow(ctx, `
 select`+commentColumns+`
-from public.orbit_comments c
+from learn.orbit_comments c
 where c.id = $1 and c.deleted_at is null`, cid))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Comment{}, ErrNotFound
@@ -472,7 +472,7 @@ func (r *Repository) UpdateComment(ctx context.Context, id, profileID, body stri
 	}
 	comment, err := scanComment(r.db.Pool().QueryRow(ctx, `
 with c as (
-  update public.orbit_comments
+  update learn.orbit_comments
   set body = $3, edited_at = now()
   where id = $1 and profile_id = $2 and deleted_at is null
   returning *
@@ -498,7 +498,7 @@ func (r *Repository) SoftDeleteComment(ctx context.Context, id, actorProfileID s
 		return false, err
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-update public.orbit_comments
+update learn.orbit_comments
 set deleted_at = now(), deleted_by_profile_id = $2
 where id = $1 and deleted_at is null
   and ($3::boolean = false or profile_id = $2)`, cid, uid, ownerOnly)
@@ -515,7 +515,7 @@ func (r *Repository) RecentCommentCount(ctx context.Context, profileID string, s
 	}
 	var count int
 	err = r.db.Pool().QueryRow(ctx, `
-select count(*)::int from public.orbit_comments
+select count(*)::int from learn.orbit_comments
 where profile_id = $1 and created_at > $2`, uid, since).Scan(&count)
 	return count, err
 }

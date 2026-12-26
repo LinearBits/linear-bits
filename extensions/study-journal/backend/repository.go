@@ -58,7 +58,7 @@ func parseUUID(id string) (pgtype.UUID, error) {
 	return uid, nil
 }
 
-// Repository backs Store with PostgreSQL over public.ext_study_journal_entries.
+// Repository backs Store with PostgreSQL over learn.ext_study_journal_entries.
 type Repository struct {
 	pool *pgxpool.Pool
 }
@@ -88,13 +88,13 @@ func (r *Repository) List(ctx context.Context, profileID string, itemID string) 
 	if strings.TrimSpace(itemID) != "" {
 		rows, err = r.pool.Query(ctx, `
 select item_id, language, takeaway, invariant_note, verified_solves, created_at, updated_at
-from public.ext_study_journal_entries
+from learn.ext_study_journal_entries
 where profile_id = $1 and item_id = $2
 order by updated_at desc`, uid, itemID)
 	} else {
 		rows, err = r.pool.Query(ctx, `
 select item_id, language, takeaway, invariant_note, verified_solves, created_at, updated_at
-from public.ext_study_journal_entries
+from learn.ext_study_journal_entries
 where profile_id = $1
 order by updated_at desc`, uid)
 	}
@@ -139,7 +139,7 @@ func (r *Repository) SearchEntries(ctx context.Context, profileID string, query 
 	pattern := "%" + escaped + "%"
 	rows, err := r.pool.Query(ctx, `
 select item_id, language, takeaway, invariant_note, verified_solves, created_at, updated_at
-from public.ext_study_journal_entries
+from learn.ext_study_journal_entries
 where profile_id = $1
   and (item_id ilike $2 escape '\' or takeaway ilike $2 escape '\' or invariant_note ilike $2 escape '\')
 order by updated_at desc
@@ -180,7 +180,7 @@ func (r *Repository) Upsert(ctx context.Context, profileID string, input UpsertI
 
 	var otherCount int
 	if err := tx.QueryRow(ctx, `
-select count(*) from public.ext_study_journal_entries
+select count(*) from learn.ext_study_journal_entries
 where profile_id = $1 and item_id <> $2`, uid, input.ItemID).Scan(&otherCount); err != nil {
 		return Entry{}, err
 	}
@@ -190,7 +190,7 @@ where profile_id = $1 and item_id <> $2`, uid, input.ItemID).Scan(&otherCount); 
 
 	var out Entry
 	if err := tx.QueryRow(ctx, `
-insert into public.ext_study_journal_entries (profile_id, item_id, language, takeaway, invariant_note)
+insert into learn.ext_study_journal_entries (profile_id, item_id, language, takeaway, invariant_note)
 values ($1, $2, $3, $4, $5)
 on conflict (profile_id, item_id)
 do update set
@@ -223,7 +223,7 @@ func (r *Repository) Delete(ctx context.Context, profileID string, itemID string
 		return err
 	}
 	tag, err := r.pool.Exec(ctx, `
-delete from public.ext_study_journal_entries
+delete from learn.ext_study_journal_entries
 where profile_id = $1 and item_id = $2`, uid, itemID)
 	if err != nil {
 		return err
@@ -244,7 +244,7 @@ func (r *Repository) IncrementVerifiedSolve(ctx context.Context, profileID strin
 		language = language[:48]
 	}
 	_, err = r.pool.Exec(ctx, `
-update public.ext_study_journal_entries
+update learn.ext_study_journal_entries
 set verified_solves = verified_solves + 1,
     language = case when language = '' then $3 else language end,
     updated_at = now()

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -28,7 +27,7 @@ func (r *Repository) ProfilePublicHolderByID(ctx context.Context, id string) (*P
 	var username pgtype.Text
 	err := r.db.Pool().QueryRow(ctx, `
 select id::text, display_name, username
-from public.profiles
+from identity.users
 where id = $1`, uid).Scan(&out.ID, &out.DisplayName, &username)
 	if database.IsNoRows(err) {
 		return nil, nil
@@ -49,50 +48,11 @@ func LockProfileIDTx(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
 		return false, err
 	}
 	var locked pgtype.UUID
-	err = tx.QueryRow(ctx, `select id from public.profiles where id = $1 for update`, uid).Scan(&locked)
+	err = tx.QueryRow(ctx, `select id from identity.users where id = $1 for update`, uid).Scan(&locked)
 	if database.IsNoRows(err) {
 		return false, nil
 	}
 	return err == nil, err
-}
-
-// RewardBalance holds XP and level read from public.profiles.
-type RewardBalance struct {
-	XP    int
-	Level int
-}
-
-// ProfileRewardBalance returns xp and level for a single profile.
-func (r *Repository) ProfileRewardBalance(ctx context.Context, q database.DBTX, id string) (RewardBalance, error) {
-	uid, err := database.ParseUUID(id)
-	if err != nil {
-		return RewardBalance{}, err
-	}
-	var bal RewardBalance
-	var xp, level int32
-	err = q.QueryRow(ctx, `select xp, level from public.profiles where id = $1`, uid).Scan(&xp, &level)
-	if err != nil {
-		return RewardBalance{}, err
-	}
-	bal.XP = int(xp)
-	bal.Level = int(level)
-	return bal, nil
-}
-
-// AddProfileXPTx increments profiles.xp inside the caller's transaction.
-func AddProfileXPTx(ctx context.Context, tx pgx.Tx, id string, delta int) error {
-	if delta == 0 {
-		return nil
-	}
-	uid, err := database.ParseUUID(id)
-	if err != nil {
-		return err
-	}
-	_, err = tx.Exec(ctx, `
-update public.profiles
-set xp = xp + $2, updated_at = now()
-where id = $1`, uid, int32(delta))
-	return err
 }
 
 // CoachingProfile is a narrow projection for coaching shares, assignments, and rosters.
@@ -102,19 +62,20 @@ type CoachingProfile struct {
 	IsAnonymous bool
 }
 
-const eligibleEducatorPredicate = `is_anonymous = false and (is_admin = true or admin_role in ('admin', 'editor'))`
+const eligibleEducatorPredicate = `u.is_anonymous = false and ur.role in ('owner', 'admin', 'editor')`
 
-// ListEligibleEducatorProfiles lists non-anonymous admin/editor accounts other than learnerID.
+// ListEligibleEducatorProfiles lists non-anonymous owner/admin/editor accounts other than learnerID.
 func (r *Repository) ListEligibleEducatorProfiles(ctx context.Context, learnerID string, limit int) ([]CoachingProfile, error) {
 	learner, err := database.ParseUUID(learnerID)
 	if err != nil {
 		return nil, err
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-select id::text, display_name
-from public.profiles
-where id <> $1 and `+eligibleEducatorPredicate+`
-order by display_name, id
+select u.id::text, u.display_name
+from identity.users u
+join identity.user_roles ur on ur.user_id = u.id
+where u.id <> $1 and `+eligibleEducatorPredicate+`
+order by u.display_name, u.id
 limit $2`, learner, limit)
 	if err != nil {
 		return nil, err
@@ -139,9 +100,10 @@ func (r *Repository) EligibleEducatorProfile(ctx context.Context, educatorID str
 	}
 	var p CoachingProfile
 	err = r.db.Pool().QueryRow(ctx, `
-select id::text, display_name
-from public.profiles
-where id = $1 and `+eligibleEducatorPredicate, uid).Scan(&p.ID, &p.DisplayName)
+select u.id::text, u.display_name
+from identity.users u
+join identity.user_roles ur on ur.user_id = u.id
+where u.id = $1 and `+eligibleEducatorPredicate, uid).Scan(&p.ID, &p.DisplayName)
 	if database.IsNoRows(err) {
 		return CoachingProfile{}, false, nil
 	}
@@ -159,7 +121,7 @@ func (r *Repository) NonAnonymousProfileExists(ctx context.Context, id string) (
 	}
 	var exists bool
 	err = r.db.Pool().QueryRow(ctx,
-		`select exists(select 1 from public.profiles where id = $1 and is_anonymous = false)`,
+		`select exists(select 1 from identity.users where id = $1 and is_anonymous = false)`,
 		uid,
 	).Scan(&exists)
 	return exists, err
@@ -173,7 +135,7 @@ func (r *Repository) CoachingProfilesByIDs(ctx context.Context, ids []string) (m
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, display_name, is_anonymous
-from public.profiles
+from identity.users
 where id = any($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err
@@ -208,10 +170,11 @@ func (r *Repository) MLProfileRowsByIDs(ctx context.Context, ids []string) (map[
 		return out, nil
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-select id::text, coalesce(display_name, ''), coalesce(email, ''), created_at,
-       is_anonymous, is_test, is_admin, coalesce(btrim(admin_role), '')
-from public.profiles
-where id = any($1::uuid[])`, ids)
+select u.id::text, coalesce(u.display_name, ''), coalesce(u.email, ''), u.created_at,
+       u.is_anonymous, u.is_test, coalesce(ur.role in ('owner', 'admin'), false), coalesce(btrim(ur.role), '')
+from identity.users u
+left join identity.user_roles ur on ur.user_id = u.id
+where u.id = any($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -230,7 +193,7 @@ where id = any($1::uuid[])`, ids)
 func (r *Repository) MLRecentCreatedProfiles(ctx context.Context, since, asOf time.Time) (map[string]time.Time, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, created_at
-from public.profiles
+from identity.users
 where created_at >= $1 and created_at < $2`, since.UTC(), asOf.UTC())
 	if err != nil {
 		return nil, err
@@ -253,7 +216,7 @@ func (r *Repository) MLDailySignupCounts(ctx context.Context, from, to time.Time
 	rows, err := r.db.Pool().Query(ctx, `
 select to_char((p.registered_at at time zone 'UTC')::date, 'YYYY-MM-DD'),
        count(*)::float8
-from public.profiles p
+from identity.users p
 where not p.is_anonymous and not p.is_test
   and p.registered_at >= ($1::date)::timestamp at time zone 'UTC'
   and p.registered_at < ($2::date + 1)::timestamp at time zone 'UTC'
@@ -296,7 +259,7 @@ func (r *Repository) DripProfilesByIDs(ctx context.Context, ids []string) (map[s
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, lower(btrim(coalesce(email, ''))), coalesce(display_name, ''),
        email_verified_at, is_anonymous, is_test, coalesce(account_status, 'active'), created_at
-from public.profiles
+from identity.users
 where id = any($1::uuid[])`, ids)
 	if err != nil {
 		return nil, err
@@ -325,7 +288,7 @@ func (r *Repository) ActiveRecipientEmailsByIDs(ctx context.Context, ids []strin
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select p.id::text, lower(btrim(p.email))
-from public.profiles p
+from identity.users p
 where p.id = any($1::uuid[])
   and not p.is_anonymous
   and nullif(btrim(p.email), '') is not null`, ids)
@@ -343,65 +306,50 @@ where p.id = any($1::uuid[])
 	return out, rows.Err()
 }
 
-// ReviewDigestViewer describes a profile's full-library access and creation time.
-type ReviewDigestViewer struct {
-	FullLibrary bool
-	CreatedAt   time.Time
-	Found       bool
+// DigestViewerIdentity describes a profile's staff entitlement and creation time.
+type DigestViewerIdentity struct {
+	IsStaff   bool
+	CreatedAt time.Time
+	Found     bool
 }
 
-var reviewDigestViewerSQL = `
-select (` + `coalesce(p.is_admin, false) or ` +
-	planaccess.CompanySeatSQL(2) + ` or (lower(btrim(coalesce(p.plan_id, ''))) = '` +
-	planaccess.PlanPro + `' and ` + planaccess.ProfileSubscriptionSQL(2) + `)),
-       p.created_at
-from public.profiles p
-where p.id = $1::uuid`
-
-// ReviewDigestViewerByID evaluates full-library access at now for profileID.
-func (r *Repository) ReviewDigestViewerByID(ctx context.Context, profileID string, now time.Time) (ReviewDigestViewer, error) {
-	var out ReviewDigestViewer
-	err := r.db.Pool().QueryRow(ctx, reviewDigestViewerSQL, profileID, now.UTC()).Scan(&out.FullLibrary, &out.CreatedAt)
-	if database.IsNoRows(err) {
-		return ReviewDigestViewer{}, nil
+// DigestViewerIdentityByID reads staff entitlement and creation timestamp for profileID.
+func (r *Repository) DigestViewerIdentityByID(ctx context.Context, profileID string) (DigestViewerIdentity, error) {
+	if _, err := database.ParseUUID(profileID); err != nil {
+		return DigestViewerIdentity{}, nil //nolint:nilerr // malformed IDs resolve as missing viewer rather than an error
 	}
+	p, err := r.ProfileByID(ctx, profileID)
 	if err != nil {
-		return ReviewDigestViewer{}, err
+		return DigestViewerIdentity{}, err
 	}
-	out.Found = true
-	return out, nil
+	if p == nil {
+		return DigestViewerIdentity{}, nil
+	}
+	return DigestViewerIdentity{
+		IsStaff:   p.HasStaffEntitlements(),
+		CreatedAt: p.CreatedAt,
+		Found:     true,
+	}, nil
 }
 
-// ListYearOfferProfileCandidates lists active weekly Pro accounts approaching renewal.
-func (r *Repository) ListYearOfferProfileCandidates(
-	ctx context.Context, now time.Time, held []string, limit int,
-) ([]DripProfileCandidate, error) {
-	if limit <= 0 {
-		limit = 100
+// FilterDripEligibleCandidatesByIDs filters ordered candidate IDs to active,
+// non-anonymous profiles with non-empty email, preserving input order.
+func (r *Repository) FilterDripEligibleCandidatesByIDs(ctx context.Context, ids []string) ([]DripProfileCandidate, error) {
+	if len(ids) == 0 {
+		return nil, nil
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select p.id::text, p.email, coalesce(p.display_name, ''), p.email_verified_at,
        p.is_anonymous, p.is_test, p.account_status, p.created_at
-from public.profiles p
-where p.subscription_status = 'active'
-  and not p.subscription_cancel_at_period_end
-  and p.subscription_cancel_at is null
-  and p.billing_interval = 'week'
-  and coalesce(lower(btrim(p.plan_id)), '') = 'pro'
-  and coalesce(lower(btrim(p.subscription_status)), '') = 'active'
+from identity.users p
+where p.id = any($1::uuid[])
   and not p.is_anonymous and p.account_status = 'active'
-  and nullif(btrim(p.email), '') is not null
-  and p.id <> all(coalesce($3::uuid[], '{}'::uuid[]))
-  and p.current_period_end is not null
-  and p.current_period_end - interval '2 days' <= $1
-  and p.current_period_end > $1
-order by p.current_period_end
-limit $2`, now.UTC(), limit, held)
+  and nullif(btrim(p.email), '') is not null`, ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []DripProfileCandidate
+	byID := make(map[string]DripProfileCandidate, len(ids))
 	for rows.Next() {
 		var p DripProfileCandidate
 		var verified pgtype.Timestamptz
@@ -412,37 +360,18 @@ limit $2`, now.UTC(), limit, held)
 			t := verified.Time
 			p.EmailVerifiedAt = &t
 		}
-		out = append(out, p)
+		byID[p.ID] = p
 	}
-	return out, rows.Err()
-}
-
-// ActiveProfilePaidStatus reports whether each profile ID has an active paid plan or live seat.
-func (r *Repository) ActiveProfilePaidStatus(ctx context.Context, ids []string, now time.Time) (map[string]bool, error) {
-	out := make(map[string]bool, len(ids))
-	if len(ids) == 0 {
-		return out, nil
-	}
-	rows, err := r.db.Pool().Query(ctx, `
-select p.id::text,
-       (`+planaccess.CompanySeatSQL(2)+`
-        or (coalesce(lower(btrim(p.plan_id)), '') in ('pro', 'starter')
-            and `+planaccess.ProfileSubscriptionSQL(2)+`))
-from public.profiles p
-where p.id = any($1::uuid[])`, ids, now.UTC())
-	if err != nil {
+	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	for rows.Next() {
-		var id string
-		var paid bool
-		if err := rows.Scan(&id, &paid); err != nil {
-			return nil, err
+	out := make([]DripProfileCandidate, 0, len(byID))
+	for _, id := range ids {
+		if p, ok := byID[id]; ok {
+			out = append(out, p)
 		}
-		out[id] = paid
 	}
-	return out, rows.Err()
+	return out, nil
 }
 
 // DripEligibleProfileIDs trims rawIDs and filters to existing non-empty values.

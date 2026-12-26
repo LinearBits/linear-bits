@@ -91,12 +91,12 @@ func (r *Repository) InsertSubmission(
 	// nothing, and surfaces as errSubmissionNotFound.
 	row := r.db.Pool().QueryRow(ctx, `
 with inserted as (
-  insert into public.problem_submissions
+  insert into learn.problem_submissions
     (id, profile_id, problem_id, language, verdict, code,
      cases_passed, cases_total, runtime_ms, content_version, created_at)
   values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-  on conflict (id) do update set problem_id = public.problem_submissions.problem_id
-  where public.problem_submissions.profile_id = excluded.profile_id
+  on conflict (id) do update set problem_id = learn.problem_submissions.problem_id
+  where learn.problem_submissions.profile_id = excluded.profile_id
   returning *
 )
 select`+submissionColumns+`
@@ -146,7 +146,7 @@ func (r *Repository) ListSubmissions(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select`+listSubmissionColumns+`
-from public.problem_submissions s
+from learn.problem_submissions s
 where s.profile_id = $1
   and ($2::text = '' or s.problem_id = $2::text)
   and (
@@ -207,7 +207,7 @@ func (r *Repository) getSubmission(
 	}
 	row := r.db.Pool().QueryRow(ctx, `
 select`+columns+`
-from public.problem_submissions s
+from learn.problem_submissions s
 where s.profile_id = $1 and s.id = $2`, uid, sid)
 	out, err := scanSubmission(row)
 	if err != nil {

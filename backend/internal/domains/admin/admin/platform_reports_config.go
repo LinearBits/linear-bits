@@ -103,7 +103,7 @@ func normalizePlatformReportInputWithLimit(input platformReportConfigInput, maxR
 
 const selectPlatformReportConfigQuery = `
 select enabled, to_char(send_time, 'HH24:MI'), timezone, recipients, updated_at, updated_by is not null
-from public.admin_platform_report_settings where singleton=true`
+from platform.admin_platform_report_settings where singleton=true`
 
 func scanPlatformReportConfig(row pgx.Row) (platformReportConfig, error) {
 	var cfg platformReportConfig
@@ -155,28 +155,28 @@ func (h *Handler) platformReportViewForRun(ctx context.Context, runID int64) (pl
 		view.StatusURL = fmt.Sprintf("/api/admin/platform-reports/daily/runs/%d", runID)
 	}
 	var storedStatus string
-	selectedRun := `select id, created_at, started_at, status, delivered_count, recipient_count, last_error from public.admin_platform_report_runs order by created_at desc, id desc limit 1`
+	selectedRun := `select id, created_at, started_at, status, delivered_count, recipient_count, last_error from platform.admin_platform_report_runs order by created_at desc, id desc limit 1`
 	var args []any
 	if runID > 0 {
-		selectedRun = `select id, created_at, started_at, status, delivered_count, recipient_count, last_error from public.admin_platform_report_runs where id=$1`
+		selectedRun = `select id, created_at, started_at, status, delivered_count, recipient_count, last_error from platform.admin_platform_report_runs where id=$1`
 		args = append(args, runID)
 	}
 	err = h.db.Pool().QueryRow(ctx, `
 with latest as (`+selectedRun+`)
 select
-  (select max(sent_at) from public.admin_platform_report_deliveries where status='sent'),
+  (select max(sent_at) from platform.admin_platform_report_deliveries where status='sent'),
   greatest(
     latest.created_at,
     coalesce(latest.started_at, latest.created_at),
-    coalesce((select max(d.updated_at) from public.admin_platform_report_deliveries d where d.run_id=latest.id), latest.created_at)
+    coalesce((select max(d.updated_at) from platform.admin_platform_report_deliveries d where d.run_id=latest.id), latest.created_at)
   ),
   latest.status,
   latest.delivered_count,
   case
     when latest.status='failed' and not exists (
-      select 1 from public.admin_platform_report_deliveries d where d.run_id=latest.id
+      select 1 from platform.admin_platform_report_deliveries d where d.run_id=latest.id
     ) then greatest(latest.recipient_count-latest.delivered_count, 0)
-    else (select count(*) from public.admin_platform_report_deliveries d
+    else (select count(*) from platform.admin_platform_report_deliveries d
           where d.run_id=latest.id and d.status='failed')
   end,
   nullif(latest.last_error, '')
@@ -227,11 +227,11 @@ func nextPlatformReportScheduledAt(now time.Time, cfg platformReportConfig) *tim
 
 const cancelPlatformReportDeliveriesQuery = `
 with removed as (
-  update public.admin_platform_report_deliveries d
+  update platform.admin_platform_report_deliveries d
   set status='failed', attempts=$2,
       last_error='report disabled or recipient removed from configuration',
       lease_token='', lease_expires_at=null, updated_at=now()
-  from public.admin_platform_report_runs r
+  from platform.admin_platform_report_runs r
   where (
       d.status in ('pending', 'failed')
       or (d.status='sending' and coalesce(d.lease_expires_at, '-infinity'::timestamptz) <= now())
@@ -248,11 +248,11 @@ with removed as (
          count(*) filter (where d.status='sending' and d.lease_expires_at > now()) as in_flight,
          count(*) filter (where d.status <> 'sent' and d.attempts >= $2
            and not coalesce(d.status='sending' and d.lease_expires_at > now(), false)) as permanent
-  from public.admin_platform_report_deliveries d
+  from platform.admin_platform_report_deliveries d
   join affected a on a.run_id=d.run_id
   group by d.run_id
 )
-update public.admin_platform_report_runs r
+update platform.admin_platform_report_runs r
 set delivered_count=c.sent,
     status=case
       when r.status in ('sent', 'partial', 'failed') then r.status
@@ -286,7 +286,7 @@ func (h *Handler) savePlatformReportConfig(
 	}
 	defaults := defaultPlatformReportConfig()
 	seeded, err := tx.Exec(ctx, `
-insert into public.admin_platform_report_settings
+insert into platform.admin_platform_report_settings
   (singleton, enabled, send_time, timezone, recipients)
 values (true, $1, $2::time, $3, $4)
 on conflict (singleton) do nothing`, defaults.Enabled, defaults.SendTime, defaults.Timezone, defaults.Recipients)
@@ -305,7 +305,7 @@ on conflict (singleton) do nothing`, defaults.Enabled, defaults.SendTime, defaul
 		actorID = actor.ID
 	}
 	if _, err := tx.Exec(ctx, `
-update public.admin_platform_report_settings
+update platform.admin_platform_report_settings
 set enabled=$1, send_time=$2::time, timezone=$3, recipients=$4,
     updated_at=now(), updated_by=nullif($5, '')::uuid
 where singleton=true`, cfg.Enabled, cfg.SendTime, cfg.Timezone, cfg.Recipients, actorID); err != nil {
@@ -432,7 +432,7 @@ func (h *Handler) createPlatformReportRun(
 	}
 	var id int64
 	err = tx.QueryRow(ctx, `
-insert into public.admin_platform_report_runs
+insert into platform.admin_platform_report_runs
   (kind, report_period_start, report_period_end, report_timezone, status, request_key,
    requested_by, recipient_count, last_error, completed_at)
 values ($1, $2, $3, $4, $5, $6, nullif($7, '')::uuid, $8, $9, $10)
@@ -442,7 +442,7 @@ returning id`, kind, periodStart, periodEnd, cfg.Timezone, initialStatus, reques
 	existing := false
 	if database.IsNoRows(err) {
 		existing = true
-		err = tx.QueryRow(ctx, `select id from public.admin_platform_report_runs where request_key=$1`, requestKey).Scan(&id)
+		err = tx.QueryRow(ctx, `select id from platform.admin_platform_report_runs where request_key=$1`, requestKey).Scan(&id)
 	}
 	if err != nil {
 		return 0, false, err
@@ -494,7 +494,7 @@ func (h *Handler) ensureScheduledPlatformReport(ctx context.Context, now time.Ti
 	var id int64
 	existing := false
 	err = tx.QueryRow(ctx, `
-insert into public.admin_platform_report_runs
+insert into platform.admin_platform_report_runs
   (kind, scheduled_date, report_period_start, report_period_end, report_timezone, recipient_count)
 values ('scheduled', $1::date, $2, $3, $4, $5)
 on conflict (scheduled_date) where kind='scheduled' do nothing
@@ -502,7 +502,7 @@ returning id`, scheduledDate, periodStart, periodEnd, cfg.Timezone, len(cfg.Reci
 	if database.IsNoRows(err) {
 		existing = true
 		err = tx.QueryRow(ctx, `
-select id from public.admin_platform_report_runs
+select id from platform.admin_platform_report_runs
 where kind='scheduled' and scheduled_date=$1::date`, scheduledDate).Scan(&id)
 	}
 	if err != nil {
@@ -524,7 +524,7 @@ func queueReportDeliveries(ctx context.Context, tx pgx.Tx, runID int64, recipien
 	batch := &pgx.Batch{}
 	for _, recipient := range recipients {
 		batch.Queue(`
-insert into public.admin_platform_report_deliveries (run_id, recipient, next_attempt_at)
+insert into platform.admin_platform_report_deliveries (run_id, recipient, next_attempt_at)
 values ($1, $2, $3) on conflict (run_id, recipient) do nothing`, runID, recipient, now)
 	}
 	return tx.SendBatch(ctx, batch).Close()
@@ -534,7 +534,7 @@ func (h *Handler) loadOrCollectPlatformReportSnapshot(ctx context.Context, runID
 	var run platformReportRun
 	if err := h.db.Pool().QueryRow(ctx, `
 select id, report_period_start, report_period_end, report_timezone, coalesce(metrics::text, '')
-from public.admin_platform_report_runs where id=$1`, runID).Scan(
+from platform.admin_platform_report_runs where id=$1`, runID).Scan(
 		&run.ID, &run.PeriodStart, &run.PeriodEnd, &run.Timezone, &run.Metrics,
 	); err != nil {
 		return platformReportSnapshot{}, err
@@ -552,7 +552,7 @@ from public.admin_platform_report_runs where id=$1`, runID).Scan(
 	}
 	var persisted []byte
 	if err := h.db.Pool().QueryRow(ctx, `
-update public.admin_platform_report_runs
+update platform.admin_platform_report_runs
 set metrics=coalesce(metrics, $2::jsonb), started_at=coalesce(started_at, now()),
     status=case when status in ('sent', 'partial', 'failed') then status else 'sending' end
 where id=$1

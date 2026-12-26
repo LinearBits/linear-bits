@@ -15,7 +15,7 @@ import (
 func (r *Repository) ListVerifiedProblems(ctx context.Context) ([]publicProblemVerification, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select item_id, verified_at
-from public.problem_verifications
+from learn.problem_verifications
 where verified
 order by verified_at, item_id`)
 	if err != nil {
@@ -51,7 +51,7 @@ func scanProblemVerification(
 ) (problemVerificationRecord, error) {
 	query := `
 select verified, note, verified_at, verified_by_email, version, updated_at
-from public.problem_verifications
+from learn.problem_verifications
 where item_id = $1`
 	if forUpdate {
 		query += " for update"
@@ -110,7 +110,7 @@ func (r *Repository) SaveProblemVerification(
 		actor = audit.ActorProfileID
 	}
 	if _, err := tx.Exec(ctx, `
-insert into public.problem_verifications
+insert into learn.problem_verifications
   (item_id, verified, note, verified_at, verified_by_profile_id, verified_by_email, version)
 values ($1, $2, $3, case when $2 then now() end, case when $2 then $4::uuid end, case when $2 then $5 end, 1)
 on conflict (item_id) do update set

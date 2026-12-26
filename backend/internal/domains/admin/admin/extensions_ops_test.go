@@ -60,7 +60,7 @@ func TestAdminExtensionsRequiresOwnerAndReturnsModuleStatus(t *testing.T) {
 				HasWorkers:    true,
 				HasHealth:     true,
 				Healthy:       &healthy,
-				PrivacyTables: []string{"public.ext_study_journal_entries"},
+				PrivacyTables: []string{"learn.ext_study_journal_entries"},
 				Requires:      []string{"learning"},
 			},
 		}

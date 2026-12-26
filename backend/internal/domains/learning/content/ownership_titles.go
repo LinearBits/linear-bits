@@ -23,7 +23,7 @@ func (r *Repository) CourseTitlesByIDs(ctx context.Context, ids []string) (map[s
 		return out, nil
 	}
 	rows, err := r.db.Pool().Query(ctx,
-		`select id, title from public.courses where id = any($1::text[]) and archived_at is null`, ids)
+		`select id, title from learn.courses where id = any($1::text[]) and archived_at is null`, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -46,13 +46,13 @@ func (r *Repository) LearnCatalogCourses(ctx context.Context, courseIDs []string
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		SELECT c.id, c.title, COALESCE(c.summary, ''),
-		       (SELECT count(*) FROM public.topics t WHERE t.course_id = c.id AND t.archived_at IS NULL),
+		       (SELECT count(*) FROM learn.topics t WHERE t.course_id = c.id AND t.archived_at IS NULL),
 		       COALESCE(items.n, 0), COALESCE(items.minutes, 0)
-		  FROM public.courses c
+		  FROM learn.courses c
 		  LEFT JOIN LATERAL (
 		    SELECT count(*) AS n, sum(COALESCE(NULLIF(i.estimated_minutes, 0), 20)) AS minutes
-		      FROM public.items i
-		      JOIN public.topics t ON t.id = i.topic_id AND t.archived_at IS NULL
+		      FROM learn.items i
+		      JOIN learn.topics t ON t.id = i.topic_id AND t.archived_at IS NULL
 		     WHERE t.course_id = c.id AND i.archived_at IS NULL
 		  ) items ON true
 		 WHERE c.id = ANY($1::text[]) AND c.archived_at IS NULL`, courseIDs)

@@ -43,7 +43,7 @@ func (r *Repository) ArchiveCourse(ctx context.Context, id string) (bool, error)
 func (r *Repository) UnarchiveCourse(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
 	return r.unarchiveWithCascade(ctx, id,
-		`select 1 from public.courses where id = $1 and archived_at is not null for update`,
+		`select 1 from learn.courses where id = $1 and archived_at is not null for update`,
 		[]string{unarchiveCourseTopicsSQL, unarchiveCourseItemsSQL},
 		func(q *sqlcgen.Queries) (int64, error) { return q.UnarchiveCourse(ctx, id) })
 }
@@ -56,23 +56,23 @@ func (r *Repository) UnarchiveCourse(ctx context.Context, id string) (bool, erro
 // global id order (collate "C"), like every multi-item writer.
 const (
 	unarchiveCourseTopicsSQL = `
-update public.topics t set archived_at = null
-from public.courses c
+update learn.topics t set archived_at = null
+from learn.courses c
 where c.id = $1 and t.course_id = c.id and t.archived_at = c.archived_at`
 	unarchiveCourseItemsSQL = `
-update public.items set archived_at = null, updated_at = now()
+update learn.items set archived_at = null, updated_at = now()
 where id in (
-  select l.id from public.items l
-  join public.courses c on c.id = l.course_id
+  select l.id from learn.items l
+  join learn.courses c on c.id = l.course_id
   where c.id = $1 and l.archived_at = c.archived_at
   order by l.id collate "C"
   for update of l
 )`
 	unarchiveTopicItemsSQL = `
-update public.items set archived_at = null, updated_at = now()
+update learn.items set archived_at = null, updated_at = now()
 where id in (
-  select l.id from public.items l
-  join public.topics t on t.id = l.topic_id
+  select l.id from learn.items l
+  join learn.topics t on t.id = l.topic_id
   where t.id = $1 and l.archived_at = t.archived_at
   order by l.id collate "C"
   for update of l
@@ -143,9 +143,9 @@ func (r *Repository) UpdateTopic(ctx context.Context, id string, in TopicInput) 
 	// Items carry their own course_id; moving a topic must carry its items
 	// along or the catalog tree strands them under the old course.
 	if _, err := tx.Exec(ctx,
-		`update public.items set course_id = $1, updated_at = now()
+		`update learn.items set course_id = $1, updated_at = now()
 where id in (
-  select id from public.items where topic_id = $2 and course_id <> $1
+  select id from learn.items where topic_id = $2 and course_id <> $1
   order by id collate "C" for update
 )`,
 		row.CourseID, row.ID,
@@ -190,7 +190,7 @@ func (r *Repository) ArchiveTopic(ctx context.Context, id string) (bool, error) 
 func (r *Repository) UnarchiveTopic(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateCatalog()
 	return r.unarchiveWithCascade(ctx, id,
-		`select 1 from public.topics where id = $1 and archived_at is not null for update`,
+		`select 1 from learn.topics where id = $1 and archived_at is not null for update`,
 		[]string{unarchiveTopicItemsSQL},
 		func(q *sqlcgen.Queries) (int64, error) { return q.UnarchiveTopic(ctx, id) })
 }

@@ -163,7 +163,7 @@ func (w *Worker) Start(ctx context.Context, profileID string) {
 	}
 	now := w.now()
 	_, err := w.pool.Exec(ctx, `
-insert into public.learning_onboarding_drip (
+insert into learn.learning_onboarding_drip (
   profile_id, started_at, recall_due_at, timeline_due_at, day7_due_at, day14_due_at
 ) values ($1::uuid, $2, $3, $4, $5, $6)
 on conflict (profile_id) do nothing`,
@@ -203,7 +203,7 @@ func (w *Worker) OptOutByToken(ctx context.Context, token string) (bool, error) 
 		return false, errors.New("onboarding mail storage unavailable")
 	}
 	tag, err := w.pool.Exec(ctx, `
-update public.learning_drip_preferences
+update learn.learning_drip_preferences
 set opted_out_at = now()
 where unsubscribe_token = $1 and opted_out_at is null`, token)
 	if err != nil {
@@ -368,7 +368,7 @@ func (w *Worker) sendStep(ctx context.Context, step string) error {
 	held := w.failures.held(step, now)
 	query := fmt.Sprintf(`
 select d.profile_id::text
-from public.learning_onboarding_drip d
+from learn.learning_onboarding_drip d
 where d.%s is null
   and d.%s is not null
   and d.%s <= $1
@@ -407,7 +407,7 @@ limit $4`, cols.sent, cols.due, cols.due, cols.due, cols.supersededSQL, cols.due
 	return w.deliver(ctx, step, now, recipients, func(rec dripRecipient) (string, string, string, string) {
 		return dripCopy(step, rec.DisplayName, rec.RanCode)
 	}, fmt.Sprintf(`
-update public.learning_onboarding_drip
+update learn.learning_onboarding_drip
 set %s = $2
 where profile_id = $1::uuid and %s is null`, cols.sent, cols.sent))
 }

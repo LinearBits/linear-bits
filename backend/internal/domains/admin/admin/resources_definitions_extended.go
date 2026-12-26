@@ -270,7 +270,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "pages", Label: "Pages", Group: "System", Icon: "FileText",
 			Description: "CMS marketing / help pages. Mutations use the validated Pages & Docs API.",
-			Table:       "public.pages", PK: "id", PKType: ftUUID,
+			Table:       "platform.pages", PK: "id", PKType: ftUUID,
 			ReadOnly:    true,
 			DefaultSort: "updated_at", DefaultOrder: "desc",
 			Searchable: []string{"slug", "title", "summary"},
@@ -291,7 +291,6 @@ func buildExtendedResources() []resourceDef {
 			DefaultSort: "created_at", DefaultOrder: "desc",
 			Searchable: []string{"reference", "subject", "description", "path"},
 			Perm:       permFeedback,
-			RowFilter:  `ticket_origin = 'product_feedback'`,
 			Fields: []resourceField{
 				ro("id", ftText), ro("reference", ftText), ro("reporter_profile_id", ftUUID),
 				ro("kind", ftText), ro("severity", ftText), ro("rating", ftInt),
@@ -352,7 +351,7 @@ func buildExtendedResources() []resourceDef {
 		{
 			Name: "credit_pack_catalog", Label: "Credit packs", Group: "Billing", Icon: "Coins",
 			Description: "Purchasable assisted-apply credit packs. Changes belong to Billing Catalog.",
-			Table:       "public.credit_pack_catalog", PK: "id", PKType: ftText,
+			Table:       "billing.credit_pack_catalog", PK: "id", PKType: ftText,
 			MutationMode: mutationDomainOnly, ManagedBy: "Billing Catalog",
 			DefaultSort: "sort_order", DefaultOrder: "asc",
 			Searchable: []string{"id"},

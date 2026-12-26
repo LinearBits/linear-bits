@@ -4,23 +4,23 @@
 
 -- name: ListProblemCanvases :many
 select item_id, updated_at, reset_at
-from public.problem_canvases
+from learn.problem_canvases
 where profile_id = sqlc.arg(profile_id)::uuid
 order by updated_at desc, item_id
 limit sqlc.arg(max_rows)::int;
 
 -- name: GetProblemCanvas :one
 select item_id, doc, updated_at, reset_at
-from public.problem_canvases
+from learn.problem_canvases
 where profile_id = sqlc.arg(profile_id)::uuid and item_id = sqlc.arg(item_id);
 
 -- name: CountProblemCanvases :one
 select count(*)::bigint
-from public.problem_canvases
+from learn.problem_canvases
 where profile_id = sqlc.arg(profile_id)::uuid;
 
 -- name: UpsertProblemCanvas :one
-insert into public.problem_canvases as pc (profile_id, item_id, doc, reset_at)
+insert into learn.problem_canvases as pc (profile_id, item_id, doc, reset_at)
 select
   sqlc.arg(profile_id)::uuid,
   sqlc.arg(item_id)::text,
@@ -28,11 +28,11 @@ select
   case when sqlc.arg(reset)::boolean then now() end
 where (
   exists (
-    select 1 from public.problem_canvases
+    select 1 from learn.problem_canvases
     where profile_id = sqlc.arg(profile_id)::uuid and item_id = sqlc.arg(item_id)::text
   )
   or (
-    select count(*) from public.problem_canvases
+    select count(*) from learn.problem_canvases
     where profile_id = sqlc.arg(profile_id)::uuid
   ) < sqlc.arg(max_canvases)::bigint
 )
@@ -46,5 +46,5 @@ returning updated_at, reset_at;
 
 -- name: ProblemCanvasUpdatedAt :one
 select pc.updated_at
-from public.problem_canvases pc
+from learn.problem_canvases pc
 where pc.profile_id = sqlc.arg(profile_id)::uuid and pc.item_id = sqlc.arg(item_id)::text;

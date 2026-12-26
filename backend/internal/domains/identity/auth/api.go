@@ -117,7 +117,7 @@ type Handler struct {
 	// claimCompanySeat gives a member the seat their company pays for; nil
 	// without company plans.
 	claimCompanySeat CompanySeatClaim
-	// profileAuth routes direct public.profiles mutations/reads to identity/profile.
+	// profileAuth routes direct identity.users mutations/reads to identity/profile.
 	profileAuth ProfileAuthPort
 	// notifications tracks mail sent after the response.
 	notifications sync.WaitGroup

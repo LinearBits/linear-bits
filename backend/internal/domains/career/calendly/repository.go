@@ -219,12 +219,7 @@ func (r *Repository) createEventType(ctx context.Context, tx sqlcgen.DBTX, owner
 	if err != nil {
 		return nil, err
 	}
-	tenantID, err := r.tenantID(ctx, tx, uid)
-	if err != nil {
-		return nil, err
-	}
 	row, err := sqlcgen.New(tx).CreateCalendlyEventType(ctx, sqlcgen.CreateCalendlyEventTypeParams{
-		TenantID:        tenantID,
 		OwnerID:         uid,
 		PublicToken:     token,
 		Title:           in.Title,
@@ -424,10 +419,6 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 		return err
 	}
 	if len(rules) > 0 {
-		tenantID, err := r.tenantID(ctx, tx, uid)
-		if err != nil {
-			return err
-		}
 		days := make([]int32, len(rules))
 		starts := make([]int32, len(rules))
 		ends := make([]int32, len(rules))
@@ -437,11 +428,10 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 			ends[i] = int32(ru.EndMinute)
 		}
 		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{
-			TenantID: tenantID,
-			OwnerID:  uid,
-			Days:     days,
-			Starts:   starts,
-			Ends:     ends,
+			OwnerID: uid,
+			Days:    days,
+			Starts:  starts,
+			Ends:    ends,
 		}); err != nil {
 			return err
 		}
@@ -463,12 +453,7 @@ func (r *Repository) UpsertOverride(ctx context.Context, ownerID string, o Overr
 	}
 	var row sqlcgen.UpsertCalendlyOverrideRow
 	if err := pgx.BeginFunc(ctx, r.db.Pool(), func(tx pgx.Tx) error {
-		tenantID, err := r.tenantID(ctx, tx, uid)
-		if err != nil {
-			return err
-		}
 		row, err = r.q.WithTx(tx).UpsertCalendlyOverride(ctx, sqlcgen.UpsertCalendlyOverrideParams{
-			TenantID:    tenantID,
 			OwnerID:     uid,
 			OnDate:      dv,
 			Available:   o.Available,

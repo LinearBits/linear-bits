@@ -1,4 +1,4 @@
-// Package audit writes rows to kernel.audit_logs (unified platform + ERP audit log).
+// Package audit writes rows to platform.audit_logs (platform + admin audit log).
 //
 // It is a platform package: any domain that performs a privileged mutation
 // records it here instead of importing internal/admin, which owns only the
@@ -156,11 +156,13 @@ func InsertEntryWithMeta(ctx context.Context, exec Executor, actor *identitykit.
 	ua := ClipUTF8(meta.UserAgent, 512)
 	requestID := ClipUTF8(strings.TrimSpace(meta.RequestID), 128)
 	_, err := exec.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, before_json, after_json, ip_address, user_agent, request_id)
-values (kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   $4, $5, $6, $6, $7, $8::jsonb, $9::jsonb, $10, $11, $12)`,
+insert into platform.audit_logs
+  (source_domain, actor_profile_id, actor_email, actor_role,
+   action, resource, record_id, summary, before_json, after_json, metadata, ip_address, user_agent)
+values ('pad_admin', $1::uuid, $2, $3,
+   $4, $5, $6, $7, $8::jsonb, $9::jsonb,
+   case when $12::text is null then '{}'::jsonb else jsonb_build_object('request_id', $12::text) end,
+   $10, $11)`,
 		actorID, nullIfEmpty(actorEmail), nullIfEmpty(actorRole), e.Action, e.Resource,
 		nullIfEmpty(e.RecordID), nullIfEmpty(e.Summary), rawOrNil(e.Before), rawOrNil(e.After),
 		meta.IPAddress, nullIfEmpty(ua), nullIfEmpty(requestID),
@@ -198,13 +200,15 @@ func InsertViewOnce(
 		return false, err
 	}
 	tag, err := exec.Exec(ctx, `
-insert into kernel.audit_logs
-  (tenant_id, source_domain, actor_profile_id, actor_id, actor_email, user_email, actor_role, role_type,
-   action, resource, record_id, entity_id, summary, after_json, ip_address, user_agent, request_id)
-select kernel.system_tenant_id(), 'pad_admin', $1::uuid, $1::text, $2, $2, $3, $3,
-   '`+ActionView+`', $4, $5, $5, $6, $7::jsonb, $8, $9, $10
+insert into platform.audit_logs
+  (source_domain, actor_profile_id, actor_email, actor_role,
+   action, resource, record_id, summary, after_json, metadata, ip_address, user_agent)
+select 'pad_admin', $1::uuid, $2, $3,
+   '`+ActionView+`', $4, $5, $6, $7::jsonb,
+   case when $10::text is null then '{}'::jsonb else jsonb_build_object('request_id', $10::text) end,
+   $8, $9
 where not exists (
-  select 1 from kernel.audit_logs
+  select 1 from platform.audit_logs
    where resource = $4 and record_id = $5 and action = '`+ActionView+`'
      and actor_profile_id = $1::uuid and after_json ->> 'block' = $11
      and created_at > now() - $12::int * interval '1 second')`,

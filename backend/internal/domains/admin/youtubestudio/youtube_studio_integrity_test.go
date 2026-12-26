@@ -336,15 +336,15 @@ func TestStudioScriptIntegrityPostgres(t *testing.T) {
 		ids = append(ids, s.ID)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_scripts WHERE id = ANY($1)`, ids)
-		_, _ = pool.Exec(ctx, `DELETE FROM public.studio_script_tombstones WHERE id = ANY($1)`, ids)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_scripts WHERE id = ANY($1)`, ids)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.studio_script_tombstones WHERE id = ANY($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	tombstoned := func(id string) int {
 		t.Helper()
 		var n int
-		if err := pool.QueryRow(ctx, `SELECT count(*) FROM public.studio_script_tombstones WHERE id = $1`, id).Scan(&n); err != nil {
+		if err := pool.QueryRow(ctx, `SELECT count(*) FROM video.studio_script_tombstones WHERE id = $1`, id).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
 		return n
@@ -421,7 +421,7 @@ func TestStudioAIDailySpendLedgerPostgres(t *testing.T) {
 	ctx := context.Background()
 	const profileID = "r3-studio-ai-daily"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_studio_preferences WHERE profile_id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_studio_preferences WHERE profile_id = $1`, profileID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -451,7 +451,7 @@ func TestStudioAIDailySpendLedgerPostgres(t *testing.T) {
 	}
 	var calls int
 	var model string
-	if err := pool.QueryRow(ctx, `SELECT ai_spend_calls, ai_model FROM public.youtube_studio_preferences WHERE profile_id = $1`, profileID).Scan(&calls, &model); err != nil || calls != 2 || model != "o3-mini" {
+	if err := pool.QueryRow(ctx, `SELECT ai_spend_calls, ai_model FROM video.youtube_studio_preferences WHERE profile_id = $1`, profileID).Scan(&calls, &model); err != nil || calls != 2 || model != "o3-mini" {
 		t.Fatalf("calls = %d model = %q (%v), want 2 and the saved o3-mini", calls, model, err)
 	}
 	next := day.Add(time.Minute)
@@ -482,8 +482,8 @@ func TestStudioOperatorCategoryMoveSurvivesARestartPostgres(t *testing.T) {
 	}
 	ids = append(ids, studioFixtureEditorialID)
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_scripts WHERE id = ANY($1)`, ids)
-		_, _ = pool.Exec(ctx, `DELETE FROM public.studio_script_tombstones WHERE id = ANY($1)`, ids)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_scripts WHERE id = ANY($1)`, ids)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.studio_script_tombstones WHERE id = ANY($1)`, ids)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -504,7 +504,7 @@ func TestStudioOperatorCategoryMoveSurvivesARestartPostgres(t *testing.T) {
 		t.Fatalf("move status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	// A row still on the legacy designation is what the repair is for.
-	if _, err := pool.Exec(ctx, `UPDATE public.youtube_scripts SET category_id = 'origin' WHERE id = $1`, legacy); err != nil {
+	if _, err := pool.Exec(ctx, `UPDATE video.youtube_scripts SET category_id = 'origin' WHERE id = $1`, legacy); err != nil {
 		t.Fatal(err)
 	}
 

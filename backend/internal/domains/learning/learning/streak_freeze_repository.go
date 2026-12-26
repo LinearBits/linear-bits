@@ -17,7 +17,7 @@ func streakFreezeMonth(now time.Time, loc *time.Location) (from, to time.Time) {
 }
 
 const countSpentStreakFreezesSQL = `
-select count(*)::int from public.learning_streak_freezes
+select count(*)::int from learn.learning_streak_freezes
 where profile_id = $1 and created_at >= $2 and created_at < $3`
 
 func (r *Repository) CountStreakFreezesSpent(ctx context.Context, profileID string, now time.Time, loc *time.Location) (int, error) {
@@ -38,7 +38,7 @@ func (r *Repository) ListStreakFreezes(ctx context.Context, profileID string, si
 	}
 	rows, err := r.reader().Query(ctx, `
 select freeze_date
-from public.learning_streak_freezes
+from learn.learning_streak_freezes
 where profile_id = $1 and freeze_date >= $2::date
 order by freeze_date desc`, pid, utcDay(since))
 	if err != nil {
@@ -74,7 +74,7 @@ func (r *Repository) UseStreakFreeze(ctx context.Context, profileID string, free
 	}
 	day := utcDay(freezeDate)
 	var exists bool
-	if err := tx.QueryRow(ctx, `select exists(select 1 from public.learning_streak_freezes where profile_id=$1 and freeze_date=$2::date)`, pid, day).Scan(&exists); err != nil {
+	if err := tx.QueryRow(ctx, `select exists(select 1 from learn.learning_streak_freezes where profile_id=$1 and freeze_date=$2::date)`, pid, day).Scan(&exists); err != nil {
 		return err
 	}
 	if exists {
@@ -89,7 +89,7 @@ func (r *Repository) UseStreakFreeze(ctx context.Context, profileID string, free
 		return errStreakFreezeLimit
 	}
 	// created_at is the spend time on the same clock as the month window.
-	if _, err := tx.Exec(ctx, `insert into public.learning_streak_freezes(profile_id,freeze_date,source,created_at)
+	if _, err := tx.Exec(ctx, `insert into learn.learning_streak_freezes(profile_id,freeze_date,source,created_at)
 values ($1,$2::date,$3,$4) on conflict (profile_id,freeze_date) do nothing`, pid, day, source, now); err != nil {
 		return err
 	}

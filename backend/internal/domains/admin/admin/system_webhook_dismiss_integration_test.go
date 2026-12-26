@@ -42,17 +42,29 @@ func TestDismissFailedStripeWebhookPostgres(t *testing.T) {
 	const processedID = "evt_dismiss_347_processed"
 	const stuckID = "evt_dismiss_347_stuck"
 	const claimedID = "evt_dismiss_347_claimed"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	clean := func() {
 		_, _ = pool.Exec(ctx, `delete from billing.stripe_webhook_events where event_id in ($1, $2, $3, $4)`,
 			failedID, processedID, stuckID, claimedID)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, ownerID)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1, 'admin@linearbits.com', 'Webhook Owner', false, true, 'owner', 'free', 'none')`, ownerID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1, $2, 'Webhook Owner', false, now())`, ownerID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, ownerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none')`, ownerID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
@@ -65,8 +77,8 @@ values ($1, 'invoice.paid', 'failed', 'HTTP 500: gone', now() - interval '2 days
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil,
-		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: "admin@linearbits.com", IsAdmin: true, AdminRole: "owner"}}, app.AdminOwnership(db)).Register(mux)
+	admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil,
+		billingOverrideAuth{actor: &identitykit.Profile{ID: ownerID, Email: ownerEmail, IsAdmin: true, AdminRole: "owner"}}, app.AdminOwnership(db)).Register(mux)
 	dismiss := func(id string) *httptest.ResponseRecorder {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/admin/system/webhooks/"+id+"/dismiss", nil))
@@ -101,7 +113,7 @@ values ($1, 'invoice.paid', 'failed', 'HTTP 500: gone', now() - interval '2 days
 		t.Fatal(err)
 	}
 	if body.Row.Status != "failed" || body.Row.DismissedAt == nil || body.Row.DismissedBy == nil ||
-		*body.Row.DismissedBy != "admin@linearbits.com" {
+		*body.Row.DismissedBy != ownerEmail {
 		t.Fatalf("dismissed row = %+v", body.Row)
 	}
 	// Dismissing twice keeps the first stamp and writes one audit row.
@@ -110,7 +122,7 @@ values ($1, 'invoice.paid', 'failed', 'HTTP 500: gone', now() - interval '2 days
 	}
 	var audits int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs where actor_profile_id = $1 and record_id = $2`,
+select count(*) from platform.audit_logs where actor_profile_id = $1 and record_id = $2`,
 		ownerID, failedID).Scan(&audits); err != nil || audits != 1 {
 		t.Fatalf("audit rows = %d, %v; want 1", audits, err)
 	}

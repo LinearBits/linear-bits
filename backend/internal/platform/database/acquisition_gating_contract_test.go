@@ -10,28 +10,27 @@ import (
 )
 
 func TestDefaultCatalogAndFreeSetContracts(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/009_platform_defaults_and_cms.sql")
+	billingBody, err := embeddeddb.Migrations.ReadFile("migrations/billing/002_billing_defaults.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sql := string(body)
-	normalized := strings.ToLower(sql)
+	billingSQL := string(billingBody)
+	normalized := strings.ToLower(billingSQL)
 
-	// Canonical free-practice items are seeded in the easy-only free-problems migration.
-	easyOnlyBody, err := embeddeddb.Migrations.ReadFile("migrations/20261214043754_easy_only_free_problems.sql")
+	learnBody, err := embeddeddb.Migrations.ReadFile("migrations/learn/002_learn_defaults.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
-	easyOnlySQL := string(easyOnlyBody)
+	learnSQL := string(learnBody)
 	for _, itemID := range canonicalFreePracticeItemIDs {
-		if !strings.Contains(easyOnlySQL, "'free-practice', '"+itemID+"'") {
-			t.Errorf("20261214043754_easy_only_free_problems.sql missing canonical free item %q", itemID)
+		if !strings.Contains(learnSQL, "'free-practice', '"+itemID+"'") {
+			t.Errorf("learn/002_learn_defaults.sql missing canonical free item %q", itemID)
 		}
 	}
 	// Pro monthly/annual standard trial is 7 days; week and access stay at 0.
-	if !strings.Contains(sql, "VALUES ('pro', 'week', 700, 'usd', NULL, 0,") &&
-		!strings.Contains(sql, "VALUES ('pro', 'week',") {
-		t.Error("009_platform_defaults_and_cms.sql missing Pro week price row")
+	if !strings.Contains(billingSQL, "VALUES ('pro', 'week', 700, 'usd', NULL, 0,") &&
+		!strings.Contains(billingSQL, "VALUES ('pro', 'week',") {
+		t.Error("billing/002_billing_defaults.sql missing Pro week price row")
 	}
 	if strings.Contains(normalized, "unlimited ai") {
 		t.Fatal("default catalog must not publish an unlimited AI claim")

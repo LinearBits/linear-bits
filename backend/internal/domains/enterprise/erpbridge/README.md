@@ -14,7 +14,7 @@ share one database but each owns its tables; see
   `ImportLearnCourses` creates them as the member's own workspace account, which must hold
   `training_courses:create`. `SyncLearnCourseProgress` then starts or completes, through the
   training lifecycle, only the enrollments an employer already assigned to an employee linked to
-  the learner (`users.pad_profile_id` via `users.employee_id` or `employees.user_id`, in any
+  the learner (`erp.workspace_members.user_id` via `workspace_members.employee_id` or `employees.user_id`, in any
   workspace); it never creates one, so employers see only learning they assigned. Learn progress
   reaches it three ways: `course.completed` and `lesson.completed` subscribers (best effort, the
   in-process bus drops when full), a catch-up worker (`erp-learn-progress-sync`, every five

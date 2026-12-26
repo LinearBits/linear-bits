@@ -162,6 +162,7 @@ cmd_init() {
     echo "RUN_RESULT_VERIFY_KEYS=$judge_kid:$(openssl pkey -in "$work/judge.pem" -pubout -outform DER | raw)"
     echo "CODE_RUNNER_DISABLED=true"
     echo "TENANT_TOGGLEABLE_PLUGINS=${TENANT_TOGGLEABLE_PLUGINS:-*}"
+    echo "MIGRATION_MODULES=${MIGRATION_MODULES:-shop}"
     echo "TRUST_PROXY_HEADERS=false"
   } >"$env_file.new"
   mv "$env_file.new" "$env_file"
@@ -260,7 +261,7 @@ cmd_status() {
 newest_backup() {
   local age
   age="$(pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$(db_name)" -qAt -F ' ' <<'SQL' || true
-SET search_path TO public, kernel;
+SET search_path TO erp, public;
 SELECT floor(extract(epoch FROM now() - finished_at) / 3600), location FROM backup_runs WHERE ok ORDER BY finished_at DESC LIMIT 1;
 SQL
 )"
@@ -312,7 +313,7 @@ cmd_backup() {
 record_backup() {
   pg psql -v ON_ERROR_STOP=1 -v started="$1" -v size="$2" -v location="$3" -U "$(db_user)" -d "$(db_name)" -q <<'SQL' \
     || say "The backup is good, but the app could not be told about it." >&2
-SET search_path TO public, kernel;
+SET search_path TO erp, public;
 INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
 VALUES ('manual', to_timestamp(:'started'::bigint), now(), true, true, :'size'::bigint, :'location');
 SQL
@@ -360,10 +361,10 @@ restore_into() {
 
 count_rows() {
   pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$1" -At -F ' ' -c \
-    "SELECT 'companies', count(*) FROM kernel.companies
-     UNION ALL SELECT 'products', count(*) FROM commerce.products
-     UNION ALL SELECT 'sales', count(*) FROM commerce.sales
-     UNION ALL SELECT 'journals', count(*) FROM finance.journals"
+    "SELECT 'companies', count(*) FROM erp.companies
+     UNION ALL SELECT 'products', count(*) FROM erp.products
+     UNION ALL SELECT 'sales', count(*) FROM erp.sales
+     UNION ALL SELECT 'journals', count(*) FROM erp.journals"
 }
 
 cmd_verify() {
@@ -424,7 +425,7 @@ cmd_restore() {
 
 # The restored data only knows the backups made before it.
 keep_backup_history() {
-  local tables='SET search_path TO public, kernel'
+  local tables='SET search_path TO erp, public'
   pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$old" -qAt -c "$tables" -c 'COPY backup_runs TO STDOUT' 2>/dev/null \
     | pg psql -v ON_ERROR_STOP=1 -U "$(db_user)" -d "$live" -q -c "$tables" -c 'CREATE TEMP TABLE kept (LIKE backup_runs)' \
       -c 'COPY kept FROM STDIN' -c 'INSERT INTO backup_runs SELECT * FROM kept ON CONFLICT DO NOTHING' 2>/dev/null
@@ -463,13 +464,13 @@ cmd_reset_password() {
   hash="$(printf %s "$token" | openssl dgst -sha256 | sed 's/^.*= *//')"
   made="$(pg psql -v ON_ERROR_STOP=1 -v email="$email" -v hash="$hash" -U "$(db_user)" -d "$(db_name)" -qAt <<'SQL'
 WITH person AS (
-  SELECT id FROM public.profiles
+  SELECT id FROM identity.users
   WHERE lower(email) = lower(:'email') AND account_status = 'active' AND NOT is_anonymous
 ), retired AS (
-  UPDATE public.password_reset_tokens SET used_at = now()
+  UPDATE identity.password_reset_tokens SET used_at = now()
   WHERE profile_id IN (SELECT id FROM person) AND used_at IS NULL
 )
-INSERT INTO public.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
+INSERT INTO identity.password_reset_tokens (profile_id, token_hash, expires_at, user_agent)
 SELECT id, :'hash', now() + interval '1 hour', 'self-host.sh' FROM person
 RETURNING 1;
 SQL

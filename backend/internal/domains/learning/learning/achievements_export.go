@@ -58,7 +58,7 @@ func (r *Repository) UnlockAchievements(ctx context.Context, profileID string, a
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-insert into public.profile_achievements (profile_id, achievement_id)
+insert into learn.profile_achievements (profile_id, achievement_id)
 select $1, unnest($2::text[])
 on conflict (profile_id, achievement_id) do nothing`, uid, achIDs)
 	return err

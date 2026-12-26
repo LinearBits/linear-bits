@@ -11,7 +11,7 @@ import (
 
 // Subscribe attaches unified inbox consumers to the in-process domain event bus
 // so major events across Learn, Bookings, Support, and ERP automatically create
-// idempotent in-app notifications in kernel.notifications.
+// idempotent in-app notifications in platform.notifications.
 func (h *Handler) Subscribe(bus *domainevents.Bus) {
 	if h == nil || h.store == nil || bus == nil {
 		return

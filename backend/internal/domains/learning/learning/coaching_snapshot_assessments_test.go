@@ -36,7 +36,7 @@ func TestLearnerSnapshotListsCatalogAssessmentsOnly(t *testing.T) {
 			passedAt = &now
 		}
 		if _, err := pool.Exec(ctx, `
-insert into public.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at)
+insert into learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, updated_at)
 values ($1, $2, $3, 1, $4, $5)`, learner, row.id, row.pct, passedAt, now); err != nil {
 			t.Fatal(err)
 		}

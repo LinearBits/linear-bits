@@ -48,7 +48,7 @@ func (r *Repository) ToggleContentReaction(
 	var current string
 	err = tx.QueryRow(ctx, `
 select reaction
-from public.content_reactions
+from learn.content_reactions
 where profile_id = $1
   and entity_type = $2
   and entity_id = $3
@@ -66,7 +66,7 @@ for update`, uid, entityType, entityID).Scan(&current)
 		// it already holds never does.
 		var held int
 		if err = tx.QueryRow(ctx, `
-select count(*)::int from public.content_reactions where profile_id = $1`, uid).Scan(&held); err != nil {
+select count(*)::int from learn.content_reactions where profile_id = $1`, uid).Scan(&held); err != nil {
 			return ContentReactionSnapshot{}, err
 		}
 		if held >= maxContentReactionsPerAccount {
@@ -76,7 +76,7 @@ select count(*)::int from public.content_reactions where profile_id = $1`, uid).
 		// vote (double tap) can insert in between; without the conflict arm that
 		// loser hit the primary key and came back as a 500.
 		_, err = tx.Exec(ctx, `
-insert into public.content_reactions
+insert into learn.content_reactions
   (profile_id, entity_type, entity_id, reaction)
 values ($1, $2, $3, $4)
 on conflict (profile_id, entity_type, entity_id) do update
@@ -85,13 +85,13 @@ on conflict (profile_id, entity_type, entity_id) do update
 		return ContentReactionSnapshot{}, err
 	case current == reaction:
 		_, err = tx.Exec(ctx, `
-delete from public.content_reactions
+delete from learn.content_reactions
 where profile_id = $1
   and entity_type = $2
   and entity_id = $3`, uid, entityType, entityID)
 	default:
 		_, err = tx.Exec(ctx, `
-update public.content_reactions
+update learn.content_reactions
 set reaction = $4,
     updated_at = now()
 where profile_id = $1
@@ -120,7 +120,7 @@ func readContentReactionSnapshot(
 ) (ContentReactionSnapshot, error) {
 	rows, err := q.Query(ctx, `
 select reaction, count(*)::int
-from public.content_reactions
+from learn.content_reactions
 where entity_type = $1
   and entity_id = $2
 group by reaction`, entityType, entityID)
@@ -146,7 +146,7 @@ group by reaction`, entityType, entityID)
 	if includeMine {
 		err = q.QueryRow(ctx, `
 select reaction
-from public.content_reactions
+from learn.content_reactions
 where profile_id = $1
   and entity_type = $2
   and entity_id = $3`, viewer, entityType, entityID).Scan(&mine)

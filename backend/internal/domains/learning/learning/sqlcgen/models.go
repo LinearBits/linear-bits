@@ -8,24 +8,15 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// Audited operator placements of decode dots on Memory Room plates — the one part of a room decode that cannot be derived, because someone has to look at the painting. Written only through PUT /api/admin/memory-rooms/{itemId}/{roomId}/annotations; unlike memory_room_specs it is never touched by a seed.
-type MemoryRoomAnnotation struct {
-	ID pgtype.UUID `json:"id"`
-	// Opaque frontend catalog item id, matching memory_room_specs.item_id and memory_room_overrides.item_id. Deliberately NOT a foreign key: rooms exist for catalog items that have no spec row yet, and losing an operator's placements to a seed-side delete would destroy unrecoverable work.
-	ItemID string `json:"item_id"`
-	// Room slug within that item, same shape as memory_room_overrides.room_id: `problem` for its own painting, a scene id for a shared hall, `problem-<name>` for an extra painting of its own.
-	RoomID string `json:"room_id"`
-	// The immutable, content-hashed published catalog key of the exact plate these coordinates were read off (e.g. memory-scenes/problems/arrays/two-sum-sorted.e850552aaeba.webp). Part of the unique key on purpose: a dot means "this thing is HERE in THIS picture", so a republished painting — which gets a new hash, hence a new key — must start with no placements rather than inherit coordinates measured against the old one. Stale dots are worse than no dots, because a dot in the wrong place still looks authoritative.
-	AssetKey string `json:"asset_key"`
-	// Array of {factId, x, y}: the spec fact each dot names, and its position as a percentage across (x) and down (y) the plate, 0-100. Percentages rather than pixels so one placement survives every rendition size.
-	Placements []byte `json:"placements"`
-	// Grammar generation of the spec whose fact ids these placements name. A placement naming a fact a later grammar renamed is dropped on read rather than silently re-pointed.
-	SpecGrammar string `json:"spec_grammar"`
-	// True once an operator has confirmed this plate was rendered from the current spec — every cue in the panel is actually in the picture. Requires at least one placement (see memory_room_annotations_aligned_needs_placements_check).
-	PlateAligned bool `json:"plate_aligned"`
-	// Internal operator note about this plate. Withheld from the public mirror, exactly like memory_room_overrides.status_note.
-	Note pgtype.Text `json:"note"`
-	// Optimistic-concurrency counter bumped on every admin write; callers must echo it back as expectedVersion, with 0 meaning "no row yet".
+type LearnMemoryRoomAnnotation struct {
+	ID                 pgtype.UUID        `json:"id"`
+	ItemID             string             `json:"item_id"`
+	RoomID             string             `json:"room_id"`
+	AssetKey           string             `json:"asset_key"`
+	Placements         []byte             `json:"placements"`
+	SpecGrammar        string             `json:"spec_grammar"`
+	PlateAligned       bool               `json:"plate_aligned"`
+	Note               pgtype.Text        `json:"note"`
 	Version            int64              `json:"version"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
@@ -33,75 +24,52 @@ type MemoryRoomAnnotation struct {
 	UpdatedByEmail     pgtype.Text        `json:"updated_by_email"`
 }
 
-// Owner-private per-problem memory room picks. Item ids are opaque frontend catalog ids with no content-table foreign key.
-type MemoryRoomChoice struct {
-	ProfileID pgtype.UUID `json:"profile_id"`
-	// Opaque frontend catalog item id (problem or pattern lesson).
-	ItemID string `json:"item_id"`
-	// Room slug within that item: `problem` for its own painting, a scene id for a shared hall, `problem-<name>` for an extra painting of its own.
-	RoomID string `json:"room_id"`
-	// Client pick time, used for last-write-wins merge across devices.
+type LearnMemoryRoomChoice struct {
+	ProfileID pgtype.UUID        `json:"profile_id"`
+	ItemID    string             `json:"item_id"`
+	RoomID    string             `json:"room_id"`
 	ChosenAt  pgtype.Timestamptz `json:"chosen_at"`
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
 }
 
-// Audited admin overlay over the client-derived Memory Room gallery: publication lifecycle (published / in_review / unpublished), order, and default pin per (item_id, room_id). Carries no content of its own.
-type MemoryRoomOverride struct {
-	ID pgtype.UUID `json:"id"`
-	// Opaque frontend catalog item id (problem or pattern lesson), matching memory_room_choices.item_id.
-	ItemID string `json:"item_id"`
-	// Room slug within that item: `problem` for its own painting, a scene id for a shared hall, `problem-<name>` for an extra painting of its own.
-	RoomID string `json:"room_id"`
-	// Derived from publish_status (see memory_room_overrides_hidden_matches_status_check): true for every state except published. Read by the public mirror and learner clients; never written directly.
-	Hidden bool `json:"hidden"`
-	// At most one true row per item_id (see memory_room_overrides_one_default_per_item); the room shown first / used as the item cover.
-	IsDefault bool `json:"is_default"`
-	// Display rank among an item's rooms, ascending. Null falls back to the client's default derivation order.
-	SortOrder pgtype.Int4 `json:"sort_order"`
-	// Optimistic-concurrency counter bumped on every admin write; callers must echo it back as expectedVersion.
+type LearnMemoryRoomOverride struct {
+	ID                 pgtype.UUID        `json:"id"`
+	ItemID             string             `json:"item_id"`
+	RoomID             string             `json:"room_id"`
+	Hidden             bool               `json:"hidden"`
+	IsDefault          bool               `json:"is_default"`
+	SortOrder          pgtype.Int4        `json:"sort_order"`
 	Version            int64              `json:"version"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	UpdatedByProfileID pgtype.UUID        `json:"updated_by_profile_id"`
 	UpdatedByEmail     pgtype.Text        `json:"updated_by_email"`
-	// Publication lifecycle for this (item_id, room_id): published (live), in_review (at the review desk), or unpublished (pulled back). A room with no row here is published.
-	PublishStatus string `json:"publish_status"`
-	// Optional operator note carried with the current status — what a reviewer should look at, or why the room was pulled. Distinct from the admin_audit_log reason, which records one transition.
-	StatusNote pgtype.Text `json:"status_note"`
-	// When publish_status last changed. Unlike updated_at, a reorder or default-pin does not move it.
-	StatusChangedAt pgtype.Timestamptz `json:"status_changed_at"`
+	PublishStatus      string             `json:"publish_status"`
+	StatusNote         pgtype.Text        `json:"status_note"`
+	StatusChangedAt    pgtype.Timestamptz `json:"status_changed_at"`
 }
 
-// Audited admin display overlay over the embedded Scene Book: sort order and default pin per (problem_id, scene_id). Content lives in memory_scene_overrides; hide/show lives in memory_scene_retirements.
-type MemorySceneDisplay struct {
-	// Denormalized from the Scene Book for audit/debug convenience; not used for lookups.
-	TopicID   string `json:"topic_id"`
-	ProblemID string `json:"problem_id"`
-	SceneID   string `json:"scene_id"`
-	// Display rank among a problem's active scenes, ascending. Null falls back to the existing embedded-order-then-admin-created rank.
-	SortOrder pgtype.Int4 `json:"sort_order"`
-	// At most one true row per problem_id (see memory_scene_display_one_default_per_problem); the scene shown first.
-	IsDefault bool `json:"is_default"`
-	// Optimistic-concurrency counter bumped on every admin write; callers must echo it back as expectedVersion (0 = no row yet for this scene).
+type LearnMemorySceneDisplay struct {
+	TopicID            string             `json:"topic_id"`
+	ProblemID          string             `json:"problem_id"`
+	SceneID            string             `json:"scene_id"`
+	SortOrder          pgtype.Int4        `json:"sort_order"`
+	IsDefault          bool               `json:"is_default"`
 	Version            int64              `json:"version"`
 	UpdatedAt          pgtype.Timestamptz `json:"updated_at"`
 	UpdatedByProfileID pgtype.UUID        `json:"updated_by_profile_id"`
 	UpdatedByEmail     pgtype.Text        `json:"updated_by_email"`
 }
 
-// Owner-private problem memory cards. Personal prose and scene JSON are never exposed through public content or educator sharing APIs.
-type ProblemMemoryCard struct {
-	ProfileID pgtype.UUID `json:"profile_id"`
-	// Opaque frontend catalog problem id; intentionally has no content-table foreign key.
-	ProblemID     string      `json:"problem_id"`
-	PersonalTitle pgtype.Text `json:"personal_title"`
-	PersonalBody  pgtype.Text `json:"personal_body"`
-	// Client edit time used for last-write-wins merge of the personal section.
+type LearnProblemMemoryCard struct {
+	ProfileID         pgtype.UUID        `json:"profile_id"`
+	ProblemID         string             `json:"problem_id"`
+	PersonalTitle     pgtype.Text        `json:"personal_title"`
+	PersonalBody      pgtype.Text        `json:"personal_body"`
 	PersonalUpdatedAt pgtype.Timestamptz `json:"personal_updated_at"`
 	Scene             []byte             `json:"scene"`
-	// Client edit time used for last-write-wins merge of the scene section.
-	SceneUpdatedAt pgtype.Timestamptz `json:"scene_updated_at"`
-	CreatedAt      pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+	SceneUpdatedAt    pgtype.Timestamptz `json:"scene_updated_at"`
+	CreatedAt         pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt         pgtype.Timestamptz `json:"updated_at"`
 }

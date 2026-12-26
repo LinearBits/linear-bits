@@ -13,12 +13,12 @@ const maxActiveYjsDocsScan = 50_000
 
 // DeleteDocumentByNameTx removes a single persisted Yjs document inside the
 // caller's transaction so domain deletes (such as interview session erasure)
-// stay atomic without referencing public.yjs_documents outside collab.
+// stay atomic without referencing collab.yjs_documents outside collab.
 func DeleteDocumentByNameTx(ctx context.Context, tx pgx.Tx, name string) error {
 	if tx == nil || name == "" {
 		return nil
 	}
-	_, err := tx.Exec(ctx, `delete from public.yjs_documents where name = $1`, name)
+	_, err := tx.Exec(ctx, `delete from collab.yjs_documents where name = $1`, name)
 	return err
 }
 
@@ -27,7 +27,7 @@ func DeleteDocumentByNameTx(ctx context.Context, tx pgx.Tx, name string) error {
 // error so callers fail closed instead of skipping protection on an active board.
 func ActiveDocumentNamesSince(ctx context.Context, db *database.DB, cutoff time.Time) ([]string, error) {
 	rows, err := db.Pool().Query(ctx, `
-select name from public.yjs_documents
+select name from collab.yjs_documents
 where updated_at >= $1
 limit $2`, cutoff, maxActiveYjsDocsScan)
 	if err != nil {

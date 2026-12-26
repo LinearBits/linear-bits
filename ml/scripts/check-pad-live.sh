@@ -54,7 +54,7 @@ from linearml_news.embed import hash_embedder
 psql = ["psql", "-XAtq", "-v", "ON_ERROR_STOP=1"]
 query = """
 SELECT json_agg(catalog) FROM (
-  SELECT id, title FROM public.items
+  SELECT id, title FROM learn.items
   WHERE published_at IS NOT NULL AND archived_at IS NULL AND title <> ''
   ORDER BY id LIMIT 8
 ) AS catalog
@@ -67,7 +67,7 @@ rows = [{"id": item["id"], "vector": v.tolist()} for item, v in zip(items, vecto
 subprocess.run(
     [*psql, "-v", "rows=" + json.dumps(rows)],
     input="""
-    UPDATE public.items AS i
+    UPDATE learn.items AS i
     SET embedding = x.vector, embedding_model = 'smoke:news-hash', embedding_dimensions = cardinality(x.vector)
     FROM jsonb_to_recordset(:'rows'::jsonb) AS x(id text, vector double precision[])
     WHERE i.id = x.id;

@@ -33,28 +33,28 @@ func (a prepTemplateItemAdapter) ResolvePlanTemplateItemMeta(ctx context.Context
 	return out, nil
 }
 
+type gamesLearningAdapter struct{ learning *learning.Repository }
+
+func (a gamesLearningAdapter) GlobalLearnerScores(ctx context.Context, limit int) ([]games.LeaderboardScore, error) {
+	rows, err := a.learning.GlobalLearnerScores(ctx, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]games.LeaderboardScore, len(rows))
+	for i, row := range rows {
+		out[i] = games.LeaderboardScore{
+			ProfileID: row.ProfileID,
+			XP:        row.XP,
+			Level:     row.Level,
+		}
+	}
+	return out, nil
+}
+
 type gamesProfileAdapter struct{ profiles *profile.Repository }
 
 func (a gamesProfileAdapter) ProfileAnonymousStatus(ctx context.Context, id string) (bool, bool, error) {
 	return a.profiles.ProfileAnonymousStatus(ctx, id)
-}
-
-func (a gamesProfileAdapter) LeaderboardGlobalAccounts(ctx context.Context, limit int) ([]games.LeaderboardProfile, error) {
-	rows, err := a.profiles.LeaderboardGlobalAccounts(ctx, limit)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]games.LeaderboardProfile, len(rows))
-	for i, row := range rows {
-		out[i] = games.LeaderboardProfile{
-			ID:          row.ID,
-			DisplayName: row.DisplayName,
-			AvatarSeed:  row.AvatarSeed,
-			Level:       row.Level,
-			XP:          row.XP,
-		}
-	}
-	return out, nil
 }
 
 func (a gamesProfileAdapter) LeaderboardProfilesByIDs(ctx context.Context, ids []string) (map[string]games.LeaderboardProfile, error) {

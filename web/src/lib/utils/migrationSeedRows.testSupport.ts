@@ -25,15 +25,41 @@ const BARE_VALUE = /^(?:NULL|true|false|-?\d+(?:\.\d+)?)(?=, |$)/;
 
 let migrations: { name: string; lines: string[] }[] | undefined;
 
+const MODULE_ORDER = [
+  'base',
+  'identity',
+  'platform',
+  'erp',
+  'billing',
+  'learn',
+  'jobs',
+  'collab',
+  'video',
+] as const;
+
 function migrationLines() {
+  if (migrations) return migrations;
   const order = (name: string) => Number(/^\d+/.exec(name)![0]);
-  migrations ??= readdirSync(MIGRATIONS_DIR)
-    .filter((name) => /^\d+_.+\.sql$/.test(name))
-    .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
-    .map((name) => ({
-      name,
-      lines: readFileSync(new URL(name, MIGRATIONS_DIR), 'utf8').split('\n'),
-    }));
+  const loaded: { name: string; lines: string[] }[] = [];
+  for (const mod of MODULE_ORDER) {
+    const modDir = new URL(`${mod}/`, MIGRATIONS_DIR);
+    let entries: string[];
+    try {
+      entries = readdirSync(modDir);
+    } catch {
+      continue;
+    }
+    const sorted = entries
+      .filter((name) => /^\d+_.+\.sql$/.test(name))
+      .sort((a, b) => order(a) - order(b) || a.localeCompare(b));
+    for (const name of sorted) {
+      loaded.push({
+        name: `${mod}/${name}`,
+        lines: readFileSync(new URL(name, modDir), 'utf8').split('\n'),
+      });
+    }
+  }
+  migrations = loaded;
   return migrations;
 }
 

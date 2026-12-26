@@ -78,8 +78,8 @@ func TestCostUsageQueryReadsBothLedgersInOneStatement(t *testing.T) {
 	if strings.Contains(stripSQLComments(costMailSendsQuery), ";") {
 		t.Fatal("cost mail usage must be one statement")
 	}
-	if !strings.Contains(costMailSendsQuery, "public.mail_send_days") {
-		t.Fatal("query lacks public.mail_send_days")
+	if !strings.Contains(costMailSendsQuery, "platform.mail_send_days") {
+		t.Fatal("query lacks platform.mail_send_days")
 	}
 }
 

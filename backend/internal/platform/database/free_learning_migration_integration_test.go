@@ -90,7 +90,7 @@ select exists (
 		}
 		var listed bool
 		if err := pool.QueryRow(ctx, `
-select 'personalization' = any(features) from public.plan_catalog where id = 'free'`,
+select 'personalization' = any(features) from billing.plan_catalog where id = 'free'`,
 		).Scan(&listed); err != nil {
 			t.Fatal(err)
 		}

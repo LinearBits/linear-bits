@@ -21,7 +21,7 @@ func (r *Repository) ListMistakeEntries(ctx context.Context, profileID string, i
 	rows, err := r.db.Pool().Query(ctx, `
 select id::text, source_kind, item_id, title, topic, root_cause, prompt_excerpt, takeaway,
        confidence, next_review_at, review_count, resolved_at, created_at, updated_at
-from public.learning_mistake_journal
+from learn.learning_mistake_journal
 where profile_id = $1
   and ($2 or resolved_at is null)
 order by resolved_at is not null, next_review_at asc, updated_at desc
@@ -59,7 +59,7 @@ func (r *Repository) CreateMistakeEntry(ctx context.Context, profileID string, i
 	var item MistakeEntry
 	var resolved pgtype.Timestamptz
 	err = r.db.Pool().QueryRow(ctx, `
-insert into public.learning_mistake_journal
+insert into learn.learning_mistake_journal
   (profile_id, source_kind, item_id, title, topic, root_cause, prompt_excerpt, takeaway, confidence, next_review_at)
 values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 returning id::text, source_kind, item_id, title, topic, root_cause, prompt_excerpt, takeaway,
@@ -104,7 +104,7 @@ func (r *Repository) UpdateMistakeEntry(
 	defer func() { _ = tx.Rollback(ctx) }()
 	var currentConfidence, currentCount int
 	err = tx.QueryRow(ctx, `
-select confidence, review_count from public.learning_mistake_journal
+select confidence, review_count from learn.learning_mistake_journal
 where id = $1 and profile_id = $2 for update`, mid, pid).Scan(&currentConfidence, &currentCount)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -148,7 +148,7 @@ where id = $1 and profile_id = $2 for update`, mid, pid).Scan(&currentConfidence
 	var item MistakeEntry
 	var resolved pgtype.Timestamptz
 	err = tx.QueryRow(ctx, `
-update public.learning_mistake_journal
+update learn.learning_mistake_journal
 set
   takeaway = coalesce($3, takeaway),
   root_cause = coalesce($4, root_cause),
@@ -192,7 +192,7 @@ func (r *Repository) DeleteMistakeEntry(ctx context.Context, profileID, id strin
 		return false, err
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
-delete from public.learning_mistake_journal where id = $1 and profile_id = $2`, mid, pid)
+delete from learn.learning_mistake_journal where id = $1 and profile_id = $2`, mid, pid)
 	if err != nil {
 		return false, err
 	}

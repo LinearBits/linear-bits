@@ -4,10 +4,12 @@ import (
 	"context"
 
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
+	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
@@ -30,5 +32,49 @@ func profileRepositoryOptions(db *database.DB, legacyJobsPrivacy *profile.Legacy
 		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
 			return billing.EraseUnclaimedCompanyInvitationsByEmail(ctx, exec, verifiedEmail)
 		}),
+		profile.WithAccountHydrators(profile.AccountHydrators{
+			LoadBilling: func(ctx context.Context, userIDs []string) (map[string]profile.AccountBillingView, error) {
+				views, err := billing.AccountBillingViewsByIDs(ctx, db.Pool(), userIDs)
+				if err != nil {
+					return nil, err
+				}
+				out := make(map[string]profile.AccountBillingView, len(views))
+				for id, v := range views {
+					out[id] = profile.AccountBillingView{
+						PlanID:             v.PlanID,
+						SubscriptionStatus: v.SubscriptionStatus,
+						CurrentPeriodEnd:   v.CurrentPeriodEnd,
+						CompanyAccessUntil: v.CompanyAccessUntil,
+					}
+				}
+				return out, nil
+			},
+			LoadLearning: func(ctx context.Context, userIDs []string) (map[string]profile.RewardBalance, error) {
+				rewards, err := learning.RewardBalancesByIDs(ctx, db.Pool(), userIDs)
+				if err != nil {
+					return nil, err
+				}
+				out := make(map[string]profile.RewardBalance, len(rewards))
+				for id, r := range rewards {
+					out[id] = profile.RewardBalance{XP: r.XP, Level: r.Level}
+				}
+				return out, nil
+			},
+			LoadRoomCodes: func(ctx context.Context, userIDs []string) (map[string]string, error) {
+				return collab.PersonalRoomCodeByIDs(ctx, db.Pool(), userIDs)
+			},
+			EnsureRoomCode: func(ctx context.Context, userID string) (string, error) {
+				uid, err := database.ParseUUID(userID)
+				if err != nil {
+					return "", err
+				}
+				return collab.EnsurePersonalRoomCode(ctx, db.Pool(), uid)
+			},
+		}),
 	}
+}
+
+// ProfileAccountOptions exposes cross-domain profile hydrators and privacy hooks for tests wiring profile.Repository.
+func ProfileAccountOptions(db *database.DB) []profile.RepositoryOption {
+	return profileRepositoryOptions(db, nil)
 }

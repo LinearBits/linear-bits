@@ -12,11 +12,11 @@ const aiModelProfileID = "30000000-0000-4000-8000-000000000390"
 func TestAIModelUpdateKeepsTheKeyThatWasVerified(t *testing.T) {
 	t.Setenv("SECRETS_ENCRYPTION_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 	ctx, pool := integrationPool(t)
-	cleanup := func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, aiModelProfileID) }
+	cleanup := func() { _, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, aiModelProfileID) }
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-		insert into public.profiles (id, email, display_name, is_anonymous)
+		insert into identity.users (id, email, display_name, is_anonymous)
 		values ($1, 'ai-model-check@example.test', 'AI Model Check', false)
 	`, aiModelProfileID); err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestAIModelUpdateKeepsTheKeyThatWasVerified(t *testing.T) {
 		t.Fatalf("validated replacement key was not updated: configured=%t model=%q error=%v", configured, credential.Model, err)
 	}
 	var stored []byte
-	if err := pool.QueryRow(ctx, `select api_key_enc from public.profile_ai_integrations where profile_id = $1 and provider = 'openai'`, aiModelProfileID).Scan(&stored); err != nil {
+	if err := pool.QueryRow(ctx, `select api_key_enc from identity.profile_ai_integrations where profile_id = $1 and provider = 'openai'`, aiModelProfileID).Scan(&stored); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := crypto.DecryptSecretScoped(stored, aiCredentialScope("30000000-0000-4000-8000-000000000391", "openai")); err == nil {
@@ -64,7 +64,7 @@ func TestAIModelUpdateKeepsTheKeyThatWasVerified(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `update public.profiles set openai_api_key_enc = $2 where id = $1`, aiModelProfileID, legacy); err != nil {
+	if _, err := pool.Exec(ctx, `update identity.users set openai_api_key_enc = $2 where id = $1`, aiModelProfileID, legacy); err != nil {
 		t.Fatal(err)
 	}
 	if key, ok, err := repo.GetOpenAIKeyForProfile(ctx, aiModelProfileID); err != nil || !ok || key != "sk-legacy-1234567890" {

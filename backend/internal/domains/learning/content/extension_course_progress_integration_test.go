@@ -56,14 +56,14 @@ func TestMathPackMovesArchivedCourseProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (id, display_name, avatar_seed, is_test)
+	if err := pool.QueryRow(ctx, `insert into identity.users (id, display_name, avatar_seed, is_test)
 		values (gen_random_uuid(), 'Calculus transfer', 'calculus', true) returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	for _, sql := range []string{
-		`insert into public.courses (id, title, archived_at) values ('mathematics', 'Calculus', now())`,
-		`insert into public.topics (id, course_id, title, archived_at) values ('math-limits', 'mathematics', 'Limits', now())`,
-		`insert into public.items (id, course_id, topic_id, kind, title, archived_at, content_version, pass_pct)
+		`insert into learn.courses (id, title, archived_at) values ('mathematics', 'Calculus', now())`,
+		`insert into learn.topics (id, course_id, title, archived_at) values ('math-limits', 'mathematics', 'Limits', now())`,
+		`insert into learn.items (id, course_id, topic_id, kind, title, archived_at, content_version, pass_pct)
 			values ('math-limits-intuition', 'mathematics', 'math-limits', 'reading', 'Limits', now(), '1.0.0', null),
 			('math-limits-continuity', 'mathematics', 'math-limits', 'reading', 'Continuity', now(), '1.0.0', null),
 			('math-limits-checkpoint', 'mathematics', 'math-limits', 'quiz', 'Limits quiz', now(), '1.0.0', 100)`,
@@ -73,20 +73,20 @@ func TestMathPackMovesArchivedCourseProgress(t *testing.T) {
 		}
 	}
 	for _, sql := range []string{
-		`insert into public.lesson_reads (profile_id, item_id, read_at)
+		`insert into learn.lesson_reads (profile_id, item_id, read_at)
 			values ($1, 'math-limits-intuition', '2026-01-01'), ($1, 'ext-math-limits-intuition', '2026-02-01'),
 			($1, 'math-limits-continuity', '2026-01-01')`,
-		`insert into public.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
+		`insert into learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
 			values ($1, 'math-limits-checkpoint', 100, 3, '2026-01-01', array['math-limits-q1'], '2026-01-01'),
 			($1, 'ext-math-limits-checkpoint', 75, 1, null, array['math-limits-q2'], '2026-02-01')`,
-		`insert into public.bookmarks (profile_id, item_id) values ($1, 'math-limits-intuition')`,
-		`insert into public.learning_notes (profile_id, item_id, kind, body, archived_at)
+		`insert into learn.bookmarks (profile_id, item_id) values ($1, 'math-limits-intuition')`,
+		`insert into learn.learning_notes (profile_id, item_id, kind, body, archived_at)
 			values ($1, 'math-limits-intuition', 'note', 'Old calculus explanation', '2026-01-02')`,
-		`insert into public.code_drafts (profile_id, item_id, language, code)
+		`insert into learn.code_drafts (profile_id, item_id, language, code)
 			values ($1, 'lesson-math-limits-intuition-lab', 'python', 'print(2)')`,
-		`insert into public.course_enrollments (profile_id, course_id, last_item_id, progress, enrolled_at, updated_at)
+		`insert into learn.course_enrollments (profile_id, course_id, last_item_id, progress, enrolled_at, updated_at)
 			values ($1, 'mathematics', 'math-limits-intuition', 0.5, '2026-01-01', '2026-01-01')`,
-		`insert into public.learning_sync_tombstones (profile_id, collection, item_id, deleted_at)
+		`insert into learn.learning_sync_tombstones (profile_id, collection, item_id, deleted_at)
 			values ($1, 'read', 'ext-math-limits-continuity', '2026-01-02')`,
 	} {
 		if _, err := pool.Exec(ctx, sql, profileID); err != nil {
@@ -109,21 +109,21 @@ func TestMathPackMovesArchivedCourseProgress(t *testing.T) {
 	}
 
 	checks := map[string]string{
-		"earliest lesson read": `exists (select 1 from public.lesson_reads where profile_id = $1
+		"earliest lesson read": `exists (select 1 from learn.lesson_reads where profile_id = $1
 			and item_id = 'ext-math-limits-intuition' and read_at = '2026-01-01')`,
-		"deleted lesson read stays deleted": `not exists (select 1 from public.lesson_reads where profile_id = $1
+		"deleted lesson read stays deleted": `not exists (select 1 from learn.lesson_reads where profile_id = $1
 			and item_id in ('math-limits-continuity', 'ext-math-limits-continuity'))`,
-		"assessment keeps pass and newer answer state": `exists (select 1 from public.assessment_results where profile_id = $1
+		"assessment keeps pass and newer answer state": `exists (select 1 from learn.assessment_results where profile_id = $1
 			and checkpoint_id = 'ext-math-limits-checkpoint' and best_pct = 100 and attempts = 3
 			and passed_at = '2026-01-01' and correct_question_ids = array['math-limits-q2'])`,
-		"bookmarked lesson": `exists (select 1 from public.bookmarks where profile_id = $1 and item_id = 'ext-math-limits-intuition')`,
-		"archived note": `exists (select 1 from public.learning_notes where profile_id = $1
+		"bookmarked lesson": `exists (select 1 from learn.bookmarks where profile_id = $1 and item_id = 'ext-math-limits-intuition')`,
+		"archived note": `exists (select 1 from learn.learning_notes where profile_id = $1
 			and item_id = 'ext-math-limits-intuition' and body = 'Old calculus explanation' and archived_at is not null)`,
-		"lab draft": `exists (select 1 from public.code_drafts where profile_id = $1
+		"lab draft": `exists (select 1 from learn.code_drafts where profile_id = $1
 			and item_id = 'lesson-ext-math-limits-intuition-lab' and code = 'print(2)')`,
-		"course resume": `exists (select 1 from public.course_enrollments where profile_id = $1
+		"course resume": `exists (select 1 from learn.course_enrollments where profile_id = $1
 			and course_id = 'ext-math-calculus' and last_item_id = 'ext-math-limits-intuition' and progress = 0.5)`,
-		"course family and icon": `exists (select 1 from public.courses where id = 'ext-math-calculus'
+		"course family and icon": `exists (select 1 from learn.courses where id = 'ext-math-calculus'
 			and family = 'Mathematics' and icon = 'Sigma' and $1::text is not null)`,
 	}
 	for name, expression := range checks {
@@ -159,7 +159,7 @@ func TestMathPackMovesArchivedCourseProgress(t *testing.T) {
 		t.Fatal(err)
 	}
 	var applied int
-	if err := pool.QueryRow(ctx, `select count(*) from public.extension_course_migrations`).Scan(&applied); err != nil || applied != 4 {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.extension_course_migrations`).Scan(&applied); err != nil || applied != 4 {
 		t.Fatalf("expected one recorded migration per pack, got %d: %v", applied, err)
 	}
 	for _, pack := range catalog.Packs {

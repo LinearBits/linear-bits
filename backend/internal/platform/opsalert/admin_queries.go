@@ -15,7 +15,7 @@ type AdminQueryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-// AlertEventRow is one row from public.ops_alert_events for admin operations.
+// AlertEventRow is one row from platform.ops_alert_events for admin operations.
 type AlertEventRow struct {
 	Key            string
 	LastFiredAt    time.Time
@@ -26,7 +26,7 @@ type AlertEventRow struct {
 	AcknowledgedBy *string
 }
 
-// TriageRow is one row from public.client_error_triage.
+// TriageRow is one row from platform.client_error_triage.
 type TriageRow struct {
 	Fingerprint string
 	Status      string
@@ -35,19 +35,19 @@ type TriageRow struct {
 	UpdatedAt   *time.Time
 }
 
-// HasAlertEventsTable reports whether public.ops_alert_events exists.
+// HasAlertEventsTable reports whether platform.ops_alert_events exists.
 func HasAlertEventsTable(ctx context.Context, q AdminQueryer) (bool, error) {
 	var ok bool
-	err := q.QueryRow(ctx, `select to_regclass('public.ops_alert_events') is not null`).Scan(&ok)
+	err := q.QueryRow(ctx, `select to_regclass('platform.ops_alert_events') is not null`).Scan(&ok)
 	return ok, err
 }
 
-// AlertAckColumnsExist reports whether migration 308 added acknowledgement columns.
+// AlertAckColumnsExist reports whether acknowledgement columns exist on platform.ops_alert_events.
 func AlertAckColumnsExist(ctx context.Context, q AdminQueryer) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `select exists (
   select 1 from information_schema.columns
-  where table_schema = 'public' and table_name = 'ops_alert_events' and column_name = 'acknowledged_at')`).Scan(&ok)
+  where table_schema = 'platform' and table_name = 'ops_alert_events' and column_name = 'acknowledged_at')`).Scan(&ok)
 	return ok, err
 }
 
@@ -67,13 +67,13 @@ func ListAlertEvents(ctx context.Context, q AdminQueryer, likePattern string, ha
 		}
 	}
 	var total int
-	if err := q.QueryRow(ctx, `select count(*) from public.ops_alert_events where `+where, args...).Scan(&total); err != nil {
+	if err := q.QueryRow(ctx, `select count(*) from platform.ops_alert_events where `+where, args...).Scan(&total); err != nil {
 		return nil, 0, true, err
 	}
 	args = append(args, limit, offset)
 	n := len(args)
 	rows, err := q.Query(ctx, `select key, last_fired_at, last_message, fire_count, updated_at, `+ackCols+`
-  from public.ops_alert_events where `+where+`
+  from platform.ops_alert_events where `+where+`
   order by last_fired_at desc, key limit $`+strconv.Itoa(n-1)+` offset $`+strconv.Itoa(n), args...)
 	if err != nil {
 		return nil, 0, false, err
@@ -99,7 +99,7 @@ func LockAlertEventForUpdate(ctx context.Context, tx pgx.Tx, key string) (AlertE
 	var row AlertEventRow
 	err := tx.QueryRow(ctx, `
 select key, last_fired_at, last_message, fire_count, updated_at, acknowledged_at, acknowledged_by::text
-  from public.ops_alert_events where key = $1 for update`, key).
+  from platform.ops_alert_events where key = $1 for update`, key).
 		Scan(&row.Key, &row.LastFiredAt, &row.LastMessage, &row.FireCount, &row.UpdatedAt,
 			&row.AcknowledgedAt, &row.AcknowledgedBy)
 	if database.IsNoRows(err) {
@@ -115,7 +115,7 @@ select key, last_fired_at, last_message, fire_count, updated_at, acknowledged_at
 func AcknowledgeAlertEventTx(ctx context.Context, tx pgx.Tx, key string, actorID any) (AlertEventRow, error) {
 	var row AlertEventRow
 	err := tx.QueryRow(ctx, `
-update public.ops_alert_events
+update platform.ops_alert_events
    set acknowledged_at = now(), acknowledged_by = $2
  where key = $1
 returning key, last_fired_at, last_message, fire_count, updated_at, acknowledged_at, acknowledged_by::text`,
@@ -124,10 +124,10 @@ returning key, last_fired_at, last_message, fire_count, updated_at, acknowledged
 	return row, err
 }
 
-// HasTriageTable reports whether public.client_error_triage exists.
+// HasTriageTable reports whether platform.client_error_triage exists.
 func HasTriageTable(ctx context.Context, q AdminQueryer) (bool, error) {
 	var ok bool
-	err := q.QueryRow(ctx, `select to_regclass('public.client_error_triage') is not null`).Scan(&ok)
+	err := q.QueryRow(ctx, `select to_regclass('platform.client_error_triage') is not null`).Scan(&ok)
 	return ok, err
 }
 
@@ -136,7 +136,7 @@ func GetTriage(ctx context.Context, q AdminQueryer, fingerprint string) (TriageR
 	row := TriageRow{Fingerprint: fingerprint, Status: "open"}
 	err := q.QueryRow(ctx, `
 select status, note, updated_by::text, updated_at
-from public.client_error_triage where fingerprint = $1`, fingerprint).
+from platform.client_error_triage where fingerprint = $1`, fingerprint).
 		Scan(&row.Status, &row.Note, &row.UpdatedBy, &row.UpdatedAt)
 	if database.IsNoRows(err) {
 		return TriageRow{Fingerprint: fingerprint, Status: "open"}, false, nil
@@ -155,7 +155,7 @@ func ListTriageByFingerprints(ctx context.Context, q AdminQueryer, fingerprints 
 	}
 	rows, err := q.Query(ctx, `
 select fingerprint, status, note, updated_by::text, updated_at
-from public.client_error_triage
+from platform.client_error_triage
 where fingerprint = any($1::text[])`, fingerprints)
 	if err != nil {
 		return nil, err
@@ -176,7 +176,7 @@ func LockTriageForUpdate(ctx context.Context, tx pgx.Tx, fingerprint string) (Tr
 	row := TriageRow{Fingerprint: fingerprint, Status: "open"}
 	err := tx.QueryRow(ctx, `
 select status, note, updated_by::text, updated_at
-from public.client_error_triage where fingerprint = $1 for update`, fingerprint).
+from platform.client_error_triage where fingerprint = $1 for update`, fingerprint).
 		Scan(&row.Status, &row.Note, &row.UpdatedBy, &row.UpdatedAt)
 	if database.IsNoRows(err) {
 		return TriageRow{Fingerprint: fingerprint, Status: "open"}, false, nil
@@ -191,7 +191,7 @@ from public.client_error_triage where fingerprint = $1 for update`, fingerprint)
 func UpsertTriageTx(ctx context.Context, tx pgx.Tx, fingerprint, status, note string, actorID any) (TriageRow, error) {
 	row := TriageRow{Fingerprint: fingerprint}
 	err := tx.QueryRow(ctx, `
-insert into public.client_error_triage (fingerprint, status, note, updated_by, updated_at)
+insert into platform.client_error_triage (fingerprint, status, note, updated_by, updated_at)
 values ($1, $2, $3, $4, now())
 on conflict (fingerprint) do update
   set status = excluded.status, note = excluded.note,

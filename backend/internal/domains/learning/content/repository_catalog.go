@@ -55,14 +55,14 @@ func publicItemKindsByIDs(ctx context.Context, q itemQuerier, ids []string) (map
 	}
 	rows, err := q.Query(ctx, `
 select i.id, i.kind
-from public.items i
-join public.courses c
+from learn.items i
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
  and t.course_id = i.course_id
-left join public.problems p
+left join learn.problems p
   on p.id = i.problem_id
 where i.id = any($1::text[])
   and i.archived_at is null
@@ -377,7 +377,7 @@ type problemEnrichment struct {
 func (r *Repository) problemCatalogEnrichment(ctx context.Context) (map[string]problemEnrichment, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 		select id, coalesce(gist, ''), coalesce(svg, '')
-		from public.problems
+		from learn.problems
 		where archived_at is null
 		  and (nullif(btrim(coalesce(gist, '')), '') is not null
 		       or nullif(btrim(coalesce(svg, '')), '') is not null)`)

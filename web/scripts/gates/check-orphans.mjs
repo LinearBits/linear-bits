@@ -137,6 +137,7 @@ const NON_BROWSER_GRAPH_ENTRIES = new Set([
   'src/content/problemReference.ts',
   'src/content/problemTitleRules.ts',
   'src/lib/seo/cmsPagesFromMigrations.ts',
+  'src/lib/seo/cmsMigrationFiles.testSupport.ts',
   'src/content/publicProblemPreviewAuthoring.ts',
   'src/surfaces/learning/learn/public-problems/publicStatement.ts',
   // Merged shard views are used by tests and generators; browser code loads individual shards.

@@ -67,14 +67,14 @@ func (r *Repository) CreateAssignment(
 	row := r.db.Pool().QueryRow(ctx, `
 with active_share as (
   select s.learner_profile_id, s.educator_profile_id
-  from public.learning_coaching_shares s
+  from learn.learning_coaching_shares s
   where s.learner_profile_id = $1
     and s.educator_profile_id = $2
     and ('assignments' = any(s.scopes))
   for update of s
 ),
 inserted as (
-  insert into public.learning_assignments
+  insert into learn.learning_assignments
     (learner_profile_id, educator_profile_id, title, item_ids, due_at, status)
   select $1, $2, $3, $4, $5, $6
   from active_share
@@ -98,12 +98,12 @@ from inserted i`,
 const updateAssignmentSQL = `
 with target as (
   select a.id, a.learner_profile_id, a.educator_profile_id
-  from public.learning_assignments a
+  from learn.learning_assignments a
   where a.id = $1 and a.educator_profile_id = $2
 ),
 active_share as (
   select s.learner_profile_id, s.educator_profile_id
-  from public.learning_coaching_shares s
+  from learn.learning_coaching_shares s
   join target t
     on t.learner_profile_id = s.learner_profile_id
    and t.educator_profile_id = s.educator_profile_id
@@ -111,7 +111,7 @@ active_share as (
   for update of s
 ),
 updated as (
-  update public.learning_assignments a
+  update learn.learning_assignments a
   set title = $3, item_ids = $4, due_at = $5, status = coalesce(nullif($6::text, ''), a.status), updated_at = now()
   from active_share s, target t
   where a.id = t.id
@@ -145,7 +145,7 @@ func (r *Repository) UpdateAssignment(
 	if database.IsNoRows(err) {
 		var status string
 		checkErr := r.db.Pool().QueryRow(ctx,
-			`select status from public.learning_assignments where id = $1 and educator_profile_id = $2`,
+			`select status from learn.learning_assignments where id = $1 and educator_profile_id = $2`,
 			assignment, educator,
 		).Scan(&status)
 		if database.IsNoRows(checkErr) {

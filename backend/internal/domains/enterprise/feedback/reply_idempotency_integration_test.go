@@ -31,7 +31,7 @@ func TestReplyIdempotencyKeyStoresOneReplyPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where ticket_origin = 'product_feedback' and description like 'idem347 %'`)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where description like 'idem347 %'`)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -74,8 +74,8 @@ func TestReplyIdempotencyKeyStoresOneReplyPostgres(t *testing.T) {
 	}
 	var stored, counted int
 	if err := pool.QueryRow(ctx, `
-select (select count(*) from crm_ops.ticket_comments where ticket_id = $1), reply_count
-from crm_ops.tickets where id = $1`, item.ID).Scan(&stored, &counted); err != nil {
+select (select count(*) from platform.feedback_ticket_comments where ticket_id = $1), reply_count
+from platform.feedback_tickets where id = $1`, item.ID).Scan(&stored, &counted); err != nil {
 		t.Fatal(err)
 	}
 	if stored != 1 || counted != 1 {
@@ -93,7 +93,7 @@ from crm_ops.tickets where id = $1`, item.ID).Scan(&stored, &counted); err != ni
 			t.Fatal(err)
 		}
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from crm_ops.ticket_comments where ticket_id = $1`, item.ID).Scan(&stored); err != nil || stored != 3 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.feedback_ticket_comments where ticket_id = $1`, item.ID).Scan(&stored); err != nil || stored != 3 {
 		t.Fatalf("keyless replies stored = %d, %v; want 3", stored, err)
 	}
 }

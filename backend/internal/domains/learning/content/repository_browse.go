@@ -95,7 +95,7 @@ func (r *Repository) loadBrowseTaxonomy(ctx context.Context, includeArchived boo
 		select id, title, coalesce(summary, ''), coalesce(description, ''),
 		       coalesce(icon, ''), sort_order, item_mode, curriculum_contract,
 		       (archived_at is not null)
-		from public.browse_categories`
+		from learn.browse_categories`
 	if !includeArchived {
 		catQuery += ` where archived_at is null`
 	}
@@ -103,7 +103,7 @@ func (r *Repository) loadBrowseTaxonomy(ctx context.Context, includeArchived boo
 
 	trackQuery := `
 		select id, title, coalesce(summary, ''), coalesce(icon, ''), sort_order
-		from public.browse_tracks`
+		from learn.browse_tracks`
 	if !includeArchived {
 		trackQuery += ` where archived_at is null`
 	}
@@ -111,12 +111,12 @@ func (r *Repository) loadBrowseTaxonomy(ctx context.Context, includeArchived boo
 	batch.Queue(trackQuery + ` order by sort_order, id`)
 	batch.Queue(`
 		select track_id, category_id
-		from public.browse_track_categories
+		from learn.browse_track_categories
 		order by sort_order, category_id`)
 	batch.Queue(catQuery)
 	batch.Queue(`
 		select category_id, course_id, topic_ids
-		from public.browse_category_sources
+		from learn.browse_category_sources
 		order by sort_order, course_id`)
 
 	br := r.db.Pool().SendBatch(ctx, batch)
@@ -233,7 +233,7 @@ func (r *Repository) UpsertBrowseTrack(ctx context.Context, in BrowseTrackInput)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	_, err = tx.Exec(ctx, `
-		insert into public.browse_tracks (id, title, summary, icon, sort_order)
+		insert into learn.browse_tracks (id, title, summary, icon, sort_order)
 		values ($1, $2, coalesce($3, ''), coalesce($4, ''), coalesce($5, 0))
 		on conflict (id) do update set
 		  title = excluded.title,
@@ -264,7 +264,7 @@ func (r *Repository) UpdateBrowseTrack(ctx context.Context, id string, in Browse
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	tag, err := tx.Exec(ctx, `
-		update public.browse_tracks set
+		update learn.browse_tracks set
 		  title = coalesce(nullif($2, ''), title),
 		  summary = coalesce($3, summary),
 		  icon = coalesce($4, icon),
@@ -291,7 +291,7 @@ func (r *Repository) UpdateBrowseTrack(ctx context.Context, id string, in Browse
 
 func (r *Repository) DeleteBrowseTrack(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateBrowse()
-	tag, err := r.db.Pool().Exec(ctx, `delete from public.browse_tracks where id = $1`, id)
+	tag, err := r.db.Pool().Exec(ctx, `delete from learn.browse_tracks where id = $1`, id)
 	if err != nil {
 		return false, err
 	}
@@ -301,13 +301,13 @@ func (r *Repository) DeleteBrowseTrack(ctx context.Context, id string) (bool, er
 func replaceTrackCategories(ctx context.Context, tx pgx.Tx, trackID string, categoryIDs []string) error {
 	// One round trip for the whole replace instead of one per row.
 	batch := &pgx.Batch{}
-	batch.Queue(`delete from public.browse_track_categories where track_id = $1`, trackID)
+	batch.Queue(`delete from learn.browse_track_categories where track_id = $1`, trackID)
 	for i, cid := range categoryIDs {
 		if cid == "" {
 			continue
 		}
 		batch.Queue(`
-			insert into public.browse_track_categories (track_id, category_id, sort_order)
+			insert into learn.browse_track_categories (track_id, category_id, sort_order)
 			values ($1, $2, $3)
 			on conflict (track_id, category_id) do update set sort_order = excluded.sort_order`,
 			trackID, cid, i)
@@ -319,7 +319,7 @@ func (r *Repository) getBrowseTrack(ctx context.Context, id string) (*BrowseTrac
 	var t BrowseTrack
 	err := r.db.Pool().QueryRow(ctx, `
 		select id, title, coalesce(summary, ''), coalesce(icon, ''), sort_order
-		from public.browse_tracks
+		from learn.browse_tracks
 		where id = $1`, id).Scan(&t.ID, &t.Title, &t.Summary, &t.Icon, &t.SortOrder)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -330,7 +330,7 @@ func (r *Repository) getBrowseTrack(ctx context.Context, id string) (*BrowseTrac
 	t.CategoryIDs = []string{}
 	memberships, err := r.db.Pool().Query(ctx, `
 		select category_id
-		from public.browse_track_categories
+		from learn.browse_track_categories
 		where track_id = $1
 		order by sort_order, category_id`, id)
 	if err != nil {
@@ -358,7 +358,7 @@ func (r *Repository) UpsertBrowseCategory(ctx context.Context, in BrowseCategory
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	_, err = tx.Exec(ctx, `
-		insert into public.browse_categories
+		insert into learn.browse_categories
 		  (id, title, summary, description, icon, sort_order, item_mode, curriculum_contract)
 		values ($1, $2, $3, $4, $5, coalesce($6, 0),
 		        coalesce($7, 'problems'), coalesce($8, 'teach-practice-assess'))
@@ -368,8 +368,8 @@ func (r *Repository) UpsertBrowseCategory(ctx context.Context, in BrowseCategory
 		  description = excluded.description,
 		  icon = excluded.icon,
 		  sort_order = excluded.sort_order,
-		  item_mode = coalesce($7, public.browse_categories.item_mode),
-		  curriculum_contract = coalesce($8, public.browse_categories.curriculum_contract),
+		  item_mode = coalesce($7, learn.browse_categories.item_mode),
+		  curriculum_contract = coalesce($8, learn.browse_categories.curriculum_contract),
 		  updated_at = now()`,
 		in.ID, in.Title, in.Summary, in.Description, in.Icon, in.SortOrder,
 		in.ItemMode, in.CurriculumContract)
@@ -395,7 +395,7 @@ func (r *Repository) UpdateBrowseCategory(ctx context.Context, id string, in Bro
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	tag, err := tx.Exec(ctx, `
-		update public.browse_categories set
+		update learn.browse_categories set
 		  title = coalesce(nullif($2, ''), title),
 		  summary = coalesce($3, summary),
 		  description = coalesce($4, description),
@@ -427,7 +427,7 @@ func (r *Repository) UpdateBrowseCategory(ctx context.Context, id string, in Bro
 func (r *Repository) ArchiveBrowseCategory(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateBrowse()
 	tag, err := r.db.Pool().Exec(ctx, `
-		update public.browse_categories
+		update learn.browse_categories
 		set archived_at = now(), updated_at = now()
 		where id = $1 and archived_at is null`, id)
 	if err != nil {
@@ -439,7 +439,7 @@ func (r *Repository) ArchiveBrowseCategory(ctx context.Context, id string) (bool
 func (r *Repository) UnarchiveBrowseCategory(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateBrowse()
 	tag, err := r.db.Pool().Exec(ctx, `
-		update public.browse_categories
+		update learn.browse_categories
 		set archived_at = null, updated_at = now()
 		where id = $1 and archived_at is not null`, id)
 	if err != nil {
@@ -450,7 +450,7 @@ func (r *Repository) UnarchiveBrowseCategory(ctx context.Context, id string) (bo
 
 func (r *Repository) DeleteBrowseCategory(ctx context.Context, id string) (bool, error) {
 	defer r.cache.invalidateBrowse()
-	tag, err := r.db.Pool().Exec(ctx, `delete from public.browse_categories where id = $1`, id)
+	tag, err := r.db.Pool().Exec(ctx, `delete from learn.browse_categories where id = $1`, id)
 	if err != nil {
 		return false, err
 	}
@@ -460,7 +460,7 @@ func (r *Repository) DeleteBrowseCategory(ctx context.Context, id string) (bool,
 func replaceCategorySources(ctx context.Context, tx pgx.Tx, categoryID string, sources []BrowseCategorySource) error {
 	// One round trip for the whole replace instead of one per row.
 	batch := &pgx.Batch{}
-	batch.Queue(`delete from public.browse_category_sources where category_id = $1`, categoryID)
+	batch.Queue(`delete from learn.browse_category_sources where category_id = $1`, categoryID)
 	for i, src := range sources {
 		if src.CourseID == "" {
 			continue
@@ -470,7 +470,7 @@ func replaceCategorySources(ctx context.Context, tx pgx.Tx, categoryID string, s
 			topicIDs = src.TopicIDs
 		}
 		batch.Queue(`
-			insert into public.browse_category_sources (category_id, course_id, topic_ids, sort_order)
+			insert into learn.browse_category_sources (category_id, course_id, topic_ids, sort_order)
 			values ($1, $2, $3, $4)`,
 			categoryID, src.CourseID, topicIDs, i)
 	}
@@ -484,7 +484,7 @@ func (r *Repository) getBrowseCategory(ctx context.Context, id string) (*BrowseC
 		select id, title, coalesce(summary, ''), coalesce(description, ''),
 		       coalesce(icon, ''), sort_order, item_mode, curriculum_contract,
 		       (archived_at is not null)
-		from public.browse_categories
+		from learn.browse_categories
 		where id = $1`, id).Scan(
 		&c.ID, &c.Title, &c.Summary, &c.Description, &c.Icon,
 		&c.SortOrder, &c.ItemMode, &c.CurriculumContract, &archived,
@@ -499,7 +499,7 @@ func (r *Repository) getBrowseCategory(ctx context.Context, id string) (*BrowseC
 	c.Sources = []BrowseCategorySource{}
 	srcRows, err := r.db.Pool().Query(ctx, `
 		select course_id, topic_ids
-		from public.browse_category_sources
+		from learn.browse_category_sources
 		where category_id = $1
 		order by sort_order, course_id`, id)
 	if err != nil {

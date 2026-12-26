@@ -189,7 +189,7 @@ func pendingCourseMigrations(ctx context.Context, tx pgx.Tx, pack extensionPack)
 		}
 		digest := fmt.Sprintf("%x", sha256.Sum256(raw))
 		var applied string
-		err = tx.QueryRow(ctx, `select digest from public.extension_course_migrations
+		err = tx.QueryRow(ctx, `select digest from learn.extension_course_migrations
 			where pack_id = $1 and migration_id = $2`, pack.ID, migration.ID).Scan(&applied)
 		if database.IsNoRows(err) {
 			pending = append(pending, pendingCourseMigration{migration, digest})
@@ -223,7 +223,7 @@ func applyCourseMigrations(ctx context.Context, tx pgx.Tx, packID string, pendin
 		if err != nil {
 			return fmt.Errorf("course migration %s: %w", migration.ID, err)
 		}
-		if _, err := tx.Exec(ctx, `insert into public.extension_course_migrations (pack_id, migration_id, digest)
+		if _, err := tx.Exec(ctx, `insert into learn.extension_course_migrations (pack_id, migration_id, digest)
 			values ($1, $2, $3)`, packID, migration.ID, migration.digest); err != nil {
 			return err
 		}
@@ -246,8 +246,8 @@ func renameItemProgress(ctx context.Context, tx pgx.Tx, packID string, migration
 	if err := tx.QueryRow(ctx, courseProgressMappings+`
 		select exists (
 			select 1 from moves
-			left join public.items source on source.id = moves.previous
-			left join public.items target on target.id = moves.current
+			left join learn.items source on source.id = moves.previous
+			left join learn.items target on target.id = moves.current
 			where target.extension_pack_id is distinct from $3 or target.course_id is distinct from $4
 			   or target.archived_at is not null
 			   or (source.id is not null and (
@@ -282,7 +282,7 @@ func (r *Repository) ConfigureExtensionCourseAliases(ctx context.Context, path s
 		return err
 	}
 	var installed string
-	if err := r.db.Pool().QueryRow(ctx, `select digest from public.extension_catalog_state`).Scan(&installed); err != nil {
+	if err := r.db.Pool().QueryRow(ctx, `select digest from learn.extension_catalog_state`).Scan(&installed); err != nil {
 		return err
 	}
 	if installed != digest {

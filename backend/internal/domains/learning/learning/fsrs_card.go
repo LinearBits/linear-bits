@@ -134,7 +134,7 @@ func upsertAuthoritativeMemoryReview(
 	var intervalDays, reps int32
 	var raw []byte
 	err := conn.QueryRow(ctx, `
-insert into public.review_schedule
+insert into learn.review_schedule
   (profile_id, problem_id, due, interval_days, reps, fsrs, updated_at)
 values ($1, $2, $3, $4, $5, $6, now())
 on conflict (profile_id, problem_id) do update set

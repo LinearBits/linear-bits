@@ -34,8 +34,8 @@ func (r *Repository) Catalog(ctx context.Context) (*Catalog, error) {
 		if !recorded {
 			var hasRows bool
 			if err := r.db.Pool().QueryRow(ctx, `
-				select exists(select 1 from public.tech_skills)
-				    or exists(select 1 from public.tech_skill_categories)`).Scan(&hasRows); err != nil {
+				select exists(select 1 from learn.tech_skills)
+				    or exists(select 1 from learn.tech_skill_categories)`).Scan(&hasRows); err != nil {
 				return nil, err
 			}
 			if !hasRows {
@@ -54,7 +54,7 @@ func (r *Repository) listCategories(ctx context.Context, includeArchived bool) (
 	q := `
 		select id, title, coalesce(summary, ''), coalesce(icon, ''), sort_order,
 		       (archived_at is not null)
-		from public.tech_skill_categories`
+		from learn.tech_skill_categories`
 	if !includeArchived {
 		q += ` where archived_at is null`
 	}
@@ -96,7 +96,7 @@ func (r *Repository) querySkills(ctx context.Context, includeArchived bool, only
 		       usage_examples, review_points, production_checklist,
 		       scale_profile, incident_playbooks, course_links, metadata,
 		       coalesce(icon, ''), sort_order, (archived_at is not null)
-		from public.tech_skills`
+		from learn.tech_skills`
 	args := []any{}
 	where := []string{}
 	if !includeArchived {
@@ -212,7 +212,7 @@ func (r *Repository) attachCategories(ctx context.Context, skills []Skill, index
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select skill_id, category_id
-		from public.tech_skill_category_map
+		from learn.tech_skill_category_map
 		where skill_id = any($1)
 		order by sort_order, category_id`, skillIDs(skills))
 	if err != nil {
@@ -237,7 +237,7 @@ func (r *Repository) attachRelations(ctx context.Context, skills []Skill, index 
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select from_id, to_id, kind
-		from public.tech_skill_relations
+		from learn.tech_skill_relations
 		where from_id = any($1)
 		order by sort_order, to_id`, skillIDs(skills))
 	if err != nil {

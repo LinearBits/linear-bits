@@ -1,5 +1,5 @@
 // Package runtimeconfig defines operator-editable site branding and operational
-// limits stored under public.site_config (key = 'siteLayout').
+// limits stored under platform.site_config (key = 'siteLayout').
 //
 // Defaults here mirror the historical compile-time constants so an empty or
 // unreadable site_config row behaves identically to a fresh deployment.

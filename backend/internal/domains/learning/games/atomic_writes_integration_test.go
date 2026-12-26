@@ -34,12 +34,12 @@ func gamesTestProfile(t *testing.T, pool *pgxpool.Pool, name string) string {
 	t.Helper()
 	var id string
 	if err := pool.QueryRow(context.Background(), `
-insert into public.profiles (display_name, is_anonymous) values ($1, false)
+insert into identity.users (display_name, is_anonymous) values ($1, false)
 returning id::text`, name).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, id)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, id)
 	})
 	return id
 }
@@ -86,7 +86,7 @@ func TestScoreDailyAttemptRollsBackTheConsumptionWhenTheScoreFails(t *testing.T)
 	}
 	var score int
 	if err := pool.QueryRow(ctx, `
-select score from public.daily_challenge_scores
+select score from learn.daily_challenge_scores
 where profile_id = $1::uuid and challenge_date = $2::date`, owner, date).Scan(&score); err != nil || score != 70 {
 		t.Fatalf("recorded score = %d, err %v", score, err)
 	}
@@ -128,7 +128,7 @@ func TestAcceptFriendWritesBothRowsTogether(t *testing.T) {
 	}
 	var accepted int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.friends
+select count(*) from learn.friends
 where status = 'accepted'
   and ((profile_id = $1::uuid and friend_profile_id = $2::uuid)
     or (profile_id = $2::uuid and friend_profile_id = $1::uuid))`, me, requester).Scan(&accepted); err != nil {
@@ -159,14 +159,14 @@ func TestResetDojoProgressDeletesOnlyTheOwnersDojoRows(t *testing.T) {
 		{other, "dojo:sweep-line"},
 	} {
 		if _, err := pool.Exec(ctx, `
-insert into public.problem_progress (profile_id, problem_id, attempts, correct)
+insert into learn.problem_progress (profile_id, problem_id, attempts, correct)
 values ($1::uuid, $2, 3, 3)`, row.profile, row.problem); err != nil {
 			t.Fatal(err)
 		}
 	}
 	t.Cleanup(func() {
 		_, _ = pool.Exec(context.Background(),
-			`delete from public.problem_progress where profile_id = any($1::uuid[])`, []string{owner, other})
+			`delete from learn.problem_progress where profile_id = any($1::uuid[])`, []string{owner, other})
 	})
 
 	cleared, err := repo.ResetDojoProgress(ctx, owner)
@@ -178,7 +178,7 @@ values ($1::uuid, $2, 3, 3)`, row.profile, row.problem); err != nil {
 	}
 	left := map[string][]string{}
 	rows, err := pool.Query(ctx, `
-select profile_id::text, problem_id from public.problem_progress
+select profile_id::text, problem_id from learn.problem_progress
 where profile_id = any($1::uuid[]) order by problem_id`, []string{owner, other})
 	if err != nil {
 		t.Fatal(err)

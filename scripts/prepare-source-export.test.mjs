@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { assertPublicReportMigrations, prepareSourceExport, REQUIRED_SOURCE_TERMS, sanitizeBackendGoMod } from './prepare-source-export.mjs';
 
-const migration = 'backend/db/migrations/009_platform_defaults_and_cms.sql';
+const migration = 'backend/db/migrations/platform/002_platform_defaults.sql';
 const original = readFileSync(new URL(`../${migration}`, import.meta.url));
 
 function run(command, args, cwd) {

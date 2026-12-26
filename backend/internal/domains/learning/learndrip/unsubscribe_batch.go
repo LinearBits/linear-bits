@@ -26,7 +26,7 @@ func (w *Worker) unsubscribeURL(ctx context.Context, profileID string) (string, 
 	var stored string
 	// The no-op update only exists so RETURNING yields the existing token too.
 	if err := w.pool.QueryRow(ctx, `
-insert into public.learning_drip_preferences (profile_id, unsubscribe_token)
+insert into learn.learning_drip_preferences (profile_id, unsubscribe_token)
 values ($1::uuid, $2)
 on conflict (profile_id) do update set profile_id = excluded.profile_id
 returning unsubscribe_token`, profileID, token).Scan(&stored); err != nil {
@@ -57,7 +57,7 @@ func (w *Worker) unsubscribeURLs(ctx context.Context, recipients []dripRecipient
 		tokens = append(tokens, tok)
 	}
 	rows, err := w.pool.Query(ctx, `
-insert into public.learning_drip_preferences (profile_id, unsubscribe_token)
+insert into learn.learning_drip_preferences (profile_id, unsubscribe_token)
 select * from unnest($1::uuid[], $2::text[])
 on conflict (profile_id) do update set profile_id = excluded.profile_id
 returning profile_id::text, unsubscribe_token`, ids, tokens)

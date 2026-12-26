@@ -22,7 +22,7 @@ func HasVerifiedEmailIdentity(ctx context.Context, q database.DBTX, profileID, e
 	err := q.QueryRow(ctx, `
 select exists (
   select 1
-  from public.auth_identities i
+  from identity.auth_identities i
   where i.profile_id = $1
     and i.email_verified
     and lower(btrim(i.email)) = $2
@@ -55,7 +55,7 @@ func VerifiedEmailIdentityProfileIDs(
 	rows, err := q.Query(ctx, `
 select distinct i.profile_id::text
 from unnest($1::uuid[], $2::text[]) as req(profile_id, email)
-join public.auth_identities i
+join identity.auth_identities i
   on i.profile_id = req.profile_id
  and i.email_verified
  and lower(btrim(i.email)) = req.email`, ids, emails)
@@ -73,14 +73,14 @@ join public.auth_identities i
 	return out, rows.Err()
 }
 
-// FreeAccessConfigMatches reports whether public.site_config holds the
+// FreeAccessConfigMatches reports whether platform.site_config holds the
 // canonical freeAccess row matching guestTasteCount.
 func FreeAccessConfigMatches(ctx context.Context, q database.DBTX, guestTasteCount int) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `
 select exists (
   select 1
-  from public.site_config sc
+  from platform.site_config sc
   where sc.key = 'freeAccess'
     and sc.value @> jsonb_build_object(
       'enabled', true,

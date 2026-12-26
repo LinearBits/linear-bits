@@ -58,7 +58,7 @@ func TestNativeOAuthDatabaseSingleUseAndExpiry(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	profileID := "11111111-1111-4111-8111-111111111111"
-	if _, err := pool.Exec(ctx, `insert into public.profiles(id) values($1)`, profileID); err != nil {
+	if _, err := pool.Exec(ctx, `insert into identity.users(id) values($1)`, profileID); err != nil {
 		t.Fatal(err)
 	}
 	repo := newTestAccounts(database.NewDB(pool))
@@ -91,7 +91,7 @@ func TestNativeOAuthDatabaseSingleUseAndExpiry(t *testing.T) {
 		t.Fatalf("wrong verifier: found=%v err=%v", found, err)
 	}
 	var retained int
-	if err := pool.QueryRow(ctx, `select count(*) from public.auth_native_exchange_codes`).Scan(&retained); err != nil || retained != 1 {
+	if err := pool.QueryRow(ctx, `select count(*) from identity.auth_native_exchange_codes`).Scan(&retained); err != nil || retained != 1 {
 		t.Fatalf("wrong verifier consumed code: count=%d err=%v", retained, err)
 	}
 	type outcome struct {
@@ -136,13 +136,13 @@ func TestNativeOAuthDatabaseSingleUseAndExpiry(t *testing.T) {
 	if _, found, err := repo.ConsumeNativeOAuthCode(ctx, codeHash[:], challenge[:], code.ClientID); err != nil || found {
 		t.Fatalf("expired code: found=%v err=%v", found, err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.auth_oauth_states(state_hash,native_client_id) values($1,'linearbits-mobile')`, codeHash[:]); err == nil {
+	if _, err := pool.Exec(ctx, `insert into identity.auth_oauth_states(state_hash,native_client_id) values($1,'linearbits-mobile')`, codeHash[:]); err == nil {
 		t.Fatal("migration accepted partial native state")
 	}
-	if _, err := pool.Exec(ctx, `delete from public.profiles where id=$1`, profileID); err != nil {
+	if _, err := pool.Exec(ctx, `delete from identity.users where id=$1`, profileID); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select count(*) from public.auth_native_exchange_codes`).Scan(&retained); err != nil || retained != 0 {
+	if err := pool.QueryRow(ctx, `select count(*) from identity.auth_native_exchange_codes`).Scan(&retained); err != nil || retained != 0 {
 		t.Fatal("account erasure retained exchange credentials")
 	}
 }

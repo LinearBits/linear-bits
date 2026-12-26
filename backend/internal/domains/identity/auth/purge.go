@@ -12,9 +12,9 @@ import (
 // tokens created before cutoff.
 func PurgePasswordResetTokens(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
 	return purgeTokenRows(ctx, db, `
-delete from public.password_reset_tokens
+delete from identity.password_reset_tokens
 where ctid in (
-  select ctid from public.password_reset_tokens
+  select ctid from identity.password_reset_tokens
   where (used_at is not null or expires_at < $1) and created_at < $1
   limit $2
 )`, cutoff, limit)
@@ -24,9 +24,9 @@ where ctid in (
 // activation tokens created before cutoff.
 func PurgeEmailActivationTokens(ctx context.Context, db *database.DB, cutoff time.Time, limit int) (int64, error) {
 	return purgeTokenRows(ctx, db, `
-delete from public.email_activation_tokens
+delete from identity.email_activation_tokens
 where ctid in (
-  select ctid from public.email_activation_tokens
+  select ctid from identity.email_activation_tokens
   where (used_at is not null or expires_at < $1) and created_at < $1
   limit $2
 )`, cutoff, limit)

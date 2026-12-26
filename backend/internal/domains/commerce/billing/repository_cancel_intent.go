@@ -50,7 +50,7 @@ func (r *Repository) BillingInterval(ctx context.Context, profileID string) (str
 	if err != nil {
 		return "", err
 	}
-	return r.profiles.BillingInterval(ctx, r.db.Pool(), uid)
+	return (accountsStore{}).billingInterval(ctx, r.db.Pool(), uid)
 }
 
 func (r *Repository) SaveOfferDiscountTaken(ctx context.Context, profileID string) (bool, error) {

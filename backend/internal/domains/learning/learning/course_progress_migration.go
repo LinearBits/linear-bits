@@ -10,12 +10,12 @@ const courseProgressMappings = `with moves as (
 	select previous, current from unnest($1::text[], $2::text[]) as move(previous, current)
 )`
 
-const itemLearnerRowsQuery = `select exists(select 1 from public.lesson_reads where item_id = $1)
-	or exists(select 1 from public.assessment_results where checkpoint_id = $1)
-	or exists(select 1 from public.bookmarks where item_id = $1)
-	or exists(select 1 from public.learning_notes where item_id = $1)
-	or exists(select 1 from public.code_drafts where item_id = $1)
-	or exists(select 1 from public.course_enrollments where last_item_id = $1)`
+const itemLearnerRowsQuery = `select exists(select 1 from learn.lesson_reads where item_id = $1)
+	or exists(select 1 from learn.assessment_results where checkpoint_id = $1)
+	or exists(select 1 from learn.bookmarks where item_id = $1)
+	or exists(select 1 from learn.learning_notes where item_id = $1)
+	or exists(select 1 from learn.code_drafts where item_id = $1)
+	or exists(select 1 from learn.course_enrollments where last_item_id = $1)`
 
 // ItemHasLearnerRowsTx reports whether any learning-owned progress row still
 // references itemID.
@@ -45,9 +45,9 @@ func MoveCourseProgressTx(
 		}
 	}
 	_, err := tx.Exec(ctx, courseProgressMappings+`, moved as (
-		delete from public.course_enrollments where course_id = $3 returning *
+		delete from learn.course_enrollments where course_id = $3 returning *
 	)
-	insert into public.course_enrollments (profile_id, course_id, enrolled_at, last_item_id, progress, completed_at, updated_at)
+	insert into learn.course_enrollments (profile_id, course_id, enrolled_at, last_item_id, progress, completed_at, updated_at)
 	select moved.profile_id, $4, moved.enrolled_at, moves.current, moved.progress, moved.completed_at, moved.updated_at
 	from moved left join moves on moves.previous = moved.last_item_id
 	on conflict (profile_id, course_id) do update set
@@ -81,7 +81,7 @@ func RenameCourseItemsTx(
 		}
 	}
 	_, err := tx.Exec(ctx, courseProgressMappings+`
-		update public.course_enrollments set last_item_id = moves.current
+		update learn.course_enrollments set last_item_id = moves.current
 		from moves where course_enrollments.course_id = $3 and course_enrollments.last_item_id = moves.previous`,
 		previous, current, courseID)
 	return err
@@ -89,22 +89,22 @@ func RenameCourseItemsTx(
 
 var courseProgressDraftUpdates = []string{
 	`, moved as (
-		delete from public.learning_sync_tombstones old using moves where old.item_id = moves.previous
+		delete from learn.learning_sync_tombstones old using moves where old.item_id = moves.previous
 		and old.collection in ('read', 'note', 'draft')
 		returning old.*, moves.current
 	)
-	insert into public.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
+	insert into learn.learning_sync_tombstones (profile_id, collection, item_id, variant, deleted_at)
 	select profile_id, collection, current, variant, deleted_at from moved
 	on conflict (profile_id, collection, item_id, variant) do update set
 		deleted_at = greatest(learning_sync_tombstones.deleted_at, excluded.deleted_at)`,
 	`, moved as (
-		delete from public.code_drafts old using moves where old.item_id = moves.previous
+		delete from learn.code_drafts old using moves where old.item_id = moves.previous
 		returning old.*, moves.current
 	)
-	insert into public.code_drafts (profile_id, item_id, language, code, updated_at)
+	insert into learn.code_drafts (profile_id, item_id, language, code, updated_at)
 	select profile_id, current, language, code, updated_at from moved
 	where not exists (
-		select 1 from public.learning_sync_tombstones t where t.profile_id = moved.profile_id
+		select 1 from learn.learning_sync_tombstones t where t.profile_id = moved.profile_id
 		  and t.item_id = moved.current and t.collection = 'draft' and t.variant = moved.language and t.deleted_at >= moved.updated_at
 	)
 	on conflict (profile_id, item_id, language) do update set code = excluded.code, updated_at = excluded.updated_at
@@ -113,21 +113,21 @@ var courseProgressDraftUpdates = []string{
 
 var courseProgressItemUpdates = []string{
 	`, moved as (
-		delete from public.lesson_reads old using moves where old.item_id = moves.previous
+		delete from learn.lesson_reads old using moves where old.item_id = moves.previous
 		returning old.*, moves.current
 	)
-	insert into public.lesson_reads (profile_id, item_id, read_at)
+	insert into learn.lesson_reads (profile_id, item_id, read_at)
 	select profile_id, current, read_at from moved
 	where not exists (
-		select 1 from public.learning_sync_tombstones t where t.profile_id = moved.profile_id
+		select 1 from learn.learning_sync_tombstones t where t.profile_id = moved.profile_id
 		  and t.item_id = moved.current and t.collection = 'read' and t.variant = '' and t.deleted_at >= moved.read_at
 	)
 	on conflict (profile_id, item_id) do update set read_at = least(lesson_reads.read_at, excluded.read_at)`,
 	`, moved as (
-		delete from public.assessment_results old using moves where old.checkpoint_id = moves.previous
+		delete from learn.assessment_results old using moves where old.checkpoint_id = moves.previous
 		returning old.*, moves.current
 	)
-	insert into public.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
+	insert into learn.assessment_results (profile_id, checkpoint_id, best_pct, attempts, passed_at, correct_question_ids, updated_at)
 	select profile_id, current, best_pct, attempts, passed_at, correct_question_ids, updated_at from moved
 	on conflict (profile_id, checkpoint_id) do update set
 		best_pct = greatest(assessment_results.best_pct, excluded.best_pct),
@@ -137,20 +137,20 @@ var courseProgressItemUpdates = []string{
 			then excluded.correct_question_ids else assessment_results.correct_question_ids end,
 		updated_at = greatest(assessment_results.updated_at, excluded.updated_at)`,
 	`, moved as (
-		delete from public.bookmarks old using moves where old.item_id = moves.previous
+		delete from learn.bookmarks old using moves where old.item_id = moves.previous
 		returning old.*, moves.current
 	)
-	insert into public.bookmarks (profile_id, item_id, created_at)
+	insert into learn.bookmarks (profile_id, item_id, created_at)
 	select profile_id, current, created_at from moved
 	on conflict (profile_id, item_id) do update set created_at = least(bookmarks.created_at, excluded.created_at)`,
 	`, moved as (
-		delete from public.learning_notes old using moves where old.item_id = moves.previous
+		delete from learn.learning_notes old using moves where old.item_id = moves.previous
 		returning old.*, moves.current
 	)
-	insert into public.learning_notes (profile_id, item_id, kind, body, updated_at, archived_at)
+	insert into learn.learning_notes (profile_id, item_id, kind, body, updated_at, archived_at)
 	select profile_id, current, kind, body, updated_at, archived_at from moved
 	where not exists (
-		select 1 from public.learning_sync_tombstones t where t.profile_id = moved.profile_id
+		select 1 from learn.learning_sync_tombstones t where t.profile_id = moved.profile_id
 		  and t.item_id = moved.current and t.collection = 'note' and t.variant = moved.kind and t.deleted_at >= moved.updated_at
 	)
 	on conflict (profile_id, item_id, kind) do update set body = excluded.body, updated_at = excluded.updated_at

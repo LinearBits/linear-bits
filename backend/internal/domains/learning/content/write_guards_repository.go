@@ -40,7 +40,7 @@ func (r *Repository) beginCreateTx(ctx context.Context) (pgx.Tx, error) {
 // a fixed set of call sites, never from the request.
 func ensureContentIDFree(ctx context.Context, tx pgx.Tx, table, id string) error {
 	var exists bool
-	if err := tx.QueryRow(ctx, `select exists(select 1 from public.`+table+` where id = $1)`, id).Scan(&exists); err != nil {
+	if err := tx.QueryRow(ctx, `select exists(select 1 from learn.`+table+` where id = $1)`, id).Scan(&exists); err != nil {
 		return err
 	}
 	if exists {
@@ -58,7 +58,7 @@ func checkContentRevision(ctx context.Context, tx pgx.Tx, table, id string, expe
 		return nil
 	}
 	var current time.Time
-	err := tx.QueryRow(ctx, `select updated_at from public.`+table+` where id = $1 for update`, id).Scan(&current)
+	err := tx.QueryRow(ctx, `select updated_at from learn.`+table+` where id = $1 for update`, id).Scan(&current)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}
@@ -83,7 +83,7 @@ func sameContentRevision(a, b time.Time) bool {
 // token: the next save is refused rather than let through.
 func contentUpdatedAt(ctx context.Context, q sqlcgen.DBTX, table, id string) (*time.Time, error) {
 	var at time.Time
-	err := q.QueryRow(ctx, `select updated_at from public.`+table+` where id = $1`, id).Scan(&at)
+	err := q.QueryRow(ctx, `select updated_at from learn.`+table+` where id = $1`, id).Scan(&at)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -95,7 +95,7 @@ func contentUpdatedAt(ctx context.Context, q sqlcgen.DBTX, table, id string) (*t
 
 // contentUpdatedAtByID is contentUpdatedAt for every row of table.
 func contentUpdatedAtByID(ctx context.Context, q sqlcgen.DBTX, table string) (map[string]time.Time, error) {
-	rows, err := q.Query(ctx, `select id, updated_at from public.`+table)
+	rows, err := q.Query(ctx, `select id, updated_at from learn.`+table)
 	if err != nil {
 		return nil, err
 	}
@@ -126,10 +126,10 @@ func refuseLiveChildren(ctx context.Context, tx pgx.Tx, checker LearnerProgressC
 	var query string
 	switch resource {
 	case "courses":
-		query = `select exists(select 1 from public.topics where course_id = $1 and archived_at is null)
-			or exists(select 1 from public.items where course_id = $1 and archived_at is null)`
+		query = `select exists(select 1 from learn.topics where course_id = $1 and archived_at is null)
+			or exists(select 1 from learn.items where course_id = $1 and archived_at is null)`
 	case "topics":
-		query = `select exists(select 1 from public.items where topic_id = $1 and archived_at is null)`
+		query = `select exists(select 1 from learn.items where topic_id = $1 and archived_at is null)`
 	case "items":
 		return refuseItemWithLearnerRows(ctx, tx, checker, id)
 	default:

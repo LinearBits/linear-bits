@@ -21,7 +21,7 @@ const (
 )
 
 // PreferenceSource answers for the events a domain keeps its own opt-in for.
-// ok=false leaves the event to kernel.notification_preferences.
+// ok=false leaves the event to platform.notification_preferences.
 type PreferenceSource interface {
 	Preference(ctx context.Context, db DBTX, profileID, event string) (p Preference, ok bool, err error)
 }

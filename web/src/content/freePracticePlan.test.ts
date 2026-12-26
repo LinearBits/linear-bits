@@ -39,13 +39,13 @@ describe('shipped free-tier launch contract', () => {
   // The migration seed is the record of the live policy. These constants
   // are the only description of it that reaches a crawler or an answer engine,
   // and nothing else would catch them drifting apart.
-  const seededFreeItems = migrationSeedRows('public.plan_template_items')
+  const seededFreeItems = migrationSeedRows('learn.plan_template_items')
     .filter((row) => row.template_id === 'free-practice')
     .sort((a, b) => Number(a.position) - Number(b.position))
     .map((row) => [row.item_id, row.position]);
   const freeAccess: unknown = JSON.parse(
     String(
-      migrationSeedRows('public.site_config').find((row) => row.key === 'freeAccess')?.value ??
+      migrationSeedRows('platform.site_config').find((row) => row.key === 'freeAccess')?.value ??
         'null',
     ),
   );
@@ -80,7 +80,7 @@ describe('shipped free-tier launch contract', () => {
 
   it('keeps the offline Free plan description aligned with the seeded plan', () => {
     const description = FALLBACK_PLANS.find((plan) => plan.id === 'free')?.description ?? '';
-    for (const table of ['billing.plans', 'public.plan_catalog']) {
+    for (const table of ['billing.plans', 'billing.plan_catalog']) {
       const seeded = migrationSeedRows(table).find((row) => row.id === 'free');
       expect(seeded?.description, table).toBe(description);
     }
@@ -93,7 +93,7 @@ describe('shipped free-tier launch contract', () => {
 
   it('keeps the offline Pro plan description aligned after the conditional copy migration', () => {
     const description = FALLBACK_PLANS.find((plan) => plan.id === 'pro')?.description ?? '';
-    for (const table of ['billing.plans', 'public.plan_catalog']) {
+    for (const table of ['billing.plans', 'billing.plan_catalog']) {
       expect(migrationSeedRows(table).find((row) => row.id === 'pro')?.description, table).toBe(
         description,
       );

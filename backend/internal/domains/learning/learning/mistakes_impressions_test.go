@@ -32,14 +32,14 @@ func TestListMistakesSkipsRecommendationEvents(t *testing.T) {
 	}
 	var owner string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ('mistakes impressions', false) returning id::text`).Scan(&owner); err != nil {
+insert into identity.users (display_name, is_anonymous) values ('mistakes impressions', false) returning id::text`).Scan(&owner); err != nil {
 		t.Fatal(err)
 	}
 	defer func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, owner)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, owner)
 	}()
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct, detail, created_at) values
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct, detail, created_at) values
   (gen_random_uuid(), $1::uuid, 'two-sum-sorted', 'quiz', false, '{"learningEvent":{"recommendationAction":"impression"}}'::jsonb, now() - interval '3 seconds'),
   (gen_random_uuid(), $1::uuid, 'two-sum-sorted', 'quiz', false, '{"learningEvent":{"recommendationAction":"started"}}'::jsonb, now() - interval '2 seconds'),
   (gen_random_uuid(), $1::uuid, 'two-sum-sorted', 'quiz', false, '{"learningEvent":{"prompt":"Which pointer moves?"}}'::jsonb, now() - interval '1 second')`,

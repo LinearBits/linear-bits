@@ -17,14 +17,14 @@ func FreePracticePublishedCatalog(ctx context.Context, pool *pgxpool.Pool, itemI
 	if err = pool.QueryRow(ctx, `
 select count(*)::int,
        coalesce(array_agg(distinct i.course_id order by i.course_id), '{}'::text[])
-from public.items i
-join public.problems p
+from learn.items i
+join learn.problems p
   on p.id = i.problem_id
  and p.archived_at is null
-join public.courses c
+join learn.courses c
   on c.id = i.course_id
  and c.archived_at is null
-left join public.topics t
+left join learn.topics t
   on t.id = i.topic_id
 where i.id = any($1::text[])
   and i.kind = 'problem'

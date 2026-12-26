@@ -96,24 +96,32 @@ func TestSiteConfigSaveRejectsAStaleVersion(t *testing.T) {
 		t.Fatal(err)
 	}
 	const actorID = "74000000-0000-4000-8000-000000000305"
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status)
-values ($1, 'admin@linearbits.com', 'Config Owner', 'CFG305', false, true, 'owner', 'free', 'none', 'active')
-on conflict (id) do nothing`, actorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at, account_status)
+values ($1, $2, 'Config Owner', false, now(), 'active')
+on conflict (id) do nothing`, actorID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'owner')
+on conflict (user_id) do nothing`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	var original []byte
-	hadRow := pool.QueryRow(ctx, `select value from public.site_config where key='siteLayout'`).Scan(&original) == nil
+	hadRow := pool.QueryRow(ctx, `select value from identity.site_config where key='siteLayout'`).Scan(&original) == nil
 	t.Cleanup(func() {
 		if hadRow {
-			_, _ = pool.Exec(context.Background(), `update public.site_config set value=$1::jsonb where key='siteLayout'`, original)
+			_, _ = pool.Exec(context.Background(), `update identity.site_config set value=$1::jsonb where key='siteLayout'`, original)
 		} else {
-			_, _ = pool.Exec(context.Background(), `delete from public.site_config where key='siteLayout'`)
+			_, _ = pool.Exec(context.Background(), `delete from identity.site_config where key='siteLayout'`)
 		}
-		_, _ = pool.Exec(context.Background(), `delete from kernel.audit_logs where actor_profile_id=$1`, actorID)
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id=$1`, actorID)
+		_, _ = pool.Exec(context.Background(), `delete from platform.audit_logs where actor_profile_id=$1`, actorID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.user_roles where user_id=$1`, actorID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1`, actorID)
 	})
 
 	mux := http.NewServeMux()

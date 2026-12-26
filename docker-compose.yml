@@ -65,6 +65,7 @@ services:
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:${APP_PORT:-8080},http://127.0.0.1:${APP_PORT:-8080}}
       # Default off for direct single-unit exposure; set true only behind a trusted reverse proxy.
       TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      MIGRATION_MODULES: ${MIGRATION_MODULES:-all}
       MIGRATIONS_APPROVED_THROUGH: ${MIGRATIONS_APPROVED_THROUGH:-}
       FREE_PRACTICE_ALLOW_CUSTOM_POLICY: ${FREE_PRACTICE_ALLOW_CUSTOM_POLICY:-false}
       PLATFORM_ADMIN_DOMAIN: ${PLATFORM_ADMIN_DOMAIN:-linearbits.local}

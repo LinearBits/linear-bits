@@ -29,8 +29,8 @@ from (
          coalesce(c.reaction, '') as reaction,
          p.is_default,
          p.updated_at
-  from public.memory_scene_preferences p
-  left join public.content_reactions c
+  from learn.memory_scene_preferences p
+  left join learn.content_reactions c
     on c.profile_id = p.profile_id
    and c.entity_type = 'scene'
    and c.entity_id = p.problem_id || ':' || p.scene_id
@@ -41,14 +41,14 @@ from (
          c.reaction,
          false,
          c.updated_at
-  from public.content_reactions c
+  from learn.content_reactions c
   where c.profile_id = $1
     and c.entity_type = 'scene'
     and split_part(c.entity_id, ':', 2) <> ''
     and split_part(c.entity_id, ':', 3) = ''
     and not exists (
       select 1
-      from public.memory_scene_preferences p
+      from learn.memory_scene_preferences p
       where p.profile_id = c.profile_id
         and p.problem_id || ':' || p.scene_id = c.entity_id
     )
@@ -201,7 +201,7 @@ evaluated as (
          r.updated_at,
          (e.scene_id is null or r.updated_at >= e.updated_at) as applies
   from raw_input r
-  left join public.memory_scene_preferences e
+  left join learn.memory_scene_preferences e
     on e.profile_id = $1
    and e.problem_id = r.problem_id
    and e.scene_id = r.scene_id
@@ -215,7 +215,7 @@ winning_pins as (
     and c.is_default
     and not exists (
       select 1
-      from public.memory_scene_preferences d
+      from learn.memory_scene_preferences d
       where d.profile_id = $1
         and d.problem_id = c.problem_id
         and d.is_default = true
@@ -223,7 +223,7 @@ winning_pins as (
         and d.updated_at > c.updated_at
     )
 )
-update public.memory_scene_preferences m
+update learn.memory_scene_preferences m
 set is_default = false,
     updated_at = case
       when exists (
@@ -262,7 +262,7 @@ evaluated as (
          r.updated_at,
          (e.scene_id is null or r.updated_at >= e.updated_at) as applies
   from raw_input r
-  left join public.memory_scene_preferences e
+  left join learn.memory_scene_preferences e
     on e.profile_id = $1
    and e.problem_id = r.problem_id
    and e.scene_id = r.scene_id
@@ -277,7 +277,7 @@ winning_pins as (
     and c.is_default
     and not exists (
       select 1
-      from public.memory_scene_preferences d
+      from learn.memory_scene_preferences d
       where d.profile_id = $1
         and d.problem_id = c.problem_id
         and d.is_default = true
@@ -299,14 +299,14 @@ copy_candidates as (
     and ev.reaction <> ''
     and not exists (
       select 1
-      from public.content_reactions cr
+      from learn.content_reactions cr
       where cr.profile_id = $1
         and cr.entity_type = 'scene'
         and cr.entity_id = ev.problem_id || ':' || ev.scene_id
     )
 ),
 copied as (
-  insert into public.content_reactions
+  insert into learn.content_reactions
     (profile_id, entity_type, entity_id, reaction, updated_at)
   select $1,
          'scene',
@@ -316,12 +316,12 @@ copied as (
   from copy_candidates cc
   -- A copied vote counts against the same per-account cap a direct vote does;
   -- rank against remaining headroom so a single batch cannot overshoot $7.
-  where cc.copy_rank <= greatest($7 - (select count(*) from public.content_reactions held where held.profile_id = $1), 0)
+  where cc.copy_rank <= greatest($7 - (select count(*) from learn.content_reactions held where held.profile_id = $1), 0)
   on conflict (profile_id, entity_type, entity_id) do nothing
   returning entity_id, reaction
 ),
 upserted as (
-  insert into public.memory_scene_preferences
+  insert into learn.memory_scene_preferences
     (profile_id, problem_id, scene_id, reaction, is_default, updated_at)
   select $1,
          ev.problem_id,
@@ -358,7 +358,7 @@ join upserted u
  and u.scene_id = r.scene_id
 left join copied cp
   on cp.entity_id = u.problem_id || ':' || u.scene_id
-left join public.content_reactions c
+left join learn.content_reactions c
   on c.profile_id = $1
  and c.entity_type = 'scene'
  and c.entity_id = u.problem_id || ':' || u.scene_id
@@ -404,10 +404,10 @@ order by r.ord`,
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `
-delete from public.memory_scene_preferences p
+delete from learn.memory_scene_preferences p
 using (
   select problem_id, scene_id
-  from public.memory_scene_preferences
+  from learn.memory_scene_preferences
   where profile_id = $1
   order by is_default desc, updated_at desc, problem_id, scene_id
   offset $2

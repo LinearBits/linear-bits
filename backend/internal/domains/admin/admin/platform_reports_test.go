@@ -225,8 +225,15 @@ func TestPlatformReportQueriesExcludeTestAndInternalSupportData(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(profileSrc), "not is_test") || !strings.Contains(string(profileSrc), "is_anonymous=false") {
+	if !strings.Contains(string(profileSrc), "not u.is_test") || !strings.Contains(string(profileSrc), "not u.is_anonymous") {
 		t.Errorf("profile admin queries missing anonymous/test exclusion")
+	}
+	reportSrc, err := os.ReadFile("platform_reports_metrics.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(reportSrc), "p.IsTest") || !strings.Contains(string(reportSrc), "p.IsAnonymous") {
+		t.Errorf("platform_reports_metrics missing anonymous/test exclusion")
 	}
 	opsSrc, err := os.ReadFile("ops_metrics.go")
 	if err != nil {

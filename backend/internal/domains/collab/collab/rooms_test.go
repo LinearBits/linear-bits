@@ -14,7 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
-// fakeRoomStore is public.collab_rooms for one code.
+// fakeRoomStore is collab.collab_boards (kind='room') for one code.
 type fakeRoomStore struct {
 	mu      sync.Mutex
 	code    string

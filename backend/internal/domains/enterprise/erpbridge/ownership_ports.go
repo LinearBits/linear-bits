@@ -29,7 +29,7 @@ type PurchaseRevenueRow struct {
 	CreatedAt       time.Time
 }
 
-// ProfilePort abstracts reads of public.profiles owned by identity/profile.
+// ProfilePort abstracts reads of identity.users owned by identity/profile.
 type ProfilePort interface {
 	EmailStatus(ctx context.Context, profileID string) (email string, verified, found bool, err error)
 	ContactsByIDs(ctx context.Context, ids []string) (map[string]ProfileContact, error)
@@ -46,14 +46,14 @@ type EntitlementPurchasePort interface {
 	ListPurchasesBySessions(ctx context.Context, sessions []string) (map[string]PurchaseRevenueRow, error)
 }
 
-// LearningEnrollmentPort abstracts reads of public.course_enrollments owned by learning/learning.
+// LearningEnrollmentPort abstracts reads of learn.course_enrollments owned by learning/learning.
 type LearningEnrollmentPort interface {
 	ProgressOf(ctx context.Context, profileID, courseID string) (*LearnProgress, error)
 	ProgressChangedAfter(ctx context.Context, profileIDs []string, afterUpdatedAt time.Time, afterProfileID, afterCourseID string, limit int) ([]LearnProgress, error)
 	ProgressFor(ctx context.Context, profileIDs, courseIDs []string) ([]LearnProgress, error)
 }
 
-// ContentCatalogPort abstracts reads of public.{courses,topics,items} owned by learning/content.
+// ContentCatalogPort abstracts reads of learn.{courses,topics,items} owned by learning/content.
 type ContentCatalogPort interface {
 	LearnCatalogCourses(ctx context.Context, courseIDs []string) ([]erp.LearnCatalogCourse, error)
 	CourseTitlesByIDs(ctx context.Context, ids []string) (map[string]string, error)
@@ -72,7 +72,7 @@ type CredentialRow struct {
 	RevokedAt     *time.Time
 }
 
-// CredentialPort abstracts reads of public.{credentials,credential_evidence} owned by learning/credential.
+// CredentialPort abstracts reads of learn.{credentials,credential_evidence} owned by learning/credential.
 type CredentialPort interface {
 	CredentialByID(ctx context.Context, credentialID string) (*CredentialRow, error)
 	CredentialsForProfilesPage(ctx context.Context, profileIDs []string, afterIssuedAt time.Time, afterID string, limit int) ([]CredentialRow, error)

@@ -125,7 +125,7 @@ func (r *Repository) ListTypeAlongProgress(ctx context.Context, ownerID string, 
 	lim := boundedRepositoryLimit(limit, maxTypeAlongPush)
 	rows, err := r.db.Pool().Query(ctx, `
 			select tp.item_id, tp.best_progress, tp.updated_at
-			from public.typealong_progress tp
+			from learn.typealong_progress tp
 			where tp.profile_id = $1
 			order by tp.updated_at desc`, uid)
 	if err != nil {
@@ -174,11 +174,11 @@ func (r *Repository) ListTypeAlongProgress(ctx context.Context, ownerID string, 
 }
 
 const typeAlongUpsertSQL = `
-insert into public.typealong_progress
+insert into learn.typealong_progress
   (profile_id, item_id, best_progress, required, updated_at)
 values ($1, $2, $3, $4, now())
 on conflict (profile_id, item_id) do update set
-  best_progress = greatest(public.typealong_progress.best_progress, excluded.best_progress),
+  best_progress = greatest(learn.typealong_progress.best_progress, excluded.best_progress),
   required = excluded.required,
   updated_at = now()
 returning item_id, best_progress, required, updated_at`
@@ -293,7 +293,7 @@ func (r *Repository) ListTypeAlongProgressByIDs(ctx context.Context, ownerID str
 // listTypeAlongProgressByIDs reads the stored type-along rows for itemIDs on conn.
 func listTypeAlongProgressByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, itemIDs []string) ([]TypeAlongProgressDTO, error) {
 	query := `select item_id, best_progress, required, updated_at 
-	          from public.typealong_progress 
+	          from learn.typealong_progress 
 	          where profile_id = $1 and item_id = any($2)`
 	rows, err := conn.Query(ctx, query, uid, itemIDs)
 	if err != nil {

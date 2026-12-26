@@ -142,11 +142,11 @@ func (r *Repository) MemorySceneReactionTarget(
 	err = r.db.Pool().QueryRow(ctx, `
 select
   exists (
-    select 1 from public.memory_scene_overrides
+    select 1 from learn.memory_scene_overrides
     where problem_id = $1 and scene_id = $2 and source = $3
   ),
   exists (
-    select 1 from public.memory_scene_retirements
+    select 1 from learn.memory_scene_retirements
     where problem_id = $1 and scene_id = $2
   )`, problemID, sceneID, memorySceneSourceCreated).Scan(&created, &retired)
 	return created, retired, err
@@ -214,11 +214,11 @@ func (r *Repository) MemorySceneReactionTargets(
 	rows, err := r.db.Pool().Query(ctx, `
 select k.problem_id, k.scene_id,
   exists (
-    select 1 from public.memory_scene_overrides o
+    select 1 from learn.memory_scene_overrides o
     where o.problem_id = k.problem_id and o.scene_id = k.scene_id and o.source = $3
   ),
   exists (
-    select 1 from public.memory_scene_retirements rt
+    select 1 from learn.memory_scene_retirements rt
     where rt.problem_id = k.problem_id and rt.scene_id = k.scene_id
   )
 from unnest($1::text[], $2::text[]) as k(problem_id, scene_id)`,

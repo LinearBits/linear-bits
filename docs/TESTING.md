@@ -340,13 +340,10 @@ refuses anything but a loopback address and one of the three disposable database
 names: `linear_learn_audit`, `linear_learn_audit_integration`, or
 `linear_learn_audit_test` (`make pad-api-check` uses the last).
 
-The embedded ERP's integration suite runs against a database the shared migration engine built
-(the ERP's `cmd/migrate` applies the whole `backend/db/migrations` tree and arranges the suite layout).
-Cover both layouts, one after the other, never at once: they share Postgres connections and
-throwaway database names. From `../linear-erp`:
+The embedded ERP's integration suite runs against a database migrated with `backend/db/migrations/`
+(all ERP tables reside in the unified `erp` business schema). From `../linear-erp`:
 
 ```bash
-export ERP_SUITE_SCHEMAS=    # empty: every suite in its own schema; none: every ERP table in public
 createdb erp_integration_test
 createdb erp_openapi_integration_test
 export INTEGRATION_DATABASE_URL='postgres://…/erp_integration_test'
@@ -356,12 +353,11 @@ dropdb erp_integration_test
 dropdb erp_openapi_integration_test
 ```
 
-Run it with an empty value and again with `none`. The migration and the tests must use the same
-value, which is why it is exported. `integration-tests.mjs`, a linear-erp script, runs the suite and
-fails when a test skips because it found no database. CI runs both layouts on every linear-erp pull
-request (`check-database`), and here in the `erp-database` job when a pull request changes
-`backend/db/migrations` or the pinned ERP revision. The pinned revision must contain that script, so
-bump the pin in the pull request that needs it.
+`integration-tests.mjs`, a `linear-erp` script, runs the suite and fails when any integration test
+skips for lack of a database. CI runs this suite on every `linear-erp` pull request (`check-database`)
+and here in `erp-database` when a pull request changes `backend/db/migrations` or the pinned ERP revision.
+The pinned revision must match the migration tree it expects, so bump `.github/workspace-revisions.json`
+when changes span both repositories.
 
 `make backend-test` compiles the ERP packages with the rest of the backend
 module, so its hermetic skip registry lists each ERP test that waits for this database (or for

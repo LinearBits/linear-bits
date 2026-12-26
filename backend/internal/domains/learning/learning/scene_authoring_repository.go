@@ -31,7 +31,7 @@ func (r *Repository) listMemorySceneState(ctx context.Context, topicID string) (
 	retirements, err := tx.Query(ctx, `
 select topic_id, problem_id, scene_id, retired_at,
        retired_by_profile_id::text, retired_by_email
-from public.memory_scene_retirements
+from learn.memory_scene_retirements
 where $1 = '' or topic_id = $1
 order by topic_id, problem_id, scene_id`, topicID)
 	if err != nil {
@@ -59,7 +59,7 @@ order by topic_id, problem_id, scene_id`, topicID)
 select topic_id, problem_id, scene_id, source, title, trigger_text, story,
        art_src, motif_ids, version, created_at, updated_at,
        updated_by_profile_id::text, updated_by_email
-from public.memory_scene_overrides
+from learn.memory_scene_overrides
 where $1 = '' or topic_id = $1
 order by topic_id, problem_id, scene_id`, topicID)
 	if err != nil {
@@ -89,7 +89,7 @@ order by topic_id, problem_id, scene_id`, topicID)
 	displayRows, err := tx.Query(ctx, `
 select topic_id, problem_id, scene_id, sort_order, is_default, version, updated_at,
        updated_by_profile_id::text, updated_by_email
-from public.memory_scene_display
+from learn.memory_scene_display
 where $1 = '' or topic_id = $1
 order by problem_id, scene_id`, topicID)
 	if err != nil {
@@ -151,7 +151,7 @@ select split_part(entity_id, ':', 1),
        split_part(entity_id, ':', 2),
        reaction,
        count(*)::int
-from public.content_reactions
+from learn.content_reactions
 where entity_type = 'scene'
   and reaction <> ''
   and split_part(entity_id, ':', 2) <> ''
@@ -226,7 +226,7 @@ func (r *Repository) CreateMemoryScene(
 	var retired bool
 	if err := tx.QueryRow(ctx, `
 select exists(
-  select 1 from public.memory_scene_retirements where problem_id = $1 and scene_id = $2
+  select 1 from learn.memory_scene_retirements where problem_id = $1 and scene_id = $2
 )`, override.ProblemID, override.SceneID).Scan(&retired); err != nil {
 		return memorySceneOverride{}, err
 	}
@@ -234,7 +234,7 @@ select exists(
 		return memorySceneOverride{}, errMemorySceneConflict
 	}
 	err = tx.QueryRow(ctx, `
-insert into public.memory_scene_overrides
+insert into learn.memory_scene_overrides
   (topic_id, problem_id, scene_id, source, title, trigger_text, story,
    art_src, motif_ids, created_by_profile_id, created_by_email,
    updated_by_profile_id, updated_by_email)
@@ -257,7 +257,7 @@ returning version, created_at, updated_at, updated_by_profile_id::text, updated_
 	}
 	if !published {
 		if _, err := tx.Exec(ctx, `
-insert into public.memory_scene_retirements
+insert into learn.memory_scene_retirements
   (topic_id, problem_id, scene_id, retired_by_profile_id, retired_by_email)
 values ($1, $2, $3, $4::uuid, $5)`,
 			override.TopicID, override.ProblemID, override.SceneID,
@@ -297,7 +297,7 @@ func (r *Repository) UpdateMemoryScene(
 	}
 	if expectedVersion == 0 {
 		err = tx.QueryRow(ctx, `
-insert into public.memory_scene_overrides
+insert into learn.memory_scene_overrides
   (topic_id, problem_id, scene_id, source, title, trigger_text, story,
    art_src, motif_ids, created_by_profile_id, created_by_email,
    updated_by_profile_id, updated_by_email)
@@ -314,7 +314,7 @@ returning version, created_at, updated_at, updated_by_profile_id::text, updated_
 		)
 	} else {
 		err = tx.QueryRow(ctx, `
-update public.memory_scene_overrides
+update learn.memory_scene_overrides
 set title = $4,
     trigger_text = $5,
     story = $6,
@@ -338,7 +338,7 @@ returning version, created_at, updated_at, updated_by_profile_id::text, updated_
 		var exists bool
 		if scanErr := tx.QueryRow(ctx, `
 select exists(
-  select 1 from public.memory_scene_overrides where problem_id = $1 and scene_id = $2
+  select 1 from learn.memory_scene_overrides where problem_id = $1 and scene_id = $2
 )`, after.ProblemID, after.SceneID).Scan(&exists); scanErr != nil {
 			return memorySceneOverride{}, scanErr
 		}

@@ -22,9 +22,9 @@ import (
 const (
 	tokenActorID  = "10000000-0000-4000-8000-000000000192"
 	tokenTargetID = "20000000-0000-4000-8000-000000000192"
-	// tokenGhostID names an operator with no profile row, so the audit insert's
-	// foreign key refuses it: the way a test makes the audit write fail.
-	tokenGhostID = "30000000-0000-4000-8000-000000000192"
+	// tokenGhostID names a malformed actor id, so the audit insert's $1::uuid
+	// parameter fails: the way a test makes the audit write fail.
+	tokenGhostID = "not-a-uuid"
 )
 
 // A learn-token correction moves money, so the audit row and the ledger row are
@@ -43,27 +43,39 @@ func TestLearnTokenAdjustmentIsAuditedWithTheLedgerIntegration(t *testing.T) {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1 or record_id = $2`, tokenActorID, tokenTargetID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1 or record_id = $2`, tokenActorID, tokenTargetID)
 		_, _ = pool.Exec(ctx, `delete from billing.meter_ledger where profile_id = $1`, tokenTargetID)
 		_, _ = pool.Exec(ctx, `delete from billing.meter_balances where profile_id = $1`, tokenTargetID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, tokenActorID, tokenTargetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, tokenActorID, tokenTargetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, tokenActorID, tokenTargetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, tokenActorID, tokenTargetID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status)
+insert into identity.users (id, email, display_name, is_anonymous, account_status, email_verified_at)
 values
-  ($1, 'admin@linearbits.com', 'Tokens Owner', 'TOK192A', false, true, 'owner', 'free', 'none', 'active'),
-  ($2, 'tokens-target@example.com', 'Tokens Target', 'TOK192B', false, false, null, 'free', 'none', 'active')`,
-		tokenActorID, tokenTargetID); err != nil {
+  ($1, $3, 'Tokens Owner', false, 'active', now()),
+  ($2, 'tokens-target@example.com', 'Tokens Target', false, 'active', now())`,
+		tokenActorID, tokenTargetID, ownerEmail); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `insert into identity.user_roles (user_id, role) values ($1, 'owner')`, tokenActorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none'), ($2, 'free', 'none')`, tokenActorID, tokenTargetID); err != nil {
 		t.Fatal(err)
 	}
 
 	db := database.NewDB(pool)
-	auth := &rankTestAuth{as: &identitykit.Profile{ID: tokenActorID, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
+	auth := &rankTestAuth{as: &identitykit.Profile{ID: tokenActorID, Email: ownerEmail, AdminRole: identitykit.RoleOwner, IsAdmin: true}}
 	handler := NewHandler(db, profile.NewRepository(db, nil), nil, nil, auth, WithEntitlementEngine(entitlement.NewEngine(db, entitlement.WithCatalogSource(billing.NewCatalogStore(db)), entitlement.WithProfileLocker(profile.NewBillingProfileStore()))), TestOwnership(db))
 	mux := http.NewServeMux()
 	handler.Register(mux)
@@ -88,7 +100,7 @@ values
 where profile_id = $1 and meter_key = $2 and reason like 'admin_adjust:%'`, tokenTargetID, entitlementkit.MeterLearnTokens)
 	}
 	audits := func() int {
-		return count(`select count(*) from kernel.audit_logs
+		return count(`select count(*) from platform.audit_logs
 where action = 'billing.learn_tokens_adjust' and record_id = $1`, tokenTargetID)
 	}
 	balance := func() int {

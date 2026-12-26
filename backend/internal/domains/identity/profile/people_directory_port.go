@@ -47,7 +47,7 @@ func (r *Repository) ListDirectoryProfiles(
 	rows, err := r.db.Pool().Query(ctx, `
 		select id::text, coalesce(display_name, ''), coalesce(email, ''),
 		       email_verified_at is not null, coalesce(account_status, 'active'), created_at
-		  from public.profiles
+		  from identity.users
 		 where not is_anonymous
 		   and ($1 = ''
 		        or id::text = $1
@@ -84,7 +84,7 @@ func (r *Repository) DirectoryProfileByID(ctx context.Context, profileID string)
 	err := r.db.Pool().QueryRow(ctx, `
 		select id::text, coalesce(display_name, ''), coalesce(email, ''),
 		       email_verified_at is not null, coalesce(account_status, 'active'), created_at
-		  from public.profiles
+		  from identity.users
 		 where id = $1::uuid and not is_anonymous`, profileID,
 	).Scan(&p.ProfileID, &p.DisplayName, &p.Email, &p.EmailVerified, &p.AccountStatus, &p.CreatedAt)
 	if database.IsNoRows(err) {
@@ -96,17 +96,6 @@ func (r *Repository) DirectoryProfileByID(ctx context.Context, profileID string)
 	return p, true, nil
 }
 
-// DirectoryPersonalTenantID returns a profile's personal_tenant_id string, or "".
-func (r *Repository) DirectoryPersonalTenantID(ctx context.Context, profileID string) string {
-	var personalTenantID *string
-	if err := r.db.Pool().QueryRow(ctx,
-		`select personal_tenant_id::text from public.profiles where id = $1::uuid`, profileID,
-	).Scan(&personalTenantID); err == nil && personalTenantID != nil {
-		return *personalTenantID
-	}
-	return ""
-}
-
 // ProfileEmailStatus returns a profile's email and whether it is verified.
 func (r *Repository) ProfileEmailStatus(ctx context.Context, profileID string) (email string, verified, found bool, err error) {
 	trimmed := strings.TrimSpace(profileID)
@@ -115,7 +104,7 @@ func (r *Repository) ProfileEmailStatus(ctx context.Context, profileID string) (
 	}
 	err = r.db.Pool().QueryRow(ctx, `
 		select coalesce(email, ''), email_verified_at is not null
-		  from public.profiles
+		  from identity.users
 		 where id = $1::uuid`, trimmed).Scan(&email, &verified)
 	if database.IsNoRows(err) {
 		return "", false, false, nil
@@ -143,7 +132,7 @@ func (r *Repository) ProfileContactsByIDs(ctx context.Context, ids []string) (ma
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select id::text, coalesce(email, ''), coalesce(display_name, '')
-		  from public.profiles
+		  from identity.users
 		 where id = any($1::uuid[])`, valid)
 	if err != nil {
 		return nil, err
@@ -176,9 +165,8 @@ func (r *Repository) FeedbackReporterSummariesByIDs(ctx context.Context, ids []s
 		return out, nil
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-		select id::text, coalesce(email, ''), coalesce(display_name, ''),
-		       coalesce(plan_id, ''), coalesce(subscription_status, '')
-		  from public.profiles
+		select id::text, coalesce(email, ''), coalesce(display_name, '')
+		  from identity.users
 		 where id = any($1::uuid[])`, valid)
 	if err != nil {
 		return nil, err
@@ -187,12 +175,30 @@ func (r *Repository) FeedbackReporterSummariesByIDs(ctx context.Context, ids []s
 	for rows.Next() {
 		var id string
 		var s FeedbackReporterSummary
-		if err := rows.Scan(&id, &s.Email, &s.DisplayName, &s.PlanID, &s.SubscriptionStatus); err != nil {
+		s.PlanID = "free"
+		s.SubscriptionStatus = "none"
+		if err := rows.Scan(&id, &s.Email, &s.DisplayName); err != nil {
 			return nil, err
 		}
 		out[id] = s
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if r != nil && r.hydrators.LoadBilling != nil {
+		views, err := r.hydrators.LoadBilling(ctx, valid)
+		if err != nil {
+			return nil, err
+		}
+		for id, s := range out {
+			if v, ok := views[id]; ok {
+				s.PlanID = normalizePlanID(v.PlanID)
+				s.SubscriptionStatus = normalizeSubscriptionStatus(v.SubscriptionStatus)
+				out[id] = s
+			}
+		}
+	}
+	return out, nil
 }
 
 // ProfileDisplayLabelsByIDs returns coalesce(nullif(display_name,''), email, '') keyed by profile ID.
@@ -212,7 +218,7 @@ func (r *Repository) ProfileDisplayLabelsByIDs(ctx context.Context, ids []string
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select p.id::text, coalesce(nullif(p.display_name, ''), p.email, '')
-		  from public.profiles p
+		  from identity.users p
 		 where p.id = any($1::uuid[])`, valid)
 	if err != nil {
 		return nil, err
@@ -229,15 +235,16 @@ func (r *Repository) ProfileDisplayLabelsByIDs(ctx context.Context, ids []string
 }
 
 // ListFeedbackAdminCandidates returns active, non-anonymous profiles holding
-// any admin role or is_admin flag for RBAC filtering by the caller.
+// any staff role for RBAC filtering by the caller.
 func (r *Repository) ListFeedbackAdminCandidates(ctx context.Context, limit int) ([]identitykit.Profile, error) {
 	rows, err := r.db.Pool().Query(ctx, `
-		select id::text, coalesce(email, ''), coalesce(display_name, ''),
-		       coalesce(admin_role, ''), coalesce(admin_modules, '{}'::jsonb), coalesce(is_admin, false)
-		  from public.profiles
-		 where (coalesce(admin_role, '') <> '' or is_admin = true)
-		   and is_anonymous = false
-		   and coalesce(account_status, 'active') = 'active'
+		select u.id::text, coalesce(u.email, ''), coalesce(u.display_name, ''),
+		       ur.role, coalesce(ur.granted_modules, '{}'::jsonb), coalesce(ur.role in ('owner', 'admin'), false)
+		  from identity.users u
+		  join identity.user_roles ur on ur.user_id = u.id
+		 where ur.role in ('owner', 'admin', 'support', 'editor')
+		   and u.is_anonymous = false
+		   and coalesce(u.account_status, 'active') = 'active'
 		 limit $1`, limit)
 	if err != nil {
 		return nil, err

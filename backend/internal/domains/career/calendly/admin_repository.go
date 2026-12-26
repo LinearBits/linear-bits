@@ -22,8 +22,8 @@ select b.id::text, b.event_type_id::text, et.title,
        coalesce(b.owner_profile_id::text, ''), '', '',
        b.appointment_start, b.appointment_end, b.invitee_name, b.invitee_email, b.invitee_timezone,
        b.status, coalesce(b.interview_session_id::text, ''), b.created_at, b.updated_at
-from crm_ops.appointments b
-join crm_ops.calendly_event_types et on et.id = b.event_type_id`
+from collab.appointments b
+join collab.calendly_event_types et on et.id = b.event_type_id`
 
 const adminEventTypeSelect = `
 select et.id::text, coalesce(et.owner_profile_id::text, ''),
@@ -31,7 +31,7 @@ select et.id::text, coalesce(et.owner_profile_id::text, ''),
        et.link_enabled, et.status, et.title, et.description, et.duration_minutes,
        et.buffer_before_min, et.buffer_after_min, et.min_notice_min, et.max_advance_days,
        et.timezone, et.location, et.color, et.kind, et.created_at, et.updated_at
-from crm_ops.calendly_event_types et`
+from collab.calendly_event_types et`
 
 type rowScanner interface{ Scan(...any) error }
 
@@ -100,7 +100,7 @@ func (r *Repository) ListAdminBookings(ctx context.Context, filter AdminBookingF
 	}
 	whereSQL := strings.Join(where, " and ")
 	var total int
-	countSQL := `select count(*) from crm_ops.appointments b join crm_ops.calendly_event_types et on et.id=b.event_type_id where ` + whereSQL
+	countSQL := `select count(*) from collab.appointments b join collab.calendly_event_types et on et.id=b.event_type_id where ` + whereSQL
 	if err := r.db.Pool().QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -171,7 +171,7 @@ func (r *Repository) ListAdminEventTypes(ctx context.Context, filter AdminEventT
 	}
 	whereSQL := strings.Join(where, " and ")
 	var total int
-	countSQL := `select count(*) from crm_ops.calendly_event_types et where ` + whereSQL
+	countSQL := `select count(*) from collab.calendly_event_types et where ` + whereSQL
 	if err := r.db.Pool().QueryRow(ctx, countSQL, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -220,12 +220,7 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 	if !ownerExists {
 		return nil, errAdminNotFound
 	}
-	tenantID, err := r.tenantID(ctx, tx, ownerUUID)
-	if err != nil {
-		return nil, err
-	}
 	row, err := r.q.WithTx(tx).CreateCalendlyEventType(ctx, sqlcgen.CreateCalendlyEventTypeParams{
-		TenantID: tenantID,
 		OwnerID: ownerUUID, PublicToken: token, Title: in.Title, Description: in.Description,
 		DurationMinutes: int32(in.DurationMinutes), BufferBeforeMin: int32(in.BufferBeforeMin),
 		BufferAfterMin: int32(in.BufferAfterMin), MinNoticeMin: int32(in.MinNoticeMin),
@@ -404,7 +399,7 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 	if before.Status != "confirmed" || !before.EndsAt.After(time.Now()) {
 		return nil, errAdminConflict
 	}
-	tag, err := tx.Exec(ctx, "update crm_ops.appointments set status='canceled',cancelled_at=now(),updated_at=now() where id=$1::uuid::text and status='confirmed' and appointment_end > now()", id)
+	tag, err := tx.Exec(ctx, "update collab.appointments set status='canceled',cancelled_at=now(),updated_at=now() where id=$1::uuid::text and status='confirmed' and appointment_end > now()", id)
 	if err != nil {
 		return nil, err
 	}
@@ -458,7 +453,7 @@ func (r *Repository) AdminSetBookingStatus(ctx context.Context, actor *identityk
 	if before.EndsAt.After(time.Now()) {
 		return nil, errAdminConflict
 	}
-	tag, err := tx.Exec(ctx, "update crm_ops.appointments set status=$1,updated_at=now() where id=$2::uuid::text and status='confirmed' and appointment_end <= now()", status, id)
+	tag, err := tx.Exec(ctx, "update collab.appointments set status=$1,updated_at=now() where id=$2::uuid::text and status='confirmed' and appointment_end <= now()", status, id)
 	if err != nil {
 		return nil, err
 	}
@@ -507,7 +502,7 @@ func (r *Repository) adminRescheduleBooking(ctx context.Context, actor *identity
 	if count > 0 {
 		return nil, ErrSlotTaken
 	}
-	tag, err := tx.Exec(ctx, "update crm_ops.appointments set appointment_start=$1,appointment_end=$2,updated_at=now() where id=$3::uuid::text and status='confirmed' and appointment_end > now()", startsAt, endsAt, id)
+	tag, err := tx.Exec(ctx, "update collab.appointments set appointment_start=$1,appointment_end=$2,updated_at=now() where id=$3::uuid::text and status='confirmed' and appointment_end > now()", startsAt, endsAt, id)
 	if err != nil {
 		return nil, err
 	}

@@ -19,7 +19,7 @@ func (r *Repository) ListReviews(ctx context.Context, ownerID string, limit int)
 	lim := boundedRepositoryLimit(limit, maxReviewsPush)
 	rows, err := r.db.Pool().Query(ctx, `
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1::uuid
 order by updated_at desc, problem_id desc
 limit $2`, uid, lim)
@@ -78,7 +78,7 @@ func (r *Repository) ListReviewsBefore(
 	lim := boundedRepositoryLimit(limit, maxReviewsPush)
 	rows, err := r.db.Pool().Query(ctx, `
 select problem_id, due, interval_days, reps, fsrs, updated_at
-from public.review_schedule
+from learn.review_schedule
 where profile_id = $1::uuid
   and updated_at < $2::timestamptz
 order by updated_at desc, problem_id desc
@@ -168,7 +168,7 @@ func (r *Repository) ListReviewsByIDs(ctx context.Context, ownerID string, probl
 // listReviewsByIDs reads the stored review cards for ids on conn.
 func listReviewsByIDs(ctx context.Context, conn database.DBTX, uid pgtype.UUID, ids []string) ([]ReviewCardDTO, error) {
 	query := `select problem_id, due, interval_days, reps, fsrs, updated_at 
-	          from public.review_schedule 
+	          from learn.review_schedule 
 	          where profile_id = $1 and problem_id = any($2)`
 	rows, err := conn.Query(ctx, query, uid, ids)
 	if err != nil {

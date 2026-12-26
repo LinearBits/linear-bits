@@ -31,23 +31,28 @@ func TestFeedbackDeleteAndAuditCommitTogether(t *testing.T) {
 	}
 
 	const actorID = "51000000-0000-4000-8000-000000000178"
-	const missingActorID = "51000000-0000-4000-8000-000000000179"
+	const missingActorID = "not-a-uuid"
 	var feedbackID string
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, actorID)
-		_, _ = pool.Exec(ctx, `delete from crm_ops.tickets where reference = 'AUDIT-178'`)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from platform.feedback_tickets where reference = 'AUDIT-178'`)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, actorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, actorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role)
-values ($1, 'feedback-admin@example.com', 'Feedback Admin', false, true, 'admin')`, actorID); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'feedback-admin@example.com', 'Feedback Admin', false)`, actorID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into identity.user_roles (user_id, role) values ($1, 'admin')`, actorID); err != nil {
 		t.Fatal(err)
 	}
 	if err := pool.QueryRow(ctx, `
-insert into crm_ops.tickets (ticket_origin, status, priority, reference, subject, description)
-values ('product_feedback', 'new', 'normal', 'AUDIT-178', 'Remove private report', 'This report must be removed.')
+insert into platform.feedback_tickets (status, priority, reference, subject, description)
+values ('new', 'normal', 'AUDIT-178', 'Remove private report', 'This report must be removed.')
 returning id::text`).Scan(&feedbackID); err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +71,7 @@ returning id::text`).Scan(&feedbackID); err != nil {
 	}
 	var priority string
 	if err := pool.QueryRow(ctx,
-		`select priority from crm_ops.tickets where id = $1`, feedbackID,
+		`select priority from platform.feedback_tickets where id = $1`, feedbackID,
 	).Scan(&priority); err != nil || priority != "normal" {
 		t.Fatalf("priority after audit rollback=%q err=%v", priority, err)
 	}
@@ -87,7 +92,7 @@ returning id::text`).Scan(&feedbackID); err != nil {
 	}
 	var exists bool
 	if err := pool.QueryRow(ctx,
-		`select exists(select 1 from crm_ops.tickets where id = $1)`, feedbackID,
+		`select exists(select 1 from platform.feedback_tickets where id = $1)`, feedbackID,
 	).Scan(&exists); err != nil || !exists {
 		t.Fatalf("feedback after audit rollback exists=%v err=%v", exists, err)
 	}
@@ -100,18 +105,18 @@ returning id::text`).Scan(&feedbackID); err != nil {
 	}
 	var auditRows int
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where actor_profile_id = $1 and resource = 'product_feedback' and record_id = $2
-  and action = 'delete' and before_json is not null and request_id = 'feedback-delete-178'`,
+  and action = 'delete' and before_json is not null and metadata ->> 'request_id' = 'feedback-delete-178'`,
 		actorID, feedbackID,
 	).Scan(&auditRows); err != nil || auditRows != 1 {
 		t.Fatalf("audit rows=%d err=%v", auditRows, err)
 	}
 	if err := pool.QueryRow(ctx, `
-select count(*) from kernel.audit_logs
+select count(*) from platform.audit_logs
 where actor_profile_id = $1 and resource = 'product_feedback' and record_id = $2
   and action = 'update' and before_json is not null and after_json is not null
-  and request_id = 'feedback-update-178'`, actorID, feedbackID).Scan(&auditRows); err != nil || auditRows != 1 {
+  and metadata ->> 'request_id' = 'feedback-update-178'`, actorID, feedbackID).Scan(&auditRows); err != nil || auditRows != 1 {
 		t.Fatalf("update audit rows=%d err=%v", auditRows, err)
 	}
 }

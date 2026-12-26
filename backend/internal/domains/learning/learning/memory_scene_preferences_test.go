@@ -462,7 +462,7 @@ func TestMemoryScenePreferencesRepositoryPostgresLWWAndSingleDefault(t *testing.
 	}
 	var storedReaction string
 	if err := pool.QueryRow(ctx, `
-select reaction from public.memory_scene_preferences
+select reaction from learn.memory_scene_preferences
 where profile_id = $1::uuid and scene_id = 'scene-c'`, owner).Scan(&storedReaction); err != nil {
 		t.Fatal(err)
 	}
@@ -471,7 +471,7 @@ where profile_id = $1::uuid and scene_id = 'scene-c'`, owner).Scan(&storedReacti
 	}
 	var seeded string
 	if err := pool.QueryRow(ctx, `
-select reaction from public.content_reactions
+select reaction from learn.content_reactions
 where profile_id = $1::uuid and entity_type = 'scene' and entity_id = 'subsets:scene-c'`, owner).Scan(&seeded); err != nil {
 		t.Fatal(err)
 	}

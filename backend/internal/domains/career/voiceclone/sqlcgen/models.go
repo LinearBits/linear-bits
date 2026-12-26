@@ -8,7 +8,7 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type VoiceJob struct {
+type VideoVoiceJob struct {
 	ID              pgtype.UUID        `json:"id"`
 	OwnerKey        string             `json:"owner_key"`
 	ProfileID       pgtype.UUID        `json:"profile_id"`
@@ -24,7 +24,7 @@ type VoiceJob struct {
 	CleanupPending  bool               `json:"cleanup_pending"`
 }
 
-type VoiceProfile struct {
+type VideoVoiceProfile struct {
 	ID             pgtype.UUID        `json:"id"`
 	OwnerKey       string             `json:"owner_key"`
 	Name           string             `json:"name"`

@@ -33,7 +33,7 @@ func ListProductUpdatePreferences(
 ) ([]ProductUpdatePreference, error) {
 	rows, err := q.Query(ctx, `
 select pref.profile_id::text, pref.unsubscribe_token, coalesce(nullif(btrim(pref.timezone), ''), 'UTC')
-from public.learning_engagement_email_preferences pref
+from learn.learning_engagement_email_preferences pref
 where pref.product_updates
   and ($1::uuid is null or pref.profile_id > $1::uuid)
 order by pref.profile_id
@@ -65,9 +65,9 @@ func CountEngagementEmailSubscribers(
 	}
 	err = q.QueryRow(ctx, `
 select
-  (select count(*)::int from public.learning_engagement_email_preferences pref where pref.profile_id = any($1::uuid[]) and pref.product_updates),
-  (select count(*)::int from public.learning_engagement_email_preferences pref where pref.profile_id = any($1::uuid[]) and pref.progress_summary),
-  (select count(*)::int from public.learning_reminder_preferences pref where pref.profile_id = any($1::uuid[]) and pref.opted_in)`,
+  (select count(*)::int from learn.learning_engagement_email_preferences pref where pref.profile_id = any($1::uuid[]) and pref.product_updates),
+  (select count(*)::int from learn.learning_engagement_email_preferences pref where pref.profile_id = any($1::uuid[]) and pref.progress_summary),
+  (select count(*)::int from learn.learning_reminder_preferences pref where pref.profile_id = any($1::uuid[]) and pref.opted_in)`,
 		eligibleProfileIDs).Scan(&productUpdates, &progressSummary, &reviewDigest)
 	return productUpdates, progressSummary, reviewDigest, err
 }
@@ -85,7 +85,7 @@ select c.profile_id::text,
        count(*) filter (where c.opted_in)::int,
        count(*) filter (where not c.opted_in)::int,
        count(*) filter (where not c.opted_in and c.source = 'unsubscribe')::int
-from public.learning_email_preference_changes c
+from learn.learning_email_preference_changes c
 where c.created_at >= $1 and c.created_at < $2
 group by c.profile_id, c.category`, from, to)
 	if err != nil {

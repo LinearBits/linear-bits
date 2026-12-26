@@ -487,8 +487,8 @@ func TestStudioDeletedArticleSurvivesARestartPostgres(t *testing.T) {
 		seedSlugs = append(seedSlugs, a.Slug)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = ANY($1)`, seedSlugs)
-		_, _ = pool.Exec(ctx, `DELETE FROM crm_ops.document_tombstones WHERE slug = ANY($1)`, seedSlugs)
+		_, _ = pool.Exec(ctx, `DELETE FROM learn.articles WHERE slug = ANY($1)`, seedSlugs)
+		_, _ = pool.Exec(ctx, `DELETE FROM learn.article_tombstones WHERE slug = ANY($1)`, seedSlugs)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -503,7 +503,7 @@ func TestStudioDeletedArticleSurvivesARestartPostgres(t *testing.T) {
 		t.Fatalf("delete status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var tombstones int
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM crm_ops.document_tombstones WHERE slug = $1`, slug).Scan(&tombstones); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM learn.article_tombstones WHERE slug = $1`, slug).Scan(&tombstones); err != nil {
 		t.Fatal(err)
 	}
 	if tombstones != 1 {
@@ -529,7 +529,7 @@ func TestStudioDeletedArticleSurvivesARestartPostgres(t *testing.T) {
 	if rec := studioDo(t, restarted, http.MethodPut, "/api/admin/youtube/articles/"+slug, `{"title":"Back","status":"review","create":true}`); rec.Code != http.StatusOK {
 		t.Fatalf("re-create status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if err := pool.QueryRow(ctx, `SELECT count(*) FROM crm_ops.document_tombstones WHERE slug = $1`, slug).Scan(&tombstones); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM learn.article_tombstones WHERE slug = $1`, slug).Scan(&tombstones); err != nil {
 		t.Fatal(err)
 	}
 	if tombstones != 0 {
@@ -553,8 +553,8 @@ func TestStudioConcurrentSavesKeepEveryFieldPostgres(t *testing.T) {
 	const scriptID = "r2-studio-race-script"
 	const slug = "r2-studio-race-article"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_scripts WHERE id = $1`, scriptID)
-		_, _ = pool.Exec(ctx, `DELETE FROM crm_ops.documents WHERE doc_kind = 'studio_article' AND slug = $1`, slug)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_scripts WHERE id = $1`, scriptID)
+		_, _ = pool.Exec(ctx, `DELETE FROM learn.articles WHERE slug = $1`, slug)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -632,7 +632,7 @@ func TestStudioPreferencesSaveKeepsTheStoredRowPostgres(t *testing.T) {
 	ctx := context.Background()
 	const profileID = "r2-studio-prefs-profile"
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_studio_preferences WHERE profile_id = $1`, profileID)
+		_, _ = pool.Exec(ctx, `DELETE FROM video.youtube_studio_preferences WHERE profile_id = $1`, profileID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -648,7 +648,7 @@ func TestStudioPreferencesSaveKeepsTheStoredRowPostgres(t *testing.T) {
 	}
 	var model string
 	var settings []byte
-	if err := pool.QueryRow(ctx, `SELECT ai_model, teleprompter_settings_json FROM public.youtube_studio_preferences WHERE profile_id = $1`, profileID).Scan(&model, &settings); err != nil {
+	if err := pool.QueryRow(ctx, `SELECT ai_model, teleprompter_settings_json FROM video.youtube_studio_preferences WHERE profile_id = $1`, profileID).Scan(&model, &settings); err != nil {
 		t.Fatal(err)
 	}
 	if model != "o3-mini" || !strings.Contains(string(settings), "170") {

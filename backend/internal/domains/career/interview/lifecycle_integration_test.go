@@ -31,14 +31,14 @@ func TestInterviewLifecycleSQL(t *testing.T) {
 	newProfile := func(name string) string {
 		var id string
 		if err := pool.QueryRow(ctx, `
-			insert into public.profiles (display_name, is_anonymous)
+			insert into identity.users (display_name, is_anonymous)
 			values ($1, false)
 			returning id::text`, name).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1::uuid`, id)
-			_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, id)
+			_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, id)
 		})
 		return id
 	}
@@ -143,14 +143,14 @@ func TestInterviewSessionAccessReads(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-		insert into public.profiles (display_name, is_anonymous)
+		insert into identity.users (display_name, is_anonymous)
 		values ('Access owner', false)
 		returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	repo := NewRepository(database.NewDB(pool))
 	const room = "ACCESSROOM23"
@@ -221,14 +221,14 @@ func TestUpdateInterviewSessionVersionGuardSQL(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-		insert into public.profiles (display_name, is_anonymous)
+		insert into identity.users (display_name, is_anonymous)
 		values ('Version owner', false)
 		returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `delete from public.interview_sessions where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	repo := NewRepository(database.NewDB(pool))
 	session, err := repo.CreateInterviewSession(ctx, ownerID, "Versioned", "interview")

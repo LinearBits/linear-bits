@@ -30,13 +30,13 @@ func TestReminderGetLeavesTheZoneEmptyWithoutARow(t *testing.T) {
 		t.Fatal(err)
 	}
 	const id = "54000000-0000-4000-8000-000000000001"
-	_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, id)
+	cleanReminderProfile(ctx, pool, id)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous, plan_id, subscription_status)
-values ($1, 'tz-default@example.com', 'TZ', false, 'free', 'none')`, id); err != nil {
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1, 'tz-default@example.com', 'TZ', false)`, id); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id = $1::uuid`, id) }()
+	defer func() { cleanReminderProfile(context.Background(), pool, id) }()
 
 	got, err := newOwnedReminderRepository(pool).Get(ctx, id)
 	if err != nil {
@@ -68,7 +68,7 @@ values ($1, 'tz-default@example.com', 'TZ', false, 'free', 'none')`, id); err !=
 			t.Fatalf("opted-out learner: queued=%v err=%v, want declined", queued, err)
 		}
 		var outcome string
-		if err := pool.QueryRow(ctx, `select outcome from public.learning_reminder_digests
+		if err := pool.QueryRow(ctx, `select outcome from learn.learning_reminder_digests
 			where profile_id=$1::uuid and local_date=$2::date`, id, "2026-01-05").Scan(&outcome); err != nil {
 			t.Fatal(err)
 		}
@@ -107,13 +107,13 @@ func TestReminderPreferenceTransitionsAreAudited(t *testing.T) {
 	}
 	defer pool.Close()
 	const id = "54000000-0000-4000-8000-000000000002"
-	_, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, id)
+	cleanReminderProfile(ctx, pool, id)
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles (id,email,display_name,is_anonymous,plan_id,subscription_status)
-values ($1::uuid,'reminder-audit@example.test','Reminder audit',false,'free','none')`, id); err != nil {
+insert into identity.users (id,email,display_name,is_anonymous)
+values ($1::uuid,'reminder-audit@example.test','Reminder audit',false)`, id); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, id) }()
+	defer func() { cleanReminderProfile(context.Background(), pool, id) }()
 	repo := newOwnedReminderRepository(pool)
 	pref := ReminderPreferences{Cadence: "weekly", Timezone: "UTC"}
 	for _, optedIn := range []bool{false, true, true, false, true} {
@@ -123,7 +123,7 @@ values ($1::uuid,'reminder-audit@example.test','Reminder audit',false,'free','no
 		}
 	}
 	var token string
-	if err := pool.QueryRow(ctx, `select unsubscribe_token from public.learning_reminder_preferences where profile_id=$1::uuid`, id).Scan(&token); err != nil {
+	if err := pool.QueryRow(ctx, `select unsubscribe_token from learn.learning_reminder_preferences where profile_id=$1::uuid`, id).Scan(&token); err != nil {
 		t.Fatal(err)
 	}
 	changed, err := repo.OptOutByToken(ctx, token)
@@ -139,7 +139,7 @@ values ($1::uuid,'reminder-audit@example.test','Reminder audit',false,'free','no
 select count(*) filter (where opted_in)::int,
        count(*) filter (where not opted_in)::int,
        count(*) filter (where source='unsubscribe')::int
-from public.learning_email_preference_changes
+from learn.learning_email_preference_changes
 where profile_id=$1::uuid and category='review_digest'`, id).Scan(&optIns, &optOuts, &unsubscribes); err != nil {
 		t.Fatal(err)
 	}
@@ -180,19 +180,20 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		{testAccountID, "review-qa@example.com", true, true},
 	}
 	for _, profile := range profiles {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profile.id)
+		cleanReminderProfile(ctx, pool, profile.id)
 		_, err := pool.Exec(ctx, `
-			insert into public.profiles (
-				id, email, display_name, is_anonymous, plan_id,
-				subscription_status, email_verified_at, is_test
-			) values ($1::uuid, $2, 'Review', false, 'free', 'none',
+			insert into identity.users (
+				id, email, display_name, is_anonymous,
+				email_verified_at, is_test
+			) values ($1::uuid, $2, 'Review', false,
 				case when $3::boolean then now() else null end, $4)`,
 			profile.id, profile.email, profile.verified, profile.isTest,
 		)
 		if err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profile.id) })
+		profileID := profile.id
+		t.Cleanup(func() { cleanReminderProfile(context.Background(), pool, profileID) })
 		_, err = newOwnedReminderRepository(pool).Save(ctx, profile.id, ReminderPreferences{
 			OptedIn: true, Cadence: "daily", Timezone: "UTC",
 			QuietHoursStart: "22:00", QuietHoursEnd: "07:00",
@@ -221,4 +222,12 @@ func TestReviewDigestRequiresVerifiedRecipientAtSelection(t *testing.T) {
 		t.Fatalf("recipient selection: unverified=%t verified=%t test=%t", seen[unverifiedID], seen[verifiedID], seen[testAccountID])
 	}
 
+}
+
+func cleanReminderProfile(ctx context.Context, pool *pgxpool.Pool, id string) {
+	_, _ = pool.Exec(ctx, `delete from learn.learning_reminder_digests where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from learn.learning_email_preference_changes where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from learn.learning_reminder_preferences where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, id)
+	_, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, id)
 }

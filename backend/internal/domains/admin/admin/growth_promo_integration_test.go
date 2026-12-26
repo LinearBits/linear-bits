@@ -41,25 +41,28 @@ func TestGrowthPromoConsoleLifecycle(t *testing.T) {
 	const learnerID = "53000000-0000-4000-8000-000000000337"
 	clean := func() {
 		_, _ = pool.Exec(ctx, `delete from billing.promo_codes where code = 'ITEST-CONSOLE' or created_by_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1::uuid, $2::uuid)`, ownerID, learnerID)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1::uuid, $2::uuid)`, ownerID, learnerID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1::uuid, $2::uuid)`, ownerID, learnerID)
 	}
 	clean()
 	defer clean()
-	// The owner row exists only for the foreign keys: the platform-owner role
-	// itself is pinned to one address (migration 335), so the actor below is
-	// the owner by the request's profile, not by this row.
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, is_admin, admin_role, plan_id, subscription_status)
-values ($1::uuid, 'promo-owner-336@linearbits.com', 'Promo Owner', false, false, null, 'free', 'none'),
-       ($2::uuid, 'promo-learner-336@example.com', 'Learner', false, false, null, 'free', 'none')`,
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
+values ($1::uuid, 'promo-owner-336@linearbits.com', 'Promo Owner', false, now()),
+       ($2::uuid, 'promo-learner-336@example.com', 'Learner', false, now())`,
+		ownerID, learnerID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1::uuid, 'free', 'none'), ($2::uuid, 'free', 'none')`,
 		ownerID, learnerID); err != nil {
 		t.Fatal(err)
 	}
 	db := database.NewDB(pool)
 	mux := http.NewServeMux()
-	admin.NewHandler(db, profile.NewRepository(db, nil), app.NewBillingRepository(db), nil, billingOverrideAuth{
+	admin.NewHandler(db, profile.NewRepository(db, nil, app.ProfileAccountOptions(db)...), app.NewBillingRepository(db), nil, billingOverrideAuth{
 		actor: &identitykit.Profile{ID: ownerID, Email: "promo-owner-336@linearbits.com", IsAdmin: true, AdminRole: "owner"},
 	}, app.AdminOwnership(db)).Register(mux)
 	call := func(method, path, body string, want int) map[string]any {
@@ -203,7 +206,7 @@ values ($1::uuid, $2::uuid, 'cs_console_a', 'pro', 'month', 14, 'converted', now
 
 	var actions []string
 	rows, err := pool.Query(ctx, `
-select action from kernel.audit_logs
+select action from platform.audit_logs
 where actor_profile_id = $1::uuid and resource = 'promo_codes' order by created_at, id`, ownerID)
 	if err != nil {
 		t.Fatal(err)

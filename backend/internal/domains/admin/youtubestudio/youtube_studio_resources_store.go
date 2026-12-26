@@ -12,7 +12,7 @@ import (
 func (h *Handler) listResourcesDB(ctx context.Context) ([]*YouTubeResourceRecord, *time.Time, error) {
 	pool := h.db.Pool()
 	var seededAt *time.Time
-	err := pool.QueryRow(ctx, `SELECT seeded_at FROM public.youtube_studio_resource_meta WHERE singleton`).Scan(&seededAt)
+	err := pool.QueryRow(ctx, `SELECT seeded_at FROM learn.article_resource_meta WHERE singleton`).Scan(&seededAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		seededAt = nil
 	} else if err != nil {
@@ -20,7 +20,7 @@ func (h *Handler) listResourcesDB(ctx context.Context) ([]*YouTubeResourceRecord
 	}
 	rows, err := pool.Query(ctx, `
 		SELECT id, name, url, lane, summary, license_note, source_url, source_forge, sort_order, archived_at, updated_at
-		FROM public.youtube_studio_resources
+		FROM learn.article_resources
 		ORDER BY sort_order ASC, name ASC, id ASC
 	`)
 	if err != nil {
@@ -52,13 +52,13 @@ func (h *Handler) seedResourcesDB(ctx context.Context, items []*YouTubeResourceR
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	if _, err := tx.Exec(ctx, `
-		INSERT INTO public.youtube_studio_resource_meta (singleton, seeded_at)
+		INSERT INTO learn.article_resource_meta (singleton, seeded_at)
 		VALUES (TRUE, NULL)
 		ON CONFLICT (singleton) DO NOTHING
 	`); err != nil {
 		return nil, nil, false, err
 	}
-	if err := tx.QueryRow(ctx, `SELECT seeded_at FROM public.youtube_studio_resource_meta WHERE singleton FOR UPDATE`).Scan(&seededAt); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT seeded_at FROM learn.article_resource_meta WHERE singleton FOR UPDATE`).Scan(&seededAt); err != nil {
 		return nil, nil, false, err
 	}
 	if seededAt == nil {
@@ -73,7 +73,7 @@ func (h *Handler) seedResourcesDB(ctx context.Context, items []*YouTubeResourceR
 				sourceForge = rec.Source.Forge
 			}
 			if _, err := tx.Exec(ctx, `
-				INSERT INTO public.youtube_studio_resources (
+				INSERT INTO learn.article_resources (
 					id, name, url, lane, summary, license_note, source_url, source_forge, sort_order, updated_at
 				) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 				ON CONFLICT (id) DO NOTHING
@@ -81,7 +81,7 @@ func (h *Handler) seedResourcesDB(ctx context.Context, items []*YouTubeResourceR
 				return nil, nil, false, err
 			}
 		}
-		if _, err := tx.Exec(ctx, `UPDATE public.youtube_studio_resource_meta SET seeded_at = $1 WHERE singleton`, now); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE learn.article_resource_meta SET seeded_at = $1 WHERE singleton`, now); err != nil {
 			return nil, nil, false, err
 		}
 		seededAt = &now
@@ -105,7 +105,7 @@ func (h *Handler) insertResourceDB(ctx context.Context, rec *YouTubeResourceReco
 	}
 	for attempt := 0; attempt < 3; attempt++ {
 		_, err := h.db.Pool().Exec(ctx, `
-			INSERT INTO public.youtube_studio_resources (
+			INSERT INTO learn.article_resources (
 				id, name, url, lane, summary, license_note, source_url, source_forge, sort_order, updated_at
 			) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 		`, rec.ID, rec.Name, rec.URL, rec.Lane, rec.Summary, rec.License, sourceURL, sourceForge, rec.SortOrder, rec.UpdatedAt)
@@ -132,7 +132,7 @@ func (h *Handler) updateResourceDB(ctx context.Context, rec *YouTubeResourceReco
 	// link. updated_at moves only when the link itself changed, so an archive
 	// or restore never re-dates it.
 	err := h.db.Pool().QueryRow(ctx, `
-		UPDATE public.youtube_studio_resources
+		UPDATE learn.article_resources
 		SET name = $2, url = $3, lane = $4, summary = $5, license_note = $6,
 		    source_url = $7, source_forge = $8, sort_order = COALESCE($9::int, sort_order),
 		    updated_at = CASE
@@ -160,7 +160,7 @@ func (h *Handler) updateResourceDB(ctx context.Context, rec *YouTubeResourceReco
 func (h *Handler) nextResourceSort(ctx context.Context) int {
 	if h.dbAvailable() {
 		var maxOrder int
-		err := h.db.Pool().QueryRow(ctx, `SELECT COALESCE(MAX(sort_order) + 1, 0) FROM public.youtube_studio_resources`).Scan(&maxOrder)
+		err := h.db.Pool().QueryRow(ctx, `SELECT COALESCE(MAX(sort_order) + 1, 0) FROM learn.article_resources`).Scan(&maxOrder)
 		if err == nil {
 			return maxOrder
 		}
@@ -169,7 +169,7 @@ func (h *Handler) nextResourceSort(ctx context.Context) int {
 }
 
 func (h *Handler) deleteResourceDB(ctx context.Context, id string) (bool, error) {
-	tag, err := h.db.Pool().Exec(ctx, `DELETE FROM public.youtube_studio_resources WHERE id = $1`, id)
+	tag, err := h.db.Pool().Exec(ctx, `DELETE FROM learn.article_resources WHERE id = $1`, id)
 	if err != nil {
 		return false, err
 	}

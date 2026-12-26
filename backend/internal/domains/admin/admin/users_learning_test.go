@@ -106,7 +106,18 @@ func TestUserLearningReadsEveryBlock(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_codes where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from collab.collab_profiles where user_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.learner_profiles where user_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_progress where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.learning_activity_days where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.course_enrollments where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.review_schedule where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.bookmarks where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from learn.learning_reminder_preferences where profile_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id in ($1, $2)`, learningActorID, learningTargetID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id in ($1, $2)`, learningActorID, learningTargetID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -116,30 +127,36 @@ func TestUserLearningReadsEveryBlock(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	exec(`insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role,
-   plan_id, subscription_status, account_status, xp, terms_version)
-values ($1, 'admin@linearbits.com', 'Owner', 'LRN308A', false, true, 'owner', 'free', 'none', 'active', 0, null),
-       ($2, 'learning-target@example.com', 'Target', 'LRN308T', false, false, null, 'free', 'none', 'active', 250, 'v-profile')`,
-		learningActorID, learningTargetID)
-	exec(`insert into public.problem_progress (profile_id, problem_id, attempts, correct, mastered, last_attempt_at)
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
+	exec(`insert into identity.users (id, email, display_name, is_anonymous, account_status, terms_version, email_verified_at)
+values ($1, $2, 'Owner', false, 'active', null, now()),
+       ($3, 'learning-target@example.com', 'Target', false, 'active', 'v-profile', now())`,
+		learningActorID, ownerEmail, learningTargetID)
+	exec(`insert into identity.user_roles (user_id, role) values ($1, 'owner')`, learningActorID)
+	exec(`insert into collab.collab_profiles (user_id, personal_room_code) values ($1, 'LRN308A'), ($2, 'LRN308T')`, learningActorID, learningTargetID)
+	exec(`insert into billing.accounts (user_id, plan_id, subscription_status) values ($1, 'free', 'none'), ($2, 'free', 'none')`, learningActorID, learningTargetID)
+	exec(`insert into learn.learner_profiles (user_id, xp) values ($1, 0), ($2, 250)`, learningActorID, learningTargetID)
+	exec(`insert into learn.problem_progress (profile_id, problem_id, attempts, correct, mastered, last_attempt_at)
 values ($1, 'two-sum', 3, 2, true, now() - interval '2 days'), ($1, 'three-sum', 1, 0, false, now() - interval '1 day')`, learningTargetID)
-	exec(`insert into public.learning_activity_days (profile_id, day, kind, first_at, count)
+	exec(`insert into learn.learning_activity_days (profile_id, day, kind, first_at, count)
 values ($1, current_date, 'run', now(), 1), ($1, current_date - 1, 'recall', now() - interval '1 day', 2)`, learningTargetID)
-	exec(`insert into public.course_enrollments (profile_id, course_id, progress) values ($1, 'arrays', 0.5)`, learningTargetID)
-	exec(`insert into public.review_schedule (profile_id, problem_id, due)
+	exec(`insert into learn.course_enrollments (profile_id, course_id, progress) values ($1, 'arrays', 0.5)`, learningTargetID)
+	exec(`insert into learn.review_schedule (profile_id, problem_id, due)
 values ($1, 'two-sum', now() - interval '1 hour'), ($1, 'three-sum', now() + interval '1 day')`, learningTargetID)
-	exec(`insert into public.bookmarks (profile_id, item_id) values ($1, 'two-sum')`, learningTargetID)
-	exec(`insert into public.learning_reminder_preferences (profile_id, opted_in, unsubscribe_token)
+	exec(`insert into learn.bookmarks (profile_id, item_id) values ($1, 'two-sum')`, learningTargetID)
+	exec(`insert into learn.learning_reminder_preferences (profile_id, opted_in, unsubscribe_token)
 values ($1, true, $2)`, learningTargetID, strings.Repeat("s", 64))
-	exec(`insert into public.terms_acceptances (profile_id, version, surface) values ($1, 'v-accepted', 'signup')`, learningTargetID)
-	exec(`insert into public.auth_identities (profile_id, provider, provider_subject, email, email_verified, claims)
+	exec(`insert into identity.terms_acceptances (profile_id, version, surface) values ($1, 'v-accepted', 'signup')`, learningTargetID)
+	exec(`insert into identity.auth_identities (profile_id, provider, provider_subject, email, email_verified, claims)
 values ($1, 'google', 'learning-google-308', 'learning-target@example.com', true, '{}'::jsonb)`, learningTargetID)
-	exec(`insert into public.referral_codes (profile_id, code) values ($1, 'LRN30800')`, learningTargetID)
+	exec(`insert into platform.referral_codes (profile_id, code) values ($1, 'LRN30800')`, learningTargetID)
 
 	mux := http.NewServeMux()
 	db := database.NewDB(pool)
-	NewHandler(db, profile.NewRepository(db, nil), nil, nil, roleAuth{role: identitykit.RoleOwner, email: identitykit.PlatformAdminEmail}, TestOwnership(db)).Register(mux)
+	NewHandler(db, profile.NewRepository(db, nil), nil, nil, roleAuth{role: identitykit.RoleOwner, email: ownerEmail}, TestOwnership(db)).Register(mux)
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/admin/users/"+learningTargetID+"/learning", nil))
 	if rec.Code != http.StatusOK {

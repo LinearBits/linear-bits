@@ -14,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/engagement"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/retention"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
+	"github.com/LinearBits/linear-bits/internal/domains/career/company"
 	hostmcp "github.com/LinearBits/linear-bits/internal/domains/enterprise/mcp"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
@@ -241,6 +242,7 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 		return
 	}
 	s.runWorker(ctx, "retention-sweeper", retention.NewSweeperWithAlerts(s.db, s.purgeAbandonedGuests, opsAlertAdapter{notifier: s.opsNotifier},
+		retention.ContactLeadsTarget(company.PurgeOldLeadsBatch),
 		retention.AuthTokenTarget("password_reset_tokens", auth.PurgePasswordResetTokens),
 		retention.AuthTokenTarget("email_activation_tokens", auth.PurgeEmailActivationTokens),
 		retention.AuthTokenTarget("daily_challenge_attempts", games.PurgeDailyChallengeAttempts),

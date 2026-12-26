@@ -13,7 +13,7 @@ type Queryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-// EventMetricQuery describes one metric aggregated over public.product_engagement_events.
+// EventMetricQuery describes one metric aggregated over platform.product_engagement_events.
 type EventMetricQuery struct {
 	MetricKey   string
 	WindowHours int
@@ -66,7 +66,7 @@ func QueryEventMetrics(ctx context.Context, q Queryer, queries []EventMetricQuer
 	sqlText := pgkit.JoinFragments([]pgkit.SafeFragment{
 		pgkit.LiteralSQL("select "),
 		pgkit.JoinFragments(exprs, ", "),
-		pgkit.LiteralSQL(" from public.product_engagement_events where created_at >= now() - ($1::int * interval '1 hour')"),
+		pgkit.LiteralSQL(" from platform.product_engagement_events where created_at >= now() - ($1::int * interval '1 hour')"),
 	}, "").SQL()
 	ptrs := make([]any, len(dest))
 	for i := range dest {

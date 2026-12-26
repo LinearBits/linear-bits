@@ -15,7 +15,7 @@ import (
 type studyPullTrace struct{ sync func() }
 
 func (tr *studyPullTrace) TraceQueryStart(ctx context.Context, _ *pgx.Conn, data pgx.TraceQueryStartData) context.Context {
-	if tr.sync != nil && strings.Contains(data.SQL, "from public.memory_room_recall_attempts") {
+	if tr.sync != nil && strings.Contains(data.SQL, "from learn.memory_room_recall_attempts") {
 		push := tr.sync
 		tr.sync = nil
 		push()
@@ -302,22 +302,22 @@ func TestMemoryRoomStudyTablesEnforceTheirOwnCaps(t *testing.T) {
 	// The handler validates first; these are what stops a write that bypassed it.
 	for name, statement := range map[string]string{
 		"note over 2000 characters": fmt.Sprintf(`
-insert into public.memory_room_study_notes (profile_id, item_id, body, updated_at)
+insert into learn.memory_room_study_notes (profile_id, item_id, body, updated_at)
 values ($1, 'two-sum', repeat('x', %d), now())`, maxMemoryRoomStudyNoteRunes+1),
 		"live note with no body": `
-insert into public.memory_room_study_notes (profile_id, item_id, body, updated_at)
+insert into learn.memory_room_study_notes (profile_id, item_id, body, updated_at)
 values ($1, 'two-sum', '', now())`,
 		"tombstone with a body": `
-insert into public.memory_room_study_notes (profile_id, item_id, body, updated_at, deleted_at)
+insert into learn.memory_room_study_notes (profile_id, item_id, body, updated_at, deleted_at)
 values ($1, 'two-sum', 'words', now(), now())`,
 		"grades that are not an array": `
-insert into public.memory_room_recall_attempts (profile_id, item_id, attempt_at, grades, updated_at)
+insert into learn.memory_room_recall_attempts (profile_id, item_id, attempt_at, grades, updated_at)
 values ($1, 'two-sum', 1, '{"a":1}'::jsonb, now())`,
 		"unknown drill kind": `
-insert into public.memory_room_drill_scores (profile_id, item_id, kind, score_at, score, rounds)
+insert into learn.memory_room_drill_scores (profile_id, item_id, kind, score_at, score, rounds)
 values ($1, 'two-sum', 'flash', 1, 1, 1)`,
 		"drill score above one": `
-insert into public.memory_room_drill_scores (profile_id, item_id, kind, score_at, score, rounds)
+insert into learn.memory_room_drill_scores (profile_id, item_id, kind, score_at, score, rounds)
 values ($1, 'two-sum', 'dots', 1, 1.5, 1)`,
 	} {
 		if _, err := pool.Exec(ctx, statement, owner); err == nil {
@@ -325,7 +325,7 @@ values ($1, 'two-sum', 'dots', 1, 1.5, 1)`,
 		}
 	}
 
-	// Closing the account takes the study state with it.
+	// Closing the account takes the study state with it via the account erasure plan.
 	repo := TestRepository(database.NewDB(pool))
 	at := time.Now().UTC().Add(-time.Hour).Truncate(time.Millisecond)
 	if err := repo.UpsertMemoryRoomStudy(ctx, owner, MemoryRoomStudyDTO{
@@ -333,12 +333,12 @@ values ($1, 'two-sum', 'dots', 1, 1.5, 1)`,
 	}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `delete from public.profiles where id = $1`, owner); err != nil {
+	if err := eraseLearningTestAccount(ctx, pool, owner); err != nil {
 		t.Fatal(err)
 	}
 	var left int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.memory_room_study_notes where profile_id = $1`, owner).Scan(&left); err != nil {
+select count(*) from learn.memory_room_study_notes where profile_id = $1`, owner).Scan(&left); err != nil {
 		t.Fatal(err)
 	}
 	if left != 0 {

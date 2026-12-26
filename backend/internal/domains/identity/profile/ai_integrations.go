@@ -60,7 +60,7 @@ func lockProfileForAIIntegration(ctx context.Context, tx pgx.Tx, profileID pgtyp
 	err := tx.QueryRow(ctx, `
 		/* ai-integration-profile-lock */
 		select true
-		from public.profiles
+		from identity.users
 		where id = $1
 		for update
 	`, profileID).Scan(&locked)
@@ -80,7 +80,7 @@ func (r *Repository) ListAIProviderIntegrations(ctx context.Context, profileID s
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 		select provider, secret_hint, model, base_url, label, has_api_key, active, updated_at
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		where profile_id = $1
 		order by provider
 	`, uid)
@@ -125,7 +125,7 @@ func (r *Repository) GetActiveAIProviderForProfile(ctx context.Context, profileI
 	var encrypted []byte
 	err = r.db.Pool().QueryRow(ctx, `
 		select provider, api_key_enc, model, base_url, label, has_api_key
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		where profile_id = $1 and active
 		limit 1
 	`, uid).Scan(&provider, &encrypted, &model, &baseURL, &label, &hasAPIKey)
@@ -163,7 +163,7 @@ func (r *Repository) GetAIProviderForProfile(ctx context.Context, profileID, pro
 	var encrypted []byte
 	err = r.db.Pool().QueryRow(ctx, `
 		select api_key_enc, model, base_url, label, has_api_key
-		from public.profile_ai_integrations
+		from identity.profile_ai_integrations
 		where profile_id = $1 and provider = $2
 	`, uid, provider).Scan(&encrypted, &model, &baseURL, &label, &hasAPIKey)
 	if database.IsNoRows(err) {
@@ -252,7 +252,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 	}
 	if input.Activate {
 		if _, err := tx.Exec(ctx, `
-			update public.profile_ai_integrations set active = false, updated_at = now()
+			update identity.profile_ai_integrations set active = false, updated_at = now()
 			where profile_id = $1 and active
 		`, uid); err != nil {
 			return fmt.Errorf("clear active AI integration: %w", err)
@@ -260,7 +260,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 	}
 	var selectedAfterSave bool
 	if err := tx.QueryRow(ctx, `
-		insert into public.profile_ai_integrations (
+		insert into identity.profile_ai_integrations (
 			profile_id, provider, api_key_enc, secret_hint, model, base_url, label, has_api_key, active
 		) values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		on conflict (profile_id, provider) do update set
@@ -270,7 +270,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 			base_url = excluded.base_url,
 			label = excluded.label,
 			has_api_key = excluded.has_api_key,
-			active = case when excluded.active then true else public.profile_ai_integrations.active end,
+			active = case when excluded.active then true else identity.profile_ai_integrations.active end,
 			updated_at = now()
 		returning active
 	`, uid, provider, encrypted, hint, model, baseURL, label, hasKey, input.Activate).Scan(&selectedAfterSave); err != nil {
@@ -278,7 +278,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 	}
 	if provider == "openai" {
 		if _, err := tx.Exec(ctx, `
-			update public.profiles set openai_api_key_enc = $2 where id = $1
+			update identity.users set openai_api_key_enc = $2 where id = $1
 		`, uid, encrypted); err != nil {
 			return fmt.Errorf("sync legacy OpenAI integration: %w", err)
 		}
@@ -286,7 +286,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 		// active. Preserve the platform choice made before this key update.
 		if !selectedAfterSave {
 			if _, err := tx.Exec(ctx, `
-				update public.profile_ai_integrations set active = false
+				update identity.profile_ai_integrations set active = false
 				where profile_id = $1 and provider = 'openai' and active
 			`, uid); err != nil {
 				return fmt.Errorf("preserve platform AI runtime: %w", err)
@@ -322,7 +322,7 @@ func (r *Repository) SaveActiveAIProviderForProfile(ctx context.Context, profile
 		var exists bool
 		if err := tx.QueryRow(ctx, `
 		select exists(
-			select 1 from public.profile_ai_integrations where profile_id = $1 and provider = $2
+			select 1 from identity.profile_ai_integrations where profile_id = $1 and provider = $2
 		)
 		`, uid, provider).Scan(&exists); err != nil {
 			return fmt.Errorf("check AI integration: %w", err)
@@ -332,7 +332,7 @@ func (r *Repository) SaveActiveAIProviderForProfile(ctx context.Context, profile
 		}
 	}
 	if _, err := tx.Exec(ctx, `
-		update public.profile_ai_integrations
+		update identity.profile_ai_integrations
 		set active = false, updated_at = now()
 		where profile_id = $1 and active and provider <> $2
 	`, uid, provider); err != nil {
@@ -340,7 +340,7 @@ func (r *Repository) SaveActiveAIProviderForProfile(ctx context.Context, profile
 	}
 	if provider != "platform" {
 		if _, err := tx.Exec(ctx, `
-			update public.profile_ai_integrations
+			update identity.profile_ai_integrations
 			set active = true, updated_at = now()
 			where profile_id = $1 and provider = $2 and not active
 		`, uid, provider); err != nil {
@@ -394,7 +394,7 @@ func (r *Repository) updateAIProviderConfigForProfile(
 	}
 	var encrypted []byte
 	err = tx.QueryRow(ctx, `
-		select api_key_enc from public.profile_ai_integrations
+		select api_key_enc from identity.profile_ai_integrations
 		where profile_id = $1 and provider = $2
 		for update
 	`, uid, provider).Scan(&encrypted)
@@ -413,13 +413,13 @@ func (r *Repository) updateAIProviderConfigForProfile(
 	}
 	if updateEndpoint {
 		_, err = tx.Exec(ctx, `
-			update public.profile_ai_integrations
+			update identity.profile_ai_integrations
 			set model = $3, base_url = $4, label = $5, updated_at = now()
 			where profile_id = $1 and provider = $2
 		`, uid, provider, model, baseURL, label)
 	} else {
 		_, err = tx.Exec(ctx, `
-			update public.profile_ai_integrations
+			update identity.profile_ai_integrations
 			set model = $3, updated_at = now()
 			where profile_id = $1 and provider = $2
 		`, uid, provider, model)
@@ -452,7 +452,7 @@ func (r *Repository) DeleteAIProviderForProfile(ctx context.Context, profileID, 
 	}
 	var deletedActive bool
 	err = tx.QueryRow(ctx, `
-		delete from public.profile_ai_integrations
+		delete from identity.profile_ai_integrations
 		where profile_id = $1 and provider = $2
 		returning active
 	`, uid, provider).Scan(&deletedActive)
@@ -460,24 +460,24 @@ func (r *Repository) DeleteAIProviderForProfile(ctx context.Context, profileID, 
 		return fmt.Errorf("delete AI integration: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `
-		delete from public.profile_ai_feature_routes
+		delete from identity.profile_ai_feature_routes
 		where profile_id = $1 and provider = $2
 	`, uid, provider); err != nil {
 		return fmt.Errorf("delete AI feature routes: %w", err)
 	}
 	if provider == "openai" {
 		if _, err := tx.Exec(ctx, `
-			update public.profiles set openai_api_key_enc = null where id = $1
+			update identity.users set openai_api_key_enc = null where id = $1
 		`, uid); err != nil {
 			return fmt.Errorf("clear legacy OpenAI integration: %w", err)
 		}
 	}
 	if deletedActive {
 		if _, err := tx.Exec(ctx, `
-			update public.profile_ai_integrations
+			update identity.profile_ai_integrations
 			set active = true, updated_at = now()
 			where profile_id = $1 and provider = (
-				select provider from public.profile_ai_integrations
+				select provider from identity.profile_ai_integrations
 				where profile_id = $1
 				order by updated_at desc, provider
 				limit 1

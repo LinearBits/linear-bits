@@ -22,7 +22,7 @@ const yjsSweepPrefix = "TESTSWEEP-"
 func seedIdleDocument(t *testing.T, ctx context.Context, pool *pgxpool.Pool, name string, age time.Duration) {
 	t.Helper()
 	if _, err := pool.Exec(ctx,
-		`insert into public.yjs_documents (name, data, updated_at) values ($1, $2, now() - $3::interval)
+		`insert into collab.yjs_documents (name, data, updated_at) values ($1, $2, now() - $3::interval)
 		 on conflict (name) do update set updated_at = excluded.updated_at`,
 		yjsSweepPrefix+name, []byte{0x01}, age.String(),
 	); err != nil {
@@ -33,7 +33,7 @@ func seedIdleDocument(t *testing.T, ctx context.Context, pool *pgxpool.Pool, nam
 func remainingSweepDocuments(t *testing.T, ctx context.Context, pool *pgxpool.Pool) []string {
 	t.Helper()
 	rows, err := pool.Query(ctx,
-		`select name from public.yjs_documents where name like $1 order by name`, yjsSweepPrefix+"%")
+		`select name from collab.yjs_documents where name like $1 order by name`, yjsSweepPrefix+"%")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,11 +64,11 @@ func TestDeleteDocumentsIdleSinceReclaimsOnlyStaleBoards(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.yjs_documents where name in (
-			select $2 || id::text from public.interview_sessions where room_code like $1)`,
+		_, _ = pool.Exec(ctx, `delete from collab.yjs_documents where name in (
+			select $2 || id::text from collab.interview_sessions where room_code like $1)`,
 			yjsSweepPrefix+"%", InterviewDocPrefix)
-		_, _ = pool.Exec(ctx, `delete from public.interview_sessions where room_code like $1`, yjsSweepPrefix+"%")
-		_, _ = pool.Exec(ctx, `delete from public.yjs_documents where name like $1`, yjsSweepPrefix+"%")
+		_, _ = pool.Exec(ctx, `delete from collab.interview_sessions where room_code like $1`, yjsSweepPrefix+"%")
+		_, _ = pool.Exec(ctx, `delete from collab.yjs_documents where name like $1`, yjsSweepPrefix+"%")
 	}
 	cleanup()
 	// Cleanups run LIFO, so Close is registered first to run last. A
@@ -84,7 +84,7 @@ func TestDeleteDocumentsIdleSinceReclaimsOnlyStaleBoards(t *testing.T) {
 	seedIdleDocument(t, ctx, pool, "recent", 30*24*time.Hour)
 	seedIdleDocument(t, ctx, pool, "study", 200*24*time.Hour)
 	if _, err := pool.Exec(ctx,
-		`insert into public.interview_sessions (room_code, guest_token, purpose) values ($1, $2, 'study')`,
+		`insert into collab.interview_sessions (room_code, guest_token, purpose) values ($1, $2, 'study')`,
 		yjsSweepPrefix+"study", yjsSweepPrefix+"study-token",
 	); err != nil {
 		t.Fatal(err)
@@ -93,13 +93,13 @@ func TestDeleteDocumentsIdleSinceReclaimsOnlyStaleBoards(t *testing.T) {
 	// the only document a study board with a session ever writes to.
 	var durableStudy string
 	if err := pool.QueryRow(ctx,
-		`insert into public.interview_sessions (room_code, guest_token, purpose) values ($1, $2, 'study') returning id::text`,
+		`insert into collab.interview_sessions (room_code, guest_token, purpose) values ($1, $2, 'study') returning id::text`,
 		yjsSweepPrefix+"study-durable", yjsSweepPrefix+"study-durable-token",
 	).Scan(&durableStudy); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx,
-		`insert into public.yjs_documents (name, data, updated_at) values ($1, $2, now() - interval '200 days')`,
+		`insert into collab.yjs_documents (name, data, updated_at) values ($1, $2, now() - interval '200 days')`,
 		InterviewDocPrefix+durableStudy, []byte{0x01},
 	); err != nil {
 		t.Fatal(err)
@@ -107,13 +107,13 @@ func TestDeleteDocumentsIdleSinceReclaimsOnlyStaleBoards(t *testing.T) {
 	// An ended interview (not a study board) with the same naming is reclaimed.
 	var staleInterview string
 	if err := pool.QueryRow(ctx,
-		`insert into public.interview_sessions (room_code, guest_token, purpose, status) values ($1, $2, 'interview', 'ended') returning id::text`,
+		`insert into collab.interview_sessions (room_code, guest_token, purpose, status) values ($1, $2, 'interview', 'ended') returning id::text`,
 		yjsSweepPrefix+"interview-stale", yjsSweepPrefix+"interview-stale-token",
 	).Scan(&staleInterview); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx,
-		`insert into public.yjs_documents (name, data, updated_at) values ($1, $2, now() - interval '200 days')`,
+		`insert into collab.yjs_documents (name, data, updated_at) values ($1, $2, now() - interval '200 days')`,
 		InterviewDocPrefix+staleInterview, []byte{0x01},
 	); err != nil {
 		t.Fatal(err)
@@ -147,7 +147,7 @@ func TestDeleteDocumentsIdleSinceReclaimsOnlyStaleBoards(t *testing.T) {
 		t.Fatalf("remaining = %v, want the recent and retained study documents", got)
 	}
 	var durableKept bool
-	if err := pool.QueryRow(ctx, `select exists (select 1 from public.yjs_documents where name = $1)`,
+	if err := pool.QueryRow(ctx, `select exists (select 1 from collab.yjs_documents where name = $1)`,
 		InterviewDocPrefix+durableStudy).Scan(&durableKept); err != nil {
 		t.Fatal(err)
 	}

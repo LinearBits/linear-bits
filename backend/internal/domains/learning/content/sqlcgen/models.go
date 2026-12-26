@@ -4,7 +4,7 @@
 
 package sqlcgen
 
-type QuizChoice struct {
+type LearnQuizChoice struct {
 	ID         string `json:"id"`
 	QuestionID string `json:"question_id"`
 	Label      string `json:"label"`

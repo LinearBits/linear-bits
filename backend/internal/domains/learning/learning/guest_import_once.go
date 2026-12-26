@@ -18,7 +18,7 @@ select pg_advisory_xact_lock(hashtextextended('guest-import' || chr(31) || $1::u
 	var other bool
 	if err := tx.QueryRow(ctx, `
 select exists (
-  select 1 from public.learning_guest_import_replays
+  select 1 from learn.learning_guest_import_replays
   where profile_id = $1 and idempotency_key <> $2
 )`, uid, key).Scan(&other); err != nil {
 		return err

@@ -19,10 +19,17 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	erp "github.com/LinearBits/linear-erp/erp"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	erpcontract "github.com/LinearBits/linear-bits/shared/erpcontract"
+	erp "github.com/LinearBits/linear-erp/erp"
 )
 
 // These tests run the bridge against the embedded ERP on TEST_DATABASE_URL: a
@@ -110,11 +117,11 @@ func newProfile(ctx context.Context, t *testing.T, pool *pgxpool.Pool) (string, 
 	email := "bridge-" + strings.ToLower(uuid.NewString()[:8]) + "@example.com"
 	var id string
 	if err := pool.QueryRow(ctx, `
-		INSERT INTO public.profiles (display_name, email, email_verified_at) VALUES ('Bridge Member', $1, now())
+		INSERT INTO identity.users (display_name, email, email_verified_at) VALUES ('Bridge Member', $1, now())
 		RETURNING id::text`, email).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM public.profiles WHERE id = $1::uuid`, id) })
+	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `DELETE FROM identity.users WHERE id = $1::uuid`, id) })
 	return id, email
 }
 
@@ -191,7 +198,7 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 	var taxInclusive bool
 	err := pool.QueryRow(ctx, `
 		SELECT t.owner_profile_id::text, t.tenant_type, c.currency, c.timezone, c.country, c.prices_include_tax,
-		       (SELECT count(*) FROM users WHERE lower(email) = $3 AND deleted_at IS NULL),
+		       (SELECT count(*) FROM workspace_members WHERE lower(email) = $3 AND deleted_at IS NULL),
 		       (SELECT count(*) FROM warehouses WHERE tenant_id = t.id AND company_id = c.id),
 		       (SELECT count(*) FROM registers WHERE tenant_id = t.id AND company_id = c.id),
 		       (SELECT count(*) FROM posting_accounts p JOIN chart_of_accounts a ON a.id = p.account_id
@@ -213,10 +220,10 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 	}
 	defer list.Body.Close()
 	var directory struct {
-		Workspaces         []workspaceDTO `json:"workspaces"`
-		CanCreateWorkspace *bool          `json:"canCreateWorkspace"`
-		OwnedWorkspaceCount *int          `json:"ownedWorkspaceCount"`
-		MaxOwnedWorkspaces  *int          `json:"maxOwnedWorkspaces"`
+		Workspaces          []workspaceDTO `json:"workspaces"`
+		CanCreateWorkspace  *bool          `json:"canCreateWorkspace"`
+		OwnedWorkspaceCount *int           `json:"ownedWorkspaceCount"`
+		MaxOwnedWorkspaces  *int           `json:"maxOwnedWorkspaces"`
 	}
 	if err := json.NewDecoder(list.Body).Decode(&directory); err != nil || list.StatusCode != http.StatusOK || len(directory.Workspaces) != 1 || directory.CanCreateWorkspace == nil || !*directory.CanCreateWorkspace || directory.OwnedWorkspaceCount == nil || *directory.OwnedWorkspaceCount != 1 || directory.MaxOwnedWorkspaces == nil || *directory.MaxOwnedWorkspaces < 2 {
 		t.Fatalf("workspace directory status %d, response %+v, err %v", list.StatusCode, directory, err)
@@ -244,7 +251,7 @@ func TestFirstWorkspaceHTTPProvisioningIsAtomicAndRetryable(t *testing.T) {
 		t.Fatalf("host-context status %d, response %+v, err %v", hostRes.StatusCode, hostCtx, err)
 	}
 	// Company-level host aliases inside the same tenant resolve to their own company IDs.
-	const secondHostSlug = "branch-two"
+	secondHostSlug := "branch-two-" + uuid.NewString()[:8]
 	if _, err := pool.Exec(ctx, `UPDATE companies SET settings = jsonb_set(COALESCE(settings, '{}'::jsonb), '{host}', to_jsonb($2::text)) WHERE id = $1`, first.CompanyID, secondHostSlug); err != nil {
 		t.Fatal(err)
 	}
@@ -313,7 +320,7 @@ func employLinked(ctx context.Context, t *testing.T, pool *pgxpool.Pool, profile
 	}{
 		{`INSERT INTO employees (id, tenant_id, company_id, first_name, last_name, email, employment_status, hire_date)
 		  VALUES ($1, $2::uuid, $3, 'Bridge', 'Member', $4, 'active', current_date)`, []any{employeeID, linearBitsTenant, linearBitsCompany, email}},
-		{`INSERT INTO users (id, tenant_id, email, full_name, status, linearbits_member, pad_profile_id, employee_id, created_at, updated_at)
+		{`INSERT INTO workspace_members (id, tenant_id, email, full_name, status, linearbits_member, user_id, employee_id, created_at, updated_at)
 		  VALUES ($1, $2::uuid, $3, 'Bridge Member', 'active', true, $4::uuid, $5, now(), now())`, []any{userID, linearBitsTenant, email, profileID, employeeID}},
 		{`UPDATE tenant_modules SET enabled = true WHERE tenant_id = $1::uuid AND module_code = 'training'`, []any{linearBitsTenant}},
 		{`INSERT INTO tenant_modules (id, tenant_id, company_id, module_id, module_code, enabled, status, subscription_type, raw_payload)
@@ -364,7 +371,7 @@ func TestLearnCatchUpCompletesAssignedTrainingAfterADroppedEvent(t *testing.T) {
 
 	// Learn records the completion; its course.completed event never arrives.
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO public.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
+		INSERT INTO learn.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
 		VALUES ($1::uuid, $2, now() - interval '3 days', 1, now() - interval '1 hour', now())`, profileID, learnID); err != nil {
 		t.Fatal(err)
 	}
@@ -372,7 +379,7 @@ func TestLearnCatchUpCompletesAssignedTrainingAfterADroppedEvent(t *testing.T) {
 		t.Fatalf("before the catch-up the enrolment is %s", got)
 	}
 
-	sync := newLearnSync(rt, NewRepository(database.NewDB(pool)))
+	sync := newLearnSync(rt, NewRepository(database.NewDB(pool), WithRepoOwnershipPorts(testERPBridgeOwnershipPorts(pool))))
 	if _, err := sync.catchUp(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -384,7 +391,7 @@ func TestLearnCatchUpCompletesAssignedTrainingAfterADroppedEvent(t *testing.T) {
 	// assignment pass completes it.
 	older := "bridge-it-old-" + uuid.NewString()[:8]
 	if _, err := pool.Exec(ctx, `
-		INSERT INTO public.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
+		INSERT INTO learn.course_enrollments (profile_id, course_id, enrolled_at, progress, completed_at, updated_at)
 		VALUES ($1::uuid, $2, now() - interval '90 days', 1, now() - interval '60 days', now() - interval '60 days')`, profileID, older); err != nil {
 		t.Fatal(err)
 	}
@@ -416,7 +423,7 @@ func TestRevenuePosterBooksBillingPurchasesInThePlatformCompany(t *testing.T) {
 		VALUES ($1::uuid, 'pack_50', $2, 500, 'completed')`, profileID, session); err != nil {
 		t.Fatal(err)
 	}
-	repo := NewRepository(database.NewDB(pool))
+	repo := NewRepository(database.NewDB(pool), WithRepoOwnershipPorts(testERPBridgeOwnershipPorts(pool)))
 
 	// Without the company the poster idles and spends nothing.
 	idle := newRevenuePoster(rt, repo, RevenuePosterConfig{Enabled: true, TenantCode: "LINEARBITS", CompanyCode: "NO-SUCH-CO", Since: since})
@@ -475,4 +482,142 @@ func TestRevenuePosterBooksBillingPurchasesInThePlatformCompany(t *testing.T) {
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM invoices WHERE external_ref IN ($1, $2)`, session, erp.RefundExternalRef(session)).Scan(&invoices); err != nil || invoices != 2 {
 		t.Fatalf("%d documents for the purchase (%v), want the invoice and its credit note", invoices, err)
 	}
+}
+
+func testERPBridgeOwnershipPorts(pool *pgxpool.Pool) OwnershipPorts {
+	db := database.NewDB(pool)
+	return OwnershipPorts{
+		Profiles:    testBridgeProfileAdapter{repo: profile.NewRepository(db, nil)},
+		Offers:      testBridgeOfferAdapter{pool: pool},
+		Purchases:   testBridgePurchaseAdapter{pool: pool},
+		Enrollments: testBridgeEnrollmentAdapter{repo: learning.NewRepository(db)},
+		Catalog:     testBridgeCatalogAdapter{repo: content.NewRepository(db)},
+		Credentials: testBridgeCredentialAdapter{repo: credential.NewRepository(db)},
+	}
+}
+
+type testBridgeProfileAdapter struct{ repo *profile.Repository }
+
+func (a testBridgeProfileAdapter) EmailStatus(ctx context.Context, profileID string) (string, bool, bool, error) {
+	return a.repo.ProfileEmailStatus(ctx, profileID)
+}
+func (a testBridgeProfileAdapter) ContactsByIDs(ctx context.Context, ids []string) (map[string]ProfileContact, error) {
+	rows, err := a.repo.ProfileContactsByIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]ProfileContact, len(rows))
+	for id, c := range rows {
+		out[id] = ProfileContact{Email: c.Email, DisplayName: c.DisplayName}
+	}
+	return out, nil
+}
+
+type testBridgeOfferAdapter struct{ pool *pgxpool.Pool }
+
+func (a testBridgeOfferAdapter) OffersMetadataByIDs(ctx context.Context, ids []string) (map[string]OfferMeta, error) {
+	rows, err := billing.OffersMetadataByIDs(ctx, a.pool, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]OfferMeta, len(rows))
+	for id, m := range rows {
+		out[id] = OfferMeta{Currency: m.Currency, Title: m.Title}
+	}
+	return out, nil
+}
+
+type testBridgePurchaseAdapter struct{ pool *pgxpool.Pool }
+
+func (a testBridgePurchaseAdapter) ListPurchasesSince(ctx context.Context, since time.Time) ([]PurchaseRevenueRow, error) {
+	rows, err := entitlement.ListPurchasesSince(ctx, a.pool, since)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]PurchaseRevenueRow, len(rows))
+	for i, r := range rows {
+		out[i] = PurchaseRevenueRow{StripeSessionID: r.StripeSessionID, OfferID: r.OfferID, ProfileID: r.ProfileID, AmountCents: r.AmountCents, Status: r.Status, CreatedAt: r.CreatedAt}
+	}
+	return out, nil
+}
+func (a testBridgePurchaseAdapter) ListPurchasesBySessions(ctx context.Context, sessions []string) (map[string]PurchaseRevenueRow, error) {
+	rows, err := entitlement.ListPurchasesBySessions(ctx, a.pool, sessions)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]PurchaseRevenueRow, len(rows))
+	for k, r := range rows {
+		out[k] = PurchaseRevenueRow{StripeSessionID: r.StripeSessionID, OfferID: r.OfferID, ProfileID: r.ProfileID, AmountCents: r.AmountCents, Status: r.Status, CreatedAt: r.CreatedAt}
+	}
+	return out, nil
+}
+
+type testBridgeEnrollmentAdapter struct{ repo *learning.Repository }
+
+func (a testBridgeEnrollmentAdapter) ProgressOf(ctx context.Context, profileID, courseID string) (*LearnProgress, error) {
+	p, err := a.repo.EnrollmentProgressOf(ctx, profileID, courseID)
+	if err != nil || p == nil {
+		return nil, err
+	}
+	return &LearnProgress{ProfileID: p.ProfileID, CourseID: p.CourseID, EnrolledAt: p.EnrolledAt, CompletedAt: p.CompletedAt, UpdatedAt: p.UpdatedAt}, nil
+}
+func (a testBridgeEnrollmentAdapter) ProgressChangedAfter(ctx context.Context, profileIDs []string, afterUpdatedAt time.Time, afterProfileID, afterCourseID string, limit int) ([]LearnProgress, error) {
+	rows, err := a.repo.EnrollmentProgressChangedAfter(ctx, profileIDs, afterUpdatedAt, afterProfileID, afterCourseID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LearnProgress, len(rows))
+	for i, p := range rows {
+		out[i] = LearnProgress{ProfileID: p.ProfileID, CourseID: p.CourseID, EnrolledAt: p.EnrolledAt, CompletedAt: p.CompletedAt, UpdatedAt: p.UpdatedAt}
+	}
+	return out, nil
+}
+func (a testBridgeEnrollmentAdapter) ProgressFor(ctx context.Context, profileIDs, courseIDs []string) ([]LearnProgress, error) {
+	rows, err := a.repo.EnrollmentProgressFor(ctx, profileIDs, courseIDs)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]LearnProgress, len(rows))
+	for i, p := range rows {
+		out[i] = LearnProgress{ProfileID: p.ProfileID, CourseID: p.CourseID, EnrolledAt: p.EnrolledAt, CompletedAt: p.CompletedAt, UpdatedAt: p.UpdatedAt}
+	}
+	return out, nil
+}
+
+type testBridgeCatalogAdapter struct{ repo *content.Repository }
+
+func (a testBridgeCatalogAdapter) LearnCatalogCourses(ctx context.Context, ids []string) ([]erpcontract.LearnCatalogCourse, error) {
+	rows, err := a.repo.LearnCatalogCourses(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]erpcontract.LearnCatalogCourse, len(rows))
+	for i, c := range rows {
+		out[i] = erpcontract.LearnCatalogCourse{ID: c.ID, Title: c.Title, Summary: c.Summary, TopicCount: c.TopicCount, ItemCount: c.ItemCount, EstimatedHours: c.EstimatedHours}
+	}
+	return out, nil
+}
+func (a testBridgeCatalogAdapter) CourseTitlesByIDs(ctx context.Context, ids []string) (map[string]string, error) {
+	return a.repo.CourseTitlesByIDs(ctx, ids)
+}
+
+type testBridgeCredentialAdapter struct{ repo *credential.Repository }
+
+func (a testBridgeCredentialAdapter) CredentialByID(ctx context.Context, id string) (*CredentialRow, error) {
+	c, err := a.repo.ERPCredentialByID(ctx, id)
+	if err != nil || c == nil {
+		return nil, err
+	}
+	return &CredentialRow{CredentialID: c.CredentialID, ProfileID: c.ProfileID, SubjectKind: c.SubjectKind, SubjectID: c.SubjectID, EvidenceTitle: c.EvidenceTitle, PublicSlug: c.PublicSlug, Status: c.Status, IssuedAt: c.IssuedAt, RevokedAt: c.RevokedAt}, nil
+}
+func (a testBridgeCredentialAdapter) CredentialsForProfilesPage(ctx context.Context, profileIDs []string, afterIssuedAt time.Time, afterID string, limit int) ([]CredentialRow, error) {
+	rows, err := a.repo.ERPCredentialsForProfilesPage(ctx, profileIDs, afterIssuedAt, afterID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]CredentialRow, len(rows))
+	for i, c := range rows {
+		out[i] = CredentialRow{CredentialID: c.CredentialID, ProfileID: c.ProfileID, SubjectKind: c.SubjectKind, SubjectID: c.SubjectID, EvidenceTitle: c.EvidenceTitle, PublicSlug: c.PublicSlug, Status: c.Status, IssuedAt: c.IssuedAt, RevokedAt: c.RevokedAt}
+	}
+	return out, nil
 }

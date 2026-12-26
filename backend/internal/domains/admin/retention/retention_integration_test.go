@@ -39,12 +39,15 @@ func TestPassDeletesOnlyFinishedRowsPastTheirWindowPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	var profileID string
-	if err := pool.QueryRow(ctx, `insert into public.profiles (display_name, email)
+	if err := pool.QueryRow(ctx, `insert into identity.users (display_name, email)
 values ('Retention test', 'retention-' || gen_random_uuid()::text || '@example.test') returning id::text`).Scan(&profileID); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id=$1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from platform.notification_email_outbox where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problem_canvas_versions where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problem_canvases where profile_id=$1::uuid`, profileID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1::uuid`, profileID)
 	})
 
 	old, recent := time.Now().Add(-400*24*time.Hour), time.Now().Add(-1*time.Hour)
@@ -62,7 +65,7 @@ values ('Retention test', 'retention-' || gen_random_uuid()::text || '@example.t
 	}
 	for _, r := range rows {
 		if _, err := pool.Exec(ctx, `
-insert into public.password_reset_tokens (profile_id, token_hash, expires_at, used_at, created_at)
+insert into identity.password_reset_tokens (profile_id, token_hash, expires_at, used_at, created_at)
 values ($1::uuid, $2, $3, $4, $5)`, profileID, "retention-"+r.hash, r.expires, r.used, r.created); err != nil {
 			t.Fatal(err)
 		}
@@ -71,7 +74,7 @@ values ($1::uuid, $2, $3, $4, $5)`, profileID, "retention-"+r.hash, r.expires, r
 	insertMail := func(key string, delivered *time.Time) {
 		t.Helper()
 		if _, err := pool.Exec(ctx, `
-insert into kernel.notification_email_outbox
+insert into platform.notification_email_outbox
   (profile_id, workspace, event, dedupe_key, to_address, subject, body_text, cadence, delivered_at)
 values ($1::uuid, 'candidate', 'retention-test', $2, 'a@example.test', 's', 'b', 'immediate', $3)`,
 			profileID, key, delivered); err != nil {
@@ -82,11 +85,11 @@ values ($1::uuid, 'candidate', 'retention-test', $2, 'a@example.test', 's', 'b',
 	insertMail("retention-queued-old", nil)
 
 	const canvas = "retention-test-study-canvas"
-	if _, err := pool.Exec(ctx, `insert into public.problem_canvases (profile_id, item_id, doc)
+	if _, err := pool.Exec(ctx, `insert into learn.problem_canvases (profile_id, item_id, doc)
 values ($1::uuid, $2, decode('03', 'hex'))`, profileID, canvas); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.problem_canvas_versions
+	if _, err := pool.Exec(ctx, `insert into learn.problem_canvas_versions
   (profile_id, item_id, canvas_updated_at, captured_at, doc)
 values ($1::uuid, $2, now() - interval '92 days', now() - interval '91 days', decode('01', 'hex')),
        ($1::uuid, $2, now() - interval '89 days', now() - interval '31 days', decode('02', 'hex'))`, profileID, canvas); err != nil {
@@ -114,28 +117,28 @@ values ($1::uuid, $2, now() - interval '92 days', now() - interval '91 days', de
 
 	for _, r := range rows {
 		var n int
-		_ = pool.QueryRow(ctx, `select count(*) from public.password_reset_tokens where token_hash=$1`, "retention-"+r.hash).Scan(&n)
+		_ = pool.QueryRow(ctx, `select count(*) from identity.password_reset_tokens where token_hash=$1`, "retention-"+r.hash).Scan(&n)
 		if (n == 0) != r.gone {
 			t.Errorf("token %s: present=%v, want gone=%v", r.hash, n == 1, r.gone)
 		}
 	}
 	for key, wantGone := range map[string]bool{"retention-delivered-old": true, "retention-queued-old": false} {
 		var n int
-		_ = pool.QueryRow(ctx, `select count(*) from kernel.notification_email_outbox where dedupe_key=$1`, key).Scan(&n)
+		_ = pool.QueryRow(ctx, `select count(*) from platform.notification_email_outbox where dedupe_key=$1`, key).Scan(&n)
 		if (n == 0) != wantGone {
 			t.Errorf("mail %s: present=%v, want gone=%v", key, n == 1, wantGone)
 		}
 	}
 	var versions []int
 	if err := pool.QueryRow(ctx, `select array_agg(get_byte(doc,0) order by captured_at)
-from public.problem_canvas_versions where profile_id=$1::uuid and item_id=$2`, profileID, canvas).Scan(&versions); err != nil {
+from learn.problem_canvas_versions where profile_id=$1::uuid and item_id=$2`, profileID, canvas).Scan(&versions); err != nil {
 		t.Fatal(err)
 	}
 	if len(versions) != 1 || versions[0] != 2 {
 		t.Errorf("retained canvas versions = %v, want only the unexpired version", versions)
 	}
 	var current int
-	if err := pool.QueryRow(ctx, `select get_byte(doc,0) from public.problem_canvases
+	if err := pool.QueryRow(ctx, `select get_byte(doc,0) from learn.problem_canvases
 where profile_id=$1::uuid and item_id=$2`, profileID, canvas).Scan(&current); err != nil || current != 3 {
 		t.Fatalf("current canvas = %d, %v, want original document", current, err)
 	}
@@ -166,7 +169,7 @@ func TestGuestPurgeRemovesOnlyAbandonedGuestsPostgres(t *testing.T) {
 			status, suspendedAt = "suspended", &created
 		}
 		var id string
-		if err := pool.QueryRow(ctx, `insert into public.profiles
+		if err := pool.QueryRow(ctx, `insert into identity.users
   (display_name, is_anonymous, account_status, suspended_at, created_at, updated_at)
 values ($1, true, $3, $4, $2, $2) returning id::text`, "retention-guest-"+name, created, status, suspendedAt).Scan(&id); err != nil {
 			t.Fatal(err)
@@ -176,7 +179,7 @@ values ($1, true, $3, $4, $2, $2) returning id::text`, "retention-guest-"+name, 
 				t.Fatal(err)
 			}
 		}
-		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from public.profiles where id=$1::uuid`, id) })
+		t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1::uuid`, id) })
 		return id
 	}
 	cases := []struct {
@@ -185,7 +188,7 @@ values ($1, true, $3, $4, $2, $2) returning id::text`, "retention-guest-"+name, 
 	}{
 		{seed("abandoned", "", old), true},
 		{seed("recent", "", time.Now()), false},
-		{seed("linked", `insert into public.auth_identities (profile_id, provider, provider_subject)
+		{seed("linked", `insert into identity.auth_identities (profile_id, provider, provider_subject)
 values ($1::uuid, 'google', 'retention-' || gen_random_uuid()::text)`, old), false},
 		// An erased account is an anonymous, suspended row kept on purpose.
 		{seed("tombstone", "", old), false},
@@ -196,7 +199,7 @@ values ($1::uuid, 'google', 'retention-' || gen_random_uuid()::text)`, old), fal
 	}
 	for i, c := range cases {
 		var n int
-		_ = pool.QueryRow(ctx, `select count(*) from public.profiles where id=$1::uuid`, c.id).Scan(&n)
+		_ = pool.QueryRow(ctx, `select count(*) from identity.users where id=$1::uuid`, c.id).Scan(&n)
 		if (n == 0) != c.gone {
 			t.Errorf("case %d: present=%v, want gone=%v", i, n == 1, c.gone)
 		}

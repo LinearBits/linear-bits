@@ -80,31 +80,31 @@ func TestContentSeedUsesHundredPercentForEveryQuiz(t *testing.T) {
 }
 
 func TestLearningContentAndAISafetySchemaContracts(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/004_learning_and_content.sql")
+	body, err := embeddeddb.Migrations.ReadFile("migrations/learn/001_learn_schema.sql")
 	if err != nil {
 		t.Fatal(err)
 	}
 	sql := strings.ToLower(string(body))
 	for _, required := range []string{
 		"items_quiz_pass_pct_100_check",
-		"create table public.typealong_progress",
-		"create table public.learning_ai_daily_usage",
+		"create table learn.typealong_progress",
+		"create table learn.learning_ai_daily_usage",
 		"primary key (profile_id, usage_day)",
-		"create table public.learning_ai_hint_progress",
+		"create table learn.learning_ai_hint_progress",
 		"highest_hint_level smallint",
-		"create table public.learning_ai_audit",
+		"create table learn.learning_ai_audit",
 		"unique (profile_id, request_id)",
 		"quota_consumed boolean",
-		"create table public.learning_assignments",
-		"create table public.learning_coaching_notes",
-		"create table public.learning_coaching_shares",
-		"create table public.memory_scene_overrides",
-		"create table public.memory_scene_retirements",
+		"create table learn.learning_assignments",
+		"create table learn.learning_coaching_notes",
+		"create table learn.learning_coaching_shares",
+		"create table learn.memory_scene_overrides",
+		"create table learn.memory_scene_retirements",
 		"learning_item_embedding_invalidation",
 		"learning_skill_evidence_projection",
 	} {
 		if !strings.Contains(sql, required) {
-			t.Errorf("004_learning_and_content.sql missing contract %q", required)
+			t.Errorf("learn/001_learn_schema.sql missing contract %q", required)
 		}
 	}
 }

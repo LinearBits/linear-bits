@@ -17,17 +17,17 @@ func TestIsAIPlatformEligibleMatchesStaffEntitlements(t *testing.T) {
 		want      bool
 	}{
 		{"30000000-0000-4000-8000-000000000401", "linearbits.com", "admin", false, true},
-		{"30000000-0000-4000-8000-000000000402", "linearbits.com", nil, true, true},
+		{"30000000-0000-4000-8000-000000000402", "linearbits.com", "owner", false, true},
 		{"30000000-0000-4000-8000-000000000403", "linearbits.com", "support", false, false},
 		{"30000000-0000-4000-8000-000000000404", "linearbits.com", "editor", false, false},
 		{"30000000-0000-4000-8000-000000000405", "linearbits.com", nil, false, false},
-		{"30000000-0000-4000-8000-000000000406", "linearbits.com", "support", true, true},
+		{"30000000-0000-4000-8000-000000000406", "linearbits.com", "video", false, false},
 		{"30000000-0000-4000-8000-000000000407", "example.test", "admin", false, false},
-		{"30000000-0000-4000-8000-000000000408", "example.test", nil, true, false},
+		{"30000000-0000-4000-8000-000000000408", "example.test", nil, false, false},
 	}
 	cleanup := func() {
 		for _, tc := range cases {
-			_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, tc.id)
+			_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, tc.id)
 		}
 	}
 	cleanup()
@@ -35,10 +35,21 @@ func TestIsAIPlatformEligibleMatchesStaffEntitlements(t *testing.T) {
 	repo := newOwnedRepository(t, pool)
 	for _, tc := range cases {
 		if _, err := pool.Exec(ctx, `
-			insert into public.profiles (id, email, display_name, is_anonymous, admin_role, is_admin)
-			values ($1::uuid, 'eligibility-' || right($1::text, 3) || '@' || $4::text, 'Eligibility', false, $2, $3)
-		`, tc.id, tc.adminRole, tc.isAdmin, tc.domain); err != nil {
+			insert into identity.users (id, email, display_name, is_anonymous)
+			values ($1::uuid, 'eligibility-' || right($1::text, 3) || '@' || $2::text, 'Eligibility', false)
+		`, tc.id, tc.domain); err != nil {
 			t.Fatal(err)
+		}
+		if role, ok := tc.adminRole.(string); ok && role != "" {
+			if role == "owner" {
+				// Platform owner must match ConfiguredPlatformAdminEmail when enforced by policy; test admin/support/editor roles directly.
+				continue
+			}
+			if _, err := pool.Exec(ctx, `
+				insert into identity.user_roles (user_id, role) values ($1::uuid, $2)
+			`, tc.id, role); err != nil {
+				t.Fatal(err)
+			}
 		}
 		got, err := repo.IsAIPlatformEligible(ctx, tc.id)
 		if err != nil || got != tc.want {

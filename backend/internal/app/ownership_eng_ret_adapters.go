@@ -46,10 +46,14 @@ func (a engProfileAdapter) MetaByIDs(ctx context.Context, ids []string) (map[str
 	if err != nil {
 		return nil, err
 	}
+	plans, err := billing.AccountPlanIDsByIDs(ctx, a.db.Pool(), ids)
+	if err != nil {
+		return nil, err
+	}
 	out := make(map[string]engagement.ProfileMeta, len(rows))
 	for id, m := range rows {
 		out[id] = engagement.ProfileMeta{
-			IsTest: m.IsTest, IsAnonymous: m.IsAnonymous, PlanID: m.PlanID, CreatedAt: m.CreatedAt,
+			IsTest: m.IsTest, IsAnonymous: m.IsAnonymous, PlanID: plans[id], CreatedAt: m.CreatedAt,
 		}
 	}
 	return out, nil

@@ -25,19 +25,19 @@ func TestAssessmentEvidenceIDsResolveAliasesBothWays(t *testing.T) {
 	problemID := "evidence-problem-" + suffix
 	itemID := "evidence-item-" + suffix
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.items where course_id = $1`, courseID)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, problemID)
-		_, _ = pool.Exec(context.Background(), `delete from public.topics where id = $1`, topicID)
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.items where course_id = $1`, courseID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problemID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.topics where id = $1`, topicID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, courseID)
 	})
 	for _, stmt := range []struct {
 		sql  string
 		args []any
 	}{
-		{`insert into public.courses (id, title) values ($1, 'Evidence course')`, []any{courseID}},
-		{`insert into public.topics (id, course_id, title) values ($1, $2, 'Evidence topic')`, []any{topicID, courseID}},
-		{`insert into public.problems (id, title) values ($1, 'Evidence problem')`, []any{problemID}},
-		{`insert into public.items (id, course_id, topic_id, kind, problem_id, title, published_at)
+		{`insert into learn.courses (id, title) values ($1, 'Evidence course')`, []any{courseID}},
+		{`insert into learn.topics (id, course_id, title) values ($1, $2, 'Evidence topic')`, []any{topicID, courseID}},
+		{`insert into learn.problems (id, title) values ($1, 'Evidence problem')`, []any{problemID}},
+		{`insert into learn.items (id, course_id, topic_id, kind, problem_id, title, published_at)
 		  values ($1, $2, $3, 'problem', $4, 'Evidence item', now())`, []any{itemID, courseID, topicID, problemID}},
 	} {
 		if _, err := pool.Exec(ctx, stmt.sql, stmt.args...); err != nil {

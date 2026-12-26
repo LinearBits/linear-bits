@@ -94,7 +94,7 @@ func loadReferralProgramWith(ctx context.Context, q compRowQueryer, profiles H1P
 	err := q.QueryRow(ctx, `
 select rp.enabled, rp.referee_reward, rp.referrer_reward, rp.reward_cap, rp.reward_window_days,
        rp.milestones, rp.share_message, rp.updated_at, rp.updated_by_profile_id::text
-from public.referral_program rp
+from platform.referral_program rp
 where rp.id`,
 	).Scan(&p.Enabled, &p.RefereeReward, &p.ReferrerReward, &p.RewardCap, &p.RewardWindowDays,
 		&raw, &p.ShareMessage, &updatedAt, &updatedBy)

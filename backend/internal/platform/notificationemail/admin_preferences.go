@@ -19,10 +19,10 @@ type CandidatePreferenceRow struct {
 	UpdatedAt       time.Time
 }
 
-// HasPreferencesTable reports whether kernel.notification_preferences exists.
+// HasPreferencesTable reports whether platform.notification_preferences exists.
 func HasPreferencesTable(ctx context.Context, db DBTX) (bool, error) {
 	var ok bool
-	err := db.QueryRow(ctx, `select to_regclass('kernel.notification_preferences') is not null`).Scan(&ok)
+	err := db.QueryRow(ctx, `select to_regclass('platform.notification_preferences') is not null`).Scan(&ok)
 	return ok, err
 }
 
@@ -33,7 +33,7 @@ func ListCandidatePreferences(ctx context.Context, db DBTX, uid pgtype.UUID, lim
 	}
 	rows, err := db.Query(ctx, `
 select event, channel, cadence, enabled, timezone, quiet_hours_start::text, quiet_hours_end::text, updated_at
-from kernel.notification_preferences
+from platform.notification_preferences
 where profile_id = $1 and workspace = 'candidate'
 order by event, channel limit $2`, uid, limit)
 	if err != nil {

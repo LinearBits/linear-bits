@@ -51,18 +51,17 @@ func TestLearningEmailRequiresAVerifiedRecipientAtDelivery(t *testing.T) {
 		{"54100000-0000-4000-8000-000000000003", "delivery-verified@example.com", true},
 	}
 	for _, profile := range profiles {
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profile.id)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, profile.id)
 		if _, err := pool.Exec(ctx, `
-			insert into public.profiles (
-				id, email, display_name, is_anonymous, plan_id,
-				subscription_status, email_verified_at
-			) values ($1::uuid, $2, 'Review', false, 'free', 'none',
+			insert into identity.users (
+				id, email, display_name, is_anonymous, email_verified_at
+			) values ($1::uuid, $2, 'Review', false,
 				case when $3::boolean then now() else null end)`,
 			profile.id, profile.email, profile.verified,
 		); err != nil {
 			t.Fatal(err)
 		}
-		t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from public.profiles where id=$1::uuid`, profile.id) })
+		t.Cleanup(func() { _, _ = pool.Exec(ctx, `delete from identity.users where id=$1::uuid`, profile.id) })
 	}
 
 	store := &postgresStore{pool: pool, prefs: optedInDigests{}, recipients: testRecipients}

@@ -34,11 +34,11 @@ func TestEngagementPreferencesNeverInventUTCAgainstPostgres(t *testing.T) {
 		t.Helper()
 		var id string
 		if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous) values ($1, false) returning id::text`, name).Scan(&id); err != nil {
+insert into identity.users (display_name, is_anonymous) values ($1, false) returning id::text`, name).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() {
-			_, _ = pool.Exec(context.Background(), `delete from public.profiles where id = $1::uuid`, id)
+			_, _ = pool.Exec(context.Background(), `delete from identity.users where id = $1::uuid`, id)
 		})
 		return id
 	}

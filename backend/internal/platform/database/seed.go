@@ -122,7 +122,7 @@ func computeExpectedSeedChecksums() map[string]string {
 func (d *DB) SeedRunRecorded(ctx context.Context, name string) (bool, error) {
 	var recorded bool
 	err := d.pool.QueryRow(ctx,
-		`select exists(select 1 from public.seed_runs where name = $1)`, name,
+		`select exists(select 1 from platform.seed_runs where name = $1)`, name,
 	).Scan(&recorded)
 	return recorded, err
 }
@@ -131,7 +131,7 @@ func (d *DB) SeedRunRecorded(ctx context.Context, name string) (bool, error) {
 func SeedRunRecordedTx(ctx context.Context, tx pgx.Tx, name string) (bool, error) {
 	var recorded bool
 	err := tx.QueryRow(ctx,
-		`select exists(select 1 from public.seed_runs where name = $1)`, name,
+		`select exists(select 1 from platform.seed_runs where name = $1)`, name,
 	).Scan(&recorded)
 	return recorded, err
 }
@@ -139,7 +139,7 @@ func SeedRunRecordedTx(ctx context.Context, tx pgx.Tx, name string) (bool, error
 // RecordSeedRunIfAbsent inserts a seed ledger row if no entry exists for name.
 func RecordSeedRunIfAbsent(ctx context.Context, tx pgx.Tx, name, checksum, status string, rowCount int) error {
 	_, err := tx.Exec(ctx, `
-		insert into public.seed_runs(name, checksum, status, row_count, details)
+		insert into platform.seed_runs(name, checksum, status, row_count, details)
 		values ($1, $2, $3, $4, '{}'::jsonb)
 		on conflict (name) do nothing`, name, checksum, status, rowCount)
 	return err
@@ -147,7 +147,7 @@ func RecordSeedRunIfAbsent(ctx context.Context, tx pgx.Tx, name, checksum, statu
 
 func recordSeedRun(ctx context.Context, tx pgx.Tx, result SeedResult, details string) error {
 	_, err := tx.Exec(ctx, `
-insert into public.seed_runs(name, checksum, status, row_count, details, last_run_at)
+insert into platform.seed_runs(name, checksum, status, row_count, details, last_run_at)
 values ($1, $2, $3, $4, $5::jsonb, now())
 on conflict (name) do update set
   checksum=excluded.checksum,
@@ -211,7 +211,7 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool, spec seedSpec) (SeedResult
 	}
 
 	var ledgerAvailable bool
-	if err := tx.QueryRow(ctx, `select to_regclass('public.seed_runs') is not null`).Scan(&ledgerAvailable); err != nil {
+	if err := tx.QueryRow(ctx, `select to_regclass('platform.seed_runs') is not null`).Scan(&ledgerAvailable); err != nil {
 		return result, err
 	}
 	if !ledgerAvailable {
@@ -226,7 +226,7 @@ func runSeed(ctx context.Context, pool *pgxpool.Pool, spec seedSpec) (SeedResult
 	var applied bool
 	if err := tx.QueryRow(ctx,
 		`select exists(
-		   select 1 from public.seed_runs
+		   select 1 from platform.seed_runs
 		   where name = $1 and checksum = $2 and status = 'applied'
 		 )`,
 		spec.name, result.Checksum,
@@ -324,7 +324,7 @@ func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...Se
 }
 
 // SeedMemoryRoomsWithResult applies the derived Memory Room tables. It never
-// touches public.memory_room_annotations — operator dot placements cannot be
+// touches learn.memory_room_annotations — operator dot placements cannot be
 // regenerated from anything, so no seed is allowed to overwrite them.
 func SeedMemoryRoomsWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (SeedResult, error) {
 	p := firstSeedProbes(probes)
@@ -416,7 +416,7 @@ func inspectSeeds(ctx context.Context, pool *pgxpool.Pool, expected map[string]s
 	for name, checksum := range expected {
 		states[name] = SeedState{Name: name, ExpectedChecksum: checksum}
 	}
-	rows, err := pool.Query(ctx, `select name, checksum, status, row_count, last_run_at from public.seed_runs`)
+	rows, err := pool.Query(ctx, `select name, checksum, status, row_count, last_run_at from platform.seed_runs`)
 	if err != nil {
 		return states, err
 	}

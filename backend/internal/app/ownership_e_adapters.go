@@ -214,8 +214,8 @@ func (a peopleProfileDirectoryAdapter) ProfileByID(ctx context.Context, profileI
 	}, true, nil
 }
 
-func (a peopleProfileDirectoryAdapter) PersonalTenantID(ctx context.Context, profileID string) string {
-	return a.repo.DirectoryPersonalTenantID(ctx, profileID)
+func (a peopleProfileDirectoryAdapter) PersonalTenantID(context.Context, string) string {
+	return ""
 }
 
 // --- enterprise/feedback ProfilePort ---

@@ -143,11 +143,12 @@ func TestAlertAcknowledgeAndTriagePersist(t *testing.T) {
 		t.Fatal(err)
 	}
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `delete from public.ops_alert_events where key like 'admintest-%'`)
-		_, _ = pool.Exec(ctx, `delete from public.client_error_triage where fingerprint like 'admintest-%'`)
-		_, _ = pool.Exec(ctx, `delete from public.client_error_reports where fingerprint like 'admintest-%'`)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = $1`, learningActorID)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = $1`, learningActorID)
+		_, _ = pool.Exec(ctx, `delete from platform.ops_alert_events where key like 'admintest-%'`)
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_triage where fingerprint like 'admintest-%'`)
+		_, _ = pool.Exec(ctx, `delete from platform.client_error_reports where fingerprint like 'admintest-%'`)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = $1`, learningActorID)
+		_, _ = pool.Exec(ctx, `delete from identity.user_roles where user_id = $1`, learningActorID)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1`, learningActorID)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
@@ -157,16 +158,20 @@ func TestAlertAcknowledgeAndTriagePersist(t *testing.T) {
 			t.Fatalf("%s: %v", sql, err)
 		}
 	}
-	exec(`insert into public.profiles
-  (id, email, display_name, personal_room_code, is_anonymous, is_admin, admin_role, plan_id, subscription_status, account_status)
-values ($1, 'admin@linearbits.com', 'Owner', 'TRG308A', false, true, 'owner', 'free', 'none', 'active')`, learningActorID)
-	exec(`insert into public.ops_alert_events (key, last_message) values ('admintest-api-5xx', 'API answering 5xx')`)
-	exec(`insert into public.client_error_reports
+	ownerEmail := identitykit.ConfiguredPlatformAdminEmail()
+	if ownerEmail == "" {
+		ownerEmail = identitykit.PlatformAdminEmail
+	}
+	exec(`insert into identity.users (id, email, display_name, is_anonymous, email_verified_at, account_status)
+values ($1, $2, 'Owner', false, now(), 'active')`, learningActorID, ownerEmail)
+	exec(`insert into identity.user_roles (user_id, role) values ($1, 'owner')`, learningActorID)
+	exec(`insert into platform.ops_alert_events (key, last_message) values ('admintest-api-5xx', 'API answering 5xx')`)
+	exec(`insert into platform.client_error_reports
   (fingerprint, name, message, stack, where_at, url, release_id, app, user_agent, client_ip, occurred_at, received_at)
 values ('admintest-triage-1', 'TypeError', 'boom', 'at boot', 'shell', 'https://x.test/p', 'rel-1', 'learn', 'ua', '10.0.0.1', now(), now())`)
 
 	mux := http.NewServeMux()
-	NewHandler(database.NewDB(pool), nil, nil, nil, roleAuth{role: identitykit.RoleOwner, email: identitykit.PlatformAdminEmail}, TestOwnership(database.NewDB(pool))).Register(mux)
+	NewHandler(database.NewDB(pool), nil, nil, nil, roleAuth{role: identitykit.RoleOwner, email: ownerEmail}, TestOwnership(database.NewDB(pool))).Register(mux)
 	call := func(method, path, body string) *httptest.ResponseRecorder {
 		t.Helper()
 		rec := httptest.NewRecorder()
@@ -221,7 +226,7 @@ values ('admintest-triage-1', 'TypeError', 'boom', 'at boot', 'shell', 'https://
 		t.Fatalf("unknown fingerprint = %d, want 404", rec.Code)
 	}
 	var strays int
-	if err := pool.QueryRow(ctx, `select count(*) from public.client_error_triage where fingerprint = 'admintest-never-seen'`).Scan(&strays); err != nil || strays != 0 {
+	if err := pool.QueryRow(ctx, `select count(*) from platform.client_error_triage where fingerprint = 'admintest-never-seen'`).Scan(&strays); err != nil || strays != 0 {
 		t.Fatalf("a 404 must not leave a triage row behind: %d err = %v", strays, err)
 	}
 	rec = call(http.MethodPost, "/api/admin/client-errors/admintest-triage-1/triage", `{"status":"muted","note":"extension noise"}`)
@@ -278,7 +283,7 @@ values ('admintest-triage-1', 'TypeError', 'boom', 'at boot', 'shell', 'https://
 	}
 
 	var audits int
-	if err := pool.QueryRow(ctx, `select count(*) from kernel.audit_logs
+	if err := pool.QueryRow(ctx, `select count(*) from platform.audit_logs
 where actor_profile_id = $1 and resource in ('ops_alert_events', 'client_error_triage')`, learningActorID).Scan(&audits); err != nil {
 		t.Fatal(err)
 	}

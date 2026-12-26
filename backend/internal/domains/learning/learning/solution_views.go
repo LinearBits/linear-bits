@@ -31,11 +31,11 @@ func (r *Repository) RecordSolutionView(ctx context.Context, profileID, problemI
 		return err
 	}
 	_, err = r.db.Pool().Exec(ctx, `
-insert into public.problem_progress (profile_id, problem_id, solution_viewed_at, updated_at)
+insert into learn.problem_progress (profile_id, problem_id, solution_viewed_at, updated_at)
 select $1, id, now(), now()
 from unnest($2::text[]) as u(id)
 on conflict (profile_id, problem_id) do update
 set solution_viewed_at = now(), updated_at = now()
-where public.problem_progress.solution_viewed_at is null`, uid, ids)
+where learn.problem_progress.solution_viewed_at is null`, uid, ids)
 	return err
 }

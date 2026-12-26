@@ -21,7 +21,7 @@ type Querier interface {
 	AdminContentItemByID(ctx context.Context, id string) (AdminContentItemByIDRow, error)
 	AdminContentItems(ctx context.Context) ([]AdminContentItemsRow, error)
 	AdminContentProblemByID(ctx context.Context, id string) (AdminContentProblemByIDRow, error)
-	AdminContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]QuizChoice, error)
+	AdminContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]LearnQuizChoice, error)
 	AdminContentProblemQuizQuestions(ctx context.Context, problemID pgtype.Text) ([]AdminContentProblemQuizQuestionsRow, error)
 	AdminContentTopics(ctx context.Context) ([]AdminContentTopicsRow, error)
 	ArchiveCourse(ctx context.Context, id string) (int64, error)
@@ -51,7 +51,7 @@ type Querier interface {
 	// lesson_body is intentionally omitted — lazy-load via PublicContentItemByID / GET /api/content/items/{id}.
 	ContentItems(ctx context.Context) ([]ContentItemsRow, error)
 	ContentProblemByID(ctx context.Context, id string) (ContentProblemByIDRow, error)
-	ContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]QuizChoice, error)
+	ContentProblemQuizChoices(ctx context.Context, problemID pgtype.Text) ([]LearnQuizChoice, error)
 	ContentProblemQuizQuestions(ctx context.Context, problemID pgtype.Text) ([]ContentProblemQuizQuestionsRow, error)
 	ContentProblemSolutions(ctx context.Context, problemID string) ([]ContentProblemSolutionsRow, error)
 	// Statement columns only. svg and extra are TOAST-sized and the opening
@@ -69,7 +69,7 @@ type Querier interface {
 	DeleteTopic(ctx context.Context, id string) (int64, error)
 	GetItemByID(ctx context.Context, id string) (GetItemByIDRow, error)
 	ItemTopicAndProblem(ctx context.Context, id string) (ItemTopicAndProblemRow, error)
-	ListQuizChoices(ctx context.Context, questionID string) ([]QuizChoice, error)
+	ListQuizChoices(ctx context.Context, questionID string) ([]LearnQuizChoice, error)
 	// Mirrors the public catalog's visibility (ContentCourses / ContentTopics): a
 	// live problem-kind item under a live topic and course. Course pre-filtering is
 	// intentionally left to the caller passing course_ids; the generator passes nil
@@ -108,7 +108,7 @@ type Querier interface {
 	// Problem animation variants CRUD
 	// ============================================================
 	UpsertProblemAnimation(ctx context.Context, arg UpsertProblemAnimationParams) error
-	UpsertQuizChoice(ctx context.Context, arg UpsertQuizChoiceParams) (QuizChoice, error)
+	UpsertQuizChoice(ctx context.Context, arg UpsertQuizChoiceParams) (LearnQuizChoice, error)
 	// ============================================================
 	// Quiz questions + choices CRUD
 	// ============================================================

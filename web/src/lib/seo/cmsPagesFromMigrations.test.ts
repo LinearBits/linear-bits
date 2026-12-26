@@ -9,13 +9,32 @@ const MIGRATIONS_DIR = join(
   '../../../../backend/db/migrations',
 );
 
+const MODULE_ORDER = [
+  'base',
+  'identity',
+  'platform',
+  'erp',
+  'billing',
+  'learn',
+  'jobs',
+  'collab',
+  'video',
+];
+
 function repoMigrations(): MigrationFile[] {
-  return readdirSync(MIGRATIONS_DIR)
-    .filter((name) => /^\d+_.+\.sql$/.test(name))
-    .map((name) => ({ name, sql: readFileSync(join(MIGRATIONS_DIR, name), 'utf8') }));
+  const out: MigrationFile[] = [];
+  for (const mod of MODULE_ORDER) {
+    const modDir = join(MIGRATIONS_DIR, mod);
+    for (const name of readdirSync(modDir)) {
+      if (/^\d+_.+\.sql$/.test(name)) {
+        out.push({ name: `${mod}/${name}`, sql: readFileSync(join(modDir, name), 'utf8') });
+      }
+    }
+  }
+  return out;
 }
 
-const SEED = `insert into public.pages (slug, title, summary, published, content) values
+const SEED = `insert into platform.pages (slug, title, summary, published, content) values
 ('terms', 'Terms', 'Old terms', true, jsonb_build_object('version', 1, 'root', jsonb_build_array(
   jsonb_build_object('id', 'terms-intro', 'pluginId', 'text', 'data', jsonb_build_object('body', E'Old body'))))),
 ('privacy', 'Privacy', 'Old privacy', true, jsonb_build_object('version', 1, 'root', jsonb_build_array(
@@ -29,12 +48,10 @@ function body(pages: ReturnType<typeof replayCmsPages>, slug: string): unknown {
 describe('replayCmsPages', () => {
   it('replays the repository migrations to the latest write of every policy page', () => {
     const pages = replayCmsPages(repoMigrations());
-    for (const slug of ['terms', 'privacy', 'refunds', 'cookies', 'subprocessors']) {
-      expect(pages.get(slug)?.source, slug).toBe('009_platform_defaults_and_cms.sql');
+    for (const slug of ['terms', 'privacy', 'refunds', 'cookies', 'subprocessors', 'help']) {
+      expect(pages.get(slug)?.source, slug).toBe('platform/002_platform_defaults.sql');
       expect(pages.get(slug)?.root.length, slug).toBeGreaterThan(3);
     }
-    expect(pages.get('help')?.source).toBe('20261221133857_jobs_daily_job_limit.sql');
-    expect(pages.get('help')?.root.length).toBeGreaterThan(3);
   });
 
   it('answers the Help free/pro questions with the open problem library policy', () => {
@@ -62,8 +79,8 @@ describe('replayCmsPages', () => {
   it('applies a later per-block Help edit on top of the baseline seed', () => {
     const migrations = repoMigrations();
     const edit: MigrationFile = {
-      name: '20270101000000_edit_help_free.sql',
-      sql: `update public.pages as page
+      name: 'platform/20270101000000_edit_help_free.sql',
+      sql: `update platform.pages as page
 set content = jsonb_set(page.content, '{root}', (
   select jsonb_agg(case when entry.node->>'id' = 'help-free'
     then jsonb_set(entry.node, '{data,body}', to_jsonb(E'Edited free answer'::text))
@@ -72,7 +89,7 @@ set content = jsonb_set(page.content, '{root}', (
 where page.slug = 'help';`,
     };
     const help = replayCmsPages([...migrations, edit]).get('help')!;
-    expect(help.source).toBe('20270101000000_edit_help_free.sql');
+    expect(help.source).toBe('platform/20270101000000_edit_help_free.sql');
     expect(help.root.find((block) => block.id === 'help-free')?.data.body).toBe(
       'Edited free answer',
     );
@@ -91,7 +108,7 @@ where page.slug = 'help';`,
       },
       {
         name: '003_rewrite.sql',
-        sql: `insert into public.pages (slug, title, summary, published, content) values
+        sql: `insert into platform.pages (slug, title, summary, published, content) values
 ('terms', 'Terms', 'New terms', true, jsonb_build_object('version', 1, 'root', jsonb_build_array(
   jsonb_build_object('id', 'terms-intro', 'pluginId', 'text', 'data', jsonb_build_object('body', E'New body')))))
 on conflict (slug) do update set summary = excluded.summary, content = excluded.content;`,
@@ -108,10 +125,10 @@ on conflict (slug) do update set summary = excluded.summary, content = excluded.
         { name: '001_seed.sql', sql: SEED },
         {
           name: '002_regexp.sql',
-          sql: `update public.pages set summary = regexp_replace(summary, 'Old', 'New') where slug = 'terms';`,
+          sql: `update platform.pages set summary = regexp_replace(summary, 'Old', 'New') where slug = 'terms';`,
         },
       ]),
-    ).toThrow(/002_regexp\.sql: cannot replay a public\.pages write/);
+    ).toThrow(/002_regexp\.sql: cannot replay a platform\.pages write/);
   });
 
   it('refuses a multi-row VALUES CTE instead of replaying only its first row', () => {
@@ -121,11 +138,11 @@ on conflict (slug) do update set summary = excluded.summary, content = excluded.
         {
           name: '002_bulk.sql',
           sql: `with replacement(slug, summary) as (values ('terms', 'T2'), ('privacy', 'P2'))
-update public.pages as page set summary = replacement.summary
+update platform.pages as page set summary = replacement.summary
 from replacement where page.slug = replacement.slug;`,
         },
       ]),
-    ).toThrow(/002_bulk\.sql: cannot replay a public\.pages write/);
+    ).toThrow(/002_bulk\.sql: cannot replay a platform\.pages write/);
   });
 
   it('refuses an UPDATE … FROM a table that is not one of its CTEs', () => {
@@ -134,10 +151,10 @@ from replacement where page.slug = replacement.slug;`,
         { name: '001_seed.sql', sql: SEED },
         {
           name: '002_join.sql',
-          sql: `update public.pages set published = false from retired where slug = 'terms';`,
+          sql: `update platform.pages set published = false from retired where slug = 'terms';`,
         },
       ]),
-    ).toThrow(/002_join\.sql: cannot replay a public\.pages write/);
+    ).toThrow(/002_join\.sql: cannot replay a platform\.pages write/);
   });
 
   it('refuses a page write hidden in a dollar-quoted block', () => {
@@ -148,11 +165,11 @@ from replacement where page.slug = replacement.slug;`,
           name: '002_do.sql',
           sql: `do $$
 begin
-  update public.pages set summary = 'Changed' where slug = 'terms';
+  update platform.pages set summary = 'Changed' where slug = 'terms';
 end
 $$;`,
         },
       ]),
-    ).toThrow(/002_do\.sql: cannot replay a public\.pages write/);
+    ).toThrow(/002_do\.sql: cannot replay a platform\.pages write/);
   });
 });

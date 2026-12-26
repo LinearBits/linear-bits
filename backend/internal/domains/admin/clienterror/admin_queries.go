@@ -15,7 +15,7 @@ type AdminQueryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-// GroupedErrorRow is one aggregated crash group from public.client_error_reports.
+// GroupedErrorRow is one aggregated crash group from platform.client_error_reports.
 type GroupedErrorRow struct {
 	Fingerprint   string
 	Count         int
@@ -29,7 +29,7 @@ type GroupedErrorRow struct {
 	Release       string
 }
 
-// AdminReportRow is one raw report row from public.client_error_reports.
+// AdminReportRow is one raw report row from platform.client_error_reports.
 type AdminReportRow struct {
 	ID         string
 	ProfileID  *string
@@ -52,7 +52,7 @@ func ListGroupedReports(ctx context.Context, q AdminQueryer, window string) ([]G
 	rows, err := q.Query(ctx, `
 with windowed as (
   select fingerprint, profile_id, received_at, id, name, message, where_at, app, release_id
-  from public.client_error_reports
+  from platform.client_error_reports
   where received_at > now() - interval '`+window+`'
 ),
 counts as (
@@ -99,7 +99,7 @@ func ListReportsByFingerprint(ctx context.Context, q AdminQueryer, fingerprint, 
 	rows, err := q.Query(ctx, `
 select id::text, profile_id::text, name, message, stack, where_at, url,
        release_id, app, tags, extra, user_agent, occurred_at, received_at
-from public.client_error_reports
+from platform.client_error_reports
 where fingerprint = $1 and received_at > now() - interval '`+window+`'
 order by received_at desc, id desc
 limit $2 offset $3`, fingerprint, limit, offset)
@@ -128,7 +128,7 @@ limit $2 offset $3`, fingerprint, limit, offset)
 // HasReportByFingerprint reports whether any error report exists for fingerprint.
 func HasReportByFingerprint(ctx context.Context, q AdminQueryer, fingerprint string) (bool, error) {
 	var ok bool
-	err := q.QueryRow(ctx, `select exists(select 1 from public.client_error_reports where fingerprint = $1)`, fingerprint).Scan(&ok)
+	err := q.QueryRow(ctx, `select exists(select 1 from platform.client_error_reports where fingerprint = $1)`, fingerprint).Scan(&ok)
 	return ok, err
 }
 
@@ -144,7 +144,7 @@ const (
 // InsertSourceMapTx stores a release source map, treating identical re-uploads as idempotent.
 func InsertSourceMapTx(ctx context.Context, tx pgx.Tx, release, asset string, raw []byte) (InsertSourceMapResult, error) {
 	res, err := tx.Exec(ctx,
-		`insert into public.error_source_maps(release_id,asset,source_map) values($1,$2,$3::jsonb) on conflict(release_id,asset) do nothing`,
+		`insert into platform.error_source_maps(release_id,asset,source_map) values($1,$2,$3::jsonb) on conflict(release_id,asset) do nothing`,
 		release, asset, string(raw))
 	if err != nil {
 		return 0, err
@@ -154,7 +154,7 @@ func InsertSourceMapTx(ctx context.Context, tx pgx.Tx, release, asset string, ra
 	}
 	var identical bool
 	if err := tx.QueryRow(ctx,
-		`select source_map = $3::jsonb from public.error_source_maps where release_id=$1 and asset=$2`,
+		`select source_map = $3::jsonb from platform.error_source_maps where release_id=$1 and asset=$2`,
 		release, asset, string(raw)).Scan(&identical); err == nil && identical {
 		return SourceMapIdentical, nil
 	}
@@ -164,7 +164,7 @@ func InsertSourceMapTx(ctx context.Context, tx pgx.Tx, release, asset string, ra
 // LoadSourceMap returns the stored source map JSON for (release, asset).
 func LoadSourceMap(ctx context.Context, q AdminQueryer, release, asset string) ([]byte, error) {
 	var raw []byte
-	err := q.QueryRow(ctx, `select source_map from public.error_source_maps where release_id=$1 and asset=$2`, release, asset).Scan(&raw)
+	err := q.QueryRow(ctx, `select source_map from platform.error_source_maps where release_id=$1 and asset=$2`, release, asset).Scan(&raw)
 	if database.IsNoRows(err) {
 		return nil, pgx.ErrNoRows
 	}
@@ -176,9 +176,9 @@ func RecentErrorCounts(ctx context.Context, q AdminQueryer, start, end time.Time
 	var rows pgx.Rows
 	var err error
 	if end.IsZero() {
-		rows, err = q.Query(ctx, `select profile_id::text from public.client_error_reports where received_at > $1`, start)
+		rows, err = q.Query(ctx, `select profile_id::text from platform.client_error_reports where received_at > $1`, start)
 	} else {
-		rows, err = q.Query(ctx, `select profile_id::text from public.client_error_reports where received_at >= $1 and received_at < $2`, start, end)
+		rows, err = q.Query(ctx, `select profile_id::text from platform.client_error_reports where received_at >= $1 and received_at < $2`, start, end)
 	}
 	if err != nil {
 		return 0, 0, err

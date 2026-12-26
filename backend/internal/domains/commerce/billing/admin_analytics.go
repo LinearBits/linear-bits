@@ -14,7 +14,7 @@ type FunnelBillingStats struct {
 	CancelReasons   map[string]int
 }
 
-// QueryFunnelBillingStats computes funnel billing metrics without joining public.profiles.
+// QueryFunnelBillingStats computes funnel billing metrics without joining identity.users.
 func QueryFunnelBillingStats(ctx context.Context, q AdminQueryer, signupIDs []string, signupTimes []time.Time, nonTestNonAnonIDs []string, since time.Time) (FunnelBillingStats, error) {
 	out := FunnelBillingStats{CancelReasons: map[string]int{}}
 	if len(signupIDs) > 0 {

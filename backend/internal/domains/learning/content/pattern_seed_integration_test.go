@@ -42,19 +42,19 @@ func TestEnrichmentSeedLeavesAdminEditedPatternCardsAlonePostgres(t *testing.T) 
 	title := func(id string) string {
 		t.Helper()
 		var s string
-		if err := pool.QueryRow(ctx, `select title from public.pattern_cards where id=$1`, id).Scan(&s); err != nil {
+		if err := pool.QueryRow(ctx, `select title from learn.pattern_cards where id=$1`, id).Scan(&s); err != nil {
 			t.Fatal(err)
 		}
 		return s
 	}
 	repo := TestRepository(database.NewDB(pool))
-	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from public.pattern_cards where id='bfs'`) })
+	t.Cleanup(func() { _, _ = pool.Exec(context.Background(), `delete from learn.pattern_cards where id='bfs'`) })
 
 	apply()
 	original := title("bfs")
 
 	// An admin edits one seeded card; a plain seeded card is overwritten as before.
-	if _, err := pool.Exec(ctx, `update public.pattern_cards set title='Seed drift' where id='dfs'`); err != nil {
+	if _, err := pool.Exec(ctx, `update learn.pattern_cards set title='Seed drift' where id='dfs'`); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.UpdatePatternCard(ctx, "bfs", PatternCardInput{ID: "bfs", Title: "Admin title"}); err != nil {
@@ -71,15 +71,23 @@ func TestEnrichmentSeedLeavesAdminEditedPatternCardsAlonePostgres(t *testing.T) 
 	}
 
 	const actorID = "53000000-0000-4000-8000-000000000259"
+	cleanActor := func() {
+		_, _ = pool.Exec(context.Background(), `delete from platform.audit_logs where actor_profile_id=$1`, actorID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.user_roles where user_id=$1`, actorID)
+		_, _ = pool.Exec(context.Background(), `delete from identity.users where id=$1`, actorID)
+	}
+	cleanActor()
+	t.Cleanup(cleanActor)
 	if _, err := pool.Exec(ctx, `
-		insert into public.profiles (id, email, display_name, is_anonymous, is_admin, admin_role, admin_modules)
-		values ($1, 'pattern-admin-test@example.com', 'Pattern Admin', false, false, 'admin', '{"content":"manage"}'::jsonb)`, actorID); err != nil {
+		insert into identity.users (id, email, display_name, is_anonymous)
+		values ($1, 'pattern-admin-test@example.com', 'Pattern Admin', false)`, actorID); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from kernel.audit_logs where actor_profile_id=$1`, actorID)
-		_, _ = pool.Exec(context.Background(), `delete from public.profiles where id=$1`, actorID)
-	})
+	if _, err := pool.Exec(ctx, `
+		insert into identity.user_roles (user_id, role, granted_modules)
+		values ($1, 'admin', '{"content":"manage"}'::jsonb)`, actorID); err != nil {
+		t.Fatal(err)
+	}
 	actor := &identitykit.Profile{ID: actorID, Email: "pattern-admin-test@example.com", AdminRole: "admin", AdminModules: map[string]string{"content": "manage"}}
 	publicListHas := func(id string) bool {
 		t.Helper()
@@ -141,21 +149,21 @@ func TestPatternDeletionMigrationRecoversAuditHistoryPostgres(t *testing.T) {
 	const deletedID = "pattern-old-deleted-test"
 	const recreatedID = "pattern-old-recreated-test"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from kernel.audit_logs where resource='pattern_cards' and record_id in ($1, $2)`, deletedID, recreatedID)
-		_, _ = pool.Exec(context.Background(), `delete from public.pattern_cards where id in ($1, $2)`, deletedID, recreatedID)
+		_, _ = pool.Exec(context.Background(), `delete from platform.audit_logs where resource='pattern_cards' and record_id in ($1, $2)`, deletedID, recreatedID)
+		_, _ = pool.Exec(context.Background(), `delete from learn.pattern_cards where id in ($1, $2)`, deletedID, recreatedID)
 	})
 	if _, err := pool.Exec(ctx, `
-		insert into public.pattern_cards (id, title, idea, deleted_at)
+		insert into learn.pattern_cards (id, title, idea, deleted_at)
 		values ($1, 'Deleted', 'Tombstoned card', now() - interval '2 minutes')`, deletedID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into public.pattern_cards (id, title, idea, edited_by_admin_at)
+		insert into learn.pattern_cards (id, title, idea, edited_by_admin_at)
 		values ($1, 'Recreated', 'Keep this card', now())`, recreatedID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := pool.Exec(ctx, `
-		insert into kernel.audit_logs (action, resource, record_id, created_at)
+		insert into platform.audit_logs (action, resource, record_id, created_at)
 		values
 		('delete', 'pattern_cards', $1, now() - interval '2 minutes'),
 		('delete', 'pattern_cards', $2, now() - interval '2 minutes'),
@@ -163,10 +171,10 @@ func TestPatternDeletionMigrationRecoversAuditHistoryPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	var deletedAt, recreatedAt bool
-	if err := pool.QueryRow(ctx, `select deleted_at is not null from public.pattern_cards where id=$1`, deletedID).Scan(&deletedAt); err != nil {
+	if err := pool.QueryRow(ctx, `select deleted_at is not null from learn.pattern_cards where id=$1`, deletedID).Scan(&deletedAt); err != nil {
 		t.Fatal(err)
 	}
-	if err := pool.QueryRow(ctx, `select deleted_at is not null from public.pattern_cards where id=$1`, recreatedID).Scan(&recreatedAt); err != nil {
+	if err := pool.QueryRow(ctx, `select deleted_at is not null from learn.pattern_cards where id=$1`, recreatedID).Scan(&recreatedAt); err != nil {
 		t.Fatal(err)
 	}
 	if !deletedAt || recreatedAt {

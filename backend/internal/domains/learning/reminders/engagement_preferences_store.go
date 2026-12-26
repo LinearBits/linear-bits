@@ -31,7 +31,7 @@ func (h *EngagementEmailHandler) get(ctx context.Context, profileID string) (eng
 	out := engagementEmailPreferences{ProgressAvailable: h.progressAvailable}
 	err := h.pool.QueryRow(ctx, `
 select product_updates, progress_summary, btrim(timezone)
-from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(
+from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(
 		&out.ProductUpdates, &out.ProgressSummary, &out.Timezone,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -52,7 +52,7 @@ func (h *EngagementEmailHandler) save(
 	}
 	defer tx.Rollback(ctx)
 	_, err = tx.Exec(ctx, `
-insert into public.learning_engagement_email_preferences
+insert into learn.learning_engagement_email_preferences
   (profile_id, product_updates, progress_summary, timezone, unsubscribe_token)
 values ($1::uuid,false,false,'UTC',$2)
 on conflict (profile_id) do nothing`, profileID, token)
@@ -61,13 +61,13 @@ on conflict (profile_id) do nothing`, profileID, token)
 	}
 	var beforeUpdates, beforeProgress bool
 	err = tx.QueryRow(ctx, `
-select product_updates, progress_summary from public.learning_engagement_email_preferences
+select product_updates, progress_summary from learn.learning_engagement_email_preferences
 where profile_id=$1::uuid for update`, profileID).Scan(&beforeUpdates, &beforeProgress)
 	if err != nil {
 		return engagementEmailPreferences{}, err
 	}
 	_, err = tx.Exec(ctx, `
-update public.learning_engagement_email_preferences
+update learn.learning_engagement_email_preferences
 set product_updates=$2, progress_summary=$3, timezone=coalesce(nullif($4, ''), timezone), updated_at=now()
 where profile_id=$1::uuid`, profileID, productUpdates, progressSummary, timezone)
 	if err != nil {
@@ -85,7 +85,7 @@ where profile_id=$1::uuid`, profileID, productUpdates, progressSummary, timezone
 			continue
 		}
 		if _, err = tx.Exec(ctx, `
-insert into public.learning_email_preference_changes (profile_id,category,opted_in,source)
+insert into learn.learning_email_preference_changes (profile_id,category,opted_in,source)
 values ($1::uuid,$2,$3,'profile')`, profileID, change.category, change.after); err != nil {
 			return engagementEmailPreferences{}, err
 		}
@@ -109,7 +109,7 @@ func (h *EngagementEmailHandler) optOutByToken(ctx context.Context, token string
 	var updates, progress bool
 	err = tx.QueryRow(ctx, `
 select profile_id::text, product_updates, progress_summary
-from public.learning_engagement_email_preferences
+from learn.learning_engagement_email_preferences
 where unsubscribe_token=$1 for update`, token).Scan(&profileID, &updates, &progress)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -121,7 +121,7 @@ where unsubscribe_token=$1 for update`, token).Scan(&profileID, &updates, &progr
 		return false, nil
 	}
 	_, err = tx.Exec(ctx, `
-update public.learning_engagement_email_preferences
+update learn.learning_engagement_email_preferences
 set product_updates=false, progress_summary=false, updated_at=now()
 where profile_id=$1::uuid`, profileID)
 	if err != nil {
@@ -138,7 +138,7 @@ where profile_id=$1::uuid`, profileID)
 			continue
 		}
 		if _, err = tx.Exec(ctx, `
-insert into public.learning_email_preference_changes (profile_id,category,opted_in,source)
+insert into learn.learning_email_preference_changes (profile_id,category,opted_in,source)
 values ($1::uuid,$2,false,'unsubscribe')`, profileID, change.category); err != nil {
 			return false, err
 		}
@@ -154,7 +154,7 @@ func learningEngagementPreference(ctx context.Context, db notificationemail.DBTX
 	var updates, progress bool
 	err := db.QueryRow(ctx, `
 select product_updates, progress_summary, timezone
-from public.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(
+from learn.learning_engagement_email_preferences where profile_id=$1::uuid`, profileID).Scan(
 		&updates, &progress, &preference.Timezone,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

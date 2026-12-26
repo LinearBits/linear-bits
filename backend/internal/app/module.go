@@ -84,7 +84,7 @@ type HealthModule interface {
 // PrivacyModule is an optional interface for modules that own database tables
 // holding profile IDs: its plan joins the account-data plan
 // (internal/platform/privacy) when the module mounts, confined to the
-// module's own public.ext_<module> tables and ext_<module> export keys.
+// module's own schema-qualified ext_<module> tables and ext_<module> export keys.
 type PrivacyModule interface {
 	Module
 	PrivacyPlan() privacy.Plan

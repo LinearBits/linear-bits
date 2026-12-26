@@ -7,7 +7,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
-// EngagementActivityDay represents one row of public.learning_activity_days.
+// EngagementActivityDay represents one row of learn.learning_activity_days.
 type EngagementActivityDay struct {
 	ProfileID string
 	Day       string
@@ -37,7 +37,7 @@ func EngagementActivityDaysInRange(
 ) ([]EngagementActivityDay, error) {
 	rows, err := q.Query(ctx, `
 select d.profile_id::text, d.day, d.kind, d.first_at
-from public.learning_activity_days d
+from learn.learning_activity_days d
 where d.first_at >= $1 and d.first_at < $2`, from, to)
 	if err != nil {
 		return nil, err
@@ -54,7 +54,7 @@ func EngagementCohortActivityDays(
 ) ([]EngagementActivityDay, error) {
 	rows, err := q.Query(ctx, `
 select d.profile_id::text, d.day, d.kind, d.first_at
-from public.learning_activity_days d
+from learn.learning_activity_days d
 where d.day >= $1::date and d.first_at < $2`, minDay.UTC(), to)
 	if err != nil {
 		return nil, err
@@ -98,7 +98,7 @@ func EngagementActivityProfileIDsAfter(
 select distinct u.profile_id::text
 from unnest($1::uuid[], $2::timestamptz[]) as u(profile_id, after_at)
 where exists (
-  select 1 from public.learning_activity_days d
+  select 1 from learn.learning_activity_days d
   where d.profile_id = u.profile_id
     and d.first_at >= u.after_at
     and d.first_at < $3
@@ -131,7 +131,7 @@ func EngagementVerifiedSolves(
 	}
 	rows, err := q.Query(ctx, `
 select c.profile_id::text, c.problem_id, c.consumed_at
-from public.learning_run_challenges c
+from learn.learning_run_challenges c
 where not (c.profile_id = any($1::uuid[]))
   and c.consumed_at >= $2 and c.consumed_at < $3
   and ($4 = '' or c.problem_id = $4)`, testProfileIDs, from, to, problemID)
@@ -176,7 +176,7 @@ select s.problem_id,
        count(*)::int,
        count(*) filter (where s.verdict = 'accepted')::int,
        count(*) filter (where s.verdict <> 'accepted')::int
-from public.problem_submissions s
+from learn.problem_submissions s
 where not (s.profile_id = any($1::uuid[]))
   and s.ingested_at >= $2 and s.ingested_at < $3
   and ($4 = '' or s.problem_id = $4)
@@ -212,7 +212,7 @@ func EngagementSubmissionCountsBefore(
 	}
 	rows, err := q.Query(ctx, `
 select u.idx::int, (
-  select count(*)::int from public.problem_submissions s
+  select count(*)::int from learn.problem_submissions s
   where s.profile_id = u.profile_id
     and s.problem_id = u.problem_id
     and s.ingested_at >= $1
@@ -251,7 +251,7 @@ func EngagementSubmissionFollowedOpeners(
 	}
 	rows, err := q.Query(ctx, `
 select u.idx::int, exists (
-  select 1 from public.problem_submissions s
+  select 1 from learn.problem_submissions s
   where s.profile_id = u.profile_id
     and s.problem_id = u.problem_id
     and s.ingested_at >= u.first_open

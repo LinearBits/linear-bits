@@ -17,7 +17,7 @@ func (r *Repository) CountStudyEventsInWindow(ctx context.Context, profileID str
 	err = r.db.Pool().QueryRow(ctx, `
 		select count(*)::int,
 		       count(distinct date(created_at at time zone 'UTC'))::int
-		from public.study_events
+		from learn.study_events
 		where profile_id = $1
 		  and created_at > $2
 		  and created_at <= $3`,

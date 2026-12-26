@@ -182,7 +182,7 @@ func (r *Repository) UpsertProgressWithIncrements(
 	}
 	stored := make(map[string][2]int, len(ids))
 	counters, err := tx.Query(ctx, `
-select problem_id, attempts, correct from public.problem_progress
+select problem_id, attempts, correct from learn.problem_progress
 where profile_id = $1 and problem_id = any($2::text[])`, uid, ids)
 	if err != nil {
 		return nil, nil, err
@@ -202,7 +202,7 @@ where profile_id = $1 and problem_id = any($2::text[])`, uid, ids)
 	}
 	seen := make(map[string][2]int, len(incrementIDs))
 	replays, err := tx.Query(ctx, `
-select increment_id::text, attempts, correct from public.learning_progress_increments
+select increment_id::text, attempts, correct from learn.learning_progress_increments
 where profile_id = $1 and increment_id = any($2::uuid[])`, uid, incrementIDs)
 	if err != nil {
 		return nil, nil, err
@@ -234,7 +234,7 @@ where profile_id = $1 and increment_id = any($2::uuid[])`, uid, incrementIDs)
 		attempts, correct := latchProgressIncrement(problemID, inc, base[0], base[1])
 		floors[problemID] = [2]int{base[0] + attempts, base[1] + correct}
 		if _, err := tx.Exec(ctx, `
-insert into public.learning_progress_increments (profile_id, increment_id, problem_id, attempts, correct)
+insert into learn.learning_progress_increments (profile_id, increment_id, problem_id, attempts, correct)
 values ($1, $2::uuid, $3, $4, $5)`, uid, inc.ID, problemID, attempts, correct); err != nil {
 			return nil, nil, err
 		}
@@ -247,7 +247,7 @@ values ($1, $2::uuid, $3, $4, $5)`, uid, inc.ID, problemID, attempts, correct); 
 		return nil, nil, err
 	}
 	if _, err := tx.Exec(ctx, `
-delete from public.learning_progress_increments
+delete from learn.learning_progress_increments
 where profile_id = $1 and created_at < now() - interval '30 days'`, uid); err != nil {
 		return nil, nil, err
 	}

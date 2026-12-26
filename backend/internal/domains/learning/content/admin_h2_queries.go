@@ -11,15 +11,15 @@ import (
 // Canonical schema-qualified table names owned by domains/learning/content for
 // the admin resource explorer.
 const (
-	AdminTableCourses       = "public.courses"
-	AdminTableTopics        = "public.topics"
-	AdminTableStoryRegions  = "public.story_regions"
-	AdminTableProblems      = "public.problems"
-	AdminTableItems         = "public.items"
-	AdminTableSolutions     = "public.solutions"
-	AdminTableTags          = "public.tags"
-	AdminTableQuizQuestions = "public.quiz_questions"
-	AdminTableQuizChoices   = "public.quiz_choices"
+	AdminTableCourses       = "learn.courses"
+	AdminTableTopics        = "learn.topics"
+	AdminTableStoryRegions  = "learn.story_regions"
+	AdminTableProblems      = "learn.problems"
+	AdminTableItems         = "learn.items"
+	AdminTableSolutions     = "learn.solutions"
+	AdminTableTags          = "learn.tags"
+	AdminTableQuizQuestions = "learn.quiz_questions"
+	AdminTableQuizChoices   = "learn.quiz_choices"
 )
 
 // AdminContentCourse is a single unarchived course row for the content-access matrix.
@@ -47,13 +47,13 @@ type AdminProblemPlacement struct {
 // UnknownCourseIDsTx returns the subset of ids that do not match an unarchived course.
 func UnknownCourseIDsTx(ctx context.Context, tx pgx.Tx, ids []string) ([]string, error) {
 	return unknownCatalogIDsTx(ctx, tx,
-		`select id from public.courses where id = any($1) and archived_at is null`, ids)
+		`select id from learn.courses where id = any($1) and archived_at is null`, ids)
 }
 
 // UnknownProblemIDsTx returns the subset of ids that do not match an unarchived problem.
 func UnknownProblemIDsTx(ctx context.Context, tx pgx.Tx, ids []string) ([]string, error) {
 	return unknownCatalogIDsTx(ctx, tx,
-		`select id from public.problems where id = any($1) and archived_at is null`, ids)
+		`select id from learn.problems where id = any($1) and archived_at is null`, ids)
 }
 
 func unknownCatalogIDsTx(ctx context.Context, tx pgx.Tx, query string, ids []string) ([]string, error) {
@@ -92,7 +92,7 @@ func ListContentAccessCourses(ctx context.Context, pool *pgxpool.Pool) ([]AdminC
 	rows, err := pool.Query(ctx, `
 select c.id, coalesce(nullif(btrim(c.title), ''), c.id), coalesce(c.family, ''),
   coalesce(c."group", ''), c.sort_order
-from public.courses c
+from learn.courses c
 where c.archived_at is null
 order by c.sort_order, c.title, c.id`)
 	if err != nil {
@@ -117,11 +117,11 @@ select p.id, coalesce(nullif(btrim(p.title), ''), p.id), coalesce(p.difficulty, 
   i.id, c.id, coalesce(nullif(btrim(c.title), ''), c.id),
   coalesce(t.id, ''), coalesce(t.title, ''),
   coalesce(nullif(btrim(i.difficulty), ''), p.difficulty, '')
-from public.problems p
-join public.items i on i.problem_id = p.id and i.kind = 'problem' and i.archived_at is null
+from learn.problems p
+join learn.items i on i.problem_id = p.id and i.kind = 'problem' and i.archived_at is null
   and i.published_at is not null
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
 where p.archived_at is null
   and (i.topic_id is null or t.id is not null)
 order by c.sort_order, c.title, c.id, t.sort_order nulls first, i.sort_order, i.id`)
@@ -145,10 +145,10 @@ order by c.sort_order, c.title, c.id, t.sort_order nulls first, i.sort_order, i.
 // AdminResolvedFreeSetCountSQL counts curated problem item IDs learners can still open.
 const AdminResolvedFreeSetCountSQL = `
 select count(*)::int
-from public.items i
-join public.problems p on p.id = i.problem_id and p.archived_at is null
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id
+from learn.items i
+join learn.problems p on p.id = i.problem_id and p.archived_at is null
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id
   and t.course_id = i.course_id and t.archived_at is null
 where i.id = any($1::text[])
   and i.kind = 'problem'
@@ -170,9 +170,9 @@ func CountResolvedFreeSet(ctx context.Context, pool *pgxpool.Pool, ids []string)
 func QueryDashboardCatalogCounts(ctx context.Context, pool *pgxpool.Pool) (courses, problems, items int, err error) {
 	err = pool.QueryRow(ctx, `
 select
-  (select count(*)::int from public.courses where archived_at is null),
-  (select count(*)::int from public.problems where archived_at is null),
-  (select count(*)::int from public.items where archived_at is null)`).Scan(&courses, &problems, &items)
+  (select count(*)::int from learn.courses where archived_at is null),
+  (select count(*)::int from learn.problems where archived_at is null),
+  (select count(*)::int from learn.items where archived_at is null)`).Scan(&courses, &problems, &items)
 	return courses, problems, items, err
 }
 
@@ -186,7 +186,7 @@ type AdminTemplateItemInfo struct {
 	EstimatedMinutes int
 }
 
-// LookupAdminPlanTemplateItems resolves item IDs against public.items and public.problems.
+// LookupAdminPlanTemplateItems resolves item IDs against learn.items and learn.problems.
 func LookupAdminPlanTemplateItems(
 	ctx context.Context,
 	q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) },
@@ -205,8 +205,8 @@ select
   ) as resolved,
   coalesce(i.title, ''), coalesce(i.kind, ''), coalesce(i.difficulty, ''),
   coalesce(i.estimated_minutes, 15)
-from public.items i
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+left join learn.problems p on p.id = i.problem_id
 where i.id = any($1::text[])`, itemIDs)
 	if err != nil {
 		return nil, err

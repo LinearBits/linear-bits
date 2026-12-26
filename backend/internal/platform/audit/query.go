@@ -12,7 +12,7 @@ type ActivityQuery interface {
 	Query(context.Context, string, ...any) (pgx.Rows, error)
 }
 
-// ActivityRow is one row from kernel.audit_logs without joining public.profiles.
+// ActivityRow is one row from platform.audit_logs without joining identity.users.
 type ActivityRow struct {
 	CreatedAt      time.Time
 	Action         string
@@ -39,7 +39,7 @@ func ListRecordActivity(
 	rows, err := q.Query(ctx, `
 select a.created_at, a.action, coalesce(a.actor_profile_id::text, ''), coalesce(a.actor_email, ''),
        coalesce(a.summary, ''), a.before_json, a.after_json
-from kernel.audit_logs a
+from platform.audit_logs a
 where a.resource = $1 and a.record_id = $2
 order by a.created_at
 limit $3`, resource, recordID, limit)

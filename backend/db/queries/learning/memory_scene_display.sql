@@ -1,6 +1,6 @@
 -- name: ListMemorySceneDisplayForProblem :many
 select *
-from public.memory_scene_display
+from learn.memory_scene_display
 where problem_id = sqlc.arg(problem_id)
 order by coalesce(sort_order, 2147483647), scene_id;
 
@@ -11,13 +11,13 @@ order by coalesce(sort_order, 2147483647), scene_id;
 -- serializes every other memory-scene admin write (content, retire/restore)
 -- for the same problem.
 select *
-from public.memory_scene_display
+from learn.memory_scene_display
 where problem_id = sqlc.arg(problem_id)
 order by coalesce(sort_order, 2147483647), scene_id
 for update;
 
 -- name: UpsertMemorySceneDisplay :one
-insert into public.memory_scene_display
+insert into learn.memory_scene_display
   (topic_id, problem_id, scene_id, sort_order, is_default, version,
    updated_by_profile_id, updated_by_email)
 values
@@ -34,7 +34,7 @@ on conflict (problem_id, scene_id) do update set
 returning *;
 
 -- name: ClearMemorySceneDefault :exec
-update public.memory_scene_display
+update learn.memory_scene_display
 set is_default = false,
     version = version + 1,
     updated_at = now(),

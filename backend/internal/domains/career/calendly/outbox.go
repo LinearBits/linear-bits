@@ -101,7 +101,7 @@ func (r *Repository) LinkProvisionedBookingInterview(ctx context.Context, id, ow
 func linkProvisionedBookingInterview(ctx context.Context, q sqlcgen.DBTX, id, ownerID, interviewSessionID string) (string, bool, error) {
 	var status string
 	err := q.QueryRow(ctx, `
-update crm_ops.appointments
+update collab.appointments
 set interview_session_id = $3::uuid
 where id = $1::uuid::text and owner_profile_id = $2::uuid and interview_session_id is null
 returning status`, id, ownerID, interviewSessionID).Scan(&status)
@@ -197,7 +197,7 @@ func enqueueBookingEffects(ctx context.Context, tx pgx.Tx, booking Booking, effe
 			return err
 		}
 		_, err = tx.Exec(ctx, `
-insert into crm_ops.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
+insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
 values ($1::uuid::text, $2, $3::jsonb, $4)
 on conflict (dedupe_key) do nothing`, booking.ID, kind, payload, dedupe)
 		return err
@@ -226,9 +226,9 @@ on conflict (dedupe_key) do nothing`, booking.ID, kind, payload, dedupe)
 		// Every created/canceled/rescheduled booking re-syncs the owner's
 		// connected calendars, queued only for owners who have one.
 		if _, err := tx.Exec(ctx, `
-insert into crm_ops.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
+insert into collab.calendly_booking_outbox (booking_id, effect_kind, payload, dedupe_key)
 select $1::uuid::text, $2, jsonb_build_object('booking', jsonb_build_object('id', $1::uuid::text, 'ownerProfileId', $3::uuid::text)), $4
-where exists (select 1 from crm_ops.calendly_calendar_connections where profile_id = $3::uuid)
+where exists (select 1 from collab.calendly_calendar_connections where profile_id = $3::uuid)
 on conflict (dedupe_key) do nothing`, booking.ID, effectCalendarSync, booking.OwnerProfileID, booking.ID+":"+effectCalendarSync+":"+version); err != nil {
 			return err
 		}
@@ -248,7 +248,7 @@ func (r *Repository) ClaimBookingEffects(ctx context.Context, workerID string, l
 	rows, err := r.db.Pool().Query(ctx, `
 with candidates as (
   select id
-  from crm_ops.calendly_booking_outbox
+  from collab.calendly_booking_outbox
   where delivered_at is null
     and dead_lettered_at is null
     and next_attempt_at <= now()
@@ -257,7 +257,7 @@ with candidates as (
   limit $1
   for update skip locked
 )
-update crm_ops.calendly_booking_outbox as outbox
+update collab.calendly_booking_outbox as outbox
 set locked_at = now(), locked_by = $2, attempts = outbox.attempts + 1, updated_at = now()
 from candidates
 where outbox.id = candidates.id
@@ -294,7 +294,7 @@ returning outbox.id, outbox.effect_kind, outbox.payload, outbox.attempts`, limit
 // the dead letter. The lease length is no longer consulted.
 func (r *Repository) RenewBookingEffect(ctx context.Context, id int64, workerID string, _ time.Duration) error {
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_booking_outbox
+update collab.calendly_booking_outbox
 set locked_at = now(), updated_at = now()
 where id = $1 and locked_by = $2
   and delivered_at is null and dead_lettered_at is null`, id, workerID)
@@ -316,7 +316,7 @@ const finishedBookingPayload = `payload #- '{booking,manageToken}' #- '{booking,
 
 func (r *Repository) CompleteBookingEffect(ctx context.Context, id int64, workerID string) error {
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_booking_outbox
+update collab.calendly_booking_outbox
 set delivered_at = now(), locked_at = null, locked_by = null, last_error = null, updated_at = now(),
     payload = `+finishedBookingPayload+`
 where id = $1 and locked_by = $2 and delivered_at is null and dead_lettered_at is null`, id, workerID)
@@ -331,7 +331,7 @@ where id = $1 and locked_by = $2 and delivered_at is null and dead_lettered_at i
 
 func (r *Repository) FailBookingEffect(ctx context.Context, id int64, workerID string, retryAfter time.Duration, message string, deadLetter bool) error {
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_booking_outbox
+update collab.calendly_booking_outbox
 set next_attempt_at = case when $5 then next_attempt_at else now() + ($3::bigint * interval '1 second') end,
     dead_lettered_at = case when $5 then now() else null end,
     payload = case when $5 then `+finishedBookingPayload+` else payload end,
@@ -353,7 +353,7 @@ where id = $1 and locked_by = $2 and delivered_at is null and dead_lettered_at i
 // failure after midnight dead-lettered the confirmation.
 func (r *Repository) DeferBookingEffect(ctx context.Context, id int64, workerID string, retryAfter time.Duration, message string) error {
 	tag, err := r.db.Pool().Exec(ctx, `
-update crm_ops.calendly_booking_outbox
+update collab.calendly_booking_outbox
 set next_attempt_at = now() + ($3::bigint * interval '1 second'),
     attempts = greatest(attempts - 1, 0),
     last_error = left($4, 2000), locked_at = null, locked_by = null, updated_at = now()

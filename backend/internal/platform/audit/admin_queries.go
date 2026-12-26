@@ -10,7 +10,7 @@ import (
 )
 
 // TableAuditLogs is the canonical schema-qualified audit table name.
-const TableAuditLogs = "kernel.audit_logs"
+const TableAuditLogs = "platform.audit_logs"
 
 // AdminQueryer is satisfied by *pgxpool.Pool and pgx.Tx.
 type AdminQueryer interface {
@@ -18,7 +18,7 @@ type AdminQueryer interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }
 
-// LogRow is one row from kernel.audit_logs for admin browsers and user activity.
+// LogRow is one row from platform.audit_logs for admin browsers and user activity.
 type LogRow struct {
 	ID           int64
 	SourceDomain string
@@ -55,25 +55,25 @@ func EstimatedRowCount(ctx context.Context, q AdminQueryer) (int64, error) {
 	var n int64
 	err := q.QueryRow(ctx, `
 select coalesce((select case
-  when c.reltuples < 0 then (select count(*) from kernel.audit_logs)
+  when c.reltuples < 0 then (select count(*) from platform.audit_logs)
   else c.reltuples::bigint
-end from pg_class c where c.oid = 'kernel.audit_logs'::regclass), 0)`).Scan(&n)
+end from pg_class c where c.oid = 'platform.audit_logs'::regclass), 0)`).Scan(&n)
 	return n, err
 }
 
-// ListLogs queries kernel.audit_logs with caller-supplied safe WHERE SQL and args.
+// ListLogs queries platform.audit_logs with caller-supplied safe WHERE SQL and args.
 func ListLogs(ctx context.Context, q AdminQueryer, whereSQL string, args []any, offset, limit int) ([]LogRow, int, bool, error) {
 	var total int
-	if err := q.QueryRow(ctx, "select count(*) from kernel.audit_logs where "+whereSQL, args...).Scan(&total); err != nil {
+	if err := q.QueryRow(ctx, "select count(*) from platform.audit_logs where "+whereSQL, args...).Scan(&total); err != nil {
 		return nil, 0, true, err
 	}
 	listArgs := append(append([]any{}, args...), offset, limit)
 	query := fmt.Sprintf(`
-select seq_id, source_domain, tenant_id::text, actor_profile_id::text,
-       coalesce(actor_email, user_email), coalesce(actor_role, role_type),
-       coalesce(action, ''), coalesce(resource, entity_type, entity_name, ''),
-       coalesce(record_id, entity_id), summary, ip_address, request_id, created_at
-from kernel.audit_logs
+select seq_id, source_domain, null::text, actor_profile_id::text,
+       actor_email, actor_role,
+       coalesce(action, ''), coalesce(resource, ''),
+       record_id, summary, ip_address, nullif(metadata ->> 'request_id', ''), created_at
+from platform.audit_logs
 where %s
 order by seq_id desc
 offset $%d limit $%d`, whereSQL, len(args)+1, len(args)+2)
@@ -98,12 +98,12 @@ offset $%d limit $%d`, whereSQL, len(args)+1, len(args)+2)
 func LoadLogDetail(ctx context.Context, q AdminQueryer, id int64) (LogDetail, error) {
 	var d LogDetail
 	err := q.QueryRow(ctx, `
-select seq_id, source_domain, tenant_id::text, actor_profile_id::text,
-       coalesce(actor_email, user_email), coalesce(actor_role, role_type),
-       coalesce(action, ''), coalesce(resource, entity_type, entity_name, ''),
-       coalesce(record_id, entity_id), summary, ip_address, request_id, created_at,
-       user_agent, before_json, coalesce(after_json, case when changes <> '{}'::jsonb then changes end)
-from kernel.audit_logs
+select seq_id, source_domain, null::text, actor_profile_id::text,
+       actor_email, actor_role,
+       coalesce(action, ''), coalesce(resource, ''),
+       record_id, summary, ip_address, nullif(metadata ->> 'request_id', ''), created_at,
+       user_agent, before_json, after_json
+from platform.audit_logs
 where seq_id = $1`, id).Scan(&d.ID, &d.SourceDomain, &d.TenantID, &d.ActorID, &d.ActorEmail, &d.ActorRole, &d.Action,
 		&d.Resource, &d.RecordID, &d.Summary, &d.IP, &d.RequestID, &d.CreatedAt,
 		&d.UserAgent, &d.Before, &d.After)
@@ -115,17 +115,17 @@ func LoadFacets(ctx context.Context, q AdminQueryer, visibilitySQL string) (acti
 	actions, resources, sources = []FacetCount{}, []FacetCount{}, []FacetCount{}
 	query := fmt.Sprintf(`
 select 'action' as kind, coalesce(action, '') as value, count(*) as n
-from kernel.audit_logs
+from platform.audit_logs
 where created_at >= now() - interval '365 days' and coalesce(action, '') <> '' and (%s)
 group by 2
 union all
-select 'resource', coalesce(resource, entity_type, entity_name, ''), count(*)
-from kernel.audit_logs
-where created_at >= now() - interval '365 days' and coalesce(resource, entity_type, entity_name, '') <> '' and (%s)
+select 'resource', coalesce(resource, ''), count(*)
+from platform.audit_logs
+where created_at >= now() - interval '365 days' and coalesce(resource, '') <> '' and (%s)
 group by 2
 union all
 select 'source', source_domain, count(*)
-from kernel.audit_logs
+from platform.audit_logs
 where created_at >= now() - interval '365 days' and (%s)
 group by 2
 order by 1, 3 desc, 2`, visibilitySQL, visibilitySQL, visibilitySQL)
@@ -155,8 +155,8 @@ order by 1, 3 desc, 2`, visibilitySQL, visibilitySQL, visibilitySQL)
 // ListUserActivity returns up to 30 recent audit rows for a profile.
 func ListUserActivity(ctx context.Context, q AdminQueryer, profileID string, ownerView bool, excludedActions []string) ([]LogRow, error) {
 	const head = `
-select seq_id, actor_profile_id::text, actor_email, actor_role, action, coalesce(resource, entity_name, ''), coalesce(record_id, entity_id), summary, ip_address, request_id, created_at
-from kernel.audit_logs
+select seq_id, actor_profile_id::text, actor_email, actor_role, action, coalesce(resource, ''), record_id, summary, ip_address, nullif(metadata ->> 'request_id', ''), created_at
+from platform.audit_logs
 `
 	const tail = `
 order by seq_id desc
@@ -190,7 +190,7 @@ func PriorXPAdjustment(ctx context.Context, q AdminQueryer, recordID, ref string
 	}
 	err = q.QueryRow(ctx, `
 select (after_json->>'delta')::int, (after_json->>'xp')::int
-from kernel.audit_logs
+from platform.audit_logs
 where resource = 'profiles' and record_id = $1 and action = 'xp_adjust'
   and after_json->>'operation_ref' = $2
 order by created_at
@@ -211,7 +211,7 @@ func CompInviteExpiresAtByOpRef(ctx context.Context, q AdminQueryer, recordID, o
 	}
 	var expiresAt string
 	err := q.QueryRow(ctx, `
-select coalesce(after_json->>'expires_at', '') from kernel.audit_logs
+select coalesce(after_json->>'expires_at', '') from platform.audit_logs
 where resource = 'comp_invitations' and record_id = $1 and after_json->>'operation_ref' = $2
 limit 1`, recordID, opRef).Scan(&expiresAt)
 	if database.IsNoRows(err) {
@@ -230,7 +230,7 @@ func WasCommentLastRemovedByModeration(ctx context.Context, q AdminQueryer, comm
 	err := q.QueryRow(ctx, `
 select coalesce((
   select action = $2 and created_at >= $4
-  from kernel.audit_logs
+  from platform.audit_logs
   where resource = 'orbit_comments' and record_id = $1 and action in ($2, $3)
   order by seq_id desc
   limit 1

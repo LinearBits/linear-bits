@@ -287,7 +287,7 @@ L.push('-- Regenerate: npm run export-memory-room-specs-sql — (from linear-lea
 L.push('-- Source of truth stays src/content/_generated/; this is the queryable mirror the');
 L.push('-- admin review desk reads (migration 189).');
 L.push('--');
-L.push('-- Touches ONLY the three derived tables. public.memory_room_annotations holds operator');
+L.push('-- Touches ONLY the three derived tables. learn.memory_room_annotations holds operator');
 L.push('-- placements that cannot be regenerated and is never mentioned below.');
 L.push(`-- Grammar ${MEMORY_ROOM_SPEC_GRAMMAR}, source digest ${MEMORY_ROOM_SPEC_SOURCE_DIGEST}.`);
 L.push(`-- Authored room specs ${itemIds.length}.`);
@@ -296,7 +296,7 @@ L.push('begin;');
 L.push('');
 
 L.push('-- memory_room_specs: one row per authored room.');
-L.push(`insert into public.memory_room_specs (${SPEC_COLUMNS.join(', ')})`);
+L.push(`insert into learn.memory_room_specs (${SPEC_COLUMNS.join(', ')})`);
 L.push('values');
 L.push(itemIds.map((itemId) => `  (${specValues(itemId)})`).join(',\n'));
 L.push('on conflict (item_id) do update set');
@@ -318,7 +318,7 @@ L.push('');
 // memory_room_similar takes their edges with them, which is why this runs
 // before the graph is rebuilt below.
 L.push('-- Prune rooms that no longer exist in the generated index.');
-L.push(`delete from public.memory_room_specs\nwhere item_id <> all (${sqlTextArray(itemIds)});`);
+L.push(`delete from learn.memory_room_specs\nwhere item_id <> all (${sqlTextArray(itemIds)});`);
 L.push('');
 
 // The graph is small and wholly derived, so it is rebuilt rather than merged:
@@ -326,11 +326,9 @@ L.push('');
 // delete-then-insert cannot leave a stale edge behind the way an upsert-only
 // pass would.
 L.push('-- memory_room_similar: rebuilt wholesale — every row is derived.');
-L.push('delete from public.memory_room_similar;');
+L.push('delete from learn.memory_room_similar;');
 if (similarEdges.length) {
-  L.push(
-    'insert into public.memory_room_similar (source_item_id, target_item_id, relation, score)',
-  );
+  L.push('insert into learn.memory_room_similar (source_item_id, target_item_id, relation, score)');
   L.push('values');
   L.push(
     similarEdges
@@ -343,9 +341,9 @@ if (similarEdges.length) {
 }
 L.push('');
 L.push('-- memory_room_assets: exact problem-to-image links from the published catalog.');
-L.push('delete from public.memory_room_assets;');
+L.push('delete from learn.memory_room_assets;');
 L.push(
-  'insert into public.memory_room_assets (item_id, room_id, logical_path, asset_key, sha256, source_image_path)',
+  'insert into learn.memory_room_assets (item_id, room_id, logical_path, asset_key, sha256, source_image_path)',
 );
 L.push('values');
 L.push(

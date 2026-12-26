@@ -38,12 +38,12 @@ func TestPublishWaitsForAnInFlightPrerequisiteUnpublish(t *testing.T) {
 	const prerequisite = "publish-atomic-prereq-test"
 	const dependent = "publish-atomic-dependent-test"
 	t.Cleanup(func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, course)
 	})
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, $1)`, course); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, $1)`, course); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, $1)`, topic, course); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, $1)`, topic, course); err != nil {
 		t.Fatal(err)
 	}
 	for _, in := range []struct {
@@ -51,7 +51,7 @@ func TestPublishWaitsForAnInFlightPrerequisiteUnpublish(t *testing.T) {
 		prereqs []string
 	}{{prerequisite, []string{}}, {dependent, []string{prerequisite}}} {
 		if _, err := pool.Exec(ctx, `
-insert into public.items (
+insert into learn.items (
   id, course_id, topic_id, kind, title, curriculum_role, required_for_completion, prereqs, lesson_body
 ) values ($1, $2, $3, 'reading', $1, 'reference', false, $4,
           '{"kind":"lesson","blocks":[]}'::jsonb)`, in.id, course, topic, in.prereqs); err != nil {
@@ -69,7 +69,7 @@ insert into public.items (
 		t.Fatal(err)
 	}
 	defer unpublish.Rollback(context.Background()) //nolint:errcheck
-	if _, err := unpublish.Exec(ctx, `update public.items set published_at = null where id = $1`, prerequisite); err != nil {
+	if _, err := unpublish.Exec(ctx, `update learn.items set published_at = null where id = $1`, prerequisite); err != nil {
 		t.Fatal(err)
 	}
 
@@ -121,23 +121,23 @@ func TestMutualPrerequisitePublishesDoNotDeadlock(t *testing.T) {
 	const first = "publish-mutual-a-test"
 	const second = "publish-mutual-b-test"
 	cleanup := func() {
-		_, _ = pool.Exec(context.Background(), `delete from public.courses where id = $1`, course)
-		_, _ = pool.Exec(context.Background(), `delete from public.problems where id = $1`, problem)
+		_, _ = pool.Exec(context.Background(), `delete from learn.courses where id = $1`, course)
+		_, _ = pool.Exec(context.Background(), `delete from learn.problems where id = $1`, problem)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
-	if _, err := pool.Exec(ctx, `insert into public.courses (id, title) values ($1, $1)`, course); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.courses (id, title) values ($1, $1)`, course); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.topics (id, course_id, title) values ($1, $2, $1)`, topic, course); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.topics (id, course_id, title) values ($1, $2, $1)`, topic, course); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := pool.Exec(ctx, `insert into public.problems (id, title) values ($1, $1)`, problem); err != nil {
+	if _, err := pool.Exec(ctx, `insert into learn.problems (id, title) values ($1, $1)`, problem); err != nil {
 		t.Fatal(err)
 	}
 	for _, in := range [][2]string{{first, second}, {second, first}} {
 		if _, err := pool.Exec(ctx, `
-insert into public.items (
+insert into learn.items (
   id, course_id, topic_id, kind, title, curriculum_role, required_for_completion, prereqs, problem_id
 ) values ($1, $2, $3, 'problem', $1, 'reference', false, $4, $5)`,
 			in[0], course, topic, []string{in[1]}, problem); err != nil {
@@ -151,7 +151,7 @@ insert into public.items (
 		t.Fatal(err)
 	}
 	defer blocker.Rollback(context.Background()) //nolint:errcheck
-	if _, err := blocker.Exec(ctx, `select id from public.problems where id = $1 for update`, problem); err != nil {
+	if _, err := blocker.Exec(ctx, `select id from learn.problems where id = $1 for update`, problem); err != nil {
 		t.Fatal(err)
 	}
 
@@ -168,7 +168,7 @@ insert into public.items (
 		var waiting int
 		if err := pool.QueryRow(ctx, `
 select count(*) from pg_stat_activity
-where datname = current_database() and wait_event_type = 'Lock' and query like '%public.%'`,
+where datname = current_database() and wait_event_type = 'Lock' and query like '%learn.%'`,
 		).Scan(&waiting); err != nil {
 			t.Fatal(err)
 		}

@@ -47,23 +47,30 @@ func TestReferralClaimPaysClaimantNowAndReferrerOnActivation(t *testing.T) {
 	const paidID = "52000000-0000-4000-8000-000000000294"
 	ids := []string{referrerID, claimantID, unverifiedID, paidID}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.referral_codes where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.problem_attempts where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_codes where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from learn.problem_attempts where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from billing.subscription_events where profile_id = any($1::uuid[])`, ids)
 		_, _ = pool.Exec(ctx, `delete from billing.purchases where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($1::text[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($1::text[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, ids)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, plan_id, subscription_status, email_verified_at)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'referrer-291@example.com', 'Referrer', false, 'free', 'none', now()),
-  ($2, 'claimant-291@example.com', 'Claimant', false, 'free', 'none', now()),
-  ($3, 'unverified-291@example.com', 'Unverified', false, 'free', 'none', null),
-  ($4, 'paid-291@example.com', 'Paid', false, 'free', 'none', now())`,
+  ($1, 'referrer-291@example.com', 'Referrer', false, now()),
+  ($2, 'claimant-291@example.com', 'Claimant', false, now()),
+  ($3, 'unverified-291@example.com', 'Unverified', false, null),
+  ($4, 'paid-291@example.com', 'Paid', false, now())`,
+		referrerID, claimantID, unverifiedID, paidID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none'), ($2, 'free', 'none'), ($3, 'free', 'none'), ($4, 'free', 'none')`,
 		referrerID, claimantID, unverifiedID, paidID); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +118,7 @@ select $1, id, 700, 'completed' from billing.offers limit 1`, paidID); err != ni
 		t.Fatalf("read-only me minted a link: %+v", readOnlyStatus)
 	}
 	var codeCount int
-	if err := pool.QueryRow(ctx, `select count(*) from public.referral_codes where profile_id = $1::uuid`,
+	if err := pool.QueryRow(ctx, `select count(*) from platform.referral_codes where profile_id = $1::uuid`,
 		referrerID).Scan(&codeCount); err != nil || codeCount != 0 {
 		t.Fatalf("read-only me left %d codes: %v", codeCount, err)
 	}
@@ -161,12 +168,12 @@ select $1, id, 700, 'completed' from billing.offers limit 1`, paidID); err != ni
 		t.Fatalf("claim status=%d body=%s", rec.Code, rec.Body.String())
 	}
 	var plan, status string
-	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from public.profiles where id = $1`, claimantID).Scan(&plan, &status); err != nil || plan != "pro" || status != "comp" {
+	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from billing.accounts where user_id = $1`, claimantID).Scan(&plan, &status); err != nil || plan != "pro" || status != "comp" {
 		t.Fatalf("claimant plan=%s status=%s err=%v", plan, status, err)
 	}
 	var claims int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where source = 'referral' and redeemed_by_profile_id = $1 and referrer_profile_id = $2
   and referrer_rewarded_at is null`, claimantID, referrerID).Scan(&claims); err != nil || claims != 1 {
 		t.Fatalf("claim rows=%d err=%v", claims, err)
@@ -180,23 +187,23 @@ where source = 'referral' and redeemed_by_profile_id = $1 and referrer_profile_i
 	if n, err := worker.RewardDue(ctx); err != nil || n != 0 {
 		t.Fatalf("reward before activation: n=%d err=%v", n, err)
 	}
-	if err := pool.QueryRow(ctx, `select plan_id from public.profiles where id = $1`, referrerID).Scan(&plan); err != nil || plan != "free" {
+	if err := pool.QueryRow(ctx, `select plan_id from billing.accounts where user_id = $1`, referrerID).Scan(&plan); err != nil || plan != "free" {
 		t.Fatalf("referrer paid early: plan=%s err=%v", plan, err)
 	}
 	if _, err := pool.Exec(ctx, `
-insert into public.problem_attempts (id, profile_id, problem_id, kind, correct)
+insert into learn.problem_attempts (id, profile_id, problem_id, kind, correct)
 values (gen_random_uuid(), $1, 'two-sum-sorted', 'recall', true)`, claimantID); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := worker.RewardDue(ctx); err != nil || n != 1 {
 		t.Fatalf("reward after activation: n=%d err=%v", n, err)
 	}
-	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from public.profiles where id = $1`, referrerID).Scan(&plan, &status); err != nil || plan != "pro" || status != "comp" {
+	if err := pool.QueryRow(ctx, `select plan_id, subscription_status from billing.accounts where user_id = $1`, referrerID).Scan(&plan, &status); err != nil || plan != "pro" || status != "comp" {
 		t.Fatalf("referrer plan=%s status=%s err=%v", plan, status, err)
 	}
 	var rewards int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where source = 'referral' and redeemed_by_profile_id = $1 and referrer_profile_id is null`, referrerID).Scan(&rewards); err != nil || rewards != 1 {
 		t.Fatalf("reward rows=%d err=%v", rewards, err)
 	}
@@ -226,7 +233,7 @@ where profile_id = $1 and status = 'comp' and plan_id = 'pro' and previous_plan 
 		t.Fatalf("claimant status before revocation = %+v: %v", activeClaim, err)
 	}
 	tag, err := pool.Exec(ctx, `
-update public.comp_invitations set revoked_at = now()
+update platform.comp_invitations set revoked_at = now()
 where source = 'referral' and redeemed_by_profile_id = $1::uuid and referrer_profile_id = $2::uuid`,
 		claimantID, referrerID)
 	if err != nil || tag.RowsAffected() != 1 {
@@ -264,20 +271,26 @@ func TestReferralClaimStillCountsAfterTheReferrerIsErased(t *testing.T) {
 	const claimantID = "52000000-0000-4000-8000-000000000423"
 	ids := []string{firstReferrerID, secondReferrerID, claimantID}
 	clean := func() {
-		_, _ = pool.Exec(ctx, `delete from public.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.referral_codes where profile_id = any($1::uuid[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from kernel.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($1::text[])`, ids)
-		_, _ = pool.Exec(ctx, `delete from public.profiles where id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.comp_invitations where redeemed_by_profile_id = any($1::uuid[]) or referrer_profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.referral_codes where profile_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from billing.accounts where user_id = any($1::uuid[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from platform.audit_logs where actor_profile_id = any($1::uuid[]) or record_id = any($1::text[])`, ids)
+		_, _ = pool.Exec(ctx, `delete from identity.users where id = any($1::uuid[])`, ids)
 	}
 	clean()
 	defer clean()
 	if _, err := pool.Exec(ctx, `
-insert into public.profiles
-  (id, email, display_name, is_anonymous, plan_id, subscription_status, email_verified_at)
+insert into identity.users (id, email, display_name, is_anonymous, email_verified_at)
 values
-  ($1, 'referrer-a-420@example.com', 'Referrer A', false, 'free', 'none', now()),
-  ($2, 'referrer-b-420@example.com', 'Referrer B', false, 'free', 'none', now()),
-  ($3, 'claimant-420@example.com', 'Claimant', false, 'free', 'none', now())`,
+  ($1, 'referrer-a-420@example.com', 'Referrer A', false, now()),
+  ($2, 'referrer-b-420@example.com', 'Referrer B', false, now()),
+  ($3, 'claimant-420@example.com', 'Claimant', false, now())`,
+		firstReferrerID, secondReferrerID, claimantID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+insert into billing.accounts (user_id, plan_id, subscription_status)
+values ($1, 'free', 'none'), ($2, 'free', 'none'), ($3, 'free', 'none')`,
 		firstReferrerID, secondReferrerID, claimantID); err != nil {
 		t.Fatal(err)
 	}
@@ -320,14 +333,14 @@ values
 	}
 	var marked bool
 	if err := pool.QueryRow(ctx, `
-select referral_claim from public.comp_invitations
+select referral_claim from platform.comp_invitations
 where source = 'referral' and redeemed_by_profile_id = $1::uuid`, claimantID).Scan(&marked); err != nil || !marked {
 		t.Fatalf("claim row referral_claim=%v err=%v", marked, err)
 	}
 
 	// What erasure of the referrer does to the claim row (profile erasure plan).
 	if _, err := pool.Exec(ctx, `
-update public.comp_invitations set referrer_profile_id = null
+update platform.comp_invitations set referrer_profile_id = null
 where source = 'referral' and referrer_profile_id = $1::uuid`, firstReferrerID); err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +349,7 @@ where source = 'referral' and referrer_profile_id = $1::uuid`, firstReferrerID);
 	}
 	var claims int
 	if err := pool.QueryRow(ctx, `
-select count(*) from public.comp_invitations
+select count(*) from platform.comp_invitations
 where source = 'referral' and redeemed_by_profile_id = $1::uuid`, claimantID).Scan(&claims); err != nil || claims != 1 {
 		t.Fatalf("claim rows=%d err=%v", claims, err)
 	}
@@ -350,7 +363,7 @@ where source = 'referral' and redeemed_by_profile_id = $1::uuid`, claimantID).Sc
 
 	// The index backs the check even if a racing writer skipped it.
 	_, err = pool.Exec(ctx, `
-insert into public.comp_invitations
+insert into platform.comp_invitations
   (email, plan_id, duration, note, expires_at, redeemed_at, redeemed_by_profile_id,
    granted_until, source, referrer_profile_id, referral_claim)
 values ('claimant-420@example.com', 'pro', 'week', 'Referral: claimed a free week with a member''s code',

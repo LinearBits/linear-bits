@@ -13,11 +13,11 @@ import (
 // SchemaFallback is the plan for a schema whose owning module is not compiled
 // into this binary.
 //
-// Core migrations create the linear_job schema in every database, and a
+// Core migrations create the jobs schema in every database, and a
 // database that once ran with Jobs keeps its rows after a rebuild without it.
 // Nobody here knows those tables, so the rules are read from the catalog the
 // way the core plan reads intent: each foreign key from the schema to
-// public.profiles says what its row is, and the fallback does by hand what the
+// identity.users says what its row is, and the fallback does by hand what the
 // key's ON DELETE action would have done.
 //
 //	cascade              the person's row                -> delete

@@ -33,14 +33,11 @@ import (
 // PrivacyPlan is the identity domain's plan.
 func PrivacyPlan() privacy.Plan {
 	return privacy.Plan{
-		Owner:             "identity/profile",
-		RoomDocClaimGuard: PersonalRoomClaimGuardSQL,
-		RoomDocOwnedSQL:   PersonalOwnedRoomDocSQL,
+		Owner: "identity/profile",
 		ErasureRules: slices.Concat(
 			erasureIdentityRules,
 			erasureFilesRules,
 			erasureLearningRules,
-			erasureDocumentRules,
 			erasureSupportRules,
 		),
 		ExportQueries: slices.Concat(
@@ -82,7 +79,7 @@ func (r *Repository) erasePreScrubByEmail(ctx context.Context, db VerifiedEmailQ
 	var email string
 	err := db.QueryRow(ctx, `
 select lower(btrim(email))
-  from public.profiles
+  from identity.users
  where id = $1
    and email_verified_at is not null
    and nullif(btrim(email), '') is not null`, profileID).Scan(&email)
@@ -121,8 +118,9 @@ type GuestPurgeFailures interface {
 const abandonedGuestWhere = `p.is_anonymous
    and p.account_status = 'active'
    and p.email is null and p.password_hash is null and p.username is null
-   and p.registered_at is null and p.stripe_customer_id is null
-   and not p.is_admin and not p.is_test
+   and p.registered_at is null
+   and not p.is_test
+   and not exists (select 1 from identity.user_roles ur where ur.user_id = p.id)
    and p.created_at < $1 and p.updated_at < $1`
 
 // GuestPurgeOption configures PurgeAbandonedGuests with domain-owned filters.
@@ -191,7 +189,7 @@ func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Re
 	if skipIDs == nil {
 		skipIDs = []pgtype.UUID{}
 	}
-	rows, err := db.Query(ctx, `select p.id from public.profiles p where `+where+`
+	rows, err := db.Query(ctx, `select p.id from identity.users p where `+where+`
    and not (p.id = any($3::uuid[]))
  order by p.created_at limit $2`, cutoff, limit, skipIDs)
 	if err != nil {
@@ -239,7 +237,7 @@ func purgeAbandonedGuest(ctx context.Context, db guestPurgeDB, plan *privacy.Reg
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	var locked int
-	err = tx.QueryRow(ctx, `select 1 from public.profiles p where p.id = $2 and `+where+`
+	err = tx.QueryRow(ctx, `select 1 from identity.users p where p.id = $2 and `+where+`
  for update of p`, cutoff, id).Scan(&locked)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
@@ -250,7 +248,7 @@ func purgeAbandonedGuest(ctx context.Context, db guestPurgeDB, plan *privacy.Reg
 	if err := plan.Erase(ctx, tx, id); err != nil {
 		return false, err
 	}
-	if _, err := tx.Exec(ctx, `delete from public.profiles where id = $1`, id); err != nil {
+	if _, err := tx.Exec(ctx, `delete from identity.users where id = $1`, id); err != nil {
 		return false, err
 	}
 	return true, tx.Commit(ctx)

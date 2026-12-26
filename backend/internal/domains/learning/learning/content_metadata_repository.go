@@ -42,7 +42,7 @@ func (r *Repository) MemoryRoomOperatorMetadata(
 	err = r.db.Pool().QueryRow(ctx, `
 select created_at, updated_at, status_changed_at, publish_status,
        updated_by_email, version
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = $1 and room_id = $2`, itemID, roomID).Scan(
 		&createdAt, &updatedAt, &statusChangedAt, &status, &updatedBy, &version,
 	)
@@ -63,7 +63,7 @@ where item_id = $1 and room_id = $2`, itemID, roomID).Scan(
 	var assetKey, sourceImagePath string
 	err = r.db.Pool().QueryRow(ctx, `
 select asset_key, source_image_path
-from public.memory_room_assets
+from learn.memory_room_assets
 where item_id = $1 and room_id = $2`, itemID, roomID).Scan(&assetKey, &sourceImagePath)
 	switch {
 	case err == nil:
@@ -95,7 +95,7 @@ func (r *Repository) IllustrationOperatorMetadata(
 		var version int64
 		err := r.db.Pool().QueryRow(ctx, `
 select created_at, updated_at, updated_by_email, art_src, source, version
-from public.memory_scene_overrides
+from learn.memory_scene_overrides
 where problem_id = $1 and scene_id = $2`, itemID, sampleID).Scan(
 			&createdAt, &updatedAt, &updatedBy, &artSrc, &sceneSource, &version,
 		)

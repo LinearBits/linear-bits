@@ -24,26 +24,20 @@ func TestTreeVersionsAreOrdered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Concurrent feature branches keep appending migrations, so assert structure
-	// rather than an exact count or a specific latest file (both churn on every
-	// new migration): non-empty, a stable 001 origin, and strictly increasing
-	// unique numeric prefixes above a floor that can only rise.
-	if len(versions) < 9 {
-		t.Fatalf("migration count = %d, want at least 9", len(versions))
+	if len(versions) < 12 {
+		t.Fatalf("migration count = %d, want at least 12", len(versions))
 	}
-	if versions[0] != "001_platform_extensions_and_schemas" {
+	if versions[0] != "base/001_extensions_and_ledger" {
 		t.Fatalf("first migration = %q", versions[0])
 	}
-	// Migrate keys migrations by the full filename stem, so the invariants that
-	// matter are unique versions and ascending order. The unified tree
-	// (re-baselined 2026-11-30) has no gaps or shared prefixes; the naming rule
-	// is enforced canonically by scripts/check-migrations.sh
-	// (`make db-check`).
-	prev := 0
-	prevVersion := ""
+	// Migrate keys modular migrations by "<module>/<filename_stem>", so each
+	// module has ascending unique prefixes in canonical ModuleOrder.
 	seen := make(map[string]bool, len(versions))
+	prevByMod := make(map[string]int)
+	prevVersion := ""
 	for _, version := range versions {
-		prefix, _, ok := strings.Cut(version, "_")
+		mod, file := cutModule(version)
+		prefix, _, ok := strings.Cut(file, "_")
 		if !ok || (len(prefix) != 3 && len(prefix) != 14) {
 			t.Fatalf("invalid migration name %q", version)
 		}
@@ -55,13 +49,13 @@ func TestTreeVersionsAreOrdered(t *testing.T) {
 			t.Fatalf("duplicate migration version %q", version)
 		}
 		seen[version] = true
-		if n < prev {
-			t.Fatalf("migrations must not go backwards: got %d after %d (%q)", n, prev, version)
+		if n < prevByMod[mod] {
+			t.Fatalf("migrations in %s must not go backwards: got %d after %d (%q)", mod, n, prevByMod[mod], version)
 		}
 		if prevVersion != "" && CompareVersions(version, prevVersion) <= 0 {
 			t.Fatalf("migrations must be ascending: %q after %q", version, prevVersion)
 		}
-		prev = n
+		prevByMod[mod] = n
 		prevVersion = version
 	}
 }

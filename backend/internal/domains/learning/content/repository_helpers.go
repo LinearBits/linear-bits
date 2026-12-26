@@ -113,7 +113,7 @@ func (r *Repository) RowExists(ctx context.Context, entity, id string) (bool, er
 		filter = " and deleted_at is null"
 	}
 	err := r.db.Pool().QueryRow(ctx,
-		`select exists(select 1 from public.`+table+` where id = $1`+filter+`)`, id).Scan(&exists)
+		`select exists(select 1 from learn.`+table+` where id = $1`+filter+`)`, id).Scan(&exists)
 	return exists, err
 }
 

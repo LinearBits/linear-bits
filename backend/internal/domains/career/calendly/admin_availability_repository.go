@@ -50,10 +50,6 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 	if !ownerExists {
 		return nil, errAdminNotFound
 	}
-	tenantID, err := r.tenantID(ctx, tx, ownerUUID)
-	if err != nil {
-		return nil, err
-	}
 	before, err := availabilityWithTx(ctx, tx, ownerID)
 	if err != nil {
 		return nil, err
@@ -74,7 +70,7 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 			starts[i] = int32(rule.StartMinute)
 			ends[i] = int32(rule.EndMinute)
 		}
-		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{TenantID: tenantID, OwnerID: ownerUUID, Days: days, Starts: starts, Ends: ends}); err != nil {
+		if err := qtx.InsertCalendlyRules(ctx, sqlcgen.InsertCalendlyRulesParams{OwnerID: ownerUUID, Days: days, Starts: starts, Ends: ends}); err != nil {
 			return nil, err
 		}
 	}
@@ -123,16 +119,11 @@ func (r *Repository) AdminUpsertOverride(ctx context.Context, actor *identitykit
 	if !ownerExists {
 		return nil, errAdminNotFound
 	}
-	tenantID, err := r.tenantID(ctx, tx, ownerUUID)
-	if err != nil {
-		return nil, err
-	}
 	before, err := availabilityWithTx(ctx, tx, ownerID)
 	if err != nil {
 		return nil, err
 	}
 	row, err := r.q.WithTx(tx).UpsertCalendlyOverride(ctx, sqlcgen.UpsertCalendlyOverrideParams{
-		TenantID: tenantID,
 		OwnerID: ownerUUID, OnDate: onDate, Available: override.Available,
 		StartMinute: nInt(override.StartMinute), EndMinute: nInt(override.EndMinute),
 	})
@@ -208,7 +199,7 @@ func (r *Repository) AdminDeleteOverride(ctx context.Context, actor *identitykit
 
 func availabilityWithTx(ctx context.Context, tx pgx.Tx, ownerID string) (*Availability, error) {
 	rules := make([]AvailabilityRule, 0)
-	rows, err := tx.Query(ctx, "select id::text, day_of_week, start_minute, end_minute from crm_ops.calendly_availability_rules where owner_profile_id=$1::uuid order by day_of_week,start_minute", ownerID)
+	rows, err := tx.Query(ctx, "select id::text, day_of_week, start_minute, end_minute from collab.calendly_availability_rules where owner_profile_id=$1::uuid order by day_of_week,start_minute", ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +217,7 @@ func availabilityWithTx(ctx context.Context, tx pgx.Tx, ownerID string) (*Availa
 	}
 	rows.Close()
 	overrides := make([]Override, 0)
-	rows, err = tx.Query(ctx, "select id::text, on_date::text, available, start_minute, end_minute from crm_ops.calendly_availability_overrides where owner_profile_id=$1::uuid order by on_date", ownerID)
+	rows, err = tx.Query(ctx, "select id::text, on_date::text, available, start_minute, end_minute from collab.calendly_availability_overrides where owner_profile_id=$1::uuid order by on_date", ownerID)
 	if err != nil {
 		return nil, err
 	}

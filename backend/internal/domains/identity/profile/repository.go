@@ -52,6 +52,7 @@ type Repository struct {
 	legacyJobsPrivacy  *LegacyJobsPrivacy
 	platformAISettings PlatformAISettingsRepository
 	preScrubEmailHooks []PreScrubEmailHook
+	hydrators          AccountHydrators
 	ownershipPorts
 }
 
@@ -64,7 +65,7 @@ func WithPlatformAISettingsStore(store PlatformAISettingsRepository) RepositoryO
 }
 
 // WithPreScrubEmailHook appends a pre-erasure hook that receives the account's
-// verified email address before public.profiles clears it.
+// verified email address before identity.users clears it.
 func WithPreScrubEmailHook(hook PreScrubEmailHook) RepositoryOption {
 	return func(r *Repository) {
 		if hook != nil {
@@ -105,16 +106,18 @@ func (r *Repository) CreateGuest(ctx context.Context) (*identitykit.GuestSession
 	}
 	const maxAttempts = 8
 	for attempt := 0; attempt < maxAttempts; attempt++ {
-		code, err := database.NewPersonalRoomCode()
-		if err != nil {
-			return nil, err
+		if attempt > 0 {
+			token, err = database.NewSessionToken()
+			if err != nil {
+				return nil, err
+			}
 		}
-		row, err := r.q.CreateGuestProfile(ctx, sqlcgen.CreateGuestProfileParams{
-			SessionToken:     pgtype.Text{String: token, Valid: true},
-			PersonalRoomCode: pgtype.Text{String: code, Valid: true},
-		})
+		row, err := r.q.CreateGuestProfile(ctx, pgtype.Text{String: token, Valid: true})
 		if err == nil {
 			p := profileFromCreateGuestRow(row)
+			if err := r.ensureRoomCode(ctx, &p); err != nil {
+				return nil, err
+			}
 			return &identitykit.GuestSession{ProfileID: p.ID, SessionToken: token, Profile: p}, nil
 		}
 		if database.IsUniqueViolation(err) {
@@ -122,7 +125,7 @@ func (r *Repository) CreateGuest(ctx context.Context) (*identitykit.GuestSession
 		}
 		return nil, err
 	}
-	return nil, fmt.Errorf("could not allocate personal room code")
+	return nil, fmt.Errorf("could not allocate session token")
 }
 
 func (r *Repository) CreateEmailUser(ctx context.Context, email, passwordHash, displayName string) (*identitykit.GuestSession, error) {
@@ -142,20 +145,24 @@ func (r *Repository) CreatePasswordUser(ctx context.Context, email, username, pa
 	}
 	const maxAttempts = 8
 	for attempt := 0; attempt < maxAttempts; attempt++ {
-		code, err := database.NewPersonalRoomCode()
-		if err != nil {
-			return nil, err
+		if attempt > 0 {
+			token, err = database.NewSessionToken()
+			if err != nil {
+				return nil, err
+			}
 		}
 		row, err := r.q.CreateEmailProfile(ctx, sqlcgen.CreateEmailProfileParams{
-			SessionToken:     pgtype.Text{String: token, Valid: true},
-			PersonalRoomCode: pgtype.Text{String: code, Valid: true},
-			Email:            pgtype.Text{String: email, Valid: true},
-			Username:         pgtype.Text{String: username, Valid: username != ""},
-			PasswordHash:     pgtype.Text{String: passwordHash, Valid: true},
-			DisplayName:      displayName,
+			SessionToken: pgtype.Text{String: token, Valid: true},
+			Email:        pgtype.Text{String: email, Valid: true},
+			Username:     pgtype.Text{String: username, Valid: username != ""},
+			PasswordHash: pgtype.Text{String: passwordHash, Valid: true},
+			DisplayName:  displayName,
 		})
 		if err == nil {
 			p := profileFromCreateEmailRow(row)
+			if err := r.ensureRoomCode(ctx, &p); err != nil {
+				return nil, err
+			}
 			return &identitykit.GuestSession{ProfileID: p.ID, SessionToken: token, Profile: p}, nil
 		}
 		if conflict := signupConflict(err); conflict != nil {
@@ -166,7 +173,7 @@ func (r *Repository) CreatePasswordUser(ctx context.Context, email, username, pa
 		}
 		return nil, err
 	}
-	return nil, fmt.Errorf("could not allocate personal room code")
+	return nil, fmt.Errorf("could not allocate session token")
 }
 
 // UpgradeGuestToPasswordUser turns the caller's own anonymous profile into an
@@ -205,14 +212,16 @@ func (r *Repository) UpgradeGuestToPasswordUser(ctx context.Context, guestProfil
 		return nil, err
 	}
 	p := profileFromUpgradeGuestRow(row)
+	if err := r.hydrateProfile(ctx, &p); err != nil {
+		return nil, err
+	}
 	return &identitykit.GuestSession{ProfileID: p.ID, SessionToken: token, Profile: p}, nil
 }
 
 func profileFromUpgradeGuestRow(row sqlcgen.UpgradeGuestToEmailProfileRow) identitykit.Profile {
 	return profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, pgtype.Text{String: row.AdminRole, Valid: row.AdminRole != ""},
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -220,9 +229,8 @@ func profileFromUpgradeGuestRow(row sqlcgen.UpgradeGuestToEmailProfileRow) ident
 
 func profileFromIDRow(row sqlcgen.GetProfileByIDRow) identitykit.Profile {
 	p := profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -232,9 +240,8 @@ func profileFromIDRow(row sqlcgen.GetProfileByIDRow) identitykit.Profile {
 
 func profileFromUpdateRow(row sqlcgen.UpdateProfileRow) identitykit.Profile {
 	return profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, pgtype.Text{String: row.AdminRole, Valid: row.AdminRole != ""},
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -242,9 +249,8 @@ func profileFromUpdateRow(row sqlcgen.UpdateProfileRow) identitykit.Profile {
 
 func profileFromRotateRow(row sqlcgen.RotateSessionTokenRow) identitykit.Profile {
 	return profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -252,9 +258,8 @@ func profileFromRotateRow(row sqlcgen.RotateSessionTokenRow) identitykit.Profile
 
 func profileFromListRow(row sqlcgen.ListProfilesByIDsRow) identitykit.Profile {
 	return profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
@@ -262,13 +267,9 @@ func profileFromListRow(row sqlcgen.ListProfilesByIDsRow) identitykit.Profile {
 
 func profileFromCommon(
 	id, displayName, avatarSeed string,
-	personalRoomCode, email, username pgtype.Text,
+	email, username pgtype.Text,
 	isAdmin, isAnonymous bool,
 	adminRole pgtype.Text,
-	xp int32,
-	level pgtype.Int4,
-	planID, subscriptionStatus string,
-	currentPeriodEnd, companyAccessUntil pgtype.Timestamptz,
 	accountStatus string,
 	suspendedAt pgtype.Timestamptz,
 	suspensionReason pgtype.Text,
@@ -281,17 +282,14 @@ func profileFromCommon(
 		AvatarSeed:           avatarSeed,
 		IsAdmin:              isAdmin,
 		IsAnonymous:          isAnonymous,
-		XP:                   int(xp),
-		PlanID:               normalizePlanID(planID),
-		SubscriptionStatus:   normalizeSubscriptionStatus(subscriptionStatus),
+		Level:                1,
+		PlanID:               normalizePlanID(""),
+		SubscriptionStatus:   normalizeSubscriptionStatus(""),
 		AccountStatus:        normalizeAccountStatus(accountStatus),
 		SuspendedByProfileID: suspendedByProfileID,
 	}
 	if adminRole.Valid {
 		p.AdminRole = adminRole.String
-	}
-	if personalRoomCode.Valid {
-		p.PersonalRoomCode = personalRoomCode.String
 	}
 	if email.Valid {
 		p.Email = email.String
@@ -306,16 +304,6 @@ func profileFromCommon(
 	}
 	if username.Valid {
 		p.Username = username.String
-	}
-	if level.Valid {
-		p.Level = int(level.Int32)
-	}
-	if currentPeriodEnd.Valid {
-		t := currentPeriodEnd.Time
-		p.CurrentPeriodEnd = &t
-	}
-	if companyAccessUntil.Valid {
-		applyCompanySeat(&p, companyAccessUntil.Time, time.Now().UTC())
 	}
 	if suspendedAt.Valid {
 		t := suspendedAt.Time
@@ -383,6 +371,9 @@ func (r *Repository) ProfileByID(ctx context.Context, id string) (*identitykit.P
 		return nil, err
 	}
 	p := profileFromIDRow(row)
+	if err := r.hydrateProfile(ctx, &p); err != nil {
+		return nil, err
+	}
 	return &p, nil
 }
 
@@ -402,13 +393,15 @@ func (r *Repository) ProfileWithAuthFields(ctx context.Context, id string) (*ide
 		return nil, identitykit.AuthFields{}, err
 	}
 	p := profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
 	p.IsTest = row.IsTest
+	if err := r.hydrateProfile(ctx, &p); err != nil {
+		return nil, identitykit.AuthFields{}, err
+	}
 	fields := identitykit.AuthFields{SessionEpoch: int(row.SessionEpoch), AdminModules: row.AdminModules, TermsVersion: row.TermsVersion}
 	if row.EmailVerifiedAt.Valid {
 		t := row.EmailVerifiedAt.Time
@@ -426,7 +419,7 @@ func (r *Repository) SessionEpoch(ctx context.Context, id string) (int, error) {
 	}
 	var epoch int
 	err = r.db.Pool().QueryRow(ctx,
-		`select coalesce(session_epoch, 0) from public.profiles where id = $1`, uid,
+		`select coalesce(session_epoch, 0) from identity.users where id = $1`, uid,
 	).Scan(&epoch)
 	if database.IsNoRows(err) {
 		return 0, nil
@@ -447,8 +440,13 @@ func (r *Repository) ProfilesByIDs(ctx context.Context, ids []string) ([]identit
 		return nil, err
 	}
 	out := make([]identitykit.Profile, len(rows))
+	ptrs := make([]*identitykit.Profile, len(rows))
 	for i, row := range rows {
 		out[i] = profileFromListRow(row)
+		ptrs[i] = &out[i]
+	}
+	if err := r.hydrateProfiles(ctx, ptrs); err != nil {
+		return nil, err
 	}
 	return out, nil
 }
@@ -470,6 +468,9 @@ func (r *Repository) UpdateProfile(ctx context.Context, id string, displayName, 
 		return nil, err
 	}
 	p := profileFromUpdateRow(row)
+	if err := r.hydrateProfile(ctx, &p); err != nil {
+		return nil, err
+	}
 	return &p, nil
 }
 
@@ -483,12 +484,14 @@ func (r *Repository) ProfileByEmail(ctx context.Context, email string) (*identit
 		return nil, "", err
 	}
 	p := profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
+	if err := r.hydrateProfile(ctx, &p); err != nil {
+		return nil, "", err
+	}
 	passwordHash := ""
 	if row.PasswordHash.Valid {
 		passwordHash = row.PasswordHash.String
@@ -506,93 +509,17 @@ func (r *Repository) ProfileByIdentifier(ctx context.Context, identifier string)
 		return nil, "", err
 	}
 	p := profileFromCommon(
-		row.ID, row.DisplayName, row.AvatarSeed, row.PersonalRoomCode, row.Email, row.Username,
-		row.IsAdmin, row.IsAnonymous, row.AdminRole, row.Xp, row.Level,
-		row.PlanID, row.SubscriptionStatus, row.CurrentPeriodEnd, row.CompanyAccessUntil,
+		row.ID, row.DisplayName, row.AvatarSeed, row.Email, row.Username,
+		row.IsAdmin, row.IsAnonymous, row.AdminRole,
 		row.AccountStatus, row.SuspendedAt, row.SuspensionReason, row.SuspendedByProfileID,
 		row.CreatedAt, row.UpdatedAt,
 	)
+	if err := r.hydrateProfile(ctx, &p); err != nil {
+		return nil, "", err
+	}
 	passwordHash := ""
 	if row.PasswordHash.Valid {
 		passwordHash = row.PasswordHash.String
 	}
 	return &p, passwordHash, nil
-}
-
-func (r *Repository) RotateSessionToken(ctx context.Context, profileID string) (string, *identitykit.Profile, error) {
-	token, err := database.NewSessionToken()
-	if err != nil {
-		return "", nil, err
-	}
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return "", nil, err
-	}
-	row, err := r.q.RotateSessionToken(ctx, sqlcgen.RotateSessionTokenParams{
-		ID:           uid,
-		SessionToken: pgtype.Text{String: token, Valid: true},
-	})
-	if database.IsNoRows(err) {
-		return "", nil, nil
-	}
-	if err != nil {
-		return "", nil, err
-	}
-	p := profileFromRotateRow(row)
-	return token, &p, nil
-}
-
-func (r *Repository) PromoteAdmin(ctx context.Context, email string) (bool, error) {
-	email = strings.TrimSpace(strings.ToLower(email))
-	if email == "" || email != identitykit.ConfiguredPlatformAdminEmail() {
-		return false, nil
-	}
-	n, err := r.q.SetAdminByEmail(ctx, email)
-	if err != nil {
-		return false, err
-	}
-	return n > 0, nil
-}
-
-func (r *Repository) MarkTestByEmail(ctx context.Context, email string) (bool, error) {
-	email = strings.TrimSpace(strings.ToLower(email))
-	if email == "" {
-		return false, nil
-	}
-	tag, err := r.db.Pool().Exec(ctx, `
-		update public.profiles
-		set is_test = true, updated_at = now()
-		where lower(email) = lower($1)`, email)
-	if err != nil {
-		return false, err
-	}
-	return tag.RowsAffected() > 0, nil
-}
-
-// MarkEmailVerifiedByEmail records the address as confirmed for operator-owned
-// bootstrap accounts (platform admin and reserved non-production QA users).
-func (r *Repository) MarkEmailVerifiedByEmail(ctx context.Context, email string) error {
-	_, err := r.db.Pool().Exec(ctx, `
-		update public.profiles
-		set email_verified_at = coalesce(email_verified_at, now()), updated_at = now()
-		where lower(email) = lower($1)`, strings.TrimSpace(email))
-	return err
-}
-
-func (r *Repository) UpdatePasswordHashByID(ctx context.Context, profileID, passwordHash string) error {
-	uid, err := database.ParseUUID(profileID)
-	if err != nil {
-		return err
-	}
-	n, err := r.q.UpdatePasswordHashByID(ctx, sqlcgen.UpdatePasswordHashByIDParams{
-		ID:           uid,
-		PasswordHash: pgtype.Text{String: passwordHash, Valid: true},
-	})
-	if err != nil {
-		return err
-	}
-	if n == 0 {
-		return fmt.Errorf("profile not found for %s", profileID)
-	}
-	return nil
 }

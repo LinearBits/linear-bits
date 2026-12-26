@@ -61,8 +61,8 @@ func (r *Repository) ProblemAliasIDs(ctx context.Context, ref string) ([]string,
 	rows, err := r.db.Pool().Query(ctx, `
 select id from (
   select $1::text as id
-  union select i.id from public.items i where nullif(i.problem_id, '') = $1
-  union select nullif(i.problem_id, '') from public.items i where i.id = $1
+  union select i.id from learn.items i where nullif(i.problem_id, '') = $1
+  union select nullif(i.problem_id, '') from learn.items i where i.id = $1
 ) u where id is not null`, ref)
 	if err != nil {
 		return nil, err
@@ -89,9 +89,9 @@ func (r *Repository) ProblemAliasIDsByItems(ctx context.Context, itemIDs []strin
 select req.id, alias.id
 from unnest($1::text[]) as req(id)
 join lateral (
-  select nullif(i.problem_id, '') as id from public.items i where i.id = req.id
+  select nullif(i.problem_id, '') as id from learn.items i where i.id = req.id
   union
-  select i.id from public.items i where i.problem_id = req.id and i.archived_at is null
+  select i.id from learn.items i where i.problem_id = req.id and i.archived_at is null
 ) alias on alias.id is not null and alias.id <> req.id
 order by req.id, alias.id`, itemIDs)
 	if err != nil {
@@ -118,10 +118,10 @@ func (r *Repository) ProblemActiveAliasIDs(ctx context.Context, ref string) ([]s
 select distinct id from (
   select $1::text as id
   union all
-  select i.problem_id from public.items i
+  select i.problem_id from learn.items i
     where i.id = $1 and i.problem_id is not null and i.problem_id <> ''
   union all
-  select i.id from public.items i
+  select i.id from learn.items i
     where i.problem_id = $1 and i.archived_at is null
 ) u`, ref)
 	if err != nil {
@@ -143,7 +143,7 @@ select distinct id from (
 func (r *Repository) ProblemItemIDsByRef(ctx context.Context, problemID, itemID string) ([]string, error) {
 	rows, err := r.db.Pool().Query(ctx, `
 select i.id
-from public.items i
+from learn.items i
 where i.kind = 'problem'
   and (i.id = $2 or coalesce(nullif(i.problem_id, ''), i.id) = $1)`,
 		problemID, itemID)
@@ -170,24 +170,24 @@ func (r *Repository) CatalogEntityVisible(ctx context.Context, kind, entityID st
 		query = `
 select exists (
   select 1
-  from public.items i
-  join public.courses c on c.id = i.course_id and c.archived_at is null
-  left join public.topics t
+  from learn.items i
+  join learn.courses c on c.id = i.course_id and c.archived_at is null
+  left join learn.topics t
     on t.id = i.topic_id and t.course_id = i.course_id and t.archived_at is null
-  left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id) and p.archived_at is null
+  left join learn.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id) and p.archived_at is null
   where i.id = $1
     and i.archived_at is null
     and i.published_at is not null
     and (i.topic_id is null or t.id is not null)
     and (i.kind <> 'problem' or p.id is not null))`
 	case "course":
-		query = `select exists (select 1 from public.courses where id = $1 and archived_at is null)`
+		query = `select exists (select 1 from learn.courses where id = $1 and archived_at is null)`
 	case "topic":
 		query = `
 select exists (
   select 1
-  from public.topics t
-  join public.courses c on c.id = t.course_id and c.archived_at is null
+  from learn.topics t
+  join learn.courses c on c.id = t.course_id and c.archived_at is null
   where t.id = $1 and t.archived_at is null)`
 	default:
 		return false, nil
@@ -207,7 +207,7 @@ func (r *Repository) ItemVersionsAndCourses(ctx context.Context, itemIDs []strin
 select i.id,
        left(coalesce(nullif(btrim(i.content_version), ''), '1'), 80),
        coalesce(i.course_id, '')
-from public.items i
+from learn.items i
 where i.id = any($1::text[])`, itemIDs)
 	if err != nil {
 		return nil, err
@@ -232,9 +232,9 @@ func (r *Repository) PublishedReadingIDs(ctx context.Context, itemIDs []string) 
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select i.id
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
 where i.id = any($1::text[])
   and i.kind = 'reading'
   and i.archived_at is null
@@ -262,10 +262,10 @@ func (r *Repository) PublishedCatalogItemIDs(ctx context.Context, itemIDs []stri
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select i.id
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = i.problem_id
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+left join learn.problems p on p.id = i.problem_id
 where i.id = any($1::text[])
   and i.archived_at is null
   and i.published_at is not null
@@ -291,10 +291,10 @@ func (r *Repository) ReviewGradeEligibleProblem(ctx context.Context, problemID s
 	err := r.db.Pool().QueryRow(ctx, `
 select exists (
   select 1
-  from public.items i
-  join public.courses c on c.id = i.course_id and c.archived_at is null
-  join public.problems p on p.id = i.problem_id and p.archived_at is null
-  left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
+  from learn.items i
+  join learn.courses c on c.id = i.course_id and c.archived_at is null
+  join learn.problems p on p.id = i.problem_id and p.archived_at is null
+  left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
   where (i.id = $1 or i.problem_id = $1) and i.kind = 'problem'
     and i.archived_at is null and i.published_at is not null
     and (i.topic_id is null or (t.id is not null and t.archived_at is null))
@@ -306,7 +306,7 @@ select exists (
 func (r *Repository) ProblemRevision(ctx context.Context, problemID string) (string, error) {
 	var updatedAt time.Time
 	err := r.db.Pool().QueryRow(ctx,
-		`select updated_at from public.problems where id = $1 and archived_at is null`,
+		`select updated_at from learn.problems where id = $1 and archived_at is null`,
 		problemID,
 	).Scan(&updatedAt)
 	if err != nil {
@@ -320,7 +320,7 @@ func (r *Repository) MemoryRoomSpecMetadata(ctx context.Context, itemID string) 
 	var m MemoryRoomSpecMeta
 	err := r.db.Pool().QueryRow(ctx, `
 select created_at, updated_at, source_digest
-from public.memory_room_specs where item_id = $1`, itemID).Scan(&m.CreatedAt, &m.UpdatedAt, &m.SourceDigest)
+from learn.memory_room_specs where item_id = $1`, itemID).Scan(&m.CreatedAt, &m.UpdatedAt, &m.SourceDigest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -338,9 +338,9 @@ func (r *Repository) KnownProblemPlugins(ctx context.Context, ids []string) (map
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select q.id,
-  exists (select 1 from public.problems where id = q.id or plugin_id = q.id)
-  or exists (select 1 from public.problem_animations where animation_id = q.id)
-  or exists (select 1 from public.items where id = q.id and kind = 'problem')
+  exists (select 1 from learn.problems where id = q.id or plugin_id = q.id)
+  or exists (select 1 from learn.problem_animations where animation_id = q.id)
+  or exists (select 1 from learn.items where id = q.id and kind = 'problem')
 from unnest($1::text[]) as q(id)`, ids)
 	if err != nil {
 		return nil, err
@@ -365,7 +365,7 @@ func (r *Repository) PrimaryTagsByProblemIDs(ctx context.Context, problemIDs []s
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select pt.problem_id, min(pt.tag_id)
-from public.problem_tags pt
+from learn.problem_tags pt
 where pt.problem_id = any($1::text[])
 group by pt.problem_id`, problemIDs)
 	if err != nil {

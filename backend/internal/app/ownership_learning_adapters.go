@@ -7,6 +7,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/enterprise/feedback"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
@@ -191,11 +192,10 @@ func (a learningProfileAdapter) LockProfileIDTx(ctx context.Context, tx pgx.Tx, 
 	return profile.LockProfileIDTx(ctx, tx, id)
 }
 func (a learningProfileAdapter) RewardBalance(ctx context.Context, q database.DBTX, id string) (int, int, error) {
-	bal, err := a.repo.ProfileRewardBalance(ctx, q, id)
-	return bal.XP, bal.Level, err
+	return learning.LearnerRewardBalance(ctx, q, id)
 }
 func (a learningProfileAdapter) AddProfileXPTx(ctx context.Context, tx pgx.Tx, id string, delta int) error {
-	return profile.AddProfileXPTx(ctx, tx, id, delta)
+	return learning.AddLearnerXPTx(ctx, tx, id, delta)
 }
 func (a learningProfileAdapter) ListEligibleEducators(ctx context.Context, learnerID string, limit int) ([]learning.CoachingProfileInfo, error) {
 	rows, err := a.repo.ListEligibleEducatorProfiles(ctx, learnerID, limit)
@@ -371,7 +371,10 @@ func OrbitOwnership(db *database.DB, contentRepo *content.Repository, profileRep
 
 // --- reminders & learndrip adapters ---
 
-type remindersProfileAdapter struct{ repo *profile.Repository }
+type remindersProfileAdapter struct {
+	repo *profile.Repository
+	db   *database.DB
+}
 
 func (a remindersProfileAdapter) LockProfileIDTx(ctx context.Context, tx pgx.Tx, id string) (bool, error) {
 	return profile.LockProfileIDTx(ctx, tx, id)
@@ -395,8 +398,18 @@ func (a remindersProfileAdapter) ActiveRecipientEmailsByIDs(ctx context.Context,
 	return a.repo.ActiveRecipientEmailsByIDs(ctx, ids)
 }
 func (a remindersProfileAdapter) ReviewDigestViewerByID(ctx context.Context, profileID string, now time.Time) (reminders.DigestViewer, error) {
-	v, err := a.repo.ReviewDigestViewerByID(ctx, profileID, now)
-	return reminders.DigestViewer{FullLibrary: v.FullLibrary, CreatedAt: v.CreatedAt, Found: v.Found}, err
+	idInfo, err := a.repo.DigestViewerIdentityByID(ctx, profileID)
+	if err != nil || !idInfo.Found {
+		return reminders.DigestViewer{}, err
+	}
+	if idInfo.IsStaff {
+		return reminders.DigestViewer{FullLibrary: true, CreatedAt: idInfo.CreatedAt, Found: true}, nil
+	}
+	fullLibrary, err := billing.HasProDigestAccess(ctx, a.db.Pool(), profileID, now)
+	if err != nil {
+		return reminders.DigestViewer{}, err
+	}
+	return reminders.DigestViewer{FullLibrary: fullLibrary, CreatedAt: idInfo.CreatedAt, Found: true}, nil
 }
 
 type remindersAuthAdapter struct{ db *database.DB }
@@ -439,7 +452,10 @@ func (a remindersLearningAdapter) LoadDigestLearnerSignals(ctx context.Context, 
 	}, nil
 }
 
-type learndripProfileAdapter struct{ repo *profile.Repository }
+type learndripProfileAdapter struct {
+	repo *profile.Repository
+	db   *database.DB
+}
 
 func (a learndripProfileAdapter) DripProfilesByIDs(ctx context.Context, ids []string) (map[string]learndrip.ProfileCandidate, error) {
 	rows, err := a.repo.DripProfilesByIDs(ctx, ids)
@@ -456,10 +472,14 @@ func (a learndripProfileAdapter) DripProfilesByIDs(ctx context.Context, ids []st
 	return out, nil
 }
 func (a learndripProfileAdapter) ActiveProfilePaidStatus(ctx context.Context, ids []string, now time.Time) (map[string]bool, error) {
-	return a.repo.ActiveProfilePaidStatus(ctx, ids, now)
+	return billing.ActiveAccountPaidStatus(ctx, a.db.Pool(), ids, now)
 }
 func (a learndripProfileAdapter) ListYearOfferProfileCandidates(ctx context.Context, now time.Time, held []string, limit int) ([]learndrip.ProfileCandidate, error) {
-	rows, err := a.repo.ListYearOfferProfileCandidates(ctx, now, held, limit)
+	ids, err := billing.ListWeeklyProRenewalUserIDs(ctx, a.db.Pool(), now, held, limit)
+	if err != nil || len(ids) == 0 {
+		return nil, err
+	}
+	rows, err := a.repo.FilterDripEligibleCandidatesByIDs(ctx, ids)
 	if err != nil {
 		return nil, err
 	}

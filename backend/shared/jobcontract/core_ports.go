@@ -12,8 +12,8 @@ import (
 // storage_key already belongs to a different owner profile.
 var ErrUserFileKeyOwnedElsewhere = errors.New("user file: storage key belongs to another owner")
 
-// ProfileSummary is a narrow projection of public.profiles for cross-schema
-// consumers in linear-job that must not query public.profiles directly.
+// ProfileSummary is a narrow projection of identity.users for cross-schema
+// consumers in linear-job that must not query identity.users directly.
 type ProfileSummary struct {
 	ID              string
 	DisplayName     string
@@ -30,7 +30,7 @@ func (p ProfileSummary) IsErased() bool {
 	return p.IsAnonymous && p.Email == "" && p.DisplayName == "Deleted user"
 }
 
-// ProfileLookup exposes narrow read and lock operations over public.profiles.
+// ProfileLookup exposes narrow read and lock operations over identity.users.
 type ProfileLookup interface {
 	ProfileSummaryByID(ctx context.Context, id string) (*ProfileSummary, error)
 	ProfileSummariesByIDs(ctx context.Context, ids []string) (map[string]ProfileSummary, error)
@@ -41,7 +41,7 @@ type ProfileLookup interface {
 	ListProfileIDsMatchingEmail(ctx context.Context, query string, limit int) ([]string, error)
 }
 
-// UserFile is a narrow projection of public.user_files.
+// UserFile is a narrow projection of identity.user_files.
 type UserFile struct {
 	ID             string
 	OwnerProfileID string

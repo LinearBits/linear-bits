@@ -40,9 +40,9 @@ func TestPoolPinsUTCUnlessTheURLNamesAZone(t *testing.T) {
 	}
 }
 
-// Pad's connections carry the system tenant and the Pad session marker that
-// public.pad_platform_session() requires; ERP requests clear the marker.
-func TestPoolMarksPadSessions(t *testing.T) {
+// Pad's connections carry the system tenant and default search_path across
+// all business schemas.
+func TestPoolMarksSystemTenantAndSearchPath(t *testing.T) {
 	cfg, err := pgxpool.ParseConfig("postgres://localhost/test")
 	if err != nil {
 		t.Fatal(err)
@@ -51,7 +51,7 @@ func TestPoolMarksPadSessions(t *testing.T) {
 	if got := cfg.ConnConfig.RuntimeParams["app.tenant_id"]; got != SystemTenantID {
 		t.Fatalf("app.tenant_id = %q, want the system tenant", got)
 	}
-	if got := cfg.ConnConfig.RuntimeParams[PadSessionParam]; got != "on" {
-		t.Fatalf("%s = %q, want on", PadSessionParam, got)
+	if got := cfg.ConnConfig.RuntimeParams["search_path"]; got != DefaultSearchPath {
+		t.Fatalf("search_path = %q, want %q", got, DefaultSearchPath)
 	}
 }

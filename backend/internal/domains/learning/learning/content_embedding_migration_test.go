@@ -9,14 +9,14 @@ import (
 
 func TestContentEditInvalidatesStoredEmbedding(t *testing.T) {
 	body, err := embeddeddb.Migrations.ReadFile(
-		"migrations/004_learning_and_content.sql",
+		"migrations/learn/001_learn_schema.sql",
 	)
 	if err != nil {
 		t.Fatalf("read migration: %v", err)
 	}
 	sql := strings.ToLower(string(body))
 	for _, want := range []string{
-		"before update of title, summary, learning_objectives, skill_ids on public.items",
+		"before update of title, summary, learning_objectives, skill_ids on learn.items",
 		"new.embedding := '{}'::double precision[]",
 		"new.embedding_model := ''",
 		"new.embedding_dimensions := 0",

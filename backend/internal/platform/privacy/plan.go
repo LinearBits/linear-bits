@@ -59,8 +59,8 @@ type ErasureRule struct {
 	// statement is skipped rather than aborting the erasure transaction.
 	Optional bool
 	// BeforeProfileScrub marks rules (such as email-matched invitation deletes)
-	// that must execute while public.profiles still holds its pre-erasure identity
-	// columns. EraseBeforeProfileScrub runs them ahead of the profiles UPDATE;
+	// that must execute while identity.users still holds its pre-erasure identity
+	// columns. EraseBeforeProfileScrub runs them ahead of the identity.users UPDATE;
 	// Erase also runs them idempotently for callers without a separate pre-pass.
 	BeforeProfileScrub bool
 }

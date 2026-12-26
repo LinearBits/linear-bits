@@ -20,7 +20,7 @@ func (s memberCreativeDocumentDB) List(ctx context.Context, owner, kind string) 
 	// Capped, not refused, like the YouTube scripts list.
 	rows, err := s.db.Pool().Query(ctx, `
 		SELECT document_id, document, revision
-		FROM public.member_video_creatives_documents
+		FROM video.member_video_creatives_documents
 		WHERE owner_profile_id = $1 AND kind = $2
 		ORDER BY updated_at DESC LIMIT $3`, uid, kind, maxMemberCreativeDocuments)
 	if err != nil {
@@ -60,20 +60,20 @@ func (s memberCreativeDocumentDB) Put(ctx context.Context, owner, kind, id strin
 		key := "member_video_creatives_documents:" + strings.ToLower(owner) + ":" + kind
 		err = insertUnderOwnerCap(ctx, s.db, key, func(tx pgx.Tx) error {
 			err := tx.QueryRow(ctx, `
-				INSERT INTO public.member_video_creatives_documents (owner_profile_id, kind, document_id, document)
+				INSERT INTO video.member_video_creatives_documents (owner_profile_id, kind, document_id, document)
 				SELECT $1, $2, $3, $4::jsonb
-				WHERE (SELECT count(*) FROM public.member_video_creatives_documents
+				WHERE (SELECT count(*) FROM video.member_video_creatives_documents
 				       WHERE owner_profile_id = $1 AND kind = $2) < $5
 				ON CONFLICT DO NOTHING RETURNING revision`, uid, kind, id, document, maxMemberCreativeDocuments).Scan(&next)
 			if errors.Is(err, pgx.ErrNoRows) {
-				return capOrConflict(ctx, tx, `SELECT EXISTS (SELECT 1 FROM public.member_video_creatives_documents
+				return capOrConflict(ctx, tx, `SELECT EXISTS (SELECT 1 FROM video.member_video_creatives_documents
 					WHERE owner_profile_id = $1 AND kind = $2 AND document_id = $3)`, uid, kind, id)
 			}
 			return err
 		})
 	} else {
 		err = s.db.Pool().QueryRow(ctx, `
-			UPDATE public.member_video_creatives_documents
+			UPDATE video.member_video_creatives_documents
 			SET document = $5::jsonb, revision = revision + 1, updated_at = now()
 			WHERE owner_profile_id = $1 AND kind = $2 AND document_id = $3 AND revision = $4
 			RETURNING revision`, uid, kind, id, revision, document).Scan(&next)
@@ -90,7 +90,7 @@ func (s memberCreativeDocumentDB) Delete(ctx context.Context, owner, kind, id st
 		return err
 	}
 	tag, err := s.db.Pool().Exec(ctx, `
-		DELETE FROM public.member_video_creatives_documents
+		DELETE FROM video.member_video_creatives_documents
 		WHERE owner_profile_id = $1 AND kind = $2 AND document_id = $3 AND revision = $4`, uid, kind, id, revision)
 	if err != nil {
 		return err

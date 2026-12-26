@@ -187,16 +187,16 @@ func TestYouTubeResourceArchiveRoundTripPostgres(t *testing.T) {
 	pool := studioTestDB(t)
 	ctx := context.Background()
 	cleanup := func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM public.youtube_studio_resources WHERE id = 'pexels'`)
+		_, _ = pool.Exec(ctx, `DELETE FROM learn.article_resources WHERE id = 'pexels'`)
 	}
 	cleanup()
 	t.Cleanup(cleanup)
 	var seededAt *time.Time
-	_ = pool.QueryRow(ctx, `SELECT seeded_at FROM public.youtube_studio_resource_meta WHERE singleton`).Scan(&seededAt)
+	_ = pool.QueryRow(ctx, `SELECT seeded_at FROM learn.article_resource_meta WHERE singleton`).Scan(&seededAt)
 	if seededAt != nil {
 		// The seed runs once per database; insert the link it would have added.
 		if _, err := pool.Exec(ctx, `
-			INSERT INTO public.youtube_studio_resources (id, name, url, lane, summary, license_note, sort_order)
+			INSERT INTO learn.article_resources (id, name, url, lane, summary, license_note, sort_order)
 			VALUES ('pexels', 'Pexels', 'https://www.pexels.com/', 'images', 'Photos.', 'Pexels License.', 1)`); err != nil {
 			t.Fatal(err)
 		}

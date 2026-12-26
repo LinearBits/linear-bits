@@ -12,7 +12,7 @@ import (
 )
 
 const clearMemoryRoomOverrideDefaults = `-- name: ClearMemoryRoomOverrideDefaults :exec
-update public.memory_room_overrides
+update learn.memory_room_overrides
 set is_default = false,
     version = version + 1,
     updated_at = now(),
@@ -43,7 +43,7 @@ func (q *Queries) ClearMemoryRoomOverrideDefaults(ctx context.Context, arg Clear
 }
 
 const deleteMemoryRoomAnnotationsForRoom = `-- name: DeleteMemoryRoomAnnotationsForRoom :exec
-delete from public.memory_room_annotations
+delete from learn.memory_room_annotations
 where item_id = $1 and room_id = $2
 `
 
@@ -61,7 +61,7 @@ func (q *Queries) DeleteMemoryRoomAnnotationsForRoom(ctx context.Context, arg De
 }
 
 const deleteMemoryRoomOverridesForItem = `-- name: DeleteMemoryRoomOverridesForItem :exec
-delete from public.memory_room_overrides where item_id = $1
+delete from learn.memory_room_overrides where item_id = $1
 `
 
 func (q *Queries) DeleteMemoryRoomOverridesForItem(ctx context.Context, itemID string) error {
@@ -71,7 +71,7 @@ func (q *Queries) DeleteMemoryRoomOverridesForItem(ctx context.Context, itemID s
 
 const getMemoryRoomOverrideForUpdate = `-- name: GetMemoryRoomOverrideForUpdate :one
 select id, item_id, room_id, hidden, is_default, sort_order, version, created_at, updated_at, updated_by_profile_id, updated_by_email, publish_status, status_note, status_changed_at
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = $1 and room_id = $2
 for update
 `
@@ -83,9 +83,9 @@ type GetMemoryRoomOverrideForUpdateParams struct {
 
 // Single-row lock for the per-room publish/review/unpublish transition, which
 // touches exactly one (item_id, room_id) instead of an item's whole gallery.
-func (q *Queries) GetMemoryRoomOverrideForUpdate(ctx context.Context, arg GetMemoryRoomOverrideForUpdateParams) (MemoryRoomOverride, error) {
+func (q *Queries) GetMemoryRoomOverrideForUpdate(ctx context.Context, arg GetMemoryRoomOverrideForUpdateParams) (LearnMemoryRoomOverride, error) {
 	row := q.db.QueryRow(ctx, getMemoryRoomOverrideForUpdate, arg.ItemID, arg.RoomID)
-	var i MemoryRoomOverride
+	var i LearnMemoryRoomOverride
 	err := row.Scan(
 		&i.ID,
 		&i.ItemID,
@@ -107,22 +107,22 @@ func (q *Queries) GetMemoryRoomOverrideForUpdate(ctx context.Context, arg GetMem
 
 const listAllMemoryRoomAnnotations = `-- name: ListAllMemoryRoomAnnotations :many
 select id, item_id, room_id, asset_key, placements, spec_grammar, plate_aligned, note, version, created_at, updated_at, updated_by_profile_id, updated_by_email
-from public.memory_room_annotations
+from learn.memory_room_annotations
 order by item_id, room_id, updated_at desc
 `
 
 // The admin read: every revision, including rows placed against plates that
 // have since been republished. An operator needs to see those — they are the
 // evidence that a re-render dropped a room's dots.
-func (q *Queries) ListAllMemoryRoomAnnotations(ctx context.Context) ([]MemoryRoomAnnotation, error) {
+func (q *Queries) ListAllMemoryRoomAnnotations(ctx context.Context) ([]LearnMemoryRoomAnnotation, error) {
 	rows, err := q.db.Query(ctx, listAllMemoryRoomAnnotations)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomAnnotation{}
+	items := []LearnMemoryRoomAnnotation{}
 	for rows.Next() {
-		var i MemoryRoomAnnotation
+		var i LearnMemoryRoomAnnotation
 		if err := rows.Scan(
 			&i.ID,
 			&i.ItemID,
@@ -150,9 +150,9 @@ func (q *Queries) ListAllMemoryRoomAnnotations(ctx context.Context) ([]MemoryRoo
 
 const listMemoryRoomAnnotations = `-- name: ListMemoryRoomAnnotations :many
 select distinct on (a.item_id, a.room_id) id, item_id, room_id, asset_key, placements, spec_grammar, plate_aligned, note, version, created_at, updated_at, updated_by_profile_id, updated_by_email
-from public.memory_room_annotations a
+from learn.memory_room_annotations a
 where not exists (
-  select 1 from public.memory_room_assets cur
+  select 1 from learn.memory_room_assets cur
   where cur.item_id = a.item_id
     and cur.room_id = a.room_id
     and cur.asset_key <> a.asset_key
@@ -168,15 +168,15 @@ order by a.item_id, a.room_id, a.updated_at desc, a.asset_key
 // plate, only that plate's row may surface: an operator editing a superseded
 // revision must not put its dots back over the new painting. Rooms outside the
 // inventory fall back to the newest write.
-func (q *Queries) ListMemoryRoomAnnotations(ctx context.Context) ([]MemoryRoomAnnotation, error) {
+func (q *Queries) ListMemoryRoomAnnotations(ctx context.Context) ([]LearnMemoryRoomAnnotation, error) {
 	rows, err := q.db.Query(ctx, listMemoryRoomAnnotations)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomAnnotation{}
+	items := []LearnMemoryRoomAnnotation{}
 	for rows.Next() {
-		var i MemoryRoomAnnotation
+		var i LearnMemoryRoomAnnotation
 		if err := rows.Scan(
 			&i.ID,
 			&i.ItemID,
@@ -204,7 +204,7 @@ func (q *Queries) ListMemoryRoomAnnotations(ctx context.Context) ([]MemoryRoomAn
 
 const listMemoryRoomAnnotationsForRoomForUpdate = `-- name: ListMemoryRoomAnnotationsForRoomForUpdate :many
 select id, item_id, room_id, asset_key, placements, spec_grammar, plate_aligned, note, version, created_at, updated_at, updated_by_profile_id, updated_by_email
-from public.memory_room_annotations
+from learn.memory_room_annotations
 where item_id = $1 and room_id = $2
 order by asset_key
 for update
@@ -221,15 +221,15 @@ type ListMemoryRoomAnnotationsForRoomForUpdateParams struct {
 // lockMemoryRoomOverrideItem, with its own key prefix so an annotation write
 // and a publish transition for the same item do not serialize against each
 // other for no reason.
-func (q *Queries) ListMemoryRoomAnnotationsForRoomForUpdate(ctx context.Context, arg ListMemoryRoomAnnotationsForRoomForUpdateParams) ([]MemoryRoomAnnotation, error) {
+func (q *Queries) ListMemoryRoomAnnotationsForRoomForUpdate(ctx context.Context, arg ListMemoryRoomAnnotationsForRoomForUpdateParams) ([]LearnMemoryRoomAnnotation, error) {
 	rows, err := q.db.Query(ctx, listMemoryRoomAnnotationsForRoomForUpdate, arg.ItemID, arg.RoomID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomAnnotation{}
+	items := []LearnMemoryRoomAnnotation{}
 	for rows.Next() {
-		var i MemoryRoomAnnotation
+		var i LearnMemoryRoomAnnotation
 		if err := rows.Scan(
 			&i.ID,
 			&i.ItemID,
@@ -257,19 +257,19 @@ func (q *Queries) ListMemoryRoomAnnotationsForRoomForUpdate(ctx context.Context,
 
 const listMemoryRoomOverrides = `-- name: ListMemoryRoomOverrides :many
 select id, item_id, room_id, hidden, is_default, sort_order, version, created_at, updated_at, updated_by_profile_id, updated_by_email, publish_status, status_note, status_changed_at
-from public.memory_room_overrides
+from learn.memory_room_overrides
 order by item_id, coalesce(sort_order, 2147483647), room_id
 `
 
-func (q *Queries) ListMemoryRoomOverrides(ctx context.Context) ([]MemoryRoomOverride, error) {
+func (q *Queries) ListMemoryRoomOverrides(ctx context.Context) ([]LearnMemoryRoomOverride, error) {
 	rows, err := q.db.Query(ctx, listMemoryRoomOverrides)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomOverride{}
+	items := []LearnMemoryRoomOverride{}
 	for rows.Next() {
-		var i MemoryRoomOverride
+		var i LearnMemoryRoomOverride
 		if err := rows.Scan(
 			&i.ID,
 			&i.ItemID,
@@ -298,20 +298,20 @@ func (q *Queries) ListMemoryRoomOverrides(ctx context.Context) ([]MemoryRoomOver
 
 const listMemoryRoomOverridesForItem = `-- name: ListMemoryRoomOverridesForItem :many
 select id, item_id, room_id, hidden, is_default, sort_order, version, created_at, updated_at, updated_by_profile_id, updated_by_email, publish_status, status_note, status_changed_at
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = $1
 order by coalesce(sort_order, 2147483647), room_id
 `
 
-func (q *Queries) ListMemoryRoomOverridesForItem(ctx context.Context, itemID string) ([]MemoryRoomOverride, error) {
+func (q *Queries) ListMemoryRoomOverridesForItem(ctx context.Context, itemID string) ([]LearnMemoryRoomOverride, error) {
 	rows, err := q.db.Query(ctx, listMemoryRoomOverridesForItem, itemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomOverride{}
+	items := []LearnMemoryRoomOverride{}
 	for rows.Next() {
-		var i MemoryRoomOverride
+		var i LearnMemoryRoomOverride
 		if err := rows.Scan(
 			&i.ID,
 			&i.ItemID,
@@ -340,7 +340,7 @@ func (q *Queries) ListMemoryRoomOverridesForItem(ctx context.Context, itemID str
 
 const listMemoryRoomOverridesForItemForUpdate = `-- name: ListMemoryRoomOverridesForItemForUpdate :many
 select id, item_id, room_id, hidden, is_default, sort_order, version, created_at, updated_at, updated_by_profile_id, updated_by_email, publish_status, status_note, status_changed_at
-from public.memory_room_overrides
+from learn.memory_room_overrides
 where item_id = $1
 order by coalesce(sort_order, 2147483647), room_id
 for update
@@ -351,15 +351,15 @@ for update
 // (its first write is still a race), so callers additionally take a
 // pg_advisory_xact_lock keyed by item_id before running this query — mirrors
 // lockMemorySceneProblem in scene_retirements_repository.go.
-func (q *Queries) ListMemoryRoomOverridesForItemForUpdate(ctx context.Context, itemID string) ([]MemoryRoomOverride, error) {
+func (q *Queries) ListMemoryRoomOverridesForItemForUpdate(ctx context.Context, itemID string) ([]LearnMemoryRoomOverride, error) {
 	rows, err := q.db.Query(ctx, listMemoryRoomOverridesForItemForUpdate, itemID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MemoryRoomOverride{}
+	items := []LearnMemoryRoomOverride{}
 	for rows.Next() {
-		var i MemoryRoomOverride
+		var i LearnMemoryRoomOverride
 		if err := rows.Scan(
 			&i.ID,
 			&i.ItemID,
@@ -387,7 +387,7 @@ func (q *Queries) ListMemoryRoomOverridesForItemForUpdate(ctx context.Context, i
 }
 
 const upsertMemoryRoomAnnotation = `-- name: UpsertMemoryRoomAnnotation :one
-insert into public.memory_room_annotations
+insert into learn.memory_room_annotations
   (item_id, room_id, asset_key, placements, spec_grammar, plate_aligned, note,
    version, updated_by_profile_id, updated_by_email)
 values
@@ -420,7 +420,7 @@ type UpsertMemoryRoomAnnotationParams struct {
 	UpdatedByEmail     pgtype.Text `json:"updated_by_email"`
 }
 
-func (q *Queries) UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemoryRoomAnnotationParams) (MemoryRoomAnnotation, error) {
+func (q *Queries) UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemoryRoomAnnotationParams) (LearnMemoryRoomAnnotation, error) {
 	row := q.db.QueryRow(ctx, upsertMemoryRoomAnnotation,
 		arg.ItemID,
 		arg.RoomID,
@@ -433,7 +433,7 @@ func (q *Queries) UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemo
 		arg.UpdatedByProfileID,
 		arg.UpdatedByEmail,
 	)
-	var i MemoryRoomAnnotation
+	var i LearnMemoryRoomAnnotation
 	err := row.Scan(
 		&i.ID,
 		&i.ItemID,
@@ -453,7 +453,7 @@ func (q *Queries) UpsertMemoryRoomAnnotation(ctx context.Context, arg UpsertMemo
 }
 
 const upsertMemoryRoomOverride = `-- name: UpsertMemoryRoomOverride :one
-insert into public.memory_room_overrides
+insert into learn.memory_room_overrides
   (item_id, room_id, publish_status, status_note, hidden, is_default, sort_order,
    version, updated_by_profile_id, updated_by_email)
 values
@@ -496,7 +496,7 @@ type UpsertMemoryRoomOverrideParams struct {
 // memory_room_overrides_hidden_matches_status_check would reject that anyway).
 // status_changed_at only moves when the status actually changes: a reorder or
 // a default pin must not reset the review desk's clock.
-func (q *Queries) UpsertMemoryRoomOverride(ctx context.Context, arg UpsertMemoryRoomOverrideParams) (MemoryRoomOverride, error) {
+func (q *Queries) UpsertMemoryRoomOverride(ctx context.Context, arg UpsertMemoryRoomOverrideParams) (LearnMemoryRoomOverride, error) {
 	row := q.db.QueryRow(ctx, upsertMemoryRoomOverride,
 		arg.ItemID,
 		arg.RoomID,
@@ -508,7 +508,7 @@ func (q *Queries) UpsertMemoryRoomOverride(ctx context.Context, arg UpsertMemory
 		arg.UpdatedByProfileID,
 		arg.UpdatedByEmail,
 	)
-	var i MemoryRoomOverride
+	var i LearnMemoryRoomOverride
 	err := row.Scan(
 		&i.ID,
 		&i.ItemID,

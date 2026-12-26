@@ -29,7 +29,7 @@ func (r *Repository) ListCompanyInterviewPlaybooks(ctx context.Context) ([]Compa
 
 	pbRows, err := tx.Query(ctx, `
 select company_id, company_name, headline, process_summary, typical_timeline, plan_template_id
-from public.company_interview_playbooks
+from learn.company_interview_playbooks
 order by company_name`)
 	if err != nil {
 		return nil, err
@@ -58,7 +58,7 @@ order by company_name`)
 select id, company_id, level, sort_order, title, round_kind, duration_minutes,
        summary, high_cut, high_cut_reason, what_it_tests, candidate_tips,
        skill_ids, course_slugs
-from public.company_interview_rounds
+from learn.company_interview_rounds
 order by company_id,
          case level when 'junior' then 1 when 'mid' then 2 else 3 end,
          sort_order`)
@@ -101,7 +101,7 @@ func (r *Repository) ListCompanyLoopProgress(
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select company_id, target_level, completed_round_ids, notes, updated_at
-from public.company_loop_progress
+from learn.company_loop_progress
 where profile_id = $1`, uid)
 	if err != nil {
 		return nil, err
@@ -132,7 +132,7 @@ func (r *Repository) CompanyExistsAndRoundLevels(
 ) (bool, map[string]string, error) {
 	var exists bool
 	if err := r.db.Pool().QueryRow(ctx, `
-select exists(select 1 from public.company_interview_playbooks where company_id = $1)`,
+select exists(select 1 from learn.company_interview_playbooks where company_id = $1)`,
 		companyID).Scan(&exists); err != nil {
 		return false, nil, err
 	}
@@ -140,7 +140,7 @@ select exists(select 1 from public.company_interview_playbooks where company_id 
 		return false, nil, nil
 	}
 	rows, err := r.db.Pool().Query(ctx, `
-select id, level from public.company_interview_rounds where company_id = $1`, companyID)
+select id, level from learn.company_interview_rounds where company_id = $1`, companyID)
 	if err != nil {
 		return false, nil, err
 	}
@@ -175,7 +175,7 @@ func (r *Repository) UpsertCompanyLoopProgress(
 	}
 	var updatedAt time.Time
 	err = r.db.Pool().QueryRow(ctx, `
-insert into public.company_loop_progress (
+insert into learn.company_loop_progress (
     profile_id, company_id, target_level, completed_round_ids, notes, updated_at
 ) values ($1, $2, $3, $4::jsonb, $5, now())
 on conflict (profile_id, company_id) do update set

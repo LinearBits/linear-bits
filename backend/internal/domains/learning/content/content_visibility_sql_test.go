@@ -22,9 +22,9 @@ func TestPublicProblemRequiresActiveParentCourseAndTopic(t *testing.T) {
 	}
 	query := sql[start : start+end]
 	for _, required := range []string{
-		"join public.courses c",
+		"join learn.courses c",
 		"c.archived_at is null",
-		"left join public.topics t",
+		"left join learn.topics t",
 		"t.archived_at is null",
 		"(i.topic_id is null or t.id is not null)",
 	} {
@@ -57,7 +57,7 @@ func TestProblemStatementQuerySkipsHeavyColumns(t *testing.T) {
 	for _, required := range []string{
 		"coalesce(p.narrative, '') as narrative",
 		"coalesce(p.gist, '') as gist",
-		"join public.courses c",
+		"join learn.courses c",
 		"c.archived_at is null",
 		"(i.topic_id is null or t.id is not null)",
 	} {
@@ -83,7 +83,7 @@ func TestPublicProblemPlacementLookupRequiresLiveProblem(t *testing.T) {
 	}
 	query := sql[start : start+end]
 	for _, required := range []string{
-		"join public.problems p",
+		"join learn.problems p",
 		"p.id = i.problem_id",
 		"p.archived_at is null",
 	} {
@@ -123,9 +123,9 @@ func TestListPatternQuestsGuardsDrawCountCastAndParentVisibility(t *testing.T) {
 		t.Fatal("ListPatternQuests still uses unguarded (lesson_body->>'drawCount')::int cast")
 	}
 	for _, required := range []string{
-		"join public.courses c",
+		"join learn.courses c",
 		"c.archived_at is null",
-		"left join public.topics t",
+		"left join learn.topics t",
 		"t.archived_at is null",
 		"(i.topic_id is null or t.id is not null)",
 		"^[0-9]{1,6}$",

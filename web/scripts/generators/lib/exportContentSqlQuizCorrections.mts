@@ -597,7 +597,7 @@ export function emitLegacyQuizCorrectionsSql(
       }
       const oldChoiceChecks = legacy.labels.map((label, index) =>
         [
-          'exists (select 1 from public.quiz_choices as choice',
+          'exists (select 1 from learn.quiz_choices as choice',
           'where choice.id = ' + q(questionId + '#' + index),
           'and choice.question_id = questions.id',
           'and choice.label = ' + q(label),
@@ -610,23 +610,23 @@ export function emitLegacyQuizCorrectionsSql(
       L.push(
         [
           'with eligible as (',
-          '  select questions.id from public.quiz_questions as questions',
+          '  select questions.id from learn.quiz_questions as questions',
           '  where questions.id = ' + q(questionId),
           '    and questions.problem_id = ' + q(group.problemId),
           '    and questions.prompt = ' + q(legacy.prompt),
           '    and questions.explain = ' + q('explain' in legacy ? legacy.explain : group.explain),
-          '    and (select count(*) from public.quiz_choices as choice where choice.question_id = questions.id) = ' +
+          '    and (select count(*) from learn.quiz_choices as choice where choice.question_id = questions.id) = ' +
             legacy.labels.length,
           '    and ' + oldChoiceChecks.join('\n    and '),
           '), updated_question as (',
-          '  update public.quiz_questions as questions',
+          '  update learn.quiz_questions as questions',
           '  set prompt = ' + q(authoredQuestion.prompt) + ',',
           '      explain = ' + q(authoredQuestion.explain),
           '  from eligible',
           '  where questions.id = eligible.id',
           '  returning questions.id',
           ')',
-          'update public.quiz_choices as choices',
+          'update learn.quiz_choices as choices',
           'set label = authored.label,',
           '    is_correct = authored.is_correct',
           'from (values ' + newChoices.join(', ') + ') as authored(id, label, is_correct),',

@@ -49,7 +49,7 @@ func TestEnrollmentResumePushRechecksAfterWaitingForConcurrentWriter(t *testing.
 		t.Fatal(err)
 	}
 	now := time.Now().UTC()
-	const write = `update public.course_enrollments set last_item_id = $3, updated_at = $4
+	const write = `update learn.course_enrollments set last_item_id = $3, updated_at = $4
 		where profile_id = $1 and course_id = $2`
 	if _, err := pool.Exec(ctx, write, owner, course, "first", now.Add(-time.Hour)); err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestEnrollmentBatchPreservesResponseOrderWhileSortingLocks(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	const lock = `select course_id from public.course_enrollments
+	const lock = `select course_id from learn.course_enrollments
 		where profile_id = $1 and course_id = $2 for update`
 	if _, err := tx.Exec(ctx, lock, owner, later); err != nil {
 		t.Fatal(err)
@@ -229,7 +229,7 @@ func TestSyncUpsertsSkipRowsTheMergeWouldNotChange(t *testing.T) {
 		if _, err := repo.UpsertProgress(ctx, owner, []ProblemProgressDTO{row}); err != nil {
 			t.Fatal(err)
 		}
-		const q = `select xmin::text, updated_at from public.problem_progress where profile_id = $1 and problem_id = 'guard-p1'`
+		const q = `select xmin::text, updated_at from learn.problem_progress where profile_id = $1 and problem_id = 'guard-p1'`
 		xmin, updated := rowVersion(t, pool, q, owner)
 		// An older, weaker copy merges to the same row.
 		older := at.Add(-time.Minute)
@@ -263,7 +263,7 @@ func TestSyncUpsertsSkipRowsTheMergeWouldNotChange(t *testing.T) {
 		if _, err := repo.UpsertReviews(ctx, owner, []ReviewCardDTO{card}); err != nil {
 			t.Fatal(err)
 		}
-		const q = `select xmin::text, updated_at from public.review_schedule where profile_id = $1 and problem_id = 'guard-r1'`
+		const q = `select xmin::text, updated_at from learn.review_schedule where profile_id = $1 and problem_id = 'guard-r1'`
 		xmin, updated := rowVersion(t, pool, q, owner)
 		// The same card, and a losing card with an empty blob, change nothing.
 		got, err := repo.UpsertReviews(ctx, owner, []ReviewCardDTO{
@@ -295,7 +295,7 @@ func TestSyncUpsertsSkipRowsTheMergeWouldNotChange(t *testing.T) {
 		if _, err := repo.UpsertEnrollments(ctx, owner, []EnrollmentDTO{row}); err != nil {
 			t.Fatal(err)
 		}
-		const q = `select xmin::text, updated_at from public.course_enrollments where profile_id = $1 and course_id = 'guard-course'`
+		const q = `select xmin::text, updated_at from learn.course_enrollments where profile_id = $1 and course_id = 'guard-course'`
 		xmin, updated := rowVersion(t, pool, q, owner)
 		got, err := repo.UpsertEnrollments(ctx, owner, []EnrollmentDTO{
 			row,
@@ -326,7 +326,7 @@ func TestSyncUpsertsSkipRowsTheMergeWouldNotChange(t *testing.T) {
 		if _, err := repo.UpsertAssessments(ctx, owner, []AssessmentResultDTO{row}); err != nil {
 			t.Fatal(err)
 		}
-		const q = `select xmin::text, updated_at from public.assessment_results where profile_id = $1 and checkpoint_id = 'guard-check'`
+		const q = `select xmin::text, updated_at from learn.assessment_results where profile_id = $1 and checkpoint_id = 'guard-check'`
 		xmin, updated := rowVersion(t, pool, q, owner)
 		got, err := repo.UpsertAssessments(ctx, owner, []AssessmentResultDTO{
 			row,

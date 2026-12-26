@@ -16,9 +16,9 @@ func PurgeDailyChallengeAttempts(ctx context.Context, db *database.DB, cutoff ti
 		return 0, errors.New("database pool unavailable")
 	}
 	tag, err := pool.Exec(ctx, `
-delete from public.daily_challenge_attempts
+delete from learn.daily_challenge_attempts
 where ctid in (
-  select ctid from public.daily_challenge_attempts
+  select ctid from learn.daily_challenge_attempts
   where created_at < $1
   limit $2
 )`, cutoff, limit)

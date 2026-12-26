@@ -404,7 +404,8 @@ func setProfileAdmin(t *testing.T, svc *Service, profileID string) {
 		t.Fatal("setProfileAdmin: service database unavailable")
 	}
 	_, err := svc.Database().Pool().Exec(context.Background(),
-		`update public.profiles set is_admin = true, admin_role = 'owner', updated_at = now() where id = $1::uuid`, profileID)
+		`insert into identity.user_roles (user_id, role) values ($1::uuid, 'owner')
+		 on conflict (user_id) do update set role = 'owner'`, profileID)
 	if err != nil {
 		t.Fatalf("setProfileAdmin: %v", err)
 	}
@@ -413,7 +414,9 @@ func setProfileAdmin(t *testing.T, svc *Service, profileID string) {
 func setProfilePro(t *testing.T, svc *Service, profileID string) {
 	t.Helper()
 	if _, err := svc.Database().Pool().Exec(context.Background(),
-		`update public.profiles set plan_id = 'pro', subscription_status = 'active', updated_at = now() where id = $1::uuid`, profileID); err != nil {
+		`insert into billing.accounts (user_id, plan_id, subscription_status, updated_at)
+		 values ($1::uuid, 'pro', 'active', now())
+		 on conflict (user_id) do update set plan_id = 'pro', subscription_status = 'active', updated_at = now()`, profileID); err != nil {
 		t.Fatalf("setProfilePro: %v", err)
 	}
 	svc.auth.InvalidateAuthCache(profileID)

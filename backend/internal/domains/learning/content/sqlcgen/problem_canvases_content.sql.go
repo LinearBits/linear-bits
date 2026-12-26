@@ -10,7 +10,7 @@ import (
 )
 
 const catalogItemExists = `-- name: CatalogItemExists :one
-select exists (select 1 from public.items where id = $1::text)
+select exists (select 1 from learn.items where id = $1::text)
 `
 
 func (q *Queries) CatalogItemExists(ctx context.Context, itemID string) (bool, error) {

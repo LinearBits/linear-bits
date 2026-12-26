@@ -12,7 +12,7 @@ func HasVerifiedPhone(ctx context.Context, q database.DBTX, profileID, phoneE164
 	var verified bool
 	err := q.QueryRow(ctx, `
 select exists (
-  select 1 from public.auth_identities
+  select 1 from identity.auth_identities
   where profile_id = $1::uuid and provider = 'phone' and phone_verified and phone_e164 = $2
 )`, profileID, phoneE164).Scan(&verified)
 	return verified, err

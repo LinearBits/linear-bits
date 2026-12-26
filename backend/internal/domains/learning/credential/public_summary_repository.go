@@ -37,8 +37,8 @@ func (r *Repository) ListIssuedPublicSummaries(ctx context.Context, profileID st
 		       e.evidence,
 		       c.public_slug,
 		       c.issued_at
-		from public.credentials c
-		join public.credential_evidence e on e.id = c.evidence_id
+		from learn.credentials c
+		join learn.credential_evidence e on e.id = c.evidence_id
 		where c.profile_id = $1
 		  and c.status = 'issued'
 		  and c.revoked_at is null

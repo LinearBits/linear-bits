@@ -11,19 +11,19 @@ import (
 
 const claimPlatformReportDeliveryQuery = `
 with due as (
-  select d.id from public.admin_platform_report_deliveries d
+  select d.id from platform.admin_platform_report_deliveries d
   where run_id=$1 and attempts < $2 and next_attempt_at <= now()
     and (status in ('pending', 'failed') or (status='sending' and lease_expires_at <= now()))
     and exists (
-      select 1 from public.admin_platform_report_settings s
-      join public.admin_platform_report_runs r on r.id=d.run_id
+      select 1 from platform.admin_platform_report_settings s
+      join platform.admin_platform_report_runs r on r.id=d.run_id
       where s.singleton=true and d.recipient=any(s.recipients)
         and (s.updated_by is not null or $6)
         and (r.kind='manual' or (s.enabled and $5))
     )
   order by id for update skip locked limit 1
 )
-update public.admin_platform_report_deliveries d
+update platform.admin_platform_report_deliveries d
 set status='sending', attempts=d.attempts+1, lease_token=$3,
     lease_expires_at=now()+($4 * interval '1 second'), updated_at=now()
 from due where d.id=due.id
@@ -48,7 +48,7 @@ func (h *Handler) claimPlatformReportDelivery(ctx context.Context, runID int64) 
 
 func (h *Handler) markPlatformReportDeliverySent(ctx context.Context, delivery platformReportDelivery, providerID string, now time.Time) error {
 	tag, err := h.db.Pool().Exec(ctx, `
-update public.admin_platform_report_deliveries
+update platform.admin_platform_report_deliveries
 set status='sent', provider_id=$3, sent_at=$4, last_error='',
     lease_token='', lease_expires_at=null, updated_at=$4
 where id=$1 and lease_token=$2 and status='sending'`,
@@ -68,7 +68,7 @@ func (h *Handler) markPlatformReportDeliveryFailed(ctx context.Context, delivery
 	// the text, and the delivery would sit in 'sending' until its lease lapsed.
 	message = truncateRunes(message, 2000)
 	_, err := h.db.Pool().Exec(ctx, `
-update public.admin_platform_report_deliveries
+update platform.admin_platform_report_deliveries
 set status='failed', last_error=$3, next_attempt_at=$4,
     lease_token='', lease_expires_at=null, updated_at=$5
 where id=$1 and lease_token=$2 and status='sending'`, delivery.ID, delivery.LeaseToken,
@@ -83,7 +83,7 @@ func (h *Handler) finalizePlatformReportRun(ctx context.Context, runID int64) (s
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
 	locked, err := tx.Query(ctx, `
-select id from public.admin_platform_report_deliveries where run_id=$1 for update`, runID)
+select id from platform.admin_platform_report_deliveries where run_id=$1 for update`, runID)
 	if err != nil {
 		return "", err
 	}
@@ -101,7 +101,7 @@ select id from public.admin_platform_report_deliveries where run_id=$1 for updat
 	locked.Close()
 	var currentStatus string
 	if err := tx.QueryRow(ctx, `
-select status from public.admin_platform_report_runs where id=$1 for update`, runID).Scan(&currentStatus); err != nil {
+select status from platform.admin_platform_report_runs where id=$1 for update`, runID).Scan(&currentStatus); err != nil {
 		return "", err
 	}
 	if currentStatus == "sent" || currentStatus == "partial" || currentStatus == "failed" {
@@ -111,7 +111,7 @@ select status from public.admin_platform_report_runs where id=$1 for update`, ru
 		return currentStatus, nil
 	}
 	if _, err := tx.Exec(ctx, `
-update public.admin_platform_report_deliveries
+update platform.admin_platform_report_deliveries
 set status='failed', last_error='delivery attempts exhausted after its lease expired',
     lease_token='', lease_expires_at=null, updated_at=now()
 where run_id=$1 and status='sending' and attempts >= $2
@@ -126,7 +126,7 @@ select count(*),
        count(*) filter (where status='sending' and lease_expires_at > now()),
        count(*) filter (where status <> 'sent' and attempts >= $2
          and not coalesce(status='sending' and lease_expires_at > now(), false))
-from public.admin_platform_report_deliveries where run_id=$1`, runID, platformReportMaxAttempts).Scan(
+from platform.admin_platform_report_deliveries where run_id=$1`, runID, platformReportMaxAttempts).Scan(
 		&total, &sent, &retryable, &inFlight, &permanent,
 	)
 	if err != nil {
@@ -154,7 +154,7 @@ from public.admin_platform_report_deliveries where run_id=$1`, runID, platformRe
 		lastError = "report run has no recipients"
 	}
 	_, err = tx.Exec(ctx, `
-update public.admin_platform_report_runs
+update platform.admin_platform_report_runs
 set status=$2, delivered_count=$3, last_error=$4,
     completed_at=case when $5 then coalesce(completed_at, now()) else null end
 where id=$1`, runID, status, sent, lastError, terminal)

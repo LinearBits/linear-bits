@@ -70,38 +70,33 @@ func TestEnterpriseFreshInstallAndTenancy(t *testing.T) {
 		}
 	}
 
-	// System Tenant and System Company exist.
+	// System Tenant exists in erp.tenants.
 	var sysType string
-	if err := pool.QueryRow(ctx, `select tenant_type from kernel.tenants where id = kernel.system_tenant_id()`).Scan(&sysType); err != nil {
+	if err := pool.QueryRow(ctx, `select tenant_type from erp.tenants where id = erp.system_tenant_id()`).Scan(&sysType); err != nil {
 		t.Fatalf("system tenant lookup: %v", err)
 	}
 	if sysType != "system" {
 		t.Fatalf("system tenant_type = %q, want system", sysType)
 	}
 
-	// Registering a non-anonymous profile auto-provisions a personal tenant + company.
+	// Registering an identity.users account does not auto-provision an ERP personal tenant.
 	const testProfileID = "8f500000-0000-4000-8000-000000000099"
-	var personalTenantID string
-	if err := pool.QueryRow(ctx, `
-insert into public.profiles (id, email, display_name, is_anonymous)
-values ($1::uuid, 'personal-test@example.com', 'Personal User', false)
-returning personal_tenant_id::text`, testProfileID).Scan(&personalTenantID); err != nil {
-		t.Fatalf("insert profile: %v", err)
+	if _, err := pool.Exec(ctx, `
+insert into identity.users (id, email, display_name, is_anonymous)
+values ($1::uuid, 'personal-test@example.com', 'Personal User', false)`, testProfileID); err != nil {
+		t.Fatalf("insert identity.users: %v", err)
 	}
-	if personalTenantID == "" || personalTenantID == SystemTenantID {
-		t.Fatalf("expected dedicated personal_tenant_id, got %q", personalTenantID)
+	var ownedTenants int
+	if err := pool.QueryRow(ctx, `select count(*) from erp.tenants where owner_profile_id = $1::uuid`, testProfileID).Scan(&ownedTenants); err != nil {
+		t.Fatalf("erp.tenants check: %v", err)
 	}
-	var pTenantType string
-	if err := pool.QueryRow(ctx, `select tenant_type from kernel.tenants where id = $1::uuid`, personalTenantID).Scan(&pTenantType); err != nil {
-		t.Fatalf("personal tenant lookup: %v", err)
-	}
-	if pTenantType != "personal" {
-		t.Fatalf("personal tenant_type = %q, want personal", pTenantType)
+	if ownedTenants != 0 {
+		t.Fatalf("expected 0 auto-provisioned personal tenants, got %d", ownedTenants)
 	}
 
 	// Canonical item aliases seeded.
 	var aliasCount int
-	if err := pool.QueryRow(ctx, `select count(*) from public.item_aliases`).Scan(&aliasCount); err != nil {
+	if err := pool.QueryRow(ctx, `select count(*) from learn.item_aliases`).Scan(&aliasCount); err != nil {
 		t.Fatal(err)
 	}
 	if aliasCount != 18 {

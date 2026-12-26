@@ -4,12 +4,11 @@ import (
 	"context"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// StoredPreference is one row of kernel.notification_preferences owned by
+// StoredPreference is one row of platform.notification_preferences owned by
 // platform/notificationemail.
 type StoredPreference struct {
 	ID        string
@@ -26,7 +25,7 @@ type StoredPreference struct {
 func ListProfilePreferences(ctx context.Context, db DBTX, uid pgtype.UUID) ([]StoredPreference, error) {
 	rows, err := db.Query(ctx, `
 		SELECT id::text, workspace, event, channel, cadence, enabled, timezone, updated_at
-		  FROM kernel.notification_preferences
+		  FROM platform.notification_preferences
 		 WHERE profile_id = $1
 		   AND organization_id IS NULL
 		 ORDER BY workspace, event, channel`, uid)
@@ -52,10 +51,10 @@ func UpsertProfilePreferences(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, p
 	}
 	batch := &pgx.Batch{}
 	const upsertSQL = `
-		INSERT INTO kernel.notification_preferences (
-			tenant_id, profile_id, organization_id, workspace, event, channel, cadence, enabled, timezone
+		INSERT INTO platform.notification_preferences (
+			profile_id, organization_id, workspace, event, channel, cadence, enabled, timezone
 		)
-		VALUES ($1::uuid, $2, NULL, $3, $4, $5, $6, $7, $8)
+		VALUES ($1, NULL, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (profile_id, COALESCE(organization_id, '00000000-0000-0000-0000-000000000000'::uuid), workspace, event, channel)
 		DO UPDATE SET
 			cadence    = EXCLUDED.cadence,
@@ -65,7 +64,7 @@ func UpsertProfilePreferences(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, p
 		RETURNING id::text, workspace, event, channel, cadence, enabled, timezone, updated_at`
 	for _, pref := range prefs {
 		batch.Queue(upsertSQL,
-			database.SystemTenantID, uid, pref.Workspace, pref.Event,
+			uid, pref.Workspace, pref.Event,
 			pref.Channel, pref.Cadence, pref.Enabled, pref.Timezone,
 		)
 	}

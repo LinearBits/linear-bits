@@ -41,10 +41,10 @@ select i.id,
        coalesce(i.learning_objectives, '{}'),
        coalesce(i.skill_ids, '{}'),
        i.xmin::text
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+left join learn.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
 where i.archived_at is null
   and i.published_at is not null
   and (i.topic_id is null or (t.id is not null and t.archived_at is null))
@@ -59,12 +59,12 @@ limit $1`
 
 const markItemsEmbeddingSkippedPortSQL = `
 with locked as materialized (
-  select id from public.items
+  select id from learn.items
   where id = any($1::text[])
   order by id collate "C"
   for update
 )
-update public.items i
+update learn.items i
 set embedding_skipped_at = now()
 from unnest($1::text[], $2::text[]) as s(id, row_version), locked l
 where i.id = s.id
@@ -74,7 +74,7 @@ where i.id = s.id
   and i.embedding_skipped_at is null`
 
 const setItemEmbeddingPortSQL = `
-update public.items
+update learn.items
 set embedding = $2, embedding_model = $3, embedding_dimensions = $4, embedding_skipped_at = null
 where id = $1 and ($5::text = '' or xmin::text = $5)`
 
@@ -113,10 +113,10 @@ select i.id,
        coalesce(i.topic_id, ''),
        coalesce(i.skill_ids, '{}'),
        i.embedding, coalesce(i.embedding_model, '')
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+left join learn.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
 where i.archived_at is null
   and i.published_at is not null
   and (i.topic_id is null or (t.id is not null and t.archived_at is null))
@@ -151,10 +151,10 @@ func (r *Repository) PublishedEmbeddingItemIDs(ctx context.Context, itemIDs []st
 	}
 	rows, err := r.db.Pool().Query(ctx, `
 select i.id
-from public.items i
-join public.courses c on c.id = i.course_id and c.archived_at is null
-left join public.topics t on t.id = i.topic_id and t.course_id = i.course_id
-left join public.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
+from learn.items i
+join learn.courses c on c.id = i.course_id and c.archived_at is null
+left join learn.topics t on t.id = i.topic_id and t.course_id = i.course_id
+left join learn.problems p on p.id = coalesce(nullif(i.problem_id, ''), i.id)
 where i.id = any($1::text[])
   and i.archived_at is null
   and i.published_at is not null

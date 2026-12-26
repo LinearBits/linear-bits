@@ -36,7 +36,7 @@ func TestBookingLinkCapHoldsUnderParallelWrites(t *testing.T) {
 	}
 	var ownerID string
 	if err := pool.QueryRow(ctx, `
-insert into public.profiles (display_name, is_anonymous)
+insert into identity.users (display_name, is_anonymous)
 values ('Calendly link cap integration', true)
 returning id::text`).Scan(&ownerID); err != nil {
 		t.Fatal(err)
@@ -44,14 +44,14 @@ returning id::text`).Scan(&ownerID); err != nil {
 	t.Cleanup(func() {
 		cleanupCtx, cleanupCancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cleanupCancel()
-		_, _ = pool.Exec(cleanupCtx, `delete from crm_ops.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
-		_, _ = pool.Exec(cleanupCtx, `delete from public.profiles where id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from collab.calendly_event_types where owner_profile_id = $1::uuid`, ownerID)
+		_, _ = pool.Exec(cleanupCtx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	repo := newOwnedRepository(pool)
 	activeLinks := func() int {
 		var n int
 		if err := pool.QueryRow(ctx, `
-select count(*)::int from crm_ops.calendly_event_types
+select count(*)::int from collab.calendly_event_types
 where owner_profile_id = $1::uuid and status = 'active'`, ownerID).Scan(&n); err != nil {
 			t.Fatal(err)
 		}
