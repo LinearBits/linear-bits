@@ -223,6 +223,68 @@ func (c *Client) doPost(ctx context.Context, url string, body []byte) ([]byte, e
 	return nil, lastErr
 }
 
+// doStreamPost opens a streaming SSE chat request using ctx as its deadline,
+// enforcing spend guards and settling usage through the returned finish callback.
+// If the upstream replies with JSON instead of text/event-stream, the caller
+// still receives the *http.Response and can fall back to JSON decoding.
+func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*http.Response, func(usageRaw []byte), error) {
+	if err := c.allow(ctx); err != nil {
+		return nil, nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "text/event-stream, application/json")
+	if c.provider == "anthropic" {
+		req.Header.Set("x-api-key", c.apiKey)
+		req.Header.Set("anthropic-version", "2023-06-01")
+	} else if c.apiKey != "" {
+		req.Header.Set("Authorization", "Bearer "+c.apiKey)
+	}
+	settle, err := c.reserveAttempt(ctx, body)
+	if err != nil {
+		return nil, nil, err
+	}
+	// Derive a dedicated streaming client sharing the transport pool with an
+	// explicit ceiling well above route deadlines so arch invariants stay met.
+	const streamClientTimeout = 90 * time.Second
+	streamClient := &http.Client{
+		Timeout:       streamClientTimeout,
+		Transport:     c.http.Transport,
+		CheckRedirect: noRedirect,
+	}
+	res, err := streamClient.Do(req)
+	if err != nil {
+		finishAttempt(ctx, settle, nil, 0, false)
+		return nil, nil, err
+	}
+	status := res.StatusCode
+	if status < 200 || status >= 300 {
+		raw, _ := io.ReadAll(io.LimitReader(res.Body, maxUpstreamResponse+1))
+		res.Body.Close()
+		if len(raw) <= maxUpstreamResponse {
+			finishAttempt(ctx, settle, raw, status, false)
+		} else {
+			finishAttempt(ctx, settle, nil, status, false)
+		}
+		if creditExhausted(status, raw) {
+			return nil, nil, fmt.Errorf("%w: %s upstream request failed with status %d", ErrCreditExhausted, c.provider, status)
+		}
+		return nil, nil, fmt.Errorf("%s upstream request failed with status %d", c.provider, status)
+	}
+	done := false
+	finish := func(usageRaw []byte) {
+		if done {
+			return
+		}
+		done = true
+		finishAttempt(ctx, settle, usageRaw, status, false)
+	}
+	return res, finish, nil
+}
+
 // creditExhausted recognizes an out-of-credit answer from any supported
 // provider: 402 (OpenRouter and others), OpenAI's 429 insufficient_quota, and
 // Anthropic's 400 "credit balance is too low".

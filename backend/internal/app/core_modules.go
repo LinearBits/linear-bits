@@ -117,6 +117,7 @@ func (s *Service) coreModules() []coreModule {
 		{name: "credentials", category: CategoryLearning, routes: s.credential, flag: featureflags.Credentials},
 		{name: "prep", category: CategoryLearning, routes: s.prep},
 		{name: "learning", category: CategoryLearning, routes: s.learning, flag: featureflags.Learn},
+		{name: "ai-coach", category: CategoryPlatform, routes: s.aiCoachRoutes(), flag: featureflags.AICoach, optional: true},
 		{name: "voice-clone", category: CategoryCareer, routes: s.voiceclone},
 		{name: "resume", category: CategoryCareer, routes: s.resume, optional: true},
 		{name: "search", category: CategoryPlatform, routes: s.search},
@@ -152,6 +153,13 @@ func (s *Service) authoringRoutes() routeRegistrar {
 		return nil
 	}
 	return registerFunc(func(mux httproute.Router) { authoring.Register(mux, s) })
+}
+
+func (s *Service) aiCoachRoutes() routeRegistrar {
+	if s.learning == nil {
+		return nil
+	}
+	return registerFunc(func(mux httproute.Router) { s.learning.RegisterCoachChat(mux) })
 }
 
 // mountedCoreModules maps every core module name to whether it is mounted on

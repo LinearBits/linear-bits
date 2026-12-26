@@ -136,7 +136,13 @@ func openLearningAndContent(
 		learning.WithRecallDojoProblemLoader(contentHandler),
 		learning.WithMemoryRoomItemGate(contentHandler),
 	)
-	learningHandler.ConfigureAI(contentRepo, profileRepo, meteredOpenAIClient(aiGuard, "learning-ai"), 20)
+	platformChatFallbacks := meteredPlatformChatClients(aiGuard, "learning-ai")
+	primaryPlatformChat := meteredOpenAIClient(aiGuard, "learning-ai")
+	if len(platformChatFallbacks) > 0 {
+		primaryPlatformChat = platformChatFallbacks[0]
+	}
+	learningHandler.ConfigureAI(contentRepo, profileRepo, primaryPlatformChat, 20)
+	learningHandler.ConfigurePlatformFallbacks(platformChatFallbacks)
 	if !cfg.CodeRunnerDisabled {
 		if err := learningHandler.ConfigureRunAttestationV2(learning.RunAttestationV2Config{
 			ChallengeSigningKey: cfg.RunChallengeSigningKey,

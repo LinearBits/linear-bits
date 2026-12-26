@@ -494,7 +494,7 @@ func (r *Repository) DeleteAIProviderForProfile(ctx context.Context, profileID, 
 
 func isValidAIFeature(feature string) bool {
 	switch strings.ToLower(strings.TrimSpace(feature)) {
-	case "resume", "writing", "apply":
+	case "resume", "writing", "apply", "coach":
 		return true
 	default:
 		return false

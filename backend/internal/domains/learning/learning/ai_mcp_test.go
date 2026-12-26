@@ -166,3 +166,65 @@ func TestLearningAIMCPConfirmedToolStructuredOutputAndErrorTrace(t *testing.T) {
 		t.Fatalf("expected error detail in model prompt, got %s", seenPrompts[1])
 	}
 }
+
+func TestCoachToolRouterNeverDropsLargeCatalogAndDiscoversDomains(t *testing.T) {
+	var tools []LearningAIMCPTool
+	for i := 0; i < 40; i++ {
+		tools = append(tools, LearningAIMCPTool{
+			QualifiedName: "linearbits__learn_tool_" + string(rune('a'+i%26)) + string(rune('0'+i/26)),
+			Source:        "linearbits",
+			ServerName:    "LinearBits",
+			Name:          "learn_tool_" + string(rune('a'+i%26)) + string(rune('0'+i/26)),
+			Description:   "Learn catalog helper",
+			ReadOnly:      true,
+		})
+	}
+	tools = append(tools,
+		LearningAIMCPTool{
+			QualifiedName: "linearbits__get_pipeline_summary",
+			Source:        "linearbits",
+			ServerName:    "LinearBits",
+			Name:          "get_pipeline_summary",
+			Description:   "Count applications by status and suggest follow-ups",
+			ReadOnly:      true,
+		},
+		LearningAIMCPTool{
+			QualifiedName: "ext-srv-1__search_issues",
+			Source:        "ext-srv-1",
+			ServerName:    "Linear Tracker",
+			Name:          "search_issues",
+			Description:   "Search external tracker issues",
+			ReadOnly:      false,
+		},
+	)
+	bridge := &stubAIMCPBridge{tools: tools}
+	owner := &identitykit.Profile{ID: "11111111-1111-4111-8111-111111111111"}
+	router, err := newCoachToolRouter(context.Background(), bridge, owner, "learn", "help with a tree problem", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defs := router.definitions()
+	hasDiscover := false
+	for _, d := range defs {
+		if d.Name == metaDiscoverTools {
+			hasDiscover = true
+		}
+	}
+	if !hasDiscover {
+		t.Fatal("expected discover_mcp_tools meta-tool in router definitions")
+	}
+	out := router.execDiscover(map[string]any{"query": "issues", "domain": "external"})
+	if !strings.Contains(out.Content, "ext-srv-1__search_issues") {
+		t.Fatalf("expected discover to locate external tool, got %s", out.Content)
+	}
+	// Newly discovered tool must now be directly exposed in definitions().
+	foundExt := false
+	for _, d := range router.definitions() {
+		if d.Name == "ext-srv-1__search_issues" {
+			foundExt = true
+		}
+	}
+	if !foundExt {
+		t.Fatal("expected discovered external tool to be injected into definitions()")
+	}
+}

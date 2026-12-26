@@ -335,7 +335,8 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		request.Grounding = []LearningAICitation{grounding}
-		request.cacheDisabled = !cacheable || request.UseTools
+		request.AllowCodeAndSolutions = promptExplicitlyRequestsCode(body.Prompt)
+		request.cacheDisabled = !cacheable || request.UseTools || request.AllowCodeAndSolutions
 		// Ground the editor-only misconception summary in aggregate learner data.
 		// Learner-facing modes never read peer-authored attempt text.
 		if body.Mode == "misconception_summary" {

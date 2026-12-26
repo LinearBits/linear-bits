@@ -10,13 +10,13 @@ import (
 )
 
 const (
-	ScopeProfileRead    = "profile:read"
-	ScopeLearnRead      = "learn:read"
-	ScopeLearnWrite     = "learn:write"
-	ScopeWorkspaceRead  = "workspace:read"
-	ScopeWorkspaceWrite = "workspace:write"
-	ScopeERPRead        = "erp:read"
-	ScopeERPWrite       = "erp:write"
+	ScopeProfileRead      = "profile:read"
+	ScopeLearnRead        = "learn:read"
+	ScopeLearnWrite       = "learn:write"
+	ScopeWorkspaceRead    = "workspace:read"
+	ScopeWorkspaceWrite   = "workspace:write"
+	ScopeERPRead          = "erp:read"
+	ScopeERPWrite         = "erp:write"
 	ScopeJobsRead         = "jobs:read"
 	ScopeJobsWrite        = "jobs:write"
 	ScopeJobsPrivateRead  = "jobs:private:read"
@@ -227,4 +227,36 @@ type CoachToolInvocation struct {
 	Output               json.RawMessage `json:"output,omitempty"`
 	Text                 string          `json:"text,omitempty"`
 	IsError              bool            `json:"isError,omitempty"`
+}
+
+// CoachResourceSpec describes a readable MCP resource or URI template exposed to AI Coach.
+type CoachResourceSpec struct {
+	Source      string `json:"source"`
+	ServerName  string `json:"serverName"`
+	URI         string `json:"uri"`
+	IsTemplate  bool   `json:"isTemplate,omitempty"`
+	Name        string `json:"name"`
+	Title       string `json:"title,omitempty"`
+	Description string `json:"description"`
+	MIMEType    string `json:"mimeType,omitempty"`
+}
+
+// CoachPromptSpec describes a reusable MCP prompt exposed to AI Coach.
+type CoachPromptSpec struct {
+	Source      string               `json:"source"`
+	ServerName  string               `json:"serverName"`
+	Name        string               `json:"name"`
+	Title       string               `json:"title,omitempty"`
+	Description string               `json:"description"`
+	Arguments   []mcp.PromptArgument `json:"arguments,omitempty"`
+}
+
+// CoachExternalServerSummary exposes non-secret status metadata for external MCP servers enabled in Coach.
+type CoachExternalServerSummary struct {
+	ID            string `json:"id"`
+	Name          string `json:"name"`
+	Status        string `json:"status,omitempty"`
+	ToolCount     int    `json:"toolCount"`
+	ResourceCount int    `json:"resourceCount"`
+	PromptCount   int    `json:"promptCount"`
 }

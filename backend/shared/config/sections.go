@@ -67,6 +67,38 @@ func LoadOpenAI() OpenAI {
 	}
 }
 
+// Anthropic holds server-side Anthropic client settings read from the process environment.
+type Anthropic struct {
+	APIKey  string
+	BaseURL string
+	Model   string
+}
+
+// LoadAnthropic reads server-side Anthropic settings from the process environment.
+func LoadAnthropic() Anthropic {
+	return Anthropic{
+		APIKey:  Get("ANTHROPIC_API_KEY"),
+		BaseURL: String("ANTHROPIC_BASE_URL"),
+		Model:   String("ANTHROPIC_MODEL"),
+	}
+}
+
+// Gemini holds server-side Gemini client settings read from the process environment.
+type Gemini struct {
+	APIKey  string
+	BaseURL string
+	Model   string
+}
+
+// LoadGemini reads server-side Gemini settings from the process environment.
+func LoadGemini() Gemini {
+	return Gemini{
+		APIKey:  Get("GEMINI_API_KEY"),
+		BaseURL: String("GEMINI_BASE_URL"),
+		Model:   String("GEMINI_MODEL"),
+	}
+}
+
 // MailEnv holds raw outbound email settings read from the process environment.
 type MailEnv struct {
 	SMTPHost            string

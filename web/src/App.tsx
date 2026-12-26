@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BannerStack, BannerStackProvider } from '@linearbits/design/ui/BannerStack';
 import { SkipToContent } from '@linearbits/design/ui/SkipToContent';
 import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
+import { AiCoachDrawerHost } from './shell/AiCoachDrawerHost';
 import { ReplayStoreProvider } from '@/store/replay';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
 import { PersonalizationScopeProvider } from '@/store/user-prefs/personalizationScope';
@@ -503,6 +504,7 @@ export function AppFrame() {
           <FeedbackFeatureHost />
         </ErrorBoundary>
       )}
+      <AiCoachDrawerHost disabled={isAdminRoute || companyPage} />
       {!isAdminRoute && !companyPage && auth?.userId && !auth.isAnonymous && !auth.loading ? (
         <ErrorBoundary label="ai-key-nudge" fallback={null}>
           <QueryRuntimeGate fallback={null}>

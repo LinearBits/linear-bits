@@ -113,8 +113,16 @@ func learningAIHasDenseCode(text string) bool {
 		codeLines*5 >= nonEmpty*3
 }
 
+var explicitCodeRequestPattern = regexp.MustCompile(`(?i)\b(?:show|give|write|provide|reveal|share|output|print|send|walk\s+me\s+through)\b.{0,40}\b(?:code|solution|implementation|answer|snippet|patch|fix)\b|\b(?:full\s+solution|complete\s+solution|final\s+answer|working\s+code|reference\s+solution)\b`)
+
+// promptExplicitlyRequestsCode reports whether a learner explicitly asked for
+// code or a full solution in their message (honoring explicit chat requests).
+func promptExplicitlyRequestsCode(prompt string) bool {
+	return explicitCodeRequestPattern.MatchString(strings.TrimSpace(prompt))
+}
+
 func learningAILeaksSolution(req LearningAIRequest, text string) bool {
-	if teacherLearningAIModes[req.Mode] {
+	if teacherLearningAIModes[req.Mode] || req.AllowCodeAndSolutions || promptExplicitlyRequestsCode(req.Prompt) {
 		return false
 	}
 	if strings.Contains(text, "```") {
