@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "kind": "linear-pad-runner-production-compatibility",
-  "inputDigest": "38a2ee52d9e7d61fbeb2967280437b06218f52ba51a58aa549837b50c7033c3e",
+  "inputDigest": "18753c95bce6aac73e866a422bd62793d311cad21cebcf5bddae90d00008cef0",
   "runtimes": {
     "go": "1.16.2",
     "java": "15.0.2",
@@ -148,7 +148,7 @@
       }
     }
   },
-  "executionDigest": "4aaa49752c80e4a61937fbe60721de3b1fb0626fb5daf5ef46bfa056650425e1",
+  "executionDigest": "9dc6796f23824532c2c1bf465cabc241ba2520a1cbd0ab8fb79d26a2a45ff10d",
   "planGroups": {
     "problem:binary-search": {
       "digest": "3dfa68abc288e05916c7b86215948e7073bb4a23b3a70eef438e1a9b9748cdd5",
