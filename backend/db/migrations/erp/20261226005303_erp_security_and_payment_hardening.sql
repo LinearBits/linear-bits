@@ -53,11 +53,15 @@ BEGIN
         RAISE EXCEPTION 'there is no approved request to erase this person' USING ERRCODE = 'insufficient_privilege';
     END IF;
 
-    SELECT array_agg(x::uuid) INTO account_uuids
-      FROM unnest(COALESCE(accounts, ARRAY[]::text[])) x
-     WHERE x ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
+    IF COALESCE(cardinality(accounts), 0) > 0 THEN
+        SELECT array_agg(x::uuid) INTO account_uuids
+          FROM unnest(accounts) x
+         WHERE x ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
 
-    IF COALESCE(cardinality(account_uuids), 0) > 0 THEN
+        IF COALESCE(cardinality(account_uuids), 0) <> cardinality(accounts) THEN
+            RAISE EXCEPTION 'account id must be a valid uuid' USING ERRCODE = 'insufficient_privilege';
+        END IF;
+
         SELECT EXISTS (
             SELECT 1
               FROM unnest(account_uuids) AS req_id(id)
