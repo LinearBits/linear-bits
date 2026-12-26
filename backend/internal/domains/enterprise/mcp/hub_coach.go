@@ -23,6 +23,9 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 	if s.catalog != nil {
 		cat := s.catalog(ctx, p)
 		for _, t := range cat.Tools {
+			if strings.HasPrefix(t.Scope, "jobs:private:") {
+				continue
+			}
 			rawSchema, _ := json.Marshal(t.InputSchema)
 			out = append(out, CoachToolSpec{
 				QualifiedName: coachInternalSource + "__" + t.Name,
@@ -36,6 +39,9 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 				Destructive:   t.Annotations.Destructive,
 			})
 		}
+	}
+	if s.store == nil {
+		return out, nil
 	}
 	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
 	if err != nil {
@@ -81,7 +87,7 @@ func (s *Service) ExecuteCoachTool(ctx context.Context, p *identitykit.Profile, 
 				break
 			}
 		}
-		if target == nil {
+		if target == nil || strings.HasPrefix(target.Scope, "jobs:private:") {
 			return nil, fmt.Errorf("tool %s is unavailable", toolName)
 		}
 		readOnly := target.Annotations.ReadOnly && !target.Annotations.Destructive

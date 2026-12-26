@@ -1,8 +1,12 @@
 package mcp
 
 import (
+	"context"
 	"slices"
 	"testing"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/mcp"
 )
 
 func TestScopeCatalogAndNormalizeIncludesProfileAndERPWrite(t *testing.T) {
@@ -28,6 +32,36 @@ func TestScopeCatalogAndNormalizeIncludesProfileAndERPWrite(t *testing.T) {
 	parts := slices.Sorted(slices.Values(splitFields(got)))
 	if !slices.Equal(parts, []string{ScopeERPRead, ScopeERPWrite}) {
 		t.Fatalf("expected erp:write to imply erp:read, got %q", got)
+	}
+}
+
+func TestCoachNeverListsOrExecutesPrivateJobsTools(t *testing.T) {
+	p := &identitykit.Profile{ID: "u-1", Email: "admin@example.com", AccountStatus: "active"}
+	privateTool := mcp.Tool{
+		Scope:       ScopeJobsPrivateRead,
+		Name:        "get_private_follow_ups",
+		Annotations: mcp.ReadOnly(),
+		Run: func(context.Context, map[string]any) (any, error) {
+			t.Fatal("private tool MUST NOT execute via AI Coach")
+			return nil, nil
+		},
+	}
+	svc := &Service{
+		catalog: func(context.Context, *identitykit.Profile) Catalog {
+			return Catalog{Tools: []mcp.Tool{privateTool}}
+		},
+	}
+	tools, err := svc.CoachToolCatalog(context.Background(), p)
+	if err != nil {
+		t.Fatalf("CoachToolCatalog: %v", err)
+	}
+	for _, tool := range tools {
+		if tool.Name == "get_private_follow_ups" {
+			t.Fatalf("AI Coach leaked private tool: %+v", tool)
+		}
+	}
+	if _, err := svc.ExecuteCoachTool(context.Background(), p, coachInternalSource, "get_private_follow_ups", nil, true); err == nil {
+		t.Fatal("expected ExecuteCoachTool to reject private tool")
 	}
 }
 

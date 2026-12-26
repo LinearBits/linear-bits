@@ -107,6 +107,59 @@ class SafeZipArchive:
     def names(self) -> tuple[str, ...]:
         return tuple(sorted(self.members))
 
+    def verify_all_entries(self) -> None:
+        """Stream-decompress every archive member to enforce real byte and ratio limits.
+
+        Central-directory headers (ZipInfo.file_size / compress_size) are
+        untrusted and can be spoofed to bypass SafeZipArchive.open(). Checking
+        every member in small chunks catches bombs hidden in non-XML entries
+        before python-docx or odfpy reads them into memory.
+        """
+        chunk_size = 64 * 1024
+        total_actual = 0
+        for name, info in self.members.items():
+            self.context.check()
+            entry_actual = 0
+            try:
+                with self.archive.open(info) as handle:
+                    while True:
+                        chunk = handle.read(chunk_size)
+                        if not chunk:
+                            break
+                        entry_actual += len(chunk)
+                        total_actual += len(chunk)
+                        if entry_actual > MAX_ARCHIVE_ENTRY_BYTES:
+                            raise ExtractionError(
+                                FILE_TOO_LARGE,
+                                f"document entry {name} expands beyond the safe limit",
+                            )
+                        if total_actual > MAX_ARCHIVE_TOTAL_BYTES:
+                            raise ExtractionError(
+                                FILE_TOO_LARGE,
+                                "document expands beyond the safe archive limit",
+                            )
+                        if (
+                            entry_actual > 1024 * 1024
+                            and info.compress_size > 0
+                            and entry_actual / info.compress_size > MAX_COMPRESSION_RATIO
+                        ):
+                            raise ExtractionError(
+                                FILE_TOO_LARGE,
+                                f"document entry {name} has an unsafe compression ratio",
+                            )
+                        self.context.check()
+            except ExtractionError:
+                raise
+            except RuntimeError as exc:
+                if "password" in str(exc).lower() or "encrypted" in str(exc).lower():
+                    raise ExtractionError(
+                        ENCRYPTED_FILE, "document ZIP container is encrypted"
+                    ) from exc
+                raise ExtractionError(CORRUPT_FILE, f"document entry {name} cannot be read") from exc
+            except (OSError, EOFError, ValueError, zipfile.BadZipFile) as exc:
+                raise ExtractionError(CORRUPT_FILE, f"document entry {name} is corrupt") from exc
+            self.context.check()
+
     def read(self, name: str, *, limit: int = MAX_ARCHIVE_ENTRY_BYTES) -> bytes:
         self.context.check()
         info = self.members.get(name)

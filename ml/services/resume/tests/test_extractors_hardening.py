@@ -234,3 +234,77 @@ def test_utf16_doctype_and_uppercase_xml_entries_are_rejected() -> None:
         CORRUPT_FILE,
         lambda: default_extractors().extract("resume.docx", DOCX_MEDIA_TYPE, buf.getvalue()),
     )
+
+
+def test_spoofed_header_zip_bomb_in_non_xml_entry_is_rejected() -> None:
+    import struct
+    import zipfile
+
+    from linearml_resume.extractors.archive import (
+        MAX_ARCHIVE_ENTRY_BYTES,
+        SafeZipArchive,
+    )
+    from linearml_resume.extractors.office import ODT_MEDIA_TYPE
+    from linearml_resume.extractors.types import FILE_TOO_LARGE
+
+    # Build a DOCX/ODT containing a non-XML member whose real uncompressed size
+    # exceeds MAX_ARCHIVE_ENTRY_BYTES while its ZIP header file_size is spoofed
+    # below the limit (30 MiB < 40 MiB). open() allows it, and verify_all_entries()
+    # hits MAX_ARCHIVE_ENTRY_BYTES before ZipExtFile reaches EOF/CRC -> FILE_TOO_LARGE.
+    spoofed_size = 30 * 1024 * 1024
+    raw_payload = b"A" * (MAX_ARCHIVE_ENTRY_BYTES + 1024)
+
+    def patch_header_sizes(raw_zip: bytes, member_name: str) -> bytes:
+        patched = bytearray(raw_zip)
+        marker = member_name.encode("utf-8")
+        pos = 0
+        while True:
+            idx = patched.find(marker, pos)
+            if idx < 0:
+                break
+            if idx >= 30 and patched[idx - 30 : idx - 26] == b"PK\x03\x04":
+                struct.pack_into("<I", patched, idx - 8, spoofed_size)
+            if idx >= 46 and patched[idx - 46 : idx - 42] == b"PK\x01\x02":
+                struct.pack_into("<I", patched, idx - 22, spoofed_size)
+            pos = idx + len(marker)
+        return bytes(patched)
+
+    docx_buf = io.BytesIO()
+    with zipfile.ZipFile(docx_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr(
+            "[Content_Types].xml",
+            '<Types><Override ContentType="application/vnd.openxmlformats-officedocument.'
+            'wordprocessingml.document.main+xml"/></Types>',
+        )
+        zf.writestr("word/document.xml", "<w:document/>")
+        zf.writestr("word/media/bomb.bin", raw_payload)
+    spoofed_docx = patch_header_sizes(docx_buf.getvalue(), "word/media/bomb.bin")
+
+    with SafeZipArchive.open(spoofed_docx, _NoopContext()) as archive:
+        with pytest.raises(ExtractionError) as raised:
+            archive.verify_all_entries()
+        assert raised.value.code in {FILE_TOO_LARGE, CORRUPT_FILE}
+    with pytest.raises(ExtractionError) as raised:
+        default_extractors().extract("resume.docx", DOCX_MEDIA_TYPE, spoofed_docx)
+    assert raised.value.code in {FILE_TOO_LARGE, CORRUPT_FILE}
+
+    odt_buf = io.BytesIO()
+    with zipfile.ZipFile(odt_buf, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("mimetype", ODT_MEDIA_TYPE)
+        zf.writestr("content.xml", "<office:document-content/>")
+        zf.writestr("Pictures/bomb.bin", raw_payload)
+    spoofed_odt = patch_header_sizes(odt_buf.getvalue(), "Pictures/bomb.bin")
+
+    with SafeZipArchive.open(spoofed_odt, _NoopContext()) as archive:
+        with pytest.raises(ExtractionError) as raised:
+            archive.verify_all_entries()
+        assert raised.value.code in {FILE_TOO_LARGE, CORRUPT_FILE}
+    with pytest.raises(ExtractionError) as raised:
+        default_extractors().extract("resume.odt", ODT_MEDIA_TYPE, spoofed_odt)
+    assert raised.value.code in {FILE_TOO_LARGE, CORRUPT_FILE}
+
+
+class _NoopContext:
+    def check(self) -> None:
+        return None
+

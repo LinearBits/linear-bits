@@ -101,6 +101,9 @@ type PrivacyPlan struct {
 	// RevokeConnectedApps withdraws every connected-app grant the profile
 	// holds, inside the caller's transaction, and reports the tokens revoked.
 	RevokeConnectedApps func(ctx context.Context, tx pgx.Tx, profileID string) (int64, error)
+	// EraseUnclaimedInvitationsByEmail removes pending unclaimed invitations
+	// addressed to the erased account's verified email before identity.users is scrubbed.
+	EraseUnclaimedInvitationsByEmail func(ctx context.Context, tx pgx.Tx, email string) error
 }
 
 func (p PrivacyPlan) clone() PrivacyPlan {

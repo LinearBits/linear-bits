@@ -240,6 +240,9 @@ func (h *Handler) finishCalendarConnect(r *http.Request, provider calendarProvid
 	if code != 0 || p == nil || p.IsAnonymous || p.ID != state.ProfileID {
 		return returnTo, "invalid_session"
 	}
+	if imp, ok := h.auth.(interface{ IsImpersonating(context.Context) bool }); ok && imp.IsImpersonating(ctx) {
+		return returnTo, "invalid_session"
+	}
 	if query.Get("error") != "" {
 		return returnTo, "denied"
 	}

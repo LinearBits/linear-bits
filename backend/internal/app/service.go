@@ -376,7 +376,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	mcpHandler := hostmcp.New(hostmcp.Deps{
 		Store:        hostmcp.NewRepository(db),
 		Auth:         identity.authSvc,
-		Profiles:     identity.profileRepo,
+		Profiles:     mcpProfileStoreAdapter{repo: identity.profileRepo},
 		Flags:        flagService,
 		Catalog:      hostMCP.catalog,
 		AppURL:       cfg.AppURL,
