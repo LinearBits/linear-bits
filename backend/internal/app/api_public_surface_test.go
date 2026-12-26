@@ -303,7 +303,7 @@ func TestLiveCLIInteropAgainstGoServer(t *testing.T) {
 		`{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}`+"\n"+
 			`{"jsonrpc":"2.0","method":"notifications/initialized"}`+"\n"+
 			`{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"search","arguments":{"query":"strings"}}}`+"\n")
-	if !strings.Contains(out, `"websiteUrl":"https://learn.example"`) || !strings.Contains(out, `"url":"https://learn.example/learn/course/strings"`) {
+	if !strings.Contains(out, `"websiteUrl":"https://learn.example"`) || !strings.Contains(out, `"url":"https://learn.example/learn/map/strings"`) {
 		t.Fatalf("unexpected CLI bridge output: %s", out)
 	}
 }

@@ -140,7 +140,7 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 							ID:    "course:" + c.ID,
 							Title: c.Title,
 							Text:  string(payload),
-							URL:   h.absURL("/learn/course/" + c.ID),
+							URL:   h.absURL(content.CourseMapPath(c.ID)),
 							Metadata: map[string]any{
 								"kind":         "course",
 								"courseId":     c.ID,
@@ -184,7 +184,7 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 						ID:    outKind + ":" + item.ID,
 						Title: item.Title,
 						Text:  bodyText,
-						URL:   h.absURL("/learn/item/" + item.ID),
+						URL:   h.absURL(content.StudioItemPath(item.ID)),
 						Metadata: map[string]any{
 							"kind":       item.Kind,
 							"itemId":     item.ID,
@@ -234,7 +234,7 @@ func (h platformMCP) connectorSearchAndFetchTools(ctx context.Context, p *jobcon
 						ID:    "problem:" + prob.ID,
 						Title: prob.Title,
 						Text:  strings.Join(textParts, "\n\n"),
-						URL:   h.absURL("/learn/problem/" + prob.ID),
+						URL:   h.absURL(content.StudioItemPath(itemalias.Canonical(id))),
 						Metadata: map[string]any{
 							"kind":            "problem",
 							"problemId":       prob.ID,
