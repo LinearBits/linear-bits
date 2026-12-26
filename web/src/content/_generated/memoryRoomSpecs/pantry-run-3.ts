@@ -85,7 +85,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
           "bruno"
         ],
         "doing": "one hand flat on each of two small tables, pushing them into one at the seam, the head chair at its end",
-        "face": "Joining joy — brows soft, eyes open, closed-mouth smile, chin up, arms wide over the joined tables, weight centred"
+        "face": "Joining joy — brows soft, eyes open, closed-mouth smile, chin up, arms wide over the joined tables, weight centered"
       }
     ],
     "cast": [
@@ -241,7 +241,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "tone": {
       "register": "quiet suspense",
       "intensity": "medium",
-      "light": "one pool of lamplight over the wall scale, the graded shelf in long shadow, held-breath air, no draught",
+      "light": "one pool of lamplight over the wall scale, the graded shelf in long shadow, held-breath air, no draft",
       "deepSource": true
     },
     "climb": "O(m * 2^n)",
@@ -421,7 +421,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "modifiers": [],
     "props": [],
     "turn": "swap in, recurse, swap back",
-    "oddity": "Every jar Badger's tunnel passes trades cubbies with its neighbour, then slides straight back the moment his tail clears the fork.",
+    "oddity": "Every jar Badger's tunnel passes trades cubbies with its neighbor, then slides straight back the moment his tail clears the fork.",
     "tone": {
       "register": "comic chaos",
       "intensity": "theatrical",
@@ -478,7 +478,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "props": [
       {
         "id": "cross-empty-slot",
-        "where": "the bare fourth seat mid-run, lit like its neighbours, nothing taken from it and no hand near it"
+        "where": "the bare fourth seat mid-run, lit like its neighbors, nothing taken from it and no hand near it"
       }
     ],
     "turn": "Whole total minus the parts.",
@@ -1044,7 +1044,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "tone": {
       "register": "steady craft",
       "intensity": "subtle",
-      "light": "Even grey daylight through a dusty glass roof, almost no shadow anywhere; quiet, settled air.",
+      "light": "Even gray daylight through a dusty glass roof, almost no shadow anywhere; quiet, settled air.",
       "deepSource": false
     },
     "climb": "O(n)",
@@ -1295,7 +1295,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     ],
     "witness": null,
     "nullMarker": null,
-    "data": "A lineup of three grey data-figures along the run, heads at three heights — 1, 2, 3 — shortest nearest the light.",
+    "data": "A lineup of three gray data-figures along the run, heads at three heights — 1, 2, 3 — shortest nearest the light.",
     "modifiers": [
       {
         "name": "running total",

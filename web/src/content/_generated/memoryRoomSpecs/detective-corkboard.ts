@@ -134,7 +134,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "h"
       ],
       "action": "One palm flat on each butted table, joining two clusters of equal-pebble portraits; the head chair at the seam, lower-value portraits already gathered behind him.",
-      "face": "Joining joy — brows soft, lids open, closed-mouth smile, chin up, arms wide, one hand flat on each table, weight centred."
+      "face": "Joining joy — brows soft, lids open, closed-mouth smile, chin up, arms wide, one hand flat on each table, weight centered."
     },
     "support": [],
     "cast": [
@@ -184,7 +184,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "a brick-vaulted archive cellar with two mismatched tables butted under a corkboard",
       "who": "the tallest man in the cast joining the tables, one palm on each",
       "impossible": "higher-numbered portraits lifting off the cork and refusing the seam until their turn",
-      "means": "sort nodes by value, union each node with neighbours of value at most its own, then count pairs inside each family."
+      "means": "sort nodes by value, union each node with neighbors of value at most its own, then count pairs inside each family."
     }
   },
   {
@@ -230,7 +230,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "a sloped attic case room with one dormer and a corkboard",
       "who": "a teen detective with a magnifying glass on one photo's pin",
       "impossible": "exactly four distinct strings glow out of vertex 2 under the lens",
-      "means": "in this undirected adjacency list, vertex 2's degree is the length of row 2: four neighbours."
+      "means": "in this undirected adjacency list, vertex 2's degree is the length of row 2: four neighbors."
     }
   },
   {
@@ -245,7 +245,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "bruno"
       ],
       "action": "Both arms wide, one hand flat on each of two just-butted tables, the smaller table's chairs dragged up to the head chair, seam under his palms.",
-      "face": "Joining joy: brows soft, eyes open, closed-mouth smile, chin up, arms wide over the joined tables, weight centred."
+      "face": "Joining joy: brows soft, eyes open, closed-mouth smile, chin up, arms wide over the joined tables, weight centered."
     },
     "support": [],
     "cast": [

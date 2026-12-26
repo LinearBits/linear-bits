@@ -242,7 +242,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n * 4^n)",
     "climbKey": "O(2ⁿ)",
-    "trap": "Building each finished expression as text and evaluating it afterwards — carry the running value and the last operand so the times case can undo it.",
+    "trap": "Building each finished expression as text and evaluating it afterward — carry the running value and the last operand so the times case can undo it.",
     "rug": {
       "color": "red",
       "stripes": 3,
@@ -390,7 +390,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "ness"
       ],
       "action": "Walking back from an invalid dot placement among the eleven input digit tiles before the two valid four-segment addresses are shown.",
-      "face": "Empty-handed return — brows drawn in and up at the centre, lids heavy, mouth flat, head down, shoulders dropped, palms out, walking."
+      "face": "Empty-handed return — brows drawn in and up at the center, lids heavy, mouth flat, head down, shoulders dropped, palms out, walking."
     },
     "support": [
       {
@@ -695,7 +695,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n²)",
     "climbKey": "O(n²)",
-    "trap": "Expand around every centre like the substring version — a subsequence may skip letters, so contiguity is the wrong invariant.",
+    "trap": "Expand around every center like the substring version — a subsequence may skip letters, so contiguity is the wrong invariant.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -864,7 +864,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "tone": {
       "register": "quiet suspense",
       "intensity": "medium",
-      "light": "One amber pool on the digit rail; the office beyond in blue-grey shadow; steam drifting past the partition.",
+      "light": "One amber pool on the digit rail; the office beyond in blue-gray shadow; steam drifting past the partition.",
       "deepSource": true
     },
     "climb": "O(n)",
@@ -1125,7 +1125,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n²·L)",
     "climbKey": "O(n²)",
-    "trap": "Generate every one-swap neighbour of every string and search that huge graph, when testing each pair of the given strings is enough.",
+    "trap": "Generate every one-swap neighbor of every string and search that huge graph, when testing each pair of the given strings is enough.",
     "rug": {
       "color": "red",
       "stripes": 3,
@@ -1363,7 +1363,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "witness": {
       "human": "leo",
       "doing": "two paces in on the side wall, a chalk stub in his fist, body squared to the board",
-      "face": "Shy wonder gone wide: brows up at the centre, lids wide, mouth open, chin drawn back, weight on his heels, eyes on the shoving fifteen"
+      "face": "Shy wonder gone wide: brows up at the center, lids wide, mouth open, chin drawn back, weight on his heels, eyes on the shoving fifteen"
     },
     "nullMarker": null,
     "data": "The board reads n=5 and output [1,2,Fizz,4,Buzz].",
@@ -1685,7 +1685,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "ness"
       ],
       "action": "Ness, hands on both uprights of a three-tile frame on the rail; left upright just landed past the first a, the second a arriving under the right.",
-      "face": "Doubting lean: head turned to the leapt upright, one eye slitted, cheek pushed up, mouth pulled to one side, weight back on the far hip."
+      "face": "Doubting lean: head turned to the leaped upright, one eye slitted, cheek pushed up, mouth pulled to one side, weight back on the far hip."
     },
     "support": [
       {
@@ -1705,7 +1705,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "modifiers": [
       {
         "name": "duplicates",
-        "where": "the arriving a tile identical in colour and chip to the a already inside the frame"
+        "where": "the arriving a tile identical in color and chip to the a already inside the frame"
       }
     ],
     "props": [
@@ -1719,7 +1719,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "turn": "left edge jumps past duplicate",
-    "oddity": "The frame's left upright has torn loose and leapt several tiles in one bound, landing just past the twin a, the rail scorched where it skipped.",
+    "oddity": "The frame's left upright has torn loose and leaped several tiles in one bound, landing just past the twin a, the rail scorched where it skipped.",
     "tone": {
       "register": "steady craft",
       "intensity": "medium",
@@ -1907,7 +1907,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "modifiers": [
       {
         "name": "duplicates",
-        "where": "the two touching a tiles identical in colour and chip, their balloons the same colour"
+        "where": "the two touching a tiles identical in color and chip, their balloons the same color"
       },
       {
         "name": "running total",
@@ -1915,7 +1915,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "props": [],
-    "turn": "in each colour run keep biggest",
+    "turn": "in each color run keep biggest",
     "oddity": "The cheaper A at each end crosses itself out while its more expensive same-color neighbor remains.",
     "tone": {
       "register": "warm triumph",
@@ -1935,7 +1935,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "a festival bench with five lettered balloons and cost tiles",
       "who": "Dex choosing the more costly A in each pair, Buffer totaling two ones, and Tya gasping",
       "impossible": "the two cheaper A balloons crossing themselves out",
-      "means": "walk the string; within a run of equal colours sum the times and keep the max; cost adds sum minus max"
+      "means": "walk the string; within a run of equal colors sum the times and keep the max; cost adds sum minus max"
     }
   },
   {

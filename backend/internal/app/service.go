@@ -48,6 +48,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
@@ -66,6 +67,7 @@ type Service struct {
 	allowCustomFreePractice bool
 
 	db              *database.DB
+	mediaStore      storage.Storage
 	jobsPrivacy     *profile.LegacyJobsPrivacy
 	privacyPlan     *privacy.Registry
 	flags           *featureflags.Service
@@ -225,7 +227,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	lateJobs, lateValueSummary := &lateBillingJobs{}, &lateBillingValueSummary{}
 	lateProfile, lateAuth := &lateProfileHooks{}, &lateAuthHooks{}
 	lateHub, lateContent := &lateRoomHub{revokeURL: openCfg.collabRelayRevokeURL}, &lateContentHooks{}
-	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateValueSummary, lateProfile, lateAuth)
+	identity, err := openIdentityAndBilling(backgroundCtx, db, cfg, mailSvc, events, privacyPlan, legacyJobsPrivacy, flagService, padClient, lateJobs, lateValueSummary, lateProfile, lateAuth, openCfg.mediaStore)
 	if err != nil {
 		return nil, err
 	}
@@ -233,19 +235,8 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 
 	limitsReader := runtimeconfig.NewReader(identity.authSvc.SiteLayout)
 	learnBundle, err := openLearningAndContent(
-		backgroundCtx,
-		db,
-		cfg,
-		identity.authSvc,
-		identity.entEngine,
-		identity.aiGuard,
-		mailSvc,
-		events,
-		identity.profileRepo,
-		padClient,
-		flagService,
-		lateContent,
-		limitsReader,
+		backgroundCtx, db, cfg, identity.authSvc, identity.entEngine, identity.aiGuard,
+		mailSvc, events, identity.profileRepo, padClient, flagService, lateContent, limitsReader, openCfg.mediaStore,
 	)
 	if err != nil {
 		return nil, err
@@ -293,6 +284,9 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		}
 	}
 
+	storedFiles := newAccountStoredFileWiring(
+		identity.profileRepo, careerBundle.jobsHub, identity.feedbackRepo, learnBundle.problemCanvasRepo, lateProfile,
+	)
 	adminInspectors := &lateAdminInspectors{}
 	adminOpts := []admin.HandlerOption{
 		admin.WithLimitsReader(limitsReader),
@@ -335,6 +329,8 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		aiGuard:         identity.aiGuard,
 		opsNotifier:     identity.opsNotifier,
 		mailSvc:         mailSvc,
+		mediaStore:      openCfg.mediaStore,
+		storedFiles:     storedFiles,
 		adminOpts:       adminOpts,
 	})
 	cleanup = append(cleanup, engageBundle.unwind)
@@ -365,7 +361,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		canvas:          NewCanvasRepository(db),
 		calendly:        newCalendlyRepository(db),
 		openTimes:       careerBundle.calendlyHandler,
-		feedback:        feedback.NewRepository(db, feedback.WithProfilePort(feedbackProfileAdapter{repo: identity.profileRepo, db: db})),
+		feedback:        identity.feedbackRepo,
 		credentials:     learnBundle.credRepo,
 		profileSettings: identity.profileRepo,
 		entitlements:    identity.entEngine,
@@ -394,6 +390,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		allowCustomFreePractice: cfg.AllowCustomFreePractice,
 
 		db:              db,
+		mediaStore:      openCfg.mediaStore,
 		jobsPrivacy:     legacyJobsPrivacy,
 		privacyPlan:     privacyPlan,
 		flags:           flagService,

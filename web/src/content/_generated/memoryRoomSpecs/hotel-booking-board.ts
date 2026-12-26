@@ -161,7 +161,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     ],
     "props": [],
     "turn": "Overlapping bookings fuse into one.",
-    "oddity": "The first two coloured slats physically fuse into one [1,6] slat while [8,10] and [15,18] remain untouched.",
+    "oddity": "The first two colored slats physically fuse into one [1,6] slat while [8,10] and [15,18] remain untouched.",
     "tone": {
       "register": "warm triumph",
       "intensity": "medium",
@@ -179,7 +179,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "probe": {
       "room": "the grand hotel lobby with the ledge board",
       "who": "Link points from the overlapping [1,3] and [2,6] slats to their fused [1,6] slat; Ben watches the two unchanged slats.",
-      "impossible": "The first two coloured slats physically fuse into one [1,6] slat while [8,10] and [15,18] remain untouched.",
+      "impossible": "The first two colored slats physically fuse into one [1,6] slat while [8,10] and [15,18] remain untouched.",
       "means": "sort by start, then extend the running end for overlap; emit [[1,6],[8,10],[15,18]]"
     }
   },
@@ -444,7 +444,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "modifiers": [],
     "props": [],
     "turn": "Both axes must overlap positively.",
-    "oddity": "Only the intersection of the two coloured chalk rectangles glows green; both axis ranges overlap with positive width.",
+    "oddity": "Only the intersection of the two colored chalk rectangles glows green; both axis ranges overlap with positive width.",
     "tone": {
       "register": "warm triumph",
       "intensity": "medium",
@@ -462,7 +462,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "probe": {
       "room": "the fairground pitch office with a schematic rectangle-overlap chalkboard",
       "who": "Ben points at the shared green patch and the true result while Link studies the two rectangles.",
-      "impossible": "Only the intersection of the two coloured chalk rectangles glows green; both axis ranges overlap with positive width.",
+      "impossible": "Only the intersection of the two colored chalk rectangles glows green; both axis ranges overlap with positive width.",
       "means": "compare x and y ranges independently; both have positive overlap, so return true"
     }
   },
@@ -565,7 +565,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n log n)",
     "climbKey": "O(n log n)",
-    "trap": "Compare every pair of meetings for a conflict instead of sorting and checking neighbours.",
+    "trap": "Compare every pair of meetings for a conflict instead of sorting and checking neighbors.",
     "rug": {
       "color": "green",
       "stripes": 1,

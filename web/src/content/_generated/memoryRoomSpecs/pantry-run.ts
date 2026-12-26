@@ -224,7 +224,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "props": [
       {
         "id": "cross-empty-slot",
-        "where": "one peg mid-run stands bare, lit and worn like its neighbours, nothing taken from it"
+        "where": "one peg mid-run stands bare, lit and worn like its neighbors, nothing taken from it"
       }
     ],
     "turn": "Where the pattern first breaks.",
@@ -340,7 +340,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "props": [
       {
         "id": "adjacent-hands",
-        "where": "the middle jar and its right neighbour share one small tilting board, the tilt reading which of the pair stands higher"
+        "where": "the middle jar and its right neighbor share one small tilting board, the tilt reading which of the pair stands higher"
       }
     ],
     "turn": "Always climb toward the higher.",
@@ -353,7 +353,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(log n)",
     "climbKey": "O(log n)",
-    "trap": "Check every jar against both neighbours — the slope at the midpoint alone says which half must contain a peak.",
+    "trap": "Check every jar against both neighbors — the slope at the midpoint alone says which half must contain a peak.",
     "rug": {
       "color": "amber",
       "stripes": 2,
@@ -363,7 +363,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "room": "the pantry run on a rising and falling ledge, walls sliding in",
       "who": "a boy in goggles with a steady hand on the middle jar, closing the right partition",
       "impossible": "the ledge tilting the whole run uphill toward him so a peak grows wherever he stops",
-      "means": "compare the middle jar with its right neighbour; if it is higher keep the left half including it, else keep the right"
+      "means": "compare the middle jar with its right neighbor; if it is higher keep the left half including it, else keep the right"
     }
   },
   {
@@ -395,7 +395,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "modifiers": [
       {
         "name": "reversal",
-        "where": "the output bench fills from its far seat backwards, the filled seats standing turned about behind the still-bare near ones"
+        "where": "the output bench fills from its far seat backward, the filled seats standing turned about behind the still-bare near ones"
       }
     ],
     "props": [
@@ -860,7 +860,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "props": [
       {
         "id": "high-water-peg",
-        "where": "one unlabelled walnut peg high in the slot of a plain pale-oak wall post beside the run, storing the running best area; no numeral, tag, or hand on the peg"
+        "where": "one unlabeled walnut peg high in the slot of a plain pale-oak wall post beside the run, storing the running best area; no numeral, tag, or hand on the peg"
       }
     ],
     "turn": "width times shorter; move shorter",
@@ -929,7 +929,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "one near-flank boarded door stands ajar with tiny Destiny behind its leaf; its dim recess holds several small bar stands, each with two rulers searching left and right for a tallest neighbour: the wrong quadratic rescan",
+    "trap": "one near-flank boarded door stands ajar with tiny Destiny behind its leaf; its dim recess holds several small bar stands, each with two rulers searching left and right for a tallest neighbor: the wrong quadratic rescan",
     "rug": {
       "color": "red",
       "stripes": 3,
@@ -1302,7 +1302,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n)",
     "climbKey": "O(n)",
-    "trap": "For every bar rescan left and right for its tallest neighbour — quadratic.",
+    "trap": "For every bar rescan left and right for its tallest neighbor — quadratic.",
     "rug": {
       "color": "red",
       "stripes": 3,

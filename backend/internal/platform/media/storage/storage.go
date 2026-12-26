@@ -28,6 +28,19 @@ type Storage interface {
 	SignedURL(ctx context.Context, key string, expiry time.Duration) (string, error)
 }
 
+// DurableStore is implemented by shared object storage backends (such as S3 /
+// Railway Buckets) that safely replace per-instance disk or database copies.
+type DurableStore interface {
+	CanReleaseDatabaseCopy() bool
+}
+
+// IsDurable reports whether store is non-nil shared object storage rather than
+// ephemeral per-instance disk.
+func IsDurable(store any) bool {
+	durable, ok := store.(DurableStore)
+	return ok && durable.CanReleaseDatabaseCopy()
+}
+
 // NewStorage returns a Storage implementation based on provider.
 // Recognised providers: "s3" and "local" (Railway volume / disk).
 func NewStorage(provider string, config map[string]string) (Storage, error) {

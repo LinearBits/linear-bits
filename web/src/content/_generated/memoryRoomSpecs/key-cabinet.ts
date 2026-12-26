@@ -333,7 +333,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "performers": [
         "prof-quest"
       ],
-      "action": "Quest peers through a clean magnifying lens (linked by a plumb cord to overhead target medallion 9) at stored value tag 2 with grey index pouch 1 beneath; arriving tag 7 with small plate 3 is barred from the empty right hook by a closed brass flip-latch, and the twin cord threads pouch 1 left and plate 3 right into clasp [1,3].",
+      "action": "Quest peers through a clean magnifying lens (linked by a plumb cord to overhead target medallion 9) at stored value tag 2 with gray index pouch 1 beneath; arriving tag 7 with small plate 3 is barred from the empty right hook by a closed brass flip-latch, and the twin cord threads pouch 1 left and plate 3 right into clasp [1,3].",
       "face": "flustered scramble: knees bent, arms juggling lens and brush, mouth open, eyes and goggles turned to the snapping tags"
     },
     "support": [],
@@ -347,7 +347,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "props": [
       {
         "id": "map-bare-tag-vs-keyed-tag",
-        "where": "MAP: wooden value tags 11, 2, and 15 sit on the hook shafts (keys), each carrying a smaller grey canvas pouch stamped with its zero-based index 0, 1, and 2 beneath (values). Hook 2 lifts actively; hooks 11 and 15 stay still; arriving 7 (plate 3) is blocked from the empty right hook by a closed hinged brass flip-latch."
+        "where": "MAP: wooden value tags 11, 2, and 15 sit on the hook shafts (keys), each carrying a smaller gray canvas pouch stamped with its zero-based index 0, 1, and 2 beneath (values). Hook 2 lifts actively; hooks 11 and 15 stay still; arriving 7 (plate 3) is blocked from the empty right hook by a closed hinged brass flip-latch."
       }
     ],
     "turn": "complement already on its hook",
@@ -710,7 +710,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     ],
     "props": [],
     "turn": "Four equal sides, two diagonals.",
-    "oddity": "The four side edges glow together around the plotted square and the two equal diagonals cross through its centre.",
+    "oddity": "The four side edges glow together around the plotted square and the two equal diagonals cross through its center.",
     "tone": {
       "register": "hushed wonder",
       "intensity": "theatrical",
@@ -728,7 +728,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     "probe": {
       "room": "the surveyor’s entry hall with a plotted square on the coordinate board",
       "who": "Leo inspects the four equal green sides and two purple diagonals through his lens while H checks the true result.",
-      "impossible": "The four side edges glow together around the plotted square and the two equal diagonals cross through its centre.",
+      "impossible": "The four side edges glow together around the plotted square and the two equal diagonals cross through its center.",
       "means": "check all six pairwise squared distances: four equal nonzero values 4 and two equal larger values 8 imply a square"
     }
   },

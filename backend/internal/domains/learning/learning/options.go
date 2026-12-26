@@ -72,6 +72,11 @@ func WithFreeSet(set FreeSet) RepositoryOption {
 	return func(r *Repository) { r.freeSet = set }
 }
 
+// WithSceneImageStorage wires shared object storage for Scene Book image uploads.
+func WithSceneImageStorage(store SceneImageStorage) RepositoryOption {
+	return func(r *Repository) { r.sceneImages = store }
+}
+
 // AIGatewayOption configures optional collaborators on SafeLearningAIGateway.
 type AIGatewayOption func(*SafeLearningAIGateway)
 

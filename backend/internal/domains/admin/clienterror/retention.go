@@ -78,7 +78,13 @@ type Sweeper struct {
 }
 
 func NewSweeper(db *database.DB) *Sweeper {
-	return &Sweeper{store: NewRepository(db), cfg: RetentionConfigFromEnv()}
+	return NewSweeperForRepository(NewRepository(db))
+}
+
+// NewSweeperForRepository reuses an already-wired Repository so orphan source
+// map pruning also deletes objects from shared object storage.
+func NewSweeperForRepository(repo *Repository) *Sweeper {
+	return &Sweeper{store: repo, cfg: RetentionConfigFromEnv()}
 }
 
 func (s *Sweeper) Run(ctx context.Context) {

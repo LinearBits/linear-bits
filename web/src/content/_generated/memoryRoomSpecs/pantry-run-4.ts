@@ -17,7 +17,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "performers": [
         "prof-quest"
       ],
-      "action": "At the table's centre, arms out at waist height palms up; one half-size Quest returning with a basket, an earlier basket already at his elbow, unsplit jars beyond.",
+      "action": "At the table's center, arms out at waist height palms up; one half-size Quest returning with a basket, an earlier basket already at his elbow, unsplit jars beyond.",
       "face": "Flustered scramble — knees bent, arms juggling, mouth open, eyes and goggles turned to the multiplying jars, weight forward."
     },
     "support": [
@@ -155,7 +155,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
         "dex"
       ],
       "action": "At the final width-four pass, sorted runs [1,2,5,8] and [3,9] feed the temporary buffer; after 1,2, Dex chooses held 3 over the remaining left front 5 before the buffer writes back to the same array.",
-      "face": "Two-fronts appraisal: brows level, lips pressed, eyes on chosen 3 rather than competing 5, one hand lowering 3 toward the third buffer slot, weight centred"
+      "face": "Two-fronts appraisal: brows level, lips pressed, eyes on chosen 3 rather than competing 5, one hand lowering 3 toward the third buffer slot, weight centered"
     },
     "support": [],
     "cast": [
@@ -173,7 +173,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       }
     ],
     "props": [],
-    "turn": "merge neighbours, widths double each pass",
+    "turn": "merge neighbors, widths double each pass",
     "oddity": "An empty polished return groove curls from the temporary tray around the rug and rejoins the far array rail while Dex is still building the buffer, joining the two time states of one array.",
     "tone": {
       "register": "warm triumph",
@@ -640,7 +640,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
       "difficulty": "Hard"
     },
     "probe": {
-      "room": "the boot-room locker wall with a row of grey people along it",
+      "room": "the boot-room locker wall with a row of gray people along it",
       "who": "a tall man with empty palm presenting the final 1 slot, the height-three and height-four figures yielding",
       "impossible": "the four figures still stand in their input slots while their one combined maximum 4 appears on a separate plinth",
       "means": "keep a stack of chunk maxima; while the top exceeds the new value, pop and keep the largest, then push it back"
@@ -737,7 +737,7 @@ export const SPECS: readonly MemoryRoomSpec[] = [
     },
     "climb": "O(n log n)",
     "climbKey": "O(n log n)",
-    "trap": "compare every pair of times — sort once, and only neighbours plus the wrap can be closest",
+    "trap": "compare every pair of times — sort once, and only neighbors plus the wrap can be closest",
     "rug": {
       "color": "amber",
       "stripes": 2,

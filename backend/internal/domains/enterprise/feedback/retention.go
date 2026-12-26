@@ -83,7 +83,12 @@ type Sweeper struct {
 }
 
 func NewSweeper(db *database.DB) *Sweeper {
-	repo := NewRepository(db)
+	return NewSweeperForRepository(NewRepository(db))
+}
+
+// NewSweeperForRepository reuses an already-wired Repository so expired
+// screenshots stored in shared object storage are deleted from the bucket too.
+func NewSweeperForRepository(repo *Repository) *Sweeper {
 	return &Sweeper{store: repo, scrubber: repo, cfg: RetentionConfigFromEnv()}
 }
 
@@ -188,18 +193,42 @@ func (r *Repository) DeleteScreenshotsOlderThan(
 	cutoff time.Time,
 	limit int,
 ) (int64, error) {
-	tag, err := r.db.Pool().Exec(ctx, `
+	rows, err := r.db.Pool().Query(ctx, `
 delete from platform.product_feedback_screenshots
 where ctid = any (array(
   select ctid from platform.product_feedback_screenshots
   where created_at < $1
   order by created_at
   limit $2
-))`, cutoff, limit)
+))
+returning coalesce(storage_key, '')`, cutoff, limit)
 	if err != nil {
 		return 0, err
 	}
-	return tag.RowsAffected(), nil
+	var (
+		removed int64
+		keys    []string
+	)
+	for rows.Next() {
+		var key string
+		if scanErr := rows.Scan(&key); scanErr != nil {
+			rows.Close()
+			return removed, scanErr
+		}
+		removed++
+		if key != "" {
+			keys = append(keys, key)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		rows.Close()
+		return removed, err
+	}
+	rows.Close()
+	for _, key := range keys {
+		deleteFeedbackScreenshot(ctx, r.screenshots, key)
+	}
+	return removed, nil
 }
 
 // ScrubRequestMetadataOlderThan blanks client_ip and user_agent on at most

@@ -18,11 +18,12 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-func newAdminH1Ports(db *database.DB) admin.H1Ports {
+func newAdminH1Ports(db *database.DB, mediaStore storage.Storage) admin.H1Ports {
 	return admin.H1Ports{
 		ResourceTables: map[string]string{
 			"profiles":                    profile.AdminTableProfiles,
@@ -39,7 +40,7 @@ func newAdminH1Ports(db *database.DB) admin.H1Ports {
 			"admin_audit_log":             audit.TableAuditLogs,
 		},
 		Engagement:   adminEngagementAdapter{db: db},
-		ClientErrors: adminClientErrorAdapter{db: db},
+		ClientErrors: adminClientErrorAdapter{db: db, mediaStore: mediaStore},
 		Interviews:   adminInterviewAdapter{},
 		Calendly:     adminCalendlyAdapter{db: db},
 		Feedback:     adminFeedbackAdapter{db: db},
@@ -60,7 +61,10 @@ func (a adminEngagementAdapter) QueryEventMetrics(ctx context.Context, queries [
 	return engagement.QueryEventMetrics(ctx, a.db.Pool(), in, maxWindowHours)
 }
 
-type adminClientErrorAdapter struct{ db *database.DB }
+type adminClientErrorAdapter struct {
+	db         *database.DB
+	mediaStore storage.Storage
+}
 
 func (a adminClientErrorAdapter) ListGroupedReports(ctx context.Context, window string) ([]admin.H1GroupedErrorRow, error) {
 	rows, err := clienterror.ListGroupedReports(ctx, a.db.Pool(), window)
@@ -99,12 +103,12 @@ func (a adminClientErrorAdapter) HasReportByFingerprint(ctx context.Context, tx 
 }
 
 func (a adminClientErrorAdapter) InsertSourceMapTx(ctx context.Context, tx pgx.Tx, release, asset string, raw []byte) (admin.H1SourceMapResult, error) {
-	res, err := clienterror.InsertSourceMapTx(ctx, tx, release, asset, raw)
+	res, err := clienterror.InsertSourceMapTxWithStorage(ctx, tx, a.mediaStore, release, asset, raw)
 	return admin.H1SourceMapResult(res), err
 }
 
 func (a adminClientErrorAdapter) LoadSourceMap(ctx context.Context, release, asset string) ([]byte, error) {
-	return clienterror.LoadSourceMap(ctx, a.db.Pool(), release, asset)
+	return clienterror.LoadSourceMapWithStorage(ctx, a.db.Pool(), a.mediaStore, release, asset)
 }
 
 func (a adminClientErrorAdapter) RecentErrorCounts(ctx context.Context, start, end time.Time, testIDs, realIDs []string) (int, int, error) {

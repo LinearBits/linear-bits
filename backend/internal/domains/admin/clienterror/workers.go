@@ -19,5 +19,5 @@ func (h *Handler) StartWorkers(_ context.Context, run func(name string, fn func(
 		}
 		return
 	}
-	run("client-error-retention", NewSweeper(repo.db).Run)
+	run("client-error-retention", NewSweeperForRepository(repo).Run)
 }

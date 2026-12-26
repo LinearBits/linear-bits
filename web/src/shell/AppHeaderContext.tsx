@@ -46,7 +46,23 @@ export interface AppHeaderState {
 interface AppHeaderApi {
   setState: (patch: Partial<AppHeaderState>) => void;
   setActionsHost: (node: HTMLDivElement | null) => void;
+  setExtraNotificationsHost: (node: HTMLDivElement | null) => void;
+  setExtraNotificationCount: (count: number) => void;
+  registerExtraNotificationsClose: (fn: (() => void) | null) => void;
+  closeExtraNotifications: () => void;
 }
+
+interface ExtraNotificationsState {
+  host: HTMLDivElement | null;
+  count: number;
+  close: (() => void) | null;
+}
+
+const DEFAULT_EXTRA_NOTIFICATIONS: ExtraNotificationsState = {
+  host: null,
+  count: 0,
+  close: null,
+};
 
 const DEFAULT_STATE: AppHeaderState = {
   title: null,
@@ -59,11 +75,17 @@ const AppHeaderApiContext = createContext<AppHeaderApi | null>(null);
 const AppHeaderStateContext = createContext<AppHeaderState>(DEFAULT_STATE);
 /** Trailing-row host for page-specific action buttons. */
 const AppHeaderHostContext = createContext<HTMLDivElement | null>(null);
+const AppHeaderExtraNotificationsContext = createContext<ExtraNotificationsState>(
+  DEFAULT_EXTRA_NOTIFICATIONS,
+);
 
 export function AppHeaderProvider({ children }: { children: ReactNode }) {
   const [state, setStateRaw] = useState<AppHeaderState>(DEFAULT_STATE);
   // Host lives in state, not a ref: portal consumers re-render when it mounts.
   const [actionsHost, setActionsHost] = useState<HTMLDivElement | null>(null);
+  const [extraHost, setExtraHost] = useState<HTMLDivElement | null>(null);
+  const [extraCount, setExtraCount] = useState(0);
+  const [extraClose, setExtraClose] = useState<(() => void) | null>(null);
 
   const setState = useCallback((patch: Partial<AppHeaderState>) => {
     setStateRaw((prev) => {
@@ -79,13 +101,42 @@ export function AppHeaderProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const api = useMemo<AppHeaderApi>(() => ({ setState, setActionsHost }), [setState]);
+  const setExtraNotificationCount = useCallback((count: number) => {
+    setExtraCount(Math.max(0, Math.floor(count)));
+  }, []);
+
+  const registerExtraNotificationsClose = useCallback((fn: (() => void) | null) => {
+    setExtraClose(() => fn);
+  }, []);
+
+  const closeExtraNotifications = useCallback(() => {
+    extraClose?.();
+  }, [extraClose]);
+
+  const api = useMemo<AppHeaderApi>(
+    () => ({
+      setState,
+      setActionsHost,
+      setExtraNotificationsHost: setExtraHost,
+      setExtraNotificationCount,
+      registerExtraNotificationsClose,
+      closeExtraNotifications,
+    }),
+    [setState, setExtraNotificationCount, registerExtraNotificationsClose, closeExtraNotifications],
+  );
+
+  const extra = useMemo<ExtraNotificationsState>(
+    () => ({ host: extraHost, count: extraCount, close: extraClose }),
+    [extraHost, extraCount, extraClose],
+  );
 
   return (
     <AppHeaderApiContext.Provider value={api}>
       <AppHeaderStateContext.Provider value={state}>
         <AppHeaderHostContext.Provider value={actionsHost}>
-          {children}
+          <AppHeaderExtraNotificationsContext.Provider value={extra}>
+            {children}
+          </AppHeaderExtraNotificationsContext.Provider>
         </AppHeaderHostContext.Provider>
       </AppHeaderStateContext.Provider>
     </AppHeaderApiContext.Provider>
@@ -113,6 +164,31 @@ export function useAppHeaderActionHostRefs(): Pick<AppHeaderApi, 'setActionsHost
 /** True when the global AppHeader is mounted and hosting trailing actions. */
 export function useAppHeaderActionsAvailable(): boolean {
   return useContext(AppHeaderHostContext) != null;
+}
+
+/** Internal: used by NotificationCenter to merge mode-specific alert counts and mount their portal. */
+export function useAppHeaderExtraNotifications() {
+  const api = useContext(AppHeaderApiContext);
+  const extra = useContext(AppHeaderExtraNotificationsContext);
+  return {
+    count: extra.count,
+    setHost: api?.setExtraNotificationsHost ?? null,
+    registerClose: api?.registerExtraNotificationsClose ?? null,
+  };
+}
+
+/**
+ * Lets a workspace (e.g. Jobs) fold its live alerts and badge count into the
+ * single global NotificationCenter bell instead of mounting a second header bell.
+ */
+export function useAppHeaderExtraNotificationHost() {
+  const api = useContext(AppHeaderApiContext);
+  const extra = useContext(AppHeaderExtraNotificationsContext);
+  return {
+    host: extra.host,
+    setCount: api?.setExtraNotificationCount ?? null,
+    closePanel: api?.closeExtraNotifications ?? null,
+  };
 }
 
 export interface UseAppHeaderOptions {

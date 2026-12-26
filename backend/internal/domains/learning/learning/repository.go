@@ -54,6 +54,7 @@ type Repository struct {
 	// Shared behind pointers so copying Repository never copies a sync.Once.
 	recallDojos *recallDojoCatalogState
 	sceneBook   *sceneBookCache
+	sceneImages SceneImageStorage
 }
 
 func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {

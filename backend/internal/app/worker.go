@@ -252,7 +252,7 @@ func (s *Service) StartRetentionSweeper(ctx context.Context) {
 		retention.OutboxTarget("learning_email_preference_changes", reminders.PurgeEmailPreferenceChanges),
 		retention.OutboxTarget("admin_feedback_digest_deliveries", engagement.PurgeFeedbackDigestDeliveries),
 		retention.OutboxTarget("admin_product_update_campaigns", engagement.PurgeProductUpdateCampaigns),
-		retention.ProblemCanvasVersionsTarget(problemcanvas.PurgeVersions),
+		retention.ProblemCanvasVersionsTarget(problemcanvas.PurgeVersionsWithStorage(s.mediaStore)),
 		retention.AuthTokenTarget("mcp_oauth_codes", hostmcp.PurgeExpiredCodes),
 		retention.AuthTokenTarget("mcp_oauth_tokens", hostmcp.PurgeExpiredTokens),
 		retention.MCPClientTarget(hostmcp.PurgeUnusedClients),

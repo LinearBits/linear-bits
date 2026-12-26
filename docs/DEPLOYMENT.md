@@ -417,12 +417,17 @@ The production API also has a server-side migration approval check; see
 
 Media storage routes (`/v1/objects/*`, `/v1/files/*`, `/v1/plugins/*`, `/uploads/public/*`)
 mount on the Pad API when `LINEAR_ASSET_SERVICE_TOKEN` and `SIGNING_SECRET` are set.
-They stay outside the learner session. The same store keeps Jobs résumé originals under
-`private/resumes/` (`public.user_files` (retired; see `identity.user_files` in current releases)): S3 when `STORAGE_PROVIDER=s3` or the `S3_*` bucket
-settings are complete, otherwise disk under `FILE_UPLOAD_DIR`. Without the two secrets nothing
-mounts and résumés stay in the database only. Animation packages ship inside the Learn
-bundle. The separate media service and the `linear-pad-animations-*` services are
-not upload targets.
+They stay outside the learner session. When `STORAGE_PROVIDER=s3` (or complete `S3_*` Railway
+Bucket settings) is configured, the same durable store keeps Jobs résumé originals under
+`private/resumes/` (`identity.user_files`), applicant photos (`private/applicant-photos/`),
+employer submission résumés (`private/employer-submissions/`), AI Apply captures, Scene Book
+uploads (`private/scene-images/`), feedback screenshots (`private/feedback-screenshots/`),
+private error source maps (`private/error-source-maps/`), and cold Study Canvas version
+snapshots (`private/problem-canvas-versions/`) out of PostgreSQL (see
+[Shared object storage](DATABASE.md#shared-object-storage-railway-bucket--s3)). Without durable
+S3 storage those payloads fall back to local disk or legacy database columns. Animation packages
+ship inside the Learn bundle. The separate media service and the `linear-pad-animations-*`
+services are not upload targets.
 
 Course packs, such as Mathematics, live in the sibling [`linear-courses`](https://github.com/LinearBits/linear-courses) repository (`../linear-courses/courses/*`).
 The app build stages those sibling checkouts into `/linear-courses` and `/linear-encyclopedia`, and the API image applies the
