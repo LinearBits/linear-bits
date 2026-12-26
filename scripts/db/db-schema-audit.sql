@@ -114,6 +114,14 @@ where c.relkind in ('r', 'p') and c.relrowsecurity and not c.relforcerowsecurity
   and n.nspname in ('erp', 'billing')
 order by 1;
 
+select 'rls_forced_without_enable ' || n.nspname || '.' || c.relname
+from pg_class c join pg_namespace n on n.oid = c.relnamespace
+where c.relkind in ('r', 'p') and c.relforcerowsecurity and not c.relrowsecurity
+  and n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast', 'legacy_cutover', 'v1_cutover')
+  and n.nspname not like 'legacy\_%'
+  and n.nspname not like 'v1\_%'
+order by 1;
+
 -- 4. No invalid indexes and no two indexes with the same definition on one table.
 select 'invalid_index ' || n.nspname || '.' || c.relname || '.' || idx.relname
 from pg_index i

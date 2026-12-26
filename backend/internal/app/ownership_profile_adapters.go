@@ -11,6 +11,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	"github.com/jackc/pgx/v5"
 )
 
 // profileRepositoryOptions wires cross-domain single-owner ports into
@@ -31,6 +33,17 @@ func profileRepositoryOptions(db *database.DB, legacyJobsPrivacy *profile.Legacy
 		}),
 		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
 			return billing.EraseUnclaimedCompanyInvitationsByEmail(ctx, exec, verifiedEmail)
+		}),
+		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
+			plan, ok := jobcontract.RegisteredPrivacyPlan()
+			if !ok || plan.EraseUnclaimedInvitationsByEmail == nil {
+				return nil
+			}
+			tx, ok := exec.(pgx.Tx)
+			if !ok {
+				return nil
+			}
+			return plan.EraseUnclaimedInvitationsByEmail(ctx, tx, verifiedEmail)
 		}),
 		profile.WithAccountHydrators(profile.AccountHydrators{
 			LoadBilling: func(ctx context.Context, userIDs []string) (map[string]profile.AccountBillingView, error) {

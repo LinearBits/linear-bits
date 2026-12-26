@@ -32,7 +32,7 @@ CREATE SCHEMA v1_cutover; CREATE TABLE v1_cutover.log (value text);
 CREATE SCHEMA cutover_metadata; CREATE TABLE cutover_metadata.audit (value text);`); err != nil {
 		t.Fatal(err)
 	}
-	if err := grantRuntimeSchemaDML(ctx, owner, role); err != nil {
+	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := owner.Exec(ctx, `CREATE TABLE public.future (id bigserial, value text);
@@ -73,5 +73,78 @@ DELETE FROM public.future WHERE value='saved';`); err != nil {
 	var callable bool
 	if err := runtime.QueryRow(ctx, "SELECT public.future_function()").Scan(&callable); err != nil || !callable {
 		t.Fatalf("future function privilege: callable=%v error=%v", callable, err)
+	}
+}
+
+func TestRuntimeGrantsRevokePrivilegedFunctionsAndOwnerPolicy(t *testing.T) {
+	owner := scratchDatabase(t, "runtime_grants_priv_test")
+	ctx := context.Background()
+	role := fmt.Sprintf("runtime_priv_%d", time.Now().UnixNano())
+	ident := pgx.Identifier{role}.Sanitize()
+	if _, err := owner.Exec(ctx, "CREATE ROLE "+ident+" LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'disposable-grant-test'"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := owner.Exec(context.Background(), "DROP OWNED BY "+ident+"; DROP ROLE "+ident); err != nil {
+			t.Errorf("remove test role: %v", err)
+		}
+	})
+	if _, err := owner.Exec(ctx, `
+		CREATE SCHEMA IF NOT EXISTS identity;
+		CREATE SCHEMA IF NOT EXISTS platform;
+		CREATE SCHEMA IF NOT EXISTS erp;
+		CREATE TABLE identity.platform_owner_policy (singleton boolean PRIMARY KEY DEFAULT true, owner_email text NOT NULL);
+		INSERT INTO identity.platform_owner_policy (owner_email) VALUES ('owner@example.com');
+		CREATE FUNCTION identity.enforce_owner_policy_write_role() RETURNS trigger LANGUAGE plpgsql SET search_path TO 'pg_catalog', 'identity', 'pg_temp' AS $$
+		BEGIN
+			IF NOT pg_has_role(current_user, (SELECT relowner FROM pg_class WHERE oid = TG_RELID), 'USAGE') THEN
+				RAISE EXCEPTION 'owner only' USING ERRCODE = 'insufficient_privilege';
+			END IF;
+			RETURN NULL;
+		END $$;
+		CREATE TRIGGER trg_owner_write_only BEFORE INSERT OR UPDATE OR DELETE OR TRUNCATE ON identity.platform_owner_policy FOR EACH STATEMENT EXECUTE FUNCTION identity.enforce_owner_policy_write_role();
+		CREATE FUNCTION platform.archive_audit_logs(older_than_days integer, batch_size integer DEFAULT 1000) RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'platform', 'pg_temp' AS 'SELECT 0';
+		CREATE FUNCTION erp.archive_audit_logs(older_than_days integer, batch_size integer DEFAULT 1000) RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT 0';
+		CREATE FUNCTION erp.purge_audit_logs(default_days integer, batch_size integer DEFAULT 1000) RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT 0';
+		CREATE FUNCTION erp.cleanup_old_audit_logs(retention_days integer DEFAULT 2557) RETURNS integer LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT 0';
+		CREATE FUNCTION erp.erase_workspace_rows(workspace uuid, table_names text[], batch_size integer) RETURNS jsonb LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT ''{}''::jsonb';
+		CREATE FUNCTION erp.redact_erased_person(request text, row_ids text[], fields text[], names text[], accounts text[]) RETURNS bigint LANGUAGE sql SECURITY DEFINER SET search_path TO 'pg_catalog', 'erp', 'pg_temp' AS 'SELECT 0::bigint';
+	`); err != nil {
+		t.Fatal(err)
+	}
+	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
+		t.Fatal(err)
+	}
+	config := owner.Config().Copy()
+	config.ConnConfig.User = role
+	config.ConnConfig.Password = "disposable-grant-test"
+	runtime, err := pgxpool.NewWithConfig(ctx, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer runtime.Close()
+
+	for _, fnSig := range privilegedMaintenanceFunctions {
+		var canExec bool
+		if err := runtime.QueryRow(ctx, `SELECT has_function_privilege(current_user, $1, 'EXECUTE')`, fnSig).Scan(&canExec); err != nil {
+			t.Fatalf("check %s: %v", fnSig, err)
+		}
+		if canExec {
+			t.Fatalf("runtime role MUST NOT have EXECUTE on %s", fnSig)
+		}
+	}
+	var canSelect, canInsert, canUpdate, canDelete, canTruncate bool
+	if err := runtime.QueryRow(ctx, `SELECT
+		has_table_privilege(current_user, 'identity.platform_owner_policy', 'SELECT'),
+		has_table_privilege(current_user, 'identity.platform_owner_policy', 'INSERT'),
+		has_table_privilege(current_user, 'identity.platform_owner_policy', 'UPDATE'),
+		has_table_privilege(current_user, 'identity.platform_owner_policy', 'DELETE'),
+		has_table_privilege(current_user, 'identity.platform_owner_policy', 'TRUNCATE')`).
+		Scan(&canSelect, &canInsert, &canUpdate, &canDelete, &canTruncate); err != nil {
+		t.Fatal(err)
+	}
+	if !canSelect || canInsert || canUpdate || canDelete || canTruncate {
+		t.Fatalf("identity.platform_owner_policy privileges = (sel=%v ins=%v upd=%v del=%v trunc=%v), want (true,false,false,false,false)",
+			canSelect, canInsert, canUpdate, canDelete, canTruncate)
 	}
 }

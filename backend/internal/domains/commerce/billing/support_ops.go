@@ -252,9 +252,14 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	sessionID := ""
+	if refs, rErr := h.chargeGrantRefs(r.Context(), ch); rErr == nil && len(refs) > 0 {
+		sessionID = refs[0]
+	}
 	rec := RefundRecord{
 		ProfileID:        state.ProfileID,
 		StripeChargeID:   ch.ID,
+		StripeSessionID:  sessionID,
 		StripeRefundID:   created.ID,
 		StripeCustomerID: state.StripeCustomerID,
 		AmountCents:      created.Amount,

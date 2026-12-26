@@ -1,9 +1,13 @@
 package privacy
 
 import (
+	"context"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // A binary built without Jobs still has the jobs schema. These pin how
@@ -79,5 +83,98 @@ func TestChildrenFirstBreaksCyclesByName(t *testing.T) {
 	// reference each other, and the cycle is broken by name.
 	if order["jobs.c"] != 0 || order["jobs.a"] != 1 || order["jobs.b"] != 2 {
 		t.Fatalf("order = %v", order)
+	}
+}
+
+func TestSchemaFallbackNeverDeletesUnlinkedSharedOrAttributionRows(t *testing.T) {
+	t.Parallel()
+	rules, err := schemaCatalog{
+		schema: "jobs",
+		unlinkedTables: []string{
+			"employer_organizations",
+			"employer_memberships",
+			"employer_applicant_notes",
+			"jobtrace_credit_ledger",
+			"jobtrace_bookmarks",
+		},
+		unlinkedColumns: []string{
+			"created_by_profile_id",
+			"invited_by_profile_id",
+			"author_profile_id",
+			"profile_id",
+			"profile_id",
+		},
+	}.rules()
+	if err != nil {
+		t.Fatal(err)
+	}
+	actions := make(map[string]ErasureAction, len(rules))
+	for _, r := range rules {
+		actions[r.Table+"."+r.Column] = r.Action
+	}
+	for _, key := range []string{
+		"jobs.employer_organizations.created_by_profile_id",
+		"jobs.employer_memberships.invited_by_profile_id",
+		"jobs.employer_applicant_notes.author_profile_id",
+		"jobs.jobtrace_credit_ledger.profile_id",
+	} {
+		if got := actions[key]; got != ErasureRetain {
+			t.Errorf("%s = %s, want retain", key, got)
+		}
+	}
+	if got := actions["jobs.jobtrace_bookmarks.profile_id"]; got != ErasureDelete {
+		t.Errorf("jobs.jobtrace_bookmarks.profile_id = %s, want delete", got)
+	}
+}
+
+type fakeQuerierRow struct {
+	scan func(dest ...any) error
+}
+
+func (r fakeQuerierRow) Scan(dest ...any) error { return r.scan(dest...) }
+
+type fakeQuerier struct {
+	row fakeQuerierRow
+}
+
+func (q fakeQuerier) Exec(context.Context, string, ...any) (pgconn.CommandTag, error) {
+	return pgconn.CommandTag{}, nil
+}
+
+func (q fakeQuerier) QueryRow(context.Context, string, ...any) pgx.Row {
+	return q.row
+}
+
+func TestUnmountedERPAccountFallback(t *testing.T) {
+	t.Parallel()
+	plan := UnmountedERPAccountFallback("erp", "erp")
+	if err := plan.Validate(); err != nil {
+		t.Fatalf("plan invalid: %v", err)
+	}
+	reg := NewRegistry()
+	if err := reg.Register(plan); err != nil {
+		t.Fatalf("register failed: %v", err)
+	}
+	// When the table is absent, zero rules are emitted.
+	absent := fakeQuerier{row: fakeQuerierRow{scan: func(...any) error { return pgx.ErrNoRows }}}
+	rules, err := reg.ErasureRules(context.Background(), absent)
+	if err != nil || len(rules) != 0 {
+		t.Fatalf("absent table: rules=%v err=%v", rules, err)
+	}
+	// When present, emits a scrub rule targeting user_id without deleting ERP data.
+	present := fakeQuerier{row: fakeQuerierRow{scan: func(dest ...any) error {
+		*(dest[0].(*string)) = "workspace_members"
+		return nil
+	}}}
+	rules, err = reg.ErasureRules(context.Background(), present)
+	if err != nil || len(rules) != 1 {
+		t.Fatalf("present table: rules=%v err=%v", rules, err)
+	}
+	r := rules[0]
+	if r.Action != ErasureScrub || r.Column != "user_id" || !r.Optional {
+		t.Fatalf("unexpected rule: %+v", r)
+	}
+	if !strings.Contains(r.Statement(), "erp.workspace_members") || !strings.Contains(r.Statement(), "user_id = null") {
+		t.Fatalf("unexpected statement: %s", r.Statement())
 	}
 }

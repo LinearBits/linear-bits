@@ -178,14 +178,14 @@ func attachInvoiceSubscription(inv *stripe.Invoice, subID string) {
 // refunded or disputed. Without it a buyer keeps everything the charge granted
 // after the money is gone.
 func (h *Handler) revokeCharge(r *http.Request, ch *stripe.Charge, reason string) error {
+	return h.revokeChargeWithMovement(r, ch, reason, "", 0)
+}
+
+func (h *Handler) revokeChargeWithMovement(r *http.Request, ch *stripe.Charge, reason, movementID string, movementAmount int64) error {
 	if ch == nil {
 		return nil
 	}
-	if reason == "refund" && !chargeFullyRefunded(ch) {
-		slog.Info("billing: partial refund does not revoke whole purchase",
-			"charge", ch.ID, "amount", ch.Amount, "amount_refunded", ch.AmountRefunded)
-		return nil
-	}
+	partialRefund := reason == "refund" && !chargeFullyRefunded(ch)
 	profileID := ""
 	if ch.Metadata != nil {
 		profileID = strings.TrimSpace(ch.Metadata["profile_id"])
@@ -205,10 +205,23 @@ func (h *Handler) revokeCharge(r *http.Request, ch *stripe.Charge, reason string
 		return nil
 	}
 
+	if partialRefund {
+		if h.support != nil {
+			refs, err := h.chargeGrantRefs(r.Context(), ch)
+			if err != nil {
+				return err
+			}
+			h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount)
+		}
+		slog.Info("billing: partial refund does not revoke whole purchase",
+			"charge", ch.ID, "amount", ch.Amount, "amount_refunded", ch.AmountRefunded)
+		return nil
+	}
 	refs, err := h.chargeGrantRefs(r.Context(), ch)
 	if err != nil {
 		return err
 	}
+	h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount)
 	for _, ref := range refs {
 		if h.engine != nil {
 			revoked, err := h.engine.RevokeGrantsByStripeRef(r.Context(), profileID, ref)
@@ -567,29 +580,4 @@ func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (st
 
 func chargeFullyRefunded(ch *stripe.Charge) bool {
 	return ch != nil && (ch.Refunded || (ch.Amount > 0 && ch.AmountRefunded >= ch.Amount))
-}
-
-// chargeGrantRefs resolves the stripe_ref values grants were recorded under for
-// this charge: the Checkout Session ids behind its PaymentIntent.
-func (h *Handler) chargeGrantRefs(ctx context.Context, ch *stripe.Charge) ([]string, error) {
-	if ch.PaymentIntent == nil || ch.PaymentIntent.ID == "" {
-		return nil, nil
-	}
-	sctx, cancel := boundStripeContext(ctx)
-	defer cancel()
-	refs := []string{}
-	listParams := &stripe.CheckoutSessionListParams{
-		PaymentIntent: stripe.String(ch.PaymentIntent.ID),
-	}
-	listParams.Context = sctx
-	iter := h.stripe.checkoutSessions.List(listParams)
-	for iter.Next() {
-		if s := iter.CheckoutSession(); s != nil && s.ID != "" {
-			refs = append(refs, s.ID)
-		}
-	}
-	if err := iter.Err(); err != nil {
-		return nil, fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
-	}
-	return refs, nil
 }

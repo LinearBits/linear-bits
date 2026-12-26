@@ -17,8 +17,10 @@ const (
 	ScopeWorkspaceWrite = "workspace:write"
 	ScopeERPRead        = "erp:read"
 	ScopeERPWrite       = "erp:write"
-	ScopeJobsRead       = "jobs:read"
-	ScopeJobsWrite      = "jobs:write"
+	ScopeJobsRead         = "jobs:read"
+	ScopeJobsWrite        = "jobs:write"
+	ScopeJobsPrivateRead  = "jobs:private:read"
+	ScopeJobsPrivateWrite = "jobs:private:write"
 )
 
 // ScopeInfo describes one LinearBits MCP permission scope for consent and UI.

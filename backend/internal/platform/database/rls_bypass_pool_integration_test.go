@@ -43,7 +43,7 @@ INSERT INTO public.notes VALUES ('`+tenantA+`', 'a'), ('`+tenantB+`', 'b');`); e
 				t.Errorf("remove test role: %v", err)
 			}
 		})
-		if err := grantRuntimeSchemaDML(ctx, owner, role); err != nil {
+		if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
 			t.Fatal(err)
 		}
 		config := owner.Config().Copy()

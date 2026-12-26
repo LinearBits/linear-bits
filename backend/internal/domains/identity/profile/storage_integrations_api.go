@@ -147,6 +147,10 @@ func (h *Handler) handleStorageOAuthCallback(w http.ResponseWriter, r *http.Requ
 		h.redirectStorageOAuthResult(w, r, provider, "invalid_session")
 		return
 	}
+	if imp, ok := h.auth.(interface{ IsImpersonating(context.Context) bool }); ok && imp.IsImpersonating(r.Context()) {
+		h.redirectStorageOAuthResult(w, r, provider, "invalid_session")
+		return
+	}
 	if r.URL.Query().Get("error") != "" {
 		h.redirectStorageOAuthResult(w, r, provider, "denied")
 		return

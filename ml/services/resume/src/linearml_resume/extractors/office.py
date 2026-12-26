@@ -68,6 +68,7 @@ class DOCXExtractor:
             reject_unsafe_xml(content_types, "DOCX content types")
             if b"wordprocessingml.document.main+xml" not in content_types:
                 raise ExtractionError(SPOOFED_FORMAT, "ZIP container is not a Word document")
+            archive.verify_all_entries()
             for name in names:
                 if name.lower().endswith((".xml", ".rels")):
                     reject_unsafe_xml(archive.read(name), f"DOCX entry {name}")
@@ -153,6 +154,7 @@ class ODTExtractor:
                     raise ExtractionError(
                         ENCRYPTED_FILE, "password-protected ODT files are not supported"
                     )
+            archive.verify_all_entries()
             for name in names:
                 if name.lower().endswith(".xml"):
                     reject_unsafe_xml(archive.read(name), f"ODT entry {name}")

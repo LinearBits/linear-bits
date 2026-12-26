@@ -12,7 +12,7 @@ import (
 
 // A binary built without Jobs (-tags no_jobs) still migrates the linear_job
 // schema, and a database that once ran with Jobs keeps its rows. Account
-// erasure must remove them with no Jobs code to say how. These run the real
+// erasure must remove personal rows and protect shared records. These run the real
 // erasure path with no plan registered, in either build.
 
 // jobsFallbackAccounts are disjoint from the erasureCases fixtures.
@@ -122,6 +122,16 @@ func TestJobsSchemaFallbackErasesTheJobsSchema(t *testing.T) {
 		e.seedJobsFallback(t, a)
 	}
 	before := e.snapshot(t, jobsFallbackRows(bystander))
+	retained := func(a erasureAccount) string {
+		return e.snapshot(t, []erasureRow{
+			{"jobs.jobtrace_credit_ledger", "ref_id", a.token("ledger")},
+			{"jobs.employer_organizations", "id", a.rowID(56)},
+		})
+	}
+	shared := make(map[string]string)
+	for _, a := range leavers {
+		shared[a.id] = retained(a)
+	}
 
 	for _, a := range leavers {
 		for attempt := 1; attempt <= 2; attempt++ {
@@ -134,15 +144,17 @@ func TestJobsSchemaFallbackErasesTheJobsSchema(t *testing.T) {
 
 	columns := e.jobsProfileColumns(t)
 	for _, a := range leavers {
-		// Whatever the schema says is the person's, or a link to them, is gone;
-		// only a row the schema refuses to orphan still names them.
+		if got := retained(a); got != shared[a.id] {
+			t.Errorf("erasing %s changed the shared organization or credit ledger", a.name)
+		}
 		for key := range columns {
 			var left int
 			e.scan(t, fmt.Sprintf(`select count(*) from %s where %s::text = $1`, key.table, key.column),
 				[]any{a.id}, &left)
-			// In v2 there are no cross-schema FKs to identity.users, so the schema
-			// fallback deletes every unlinked profile_id / *_profile_id row in jobs.*
-			// (non-embedded binaries without linear-job's privacy plan).
+			if key == (tableColumn{"jobs.jobtrace_credit_ledger", "profile_id"}) ||
+				key == (tableColumn{"jobs.employer_organizations", "created_by_profile_id"}) {
+				continue
+			}
 			if left > 0 {
 				t.Errorf("%s.%s still holds %d row(s) of %s after schema-fallback erasure",
 					key.table, key.column, left, a.name)
@@ -186,25 +198,22 @@ func TestJobsPlanDepartsFromTheSchemaOnlyWhereItSaysWhy(t *testing.T) {
 	departures := map[tableColumn][2]privacy.ErasureAction{
 		// Special-category data cleared in place rather than the row deleted.
 		{"jobs.jobtrace_applicant_profile", "profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
-		// A financial ledger retained under Art. 17(3)(b).
-		{"jobs.jobtrace_credit_ledger", "profile_id"}: {privacy.ErasureRetain, privacy.ErasureDelete},
 		// An append-only credit audit kept with the ledger, its note and actor cleared.
 		{"jobs.jobtrace_email_apply_resolution_audit", "profile_id"}:       {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.jobtrace_email_apply_resolution_audit", "actor_profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
-		// Employer / team records that outlive the acting team member or applicant.
-		{"jobs.employer_applicant_assignments", "assigned_by_profile_id"}: {privacy.ErasureRetain, privacy.ErasureDelete},
-		{"jobs.employer_applicant_events", "actor_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_applicant_notes", "author_profile_id"}:            {privacy.ErasureRetain, privacy.ErasureDelete},
-		{"jobs.employer_application_submissions", "candidate_profile_id"}: {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_audit_records", "actor_profile_id"}:               {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_company_claims", "reviewed_by_profile_id"}:        {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_erp_links", "linked_by_profile_id"}:               {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_interviews", "created_by_profile_id"}:             {privacy.ErasureRetain, privacy.ErasureDelete},
-		{"jobs.employer_job_posting_versions", "changed_by_profile_id"}:   {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_job_postings", "created_by_profile_id"}:           {privacy.ErasureRetain, privacy.ErasureDelete},
-		{"jobs.employer_memberships", "invited_by_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_messages", "sender_profile_id"}:                   {privacy.ErasureScrub, privacy.ErasureDelete},
-		{"jobs.employer_organizations", "created_by_profile_id"}:          {privacy.ErasureRetain, privacy.ErasureDelete},
+		{"jobs.jobtrace_email_apply_resolution_audit", "actor_profile_id"}: {privacy.ErasureScrub, privacy.ErasureRetain},
+		// The fallback protects shared records. Jobs can unlink actors and
+		// delete personal assignments, claims and memberships by ownership.
+		{"jobs.employer_applicant_assignments", "assignee_profile_id"}:    {privacy.ErasureDelete, privacy.ErasureRetain},
+		{"jobs.employer_company_claims", "claimant_profile_id"}:           {privacy.ErasureDelete, privacy.ErasureRetain},
+		{"jobs.employer_memberships", "profile_id"}:                       {privacy.ErasureDelete, privacy.ErasureRetain},
+		{"jobs.employer_applicant_events", "actor_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_application_submissions", "candidate_profile_id"}: {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_audit_records", "actor_profile_id"}:               {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_company_claims", "reviewed_by_profile_id"}:        {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_erp_links", "linked_by_profile_id"}:               {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_job_posting_versions", "changed_by_profile_id"}:   {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_memberships", "invited_by_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureRetain},
+		{"jobs.employer_messages", "sender_profile_id"}:                   {privacy.ErasureScrub, privacy.ErasureRetain},
 	}
 	// Columns outside the SchemaFallback `%_profile_id` heuristic whose FK to
 	// identity.users was retired in v2 (e.g. singleton operator audit stamps).

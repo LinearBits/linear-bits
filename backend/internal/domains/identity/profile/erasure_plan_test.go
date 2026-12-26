@@ -50,13 +50,14 @@ func (e *erasureRecorder) Exec(_ context.Context, sql string, args ...any) (pgco
 	return pgconn.CommandTag{}, nil
 }
 
-func (e *erasureRecorder) QueryRow(_ context.Context, _ string, _ ...any) pgx.Row {
-	return stubRow{present: e.present, catalog: e.catalog}
+func (e *erasureRecorder) QueryRow(_ context.Context, _ string, args ...any) pgx.Row {
+	return stubRow{present: e.present, catalog: e.catalog, erpProbe: len(args) == 1 && args[0] == "erp"}
 }
 
 type stubRow struct {
-	present []string
-	catalog stubCatalog
+	present  []string
+	catalog  stubCatalog
+	erpProbe bool
 }
 
 func (r stubRow) Scan(dest ...any) error {
@@ -74,6 +75,19 @@ func (r stubRow) Scan(dest ...any) error {
 	}
 	if len(dest) != 1 {
 		return errors.New("unexpected scan arity")
+	}
+	if r.erpProbe {
+		target, ok := dest[0].(*string)
+		if !ok {
+			return errors.New("unexpected ERP table scan target")
+		}
+		for _, table := range r.present {
+			if table == "erp.workspace_members" {
+				*target = "workspace_members"
+				return nil
+			}
+		}
+		return pgx.ErrNoRows
 	}
 	target, ok := dest[0].(*[]string)
 	if !ok {

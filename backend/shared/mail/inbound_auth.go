@@ -9,8 +9,10 @@ import (
 // inbound message's sender, from the top-level "authentication" object of
 // Resend's Receiving API response (GET /emails/receiving/{id}).
 //
-// Only aligned DKIM "pass" or DMARC "pass" counts; SPF alone checks only the
-// envelope sender and headers are never trusted.
+// Only DMARC "pass" proves sender alignment with the RFC 5322 From domain.
+// Resend's scalar "dkim": "pass" reports only that some DKIM-Signature header
+// validated against its own d= domain, which can belong to an unrelated sender.
+// Never accept a message when DMARC reports "fail", "quarantine", or "reject".
 func SenderVerified(raw json.RawMessage) bool {
 	if len(raw) == 0 {
 		return false
@@ -24,13 +26,17 @@ func SenderVerified(raw json.RawMessage) bool {
 	if json.Unmarshal(raw, &payload) != nil || payload.Authentication == nil {
 		return false
 	}
-	return authVerdictPassed(payload.Authentication.DKIM) || authVerdictPassed(payload.Authentication.DMARC)
-}
-
-func authVerdictPassed(raw json.RawMessage) bool {
-	var verdict string
-	if json.Unmarshal(raw, &verdict) != nil {
+	dmarc := authVerdict(payload.Authentication.DMARC)
+	if dmarc == "fail" || dmarc == "quarantine" || dmarc == "reject" {
 		return false
 	}
-	return strings.EqualFold(strings.TrimSpace(verdict), "pass")
+	return dmarc == "pass"
+}
+
+func authVerdict(raw json.RawMessage) string {
+	var verdict string
+	if json.Unmarshal(raw, &verdict) != nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(verdict))
 }

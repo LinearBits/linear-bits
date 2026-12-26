@@ -369,7 +369,7 @@ func buildExtendedResources() []resourceDef {
 			Description: "Every privileged admin and enterprise action, with before/after snapshots (read-only).",
 			PK:          "seq_id", PKType: ftBigint, ReadOnly: true, NoGlobalSearch: true,
 			DefaultSort: "seq_id", DefaultOrder: "desc",
-			Searchable: []string{"actor_email", "actor_profile_id", "action", "resource", "record_id", "summary", "request_id"},
+			Searchable: []string{"actor_email", "actor_profile_id", "action", "resource", "record_id", "summary"},
 			Perm:       permAdmin,
 			// A change to the allowed admin domains snapshots the domain list
 			// in before/after. Those domains are owner-only (Admin Access, and
@@ -381,7 +381,7 @@ func buildExtendedResources() []resourceDef {
 				ro("seq_id", ftBigint), ro("source_domain", ftText), ro("actor_profile_id", ftUUID), ro("actor_email", ftText), ro("actor_role", ftText),
 				ro("action", ftText), ro("resource", ftText), ro("record_id", ftText),
 				ro("summary", ftText), ro("before_json", ftJSON), ro("after_json", ftJSON),
-				ro("ip_address", ftText), ro("user_agent", ftText), ro("request_id", ftText), ro("created_at", ftTime),
+				ro("ip_address", ftText), ro("user_agent", ftText), ro("metadata", ftJSON), ro("created_at", ftTime),
 			},
 		},
 	}

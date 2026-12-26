@@ -97,29 +97,94 @@ func (a Approval) check(pending, versions []string) error {
 	}
 
 	var unapproved []string
-	if approved, numeric := Number(through); numeric && !strings.Contains(through, "_") {
-		for _, version := range pending {
-			if n, ok := Number(version); !ok || n > approved {
-				unapproved = append(unapproved, version)
+	tokens := strings.Split(through, ",")
+	pos := make(map[string]int, len(versions))
+	for i, version := range versions {
+		pos[version] = i
+	}
+	pendingModules := make(map[string]struct{}, 2)
+	for _, version := range pending {
+		mod, _ := cutModule(version)
+		pendingModules[mod] = struct{}{}
+	}
+	modNumeric := make(map[string]int)
+	modExact := make(map[string]int)
+	hasLegacyNumeric := false
+	legacyNumeric := 0
+	globalExactIdx := -1
+	seenToken := false
+	for _, rawTok := range tokens {
+		tok := normalizeApproval(rawTok)
+		if tok == "" {
+			continue
+		}
+		seenToken = true
+		tokMod, tokFile := cutModule(tok)
+		if tokMod != "" {
+			if approved, numeric := Number(tok); numeric && !strings.Contains(tokFile, "_") {
+				if prev, ok := modNumeric[tokMod]; !ok || approved > prev {
+					modNumeric[tokMod] = approved
+				}
+			} else {
+				idx, ok := pos[tok]
+				if !ok {
+					// A typo must not approve by accident of sort order.
+					return a.refusal(pending, fmt.Sprintf("is %q, which is not a migration in this release", through))
+				}
+				if prev, exists := modExact[tokMod]; !exists || idx > prev {
+					modExact[tokMod] = idx
+				}
+			}
+		} else if approved, numeric := Number(tok); numeric && !strings.Contains(tok, "_") {
+			// Flat numeric approvals apply only when every pending migration is
+			// unmodular or resides in a single module; they never silently
+			// authorize pending migrations across multiple schema modules.
+			hasLegacyNumeric = true
+			if approved > legacyNumeric {
+				legacyNumeric = approved
+			}
+		} else {
+			idx, ok := pos[tok]
+			if !ok {
+				// A typo must not approve by accident of sort order.
+				return a.refusal(pending, fmt.Sprintf("is %q, which is not a migration in this release", through))
+			}
+			if idx > globalExactIdx {
+				globalExactIdx = idx
 			}
 		}
-	} else {
-		throughIdx := -1
-		pos := make(map[string]int, len(versions))
-		for i, version := range versions {
-			pos[version] = i
-			if version == through {
-				throughIdx = i
+	}
+	if !seenToken {
+		return a.refusal(pending, "is not set")
+	}
+
+	for _, version := range pending {
+		mod, _ := cutModule(version)
+		approved := false
+		if mod != "" {
+			if lim, ok := modNumeric[mod]; ok {
+				if n, nOK := Number(version); nOK && n <= lim {
+					approved = true
+				}
+			}
+			if limIdx, ok := modExact[mod]; ok {
+				if p, pOK := pos[version]; pOK && p <= limIdx {
+					approved = true
+				}
 			}
 		}
-		if throughIdx < 0 {
-			// A typo must not approve by accident of sort order.
-			return a.refusal(pending, fmt.Sprintf("is %q, which is not a migration in this release", through))
-		}
-		for _, version := range pending {
-			if p, ok := pos[version]; !ok || p > throughIdx {
-				unapproved = append(unapproved, version)
+		if !approved && hasLegacyNumeric && len(pendingModules) == 1 {
+			if n, nOK := Number(version); nOK && n <= legacyNumeric {
+				approved = true
 			}
+		}
+		if !approved && globalExactIdx >= 0 {
+			if p, pOK := pos[version]; pOK && p <= globalExactIdx {
+				approved = true
+			}
+		}
+		if !approved {
+			unapproved = append(unapproved, version)
 		}
 	}
 	if len(unapproved) == 0 {

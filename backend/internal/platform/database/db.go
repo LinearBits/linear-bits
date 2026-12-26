@@ -13,8 +13,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
-	"github.com/LinearBits/linear-bits/shared/migrate"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/singleflight"
 )
@@ -392,106 +390,6 @@ func openBypassPool(ctx context.Context, poolCfg *pgxpool.Config, cfg config.Dat
 		return nil, fmt.Errorf("RLS_BYPASS_DATABASE_URL connects as %q, a superuser; use a LOGIN NOSUPERUSER BYPASSRLS role granted DML only", role)
 	}
 	return pool, nil
-}
-
-// privilegedMaintenanceFunctions are SECURITY DEFINER owner functions that
-// archive/purge append-only audit logs or hard-delete erased workspaces. Only
-// the cross-tenant bypass role (and the schema owner) may execute them; the
-// low-privilege runtime role never calls them.
-var privilegedMaintenanceFunctions = []string{
-	"erp.archive_audit_logs(integer, integer)",
-	"erp.purge_audit_logs(integer, integer)",
-	"erp.erase_workspace_rows(uuid, text[], integer)",
-}
-
-// grantRuntimeSchemaDML grants least-privilege DML across non-system schemas
-// from the schema-owning migration role to a non-bypass runtime role.
-func grantRuntimeSchemaDML(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string) error {
-	return grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, runtimeRole, false)
-}
-
-func grantRuntimeSchemaDMLWithOptions(ctx context.Context, ownerPool *pgxpool.Pool, runtimeRole string, allowPrivilegedMaintenance bool) error {
-	runtimeRole = strings.TrimSpace(runtimeRole)
-	if runtimeRole == "" {
-		return nil
-	}
-	var currentOwner string
-	if err := ownerPool.QueryRow(ctx, `SELECT current_user`).Scan(&currentOwner); err != nil {
-		return err
-	}
-	if runtimeRole == currentOwner {
-		return nil
-	}
-	rows, err := ownerPool.Query(ctx, `
-		SELECT nspname FROM pg_namespace
-		WHERE nspname NOT LIKE 'pg_%' AND nspname <> 'information_schema'
-		  AND nspname !~ '^(v1_|legacy_|cutover($|_))'
-		ORDER BY nspname`)
-	if err != nil {
-		return err
-	}
-	var schemas []string
-	for rows.Next() {
-		var ns string
-		if err := rows.Scan(&ns); err != nil {
-			rows.Close()
-			return err
-		}
-		schemas = append(schemas, ns)
-	}
-	if err := rows.Err(); err != nil {
-		rows.Close()
-		return err
-	}
-	rows.Close()
-
-	roleIdent := pgx.Identifier{runtimeRole}.Sanitize()
-	ownerIdent := pgx.Identifier{currentOwner}.Sanitize()
-	for _, ns := range schemas {
-		schemaIdent := pgx.Identifier{ns}.Sanitize()
-		defaults := "ALTER DEFAULT PRIVILEGES FOR ROLE " + ownerIdent + " IN SCHEMA " + schemaIdent
-		for _, stmt := range []string{
-			"GRANT USAGE ON SCHEMA " + schemaIdent + " TO " + roleIdent,
-			"GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA " + schemaIdent + " TO " + roleIdent,
-			"GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA " + schemaIdent + " TO " + roleIdent,
-			"GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA " + schemaIdent + " TO " + roleIdent,
-			defaults + " GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO " + roleIdent,
-			defaults + " GRANT USAGE, SELECT, UPDATE ON SEQUENCES TO " + roleIdent,
-			defaults + " GRANT EXECUTE ON FUNCTIONS TO " + roleIdent,
-		} {
-			if _, err := ownerPool.Exec(ctx, stmt); err != nil {
-				return err
-			}
-		}
-	}
-	// Never let the runtime role mutate the migration ledger or purge seed history.
-	if err := migrate.RevokeLedgerWrites(ctx, ownerPool, runtimeRole); err != nil {
-		return err
-	}
-	var seedRunsExists bool
-	if err := ownerPool.QueryRow(ctx, `SELECT to_regclass('platform.seed_runs') IS NOT NULL`).Scan(&seedRunsExists); err != nil {
-		return err
-	}
-	if seedRunsExists {
-		if _, err := ownerPool.Exec(ctx, "REVOKE DELETE, TRUNCATE ON TABLE platform.seed_runs FROM "+roleIdent); err != nil {
-			return err
-		}
-	}
-	if !allowPrivilegedMaintenance {
-		for _, fnSig := range privilegedMaintenanceFunctions {
-			var exists bool
-			if err := ownerPool.QueryRow(ctx, `SELECT to_regprocedure($1) IS NOT NULL`, fnSig).Scan(&exists); err != nil {
-				return err
-			}
-			if !exists {
-				continue
-			}
-			if _, err := ownerPool.Exec(ctx, "REVOKE EXECUTE ON FUNCTION "+fnSig+" FROM "+roleIdent); err != nil {
-				return err
-			}
-		}
-	}
-	return nil
 }
 
 func applyPoolConfig(cfg *pgxpool.Config, sizes config.Database) {

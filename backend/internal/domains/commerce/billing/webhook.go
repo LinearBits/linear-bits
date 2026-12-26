@@ -442,7 +442,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 				dispute.Charge = fetched
 			}
 		}
-		if err := h.revokeCharge(r, dispute.Charge, "dispute"); err != nil {
+		if err := h.revokeChargeWithMovement(r, dispute.Charge, "dispute", dispute.ID, dispute.Amount); err != nil {
 			return http.StatusInternalServerError, err
 		}
 		h.alertDispute(r.Context(), dispute.ID, dispute.Charge.ID, dispute.Amount, string(dispute.Currency), string(dispute.Reason))

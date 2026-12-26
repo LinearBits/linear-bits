@@ -36,7 +36,15 @@ import (
 type opsAlertWebhookBacklogAdapter struct{ db *database.DB }
 
 func (a opsAlertWebhookBacklogAdapter) StuckWebhooks(ctx context.Context, olderThan time.Duration, limit int) (int, []opsalert.StuckWebhook, error) {
-	total, rows, err := billing.ListStuckWebhooks(ctx, a.db.Pool(), olderThan, limit)
+	var (
+		total int
+		rows  []billing.StuckWebhookRow
+	)
+	err := database.WithBypassRLSTx(ctx, a.db, func(tx pgx.Tx) error {
+		var qErr error
+		total, rows, qErr = billing.ListStuckWebhooks(ctx, tx, olderThan, limit)
+		return qErr
+	})
 	if err != nil {
 		return 0, nil, err
 	}

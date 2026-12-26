@@ -15,6 +15,7 @@ type RefundRecord struct {
 	ID               string    `json:"id"`
 	ProfileID        string    `json:"profile_id"`
 	StripeChargeID   string    `json:"stripe_charge_id"`
+	StripeSessionID  string    `json:"stripe_session_id,omitempty"`
 	StripeRefundID   string    `json:"stripe_refund_id"`
 	StripeCustomerID string    `json:"stripe_customer_id"`
 	AmountCents      int64     `json:"amount_cents"`

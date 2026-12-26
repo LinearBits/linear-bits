@@ -32,11 +32,11 @@ func (r *Repository) RecordRefund(ctx context.Context, rec RefundRecord) error {
 	// handler call after a successful Stripe refund cannot duplicate the row.
 	_, err = r.db.Pool().Exec(ctx, `
 insert into billing.refunds
-  (profile_id, stripe_charge_id, stripe_refund_id, stripe_customer_id,
+  (profile_id, stripe_charge_id, stripe_session_id, stripe_refund_id, stripe_customer_id,
    amount_cents, currency, reason, note, status, actor_profile_id, actor_email)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 on conflict (stripe_refund_id) do nothing`,
-		profileID, rec.StripeChargeID, rec.StripeRefundID, rec.StripeCustomerID,
+		profileID, rec.StripeChargeID, rec.StripeSessionID, rec.StripeRefundID, rec.StripeCustomerID,
 		rec.AmountCents, rec.Currency, rec.Reason, rec.Note, rec.Status,
 		actorID, rec.ActorEmail)
 	return err
@@ -101,7 +101,7 @@ func (r *Repository) ListSucceededRefundsSince(ctx context.Context, since time.T
 	}
 	rows, err := pool.Query(ctx, `
 		select btrim(rf.stripe_refund_id),
-		       coalesce(nullif(btrim(rf.stripe_charge_id), ''), btrim(rf.stripe_refund_id)),
+		       coalesce(nullif(btrim(rf.stripe_session_id), ''), nullif(btrim(rf.stripe_charge_id), ''), btrim(rf.stripe_refund_id)),
 		       rf.amount_cents::bigint,
 		       lower(coalesce(nullif(btrim(rf.currency), ''), 'usd')),
 		       rf.created_at,
