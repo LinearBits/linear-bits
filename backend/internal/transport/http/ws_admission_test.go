@@ -160,7 +160,6 @@ func TestWSHandlerAdmitsTheSignedInProfile(t *testing.T) {
 }
 
 type claimRecordingAdmission struct {
-	forbiddenProfileAdmission
 	claims []bool
 }
 
