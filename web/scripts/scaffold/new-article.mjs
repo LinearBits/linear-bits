@@ -46,7 +46,10 @@ if (!/^[a-z][a-z0-9-]*$/.test(series) || !/^[a-z][a-z0-9-]*$/.test(slug)) {
 }
 
 const partPrefix = String(part).padStart(2, '0');
-const today = new Date().toISOString().slice(0, 10);
+const now = new Date();
+const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+  .map((part) => String(part).padStart(2, '0'))
+  .join('-');
 
 const mdTemplate = `---
 title: ${JSON.stringify(title)}
