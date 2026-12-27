@@ -40,9 +40,10 @@ export function payloadShape(samples: readonly unknown[]): PayloadShape {
  * Whether a saved payload can be read as one of these: a list where the surface
  * reads a list, an object where it reads an object. It can come from a file, so
  * the page must not trust it. Numbers, text and blanks are not told apart: a form
- * keeps a number as text, and a template must never vanish over that.
+ * keeps a number as text, and a template must never vanish over that. A `partial`
+ * one keeps only the parts its maker picked, so a missing part is no fault.
  */
-export function fitsShape(shape: PayloadShape, value: unknown): boolean {
+export function fitsShape(shape: PayloadShape, value: unknown, partial = false): boolean {
   if (shape.kinds.size === 0) return true;
   if (!shape.kinds.has(kindOf(value))) return false;
   if (Array.isArray(value)) {
@@ -52,7 +53,7 @@ export function fitsShape(shape: PayloadShape, value: unknown): boolean {
   if (!isObject(value)) return true;
   return [...shape.keys].every(([name, { shape: inner, always }]) => {
     const held = value[name];
-    if (held === undefined || held === null) return !always || inner.kinds.has('plain');
+    if (held === undefined || held === null) return partial || !always || inner.kinds.has('plain');
     return fitsShape(inner, held);
   });
 }

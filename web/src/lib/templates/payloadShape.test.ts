@@ -31,6 +31,12 @@ describe('fitsShape', () => {
     }
   });
 
+  it('takes one that keeps only some parts, where the surface saves those', () => {
+    expect(fitsShape(SHAPE, { title: 'Mine' }, true)).toBe(true);
+    expect(fitsShape(SHAPE, { title: 'Mine', columns: 'To do' }, true)).toBe(false);
+    expect(fitsShape(SHAPE, { columns: [{ name: 'A' }] }, true)).toBe(false);
+  });
+
   it('has nothing to say about a surface that ships no templates', () => {
     expect(fitsShape(payloadShape([]), { any: ['thing'] })).toBe(true);
   });

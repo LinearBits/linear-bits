@@ -20,12 +20,13 @@ const NO_BUILT_INS: readonly never[] = [];
  * A surface's templates: the built-in ones you pass and the person's own, with
  * their stars, recent use and remembered answers. Pass a stable `builtIn` list.
  * A saved one that does not have the parts the built-in ones have is left out here
- * and stays in Settings.
+ * and stays in Settings; pass `partial` when a saved one may keep only some parts.
  */
 export function useTemplateLibrary<TPayload>(
   app: TemplateApp,
   surface: string,
   builtIn: readonly TemplateDefinition<TPayload>[] = NO_BUILT_INS,
+  { partial = false }: { readonly partial?: boolean } = {},
 ): TemplateLibraryView<TPayload> {
   const library = templateLibrary(app, surface);
   const subscribe = useCallback((run: () => void) => library.subscribe(run), [library]);
@@ -33,7 +34,7 @@ export function useTemplateLibrary<TPayload>(
   const shape = useMemo(() => payloadShape(builtIn.map((item) => item.payload)), [builtIn]);
   return useMemo(() => {
     const saved = state.items.filter((item): item is SavedTemplate<TPayload> =>
-      fitsShape(shape, item.payload),
+      fitsShape(shape, item.payload, partial),
     );
     return {
       templates: [...saved, ...builtIn],
@@ -51,5 +52,5 @@ export function useTemplateLibrary<TPayload>(
       ),
       library,
     };
-  }, [builtIn, library, shape, state]);
+  }, [builtIn, library, partial, shape, state]);
 }
