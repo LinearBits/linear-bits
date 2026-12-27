@@ -173,6 +173,32 @@ describe('conditions', () => {
   });
 });
 
+describe('a paragraph left out by a condition', () => {
+  const written = (source: string) => renderTemplate(source, { name: 'Sara' });
+
+  it('takes its blank lines with it', () => {
+    expect(written('Hi {{name}},\n\n{{#if gift}}A gift.{{/if}}\n\nBye')).toBe('Hi Sara,\n\nBye');
+    expect(written('One\n{{#if gift}}A gift.{{/if}}\nTwo')).toBe('One\nTwo');
+    expect(written('A\n\n{{#if b}}B{{/if}}\n\n{{#if c}}C{{/if}}\n\nD')).toBe('A\n\nD');
+    expect(written('{{name}}\n\n{{#if a}}{{#if b}}B{{/if}}{{/if}}\n\nD')).toBe('Sara\n\nD');
+  });
+
+  it('leaves no blank line at the start or the end', () => {
+    expect(written('{{#if gift}}A gift.{{/if}}\n\nBye')).toBe('Bye');
+    expect(written('Bye\n\n{{#if gift}}A gift.{{/if}}')).toBe('Bye');
+    expect(written('{{#if gift}}A gift.{{/if}}\n\n')).toBe('');
+    expect(written('{{#if name}}\nHi {{name}}.\n{{else}}\nHi.\n{{/if}}')).toBe('Hi Sara.');
+  });
+
+  it('leaves every other space alone', () => {
+    expect(written('A\n\n\nB{{#if gift}}!{{/if}} C\n')).toBe('A\n\n\nB C\n');
+    expect(written('A\n\n{{#if name}}B{{/if}}\n\nC')).toBe('A\n\nB\n\nC');
+    expect(renderTemplate('{{story}}{{#if gift}}x{{/if}}', { story: 'One\n\n\nTwo\n' })).toBe(
+      'One\n\n\nTwo\n',
+    );
+  });
+});
+
 describe('segments', () => {
   it('separates words, values and gaps for a preview', () => {
     expect(renderTemplateSegments('Hi {{contact}}, {{role}}', { contact: 'Sara' })).toEqual([

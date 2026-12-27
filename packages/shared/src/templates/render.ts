@@ -55,6 +55,16 @@ function holds(
   return result !== condition.negate;
 }
 
+/**
+ * The words after a paragraph a condition left out, without the blank lines
+ * that stood around it: the wider of the two gaps stays, or none at the start.
+ */
+function closeGap(before: TemplateSegment | undefined, after: TemplateSegment): TemplateSegment {
+  const lead = /^\n*/.exec(after.text)?.[0].length ?? 0;
+  const tail = before ? (/\n*$/.exec(before.text)?.[0].length ?? 0) : lead;
+  return { kind: 'text', text: after.text.slice(Math.min(lead, tail)) };
+}
+
 /** The text cut into plain words, filled values and gaps, for a live preview. */
 export function renderTemplateSegments(
   source: string,
@@ -63,9 +73,14 @@ export function renderTemplateSegments(
 ): TemplateSegment[] {
   const variables = new Map((options.variables ?? []).map((item) => [item.key, item]));
   const segments: TemplateSegment[] = [];
-  const push = (segment: TemplateSegment) => {
-    if (!segment.text) return;
+  // Set while the last thing met was a condition that printed nothing.
+  let leftOut = false;
+  const push = (next: TemplateSegment) => {
+    if (!next.text) return;
     const last = segments[segments.length - 1];
+    const segment = leftOut && next.kind === 'text' ? closeGap(last, next) : next;
+    leftOut = false;
+    if (!segment.text) return;
     if (segment.kind === 'text' && last?.kind === 'text') {
       segments[segments.length - 1] = { kind: 'text', text: last.text + segment.text };
     } else {
@@ -77,7 +92,10 @@ export function renderTemplateSegments(
       if (node.kind === 'text') {
         push(node);
       } else if (node.kind === 'if') {
+        const before = segments.length;
+        const text = segments[before - 1]?.text;
         walk(holds(node.condition, values, variables) ? node.then : node.otherwise);
+        leftOut ||= segments.length === before && segments[before - 1]?.text === text;
       } else {
         const variable = variables.get(node.key);
         const given = lookup(values, node.key);
@@ -104,6 +122,13 @@ export function renderTemplateSegments(
     }
   };
   walk(parseCached(source).nodes);
+  const end = segments[segments.length - 1];
+  // A line break the source does not end with was there for a tag on its own line.
+  if (end?.kind === 'text' && (leftOut || !source.endsWith('\n'))) {
+    const text = end.text.replace(/\n+$/, '');
+    if (text) segments[segments.length - 1] = { kind: 'text', text };
+    else segments.pop();
+  }
   return segments;
 }
 
