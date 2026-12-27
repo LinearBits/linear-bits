@@ -19,7 +19,7 @@ import {
   TagsIcon,
   UserIcon,
 } from 'lucide-react';
-import { GITHUB_REPO_URL } from '@/components/shared/GitHubStarsButton';
+import { GITHUB_REPO_URL } from '@/lib/chrome/githubRepo';
 import { getCompanyUrl } from '@/lib/appUrls';
 import { productModeForPathname } from '@/lib/navigation/productMode';
 import { requestReferralFocus } from '@/lib/navigation/referralFocus';

@@ -3,7 +3,9 @@
  */
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { formatGitHubStars, GITHUB_REPO_URL, GitHubStarsButton } from '@/hooks/GitHubStarsButton';
+import { formatGitHubStars } from '@/components/shared/GitHubStarsButton';
+import { GitHubStarsButton } from '@/hooks/GitHubStarsButton';
+import { GITHUB_REPO_URL } from '@/lib/chrome/githubRepo';
 import { resetGitHubStarsCache } from '@/platform/api/queries/githubStarsQueries';
 
 describe('formatGitHubStars', () => {
