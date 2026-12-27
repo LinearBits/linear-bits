@@ -29,6 +29,16 @@ const mocks = vi.hoisted(() => ({
       user_count: 8,
       module_count: 14,
     },
+    {
+      id: 't-2',
+      name: 'Birch Foods',
+      slug: 'birch',
+      status: 'active',
+      is_active: true,
+      company_count: 2,
+      user_count: 8,
+      module_count: 14,
+    },
   ],
   users: [
     {
@@ -218,8 +228,8 @@ describe('ErpPlatformWorkbench', () => {
   it('asks once before leaving a typed user panel for Pad Accounts', async () => {
     renderHosted('/admin/erp?tab=users');
     fireEvent.click(await screen.findByText('Alice Eng'));
-    fireEvent.change(await screen.findByRole('textbox', { name: 'Target tenant ID' }), {
-      target: { value: 't-9' },
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Tenant to grant' }), {
+      target: { value: 't-2' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Open in Pad Accounts' }));
     expect(await screen.findByText('Discard unsaved changes?')).toBeTruthy();

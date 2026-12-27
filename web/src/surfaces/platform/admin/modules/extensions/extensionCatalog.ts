@@ -60,7 +60,7 @@ export const EXTENSIONS_TABS: readonly AdminTabOption<ExtensionsTab>[] = [
       summary:
         'Every embedded ERP backend domain module grouped by suite, with live runtime mount and health status.',
       points: [
-        'Per-tenant module enablement overrides live in Admin → ERP Platform Ops → Tenant Modules.',
+        'Per-tenant module enablement overrides live in Admin → ERP Platform Ops → Tenant modules.',
       ],
     },
   },

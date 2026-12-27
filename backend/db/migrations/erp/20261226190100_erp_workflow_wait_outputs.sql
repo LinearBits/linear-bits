@@ -1,4 +1,4 @@
--- Migration: erp/20261226190000_erp_rep_workflow_wait_outputs.sql
+-- Migration: erp/20261226190100_erp_workflow_wait_outputs.sql
 -- A parked workflow run is rebuilt from its run history, which masks
 -- credentials. The real outputs its next steps need are kept here, encrypted
 -- with the company's workflow key, until the run resumes and the row goes.
