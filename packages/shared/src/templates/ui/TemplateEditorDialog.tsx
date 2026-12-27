@@ -141,6 +141,8 @@ function TemplateEditorBody({
   const empty = parts.every((part) => !(text[part.key] ?? '').trim());
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    // The dialog is portaled, but React still bubbles this to the form behind it.
+    event.stopPropagation();
     if (busy) return;
     if (!title.trim()) {
       setTitleError(true);

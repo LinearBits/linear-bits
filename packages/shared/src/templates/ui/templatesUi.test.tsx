@@ -186,6 +186,25 @@ describe('making a template', () => {
     ]);
   });
 
+  it('does not submit the form it was opened from', async () => {
+    const behind = vi.fn();
+    const onSave = vi.fn();
+    render(
+      <form onSubmit={behind}>
+        <TemplateEditorDialog
+          open
+          onClose={() => undefined}
+          onSave={onSave}
+          parts={parts}
+          initial={{ title: 'Note', payload: { body: 'Thank you.' } }}
+        />
+      </form>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Save template' }));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(behind).not.toHaveBeenCalled();
+  });
+
   it('adds a new variable and shows why a save failed', async () => {
     render(
       <TemplateEditorDialog
