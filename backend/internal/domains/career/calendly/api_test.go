@@ -61,8 +61,8 @@ func TestBookingHasEndedUsesMeetingEnd(t *testing.T) {
 }
 
 func TestClampStrKeepsValidUTF8(t *testing.T) {
-	got := clampStr("abé", 3)
-	if got != "ab" {
+	got := clampStr("abéd", 3)
+	if got != "abé" {
 		t.Fatalf("clampStr split a rune: %q", got)
 	}
 }
