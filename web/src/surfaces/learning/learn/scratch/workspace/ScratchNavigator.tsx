@@ -1,3 +1,5 @@
+import { chordHint } from '@/lib/utils/keyboard';
+import { countLabel } from '@/lib/utils/plural';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { SearchIcon, SparklesIcon } from 'lucide-react';
@@ -261,7 +263,8 @@ export function ScratchNavigator({
       return;
     const result = recoverLegacyScratches();
     setRecoverableLegacyCount(getRecoverableLegacyScratchCount());
-    if (result.importedCount > 0) showToast(`Recovered ${result.importedCount} previous tabs`);
+    if (result.importedCount > 0)
+      showToast(`Recovered ${countLabel(result.importedCount, 'previous tab')}`);
     else showToast(result.errors[0] ?? 'No previous tabs were recovered');
   };
 
@@ -347,7 +350,7 @@ export function ScratchNavigator({
               type="button"
               className="scratch-nav__import"
               onClick={openImport}
-              title="Import code from a coding site, GitHub, or the clipboard (⌘I)"
+              title={`Import code from a coding site, GitHub, or the clipboard (${chordHint('⌘I')})`}
             >
               <SparklesIcon aria-hidden="true" />
               Import Code

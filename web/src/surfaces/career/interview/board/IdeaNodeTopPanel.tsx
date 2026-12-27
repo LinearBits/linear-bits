@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useRef, useState, type MouseEvent } from 'react';
 import {
   CheckIcon,
@@ -209,7 +210,9 @@ export function IdeaNodeTopPanel({
             data-active={action.active || undefined}
             aria-pressed={action.active === undefined ? undefined : action.active}
             aria-label={action.label}
-            title={action.shortcut ? `${action.label} (${action.shortcut})` : action.label}
+            title={
+              action.shortcut ? `${action.label} (${chordHint(action.shortcut)})` : action.label
+            }
             disabled={action.disabled}
             onClick={action.run}
           >
@@ -327,7 +330,7 @@ export function IdeaNodeTopPanel({
           type="button"
           className="idea-board__top-panel-btn idea-node-bar__done"
           aria-label={`Done editing ${name}`}
-          title="Done (Esc · ⌘⏎)"
+          title={`Done (Esc · ${chordHint('⌘⏎')})`}
           // Keeps the caret in the editor until the edit ends (no blur first).
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
@@ -343,7 +346,7 @@ export function IdeaNodeTopPanel({
           tabIndex={!board.canEdit || locked ? -1 : 0}
           type="button"
           className="idea-board__top-panel-btn idea-board__top-panel-btn--danger"
-          title={locked ? 'Locked — unlock to delete' : 'Delete (undo with ⌘Z)'}
+          title={locked ? 'Locked — unlock to delete' : `Delete (undo with ${chordHint('⌘Z')})`}
           aria-label={`Delete ${name}`}
           disabled={!board.canEdit || locked}
           onClick={() => onDelete(note.id)}

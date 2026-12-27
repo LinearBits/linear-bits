@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CalendarCheckIcon,
@@ -358,10 +359,11 @@ export function BookingsList({
       <div
         role="tablist"
         aria-label="Booking status filters"
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
         className="flex items-center gap-1 overflow-x-auto pb-1"
       >
         <button
-          tabIndex={0}
+          tabIndex={statusFilter === 'all' ? 0 : -1}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'all'}
@@ -376,7 +378,7 @@ export function BookingsList({
           All ({bookings.length})
         </button>
         <button
-          tabIndex={0}
+          tabIndex={statusFilter === 'upcoming' ? 0 : -1}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'upcoming'}
@@ -391,7 +393,7 @@ export function BookingsList({
           Upcoming ({upcoming.length})
         </button>
         <button
-          tabIndex={0}
+          tabIndex={statusFilter === 'completed' ? 0 : -1}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'completed'}
@@ -406,7 +408,7 @@ export function BookingsList({
           Completed ({completedCount})
         </button>
         <button
-          tabIndex={0}
+          tabIndex={statusFilter === 'canceled' ? 0 : -1}
           type="button"
           role="tab"
           aria-selected={statusFilter === 'canceled'}

@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useId, useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon, ExternalLinkIcon, PlugIcon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
@@ -50,10 +51,15 @@ export function McpClientSetup({
         {aside}
       </div>
 
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Your assistant">
+      <div
+        className="flex flex-wrap gap-1.5"
+        role="tablist"
+        aria-label="Your assistant"
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+      >
         {setups.map((s) => (
           <button
-            tabIndex={0}
+            tabIndex={s.id === active.id ? 0 : -1}
             key={s.id}
             id={`${panelId}-${s.id}`}
             type="button"

@@ -1,3 +1,4 @@
+import { isImeComposing } from '@/lib/utils/keyboard';
 import { useId } from 'react';
 import {
   BookMarkedIcon,
@@ -99,6 +100,7 @@ function ItemsEditor({
               }
             }}
             onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
               if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -204,7 +206,7 @@ export function CalloutBlock({ block, onUpdate }: BlockComponentProps) {
           onUpdate({ content: sanitizeInlineHtml((event.currentTarget as HTMLElement).innerHTML) })
         }
         onKeyDown={(event) => {
-          if (event.key === 'Enter' && !event.shiftKey) {
+          if (event.key === 'Enter' && !event.shiftKey && !isImeComposing(event)) {
             event.preventDefault();
             document.execCommand('insertLineBreak');
           }

@@ -1,3 +1,5 @@
+import { chordHint } from '@/lib/utils/keyboard';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import {
   Suspense,
   lazy,
@@ -270,15 +272,9 @@ export function CollabCodeStudioBody() {
     setActionStatus(view.state.doc.toString() === before ? 'Already formatted' : 'Formatted');
   };
   const downloadCode = () => {
-    const url = URL.createObjectURL(new Blob([payload.text], { type: 'text/plain;charset=utf-8' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = codeFilename(payload.language);
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-    setActionStatus(`Downloaded ${link.download}`);
+    const filename = codeFilename(payload.language);
+    downloadBlob(filename, new Blob([payload.text], { type: 'text/plain;charset=utf-8' }));
+    setActionStatus(`Downloaded ${filename}`);
   };
 
   return (
@@ -333,7 +329,7 @@ export function CollabCodeStudioBody() {
               }}
               disabled={sync.readOnly}
               aria-label="Undo code edit"
-              title="Undo (⌘Z)"
+              title={`Undo (${chordHint('⌘Z')})`}
             >
               <Undo2Icon size={15} />
             </button>
@@ -345,7 +341,7 @@ export function CollabCodeStudioBody() {
               }}
               disabled={sync.readOnly}
               aria-label="Redo code edit"
-              title="Redo (⇧⌘Z)"
+              title={`Redo (${chordHint('⌘⇧Z')})`}
             >
               <Redo2Icon size={15} />
             </button>

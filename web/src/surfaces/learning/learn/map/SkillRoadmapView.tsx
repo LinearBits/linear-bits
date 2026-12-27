@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2Icon, CircleIcon, CircleDotIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -239,10 +240,13 @@ export function SkillRoadmapView({
             className="flex flex-wrap items-center gap-1"
             role="tablist"
             aria-label="Roadmap sheet filter"
+            onKeyDown={(event) =>
+              rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })
+            }
           >
             {SHEET_OPTIONS.map((opt) => (
               <button
-                tabIndex={0}
+                tabIndex={sheetFilter === opt.id ? 0 : -1}
                 key={opt.id}
                 type="button"
                 role="tab"

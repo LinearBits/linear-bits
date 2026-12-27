@@ -298,6 +298,7 @@ export function InterviewRubricScorecard() {
                   <input
                     type="text"
                     className="interview-rubric-scorecard__criterion-note"
+                    aria-label={`Evidence notes for ${criterion.label}`}
                     placeholder={`Notes & evidence on ${criterion.label.toLowerCase()}…`}
                     value={criterionNotes[criterion.label] || ''}
                     onChange={(e) => handleCriterionNote(criterion.label, e.target.value)}

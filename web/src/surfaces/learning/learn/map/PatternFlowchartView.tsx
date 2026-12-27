@@ -13,7 +13,8 @@ import { getBrowseItemsForCategory } from '@/content/browse';
 import { useLiveCatalog } from '@/content/catalogStore';
 import type { Difficulty, Item } from '@/content/types';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
-import { writeClipboardText } from '@/platform/clipboard';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
+import { useToast } from '@/shell/ToastProvider';
 import {
   CONSTRAINT_COMPLEXITY_RULES,
   PATTERN_FLOWCHART_NODES,
@@ -53,7 +54,8 @@ export function PatternFlowchartView({
   const catalog = useLiveCatalog();
   const learningStateFor = useLearningStateResolver();
   const [trail, setTrail] = useState<string[]>(['root']);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { copiedKey: copiedId, copy: copyWithFeedback } = useKeyedCopyFeedback<string>(1600);
+  const { push: pushToast } = useToast();
 
   const currentId = trail[trail.length - 1] ?? 'root';
   const currentNode = PATTERN_FLOWCHART_NODES[currentId] ?? PATTERN_FLOWCHART_NODES.root!;
@@ -100,12 +102,8 @@ export function PatternFlowchartView({
   }, [catalog, currentNode]);
 
   const copyTemplate = async (result: FlowchartPatternResult) => {
-    try {
-      await writeClipboardText(result.template);
-      setCopiedId(result.id);
-      window.setTimeout(() => setCopiedId((cur) => (cur === result.id ? null : cur)), 1600);
-    } catch {
-      // Clipboard unavailable in restricted context
+    if (!(await copyWithFeedback(result.id, result.template))) {
+      pushToast("Couldn't copy to the clipboard.", 'bad');
     }
   };
 

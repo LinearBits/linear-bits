@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { RefreshCwIcon } from 'lucide-react';
@@ -310,7 +311,7 @@ export function CompsWorkbench() {
       toast(
         res.data.capped
           ? `Exported the newest ${res.data.rows.length.toLocaleString()} of ${res.data.total.toLocaleString()} gifts (cap ${COMP_EXPORT_CAP.toLocaleString()}).`
-          : `Exported ${res.data.rows.length.toLocaleString()} gifts`,
+          : `Exported ${res.data.rows.length.toLocaleString()} ${plural(res.data.rows.length, 'gift')}`,
         res.data.capped ? 'info' : 'good',
       );
     } finally {

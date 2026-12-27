@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ActivityIcon,
@@ -370,6 +371,7 @@ export function UnifiedRightSidebar({
       <div
         role="tablist"
         aria-label="Canvas inspector tabs"
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
         data-compact-tabs="true"
         className="canvas-edge-dock__tabs"
       >
@@ -377,7 +379,7 @@ export function UnifiedRightSidebar({
           const active = rightTab === tab.id;
           return (
             <button
-              tabIndex={0}
+              tabIndex={active ? 0 : -1}
               key={tab.id}
               type="button"
               role="tab"

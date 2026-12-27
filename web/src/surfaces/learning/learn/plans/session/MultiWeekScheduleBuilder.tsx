@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useMemo, useState } from 'react';
 import {
   CalendarRangeIcon,
@@ -136,7 +137,7 @@ export function MultiWeekScheduleBuilder({
     setSaving(true);
     setError(null);
     try {
-      const title = `${schedule.config.weeks}-Week Interview Schedule (${schedule.totalProblems} problems)`;
+      const title = `${schedule.config.weeks}-Week Interview Schedule (${countLabel(schedule.totalProblems, 'problem')})`;
       const plan = await repo.create(title, [...schedule.itemIds], {
         origin: 'generated',
         generationParams: {
@@ -377,7 +378,7 @@ export function MultiWeekScheduleBuilder({
                 <div className="flex items-center justify-between font-semibold text-ink">
                   <span>{bucket.label}</span>
                   <span className="font-mono text-[11px] font-normal text-ink3">
-                    {bucket.itemIds.length} probs · ~
+                    {countLabel(bucket.itemIds.length, 'problem')} · ~
                     {Math.round((bucket.totalMinutes / 60) * 10) / 10}h
                   </span>
                 </div>

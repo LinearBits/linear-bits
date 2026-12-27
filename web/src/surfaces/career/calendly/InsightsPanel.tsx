@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useMemo } from 'react';
 import {
   BarChart3Icon,
@@ -45,7 +46,7 @@ function TrendChart({ daily }: { daily: CalendlyAnalytics['daily'] }) {
     <div>
       <div
         role="img"
-        aria-label={`${total} bookings across ${daily.length} days`}
+        aria-label={`${countLabel(total, 'booking')} across ${countLabel(daily.length, 'day')}`}
         className="flex h-24 items-end gap-0.5"
       >
         {daily.map((d) => (

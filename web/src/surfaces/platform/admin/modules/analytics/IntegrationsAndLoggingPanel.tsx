@@ -499,6 +499,7 @@ export function IntegrationsAndLoggingPanel() {
               />
             </label>
             <select
+              aria-label="Comparison"
               className={cn(inputCls, 'w-auto text-xs')}
               value={newComparator}
               onChange={(e) => setNewComparator(e.target.value as 'gt' | 'lt')}
@@ -509,6 +510,7 @@ export function IntegrationsAndLoggingPanel() {
             <input
               type="number"
               step="any"
+              aria-label="Threshold"
               className={cn(inputCls, 'w-20 text-xs')}
               value={newThreshold}
               onChange={(e) => setNewThreshold(e.target.value)}

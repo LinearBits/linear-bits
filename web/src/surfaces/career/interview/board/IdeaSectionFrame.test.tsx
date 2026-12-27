@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { chordHint } from '@/lib/utils/keyboard';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { menuItem } from './boardMenuTestUtils';
@@ -675,7 +676,9 @@ describe('IdeaSectionFrame', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete section Retro' }));
     expect(board.removeSection).toHaveBeenCalledWith('s1');
-    expect(env.notify).toHaveBeenLastCalledWith('Section deleted, its cards stay. Undo with ⌘Z');
+    expect(env.notify).toHaveBeenLastCalledWith(
+      `Section deleted, its cards stay. Undo with ${chordHint('⌘Z')}`,
+    );
   });
 
   it('stays read-only for viewers', () => {

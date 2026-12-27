@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeftIcon,
@@ -195,7 +196,7 @@ export function ReferralsPanel({
       toast(
         res.data.capped
           ? `Exported the newest ${res.data.rows.length.toLocaleString()} of ${res.data.total.toLocaleString()} referrals (cap ${GROWTH_EXPORT_CAP.toLocaleString()}).`
-          : `Exported ${res.data.rows.length.toLocaleString()} referrals`,
+          : `Exported ${res.data.rows.length.toLocaleString()} ${plural(res.data.rows.length, 'referral')}`,
         res.data.capped ? 'info' : 'good',
       );
     } finally {

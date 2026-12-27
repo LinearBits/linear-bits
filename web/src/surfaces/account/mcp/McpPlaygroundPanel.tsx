@@ -471,6 +471,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                   </label>
                   <input
                     type="text"
+                    aria-label={`${arg.name} ${arg.required ? '(required)' : '(optional)'}`}
                     value={promptArgs[arg.name] ?? ''}
                     onChange={(e) =>
                       setPromptArgs((prev) => ({ ...prev, [arg.name]: e.target.value }))

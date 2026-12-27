@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useId, useRef, useState } from 'react';
 import {
   CheckIcon,
@@ -177,10 +178,11 @@ Looking forward to connecting!`;
         <div
           role="tablist"
           aria-label="Share options"
+          onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
           className="flex shrink-0 border-b border-edge bg-bg px-5 sm:px-6"
         >
           <button
-            tabIndex={0}
+            tabIndex={tab === 'link' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={tab === 'link'}
@@ -194,7 +196,7 @@ Looking forward to connecting!`;
             <Link2Icon className="h-3.5 w-3.5" /> Direct link
           </button>
           <button
-            tabIndex={0}
+            tabIndex={tab === 'email' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={tab === 'email'}
@@ -208,7 +210,7 @@ Looking forward to connecting!`;
             <MailIcon className="h-3.5 w-3.5" /> Email invite
           </button>
           <button
-            tabIndex={0}
+            tabIndex={tab === 'embed' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={tab === 'embed'}
@@ -222,7 +224,7 @@ Looking forward to connecting!`;
             <Code2Icon className="h-3.5 w-3.5" /> Website embed
           </button>
           <button
-            tabIndex={0}
+            tabIndex={tab === 'qr' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={tab === 'qr'}

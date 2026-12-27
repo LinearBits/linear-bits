@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AwardIcon,
@@ -124,7 +125,7 @@ export function CredentialTrustPanel({
       toast(
         result.capped
           ? `Exported the first ${CREDENTIAL_EXPORT_CAP.toLocaleString()} of ${result.total.toLocaleString()} credentials — narrow the filter for the rest`
-          : `Exported ${result.rows.length.toLocaleString()} credentials`,
+          : `Exported ${result.rows.length.toLocaleString()} ${plural(result.rows.length, 'credential')}`,
         result.capped ? 'info' : 'good',
       );
     } catch (err) {
@@ -420,7 +421,9 @@ export function CredentialTrustPanel({
       )}
 
       <div className="flex flex-wrap items-center gap-2 text-[10px] text-ink3">
-        <span>{total} credentials</span>
+        <span>
+          {total.toLocaleString()} {plural(total, 'credential')}
+        </span>
         <Pager
           className="contents"
           page={page}

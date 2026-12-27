@@ -127,6 +127,7 @@ function TimerFace({ state, visible }: { state: TimerState; visible: boolean }) 
       <div
         className="interview-stage-timer__progress-bar-bg h-2 w-full overflow-hidden rounded-full border border-edge bg-panel2"
         role="progressbar"
+        aria-label={`${currentStage.name} time used`}
         aria-valuenow={progressPercent}
         aria-valuemin={0}
         aria-valuemax={100}

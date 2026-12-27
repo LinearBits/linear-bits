@@ -64,9 +64,22 @@ export function NotebookAnatomyDiagram({ anatomy }: NotebookAnatomyDiagramProps)
                       length={44}
                       className="nb-anatomy__arrow"
                     />
-                    <span className="nb-anatomy__note-text">
-                      {isMasked ? 'Click to reveal note' : line.note}
-                    </span>
+                    {quizNotes ? (
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        aria-pressed={!isMasked}
+                        className="nb-anatomy__note-text text-left"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleLine(index);
+                        }}
+                      >
+                        {isMasked ? 'Reveal note' : line.note}
+                      </button>
+                    ) : (
+                      <span className="nb-anatomy__note-text">{line.note}</span>
+                    )}
                   </span>
                 ) : null}
               </div>

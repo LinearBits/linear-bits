@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { LockIcon, TrendingUpIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { exactCompanyFrequency, getProblemCompanyBreadth } from '@/content/companyFrequency';
@@ -51,7 +52,7 @@ export function CompanyFrequencyMeter({
     ? `Frequency index ${exact.score}/100 · Asked at ${exact.companyCount}/${breadth.maxCompanies} tracked companies${
         exact.latestReportedAt ? ` · Recent report (${exact.latestReportedAt})` : ''
       }`
-    : `Reported at ${freq.companyCount} companies${
+    : `Reported at ${countLabel(freq.companyCount, 'company', 'companies')}${
         locked ? ' · Upgrade to Pro for exact frequency scores & recency analytics' : ''
       }`;
 

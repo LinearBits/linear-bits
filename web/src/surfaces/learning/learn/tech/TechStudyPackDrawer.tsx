@@ -1,3 +1,7 @@
+import { countLabel } from '@/lib/utils/plural';
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
+import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckIcon, CopyIcon, LockIcon, PrinterIcon, Trash2Icon, XIcon } from 'lucide-react';
@@ -23,13 +27,13 @@ export function TechStudyPackDrawer({
   onClose: () => void;
   skillById: ReadonlyMap<string, TechSkillDef>;
   controller: TechPrepController;
-  onCopy: (text: string) => void;
+  onCopy: (text: string) => Promise<boolean>;
   onSelectSkill: (skillId: string) => void;
 }) {
   const { push: pushToast } = useToast();
   const nav = useWorkspaceNavigation();
   const [printing, setPrinting] = useState(false);
-  const [copiedMd, setCopiedMd] = useState(false);
+  const { key: copiedMd, mark: markCopied } = useTimedKey<true>(1600);
   const dialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(open, dialogRef, { onEscape: onClose });
 
@@ -39,9 +43,9 @@ export function TechStudyPackDrawer({
 
   const handleCopyMarkdown = () => {
     if (!items.length) return;
-    onCopy(buildTechStudyPackMarkdown(items, skillById));
-    setCopiedMd(true);
-    window.setTimeout(() => setCopiedMd(false), 1600);
+    void onCopy(buildTechStudyPackMarkdown(items, skillById)).then((ok) => {
+      if (ok) markCopied(true);
+    });
   };
 
   const handlePrintPack = async () => {
@@ -70,13 +74,10 @@ export function TechStudyPackDrawer({
         popup.document.write(html);
         popup.document.close();
       } else {
-        const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'linearbits-tech-study-pack.html';
-        a.click();
-        URL.revokeObjectURL(url);
+        downloadBlob(
+          'linearbits-tech-study-pack.html',
+          new Blob([html], { type: 'text/html;charset=utf-8' }),
+        );
       }
     } finally {
       setPrinting(false);
@@ -202,7 +203,15 @@ export function TechStudyPackDrawer({
                 tabIndex={0}
                 type="button"
                 className="tech-header-action"
-                onClick={controller.clearStudyPack}
+                onClick={() => {
+                  void requestConfirm({
+                    title: 'Clear the Study Pack?',
+                    body: `${countLabel(items.length, 'item')} will be removed. This cannot be undone.`,
+                    confirmLabel: 'Clear',
+                  }).then((ok) => {
+                    if (ok) controller.clearStudyPack();
+                  });
+                }}
               >
                 Clear
               </button>

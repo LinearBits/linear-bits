@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '@/platform/clipboard';
 import { useTransientValue } from '@/hooks/useTransientValue';
@@ -173,7 +174,12 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
       </div>
 
       {/* Dossier Navigation Tabs */}
-      <div className="idea-sketch__deep-tabs" role="tablist">
+      <div
+        className="idea-sketch__deep-tabs"
+        role="tablist"
+        aria-label="Design dossier sections"
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+      >
         {(
           [
             { id: 'math', label: 'Capacity Math' },
@@ -187,7 +193,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
           .filter((item) => interviewer || item.id !== 'probes')
           .map((item) => (
             <button
-              tabIndex={0}
+              tabIndex={tab === item.id ? 0 : -1}
               key={item.id}
               type="button"
               role="tab"

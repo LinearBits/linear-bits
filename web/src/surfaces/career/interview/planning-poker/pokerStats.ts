@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { csvCell } from '@linearbits/shared/csv';
 import { SPECIAL_CARDS, type PokerDeckId } from './decks';
 import { deckCards, deckIsNumeric, type PokerStory, type VoteMetadata } from './pokerModel';
@@ -331,7 +332,10 @@ export function buildSlackSummary(stories: PokerStory[]): string {
     const pTag = s.priority ? ` [${s.priority}]` : '';
     lines.push(`• \`${s.estimate}\` — *${s.title}*${pTag}`);
   }
-  lines.push('', `*Total Points:* ${total} pts (${estimated.length} stories)`);
+  lines.push(
+    '',
+    `*Total Points:* ${total} pts (${countLabel(estimated.length, 'story', 'stories')})`,
+  );
   return lines.join('\n');
 }
 

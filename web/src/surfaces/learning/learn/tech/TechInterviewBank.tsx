@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { isEditableTarget, isInteractiveTarget } from '@/lib/utils/keyboard';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangleIcon,
   BookmarkPlusIcon,
@@ -17,6 +18,7 @@ import {
   evaluateTechSkillAnswer,
   type SkillAnswerEvaluationResult,
 } from '@/platform/api/techPrepApi';
+import { TechAnswerScore } from './TechAnswerScore';
 import { TechSkillIcon } from './TechSkillIcon';
 import type { TechPrepController } from './useTechPrepController';
 import type { ResumeSkillMatch } from './useResumeSkillOverlay';
@@ -28,6 +30,9 @@ type SourceFilter = 'all' | 'curated';
 type StatusFilter = 'all' | 'unpracticed' | 'practiced' | 'resume';
 
 import { KIND_LABELS, flattenInterviewQuestions } from './techInterviewQuestions';
+
+/** Rows drawn at first; the list grows when J walks past the last one. */
+const LIST_LIMIT = 120;
 
 export function TechInterviewBank({
   skills,
@@ -86,6 +91,14 @@ export function TechInterviewBank({
   }, [allQuestions, skillSet, difficulty, kind, source, status, query, controller, resumeMatches]);
 
   const active = filtered.find((f) => f.id === selectedKey) ?? filtered[0] ?? null;
+  const activeIndex = active ? filtered.indexOf(active) : 0;
+  const shownCount = Math.max(LIST_LIMIT, activeIndex + 1);
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    listRef.current
+      ?.querySelector('[aria-selected="true"]')
+      ?.scrollIntoView?.({ block: 'nearest' });
+  }, [active?.id]);
 
   useEffect(() => {
     setDraft('');
@@ -96,16 +109,9 @@ export function TechInterviewBank({
   // Keyboard-first navigation: j/k next/prev question, m mark practiced, space toggle answer
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const el = event.target as HTMLElement | null;
-      if (
-        el &&
-        (el.tagName === 'INPUT' ||
-          el.tagName === 'TEXTAREA' ||
-          el.tagName === 'SELECT' ||
-          el.isContentEditable)
-      ) {
-        return;
-      }
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (!active || filtered.length === 0) return;
       const idx = filtered.findIndex((x) => x.id === active.id);
       if (event.key === 'j' || event.key === 'J') {
@@ -119,7 +125,9 @@ export function TechInterviewBank({
       } else if (event.key === 'm' || event.key === 'M') {
         event.preventDefault();
         controller.toggleQuestionPracticed(active.skill.id, active.id);
-      } else if (event.code === 'Space' && !event.metaKey && !event.ctrlKey) {
+      } else if (event.code === 'Space') {
+        // Space on a focused control presses that control.
+        if (isInteractiveTarget(event.target)) return;
         event.preventDefault();
         setAnswerVisible((v) => !v);
       }
@@ -137,8 +145,17 @@ export function TechInterviewBank({
     [allQuestions, controller],
   );
 
+  const evaluationSeq = useRef(0);
+  useEffect(
+    () => () => {
+      evaluationSeq.current += 1;
+      setEvaluating(false);
+    },
+    [active?.id],
+  );
   const runEvaluation = async () => {
-    if (!active || !draft.trim()) return;
+    if (!active || !draft.trim() || evaluating) return;
+    const seq = ++evaluationSeq.current;
     setEvaluating(true);
     setEvalError(null);
     const res = await evaluateTechSkillAnswer({
@@ -150,6 +167,8 @@ export function TechInterviewBank({
       modelAnswer: active.deepAnswer,
       answer: draft.trim(),
     });
+    // The learner moved to another question while this one was being graded.
+    if (seq !== evaluationSeq.current) return;
     setEvaluating(false);
     if (!res.ok) {
       setEvalError(res.error ?? 'Could not evaluate answer right now.');
@@ -205,6 +224,7 @@ export function TechInterviewBank({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            aria-label="Filter questions"
             placeholder="Filter questions by skill, mechanism, or pitfall…"
             className="tech-filter-input w-full pl-8"
           />
@@ -289,13 +309,13 @@ export function TechInterviewBank({
       </div>
 
       <div className="tech-iq-workbench">
-        <div className="tech-iq-list" role="listbox" aria-label="Interview questions">
+        <div ref={listRef} className="tech-iq-list" role="listbox" aria-label="Interview questions">
           {filtered.length === 0 ? (
             <p className="p-6 text-center text-xs text-ink3">
               No interview questions match the current filters.
             </p>
           ) : (
-            filtered.slice(0, 120).map((item) => {
+            filtered.slice(0, shownCount).map((item) => {
               const selected = active?.id === item.id;
               const practiced = controller.isQuestionPracticed(item.skill.id, item.id);
               const onResume = resumeMatches.has(item.skill.id);
@@ -341,9 +361,9 @@ export function TechInterviewBank({
               );
             })
           )}
-          {filtered.length > 120 ? (
+          {filtered.length > shownCount ? (
             <p className="border-t border-edge px-3 py-2 text-center font-mono text-2xs text-ink3">
-              Showing first 120 of {filtered.length} — narrow filters to focus.
+              Showing first {shownCount} of {filtered.length} — narrow filters to focus.
             </p>
           ) : null}
         </div>
@@ -445,6 +465,7 @@ export function TechInterviewBank({
                       <button
                         tabIndex={0}
                         type="button"
+                        aria-pressed={depthMode === 'concise'}
                         className={depthMode === 'concise' ? 'is-active' : undefined}
                         onClick={() => setDepthMode('concise')}
                       >
@@ -453,6 +474,7 @@ export function TechInterviewBank({
                       <button
                         tabIndex={0}
                         type="button"
+                        aria-pressed={depthMode === 'deep'}
                         className={depthMode === 'deep' ? 'is-active' : undefined}
                         onClick={() => setDepthMode('deep')}
                       >
@@ -532,6 +554,7 @@ export function TechInterviewBank({
                 </label>
                 <textarea
                   rows={3}
+                  aria-label="Your practice answer"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   placeholder="Draft your spoken answer — include invariants, trade-offs, failure modes, and a concrete metric…"
@@ -550,24 +573,13 @@ export function TechInterviewBank({
                     ) : null}
                     Evaluate answer
                   </button>
-                  {evalError ? <span className="text-2xs text-bad">{evalError}</span> : null}
+                  {evalError ? (
+                    <span role="alert" className="text-2xs text-bad">
+                      {evalError}
+                    </span>
+                  ) : null}
                 </div>
-                {evaluation ? (
-                  <div className="mt-3 space-y-1.5 rounded border border-edge bg-panel2/60 p-2.5 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-ink">
-                        {evaluation.score}/100
-                      </span>
-                      <span className="tech-cmdk-badge is-accent">{evaluation.verdict}</span>
-                    </div>
-                    <p className="text-ink2">{evaluation.feedback}</p>
-                    {evaluation.missedPoints.length > 0 ? (
-                      <p className="text-2xs text-ink3">
-                        Add next time: {evaluation.missedPoints.slice(0, 2).join(' · ')}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : null}
+                {evaluation ? <TechAnswerScore evaluation={evaluation} /> : null}
               </div>
             </div>
           )}

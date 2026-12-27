@@ -11,6 +11,7 @@
  * the path; the root of a curated family canvas gets its family), each on a
  * card linked from this one. Pressed again, it folds that branch away.
  */
+import { chordHint } from '@/lib/utils/keyboard';
 import { lazy, Suspense, useMemo, useState, type ComponentType } from 'react';
 import {
   ArrowUpRightIcon,
@@ -363,7 +364,10 @@ function foldBranch(note: IdeaNote, env: IdeaNodeEnv): void {
   if (!board.canEdit) return;
   board.checkpoint();
   const folded = board.transact((doc) => foldTreeNode(doc, note.id)) ?? 0;
-  if (folded) env.notify(`Folded ${countLabel(folded, 'problem')} away · ⌘Z brings them back`);
+  if (folded)
+    env.notify(
+      `Folded ${countLabel(folded, 'problem')} away · ${chordHint('⌘Z')} brings them back`,
+    );
 }
 
 /** The card's one branch point, on its foot (by its spine when the tree stands vertical). */

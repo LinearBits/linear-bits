@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useRef, useState, type MouseEvent } from 'react';
 import { useHoverMenu, useHoverMenuDismiss } from './useHoverMenu';
 import { useToolbarInStage } from './useToolbarInStage';
@@ -302,7 +303,9 @@ export function IdeaSectionTopPanel({
             data-active={action.active || undefined}
             aria-pressed={action.active === undefined ? undefined : action.active}
             aria-label={action.label}
-            title={action.shortcut ? `${action.label} (${action.shortcut})` : action.label}
+            title={
+              action.shortcut ? `${action.label} (${chordHint(action.shortcut)})` : action.label
+            }
             disabled={action.disabled}
             onClick={action.run}
           >
@@ -331,7 +334,7 @@ export function IdeaSectionTopPanel({
           tabIndex={remove.disabled ? -1 : 0}
           type="button"
           className="idea-board__top-panel-btn idea-board__top-panel-btn--danger"
-          title="Delete section, cards stay (undo with ⌘Z)"
+          title={`Delete section, cards stay (undo with ${chordHint('⌘Z')})`}
           aria-label={`Delete section ${name}`}
           disabled={remove.disabled}
           onClick={remove.run}

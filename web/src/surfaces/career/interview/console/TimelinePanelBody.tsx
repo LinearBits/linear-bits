@@ -125,6 +125,7 @@ function MarkerComposer({ recording }: { recording: boolean }) {
         onChange={(e) => setMarker(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && !isImeComposing(e) && addMarker()}
         disabled={!recording}
+        aria-label="Timeline marker"
         placeholder={recording ? 'Marker…' : 'Record to mark moments'}
         className={cn(
           'min-w-0 flex-1 rounded-theme border border-border bg-secondary px-2 py-1 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)] disabled:opacity-50',
@@ -261,6 +262,7 @@ const BeatSearchList = memo(function BeatSearchList({
             setQuery(e.target.value);
             setShown(BEAT_PAGE);
           }}
+          aria-label="Search beats"
           placeholder="Search beats…"
           className={cn(
             'h-7 w-full rounded-theme border border-border bg-secondary pl-7 pr-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',

@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { EraserIcon, HighlighterIcon, SparklesIcon, Undo2Icon } from 'lucide-react';
 import type { Item } from '@/content/types';
 import { Tooltip } from '@linearbits/design/components';
@@ -35,7 +36,7 @@ export function BriefGuidedToggle({
   return (
     <span className={cn('problem-brief-guided__toggle-group', className)}>
       {guided && canUndo ? (
-        <Tooltip label="Undo last circle (⌘Z)">
+        <Tooltip label={`Undo last circle (${chordHint('⌘Z')})`}>
           <button
             tabIndex={0}
             type="button"

@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   useState,
   useRef,
@@ -377,7 +378,8 @@ export function ImportCodeModal({
                 </span>
                 {code ? (
                   <span className="text-2xs text-ink3">
-                    ({code.split('\n').length} lines, {code.length} chars)
+                    ({countLabel(code.split('\n').length, 'line')},{' '}
+                    {countLabel(code.length, 'char')})
                   </span>
                 ) : null}
               </div>
@@ -520,7 +522,7 @@ export function ImportCodeModal({
               <PlayIcon className="h-3.5 w-3.5 fill-current" />
               <span>Import to Scratch</span>
               <kbd className="hidden sm:inline rounded bg-black/20 px-1 py-0.2 text-3xs font-mono">
-                ⌘↵
+                {chordHint('⌘↵')}
               </kbd>
             </button>
           </div>

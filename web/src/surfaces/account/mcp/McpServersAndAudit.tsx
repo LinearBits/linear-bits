@@ -148,6 +148,7 @@ export function McpExternalServersPanel({
               <input
                 type="password"
                 required
+                aria-label={srvAuth === 'headers' ? 'Custom headers as JSON' : 'Bearer token'}
                 value={srvSecret}
                 onChange={(e) => setSrvSecret(e.target.value)}
                 placeholder={srvAuth === 'headers' ? '{"X-Api-Key":"secret"}' : 'Bearer token'}

@@ -223,6 +223,7 @@ export function RubricBody() {
                     rubric.map((it) => (it.id === c.id ? { ...it, comment: e.target.value } : it)),
                   )
                 }
+                aria-label={`Comment on ${c.label}`}
                 placeholder="Comment…"
                 className={cn(
                   'h-[26px] border border-edge bg-secondary px-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',
@@ -242,6 +243,7 @@ export function RubricBody() {
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !isImeComposing(e)) addCriterion();
           }}
+          aria-label="New criterion"
           placeholder="Add criterion…"
           className={cn(
             'min-w-0 flex-1 border border-edge bg-secondary px-2 py-1 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',

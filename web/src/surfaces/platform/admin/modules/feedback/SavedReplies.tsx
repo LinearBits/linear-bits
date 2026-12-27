@@ -6,6 +6,7 @@
  * The list is shared across the team and fetched when the picker first opens,
  * not on every report: it changes when someone edits it, not as you triage.
  */
+import { isImeComposing } from '@/lib/utils/keyboard';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
@@ -125,7 +126,7 @@ export function SavedReplyPicker({
             aria-label="Filter saved replies"
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && filtered[0]) {
+              if (e.key === 'Enter' && !isImeComposing(e) && filtered[0]) {
                 e.preventDefault();
                 pick(filtered[0]);
               }

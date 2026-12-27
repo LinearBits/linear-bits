@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   AlignLeftIcon,
   ArrowDownWideNarrowIcon,
@@ -451,7 +452,7 @@ export function buildSectionActions({
       run: () => {
         board.checkpoint();
         board.removeSection(section.id);
-        env.notify('Section deleted, its cards stay. Undo with ⌘Z');
+        env.notify(`Section deleted, its cards stay. Undo with ${chordHint('⌘Z')}`);
       },
     },
     ...layerActions(board, { sections: [section.id] }, section.id, env.notify),

@@ -1,3 +1,5 @@
+import { chordHint } from '@/lib/utils/keyboard';
+import { countLabel } from '@/lib/utils/plural';
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   ChevronDownIcon,
@@ -147,7 +149,7 @@ function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElem
       if (typeof content !== 'string' || (guest && !confirmGuestScratchScope())) return;
       const result = importScratchesFromJson(content);
       if (result.importedCount > 0) {
-        showToast(`Imported ${result.importedCount} scratches successfully`);
+        showToast(`Imported ${countLabel(result.importedCount, 'scratch', 'scratches')}`);
       } else if (result.errors.length > 0) {
         showToast(`Import failed: ${result.errors[0]}`);
       } else {
@@ -190,7 +192,7 @@ function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElem
       >
         <SparklesIcon aria-hidden="true" className="h-3.5 w-3.5 text-accent" />
         <span className="flex-1">Import code</span>
-        <kbd className="font-mono text-2xs text-ink3">⌘I</kbd>
+        <kbd className="font-mono text-2xs text-ink3">{chordHint('⌘I')}</kbd>
       </button>
       <div className="my-1 border-t border-edge/50" />
       <button

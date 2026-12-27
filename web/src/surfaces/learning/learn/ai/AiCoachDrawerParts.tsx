@@ -1,3 +1,5 @@
+import { countLabel } from '@/lib/utils/plural';
+import { isImeComposing, chordHint } from '@/lib/utils/keyboard';
 import type { RefObject } from 'react';
 import {
   BotIcon,
@@ -68,17 +70,18 @@ export function AiCoachDrawerComposer({
           />
           <span>Use inner &amp; external MCP tools</span>
         </label>
-        <span className="text-ink3">⌘J toggle</span>
+        <span className="text-ink3">{chordHint('⌘J')} toggle</span>
       </div>
       <div className="flex items-end gap-2">
         <textarea
           ref={inputRef}
+          aria-label="Message to AI Coach"
           rows={2}
           value={draft}
           disabled={!signedIn}
           onChange={(e) => onDraftChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+            if (e.key === 'Enter' && !e.shiftKey && !isImeComposing(e)) {
               e.preventDefault();
               onSend();
             }
@@ -172,7 +175,7 @@ export function AiCoachDrawerHeader({
               >
                 <WrenchIcon className="size-3" aria-hidden="true" />
                 <span>
-                  {status.toolCount} tools
+                  {countLabel(status.toolCount, 'tool')}
                   {status.externalServers?.length ? ` · ${status.externalServers.length} ext` : ''}
                 </span>
               </button>

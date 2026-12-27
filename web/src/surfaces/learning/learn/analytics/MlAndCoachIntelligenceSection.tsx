@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
@@ -290,7 +291,7 @@ function MlAndCoachIntelligenceBody({
               </span>
               {mlVisible && ml?.mastery && (
                 <span className="rounded bg-panel2 px-2 py-0.5 font-mono text-xs font-medium text-ink2 border border-edge">
-                  {masteryRows.length} skills tracked
+                  {countLabel(masteryRows.length, 'skill')} tracked
                 </span>
               )}
             </div>

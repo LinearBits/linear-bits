@@ -369,6 +369,7 @@ export function CompanyLoopPlaybookView({
           <AccountSaveNotice status={controller.saveStatus} onRetry={controller.retrySave} />
           <textarea
             className="company-loop-notes__input"
+            aria-labelledby="company-loop-notes-heading"
             rows={3}
             maxLength={4000}
             value={notesValue}

@@ -10,6 +10,12 @@ import {
   markInterviewSetupSkipped,
 } from './interviewSetup';
 
+/** Dates follow the reader's locale, so the expected text does too. */
+const MARCH_12 = new Date(2026, 2, 12).toLocaleDateString(undefined, {
+  day: 'numeric',
+  month: 'short',
+});
+
 describe('interview setup helpers', () => {
   afterEach(() => {
     localStorage.clear();
@@ -26,7 +32,7 @@ describe('interview setup helpers', () => {
   });
 
   it('formats a calendar day as a short English date', () => {
-    expect(formatInterviewDay('2026-03-12')).toBe('12 Mar');
+    expect(formatInterviewDay('2026-03-12')).toBe(MARCH_12);
     expect(formatInterviewDay('not-a-date')).toBeNull();
   });
 
@@ -40,7 +46,7 @@ describe('interview setup helpers', () => {
         { ...DEFAULT_LEARNING_PROFILE, interviewDate: '2026-03-12' },
         new Date(2026, 2, 1),
       ),
-    ).toBe('Use hosted verification while you prepare for your interview on 12 Mar.');
+    ).toBe(`Use hosted verification while you prepare for your interview on ${MARCH_12}.`);
     expect(
       interviewUpgradeLede(
         {
@@ -50,7 +56,7 @@ describe('interview setup helpers', () => {
         },
         new Date(2026, 2, 1),
       ),
-    ).toBe('Use hosted verification while you prepare for your Google interview on 12 Mar.');
+    ).toBe(`Use hosted verification while you prepare for your Google interview on ${MARCH_12}.`);
   });
 
   it('labels the header chip from company, date, or both', () => {

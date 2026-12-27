@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useMemo, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
@@ -125,7 +126,7 @@ const DENSITIES: readonly { id: BoardDensity; label: string }[] = [
 const ZOOM_PRESETS = [0.5, 0.75, 1, 1.5] as const;
 
 const BOARD_SHORTCUTS: readonly { key: string; action: string }[] = [
-  { key: '⌘ ,', action: 'Board settings' },
+  { key: chordHint('⌘,'), action: 'Board settings' },
   { key: 'J', action: 'Jump / search cards' },
   { key: 'A', action: 'Component catalog' },
   { key: '. / ,', action: 'Next / previous card' },
@@ -133,7 +134,7 @@ const BOARD_SHORTCUTS: readonly { key: string; action: string }[] = [
   { key: 'D', action: 'Mark card done' },
   { key: '⇧ L', action: 'Lock / unlock card' },
   { key: 'T', action: 'Cursor chat (live)' },
-  { key: '⌘ ⇧ L', action: 'Collaboration Hub' },
+  { key: chordHint('⌘⇧L'), action: 'Collaboration Hub' },
   { key: 'Esc', action: 'Dismiss dock peek / dialog' },
 ];
 

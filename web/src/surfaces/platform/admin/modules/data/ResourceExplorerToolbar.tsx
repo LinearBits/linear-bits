@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import type { RefObject } from 'react';
 import {
   Columns3Icon,
@@ -110,7 +111,9 @@ export function ResourceExplorerToolbar({
                 {meta.label}
               </h2>
               <span className={consoleChrome.badge}>
-                {loading && rowsCount === 0 ? 'Loading' : `${total.toLocaleString()} rows`}
+                {loading && rowsCount === 0
+                  ? 'Loading'
+                  : `${total.toLocaleString()} ${plural(total, 'row')}`}
               </span>
               {mutationMode !== 'generic_safe' ? (
                 <span

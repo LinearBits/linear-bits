@@ -1,3 +1,4 @@
+import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { useMemo, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
@@ -33,14 +34,14 @@ export function TechCodeAndIncidentsPanel({
   skill: TechSkillDef;
   allSkills: readonly TechSkillDef[];
   controller: TechPrepController;
-  onCopy: (text: string) => void;
+  onCopy: (text: string) => Promise<boolean>;
   onNavigate: (href: string) => void;
 }) {
   const runtime = useAppRuntime();
   const incidents = skill.incidentPlaybooks ?? [];
   const examples = skill.usageExamples ?? [];
 
-  const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
+  const { key: copiedIdx, mark: markCopied } = useTimedKey<number>(1500);
   const [selectedRootByIdx, setSelectedRootByIdx] = useState<Record<number, number>>({});
   const [revealedMitigation, setRevealedMitigation] = useState<Record<number, boolean>>({});
 
@@ -127,9 +128,9 @@ export function TechCodeAndIncidentsPanel({
                         type="button"
                         className="tech-copy-code"
                         onClick={() => {
-                          onCopy(ex.code!);
-                          setCopiedIdx(idx);
-                          window.setTimeout(() => setCopiedIdx(null), 1500);
+                          void onCopy(ex.code!).then((ok) => {
+                            if (ok) markCopied(idx);
+                          });
                         }}
                       >
                         {copiedIdx === idx ? (
@@ -259,7 +260,10 @@ export function TechCodeAndIncidentsPanel({
                       })}
                     </div>
                     {revealedMitigation[idx] ? (
-                      <div className="tech-rubric-reveal mt-2">
+                      <div role="status" className="tech-rubric-reveal mt-2">
+                        <p className="text-xs font-semibold text-ink">
+                          {picked === choices.correctIndex ? 'Correct.' : 'Not the root cause.'}
+                        </p>
                         <p className="text-xs text-ink2">
                           <span className="font-semibold text-ink">Root cause: </span>
                           {incident.rootCause}

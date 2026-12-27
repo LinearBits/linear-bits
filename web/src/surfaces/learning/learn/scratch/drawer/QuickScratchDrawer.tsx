@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { XIcon, Maximize2Icon, NotebookPenIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -105,7 +106,7 @@ export function QuickScratchDrawer() {
                   {problemTitle ? `${problemTitle} · Scratch` : 'Scratchpad'}
                 </span>
                 <span className="rounded bg-accent/10 px-1.5 py-0.2 text-2xs font-mono text-accent">
-                  ⌘⇧S
+                  {chordHint('⌘⇧S')}
                 </span>
               </div>
             </div>

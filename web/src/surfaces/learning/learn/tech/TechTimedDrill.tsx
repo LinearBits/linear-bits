@@ -18,6 +18,8 @@ export function TechTimedDrill({
 }) {
   const [durationMinutes, setDurationMinutes] = useState<3 | 5 | 10>(5);
   const [secondsLeft, setSecondsLeft] = useState<number>(300);
+  /** Length of the drill on the clock; the pills only choose the next one. */
+  const [drillSeconds, setDrillSeconds] = useState(300);
   const [running, setRunning] = useState(false);
   const [promptIdx, setPromptIdx] = useState(0);
   const [draftAnswer, setDraftAnswer] = useState('');
@@ -42,6 +44,7 @@ export function TechTimedDrill({
 
   const startTimedDrill = () => {
     setSecondsLeft(durationMinutes * 60);
+    setDrillSeconds(durationMinutes * 60);
     setRunning(true);
     setDraftAnswer('');
     setRubricRevealed(false);
@@ -49,10 +52,11 @@ export function TechTimedDrill({
   };
 
   const gradeTimedDrill = (grade: 'strong' | 'partial' | 'miss') => {
+    if (gradeSaved === grade) return;
     setGradeSaved(grade);
     setRunning(false);
     const score = grade === 'strong' ? 2 : grade === 'partial' ? 1 : 0;
-    const elapsed = Math.max(1, durationMinutes * 60 - secondsLeft);
+    const elapsed = Math.max(1, drillSeconds - secondsLeft);
     controller.logDrillAttempt({
       skillId: skill.id,
       mode: 'timed_drill',
@@ -78,16 +82,21 @@ export function TechTimedDrill({
               tabIndex={0}
               key={min}
               type="button"
+              aria-pressed={durationMinutes === min}
+              aria-label={`${min} minutes`}
               className={`tech-duration-pill ${durationMinutes === min ? 'is-active' : ''}`}
               onClick={() => {
                 setDurationMinutes(min);
-                if (!running) setSecondsLeft(min * 60);
+                // A finished drill keeps its clock until it is graded.
+                if (running || rubricRevealed) return;
+                setSecondsLeft(min * 60);
+                setDrillSeconds(min * 60);
               }}
             >
               {min}m
             </button>
           ))}
-          <span className="tech-clock-badge" aria-live="polite">
+          <span className="tech-clock-badge" role="timer" aria-label="Time left">
             <ClockIcon className="h-3 w-3" aria-hidden />
             {formattedClock}
           </span>
@@ -127,6 +136,7 @@ export function TechTimedDrill({
                   setPromptIdx((i) => (i + 1) % questions.length);
                   setRunning(false);
                   setSecondsLeft(durationMinutes * 60);
+                  setDrillSeconds(durationMinutes * 60);
                   setDraftAnswer('');
                   setRubricRevealed(false);
                   setGradeSaved(null);
@@ -140,6 +150,7 @@ export function TechTimedDrill({
           <textarea
             className="tech-drill-textarea"
             rows={4}
+            aria-label="Your answer"
             value={draftAnswer}
             onChange={(e) => setDraftAnswer(e.target.value)}
             placeholder="How it works, the trade-offs, what goes wrong, and how you would measure it"
@@ -170,6 +181,7 @@ export function TechTimedDrill({
                     tabIndex={0}
                     key={g}
                     type="button"
+                    aria-pressed={gradeSaved === g}
                     className={`tech-header-action ${gradeSaved === g ? 'is-accent-active' : ''}`}
                     onClick={() => gradeTimedDrill(g)}
                   >
