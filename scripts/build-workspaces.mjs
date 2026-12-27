@@ -160,13 +160,32 @@ function isRunning(pid) {
   }
 }
 
+function lockOwner(lock) {
+  try {
+    return Number(readFileSync(lock, 'utf8'));
+  } catch {
+    // Released since it was found; the next turn takes it.
+    return 0;
+  }
+}
+
 /**
- * Each build empties its `dist` first, so two npm scripts started together on a
- * stale checkout would delete each other's output. The second waits, then finds
- * the stamps current. A lock whose process is gone is taken over.
+ * Whether the process that wrote `lock` has ended without removing it. The
+ * second read matters: an owner can release the lock and end between the first
+ * read and the check, and the lock then belongs to someone else.
  */
-function withBuildLock(repoRoot, run) {
-  const lock = join(repoRoot, 'node_modules/.linear-workspace-builds.lock');
+function isAbandoned(lock) {
+  const owner = lockOwner(lock);
+  return owner > 0 && !isRunning(owner) && lockOwner(lock) === owner;
+}
+
+/**
+ * Runs `run` while holding `lock`, waiting for the process that has it. An
+ * abandoned lock is removed under a second lock and only after another look:
+ * two waiters can see the same dead owner, and the later one would otherwise
+ * remove the lock that the first has just taken.
+ */
+function withLock(lock, run) {
   for (;;) {
     try {
       writeFileSync(lock, String(process.pid), { flag: 'wx' });
@@ -174,20 +193,26 @@ function withBuildLock(repoRoot, run) {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error;
     }
-    let owner = 0;
-    try {
-      owner = Number(readFileSync(lock, 'utf8'));
-    } catch {
-      // Released between the two calls; the next turn takes it.
-    }
-    if (owner && !isRunning(owner)) rmSync(lock, { force: true });
-    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    if (isAbandoned(lock)) {
+      withLock(`${lock}.takeover`, () => {
+        if (isAbandoned(lock)) rmSync(lock, { force: true });
+      });
+    } else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
   }
   try {
     return run();
   } finally {
     rmSync(lock, { force: true });
   }
+}
+
+/**
+ * Each build empties its `dist` first, so two npm scripts started together on a
+ * stale checkout would delete each other's output. The second waits, then finds
+ * the stamps current.
+ */
+function withBuildLock(repoRoot, run) {
+  return withLock(join(repoRoot, 'node_modules/.linear-workspace-builds.lock'), run);
 }
 
 function hasAnySource(pkgDir) {

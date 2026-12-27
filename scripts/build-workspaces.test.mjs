@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   realpathSync,
   rmSync,
@@ -13,6 +15,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { ensureSiblingCourseBuilds, ensureWorkspaceBuilds } from './build-workspaces.mjs';
 
 /** A host with a stand-in tsc beside a courses checkout holding one pack. */
@@ -119,20 +122,94 @@ test('a failed host build is retried even when the source is put back', (t) => {
   assert.equal(builds('design'), 2);
 });
 
-test('builds started together run once, and a dead process leaves no lock behind', async (t) => {
-  const { repoRoot, builds } = hostWorkspace(t);
-  const gone = spawnSync(process.execPath, ['-e', '']).pid;
-  writeFileSync(join(repoRoot, 'node_modules/.linear-workspace-builds.lock'), String(gone));
+/** A host whose build lock was left by a process that is gone, built by processes of its own. */
+function deadLockWorkspace(t) {
+  const host = hostWorkspace(t);
+  const lock = join(host.repoRoot, 'node_modules/.linear-workspace-builds.lock');
+  const dead = String(spawnSync(process.execPath, ['-e', '']).pid);
+  writeFileSync(lock, dead);
   const module = new URL('./build-workspaces.mjs', import.meta.url).href;
-  const script = `import { ensureWorkspaceBuilds } from ${JSON.stringify(module)};
-    ensureWorkspaceBuilds({ repoRoot: ${JSON.stringify(repoRoot)}, siblings: false });`;
-  const run = () =>
-    once(spawn(process.execPath, ['--input-type=module', '-e', script], { stdio: 'ignore' }), 'exit');
-  assert.deepEqual(await Promise.all([run(), run()]), [
+  const start = (setup = '') => {
+    const script = `import fs from 'node:fs';
+      import { syncBuiltinESMExports } from 'node:module';
+      import { ensureWorkspaceBuilds } from ${JSON.stringify(module)};
+      const lock = ${JSON.stringify(lock)};
+      const dead = ${JSON.stringify(dead)};
+      ${setup}
+      ensureWorkspaceBuilds({ repoRoot: ${JSON.stringify(host.repoRoot)}, siblings: false });`;
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
+      stdio: 'ignore',
+    });
+    return { child, exit: once(child, 'exit') };
+  };
+  const locksLeft = () =>
+    readdirSync(join(host.repoRoot, 'node_modules')).filter((name) => name.includes('.lock'));
+  return { ...host, lock, start, locksLeft };
+}
+
+async function waitFor(condition, child, what) {
+  while (!condition()) {
+    assert.equal(child.exitCode ?? child.signalCode, null, `the build ended before it ${what}`);
+    await setTimeout(10);
+  }
+}
+
+const limit = { timeout: 120_000 };
+
+test('builds started together run once, and a dead process leaves no lock behind', limit, async (t) => {
+  const { builds, start, locksLeft } = deadLockWorkspace(t);
+  assert.deepEqual(await Promise.all([start().exit, start().exit]), [
     [0, null],
     [0, null],
   ]);
   assert.deepEqual([builds('design'), builds('shared')], [1, 1]);
+  assert.deepEqual(locksLeft(), []);
+});
+
+test('a build that finds a dead lock leaves the lock another build then took', limit, async (t) => {
+  const { repoRoot, builds, start, locksLeft } = deadLockWorkspace(t);
+  const paused = join(repoRoot, 'paused');
+  // Stops right before removing the dead lock until the other build has replaced
+  // it, or for about a second when the other build has to wait.
+  const first = start(`const { existsSync, readFileSync, rmSync, writeFileSync } = fs;
+    const isDead = () => existsSync(lock) && readFileSync(lock, 'utf8') === dead;
+    fs.rmSync = (path, options) => {
+      if (path === lock && isDead()) {
+        writeFileSync(${JSON.stringify(paused)}, '');
+        for (let turn = 0; turn < 100 && isDead(); turn += 1)
+          Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
+      }
+      rmSync(path, options);
+    };
+    syncBuiltinESMExports();`);
+  await waitFor(() => existsSync(paused), first.child, 'called rmSync on the dead lock');
+  assert.deepEqual(await Promise.all([first.exit, start().exit]), [
+    [0, null],
+    [0, null],
+  ]);
+  assert.deepEqual([builds('design'), builds('shared')], [1, 1]);
+  assert.deepEqual(locksLeft(), []);
+});
+
+test('a lock that changes hands while its owner is checked is left alone', limit, async (t) => {
+  const { lock, builds, start, locksLeft } = deadLockWorkspace(t);
+  const mine = String(process.pid);
+  // This test takes the lock during the last check before the removal.
+  const { child, exit } = start(`const { kill } = process;
+    let checks = 0;
+    process.kill = (pid, signal) => {
+      if (String(pid) === dead && (checks += 1) === 2)
+        fs.writeFileSync(lock, ${JSON.stringify(mine)});
+      return kill.call(process, pid, signal);
+    };`);
+  await waitFor(() => readFileSync(lock, 'utf8') === mine, child, 'checked the dead owner twice');
+  await setTimeout(500);
+  assert.equal(readFileSync(lock, 'utf8'), mine, 'the lock is still held by this test');
+  assert.throws(() => builds('design'), { code: 'ENOENT' }, 'nothing is built meanwhile');
+  rmSync(lock);
+  assert.deepEqual(await exit, [0, null]);
+  assert.deepEqual([builds('design'), builds('shared')], [1, 1]);
+  assert.deepEqual(locksLeft(), []);
 });
 
 test('an exported host links its SDK into symlinked course and encyclopedia checkouts', (t) => {
