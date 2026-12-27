@@ -850,6 +850,12 @@ register(
 );
 register(
   hermetic,
+  'github.com/LinearBits/linear-erp/internal/modules/collaboration/service',
+  'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
+  ['TestMembersAreReadByIDFromPostgres'],
+);
+register(
+  hermetic,
   'github.com/LinearBits/linear-erp/internal/modules/inventory/service',
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
   [
