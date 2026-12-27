@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import {
+  LayoutTemplateIcon,
   Link2Icon,
   PlusIcon,
   SearchIcon,
-  SparklesIcon,
   TriangleAlertIcon,
   XIcon,
 } from 'lucide-react';
@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
 import { Button } from '@/components/shared/formControls';
+import { useToast } from '@linearbits/shared/ui/toast';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import {
@@ -41,12 +42,17 @@ import {
   publicBookingUrl,
   CALENDLY_COPY_FEEDBACK_MS,
 } from './calendlyUi';
-import { EventTypeTemplateGalleryModal } from './templates/EventTypeTemplateGalleryModal';
-import { templateToInput, type EventTypeTemplate } from './templates/eventTypeTemplates';
 import { ShareEventModal } from './ShareEventModal';
 import { NO_EVENT_TYPES } from './eventTypePanelOptions';
 import { EventTypeForm } from './EventTypeForm';
 import { EventTypeRow, EventTypesGuestPreview } from './EventTypeRow';
+import { knownPlaces } from './eventTypePresets';
+
+const loadTemplateGallery = () =>
+  import('./templates/EventTypeTemplateGalleryModal').then((module) => ({
+    default: module.EventTypeTemplateGalleryModal,
+  }));
+const EventTypeTemplateGalleryModal = lazy(loadTemplateGallery);
 
 export function EventTypesPanel({
   canWrite,
@@ -66,6 +72,10 @@ export function EventTypesPanel({
   // The create form reads its seed once; a new seed (template, duplicate, blank)
   // has to remount it or picking one while the form is open changes nothing.
   const [draftSeq, setDraftSeq] = useState(0);
+  /** What was typed in the open create form; null while it is untouched. */
+  const typedDraft = useRef<CalendlyEventTypeInput | null>(null);
+  const { push } = useToast();
+  const places = useMemo(() => knownPlaces(eventTypes), [eventTypes]);
   const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
   const [sharingEventType, setSharingEventType] = useState<CalendlyEventType | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -125,8 +135,7 @@ export function EventTypesPanel({
       created = await createEventType(input);
     } catch (err) {
       if (!(err instanceof BookingLinkLimitError)) throw err;
-      setEditing(null);
-      setDraftInput(null);
+      closeForm();
       setActionError(err.message);
       if (!err.denial.minPlan) return false;
       const proLinks = resolvePlanAllowance(catalog, 'pro', 'booking_links');
@@ -145,8 +154,7 @@ export function EventTypesPanel({
     }
     if (!created) return false;
     setEventTypes((prev) => [created, ...prev]);
-    setEditing(null);
-    setDraftInput(null);
+    closeForm();
     return true;
   };
 
@@ -173,6 +181,7 @@ export function EventTypesPanel({
     if (!canWrite || checkingAvailability) return;
     setCheckingAvailability(true);
     setActionError(null);
+    void loadTemplateGallery().catch(() => undefined);
     const availability = await getAvailability();
     setCheckingAvailability(false);
     if (!availability) {
@@ -187,15 +196,33 @@ export function EventTypesPanel({
     setTemplateGalleryOpen(true);
   };
 
-  const onSelectTemplate = (template: EventTypeTemplate) => {
-    setTemplateGalleryOpen(false);
-    setDraftInput(templateToInput(template, browserTimezone()));
+  /** Open the create form on these values, with a way back to anything typed there before. */
+  const seedForm = (input: CalendlyEventTypeInput | null, message: string) => {
+    const typed = editing === 'new' ? typedDraft.current : null;
+    typedDraft.current = null;
+    setDraftInput(input);
     setDraftSeq((seq) => seq + 1);
     setEditing('new');
+    if (!typed) return;
+    push(message, 'info', {
+      label: 'Undo',
+      onClick: () => {
+        typedDraft.current = typed;
+        setDraftInput(typed);
+        setDraftSeq((seq) => seq + 1);
+        setEditing('new');
+      },
+    });
+  };
+
+  const closeForm = () => {
+    typedDraft.current = null;
+    setEditing(null);
+    setDraftInput(null);
   };
 
   const onDuplicate = (et: CalendlyEventType) => {
-    setDraftInput({
+    const copy: CalendlyEventTypeInput = {
       title: `${et.title} (Copy)`,
       durationMinutes: et.durationMinutes,
       timezone: et.timezone,
@@ -207,9 +234,8 @@ export function EventTypesPanel({
       minNoticeMin: et.minNoticeMin,
       maxAdvanceDays: et.maxAdvanceDays,
       color: et.color,
-    });
-    setDraftSeq((seq) => seq + 1);
-    setEditing('new');
+    };
+    seedForm(copy, `Replaced the form with a copy of “${et.title}”`);
   };
 
   const onUpdate =
@@ -348,7 +374,7 @@ export function EventTypesPanel({
               disabled={!canWrite || checkingAvailability}
               className="gap-1.5"
             >
-              <SparklesIcon className="h-3.5 w-3.5 text-accent" /> Templates
+              <LayoutTemplateIcon aria-hidden className="h-3.5 w-3.5" /> Templates
             </Button>
             <Button
               variant="primary"
@@ -365,12 +391,13 @@ export function EventTypesPanel({
         <EventTypeForm
           key={draftSeq}
           initial={draftInput ?? undefined}
-          onCancel={() => {
-            setEditing(null);
-            setDraftInput(null);
-          }}
+          places={places}
+          onCancel={closeForm}
           onSubmit={onCreate}
           onOpenTemplates={() => setTemplateGalleryOpen(true)}
+          onDraftChange={(input) => {
+            typedDraft.current = input;
+          }}
         />
       )}
 
@@ -447,12 +474,12 @@ export function EventTypesPanel({
           <CalEmpty
             icon={<Link2Icon />}
             title={canWrite ? 'Create your first event type' : 'No event types yet'}
-            body="Publish your weekly availability, then choose from interview templates or create a custom booking link."
+            body="Publish your weekly availability, then start from a template or set up your own booking link."
             action={
               canWrite ? (
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button variant="primary" size="sm" onClick={() => void openTemplateGallery()}>
-                    <SparklesIcon className="h-3.5 w-3.5" /> Browse templates
+                    <LayoutTemplateIcon aria-hidden className="h-3.5 w-3.5" /> Browse templates
                   </Button>
                   {onOpenAvailability ? (
                     <Button variant="ghost" size="sm" onClick={onOpenAvailability}>
@@ -474,6 +501,7 @@ export function EventTypesPanel({
               <li key={et.id} className="p-3">
                 <EventTypeForm
                   initial={et}
+                  places={places}
                   onCancel={() => setEditing(null)}
                   onSubmit={onUpdate(et.id)}
                 />
@@ -523,17 +551,24 @@ export function EventTypesPanel({
         />
       ) : null}
 
-      <EventTypeTemplateGalleryModal
-        open={templateGalleryOpen}
-        onClose={() => setTemplateGalleryOpen(false)}
-        onSelectTemplate={onSelectTemplate}
-        onStartBlank={() => {
-          setTemplateGalleryOpen(false);
-          setDraftInput(null);
-          setDraftSeq((seq) => seq + 1);
-          setEditing('new');
-        }}
-      />
+      {templateGalleryOpen ? (
+        <Suspense fallback={null}>
+          <EventTypeTemplateGalleryModal
+            open
+            timezone={browserTimezone()}
+            places={places}
+            onClose={() => setTemplateGalleryOpen(false)}
+            onUse={(input, template) => {
+              setTemplateGalleryOpen(false);
+              seedForm(input, `Replaced the form with “${template.title}”`);
+            }}
+            onStartBlank={() => {
+              setTemplateGalleryOpen(false);
+              seedForm(null, 'Cleared the form');
+            }}
+          />
+        </Suspense>
+      ) : null}
 
       {/* Keyed per event: one candidate's prefilled name and email must not
           carry into the link shared for the next event (or the next opening). */}

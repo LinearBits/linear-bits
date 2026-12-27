@@ -1,8 +1,10 @@
 /**
  * @vitest-environment happy-dom
  */
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ToastContext } from '@linearbits/shared/ui/toast';
+import { resetTemplateLibrariesForTests } from '@/lib/templates';
 import { ShareEventModal } from './ShareEventModal';
 import type { CalendlyEventType } from '@/platform';
 
@@ -32,6 +34,11 @@ const mockEt: CalendlyEventType = {
 };
 
 describe('ShareEventModal', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    resetTemplateLibrariesForTests();
+  });
+
   it('renders direct booking link and preview button', () => {
     const onClose = vi.fn();
     render(<ShareEventModal open eventType={mockEt} onClose={onClose} />);
@@ -88,23 +95,63 @@ describe('ShareEventModal', () => {
     URL.revokeObjectURL = originalRevokeObjectUrl;
   });
 
-  it('switches to email tab and provides ready-to-send template', () => {
-    render(<ShareEventModal open eventType={mockEt} onClose={vi.fn()} />);
+  it('copies an invite that already knows the event, and never one with a blank', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: write } });
+    render(<ShareEventModal open eventType={{ ...mockEt, kind: 'meeting' }} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
-    expect(screen.getByText('Ready-to-Send Email Template')).toBeTruthy();
-    expect(screen.getByText(/45-minute DSA Tech Screen session/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Copy message/ })).toBeTruthy();
+    const preview = await screen.findByRole('region', { name: 'Message preview' });
+    expect(preview.textContent).toContain('our 45-minute DSA Tech Screen');
+    expect(preview.textContent).toContain('/book/token-xyz');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    expect(screen.getByText('Add your name')).toBeTruthy();
+    expect(write).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Omar' } });
+    fireEvent.change(screen.getByLabelText(/first name/), { target: { value: 'Sara Haddad' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    const [text] = write.mock.calls[0]!;
+    expect(text).toMatch(/^Hi Sara,/);
+    expect(text).toMatch(/Omar$/);
+    vi.unstubAllGlobals();
+  });
+
+  it('switches message, keeps the answers, and gives back edited wording', async () => {
+    const push = vi.fn();
+    render(
+      <ToastContext.Provider value={{ push }}>
+        <ShareEventModal open eventType={mockEt} onClose={vi.fn()} />
+      </ToastContext.Provider>,
+    );
+    fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
+    // An interview opens on the candidate message.
+    expect(await screen.findByRole('heading', { name: 'Invite to an interview' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Omar' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit wording' }));
+    const body = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' });
+    fireEvent.change(body, { target: { value: 'My own words' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Choose another message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Text message' }));
+    const preview = screen.getByRole('region', { name: 'Message preview' });
+    expect(preview.textContent).toContain('this is Omar.');
+    expect(screen.queryByRole('button', { name: 'Open in mail app' })).toBeNull();
+
+    act(() => push.mock.calls[0]![2].onClick());
+    expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' }).value).toBe(
+      'My own words',
+    );
   });
 
   it('allows prefilling guest information to customize booking link', () => {
     render(<ShareEventModal open eventType={mockEt} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: /Add prefill info/ }));
-    expect(screen.getByText('Prefill Guest Information')).toBeTruthy();
-
-    const nameInput = screen.getByPlaceholderText('e.g. Alex Chen');
-    const emailInput = screen.getByPlaceholderText('e.g. alex@example.com');
+    const nameInput = screen.getByPlaceholderText('Alex Chen');
+    const emailInput = screen.getByPlaceholderText('alex@example.com');
 
     fireEvent.change(nameInput, { target: { value: 'Jane Doe' } });
     fireEvent.change(emailInput, { target: { value: 'jane@example.com' } });
