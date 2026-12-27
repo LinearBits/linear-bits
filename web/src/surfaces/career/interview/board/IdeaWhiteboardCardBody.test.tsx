@@ -326,7 +326,7 @@ describe('Sketch card body', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Clear sketch' }));
     expect(board.clearStrokes).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm: clear all 2 strokes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm: clear 2 strokes' }));
     expect(board.clearStrokes).toHaveBeenCalledTimes(1);
   });
 

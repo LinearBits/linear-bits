@@ -1164,7 +1164,7 @@ describe('UsersWorkbench', () => {
 
       fireEvent.click(within(toolbar).getByRole('button', { name: 'Copy emails' }));
       await waitFor(() => expect(copyText).toHaveBeenCalledWith('grace@example.com'));
-      expect(await screen.findByText('Copied 1 emails')).toBeTruthy();
+      expect(await screen.findByText('Copied 1 email')).toBeTruthy();
 
       fireEvent.click(within(toolbar).getByRole('button', { name: 'Clear selection' }));
       expect(screen.queryByRole('toolbar', { name: 'Selected accounts' })).toBeNull();
