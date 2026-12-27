@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/http/httptrace"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -181,9 +181,8 @@ func TestValidateCustomHeaderAndClientTransportGuards(t *testing.T) {
 func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testing.T) {
 	var initCount atomic.Int32
 	var toolCalls atomic.Int32
-	var connCount atomic.Int32
 
-	ts := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			ID     int    `json:"id"`
 			Method string `json:"method"`
@@ -211,12 +210,6 @@ func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testi
 			w.WriteHeader(http.StatusBadRequest)
 		}
 	}))
-	ts.Config.ConnState = func(_ net.Conn, state http.ConnState) {
-		if state == http.StateNew {
-			connCount.Add(1)
-		}
-	}
-	ts.Start()
 	defer ts.Close()
 
 	client := &Client{
@@ -259,9 +252,18 @@ func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testi
 	if isCustom || firstDefault == nil {
 		t.Fatalf("expected cached defaultClient, got custom=%v client=%v", isCustom, firstDefault)
 	}
-	connsBefore := connCount.Load()
+	// Ask the client which connection each call got. The server's count of new
+	// connections also includes spare ones dialed during step 1 that arrive late.
+	dialed := 0
+	ctx := httptrace.WithClientTrace(context.Background(), &httptrace.ClientTrace{
+		GotConn: func(info httptrace.GotConnInfo) {
+			if !info.Reused && !info.WasIdle {
+				dialed++
+			}
+		},
+	})
 	for i := 0; i < 10; i++ {
-		if _, err := client.CallTool(context.Background(), "echo", map[string]any{"seq": i}); err != nil {
+		if _, err := client.CallTool(ctx, "echo", map[string]any{"seq": i}); err != nil {
 			t.Fatalf("sequential CallTool %d failed: %v", i, err)
 		}
 	}
@@ -269,8 +271,8 @@ func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testi
 	if firstDefault != secondDefault {
 		t.Fatal("expected defaultClient instance to be reused across RPCs")
 	}
-	if connsAfter := connCount.Load(); connsAfter > connsBefore+1 {
-		t.Fatalf("expected TCP keep-alive reuse across 10 sequential RPCs, new connections grew from %d to %d", connsBefore, connsAfter)
+	if dialed > 1 {
+		t.Fatalf("expected TCP keep-alive reuse across 10 sequential RPCs, %d of them dialed a new connection", dialed)
 	}
 
 	// 3. Toggling AllowLoopback rebuilds defaultClient with updated dial policy.
