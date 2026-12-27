@@ -66,7 +66,7 @@ describe('global sidebar placement', () => {
     expect(isJobsResumeEditorPath('/jobs/resumes', '?view=editor&resume=r1')).toBe(true);
     expect(isJobsResumeEditorPath('/jobs/resumes', '?view=directory')).toBe(false);
     expect(isErpCanvasPath('/erp/workflow/canvas/wf-1')).toBe(true);
-    expect(isErpCanvasPath('/erp/workflow/logic-studio')).toBe(true);
+    expect(isErpCanvasPath('/erp/workflow/logic-studio')).toBe(false);
     expect(isErpCanvasPath('/erp/sales')).toBe(false);
     expect(isMemoryStagePath('/learn/memory/worlds/big-o-city')).toBe(true);
     expect(isMemoryStagePath('/learn/memory/rooms/two-sum')).toBe(true);

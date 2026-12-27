@@ -58,8 +58,8 @@ const ERP_PUBLIC_OR_GUEST_PREFIXES = [
   ...COMPANY_PAGE_PREFIXES,
 ] as const;
 
-/** Dense ERP canvas / studio builders where the sidebar hides to 0px + header slide-over drawer. */
-const ERP_HIDDEN_SIDEBAR_PREFIXES = ['/erp/workflow/canvas', '/erp/workflow/logic-studio'] as const;
+/** The ERP's workflow canvas, where the sidebar hides to 0px + header slide-over drawer. */
+const ERP_HIDDEN_SIDEBAR_PREFIXES = ['/erp/workflow/canvas'] as const;
 
 function isErpPublicOrGuestPath(pathname: string, search = ''): boolean {
   const clean = pathname.replace(/\/+$/, '') || '/';
@@ -146,7 +146,7 @@ export function isHiddenSidebarRoute(route: AppRoute | undefined): boolean {
  * - An open Memory room or world (`/learn/memory/rooms/…`, `/learn/memory/worlds/…`)
  * - Open coding problem studio (`/learn/studio` with `problemFocused`)
  * - Jobs Resume Editor Studio (`/jobs/resumes?view=editor…`)
- * - ERP workflow canvas & logic studio (`/erp/workflow/canvas/…`, `/erp/workflow/logic-studio`)
+ * - ERP workflow canvas (`/erp/workflow/canvas/…`)
  */
 export function useHiddenSidebarSurface(
   route: AppRoute | undefined,

@@ -108,6 +108,9 @@ describe('WorkspacePageHeader', () => {
     const actions = container.querySelector('[data-slot="workspace-page-header-actions"]');
     expect(tools?.textContent).toBe('Pin');
     expect(actions?.textContent).toBe('New order');
+    const group = tools?.parentElement;
+    expect(group).toBe(actions?.parentElement);
+    expect(group?.contains(heading)).toBe(false);
   });
 
   it('keeps a long summary on phones, clamped to two lines', () => {
