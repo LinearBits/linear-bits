@@ -8,6 +8,7 @@ from typing import Any
 from urllib.request import Request
 
 import pytest
+from llm_test_helpers import make_config
 
 from linearml_resume.parsers import llm as llm_module
 from linearml_resume.parsers.llm import (
@@ -15,8 +16,6 @@ from linearml_resume.parsers.llm import (
     validate_base_url,
     validate_config,
 )
-
-from .llm_test_helpers import make_config
 
 
 @pytest.mark.parametrize(

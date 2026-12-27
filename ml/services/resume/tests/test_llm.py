@@ -7,6 +7,7 @@ from typing import Any
 from urllib.request import Request
 
 import pytest
+from llm_test_helpers import make_config, provider_response
 
 from linearml_resume.parsers import llm as llm_module
 from linearml_resume.parsers.llm import (
@@ -14,8 +15,6 @@ from linearml_resume.parsers.llm import (
     LLMResponseError,
     LLMResumeParser,
 )
-
-from .llm_test_helpers import make_config, provider_response
 
 
 @pytest.mark.parametrize(
