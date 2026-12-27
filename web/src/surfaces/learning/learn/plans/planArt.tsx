@@ -17,6 +17,7 @@ import { flagshipPlanScenes } from './flagshipPlanArt';
 import { hasOwn } from '@/lib/runtime/hasOwn';
 import { LINE, SceneBg, twinkles, type SceneFn } from './planArtPrimitives';
 import { CORE_PLAN_SCENES } from './planArtCoreScenes';
+import { PATTERN_PLAN_SCENES } from './planArtPatternScenes';
 import { GENERIC_PLAN_SCENES, TRACK_PLAN_SCENES } from './planArtTrackScenes';
 
 export interface PlanArtProps {
@@ -76,6 +77,7 @@ function hashPick(key: string, buckets: number): number {
 const SCENES: Record<string, SceneFn> = {
   ...CORE_PLAN_SCENES,
   ...TRACK_PLAN_SCENES,
+  ...PATTERN_PLAN_SCENES,
   ...flagshipPlanScenes((id) => <SceneBg id={id} />, twinkles),
   // ── Empty plan — a blank slate waiting for its first problem ──────────────
   empty: (g, a) => (

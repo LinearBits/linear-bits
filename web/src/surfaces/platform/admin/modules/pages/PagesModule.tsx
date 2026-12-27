@@ -34,6 +34,7 @@ import {
 import { createPageActions } from './pageMutationHelpers';
 import { usePageDetailSidebar } from './usePageDetailSidebar';
 import { PageLibrarySidebar } from './PageLibrarySidebar';
+import type { PageTemplateChoice } from './pageTemplates';
 import { PageEditorHeader } from './PageEditorHeader';
 import { PageEditorPane } from './PageEditorPane';
 import { PageBlockOutlinePane } from './PageBlockOutlinePane';
@@ -72,6 +73,7 @@ export function PagesModule() {
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [newSlug, setNewSlug] = useState('');
+  const [newTemplate, setNewTemplate] = useState<PageTemplateChoice | null>(null);
   const [createError, setCreateError] = useState('');
   // The create form opens on demand (New) so the library is a list, not a form.
   const [createOpen, setCreateOpen] = useState(false);
@@ -155,6 +157,7 @@ export function PagesModule() {
     if (!showCreate) {
       setNewTitle('');
       setNewSlug('');
+      setNewTemplate(null);
       setCreateError('');
       setCreateOpen(true);
     }
@@ -164,6 +167,7 @@ export function PagesModule() {
     setCreateOpen(false);
     setNewTitle('');
     setNewSlug('');
+    setNewTemplate(null);
     setCreateError('');
   };
 
@@ -230,6 +234,7 @@ export function PagesModule() {
       draft,
       selectedId,
       newTitle,
+      newTemplateId: newTemplate?.id ?? null,
       createSlug,
       createSlugValid,
       canCreatePage,
@@ -261,6 +266,7 @@ export function PagesModule() {
       setCreating,
       setNewTitle,
       setNewSlug,
+      clearNewTemplate: () => setNewTemplate(null),
       setCreateError,
       setCreateOpen,
       setListFilter,
@@ -357,6 +363,8 @@ export function PagesModule() {
         createTitleRef={createTitleRef}
         newTitle={newTitle}
         newSlug={newSlug}
+        newTemplate={newTemplate}
+        onNewTemplateChange={setNewTemplate}
         derivedSlug={derivedSlug}
         createSlug={createSlug}
         createSlugValid={createSlugValid}

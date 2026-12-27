@@ -6,47 +6,47 @@ first look at the project, start with the [README](../README.md).
 
 ## Reading paths
 
-| Goal | Read in this order |
-| --- | --- |
-| Make a first code change | [Development](DEVELOPMENT.md) → [Module map](MODULES.md) → [Testing](TESTING.md) → [Contributing](../CONTRIBUTING.md) |
-| Understand the system | [Architecture](ARCHITECTURE.md) → [Module map](MODULES.md) → [Database](DATABASE.md) → [API guide](../backend/README.md) |
-| Build an extension, panel, page or course | [Extending](EXTENDING.md) → [SDK reference](../packages/sdk/README.md) → [Feature flags](FEATURE-FLAGS.md) |
-| Host your own copy | [Deployment](DEPLOYMENT.md#self-hosted-production) → [Database](DATABASE.md) → [Code runner](code-run.md) → [Admin console](ADMIN-CONSOLE.md) |
-| Run a till in one shop | [Install the till in one shop](SHOP-INSTALL.md) |
-| Ship a release | [Release checklist](RELEASE_CHECKLIST.md) → [Deployment](DEPLOYMENT.md) → [Database restore](RUNBOOK-DB-RESTORE.md) |
+| Goal                                      | Read in this order                                                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Make a first code change                  | [Development](DEVELOPMENT.md) → [Module map](MODULES.md) → [Testing](TESTING.md) → [Contributing](../CONTRIBUTING.md)                         |
+| Understand the system                     | [Architecture](ARCHITECTURE.md) → [Module map](MODULES.md) → [Database](DATABASE.md) → [API guide](../backend/README.md)                      |
+| Build an extension, panel, page or course | [Extending](EXTENDING.md) → [SDK reference](../packages/sdk/README.md) → [Feature flags](FEATURE-FLAGS.md)                                    |
+| Host your own copy                        | [Deployment](DEPLOYMENT.md#self-hosted-production) → [Database](DATABASE.md) → [Code runner](code-run.md) → [Admin console](ADMIN-CONSOLE.md) |
+| Run a till in one shop                    | [Install the till in one shop](SHOP-INSTALL.md)                                                                                               |
+| Ship a release                            | [Release checklist](RELEASE_CHECKLIST.md) → [Deployment](DEPLOYMENT.md) → [Database restore](RUNBOOK-DB-RESTORE.md)                           |
 
 ## Canonical documents
 
-| Concern | Document | What it covers |
-| --- | --- | --- |
-| System ownership and boundaries | [ARCHITECTURE.md](ARCHITECTURE.md) | Repositories, layers, table ownership, MCP and Jobs |
-| Application modules and source entry points | [MODULES.md](MODULES.md) | Where each product area lives in the code |
-| Local setup and development | [DEVELOPMENT.md](DEVELOPMENT.md) | Run modes, ports, prerequisites, environment files, troubleshooting |
-| Contributor extension guide | [EXTENDING.md](EXTENDING.md) | Modules, pages, panels, API modules, migrations and packs |
-| Test selection and evidence | [TESTING.md](TESTING.md) | Which check proves which change, from one file to a release |
-| Production artifacts | [BUILD.md](BUILD.md) | Web and API builds, generated inputs, build profiles, extensions |
-| Migrations, seeds, and data safety | [DATABASE.md](DATABASE.md) | Schemas, tenancy, roles, migrations, seeds and cutover |
-| Self-hosted production and Railway | [DEPLOYMENT.md](DEPLOYMENT.md) | Self-hosting, required settings, the reference deployment |
-| Customer-ready release proof | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Source releases and hosted releases |
+| Concern                                     | Document                                     | What it covers                                                      |
+| ------------------------------------------- | -------------------------------------------- | ------------------------------------------------------------------- |
+| System ownership and boundaries             | [ARCHITECTURE.md](ARCHITECTURE.md)           | Repositories, layers, table ownership, MCP and Jobs                 |
+| Application modules and source entry points | [MODULES.md](MODULES.md)                     | Where each product area lives in the code                           |
+| Local setup and development                 | [DEVELOPMENT.md](DEVELOPMENT.md)             | Run modes, ports, prerequisites, environment files, troubleshooting |
+| Contributor extension guide                 | [EXTENDING.md](EXTENDING.md)                 | Modules, pages, panels, API modules, migrations and packs           |
+| Test selection and evidence                 | [TESTING.md](TESTING.md)                     | Which check proves which change, from one file to a release         |
+| Production artifacts                        | [BUILD.md](BUILD.md)                         | Web and API builds, generated inputs, build profiles, extensions    |
+| Migrations, seeds, and data safety          | [DATABASE.md](DATABASE.md)                   | Schemas, tenancy, roles, migrations, seeds and cutover              |
+| Self-hosted production and Railway          | [DEPLOYMENT.md](DEPLOYMENT.md)               | Self-hosting, required settings, the reference deployment           |
+| Customer-ready release proof                | [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) | Source releases and hosted releases                                 |
 
 ## Operational addenda
 
 These documents cover a bounded subsystem and do not duplicate the canonical lifecycle:
 
-| Document | Use it to |
-| --- | --- |
-| [Admin console](ADMIN-CONSOLE.md) | Grant access and find the module that controls a setting |
-| [Feature flags](FEATURE-FLAGS.md) | Add a release flag or turn a product area off |
-| [Billing engine](BILLING-ENGINE.md) | Change plans, prices, entitlements and promotions |
-| [Code runner](code-run.md) | Configure the sandbox and understand how runs and submissions are judged |
-| [Content QA](RUNBOOK-CONTENT-QA.md) | Read the prerequisite and misconception panels |
-| [Database restore](RUNBOOK-DB-RESTORE.md) | Recover the production database and run the restore drill |
-| [ERP incidents](RUNBOOK-ERP-INCIDENTS.md) | Act on an ERP alert: failed events, journals, jobs and audit entries |
-| [Secrets encryption key rotation](SECRETS_ENCRYPTION_KEY_ROTATION.md) | Replace the key that protects stored credentials |
-| [Install the till in one shop](SHOP-INSTALL.md) | Set up the ERP till on one computer |
-| [PostHog operations](POSTHOG-OPERATIONS.md) | Configure analytics, experiments and saved views |
-| [Brand assets](brand/README.md) | Use the logo files |
-| [Credential contracts](../packages/credentials-contracts/README.md) | Work on the optional on-chain credential contract |
+| Document                                                              | Use it to                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Admin console](ADMIN-CONSOLE.md)                                     | Grant access and find the module that controls a setting                 |
+| [Feature flags](FEATURE-FLAGS.md)                                     | Add a release flag or turn a product area off                            |
+| [Billing engine](BILLING-ENGINE.md)                                   | Change plans, prices, entitlements and promotions                        |
+| [Code runner](code-run.md)                                            | Configure the sandbox and understand how runs and submissions are judged |
+| [Content QA](RUNBOOK-CONTENT-QA.md)                                   | Read the prerequisite and misconception panels                           |
+| [Database restore](RUNBOOK-DB-RESTORE.md)                             | Recover the production database and run the restore drill                |
+| [ERP incidents](RUNBOOK-ERP-INCIDENTS.md)                             | Act on an ERP alert: failed events, journals, jobs and audit entries     |
+| [Secrets encryption key rotation](SECRETS_ENCRYPTION_KEY_ROTATION.md) | Replace the key that protects stored credentials                         |
+| [Install the till in one shop](SHOP-INSTALL.md)                       | Set up the ERP till on one computer                                      |
+| [PostHog operations](POSTHOG-OPERATIONS.md)                           | Configure analytics, experiments and saved views                         |
+| [Brand assets](brand/README.md)                                       | Use the logo files                                                       |
+| [Credential contracts](../packages/credentials-contracts/README.md)   | Work on the optional on-chain credential contract                        |
 
 Maintainer launch and growth playbooks (`MONETIZATION_PLAYBOOK.md`, `ONBOARDING.md`, `ACQUISITION.md`, and `LAUNCH_STATE.md`), Railway IaC, and deploy tooling live in the sibling private ops repository (`../linear-private`).
 
@@ -66,6 +66,7 @@ Feature behavior is documented beside the code it describes, and that README is 
   [problem plugins](../web/src/plugins/README.md),
   [company interview evidence](../web/scripts/data/company-interviews/README.md), and
   [the recording overlay](../packages/recording-tools/README.md#in-learn).
+- Templates in every app: [the template language, variables and shared parts](../packages/shared/src/templates/README.md).
 - Design and state: [design system](../packages/design/README.md) and
   [client stores](../web/src/store/README.md).
 - Learn structure: [how the Learn folders are organized](../web/src/surfaces/learning/learn/README.md).

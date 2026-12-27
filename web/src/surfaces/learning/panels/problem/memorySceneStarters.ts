@@ -1,0 +1,156 @@
+import type { MemorySceneTemplate } from './memorySceneCardCreatorModel';
+import type {
+  MemorySceneColorId,
+  MemorySceneShape,
+  MemorySceneShapeKind,
+} from './studioMemorySceneState';
+
+export function templateShape(
+  id: string,
+  kind: MemorySceneShapeKind,
+  x: number,
+  y: number,
+  scale: number,
+  color: MemorySceneColorId,
+  rotation = 0,
+  text?: string,
+): MemorySceneShape {
+  return {
+    id,
+    kind,
+    x,
+    y,
+    scale,
+    rotation,
+    color,
+    ...(text ? { text } : {}),
+  };
+}
+
+/**
+ * Starters named after the move they teach. The server accepts only the first
+ * five template ids, so a scene made from one of these is stored as `custom`.
+ */
+export const PATTERN_SCENE_STARTERS: readonly MemorySceneTemplate[] = [
+  {
+    id: 'two-ends',
+    title: 'Two ends meet',
+    subtitle: 'Walk in from both sides',
+    background: 'grid',
+    cardTitle: 'Two walkers close the gap',
+    note: 'Both walkers start at the ends. Each step rules one end out for good, so nobody ever walks back.',
+    shapes: [
+      templateShape('walker-left', 'hero', 120, 190, 1.5, 'blue'),
+      templateShape('walker-right', 'hero', 520, 190, 1.5, 'rose'),
+      templateShape('step-left', 'arrow', 225, 190, 1, 'mint'),
+      templateShape('step-right', 'arrow', 415, 190, 1, 'mint', 180),
+      templateShape('answer', 'crate', 320, 190, 1.15, 'violet'),
+      templateShape('rule', 'label', 320, 84, 1.2, 'ink', 0, 'SORTED'),
+      templateShape('move', 'label', 320, 296, 1.05, 'ink', 0, 'DROP ONE'),
+    ],
+  },
+  {
+    id: 'sliding-window',
+    title: 'Sliding window',
+    subtitle: 'One comes in, one goes out',
+    background: 'dots',
+    cardTitle: 'The window moves one crate at a time',
+    note: 'Add the crate that comes in. Take away the crate that goes out. The ones in the middle are never counted again.',
+    shapes: [
+      templateShape('left-behind', 'crate', 104, 200, 0.9, 'ink'),
+      templateShape('inside-a', 'crate', 232, 200, 1.1, 'mint'),
+      templateShape('inside-b', 'crate', 320, 200, 1.1, 'mint'),
+      templateShape('inside-c', 'crate', 408, 200, 1.1, 'mint'),
+      templateShape('next-in', 'crate', 536, 200, 0.9, 'violet'),
+      templateShape('slide', 'arrow', 320, 100, 1.2, 'amber'),
+      templateShape('out', 'label', 104, 110, 1, 'rose', 0, 'OUT'),
+      templateShape('in', 'label', 536, 110, 1, 'ink', 0, 'IN'),
+      templateShape('total', 'label', 320, 296, 1.1, 'ink', 0, 'KEEP SUM'),
+    ],
+  },
+  {
+    id: 'top-crate-only',
+    title: 'Top crate only',
+    subtitle: 'Last one in, first one out',
+    background: 'grid',
+    cardTitle: 'The crane reaches only the top',
+    note: 'The crane can lift only the crate on top. The newest one leaves first, so the last thing opened is the first thing closed.',
+    shapes: [
+      templateShape('bottom', 'crate', 210, 290, 1.1, 'violet'),
+      templateShape('middle', 'crate', 210, 214, 1.1, 'violet'),
+      templateShape('top', 'crate', 210, 138, 1.1, 'amber'),
+      templateShape('lift', 'arrow', 296, 138, 1, 'mint'),
+      templateShape('crane', 'crane', 420, 122, 1.7, 'blue'),
+      templateShape('rule', 'label', 420, 246, 1.3, 'ink', 0, 'TOP ONLY'),
+    ],
+  },
+  {
+    id: 'throw-away-half',
+    title: 'Throw away half',
+    subtitle: 'One look removes half the shelf',
+    background: 'dots',
+    cardTitle: 'Look at the middle, then drop a half',
+    note: 'One look at the middle shows which half cannot hold the answer. Throw that half away and look at the middle again.',
+    shapes: [
+      templateShape('gone', 'shelf', 150, 214, 1.9, 'ink'),
+      templateShape('kept', 'shelf', 490, 214, 1.9, 'mint'),
+      templateShape('stop', 'warning', 150, 100, 1.1, 'rose'),
+      templateShape('answer', 'star', 490, 100, 1.1, 'amber'),
+      templateShape('middle', 'label', 320, 190, 1.3, 'ink', 0, 'MIDDLE'),
+      templateShape('go', 'arrow', 320, 274, 1.2, 'mint'),
+    ],
+  },
+  {
+    id: 'best-so-far',
+    title: 'Best so far',
+    subtitle: 'Carry one star down the line',
+    background: 'grid',
+    cardTitle: 'The hero carries one star',
+    note: 'The hero walks past every crate once, holding the best one yet. A better crate swaps in. Anything else is passed by.',
+    shapes: [
+      templateShape('hero', 'hero', 140, 210, 1.7, 'blue'),
+      templateShape('star', 'star', 140, 98, 1.2, 'amber'),
+      templateShape('walk', 'arrow', 252, 220, 1, 'mint'),
+      templateShape('crate-a', 'crate', 350, 220, 0.8, 'violet'),
+      templateShape('crate-b', 'crate', 440, 220, 1.1, 'violet'),
+      templateShape('crate-c', 'crate', 536, 220, 0.9, 'violet'),
+      templateShape('rule', 'label', 440, 112, 1.3, 'ink', 0, 'BEATS IT?'),
+    ],
+  },
+  {
+    id: 'smaller-copy',
+    title: 'Smaller copy',
+    subtitle: 'Ask a smaller you',
+    background: 'dots',
+    cardTitle: 'Each hero asks a smaller hero',
+    note: 'Every hero asks a smaller hero the same question. The smallest one already knows, and the answer comes back up the line.',
+    shapes: [
+      templateShape('big', 'hero', 130, 190, 2.1, 'blue'),
+      templateShape('ask-a', 'arrow', 236, 200, 0.9, 'mint'),
+      templateShape('mid', 'hero', 320, 206, 1.4, 'blue'),
+      templateShape('ask-b', 'arrow', 398, 212, 0.8, 'mint'),
+      templateShape('small', 'hero', 464, 222, 0.95, 'blue'),
+      templateShape('known', 'star', 560, 222, 1, 'amber'),
+      templateShape('base', 'label', 560, 296, 1.1, 'ink', 0, 'STOP HERE'),
+      templateShape('question', 'bubble', 320, 96, 1.2, 'violet'),
+    ],
+  },
+  {
+    id: 'ring-by-ring',
+    title: 'Ring by ring',
+    subtitle: 'Near friends before far ones',
+    background: 'night',
+    cardTitle: 'The news travels in rings',
+    note: 'Tell everyone one step away before anyone two steps away. The first time the news reaches a friend is the shortest way there.',
+    shapes: [
+      templateShape('start', 'hero', 320, 180, 1.3, 'mint'),
+      templateShape('near-left', 'heart', 214, 180, 0.85, 'rose'),
+      templateShape('near-right', 'heart', 426, 180, 0.85, 'rose'),
+      templateShape('near-top', 'heart', 320, 80, 0.85, 'rose'),
+      templateShape('near-bottom', 'heart', 320, 284, 0.85, 'rose'),
+      templateShape('far-left', 'star', 112, 180, 0.8, 'amber'),
+      templateShape('far-right', 'star', 528, 180, 0.8, 'amber'),
+      templateShape('rule', 'label', 520, 290, 1.2, 'ink', 0, 'NEAR 1ST'),
+    ],
+  },
+];

@@ -9,15 +9,23 @@ import {
   getTemplate,
   importTemplateJson,
   listTemplates,
+  moveLocalProfiles,
+  PROFILE_SURFACE,
   profileFileName,
   saveTemplate,
 } from './consoleTemplates';
 import { defaultConsoleConfig, getConsoleConfig, resetConsoleConfig } from './consoleConfig';
 import { __resetPrepStoreForTests, getPrepDraft } from '@/store/interview/prepDraftStore';
 import { getStudioState, resetLayoutPrefs } from './studioStore';
+import { RUBRIC_TEMPLATES } from './logic/rubricTemplates';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+import { publishAccountSession, resetAccountSessionForTests } from '@/lib/session/accountSession';
+import { TEMPLATE_LIMIT, resetTemplateLibrariesForTests, templateLibrary } from '@/lib/templates';
 
 afterEach(() => {
   localStorage.clear();
+  resetTemplateLibrariesForTests();
+  resetAccountSessionForTests();
   resetConsoleConfig();
   resetLayoutPrefs();
   __resetPrepStoreForTests();
@@ -30,7 +38,8 @@ describe('console templates', () => {
     for (const t of BUILTIN_TEMPLATES) {
       expect(t.builtin).toBe(true);
       expect(t.layout.preset).toBeTruthy();
-      expect(t.config.rubricTemplateId).toBeTruthy();
+      expect(RUBRIC_TEMPLATES.map((rubric) => rubric.id)).toContain(t.config.rubricTemplateId);
+      expect([30, 45, 60, 90]).toContain(t.durationMinutes);
     }
   });
 
@@ -111,5 +120,110 @@ describe('console templates', () => {
   it('builds a safe download filename', () => {
     expect(profileFileName('Frontend screen')).toBe('frontend-screen-profile.json');
     expect(profileFileName('  ***  ')).toBe('console-profile.json');
+  });
+});
+
+describe('profiles saved before the template library', () => {
+  const KEY = STORAGE_KEYS.INTERVIEW_CONSOLE_TEMPLATES;
+  const row = (id: string, name: string) => ({
+    id,
+    name,
+    layout: { preset: 'code', mutedChannels: [], maximizedKind: null },
+    config: { ...defaultConsoleConfig(), rubricTemplateId: 'coding' },
+    durationMinutes: 60,
+    focus: ['coding'],
+  });
+  const oldKey = () => JSON.parse(localStorage.getItem(KEY) ?? '[]') as { id: string }[];
+  const names = () =>
+    listTemplates()
+      .slice(BUILTIN_TEMPLATES.length)
+      .map((item) => item.name)
+      .sort();
+  const signIn = (id: string) => publishAccountSession({ id, anonymous: false });
+  /** A reload: what is only in memory is gone, storage stays. */
+  const nextVisit = () => {
+    resetTemplateLibrariesForTests();
+    localStorage.setItem(
+      KEY,
+      JSON.stringify(oldKey().map((item) => ({ ...item, movedIn: undefined }))),
+    );
+  };
+
+  it('lists a guest’s profiles and leaves them where they are', () => {
+    localStorage.setItem(KEY, JSON.stringify([row('tpl1', 'Loop A')]));
+    moveLocalProfiles();
+    expect(names()).toEqual(['Loop A']);
+    expect(oldKey()).toHaveLength(1);
+    expect(templateLibrary('learn', PROFILE_SURFACE).getState().items).toHaveLength(0);
+  });
+
+  it('moves them once, however often it runs, and keeps the old id working', () => {
+    signIn('u1');
+    localStorage.setItem(KEY, JSON.stringify([row('tpl1', 'Loop A'), row('tpl2', 'Loop B')]));
+    moveLocalProfiles();
+    moveLocalProfiles();
+    expect(names()).toEqual(['Loop A', 'Loop B']);
+    expect(getTemplate('tpl1')?.config.rubricTemplateId).toBe('coding');
+    // The old copy stays until a later visit finds the profile in the library.
+    expect(oldKey()).toHaveLength(2);
+
+    nextVisit();
+    moveLocalProfiles();
+    expect(oldKey()).toHaveLength(0);
+    expect(names()).toEqual(['Loop A', 'Loop B']);
+  });
+
+  it('does not copy one person’s moved profile into the next account on the device', () => {
+    signIn('u1');
+    localStorage.setItem(KEY, JSON.stringify([row('tpl1', 'Loop A')]));
+    moveLocalProfiles();
+    nextVisit();
+    signIn('u2');
+    moveLocalProfiles();
+    expect(templateLibrary('learn', PROFILE_SURFACE).getState().items).toHaveLength(0);
+  });
+
+  it('does not bring back a moved profile that was deleted', () => {
+    signIn('u1');
+    localStorage.setItem(KEY, JSON.stringify([row('tpl1', 'Loop A')]));
+    moveLocalProfiles();
+    const undo = deleteTemplate('tpl1');
+    expect(names()).toEqual([]);
+    nextVisit();
+    moveLocalProfiles();
+    expect(names()).toEqual([]);
+    undo();
+    expect(oldKey()).toHaveLength(0);
+  });
+
+  it('moves one again when the library lost it before the next visit', () => {
+    signIn('u1');
+    localStorage.setItem(KEY, JSON.stringify([row('tpl1', 'Loop A')]));
+    moveLocalProfiles();
+    for (const key of Object.keys(localStorage)) {
+      if (key.includes(PROFILE_SURFACE)) localStorage.removeItem(key);
+    }
+    nextVisit();
+    expect(names()).toEqual(['Loop A']);
+    moveLocalProfiles();
+    expect(names()).toEqual(['Loop A']);
+    expect(templateLibrary('learn', PROFILE_SURFACE).getState().items).toHaveLength(1);
+  });
+
+  it('keeps using a profile from this device when the library is full', () => {
+    signIn('u1');
+    const library = templateLibrary('learn', PROFILE_SURFACE);
+    for (let i = 0; i < TEMPLATE_LIMIT; i += 1) library.save({ title: `T${i}`, payload: {} });
+    localStorage.setItem(KEY, JSON.stringify([row('tpl1', 'Loop A')]));
+    moveLocalProfiles();
+    nextVisit();
+    moveLocalProfiles();
+    expect(oldKey()).toHaveLength(1);
+    expect(getTemplate('tpl1')?.name).toBe('Loop A');
+
+    const undo = deleteTemplate('tpl1');
+    expect(getTemplate('tpl1')).toBeUndefined();
+    undo();
+    expect(getTemplate('tpl1')?.name).toBe('Loop A');
   });
 });

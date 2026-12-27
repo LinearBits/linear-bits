@@ -1,4 +1,4 @@
-import { Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useLayoutEffect, useRef, useState } from 'react';
 import { PanelBodyErrorBoundary } from '@/core/panelBodyErrorBoundary';
 import { BlocksIcon, XIcon, SettingsIcon, CloudIcon, CloudOffIcon } from 'lucide-react';
 import {
@@ -49,6 +49,10 @@ import {
 import { COLOR_BLIND_PALETTE_LABEL, MORE_CONTRAST_LABEL } from '@/lib/chrome/appearanceLabels';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
 import './settings-dialog.css';
+
+const TemplatesSection = lazy(async () => ({
+  default: (await import('./TemplatesSection')).TemplatesSection,
+}));
 
 function FieldGroup({
   label,
@@ -297,6 +301,12 @@ export function SettingsDialog() {
                 <ProfileIntegrationsSection unavailableMessage="No integrations are available for this account." />
                 <SavedAiCoachDataSection />
               </>
+            ) : selectedTab.id === 'templates' ? (
+              <PanelBodyErrorBoundary resetKey="templates">
+                <Suspense fallback={null}>
+                  <TemplatesSection />
+                </Suspense>
+              </PanelBodyErrorBoundary>
             ) : selectedTab.id === 'extensions' ? (
               <InstalledExtensionsSettingsSection onNavigate={() => setSettingsOpen(false)} />
             ) : selectedTab.id === 'appearance' ? (

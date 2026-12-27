@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { PlusIcon, StarIcon, Wand2Icon } from 'lucide-react';
+import { BookmarkPlusIcon, LayoutTemplateIcon, PlusIcon, StarIcon, Wand2Icon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { cn } from '@/lib/utils/cn';
@@ -16,17 +16,18 @@ import {
 import { SaveStatusChip, hostPanel } from '../hostPanel';
 import { RECOMMENDATIONS, newId } from '../interviewDomain';
 import { patchConsoleConfig, useConsoleConfig, useFeatureEnabled } from '../consoleConfig';
-import {
-  RUBRIC_TEMPLATES,
-  buildRubricFromTemplate,
-  getRubricTemplate,
-} from '../logic/rubricTemplates';
+import { buildRubric } from '../logic/rubricTemplates';
+import { findRubricTemplate, useRubricTemplate, useRubricTemplates } from '../logic/rubricLibrary';
 import { scoreRubric } from '../logic/scoreRubric';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { ImageSelect } from '../ImageSelect';
 import { templateOptions, verdictOptions } from '../studioPictures';
+import { lazyTemplates } from '../../templates/lazyTemplates';
+import type { TemplatesMode } from '../../templates/RowTemplates';
 
-const TEMPLATE_OPTIONS = templateOptions(RUBRIC_TEMPLATES);
+const RubricTemplates = lazyTemplates(() =>
+  import('../RubricTemplates').then((module) => module.RubricTemplates),
+);
 const VERDICT_OPTIONS = verdictOptions(RECOMMENDATIONS);
 
 export function RubricBody() {
@@ -36,11 +37,11 @@ export function RubricBody() {
   const { rubric: sessionRubric, recommendation } = useStudioSessionData();
   const config = useConsoleConfig();
   const templatesEnabled = useFeatureEnabled('scorecardTemplates');
-  const template = getRubricTemplate(config.rubricTemplateId);
-  const fallbackRubric = useMemo(
-    () => buildRubricFromTemplate(config.rubricTemplateId),
-    [config.rubricTemplateId],
-  );
+  const template = useRubricTemplate(config.rubricTemplateId);
+  const { all: templates } = useRubricTemplates();
+  const options = useMemo(() => templateOptions(templates), [templates]);
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
+  const fallbackRubric = useMemo(() => buildRubric(template), [template]);
   // Before hydration lands, `sessionRubric` is empty for two very different
   // reasons — a genuinely blank scorecard, or a session that has not loaded (or
   // failed to). Showing the template in the second case invites the host to star
@@ -62,16 +63,19 @@ export function RubricBody() {
     setCustomLabel('');
   };
 
+  const criterionOf = (label: string) => template.criteria.find((item) => item.label === label);
+
   const loadTemplate = (id: string) => {
+    const next = findRubricTemplate(id);
     const apply = () => {
-      patchConsoleConfig({ rubricTemplateId: id }, runtime);
-      save(buildRubricFromTemplate(id));
+      patchConsoleConfig({ rubricTemplateId: next.id }, runtime);
+      save(buildRubric(next));
     };
     const scored = rubric.some((c) => c.score > 0 || !!c.comment?.trim());
     if (scored) {
       void requestConfirm({
         title: 'Replace scorecard template?',
-        body: `Replace this scorecard with the "${getRubricTemplate(id).label}" template? Its scores and comments are cleared.`,
+        body: `Replace this scorecard with the "${next.label}" template? Its scores and comments are cleared.`,
         confirmLabel: 'Replace scorecard',
         tone: 'danger',
       }).then((ok) => {
@@ -100,8 +104,8 @@ export function RubricBody() {
         <div className="flex items-center gap-1.5">
           <ImageSelect
             label="Scorecard template"
-            value={config.rubricTemplateId}
-            options={TEMPLATE_OPTIONS}
+            value={template.id}
+            options={options}
             onChange={(value) => patchConsoleConfig({ rubricTemplateId: value }, runtime)}
             size="sm"
             showHint
@@ -111,7 +115,7 @@ export function RubricBody() {
             <button
               tabIndex={0}
               type="button"
-              onClick={() => loadTemplate(config.rubricTemplateId)}
+              onClick={() => loadTemplate(template.id)}
               aria-label="Load — replace criteria with this template"
               className={cn(
                 'inline-flex items-center gap-1 border border-edge bg-secondary px-2 py-1 font-medium text-ink2 hover:text-ink',
@@ -122,8 +126,51 @@ export function RubricBody() {
               <Wand2Icon className="h-3 w-3" /> Load
             </button>
           </Tooltip>
+          <Tooltip label="Browse and edit templates">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => setBrowsing('browse')}
+              aria-label="Browse scorecard templates"
+              className={cn(
+                'grid size-7 shrink-0 place-items-center border border-edge bg-secondary text-ink2 hover:text-ink pointer-coarse:size-11',
+                RADIUS_CTRL,
+              )}
+            >
+              <LayoutTemplateIcon className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </Tooltip>
+          {sessionRubric.length > 0 ? (
+            <Tooltip label="Save these criteria as a template">
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => setBrowsing('save')}
+                aria-label="Save these criteria as a template"
+                className={cn(
+                  'grid size-7 shrink-0 place-items-center border border-edge bg-secondary text-ink2 hover:text-ink pointer-coarse:size-11',
+                  RADIUS_CTRL,
+                )}
+              >
+                <BookmarkPlusIcon className="h-3.5 w-3.5" aria-hidden />
+              </button>
+            </Tooltip>
+          ) : null}
         </div>
       ) : null}
+      <RubricTemplates
+        mode={browsing}
+        activeId={template.id}
+        current={{
+          criteria: rubric.map((item) => ({
+            weight: 1,
+            ...criterionOf(item.label),
+            label: item.label,
+          })),
+        }}
+        onUse={loadTemplate}
+        onClose={() => setBrowsing(null)}
+      />
 
       {templatesEnabled ? (
         <div
@@ -224,7 +271,7 @@ export function RubricBody() {
                   )
                 }
                 aria-label={`Comment on ${c.label}`}
-                placeholder="Comment…"
+                placeholder={criterionOf(c.label)?.lookFor ?? 'What they did or said'}
                 className={cn(
                   'h-[26px] border border-edge bg-secondary px-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',
                   'interview-rubric-card__comment',
@@ -244,7 +291,7 @@ export function RubricBody() {
             if (e.key === 'Enter' && !isImeComposing(e)) addCriterion();
           }}
           aria-label="New criterion"
-          placeholder="Add criterion…"
+          placeholder="Handles edge cases"
           className={cn(
             'min-w-0 flex-1 border border-edge bg-secondary px-2 py-1 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',
             'interview-rubric__input',

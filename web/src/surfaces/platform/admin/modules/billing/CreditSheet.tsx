@@ -24,6 +24,8 @@ import {
   inputCls,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { CREDIT_REASONS } from '@admin/shell/forms/readyReasons';
 import { adjustUserCredits, getUserCredits, type JobsCreditLedgerEntry } from './billingUserApi';
 import { countLabel } from '@/lib/utils/plural';
 
@@ -262,12 +264,13 @@ export function CreditSheet({
                 className={inputCls}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. goodwill, refund, promo"
+                placeholder="Goodwill after the outage on Monday"
                 maxLength={500}
                 required
                 aria-invalid={Boolean(error && !reason.trim())}
               />
             </Field>
+            <ReasonPicks reasons={CREDIT_REASONS} value={reason} onPick={setReason} />
             <div className="flex flex-wrap gap-2">
               <button
                 tabIndex={busy ? -1 : 0}

@@ -17,7 +17,6 @@ import {
   type BlueprintSection,
   type BoardBlueprint,
   type BoardPreset,
-  type BoardPresetCategory,
 } from './ideaBoardPresetTypes';
 import {
   behavioral,
@@ -36,6 +35,11 @@ import {
   retro,
   studyPlan,
 } from './ideaBoardPresetsWorkflow';
+import { ENGINEERING_PRESETS } from './ideaBoardPresetsEngineering';
+import { PLANNING_PRESETS } from './ideaBoardPresetsPlanning';
+import { PREP_PRESETS } from './ideaBoardPresetsPrep';
+import { REVIEW_PRESETS } from './ideaBoardPresetsReview';
+import { RETRO_PRESETS } from './ideaBoardPresetsRetro';
 import {
   famousSystemDesignPresets,
   interviewRoom,
@@ -52,7 +56,6 @@ export {
   type BlueprintSection,
   type BoardBlueprint,
   type BoardPreset,
-  type BoardPresetCategory,
 };
 
 // ---------------------------------------------------------------------------
@@ -268,47 +271,6 @@ export function applyBoardPreset(
   return applyBoardBlueprint(board, preset, anchor);
 }
 
-// ---------------------------------------------------------------------------
-// Search
-
-function presetHaystack(preset: BoardPreset): string {
-  let text = `${preset.title} ${preset.description} ${preset.category}`;
-  for (let i = 0; i < preset.keywords.length; i++) {
-    text += ` ${preset.keywords[i]}`;
-  }
-  for (let i = 0; i < preset.sections.length; i++) {
-    text += ` ${preset.sections[i]!.title}`;
-  }
-  return text.toLowerCase();
-}
-
-/**
- * Every word of `query` must appear (title, description, category, keywords,
- * section names). Templates whose title holds every word come first.
- */
-export function searchBoardPresets(
-  query: string,
-  category: BoardPresetCategory | 'all' = 'all',
-  presets: readonly BoardPreset[] = BOARD_PRESETS,
-): BoardPreset[] {
-  const trimmed = query.trim();
-  if (!trimmed && category === 'all') return [...presets];
-  const words = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = presets.filter((preset) => {
-    if (category !== 'all' && preset.category !== category) return false;
-    if (!words.length) return true;
-    const haystack = presetHaystack(preset);
-    return words.every((word) => haystack.includes(word));
-  });
-  if (!words.length) return matches;
-  const inTitle = (preset: BoardPreset) =>
-    words.every((word) => preset.title.toLocaleLowerCase().includes(word)) ? 0 : 1;
-  return matches
-    .map((preset, index) => ({ preset, index, rank: inTitle(preset) }))
-    .sort((a, b) => a.rank - b.rank || a.index - b.index)
-    .map((entry) => entry.preset);
-}
-
 export const BOARD_PRESETS: readonly BoardPreset[] = [
   videoProduction,
   interviewRoom,
@@ -316,14 +278,19 @@ export const BOARD_PRESETS: readonly BoardPreset[] = [
   systemDesign,
   ...famousSystemDesignPresets,
   behavioral,
+  ...PREP_PRESETS,
   problemSolving,
   hiringTree,
   debrief,
   retro,
+  ...RETRO_PRESETS,
   brainstorm,
   mindMap,
   decisionMatrix,
   prosCons,
   studyPlan,
   kanban,
+  ...PLANNING_PRESETS,
+  ...REVIEW_PRESETS,
+  ...ENGINEERING_PRESETS,
 ];

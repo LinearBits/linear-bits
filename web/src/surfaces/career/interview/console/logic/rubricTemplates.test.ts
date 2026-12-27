@@ -3,6 +3,7 @@ import {
   RUBRIC_TEMPLATES,
   DEFAULT_RUBRIC_TEMPLATE_ID,
   getRubricTemplate,
+  buildRubric,
   buildRubricFromTemplate,
 } from './rubricTemplates';
 
@@ -32,6 +33,17 @@ describe('RUBRIC_TEMPLATES', () => {
       'system-design',
       'behavioral',
       'full-loop',
+      'frontend',
+      'backend-api',
+      'data-ml',
+      'code-review',
+      'debugging',
+      'early-career',
+      'engineering-manager',
+      'product-manager',
+      'product-design',
+      'sales',
+      'customer-support',
     ]);
   });
 
@@ -45,6 +57,7 @@ describe('RUBRIC_TEMPLATES', () => {
       for (const criterion of template.criteria) {
         expect(criterion.label).toBeTruthy();
         expect(criterion.weight).toBeGreaterThanOrEqual(1);
+        expect(criterion.lookFor).toBeTruthy();
       }
     }
   });
@@ -70,6 +83,14 @@ describe('buildRubricFromTemplate', () => {
       'rubric-complexity-analysis',
       'rubric-communication',
     ]);
+  });
+
+  it('gives every row its own id when names share a slug or have none', () => {
+    const labels = ['Код', '设计', 'Code!', 'code'];
+    const ids = buildRubric({ criteria: labels.map((label) => ({ label, weight: 1 })) }).map(
+      (row) => row.id,
+    );
+    expect(new Set(ids).size).toBe(4);
   });
 
   it('falls back to the default template for unknown ids', () => {

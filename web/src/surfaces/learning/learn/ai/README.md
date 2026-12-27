@@ -34,3 +34,15 @@ in chat are honored directly while preserving grading/mastery boundaries and unt
 framing. LLM selection checks the dedicated `coach` per-feature route in Settings → AI Providers,
 active BYOK provider, fallback BYOK providers, legacy key, and ordered platform fallback (OpenAI,
 Anthropic, Gemini).
+
+## Prompt library
+
+**Prompts** in the drawer opens ready prompts in seven groups (`prompts/coachPrompts.ts`) with fields
+for the topic, language, difficulty and goal. The chosen text goes in the message box, below anything
+already typed, and the learner sends it. **Save as prompt** keeps a typed message for next time; own
+prompts sit beside the built-in ones. The dialog and its data load on first use.
+
+The prompts the server lists are buttons in an empty conversation and send at once. Two show for each
+area (Learn, Jobs, Business, connected servers), the area the learner is in comes first, and **More
+prompts** shows the rest. The server sends no area, so `prompts/connectorPrompts.ts` maps names to
+one: add a new server prompt there, or it shows under "More from LinearBits".

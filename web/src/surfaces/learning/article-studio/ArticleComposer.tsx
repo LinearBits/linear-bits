@@ -1,4 +1,5 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { useToast } from '@linearbits/shared/ui/toast';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { blocksFromJson, type Block } from '@/hooks/blockEditor';
 import { replaceAppUrl } from '@/hooks/appRoute';
@@ -12,11 +13,6 @@ import {
   getCustomArticle,
   importArticleMarkdown,
 } from './articleDrafts';
-import {
-  ARTICLE_EDITORIAL_TEMPLATES,
-  type ArticleEditorialTemplate,
-  createEditorialTemplateArticle,
-} from './articleStarterTemplates';
 import { ARTICLE_BLOCK, docToArticleBlocks } from './articleDocFormat';
 import { registerArticleBlocks } from './articleBlockPlugins';
 import { ArticleBoundary } from './ArticleBoundary';
@@ -48,6 +44,7 @@ import {
 import { useComposerLeaveGuard, useComposerSave } from './composerHooks';
 import { ComposerWriteTab, ROUTE_PANEL_KEY } from './ComposerWriteTab';
 import { SimulatorStackPicker } from './SimulatorUnitView';
+import { ComposerTemplateActions } from './templates/ComposerTemplateActions';
 import type { Article } from './types';
 import { useViewerFlag, type LeaveGuard } from './viewerHooks';
 
@@ -73,6 +70,7 @@ export function ArticleComposer({
   onDeleted,
   onLeaveGuardChange,
 }: ArticleComposerProps) {
+  const toast = useToast();
   const initialDraft = useMemo(() => {
     if (privateWorkspace) return initialArticle ?? createStarterArticleDraft();
     if (initialSlug) {
@@ -289,34 +287,23 @@ export function ArticleComposer({
     return true;
   };
 
-  const [activeTemplateId, setActiveTemplateId] = useState<ArticleEditorialTemplate['id'] | null>(
-    null,
-  );
-
-  const handleApplyEditorialTemplate = async (templateId: ArticleEditorialTemplate['id']) => {
-    const starterTitles = new Set([
-      'Untitled Studio Article',
-      'Untitled Deep-Dive Mechanism',
-      'Untitled Algorithm Walkthrough',
-      'Untitled Research & Mental Model',
-    ]);
-    const hasCustomEdits =
-      editSnapshot !== savedSnapshot && (slugTouched || !starterTitles.has(fields.title.trim()));
-    if (
-      hasCustomEdits &&
-      !(await requestConfirm({
-        title: 'Replace current draft?',
-        body: 'Replace current draft with this starter editorial template?',
-        confirmLabel: 'Replace draft',
-      }))
-    ) {
-      return;
-    }
-    const nextFields = fieldsFromArticle(createEditorialTemplateArticle(templateId));
-    setFields(nextFields);
+  const startedFrom = useRef<string | null>(null);
+  // An untouched draft, or a structure nobody has written in yet, has nothing to lose.
+  const holdsWriting = editSnapshot !== savedSnapshot && editSnapshot !== startedFrom.current;
+  const startFromTemplate = (next: ComposerFields, title: string) => {
+    const before = { fields, slugTouched };
+    startedFrom.current = composerSnapshot(next);
+    setFields(next);
     setSlugTouched(false);
-    setActiveTemplateId(templateId);
     setTab('write');
+    if (!holdsWriting) return;
+    toast.push(`Started from “${title}”`, 'info', {
+      label: 'Undo',
+      onClick: () => {
+        setFields(before.fields);
+        setSlugTouched(before.slugTouched);
+      },
+    });
   };
 
   const handleClose = async () => {
@@ -378,32 +365,12 @@ export function ArticleComposer({
           deleting={saving.deleting}
         />
 
-        {!initialSlug && ownedSlug === null ? (
-          <div
-            role="group"
-            aria-label="Starter editorial templates"
-            className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-panel px-3.5 py-2.5"
-          >
-            <span className="mr-1 text-xs font-semibold text-ink2">Starter template:</span>
-            {ARTICLE_EDITORIAL_TEMPLATES.map((template) => (
-              <button
-                tabIndex={0}
-                key={template.id}
-                type="button"
-                aria-pressed={activeTemplateId === template.id}
-                title={template.summary}
-                onClick={() => void handleApplyEditorialTemplate(template.id)}
-                className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors ${
-                  activeTemplateId === template.id
-                    ? 'border-accent bg-accentbg text-accent'
-                    : 'border-edge bg-panel2 text-ink2 hover:border-accent/50 hover:text-ink'
-                }`}
-              >
-                {template.label}
-              </button>
-            ))}
-          </div>
-        ) : null}
+        <ComposerTemplateActions
+          article={compiledArticle}
+          isNew={!initialSlug && ownedSlug === null}
+          replaces={holdsWriting}
+          onUse={startFromTemplate}
+        />
 
         {saving.banner ? (
           <ComposerSaveBanner

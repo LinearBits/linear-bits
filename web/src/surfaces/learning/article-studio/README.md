@@ -18,3 +18,18 @@ published articles and gate review/unpublished drafts. `/learn/articles` is the 
 (see `web/content/articles/README.md`).
 
 Article Markdown and public art live under `web/content/articles/` and `web/public/articles/`.
+
+## Article templates
+
+`articleStarterTemplates.ts` lists the structures a new article can start from, and
+`templates/structures*.ts` holds their text. A structure is a whole article in the composer's own
+block format: a hook, one memory room under each `##` section, a summary and a recall test. Its
+variables (the concept, the reader, the level and what each structure needs) are filled in the
+picker, and lines in italics are notes for the writer to replace. `templates/articleTemplates.test.ts`
+fills every structure at every level and runs it through `articleContractChecks.ts`, so a new one
+has to meet [the authoring guide](../../../../content/articles/AUTHORING.md) before it ships.
+
+**Save as template** keeps the parts of an open article that the writer picks. Body text is left out
+when the article is longer than a template may be. Text such as `{{concept}}` typed into an article
+becomes a field to fill in the next time. Both dialogs load when they are opened, not with the
+composer.

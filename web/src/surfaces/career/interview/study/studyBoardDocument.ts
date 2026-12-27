@@ -332,7 +332,12 @@ export function updateStudyBrief(doc: Y.Doc, value: string): void {
   doc.transact(() => replaceYText(brief, value.slice(0, 2000)));
 }
 
-export function addStudyAgendaItem(doc: Y.Doc, text: string, author: string): string | undefined {
+export function addStudyAgendaItem(
+  doc: Y.Doc,
+  text: string,
+  author: string,
+  createdAt = Date.now(),
+): string | undefined {
   const trimmed = text.trim().slice(0, 200);
   if (!trimmed || studyBoardFull(doc, 'agenda')) return undefined;
   const itemId = id();
@@ -340,7 +345,7 @@ export function addStudyAgendaItem(doc: Y.Doc, text: string, author: string): st
   item.set('text', new Y.Text(trimmed));
   item.set('done', false);
   item.set('author', author);
-  item.set('createdAt', Date.now());
+  item.set('createdAt', createdAt);
   studyBoardMaps(doc).agenda.set(itemId, item);
   return itemId;
 }

@@ -248,7 +248,7 @@ export function PlansHub({
                   onStartRun={onSessionStartRun}
                   verdictFor={verdictFor}
                 />
-                <CustomListsShelf />
+                <CustomListsShelf plans={templates} />
 
                 <section
                   className="plans-hub__queue studio-surface-card"

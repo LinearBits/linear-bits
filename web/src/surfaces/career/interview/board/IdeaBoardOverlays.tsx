@@ -16,7 +16,6 @@ import { IdeaBoardPresenter } from './IdeaBoardPresenter';
 import { IdeaBoardRunBar } from './IdeaBoardRunBar';
 import { IdeaBoardSettingsDialog } from './IdeaBoardSettingsDialog';
 import { IdeaBoardSlideSorter } from './IdeaBoardSlideSorter';
-import { IdeaBoardTemplateGallery } from './IdeaBoardTemplateGallery';
 import { buildIdeaBoardDockExtras } from './IdeaBoardDockTabs';
 import { IdeaBoardToolRail } from './IdeaBoardToolRail';
 import { IdeaRadialMenu } from './IdeaRadialMenu';
@@ -26,11 +25,16 @@ import { visibleRect } from './ideaBoardCamera';
 import type { IdeaSection } from './ideaBoardDocument';
 import { boundsOf } from './ideaBoardGeometry';
 import { PIN_META_KEY, nextOpen } from './ideaBoardNavigation';
-import { applyBoardPreset, blueprintBounds, hasBoardEditAccess } from './ideaBoardPresets';
+import { applyBoardBlueprint, blueprintBounds, hasBoardEditAccess } from './ideaBoardPresets';
 import { MAX_ZOOM, MIN_ZOOM, kindLabel, noteSize } from './ideaBoardSurfaceModel';
 import type { IdeaBoardOverlaysProps } from './ideaBoardOverlaysTypes';
 import { useStableCallbacks } from './useStableCallbacks';
 
+const IdeaBoardTemplateGallery = lazy(() =>
+  import('./IdeaBoardTemplateGallery').then((module) => ({
+    default: module.IdeaBoardTemplateGallery,
+  })),
+);
 const SimilarityTreeControls = lazy(() => import('./SimilarityTreeControls'));
 // Only boards holding a reference solution load the access probe.
 const IdeaReferenceAccessProbe = lazy(() => import('./IdeaReferenceAccessProbe'));
@@ -372,32 +376,51 @@ export function IdeaBoardOverlays({
         onMoveToSection={moveNoteToSection}
         tools={!hideInterviewTools}
       />
-      <IdeaBoardTemplateGallery
-        open={galleryOpen}
-        presets={galleryPresets}
-        featuredPresetIds={featuredPresetIds}
-        onClose={() => setGalleryOpen(false)}
-        canEdit={board.canEdit}
-        guestAccess={board.guestAccess}
-        onApply={(preset) => {
-          const content = boundsOf([...shownRects.values(), ...board.sections]);
-          const size = blueprintBounds(preset);
-          const anchor =
-            content && size
-              ? {
-                  x: content.x + content.width + 160 + size.width / 2,
-                  y: content.y + size.height / 2,
-                }
-              : centerWorld();
-          const applied = applyBoardPreset(board, preset, anchor);
-          if (applied.refused) return applied.refused;
-          notify(
-            `Added “${preset.title}” — ${countLabel(applied.noteIds.length, 'card')}${applied.shortfall ? ` (${applied.shortfall})` : ''}`,
-          );
-          requestAnimationFrame(fit);
-          return undefined;
-        }}
-      />
+      {galleryOpen ? (
+        <Suspense fallback={null}>
+          <IdeaBoardTemplateGallery
+            open
+            presets={galleryPresets}
+            featuredPresetIds={featuredPresetIds}
+            interviewTools={!hideInterviewTools}
+            source={{
+              content: viewerBoard,
+              title: boardTitle,
+              selection:
+                multi.length || multiSections.length || selectedId?.kind === 'section'
+                  ? {
+                      noteIds: multi,
+                      sectionIds:
+                        selectedId?.kind === 'section'
+                          ? [...multiSections, selectedId.id]
+                          : multiSections,
+                    }
+                  : undefined,
+            }}
+            onClose={() => setGalleryOpen(false)}
+            canEdit={board.canEdit}
+            guestAccess={board.guestAccess}
+            onApply={(template) => {
+              const content = boundsOf([...shownRects.values(), ...board.sections]);
+              const size = blueprintBounds(template);
+              const anchor =
+                content && size
+                  ? {
+                      x: content.x + content.width + 160 + size.width / 2,
+                      y: content.y + size.height / 2,
+                    }
+                  : centerWorld();
+              const applied = applyBoardBlueprint(board, template, anchor);
+              if (applied.refused) return applied.refused;
+              notify(
+                `Added “${template.title}”: ${countLabel(applied.noteIds.length, 'card')}${applied.shortfall ? ` (${applied.shortfall})` : ''}`,
+              );
+              requestAnimationFrame(fit);
+              return undefined;
+            }}
+          />
+        </Suspense>
+      ) : null}
       <IdeaBoardPalette
         open={paletteOpen && board.canEdit}
         onClose={() => setPaletteOpen(false)}

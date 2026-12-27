@@ -237,3 +237,10 @@ export async function deleteJournalEntry(host: JournalHost, itemId: string): Pro
     readLocalEntries(host).filter((entry) => entry.itemId !== trimmed),
   );
 }
+
+/** What the entry form holds before it is saved. */
+export interface EntryDraft {
+  readonly itemId: string;
+  readonly takeaway: string;
+  readonly invariantNote: string;
+}

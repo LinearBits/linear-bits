@@ -1,44 +1,111 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+} from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { DownloadIcon, SaveIcon, Trash2Icon, UploadIcon } from 'lucide-react';
-import { Tooltip } from '@linearbits/design/components';
+import { DownloadIcon, SaveIcon, UploadIcon } from 'lucide-react';
+import type { TemplateDefinition } from '@linearbits/shared/templates';
+import { TemplateGallery } from '@linearbits/shared/templates/ui';
+import { useToast } from '@linearbits/shared/ui/toast';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { StudioMetaLabel } from '@/shell/studioPrimitives';
+import { currentAccountSession, subscribeAccountSession } from '@/lib/session/accountSession';
+import { useTemplateGalleryActions, useTemplateLibrary } from '@/lib/templates';
 import { getConsoleConfig } from './consoleConfig';
 import {
+  PROFILE_DEFINITIONS,
+  PROFILE_SURFACE,
   applyTemplate,
   deleteTemplate,
   exportTemplateJson,
   getTemplate,
   importTemplateJson,
-  listTemplates,
+  listLocalProfiles,
+  moveLocalProfiles,
   profileFileName,
   saveTemplate,
+  type ConsoleTemplate,
+  type ProfilePayload,
 } from './consoleTemplates';
+import { findRubricTemplate } from './logic/rubricLibrary';
+import { ProfileEditorDialog, type ProfileDraft } from './ProfileEditorDialog';
 import { getStudioState } from './studioStore';
 import { getPrepDraft } from '@/store/interview/prepDraftStore';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { newId } from './interviewDomain';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
-import { isImeComposing } from '@/lib/utils/keyboard';
 
 type ProfileNotice = { tone: 'success' | 'error'; text: string };
 
+const FOCUS_LABEL = { coding: 'coding', 'system-design': 'design', behavioral: 'behavioral' };
+
+const readAccountId = () => currentAccountSession().accountId;
+
+function ProfilePreview({ payload }: { readonly payload: ProfilePayload }) {
+  const sets = (part: 'scorecard' | 'plan') => !payload.parts || payload.parts.includes(part);
+  return (
+    <span className="flex flex-col gap-0.5 text-[12px] text-ink3">
+      {sets('plan') ? (
+        <span>
+          {payload.durationMinutes} min · {payload.focus.map((id) => FOCUS_LABEL[id]).join(', ')}
+        </span>
+      ) : null}
+      {sets('scorecard') ? (
+        <span>{findRubricTemplate(payload.config.rubricTemplateId).label}</span>
+      ) : null}
+    </span>
+  );
+}
+
 export function ProfilesSection() {
   const runtime = useAppRuntime();
+  const { push } = useToast();
   const collab = useCanvasCollabOptional();
   const liveRoom =
     collab?.isCollaborating && collab.session.kind === 'interview' ? collab.room : null;
-  const [templates, setTemplates] = useState(() => listTemplates());
-  const [profileId, setProfileId] = useState('');
-  const [saveName, setSaveName] = useState('');
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const view = useTemplateLibrary<ProfilePayload>('learn', PROFILE_SURFACE, PROFILE_DEFINITIONS);
+  const gallery = useTemplateGalleryActions(view);
+  const accountId = useSyncExternalStore(subscribeAccountSession, readAccountId);
+  // Profiles kept only on this device have no store to subscribe to.
+  const [localVersion, setLocalVersion] = useState(0);
+  const refreshLocal = useCallback(() => setLocalVersion((value) => value + 1), []);
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ profile: ProfileDraft; isNew: boolean } | null>(null);
   const [notice, setNotice] = useState<ProfileNotice | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const refresh = () => setTemplates(listTemplates());
-  const selected = getTemplate(profileId);
+
+  useEffect(() => {
+    moveLocalProfiles();
+    refreshLocal();
+  }, [accountId, refreshLocal]);
+
+  const local = useMemo(
+    () =>
+      listLocalProfiles().map((profile): TemplateDefinition<ProfilePayload> => {
+        const { id, name, description, layout, config, durationMinutes, focus, parts } = profile;
+        return {
+          id,
+          title: name,
+          when: description,
+          payload: { layout, config, durationMinutes, focus, ...(parts ? { parts } : {}) },
+        };
+      }),
+    // The stores behind the list: the library joins or drops a profile, or this device does.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [localVersion, view],
+  );
+  const templates = useMemo(() => [...local, ...view.templates], [local, view.templates]);
+  const savedIds = useMemo(
+    () => new Set([...gallery.savedIds, ...local.map((item) => item.id)]),
+    [gallery.savedIds, local],
+  );
+  const selected = profileId ? getTemplate(profileId) : undefined;
 
   useEffect(
     () => () => {
@@ -56,46 +123,46 @@ export function ProfilesSection() {
     }
   };
 
-  const applyProfile = (id: string) => {
-    setProfileId(id);
-    setConfirmingDelete(false);
-    const t = getTemplate(id);
-    if (!t) {
-      setNotice(null);
-      return;
-    }
-    applyTemplate(t, runtime);
-    flash({ tone: 'success', text: `Applied "${t.name}" — features, scorecard and duration set.` });
-  };
-
-  const saveProfile = () => {
-    const name = saveName.trim();
-    if (!name) return;
+  const captureCurrent = () => {
     const { launchConfig, launchRoom, layoutPrefs } = getStudioState(runtime);
     const launch =
       liveRoom && launchConfig && (!launchRoom || launchRoom === liveRoom) ? launchConfig : null;
     const draft = getPrepDraft(runtime);
-    const saved = saveTemplate({
-      id: newId('tpl'),
-      name,
+    return {
       layout: layoutPrefs,
       config: getConsoleConfig(runtime),
       durationMinutes: launch?.brief.durationMinutes ?? draft.durationMinutes,
       focus: launch?.brief.focus ?? draft.focus,
-    });
-    setSaveName('');
-    refresh();
+    };
+  };
+
+  const applyProfile = (id: string) => {
+    const profile = getTemplate(id);
+    if (!profile) return;
+    applyTemplate(profile, runtime);
+    view.library.markUsed(id);
+    setProfileId(id);
+    flash({ tone: 'success', text: `Applied "${profile.name}". ${whatChanged(profile)}` });
+  };
+
+  const saveProfile = (profile: ProfileDraft) => {
+    const saved = saveTemplate(profile);
+    refreshLocal();
     setProfileId(saved.id);
     flash({ tone: 'success', text: `Saved "${saved.name}".` });
   };
 
-  const deleteSelected = () => {
-    if (!selected) return;
-    deleteTemplate(selected.id);
-    setProfileId('');
-    setConfirmingDelete(false);
-    refresh();
-    flash({ tone: 'success', text: `Deleted "${selected.name}".` });
+  const deleteProfile = (template: TemplateDefinition<ProfilePayload>) => {
+    const undo = deleteTemplate(template.id);
+    refreshLocal();
+    if (profileId === template.id) setProfileId(null);
+    push(`Deleted “${template.title}”`, 'info', {
+      label: 'Undo',
+      onClick: () => {
+        undo();
+        refreshLocal();
+      },
+    });
   };
 
   const exportSelected = () => {
@@ -120,168 +187,106 @@ export function ProfilesSection() {
     }
     const result = importTemplateJson(raw);
     if (result.ok) {
-      refresh();
       setProfileId(result.template.id);
-      setConfirmingDelete(false);
       flash({ tone: 'success', text: `Imported "${result.template.name}".` });
     } else {
       flash({ tone: 'error', text: result.error });
     }
   };
 
+  const actionCls = cn(
+    'inline-flex h-8 items-center justify-center gap-1 rounded-md border border-edge bg-secondary px-2 text-ink2 transition-colors hover:text-ink disabled:opacity-40 pointer-coarse:h-11',
+    chromeText.xs,
+  );
+
   return (
     <div className="space-y-2.5">
       <p className={cn('text-muted-foreground', chromeText.xs)}>
-        A profile captures the whole console — features, scorecard, and duration — as a reusable
-        setup.
+        Pick a profile to set features, scorecard, length and focus in one go. Your own profiles
+        follow your account.
       </p>
-      <div className="grid gap-1">
-        <StudioMetaLabel>Apply a profile</StudioMetaLabel>
-        <div className="flex items-center gap-1.5">
-          <select
-            value={profileId}
-            onChange={(e) => applyProfile(e.target.value)}
-            aria-label="Apply console profile"
-            className={cn(
-              'h-8 min-w-0 flex-1 rounded-md border border-edge bg-secondary px-2 text-ink2 outline-none focus:border-[var(--focus-ring)]',
-              chromeText.sm,
-            )}
-          >
-            <option value="">Choose a profile…</option>
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-                {t.builtin ? '' : ' (saved)'}
-              </option>
-            ))}
-          </select>
-          {selected && !selected.builtin ? (
-            <Tooltip label="Delete saved profile">
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => setConfirmingDelete(true)}
-                aria-label="Delete saved profile"
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-md border border-edge bg-secondary text-muted-foreground hover:text-bad"
-              >
-                <Trash2Icon className="h-3.5 w-3.5" />
-              </button>
-            </Tooltip>
-          ) : null}
-        </div>
-        {selected?.description ? (
-          <p className={cn('text-muted-foreground', chromeText['2xs'])}>{selected.description}</p>
-        ) : null}
-        {confirmingDelete && selected && !selected.builtin ? (
-          <div className="flex items-center justify-between gap-2 rounded-md border border-bad/40 bg-badbg px-2 py-1.5">
-            <span className={cn('min-w-0 truncate text-bad', chromeText.xs)}>
-              Delete &ldquo;{selected.name}&rdquo;? This can&rsquo;t be undone.
-            </span>
-            <span className="flex shrink-0 items-center gap-1">
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={deleteSelected}
-                className={cn(
-                  'rounded-md bg-bad px-2 py-0.5 font-medium text-[var(--accent-contrast)] transition-colors hover:opacity-90',
-                  chromeText.xs,
-                )}
-              >
-                Delete
-              </button>
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                className={cn(
-                  'rounded-md px-2 py-0.5 text-muted-foreground hover:text-ink',
-                  chromeText.xs,
-                )}
-              >
-                Cancel
-              </button>
-            </span>
-          </div>
-        ) : null}
-        {notice ? (
-          <p
-            role="status"
-            className={cn(notice.tone === 'success' ? 'text-good' : 'text-bad', chromeText.xs)}
-          >
-            {notice.text}
-          </p>
-        ) : null}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() =>
+            setEditing({
+              isNew: true,
+              profile: { id: newId('tpl'), name: '', ...captureCurrent() },
+            })
+          }
+          className={cn(
+            'inline-flex h-8 items-center gap-1 rounded-md bg-primary px-2.5 font-medium text-primary-foreground pointer-coarse:h-11',
+            chromeText.xs,
+          )}
+        >
+          <SaveIcon className="h-3 w-3" aria-hidden /> Save this setup
+        </button>
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          className={actionCls}
+        >
+          <UploadIcon className="h-3 w-3" aria-hidden /> Import file
+        </button>
+        <button
+          tabIndex={!selected ? -1 : 0}
+          type="button"
+          onClick={exportSelected}
+          disabled={!selected}
+          title={selected ? `Export "${selected.name}"` : 'Pick a profile first'}
+          className={actionCls}
+        >
+          <DownloadIcon className="h-3 w-3" aria-hidden /> Export file
+        </button>
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json,application/json"
+          className="hidden"
+          aria-label="Import console profile file"
+          onChange={(e) => void onImportFile(e)}
+        />
       </div>
-      <div className="grid gap-1 border-t border-border pt-2">
-        <StudioMetaLabel>Share</StudioMetaLabel>
-        <div className="flex items-center gap-1.5">
-          <button
-            tabIndex={!selected ? -1 : 0}
-            type="button"
-            onClick={exportSelected}
-            disabled={!selected}
-            className={cn(
-              'inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-md border border-edge bg-secondary px-2 text-ink2 transition-colors hover:text-ink disabled:opacity-40',
-              chromeText.xs,
-            )}
-          >
-            <DownloadIcon className="h-3 w-3" /> Export file
-          </button>
-          <button
-            tabIndex={0}
-            type="button"
-            onClick={() => fileRef.current?.click()}
-            className={cn(
-              'inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-md border border-edge bg-secondary px-2 text-ink2 transition-colors hover:text-ink',
-              chromeText.xs,
-            )}
-          >
-            <UploadIcon className="h-3 w-3" /> Import file
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept=".json,application/json"
-            className="hidden"
-            aria-label="Import console profile file"
-            onChange={(e) => void onImportFile(e)}
-          />
-        </div>
-        <p className={cn('text-muted-foreground', chromeText['2xs'])}>
-          Export the selected profile as a file to share it; import a file another interviewer sent
-          you.
+      {notice ? (
+        <p
+          role="status"
+          className={cn(notice.tone === 'success' ? 'text-good' : 'text-bad', chromeText.xs)}
+        >
+          {notice.text}
         </p>
-      </div>
-      <div className="grid gap-1 border-t border-border pt-2">
-        <StudioMetaLabel>Save the current setup</StudioMetaLabel>
-        <div className="flex items-center gap-1.5">
-          <input
-            value={saveName}
-            onChange={(e) => setSaveName(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !isImeComposing(e)) saveProfile();
-            }}
-            aria-label="Profile name"
-            placeholder="Profile name…"
-            className={cn(
-              'h-8 min-w-0 flex-1 rounded-md border border-edge bg-secondary px-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',
-              chromeText.sm,
-            )}
-          />
-          <button
-            tabIndex={0}
-            type="button"
-            onClick={saveProfile}
-            disabled={!saveName.trim()}
-            className={cn(
-              'inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 font-medium text-primary-foreground disabled:opacity-40',
-              chromeText.sm,
-            )}
-          >
-            <SaveIcon className="h-3 w-3" /> Save
-          </button>
-        </div>
-      </div>
+      ) : null}
+      <TemplateGallery
+        {...gallery}
+        templates={templates}
+        savedIds={savedIds}
+        activeId={profileId}
+        onPick={(template) => applyProfile(template.id)}
+        onEdit={(template) => {
+          const profile = getTemplate(template.id);
+          if (profile) setEditing({ isNew: false, profile });
+        }}
+        onDelete={deleteProfile}
+        searchLabel="Search profiles"
+        searchPlaceholder="Search profiles"
+        renderPreview={({ payload }) => <ProfilePreview payload={payload} />}
+      />
+      {editing ? (
+        <ProfileEditorDialog
+          profile={editing.profile}
+          isNew={editing.isNew}
+          captureCurrent={captureCurrent}
+          onSave={saveProfile}
+          onClose={() => setEditing(null)}
+        />
+      ) : null}
     </div>
   );
+}
+
+function whatChanged({ parts }: ConsoleTemplate): string {
+  if (!parts) return 'Features, scorecard, length and focus are set.';
+  const names = { features: 'Features', scorecard: 'Scorecard', plan: 'Length and focus' };
+  return `Set: ${parts.map((part) => names[part].toLowerCase()).join(', ')}.`;
 }

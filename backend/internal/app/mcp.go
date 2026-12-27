@@ -177,7 +177,24 @@ func (h platformMCP) catalog(ctx context.Context, p *identitykit.Profile) hostmc
 			}
 		}
 	}
-	return dedupeCatalog(cat)
+	return withUsablePrompts(dedupeCatalog(cat))
+}
+
+// withUsablePrompts drops prompts whose tools are switched off. The MCP server
+// checks this again with scopes, but AI Coach, the playground and the public
+// server card list the catalog as it is.
+func withUsablePrompts(cat hostmcp.Catalog) hostmcp.Catalog {
+	names := make(map[string]struct{}, len(cat.Tools))
+	for _, t := range cat.Tools {
+		names[t.Name] = struct{}{}
+	}
+	cat.Prompts = slices.DeleteFunc(cat.Prompts, func(pr mcp.Prompt) bool {
+		return slices.ContainsFunc(pr.Requires, func(name string) bool {
+			_, ok := names[name]
+			return !ok
+		})
+	})
+	return cat
 }
 
 func mcpSignedInProfile(p *identitykit.Profile) bool {

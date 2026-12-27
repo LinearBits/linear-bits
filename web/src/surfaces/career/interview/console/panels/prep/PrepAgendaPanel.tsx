@@ -6,12 +6,16 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  BookmarkPlusIcon,
+  LayoutTemplateIcon,
   ListOrderedIcon,
   MinusIcon,
   PlusIcon,
   Trash2Icon,
 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Tooltip } from '@linearbits/design/components';
+import { useToast } from '@linearbits/shared/ui/toast';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { TextInput } from '@/components/shared/formControls';
@@ -28,9 +32,21 @@ import {
 } from '@/store/interview/prepDraftStore';
 import { countLabel } from '@/lib/utils/plural';
 import { DerivedBadge, PrepSection } from './prepUi';
+import { lazyTemplates } from '../../../templates/lazyTemplates';
+import type { TemplatesMode } from '../../../templates/RowTemplates';
+import type { AgendaPayload } from './prepTemplates';
+
+const AgendaTemplateDialog = lazyTemplates(() =>
+  import('./PrepTemplateDialogs').then((module) => module.AgendaTemplateDialog),
+);
 
 const STEP_BTN =
   'grid h-5 w-5 shrink-0 place-items-center rounded-md border border-border bg-secondary text-muted-foreground transition-colors hover:text-ink disabled:opacity-30';
+
+const TEMPLATE_BTN = cn(
+  'inline-flex min-h-6 items-center gap-1 rounded-md px-1 text-ink2 transition-colors hover:text-ink pointer-coarse:min-h-11',
+  chromeText.xs,
+);
 
 export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
   const runtime = useAppRuntime();
@@ -43,6 +59,23 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
   const mutate = (updater: (items: InterviewAgendaItem[]) => InterviewAgendaItem[]) => {
     const base = detached ? (draft.agendaOverride ?? agenda) : agenda.map((item) => ({ ...item }));
     setAgendaOverride(updater(base.map((item) => ({ ...item }))), runtime);
+  };
+
+  const { push } = useToast();
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
+  const { candidate, role, company } = draft;
+  const context = useMemo(() => ({ candidate, role, company }), [candidate, role, company]);
+  const pickPlan = (items: AgendaPayload['items'], title: string) => {
+    if (items.length === 0) return;
+    const before = detached ? draft.agendaOverride : undefined;
+    setAgendaOverride(
+      items.map((item) => ({ ...item, id: newId('agenda') })),
+      runtime,
+    );
+    push(`Run of show set to “${title}”`, 'good', {
+      label: 'Undo',
+      onClick: () => (before ? setAgendaOverride(before, runtime) : resyncAgenda(runtime)),
+    });
   };
 
   const move = (index: number, delta: number) =>
@@ -87,6 +120,35 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
         />
       }
     >
+      <div className="flex shrink-0 flex-wrap items-center gap-1">
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => setBrowsing('browse')}
+          className={TEMPLATE_BTN}
+        >
+          <LayoutTemplateIcon className="h-3 w-3" aria-hidden /> Templates
+        </button>
+        {detached ? (
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={() => setBrowsing('save')}
+            className={TEMPLATE_BTN}
+          >
+            <BookmarkPlusIcon className="h-3 w-3" aria-hidden /> Save as template
+          </button>
+        ) : null}
+      </div>
+      <AgendaTemplateDialog
+        mode={browsing}
+        context={context}
+        current={{
+          items: agenda.map(({ label, detail, minutes }) => ({ label, detail, minutes })),
+        }}
+        onUse={pickPlan}
+        onClose={() => setBrowsing(null)}
+      />
       {/* Natural height, no flex-1: inside the shell's scroller a shrunk list
           would spill its min-height rows under the caption below it. */}
       <ol className="flex shrink-0 flex-col gap-1">
@@ -105,12 +167,19 @@ export function AgendaSection({ hideTitle = false }: { hideTitle?: boolean }) {
             </span>
             <span className="min-w-0 flex-1">
               {detached ? (
-                <TextInput
-                  value={item.label}
-                  onChange={(event) => rename(index, event.target.value)}
-                  aria-label={`Section ${index + 1} name`}
-                  className="h-6 px-1.5 py-0"
-                />
+                <>
+                  <TextInput
+                    value={item.label}
+                    onChange={(event) => rename(index, event.target.value)}
+                    aria-label={`Section ${index + 1} name`}
+                    className="h-6 px-1.5 py-0"
+                  />
+                  {item.detail ? (
+                    <span className={cn('block px-1.5 text-muted-foreground', chromeText['2xs'])}>
+                      {item.detail}
+                    </span>
+                  ) : null}
+                </>
               ) : (
                 <>
                   <span className={cn('block truncate font-medium text-ink', chromeText.xs)}>

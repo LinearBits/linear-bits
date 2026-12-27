@@ -15,13 +15,19 @@
  * registry that is a version behind.
  */
 
+import { INTERVIEW_TEMPLATE_GROUPS } from './inAppTemplatesInterview';
+import { LEARNING_TEMPLATE_GROUPS } from './inAppTemplatesLearning';
+import { WORK_TEMPLATE_GROUPS } from './inAppTemplatesWork';
+
 export type InAppTemplateGroup = {
   id: string;
   name: string;
   /** What this templates, in one line an operator can act on. */
   description: string;
   /** Who consumes it. */
-  audience: 'learner' | 'operator' | 'interviewer';
+  audience: 'learner' | 'operator' | 'interviewer' | 'member';
+  /** Where it is filed. Left out, the audience decides. */
+  category?: string;
   /** Where the definitions live, repo-relative to `web/`. */
   sourcePath: string;
   /** Where it is edited, if anywhere — an admin route, or null when code-only. */
@@ -43,88 +49,9 @@ export type InAppTemplateGroup = {
 };
 
 export const IN_APP_TEMPLATE_GROUPS: readonly InAppTemplateGroup[] = [
-  {
-    id: 'plan-templates',
-    name: 'Practice plan templates',
-    description:
-      'Curated problem sequences a learner can start as their own plan — including the Easy-only Free Practice starter set and company interview tracks. Every problem is free to practice with an account (and Easy problems open without signing in), while curated sets and company tracks need Pro.',
-    audience: 'learner',
-    sourcePath: 'src/surfaces/learning/learn/plans/data/planTemplates.ts',
-    editorPath: '/admin/content?section=plans',
-    storage:
-      'Authored in the database (plan_templates) and edited in Content Studio. The entries listed here are the permanent fallback the app serves whenever the templates API returns empty or fails, so guests, offline sessions, and boot-time renders see exactly this list.',
-    count: 26,
-    entries: [
-      'free-practice',
-      'author-beast-plan',
-      'linearbits-75',
-      'linearbits-150',
-      'crack-code-signal',
-      'big-tech-interview',
-      'hard-interview',
-      'graphs-deep-dive',
-      'dynamic-programming-bootcamp',
-      'backtracking-patterns',
-      'binary-search-mastery',
-      'two-pointers-sliding-window',
-      'trees-heaps-essentials',
-      'company-google',
-      'company-meta',
-      'company-amazon',
-      'company-microsoft',
-      'company-apple',
-      'company-adobe',
-      'company-bloomberg',
-      'company-uber',
-      'company-airbnb',
-      'company-linkedin',
-      'company-salesforce',
-      'company-oracle',
-      'company-nvidia',
-    ],
-    notes:
-      'Every step in `free-practice` is a published Easy problem open with or without an account. Company tracks share the big-tech scene. The published database set can differ from this fallback — Content Studio is the authority for what learners actually see.',
-  },
-  {
-    id: 'rubric-templates',
-    name: 'Interview rubric templates',
-    description: 'Weighted scorecards an interviewer starts from when grading a session.',
-    audience: 'interviewer',
-    sourcePath: 'src/surfaces/career/interview/console/logic/rubricTemplates.ts',
-    editorPath: null,
-    storage: 'Compiled into the app. Changing one is a code change and a deploy.',
-    count: 5,
-    entries: ['balanced', 'coding', 'system-design', 'behavioral', 'full-loop'],
-    notes: 'The `balanced` template is the default applied when a session names no rubric.',
-  },
-  {
-    id: 'console-templates',
-    name: 'Interview console profiles',
-    description:
-      'A whole console setup — panel layout, config, duration, and focus areas — saved under one name.',
-    audience: 'interviewer',
-    sourcePath: 'src/surfaces/career/interview/console/consoleTemplates.ts',
-    editorPath: null,
-    storage:
-      'The built-in seeds are compiled in. Interviewers save their own on top, in browser storage on their own device — those never reach the server and cannot be audited here.',
-    count: 4,
-    entries: ['balanced', 'frontend-screen', 'system-design', 'behavioral'],
-    notes: 'Each built-in seeds its rubric from a rubric template, so the two lists move together.',
-  },
-  {
-    id: 'memory-scene-templates',
-    name: 'Memory scene starters',
-    description:
-      'Pre-arranged visual scenes a learner drops onto the canvas as the starting point for their own memory hook.',
-    audience: 'learner',
-    sourcePath: 'src/surfaces/learning/panels/problem/MemorySceneCardCreator.tsx',
-    editorPath: null,
-    storage:
-      'Compiled into the app as shape arrangements. The scenes learners produce from them are stored per learner and reviewed in Content Studio.',
-    count: 5,
-    entries: ['blank', 'hungry-dog', 'rear-loader', 'hero-signal', 'treasure-route'],
-    notes: '`blank` is the empty canvas, not a scene — it exists so the picker has a "start over".',
-  },
+  ...LEARNING_TEMPLATE_GROUPS,
+  ...INTERVIEW_TEMPLATE_GROUPS,
+  ...WORK_TEMPLATE_GROUPS,
   {
     id: 'certificate-templates',
     name: 'Certificate templates',
