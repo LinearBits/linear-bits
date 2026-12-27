@@ -189,4 +189,19 @@ describe('toolkit calculator presets', () => {
         .metrics[2]?.label,
     ).toContain('10,000 bars');
   });
+
+  it('says plainly what a zero input means', () => {
+    const sub = (preset: string, values: Record<string, number>, label: string) =>
+      evaluateCalculator(preset, values).metrics.find((entry) => entry.label === label)?.sub;
+    expect(metric('math-calculus-plotter', { x0: 1, h: 0 }, 'Secant slope Δy/Δx')).toBe('2.0001');
+    const ratio = (readsPerDay: number, writesPerDay: number) =>
+      sub('system-capacity', { readsPerDay, writesPerDay }, 'Avg / peak read QPS');
+    expect(ratio(20, 0)).toBe('Read only');
+    expect(ratio(0, 5)).toBe('Write only');
+    expect(ratio(2, 10)).toBe('Read:write = 1:5');
+    expect(ratio(20, 2)).toBe('Read:write = 10:1');
+    expect(metric('ds-operations', { elements: 8, heapNode: 3 }, 'Heap node [3] family')).toBe(
+      'L=7, R=none',
+    );
+  });
 });
