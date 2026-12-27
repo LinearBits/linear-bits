@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
 import { ChevronDown, LayoutTemplate } from 'lucide-react';
 import { announce, Button, cn, focusRing } from '@linearbits/sdk/ui';
-import type { EntryDraft } from './EntryEditor';
+import type { EntryDraft } from './journalClient';
 import {
   addEntryTemplate,
   countBlanks,

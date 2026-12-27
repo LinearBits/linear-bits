@@ -2,14 +2,8 @@ import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { PanelRightClose } from 'lucide-react';
 import { Button, cn, Field, TextArea, TextInput } from '@linearbits/sdk/ui';
 import { EntryTemplatePicker } from './EntryTemplatePicker';
-import { INVARIANT_MAX, isValidItemId, TAKEAWAY_MAX } from './journalClient';
+import { INVARIANT_MAX, isValidItemId, TAKEAWAY_MAX, type EntryDraft } from './journalClient';
 import { ITEM_GAP, SectionCard } from './ui';
-
-export interface EntryDraft {
-  readonly itemId: string;
-  readonly takeaway: string;
-  readonly invariantNote: string;
-}
 
 /** The record-a-takeaway form beside the entries; Enter saves it. */
 export function EntryEditor({

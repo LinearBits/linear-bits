@@ -2,8 +2,12 @@ import { getBlockPlugin } from '@linearbits/shared/blocks/registry';
 import { TemplateGallery } from '@linearbits/shared/templates/ui';
 import { useTemplateGalleryActions, useTemplateLibrary } from '@/lib/templates';
 import { Dialog } from '@admin/shell/overlays';
-import { PAGE_TEMPLATE_CATEGORIES, PAGE_TEMPLATES, type PageTemplate } from './pageTemplates';
-import type { PageTemplateChoice } from './PageTemplatePicker';
+import {
+  PAGE_TEMPLATE_CATEGORIES,
+  PAGE_TEMPLATES,
+  type PageTemplate,
+  type PageTemplateChoice,
+} from './pageTemplates';
 
 function PageOutline({ template }: { template: PageTemplate }) {
   return (

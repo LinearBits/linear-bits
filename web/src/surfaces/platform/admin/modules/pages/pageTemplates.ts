@@ -7,6 +7,11 @@ interface PageTemplatePayload {
   readonly root: readonly BlockNode[];
 }
 
+export interface PageTemplateChoice {
+  readonly id: string;
+  readonly title: string;
+}
+
 export type PageTemplate = TemplateDefinition<PageTemplatePayload>;
 
 export const PAGE_TEMPLATE_CATEGORIES = [

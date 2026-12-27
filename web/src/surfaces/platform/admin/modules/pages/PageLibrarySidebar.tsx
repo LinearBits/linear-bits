@@ -14,7 +14,8 @@ import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
-import { PageTemplatePicker, type PageTemplateChoice } from './PageTemplatePicker';
+import { PageTemplatePicker } from './PageTemplatePicker';
+import type { PageTemplateChoice } from './pageTemplates';
 
 interface PageLibrarySidebarProps {
   pages: PageRecord[];

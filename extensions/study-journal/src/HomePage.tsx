@@ -5,10 +5,10 @@ import { Badge, Button, cn, ConfirmDialog, MiniBarHistogramSvg } from '@linearbi
 import { usePageKeys } from './controls';
 import { useDiscardGuard } from './discardGuard';
 import { EntriesPanel } from './EntriesPanel';
-import { EntryEditor, type EntryDraft } from './EntryEditor';
+import { EntryEditor } from './EntryEditor';
 import { queryItemId } from './entryView';
 import { useJournalEntries, usePref, useSaveEntry } from './hooks';
-import { deleteJournalEntry, type JournalEntry } from './journalClient';
+import { deleteJournalEntry, type JournalEntry, type EntryDraft } from './journalClient';
 import { PAGE_PAD, SECTION_GAP } from './ui';
 
 const EDITOR_OPEN_KEY = 'pref.editor-open';
@@ -39,11 +39,7 @@ export default function HomePage() {
   const takeawayRef = useRef<HTMLTextAreaElement>(null);
   const syncMode =
     lastSyncMode ??
-    (journal.status === 'ready'
-      ? journal.syncMode
-      : host.viewer.signedIn
-        ? 'cloud'
-        : 'local');
+    (journal.status === 'ready' ? journal.syncMode : host.viewer.signedIn ? 'cloud' : 'local');
 
   useEffect(() => {
     if (focusRequest) takeawayRef.current?.focus();
@@ -145,7 +141,9 @@ export default function HomePage() {
     const saved = await save({ ...submitted, language: context.language ?? '' });
     if (!saved) return;
     journal.update((rows) => [saved, ...rows.filter((row) => row.itemId !== saved.itemId)]);
-    setDraft((prev) => (prev === submitted ? { itemId: '', takeaway: '', invariantNote: '' } : prev));
+    setDraft((prev) =>
+      prev === submitted ? { itemId: '', takeaway: '', invariantNote: '' } : prev,
+    );
     host.notify(
       syncMode === 'local-fallback'
         ? 'Saved locally on this device (cloud sync unavailable).'
@@ -191,7 +189,9 @@ export default function HomePage() {
           <BookMarked className="size-4 text-accent" aria-hidden />
           <h1 className="text-xl font-bold leading-tight text-ink">Study Journal</h1>
           <Badge
-            tone={syncMode === 'cloud' ? 'good' : syncMode === 'local-fallback' ? 'warn' : 'neutral'}
+            tone={
+              syncMode === 'cloud' ? 'good' : syncMode === 'local-fallback' ? 'warn' : 'neutral'
+            }
           >
             {syncMode === 'cloud'
               ? 'Cloud synced'

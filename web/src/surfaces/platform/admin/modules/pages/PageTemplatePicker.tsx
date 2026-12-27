@@ -2,11 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { LayoutTemplateIcon, XIcon } from 'lucide-react';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
-
-export interface PageTemplateChoice {
-  readonly id: string;
-  readonly title: string;
-}
+import type { PageTemplateChoice } from './pageTemplates';
 
 const PageTemplateDialog = lazy(() =>
   import('./PageTemplateDialog').then((module) => ({ default: module.PageTemplateDialog })),

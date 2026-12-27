@@ -34,7 +34,7 @@ import {
 import { createPageActions } from './pageMutationHelpers';
 import { usePageDetailSidebar } from './usePageDetailSidebar';
 import { PageLibrarySidebar } from './PageLibrarySidebar';
-import type { PageTemplateChoice } from './PageTemplatePicker';
+import type { PageTemplateChoice } from './pageTemplates';
 import { PageEditorHeader } from './PageEditorHeader';
 import { PageEditorPane } from './PageEditorPane';
 import { PageBlockOutlinePane } from './PageBlockOutlinePane';
