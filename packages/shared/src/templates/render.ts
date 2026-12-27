@@ -16,6 +16,8 @@ export interface RenderTemplateOptions extends TemplateFormatOptions {
    * - `keep`: the tag as written, to fill in later
    */
   readonly missing?: 'label' | 'blank' | 'keep' | undefined;
+  /** What to judge conditions by, where that is not the values that print. */
+  readonly conditions?: TemplateValues | undefined;
   /** Applied to values only, never to the template's own words. */
   readonly escape?: ((value: string) => string) | undefined;
 }
@@ -101,7 +103,8 @@ export function renderTemplateSegments(
       } else if (node.kind === 'if') {
         const before = segments.length;
         const text = segments[before - 1]?.text;
-        walk(holds(node.condition, values, variables) ? node.then : node.otherwise);
+        const known = options.conditions ?? values;
+        walk(holds(node.condition, known, variables) ? node.then : node.otherwise);
         if (segments.length === before && segments[before - 1]?.text === text) {
           leftOut = true;
           taken = node.ownLine ? 1 : 0;

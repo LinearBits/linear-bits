@@ -11,9 +11,10 @@ import {
 import { cn } from '@linearbits/design/ui/cn';
 import { Btn, INPUT_CLS } from '@linearbits/design/ui/formControls';
 import { focusRing, RADIUS_CTRL, RADIUS_SHELL } from '@linearbits/design/ui/typography';
-import { renderTemplateSegments, templateStrings } from '../render';
+import { templateExcerpt } from '../excerpt';
+import { templateStrings } from '../render';
 import { searchTemplates } from '../search';
-import type { TemplateDefinition } from '../types';
+import type { TemplateDefinition, TemplateVariable } from '../types';
 
 export interface TemplateGalleryCategory {
   readonly id: string;
@@ -63,34 +64,32 @@ const ICON_BTN = cn(
 /** The opening lines of a template with its variables shown as blanks to fill. */
 export function TemplateExcerpt({
   payload,
+  variables,
   className,
 }: {
   readonly payload: unknown;
+  readonly variables?: readonly TemplateVariable[] | undefined;
   readonly className?: string | undefined;
 }) {
   const segments = useMemo(() => {
     const text = templateStrings(payload).filter((item) => item.trim());
     const longest = text.reduce((best, item) => (item.length > best.length ? item : best), '');
-    return renderTemplateSegments(longest.slice(0, EXCERPT_CHARS * 2), {});
-  }, [payload]);
-  let left = EXCERPT_CHARS;
+    return templateExcerpt(longest, EXCERPT_CHARS, variables);
+  }, [payload, variables]);
   return (
     <p
       aria-hidden="true"
       className={cn('m-0 line-clamp-4 text-[12px] leading-relaxed text-ink3', className)}
     >
-      {segments.map((segment, index) => {
-        if (left <= 0) return null;
-        const text = segment.text.replace(/^\[\[|\]\]$/g, '').replace(/\s+/g, ' ');
-        left -= text.length;
-        return segment.kind === 'missing' ? (
+      {segments.map(({ kind, text }, index) =>
+        kind === 'missing' ? (
           <span key={index} className="rounded-sm bg-accent/12 px-1 text-ink2">
             {text}
           </span>
         ) : (
           <span key={index}>{text}</span>
-        );
-      })}
+        ),
+      )}
     </p>
   );
 }
@@ -344,7 +343,7 @@ export function TemplateGallery<T extends TemplateDefinition>({
                     {renderPreview ? (
                       renderPreview(template)
                     ) : (
-                      <TemplateExcerpt payload={template.payload} />
+                      <TemplateExcerpt payload={template.payload} variables={template.variables} />
                     )}
                   </div>
                   {(own && !editable) || meta ? (

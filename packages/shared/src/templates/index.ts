@@ -45,4 +45,5 @@ export {
   type TemplatizedPayload,
   type VariableSuggestion,
 } from './detect';
+export { templateExcerpt } from './excerpt';
 export { searchTemplates } from './search';
