@@ -9,35 +9,31 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
 import {
-  BugIcon,
-  CameraIcon,
   CheckIcon,
   CopyIcon,
-  HelpCircleIcon,
-  HeartIcon,
   HistoryIcon,
-  LightbulbIcon,
   Loader2Icon,
   MessageSquarePlusIcon,
-  ReceiptIcon,
-  SendIcon,
-  SparklesIcon,
-  StarIcon,
   TriangleAlertIcon,
-  type LucideIcon,
 } from 'lucide-react';
 import { writeClipboardText } from '../browser/clipboard';
-import {
-  feedbackScreenshotUrl,
-  listMyFeedback,
-  replyToMyFeedback,
-  submitFeedback,
-} from './feedbackApi';
+import { listMyFeedback, submitFeedback } from './feedbackApi';
 import { announceFeedbackSubmitted } from './feedbackBus';
 import { describePageContext } from './pageContext';
-import { createDraftStore, sendModifierKey } from './feedbackDraft';
-import { feedbackTargetKey, feedbackTargetLabel } from './feedbackTarget';
+import { sendModifierKey } from './feedbackDraft';
 import { useScreenshotAttachment } from './useScreenshotAttachment';
+import {
+  COUNTER_VISIBLE_AT,
+  EMPTY_DRAFT,
+  HISTORY_SCOPES,
+  KIND_OPTIONS,
+  MAX_MESSAGE,
+  draftStore,
+  seedDraft,
+  type Draft,
+  type HistoryScope,
+} from './feedbackDialogModel';
+import { HistoryRow, RatingField } from './FeedbackDialogParts';
 import {
   CharCounter,
   ContextDisclosure,
@@ -51,149 +47,16 @@ import {
 } from './feedbackShell';
 import {
   FEEDBACK_SEVERITIES,
-  feedbackKindLabel,
   feedbackSeverityLabel,
-  feedbackStatusLabel,
   isFeedbackOpen,
   type FeedbackKind,
   type FeedbackPageContext,
   type FeedbackRecord,
   type FeedbackReply,
-  type FeedbackSeverity,
   type FeedbackTarget,
 } from './types';
 import './feedbackLauncher.css';
 import './feedback.css';
-
-const MAX_MESSAGE = 8000;
-/** Mirrors maxReplyLen in internal/feedback/replies.go — the server truncates
- * silently above it, so a smaller client cap would drop words for no reason. */
-const MAX_REPLY = 8000;
-const DRAFT_KEY = 'linear-pad:feedback-draft';
-
-/** Below this the counter is noise; a reporter writing three lines does not need a budget. */
-const COUNTER_VISIBLE_AT = Math.round(MAX_MESSAGE * 0.6);
-
-type KindOption = {
-  readonly id: FeedbackKind;
-  readonly label: string;
-  readonly icon: LucideIcon;
-  readonly tone: string;
-  readonly placeholder: string;
-};
-
-/**
- * The six kinds a person actually has in mind when they reach for a feedback
- * button. "Other" exists in the data model but is not offered here — asking
- * someone to self-classify into a nothing-bucket produces worse reports than
- * letting them pick the closest real one.
- */
-const KIND_OPTIONS: readonly KindOption[] = [
-  {
-    id: 'bug',
-    label: 'Bug',
-    icon: BugIcon,
-    tone: '#f87171',
-    placeholder:
-      'What did you do, what did you expect, and what happened instead?\n\nSteps help enormously — even rough ones.',
-  },
-  {
-    id: 'idea',
-    label: 'Idea',
-    icon: LightbulbIcon,
-    tone: '#fbbf24',
-    placeholder: "What would you like to be able to do that you can't today?",
-  },
-  {
-    id: 'improvement',
-    label: 'Improvement',
-    icon: SparklesIcon,
-    tone: '#38bdf8',
-    placeholder: 'What works, but works badly? Tell us where it slows you down.',
-  },
-  {
-    id: 'praise',
-    label: 'Praise',
-    icon: HeartIcon,
-    tone: '#f472b6',
-    placeholder: 'What clicked for you? Knowing what to keep is as useful as knowing what to fix.',
-  },
-  {
-    id: 'question',
-    label: 'Question',
-    icon: HelpCircleIcon,
-    tone: '#a78bfa',
-    placeholder: 'What are you trying to figure out?',
-  },
-  {
-    // Money is waiting on this one, so it is routed at high priority and
-    // labelled as a request, not an opinion.
-    id: 'refund',
-    label: 'Refund',
-    icon: ReceiptIcon,
-    tone: '#34d399',
-    placeholder:
-      'Which charge would you like refunded, and why? The date or the amount is enough to find it.',
-  },
-];
-
-type Draft = {
-  kind: FeedbackKind;
-  severity: FeedbackSeverity | '';
-  subject: string;
-  message: string;
-  rating: number;
-  contactEmail: string;
-  allowContact: boolean;
-  /** Which target the words were written about (`type:id`, '' for none). */
-  targetKey: string;
-};
-
-const EMPTY_DRAFT: Draft = {
-  kind: 'bug',
-  severity: '',
-  subject: '',
-  message: '',
-  rating: 0,
-  contactEmail: '',
-  allowContact: false,
-  targetKey: '',
-};
-
-/**
- * The words survive a close; the address and the consent flag never do. A draft
- * restored on a shared machine must not carry someone else's contact details.
- */
-const draftStore = createDraftStore<Draft>(DRAFT_KEY, EMPTY_DRAFT, [
-  'kind',
-  'severity',
-  'subject',
-  'message',
-  'targetKey',
-]);
-
-/**
- * The saved draft, but only when it was written about the same thing this
- * opening is about. Words about one lesson must not reappear under another
- * lesson's chip — or under no chip at all, filed as general feedback.
- */
-function seedDraft(
-  target: FeedbackTarget | undefined,
-  initialKind: FeedbackKind | undefined,
-  initialMessage: string | undefined,
-): Draft {
-  const targetKey = feedbackTargetKey(target);
-  const stored = draftStore.read();
-  const base =
-    stored.targetKey === targetKey && (!initialKind || stored.kind === initialKind)
-      ? stored
-      : { ...EMPTY_DRAFT, targetKey };
-  return {
-    ...base,
-    ...(initialKind ? { kind: initialKind } : {}),
-    ...(initialMessage ? { message: initialMessage } : {}),
-  };
-}
 
 type SendResult = Awaited<ReturnType<typeof submitFeedback>>;
 
@@ -203,21 +66,6 @@ type SendResult = Awaited<ReturnType<typeof submitFeedback>>;
  * Keyed by account, so someone who signs in next starts clean.
  */
 let sendInFlight: { account: string; request: Promise<SendResult> } | null = null;
-
-/** Which half of their history a reporter is looking at. */
-type HistoryScope = 'open' | 'closed' | 'all';
-
-/**
- * `all` leads and is the default: someone opening their history has usually come
- * back to see what we did about a report, and the answer to that lives on a
- * closed one. Narrowing to the open half is the deliberate act, not the
- * starting position.
- */
-const HISTORY_SCOPES: readonly { value: HistoryScope; label: string }[] = [
-  { value: 'all', label: 'All' },
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
-];
 
 export interface FeedbackDialogProps {
   open: boolean;
@@ -943,208 +791,5 @@ export function FeedbackDialog({
         </>
       )}
     </FeedbackPanel>
-  );
-}
-
-/**
- * The 1–5 satisfaction score. Buttons rather than a range input: the value is
- * five discrete opinions, and a slider invites a precision nobody has about how
- * much they liked something.
- */
-function RatingField({
-  labelId,
-  value,
-  onChange,
-}: {
-  labelId: string;
-  value: number;
-  onChange: (next: number) => void;
-}) {
-  return (
-    <div className="lb-fb-field" data-stacked="true">
-      <span className="lb-fb-label" id={labelId}>
-        How is it going? (optional)
-      </span>
-      <div className="lb-fb-rating" role="group" aria-labelledby={labelId}>
-        {[1, 2, 3, 4, 5].map((score) => (
-          <button
-            tabIndex={0}
-            key={score}
-            type="button"
-            className="lb-fb-rating__star"
-            // Re-pressing the current score clears it: a rating you cannot take
-            // back is a rating people stop giving.
-            aria-pressed={value >= score}
-            aria-label={`${score} out of 5`}
-            onClick={() => onChange(value === score ? 0 : score)}
-          >
-            <StarIcon
-              size={16}
-              aria-hidden="true"
-              fill={value >= score ? 'currentColor' : 'none'}
-            />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/**
- * One report in the reporter's own history, with the conversation attached.
- *
- * The reply endpoint has existed since the support-thread migration and no
- * reporter-facing surface ever called it: an operator could answer a ticket and
- * the person who filed it could only read the answer in an email, with no way
- * back except starting a second report. This is the way back.
- */
-function HistoryRow({
-  item,
-  expanded,
-  onToggle,
-  onReplied,
-}: {
-  item: FeedbackRecord;
-  expanded: boolean;
-  onToggle: () => void;
-  onReplied: (reply: FeedbackReply) => void;
-}) {
-  const [reply, setReply] = useState('');
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState('');
-  const sendingReplyRef = useRef(false);
-  const mountedRef = useRef(true);
-
-  useEffect(
-    () => () => {
-      mountedRef.current = false;
-    },
-    [],
-  );
-
-  const replies = item.replies ?? [];
-  const count = item.replyCount ?? replies.length;
-  const answered = item.lastReplyRole === 'operator';
-
-  const send = useCallback(async () => {
-    const body = reply.trim();
-    if (!body || sending || sendingReplyRef.current) return;
-    sendingReplyRef.current = true;
-    setSending(true);
-    setError('');
-    try {
-      const res = await replyToMyFeedback(item.id, body);
-      if (!mountedRef.current) return;
-      if (!res.ok) {
-        setError(res.error || 'Could not send that reply.');
-        return;
-      }
-      setReply('');
-      onReplied(res.data);
-    } finally {
-      sendingReplyRef.current = false;
-      if (mountedRef.current) {
-        setSending(false);
-      }
-    }
-  }, [item.id, onReplied, reply, sending]);
-
-  return (
-    <li className="lb-fb-history__row" data-expanded={expanded ? 'true' : undefined}>
-      <div className="lb-fb-history__head">
-        <span className="lb-fb-history__kind">{feedbackKindLabel(item.kind)}</span>
-        <span className="lb-fb-history__status" data-open={isFeedbackOpen(item.status)}>
-          {feedbackStatusLabel(item.status)}
-        </span>
-        {answered ? <span className="lb-fb-history__flag">Replied</span> : null}
-        <span className="lb-fb-history__ref">{item.reference}</span>
-      </div>
-      <p className="lb-fb-history__subject">{item.subject || item.message}</p>
-      {item.targetId ? (
-        <p className="lb-fb-history__about">
-          About {feedbackTargetLabel({ id: item.targetId, label: item.targetLabel ?? '' })}
-        </p>
-      ) : null}
-      {/* The one place an operator's resolution reaches the person who reported it. */}
-      {item.resolution ? <p className="lb-fb-history__resolution">{item.resolution}</p> : null}
-
-      <div className="lb-fb-history__actions">
-        <button
-          tabIndex={0}
-          type="button"
-          className="lb-fb-link"
-          aria-expanded={expanded}
-          onClick={onToggle}
-        >
-          {expanded ? 'Hide conversation' : count > 0 ? `Conversation (${count})` : 'Add a note'}
-        </button>
-        {item.hasScreenshot ? (
-          <a
-            className="lb-fb-link"
-            href={feedbackScreenshotUrl(item.id)}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <CameraIcon size={12} aria-hidden="true" /> Your screenshot
-          </a>
-        ) : null}
-      </div>
-
-      {expanded ? (
-        <div className="lb-fb-thread">
-          {replies.length === 0 ? (
-            <p className="lb-fb-muted lb-fb-muted--tight">
-              No replies yet. Anything you add here reaches the same people.
-            </p>
-          ) : (
-            replies.map((entry) => (
-              <div
-                key={entry.id}
-                className="lb-fb-thread__msg"
-                data-role={entry.authorRole === 'operator' ? 'operator' : 'reporter'}
-              >
-                <span className="lb-fb-thread__who">
-                  {entry.authorRole === 'operator' ? entry.authorName || 'LinearBits' : 'You'}
-                </span>
-                <p>{entry.body}</p>
-              </div>
-            ))
-          )}
-          <div className="lb-fb-thread__compose">
-            <label className="lb-fb-sr" htmlFor={`${item.id}-reply`}>
-              Reply to {item.reference}
-            </label>
-            <textarea
-              id={`${item.id}-reply`}
-              className="lb-fb-input lb-fb-input--sm"
-              rows={2}
-              maxLength={MAX_REPLY}
-              value={reply}
-              placeholder="Add anything that would help…"
-              onChange={(event) => setReply(event.target.value)}
-            />
-            <button
-              tabIndex={0}
-              type="button"
-              className="lb-fb-btn lb-fb-btn--primary lb-fb-btn--sm"
-              disabled={sending || reply.trim().length === 0}
-              onClick={() => void send()}
-            >
-              {sending ? (
-                <Loader2Icon size={13} className="lb-fb-spin" aria-hidden="true" />
-              ) : (
-                <SendIcon size={13} aria-hidden="true" />
-              )}
-              Send
-            </button>
-          </div>
-          {error ? (
-            <p className="lb-fb-muted lb-fb-muted--tight lb-fb-muted--warn" role="alert">
-              {error}
-            </p>
-          ) : null}
-        </div>
-      ) : null}
-    </li>
   );
 }
