@@ -153,7 +153,11 @@ func (r *Repository) HydrateExportedVersions(ctx context.Context, profileID stri
 			continue
 		}
 		version, err := r.getVersion(ctx, profileID, itemID, when)
-		if err != nil || version == nil || len(version.Doc) == 0 {
+		if err != nil {
+			slog.Error("problemcanvas: exported drawing is missing its content", "profile", profileID, "item", itemID, "error", err)
+			continue
+		}
+		if version == nil || len(version.Doc) == 0 {
 			continue
 		}
 		row["doc"] = version.Doc

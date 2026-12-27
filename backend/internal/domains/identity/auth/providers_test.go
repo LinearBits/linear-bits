@@ -807,3 +807,25 @@ func TestOAuthCallbackCookielessPrefetchDoesNotConsumeState(t *testing.T) {
 		t.Fatalf("legitimate callback failed after prefetch: got=%+v consumeCalls=%d status=%d", got, store.consumeCalls, browserRec.Code)
 	}
 }
+
+type failingBeginOTPStore struct{ *providerTestStore }
+
+func (failingBeginOTPStore) BeginOTPVerification(context.Context, string, string, []byte, int) (*OTPChallenge, error) {
+	return nil, errors.New("connection refused")
+}
+
+func TestOTPVerifyDoesNotBlameTheCodeForAFailedLookup(t *testing.T) {
+	h := &Handler{profiles: failingBeginOTPStore{newProviderTestStore()}, sessions: scs.New(), otp: &fakeOTPProvider{approved: true}}
+	verify := h.SessionMiddleware(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.sessions.Put(r.Context(), otpBindingKey, "binding")
+		h.handleOTPVerify(w, r)
+	}))
+	r := httptest.NewRequest(http.MethodPost, "/api/auth/otp/verify",
+		strings.NewReader(`{"challenge_id":"challenge-1","code":"123456"}`))
+	r.RemoteAddr = "192.0.2.82:4321"
+	w := httptest.NewRecorder()
+	verify.ServeHTTP(w, r)
+	if w.Code != http.StatusServiceUnavailable || strings.Contains(w.Body.String(), "expired") {
+		t.Fatalf("status=%d body=%s, want 503 without blaming the code", w.Code, w.Body.String())
+	}
+}

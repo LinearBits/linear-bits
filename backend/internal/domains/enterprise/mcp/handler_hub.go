@@ -371,7 +371,11 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 		}
 	}
 	rec, err := h.svc.store.GetExternalServer(r.Context(), p.ID, serverID)
-	if err != nil || rec == nil {
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "the server was saved but could not be reloaded; refresh the page")
+		return
+	}
+	if rec == nil {
 		httputil.WriteErr(w, http.StatusNotFound, "server not found")
 		return
 	}

@@ -136,7 +136,7 @@ func (h *Handler) handleYouTubeStudioUpsertArticle(w http.ResponseWriter, r *htt
 			existing.Pattern = *input.Pattern
 		}
 		if input.ReadMinutes > 0 {
-			existing.ReadMinutes = input.ReadMinutes
+			existing.ReadMinutes = min(input.ReadMinutes, maxStudioEstimatedMinutes)
 		} else if existing.ReadMinutes <= 0 {
 			existing.ReadMinutes = 8
 		}

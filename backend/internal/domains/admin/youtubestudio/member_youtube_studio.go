@@ -143,7 +143,7 @@ func (h *Handler) handleMemberYouTubeScripts(w http.ResponseWriter, r *http.Requ
 	}
 	items, err := store.List(r.Context(), actor.ID)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio scripts unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "studio scripts unavailable")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -186,7 +186,7 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 			return
 		}
 		if err != nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "script could not be saved")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "script could not be saved")
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -203,7 +203,7 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "script could not be deleted")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "script could not be deleted")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

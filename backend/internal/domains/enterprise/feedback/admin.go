@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -313,8 +314,15 @@ func (h *Handler) validatePatch(ctx context.Context, patch *Patch) string {
 
 	if patch.AssigneeID != nil {
 		v := strings.TrimSpace(*patch.AssigneeID)
-		if v != "" && !h.isAssignableOperator(ctx, v) {
-			return "assignee must be a feedback operator"
+		if v != "" {
+			assignable, err := h.isAssignableOperator(ctx, v)
+			if err != nil {
+				slog.Warn("feedback: operator roster unavailable", "error", err)
+				return "the operator list could not be loaded, so the assignee was not checked; try again"
+			}
+			if !assignable {
+				return "assignee must be a feedback operator"
+			}
 		}
 		patch.AssigneeID = &v
 	}
@@ -373,24 +381,24 @@ func listFilterFromRequest(r *http.Request, actor *identitykit.Profile) ListFilt
 // isAssignableOperator keeps assignment to the roster the picker offers: an
 // arbitrary profile id would otherwise 500 on a malformed uuid, or hand the
 // ticket to someone who cannot open the inbox.
-func (h *Handler) isAssignableOperator(ctx context.Context, id string) bool {
+func (h *Handler) isAssignableOperator(ctx context.Context, id string) (bool, error) {
 	if _, err := database.ParseUUID(id); err != nil {
-		return false
+		return false, nil
 	}
 	store, ok := h.repo.(assigneeStore)
 	if !ok {
-		return true
+		return true, nil
 	}
 	rows, err := store.Assignees(ctx)
 	if err != nil {
-		return false
+		return false, err
 	}
 	for _, row := range rows {
 		if strings.EqualFold(row.ID, id) {
-			return true
+			return true, nil
 		}
 	}
-	return false
+	return false, nil
 }
 
 func (h *Handler) handleAdminDelete(w http.ResponseWriter, r *http.Request) {

@@ -388,6 +388,7 @@ func (g *Guard) checkLevels(ctx context.Context, now time.Time) {
 	}
 	mtd, err := g.monthToDate(ctx, now)
 	if err != nil {
+		slog.Warn("aispend: ceiling alert check skipped; month-to-date spend unreadable", "error", err)
 		return
 	}
 	ratio := mtd / float64(g.ceiling)

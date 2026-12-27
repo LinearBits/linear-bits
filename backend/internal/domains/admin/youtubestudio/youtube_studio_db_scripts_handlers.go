@@ -23,6 +23,10 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid script payload")
 		return
 	}
+	if input.LeetcodeNumber != nil && !validLeetcodeNumber(*input.LeetcodeNumber) {
+		httputil.WriteErr(w, http.StatusBadRequest, leetcodeNumberRule)
+		return
+	}
 	now := time.Now().UTC()
 	id := strings.TrimSpace(input.ID)
 	if id == "" {
@@ -228,8 +232,8 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 				existing.LeetcodeNumber = nil
 			} else {
 				var n int
-				if err := json.Unmarshal(input.LeetcodeNumber, &n); err != nil {
-					return nil, studioInputError{"leetcodeNumber must be a whole number or null"}
+				if err := json.Unmarshal(input.LeetcodeNumber, &n); err != nil || !validLeetcodeNumber(n) {
+					return nil, studioInputError{leetcodeNumberRule}
 				}
 				existing.LeetcodeNumber = &n
 			}
@@ -300,9 +304,17 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 
 		if hasVersionMutation {
 			if input.CreateNewVersion || len(existing.Versions) == 0 {
-				txText := derefStr(input.Transcript)
-				if input.Transcript == nil && len(existing.Versions) > 0 {
-					txText = existing.Versions[len(existing.Versions)-1].Transcript
+				// What the request leaves out comes from the version being
+				// edited, which need not be the newest one.
+				txText, blocks, chapters := derefStr(input.Transcript), input.Blocks, input.Chapters
+				if base := activeScriptVersion(existing); base != nil && input.Transcript == nil {
+					txText = base.Transcript
+					if len(blocks) == 0 {
+						blocks = base.BlocksJSON
+					}
+					if len(chapters) == 0 {
+						chapters = base.ChaptersJSON
+					}
 				}
 				words := countSpokenWords(txText)
 				estSec := estimateSecondsFromWords(words)
@@ -333,8 +345,8 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 					EstSeconds:     estSec,
 					SpokenWords:    words,
 					Transcript:     txText,
-					BlocksJSON:     normalizeJSONOrDefault(input.Blocks, "[]"),
-					ChaptersJSON:   normalizeJSONOrDefault(input.Chapters, "[]"),
+					BlocksJSON:     cloneRawMessage(normalizeJSONOrDefault(blocks, "[]")),
+					ChaptersJSON:   cloneRawMessage(normalizeJSONOrDefault(chapters, "[]")),
 					Notes:          strings.TrimSpace(derefStr(input.Notes)),
 					CreatedAt:      now,
 				}

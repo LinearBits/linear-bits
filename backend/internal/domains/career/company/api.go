@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/mail"
@@ -95,8 +96,12 @@ func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 	in.Message = strings.TrimSpace(pgtext.Text(in.Message))
 	in.Topic = sanitizeTopic(strings.TrimSpace(in.Topic))
 
-	if in.Name == "" || len(in.Name) > maxNameLen {
+	if in.Name == "" {
 		httputil.WriteErr(w, http.StatusBadRequest, "please provide your name")
+		return
+	}
+	if utf8.RuneCountInString(in.Name) > maxNameLen {
+		httputil.WriteErr(w, http.StatusBadRequest, fmt.Sprintf("name must be %d characters or fewer", maxNameLen))
 		return
 	}
 	if len(in.Email) > maxEmailLen {
@@ -111,8 +116,12 @@ func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 	// ParseAddress also accepts `Name <a@b>` forms; store and reply to the bare
 	// address so the lead row never carries a display name as its email.
 	in.Email = addr.Address
-	if n := len(in.Message); n < minMessageLen || n > maxMessageLen {
+	switch n := utf8.RuneCountInString(in.Message); {
+	case n < minMessageLen:
 		httputil.WriteErr(w, http.StatusBadRequest, "please include a short message")
+		return
+	case n > maxMessageLen:
+		httputil.WriteErr(w, http.StatusBadRequest, fmt.Sprintf("message must be %d characters or fewer", maxMessageLen))
 		return
 	}
 	if len(in.Topic) > maxTopicLen {

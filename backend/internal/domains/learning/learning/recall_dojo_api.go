@@ -98,7 +98,11 @@ func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requi
 	}
 	if requireDojo && !freeLearningPolicy(r.Context(), h.engine) {
 		resolved, err := h.engine.Resolve(r.Context(), tokenResolveOptions(p))
-		if err != nil || resolved == nil {
+		if err != nil {
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "dojo access unavailable")
+			return nil, false
+		}
+		if resolved == nil {
 			httputil.WriteErr(w, http.StatusServiceUnavailable, "dojo access unavailable")
 			return nil, false
 		}
@@ -349,7 +353,7 @@ func (h *Handler) handleUnlockRecallDojo(w http.ResponseWriter, r *http.Request)
 	}
 	price, available, err := h.engine.TokenPriceForE(r.Context(), entitlementkit.TokenActionDojoSession)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "dojo token price unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "dojo token price unavailable")
 		return
 	}
 	if !available || price.TargetKind != entitlementkit.TokenTargetDojo {

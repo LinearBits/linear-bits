@@ -164,3 +164,27 @@ func TestAFailedRevocationIsReported(t *testing.T) {
 		})
 	}
 }
+
+type failingServerStore struct{ *memStore }
+
+func (failingServerStore) GetExternalServer(context.Context, string, string) (*externalServerWithSecret, error) {
+	return nil, errors.New("db timeout")
+}
+
+func TestPlaygroundDoesNotCallAServerMissingWhenItCouldNotBeRead(t *testing.T) {
+	mux := http.NewServeMux()
+	New(Deps{Store: failingServerStore{newMemStore()}, Auth: fakeAuth{p: &identitykit.Profile{ID: "p1"}}}).Register(mux)
+	for path, body := range map[string]string{
+		"/api/mcp/playground/call":     `{"source":"s1","tool":"t"}`,
+		"/api/mcp/playground/resource": `{"source":"s1","uri":"x://y"}`,
+		"/api/mcp/playground/prompt":   `{"source":"s1","prompt":"n"}`,
+	} {
+		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Fatalf("%s status = %d %s, want 503", path, rec.Code, rec.Body.String())
+		}
+	}
+}

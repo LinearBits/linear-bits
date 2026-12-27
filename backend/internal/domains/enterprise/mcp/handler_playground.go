@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -100,7 +101,9 @@ func (h *Handler) handlePlaygroundCatalog(w http.ResponseWriter, r *http.Request
 		},
 	}
 	servers, err := h.svc.store.ListExternalServers(ctx, p.ID)
-	if err == nil {
+	if err != nil {
+		slog.Warn("mcp: playground catalog is missing the member's external servers", "profile_id", p.ID, "error", err)
+	} else {
 		for _, srv := range servers {
 			if !srv.Enabled {
 				continue
@@ -204,7 +207,11 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rec, err := h.svc.store.GetExternalServer(ctx, p.ID, body.Source)
-	if err != nil || rec == nil || !rec.Enabled {
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "external server could not be loaded; try again")
+		return
+	}
+	if rec == nil || !rec.Enabled {
 		httputil.WriteErr(w, http.StatusNotFound, "external server not found or disabled")
 		return
 	}
@@ -287,7 +294,11 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 		return
 	}
 	rec, err := h.svc.store.GetExternalServer(ctx, p.ID, body.Source)
-	if err != nil || rec == nil || !rec.Enabled {
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "external server could not be loaded; try again")
+		return
+	}
+	if rec == nil || !rec.Enabled {
 		httputil.WriteErr(w, http.StatusNotFound, "external server not found or disabled")
 		return
 	}
@@ -374,7 +385,11 @@ func (h *Handler) handlePlaygroundGetPrompt(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	rec, err := h.svc.store.GetExternalServer(ctx, p.ID, body.Source)
-	if err != nil || rec == nil || !rec.Enabled {
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "external server could not be loaded; try again")
+		return
+	}
+	if rec == nil || !rec.Enabled {
 		httputil.WriteErr(w, http.StatusNotFound, "external server not found or disabled")
 		return
 	}

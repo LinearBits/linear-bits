@@ -266,7 +266,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 		needsPlan, err := h.problemUnlockNeedsPlan(r.Context(), p, req.TargetID)
 		if err != nil {
 			setTokenCacheHeaders(w)
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlement service unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "entitlement service unavailable")
 			return
 		}
 		if needsPlan {

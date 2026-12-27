@@ -20,14 +20,14 @@ const (
 	// analyticsConfigFailureTTL holds the fallback after a failed read so a
 	// struggling database is not queried again by every telemetry event and
 	// every public config request.
-	analyticsConfigFailureTTL = 5 * time.Second
+	analyticsConfigFailureTTL   = 5 * time.Second
 	maxAnalyticsAlertRules      = 200
 	telemetryLogRetentionDays   = 90
 	telemetryPruneInterval      = time.Hour
 	telemetryLogPruneBatch      = 1000
 	maxTelemetryLogPruneBatches = 20
-	referenceGTMContainer     = "GTM-TLLQ6NR3"
-	referenceGA4Property      = "G-64QKHT19SV"
+	referenceGTMContainer       = "GTM-TLLQ6NR3"
+	referenceGA4Property        = "G-64QKHT19SV"
 )
 
 var validIntegrationProviders = map[string]bool{
@@ -395,6 +395,7 @@ func (h *Handler) queryCoalescedTelemetryAlerts(
 		pgkit.LiteralSQL(" from platform.analytics_telemetry_logs where created_at >= now() - ($1::int * interval '1 hour')"),
 	}, "").SQL()
 	if err := h.db.Pool().QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
+		slog.Warn("admin: telemetry alert metrics unreadable; their rules read as zero", "error", err)
 		return
 	}
 	for i, mk := range keys {

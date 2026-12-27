@@ -74,7 +74,7 @@ func (h *Handler) handleMemberCreativeDocuments(w http.ResponseWriter, r *http.R
 	}
 	items, err := store.List(r.Context(), actor.ID, kind)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio documents unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "studio documents unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, items)
@@ -116,7 +116,7 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 			return
 		}
 		if err != nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "document could not be saved")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "document could not be saved")
 			return
 		}
 		httputil.WriteJSON(w, http.StatusOK, memberCreativeDocument{ID: id, Document: input.Document, Revision: next})
@@ -129,7 +129,7 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 	if err := store.Delete(r.Context(), actor.ID, kind, id, input.Revision); errors.Is(err, errMemberScriptConflict) {
 		httputil.WriteErr(w, http.StatusConflict, "document changed in another session")
 	} else if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "document could not be deleted")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "document could not be deleted")
 	} else {
 		w.WriteHeader(http.StatusNoContent)
 	}

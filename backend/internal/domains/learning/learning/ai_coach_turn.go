@@ -79,7 +79,11 @@ func (h *Handler) handleSendAICoachMessage(w http.ResponseWriter, r *http.Reques
 	}
 
 	client, status, err := h.resolveCoachClient(ctx, owner)
-	if err != nil || client == nil {
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "AI provider settings could not be loaded. Try again shortly.")
+		return
+	}
+	if client == nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "No AI provider is configured. Add a key in Settings → AI Providers.")
 		return
 	}
@@ -163,7 +167,11 @@ func (h *Handler) handleConfirmAICoachTool(w http.ResponseWriter, r *http.Reques
 	}
 
 	client, status, err := h.resolveCoachClient(ctx, owner)
-	if err != nil || client == nil {
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "AI provider settings could not be loaded. Try again shortly.")
+		return
+	}
+	if client == nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "No AI provider is configured. Add a key in Settings → AI Providers.")
 		return
 	}
@@ -370,6 +378,7 @@ func (h *Handler) executeCoachChatTurn(
 	})
 	if err != nil {
 		refund()
+		logMLFailure(ctx, "learning coach: turn failed", err, "thread_id", thread.ID, "provider", client.Provider())
 		msg := "AI Coach could not complete this turn. Check your AI provider settings and try again."
 		if stream {
 			sse.send("error", map[string]any{"error": msg})

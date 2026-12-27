@@ -178,7 +178,11 @@ func (h *Handler) applySubscriptionToProfile(r *http.Request, profileID string, 
 // is still billing, "" otherwise or when it cannot be read.
 func (h *Handler) livePlanSubscriptionID(ctx context.Context, profileID string) string {
 	state, err := h.repo.GetByProfileID(ctx, profileID)
-	if err != nil || state == nil || !planSubscriptionBilling(state.SubscriptionStatus) {
+	if err != nil {
+		slog.Warn("billing: duplicate plan check skipped; prior subscription unreadable", "profile", profileID, "error", err)
+		return ""
+	}
+	if state == nil || !planSubscriptionBilling(state.SubscriptionStatus) {
 		return ""
 	}
 	return strings.TrimSpace(state.StripeSubscriptionID)
@@ -205,7 +209,12 @@ func (h *Handler) checkDuplicatePlanSubscription(ctx context.Context, profileID,
 		return
 	}
 	state, err := h.repo.GetByProfileID(ctx, profileID)
-	if err != nil || state == nil || !planSubscriptionBilling(state.SubscriptionStatus) {
+	if err != nil {
+		slog.Warn("billing: duplicate plan check skipped; current subscription unreadable",
+			"profile", profileID, "previous_subscription", prior, "error", err)
+		return
+	}
+	if state == nil || !planSubscriptionBilling(state.SubscriptionStatus) {
 		return
 	}
 	current := strings.TrimSpace(state.StripeSubscriptionID)
