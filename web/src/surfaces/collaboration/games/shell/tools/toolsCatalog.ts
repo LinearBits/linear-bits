@@ -17,29 +17,18 @@ export const TOOLS: ToolDef[] = [{ id: 'shared-timer', accent: '#f59e0b', minTea
 
 /**
  * Team tools that live elsewhere on the platform: the gallery shows them beside
- * the room tools and links out. Planning Poker is the interview board's
- * (`surfaces/career/interview/planning-poker`), opened with `?tool=poker`.
+ * the room tools and links out. Both are session tools of the interview board
+ * (`surfaces/career/interview/toolkit`), opened with `?tool=<id>`.
  */
 export interface LinkedToolDef {
-  id: 'planning-poker';
+  id: 'planning-poker' | 'retro-board';
   accent: string;
   minTeam: number;
 }
 
 export const LINKED_TOOLS: LinkedToolDef[] = [
   { id: 'planning-poker', accent: '#0891b2', minTeam: 2 },
-];
-
-/** Roadmap tools shown as disabled cards in the gallery (intentional stubs). */
-export interface RoadmapTool {
-  id: string;
-  accent: string;
-  nameKey: 'retroName';
-  taglineKey: 'retroTagline';
-}
-
-export const ROADMAP_TOOLS: RoadmapTool[] = [
-  { id: 'retro-board', accent: '#a855f7', nameKey: 'retroName', taglineKey: 'retroTagline' },
+  { id: 'retro-board', accent: '#a855f7', minTeam: 2 },
 ];
 
 export function getTool(id: string | null | undefined): ToolDef | null {

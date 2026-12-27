@@ -1,21 +1,15 @@
 /**
- * The Tools section browser — live tools plus intentional roadmap stubs.
+ * The Tools section browser — room tools plus the session tools it links to.
  */
-import { ArrowRightIcon, LockIcon, UsersIcon, WrenchIcon } from 'lucide-react';
+import { ArrowRightIcon, UsersIcon, WrenchIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { PageGrid, PageSection, PageStack } from '@linearbits/sdk/ui';
 import { useArcadeStrings } from '../locale';
 import type { ArcadeStrings } from '../locale/messages';
 import { ToolsSceneArt } from '../landing/landingArt';
 import { cn } from '../../lib/utils/cn';
-import { planningPokerHref } from '../../lib/navigation/gamesRoute';
-import {
-  LINKED_TOOLS,
-  ROADMAP_TOOLS,
-  TOOLS,
-  type LinkedToolDef,
-  type ToolId,
-} from './toolsCatalog';
+import { planningPokerHref, retroBoardHref } from '../../lib/navigation/gamesRoute';
+import { LINKED_TOOLS, TOOLS, type LinkedToolDef, type ToolId } from './toolsCatalog';
 
 const TOOL_CARD_MIN = '28rem';
 
@@ -29,6 +23,12 @@ const TOOL_COPY: Record<
     desc: t.tools.pokerDesc,
     cta: t.tools.open,
   }),
+  'retro-board': (t) => ({
+    name: t.tools.retroName,
+    tagline: t.tools.retroTagline,
+    desc: t.tools.retroDesc,
+    cta: t.tools.open,
+  }),
   'shared-timer': (t) => ({
     name: t.tools.timerName,
     tagline: t.tools.timerTagline,
@@ -39,6 +39,7 @@ const TOOL_COPY: Record<
 
 const LINKED_HREF: Record<LinkedToolDef['id'], () => string> = {
   'planning-poker': planningPokerHref,
+  'retro-board': retroBoardHref,
 };
 
 export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
@@ -77,7 +78,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
                 >
                   <div className="relative h-40 w-full shrink-0 overflow-hidden sm:h-auto sm:w-52">
                     <div className="absolute inset-0 transition-transform duration-500 group-hover:scale-[1.06] motion-reduce:transition-none motion-reduce:group-hover:scale-100">
-                      <ToolsSceneArt className="h-full w-full" />
+                      <ToolsSceneArt tool={tool.id} className="h-full w-full" />
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-[var(--erp-panel-pad,1.25rem)]">
@@ -109,43 +110,6 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
           })}
         </PageGrid>
       </PageSection>
-
-      {ROADMAP_TOOLS.length > 0 ? (
-        <PageSection
-          id="planned-tools"
-          title={t.tools.planned}
-          description={t.tools.comingSoon}
-          icon={LockIcon}
-          count={ROADMAP_TOOLS.length}
-          padded
-        >
-          <PageGrid as="ul" min={TOOL_CARD_MIN} fit label={t.tools.planned}>
-            {ROADMAP_TOOLS.map((tool) => (
-              <li key={tool.id} className="flex">
-                <div
-                  aria-disabled
-                  className="relative flex w-full flex-col overflow-hidden rounded-[1.75rem] border border-dashed border-edge2 bg-panel/40 text-start opacity-80 sm:flex-row"
-                >
-                  <div
-                    className="relative flex h-28 w-full shrink-0 items-center justify-center sm:h-auto sm:w-40"
-                    style={{
-                      background: `linear-gradient(135deg, color-mix(in srgb, ${tool.accent} 28%, transparent), transparent)`,
-                    }}
-                  >
-                    <LockIcon className="h-6 w-6 text-ink3" aria-hidden />
-                  </div>
-                  <div className="flex flex-1 flex-col gap-1.5 p-[var(--erp-panel-pad,1.25rem)]">
-                    <span className="text-lg font-black tracking-tight text-ink2">
-                      {t.tools[tool.nameKey]}
-                    </span>
-                    <p className="text-sm font-bold text-ink3">{t.tools[tool.taglineKey]}</p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </PageGrid>
-        </PageSection>
-      ) : null}
     </PageStack>
   );
 }

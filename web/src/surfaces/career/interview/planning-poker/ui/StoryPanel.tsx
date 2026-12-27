@@ -325,6 +325,7 @@ export function StoryPanel({
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && !isImeComposing(e)) submitAdd();
               }}
+              aria-label={t.poker.storyPlaceholder.replace(/…$/, '')}
               placeholder={t.poker.storyPlaceholder}
               className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/60 bg-white/80 px-3 text-sm font-semibold text-slate-900 shadow-sm outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-300/25 dark:border-white/10 dark:bg-white/5 dark:text-white"
             />

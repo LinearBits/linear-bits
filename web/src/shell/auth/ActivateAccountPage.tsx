@@ -145,12 +145,12 @@ export function ActivateAccountPage() {
   return (
     <AccountRouteFrame>
       {state.kind === 'working' ? (
-        <div className="space-y-3" role="status">
+        <div className="space-y-3 text-center" role="status">
           <Loader2Icon className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Activating your account…</h1>
         </div>
       ) : state.kind === 'done' ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">You&rsquo;re all set</h1>
           <p className="text-sm text-ink3">
@@ -167,7 +167,7 @@ export function ActivateAccountPage() {
           </button>
         </div>
       ) : state.kind === 'failed' ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
           <h1 className="text-lg font-bold">
             {state.cause === 'client' ? (
@@ -217,7 +217,7 @@ export function ActivateAccountPage() {
           </button>
         </div>
       ) : alreadyVerified ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">Already activated</h1>
           <p className="text-sm text-ink3">This account&rsquo;s email is confirmed.</p>
@@ -231,7 +231,7 @@ export function ActivateAccountPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <MailCheckIcon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Check your inbox</h1>
           <p className="text-sm text-ink3">

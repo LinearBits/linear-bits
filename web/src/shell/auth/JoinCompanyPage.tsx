@@ -107,7 +107,7 @@ export function JoinCompanyPage() {
   return (
     <AccountRouteFrame>
       {joined || seatedIn ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">
             {joined ? `You joined ${joined.company_name}` : `You are in ${seatedIn}`}
@@ -128,12 +128,12 @@ export function JoinCompanyPage() {
           </button>
         </div>
       ) : (token && invite.isPending) || (!invitation && accountId && ownCompany.isPending) ? (
-        <div className="space-y-3" role="status">
+        <div className="space-y-3 text-center" role="status">
           <Loader2Icon className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Opening your invitation…</h1>
         </div>
       ) : !invitation ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
           <h1 className="text-lg font-bold">This invitation isn&rsquo;t available</h1>
           <p role="alert" className="text-sm text-ink3">
@@ -149,7 +149,7 @@ export function JoinCompanyPage() {
           </button>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-4 text-center">
           <Building2Icon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-bold">Join {invitation.company_name}</h1>
