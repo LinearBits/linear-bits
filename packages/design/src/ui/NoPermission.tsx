@@ -32,6 +32,7 @@ export function NoPermission({
     <Admonition
       type="warning"
       role="alert"
+      titleAs={isFullPage ? 'h1' : undefined}
       title={`You need additional permissions to ${resourceText}`}
       description={
         <span>
