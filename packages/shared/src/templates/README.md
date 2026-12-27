@@ -76,5 +76,10 @@ const draft = useTemplateDraft(template, { context, remembered: answers });
 - Offer **Save as template** beside every place people write the same thing twice.
 - After `library.remove(id)`, show an Undo toast that calls the function it returns.
 
-Each surface keeps up to 60 templates in one synced value. Two devices merge entry by entry, and the later
-change of each entry wins. Guests keep theirs in the browser.
+Each surface keeps up to 60 templates. The account store takes 32 KB in one value, so a long library is written
+in up to six parts (`writing`, `writing.p2`, …). Two devices merge entry by entry, and the later change of each
+entry wins. Guests keep theirs in the browser.
+
+Settings → Templates lists what a person saved in every app, and moves templates between accounts as a file
+(`templateFile`, `readTemplateFile`). A surface reads payloads that may come from such a file, so it checks the
+shape before it uses one.

@@ -25,12 +25,18 @@ export const EMPTY_TEMPLATE_LIBRARY: TemplateLibraryState = {
 };
 
 export const TEMPLATE_LIMIT = 60;
-export const TEMPLATE_MAX_CHARS = 24_000;
+/** The account store takes 32 KB in one value, so a long library is written in parts below that. */
+export const TEMPLATE_PART_BYTES = 30_000;
+export const TEMPLATE_PART_LIMIT = 6;
+export const TEMPLATE_MAX_BYTES = 24_000;
 const USED_LIMIT = 24;
-const ANSWER_LIMIT = 40;
+const ANSWER_LIMIT = 30;
 const ANSWER_MAX_CHARS = 200;
 const REMOVED_LIMIT = 60;
-const STAR_LIMIT = 200;
+const STAR_LIMIT = 100;
+
+const encoder = new TextEncoder();
+export const storedBytes = (value: unknown): number => encoder.encode(JSON.stringify(value)).length;
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -134,4 +140,41 @@ export function rememberableAnswers(
     if (text && text.length <= ANSWER_MAX_CHARS) answers[key] = { v: text, at };
   }
   return answers;
+}
+
+/** One stored value. The first says how many there are; the rest hold only templates. */
+export interface TemplateLibraryPart extends Partial<TemplateLibraryState> {
+  readonly parts?: number | undefined;
+}
+
+export function splitTemplateLibrary(state: TemplateLibraryState): TemplateLibraryPart[] {
+  let answers = Object.entries(state.answers);
+  const head = () => ({ ...state, items: [], answers: Object.fromEntries(answers), parts: 99 });
+  while (answers.length > 0 && storedBytes(head()) > TEMPLATE_PART_BYTES) {
+    answers = answers.slice(0, -1);
+  }
+  const first = head();
+  const parts: { size: number; items: SavedTemplate[] }[] = [
+    { size: storedBytes(first), items: [] },
+  ];
+  for (const item of state.items) {
+    const size = storedBytes(item) + 1;
+    let part = parts.find((candidate) => candidate.size + size <= TEMPLATE_PART_BYTES);
+    if (!part) {
+      part = { size: storedBytes({ items: [] }), items: [] };
+      parts.push(part);
+    }
+    part.items.push(item);
+    part.size += size;
+  }
+  return parts.map(({ items }, index) =>
+    index === 0 ? { ...first, items, parts: parts.length } : { items },
+  );
+}
+
+export function partCount(value: unknown): number {
+  const count = isRecord(value) ? value['parts'] : undefined;
+  return typeof count === 'number' && count > 1
+    ? Math.min(Math.floor(count), TEMPLATE_PART_LIMIT)
+    : 1;
 }

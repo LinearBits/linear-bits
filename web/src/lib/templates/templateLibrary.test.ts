@@ -5,6 +5,8 @@ import {
   EMPTY_TEMPLATE_LIBRARY,
   mergeTemplateLibraries,
   readTemplateLibrary,
+  splitTemplateLibrary,
+  storedBytes,
 } from './templateLibraryState';
 
 /** One account's cloud, with a separate local copy per device. */
@@ -19,7 +21,9 @@ function cloud() {
       setLocal: (key, value) => void local.set(key, JSON.stringify(value)),
       removeLocal: (key) => void local.delete(key),
       readCloud: async <T>(key: string) => (remote.get(key) as T | undefined) ?? null,
-      writeCloud: async (key, value) => Boolean(remote.set(key, value)),
+      // The real store refuses a value over 32 KB.
+      writeCloud: async (key, value) =>
+        storedBytes(value) <= 32 * 1024 && Boolean(remote.set(key, structuredClone(value))),
       deleteCloud: async (key) => remote.delete(key),
       scheduleWrite: (key, value) => void remote.set(key, structuredClone(value)),
       hydrate: <T>(key: string, apply: (value: T, account: string) => void) => {
@@ -106,6 +110,53 @@ describe('template library', () => {
     });
   });
 
+  it('keeps a long library in the account in parts, and drops parts it no longer needs', async () => {
+    const { device, remote } = cloud();
+    const laptop = createTemplateLibrary('jobs', 'writing', device());
+    const long = 'é'.repeat(9_000);
+    const saved = ['A', 'B', 'C', 'D'].map((title) => laptop.save({ title, payload: long }));
+    await settle();
+    expect([...remote.keys()].sort()).toEqual([
+      'writing',
+      'writing.p2',
+      'writing.p3',
+      'writing.p4',
+    ]);
+    expect(laptop.isUnsynced()).toBe(false);
+
+    const phone = createTemplateLibrary('jobs', 'writing', device());
+    phone.subscribe(() => undefined);
+    await settle();
+    expect(
+      phone
+        .getState()
+        .items.map((item) => item.title)
+        .sort(),
+    ).toEqual(['A', 'B', 'C', 'D']);
+
+    for (const item of saved.slice(1)) laptop.remove(item.id);
+    await settle();
+    expect([...remote.keys()]).toEqual(['writing']);
+  });
+
+  it('says when a change stayed on this device', async () => {
+    const { device } = cloud();
+    const store = { ...device(), writeCloud: async () => false };
+    const library = createTemplateLibrary('jobs', 'writing', store);
+    library.save(note('Kept here'));
+    await settle();
+    expect(library.isUnsynced()).toBe(true);
+    expect(library.getState().items).toHaveLength(1);
+  });
+
+  it('adds templates from a file beside the ones you have', () => {
+    const library = createTemplateLibrary('jobs', 'writing', cloud().device());
+    const mine = library.save(note('Thanks'));
+    const [added] = library.add([{ ...note('Thanks'), id: mine.id }]);
+    expect(added?.id).not.toBe(mine.id);
+    expect(library.getState().items.map((item) => item.title)).toEqual(['Thanks 2', 'Thanks']);
+  });
+
   it('says why it cannot keep a template', () => {
     const library = createTemplateLibrary('jobs', 'writing', cloud().device());
     expect(() => library.save({ title: 'Big', payload: 'x'.repeat(30_000) })).toThrow(/too long/);
@@ -115,6 +166,15 @@ describe('template library', () => {
 });
 
 describe('stored state', () => {
+  it('never writes a part the account store would refuse', () => {
+    const long = '漢'.repeat(200);
+    const answers = Object.fromEntries(
+      Array.from({ length: 60 }, (_, n) => [`answer${n}`, { v: long, at: '2026-01-01' }]),
+    );
+    const [first] = splitTemplateLibrary({ ...EMPTY_TEMPLATE_LIBRARY, answers });
+    expect(storedBytes(first)).toBeLessThanOrEqual(32 * 1024);
+  });
+
   it('drops broken entries and keeps the rest', () => {
     const library = createTemplateLibrary('jobs', 'writing', cloud().device());
     const good = library.save(note('Good'));
