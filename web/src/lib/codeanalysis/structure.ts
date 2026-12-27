@@ -10,6 +10,7 @@
 import type { ProgrammingLanguage } from '@/lib/programmingLanguage';
 import { scanSource, type ScannedLine, type ScannedSource } from './scan';
 import {
+  CALLBACK_LOOP_RE,
   declaresConstantCollection,
   isConstantBoundLoop,
   looksLikeBinarySearch,
@@ -63,7 +64,7 @@ export interface CodeStructure {
 
 /** The optional `[T any]` list keeps generic functions visible to the analysis. */
 const GO_FUNC_RE = /^func\s+(?:\([^)]*\)\s*)?([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*\(/;
-const PY_FUNC_RE = /^def\s+([A-Za-z_]\w*)\s*\(/;
+const PY_FUNC_RE = /^(?:async\s+)?def\s+([A-Za-z_]\w*)\s*\(/;
 const JAVA_FUNC_RE =
   /^(?:(?:public|private|protected|static|final|synchronized|abstract)\s+)*[\w<>[\],.?\s]+\s+([A-Za-z_]\w*)\s*\([^;]*\)\s*(?:throws\s+[\w,\s]+)?\{\s*$/;
 const CONTROL_WORDS = new Set([
@@ -128,6 +129,10 @@ function shrinksLoopVariable(header: string, ownBody: string): boolean {
   }
   return false;
 }
+function isLoopHead(text: string): boolean {
+  return LOOP_HEAD_RE.test(text) || CALLBACK_LOOP_RE.test(text);
+}
+
 const BISECT_RE = /=\s*mid\s*(?:[+-]\s*1)?\b/;
 
 function loopGrowth(
@@ -191,7 +196,7 @@ export function analyzeStructure(code: string, language?: string | undefined): C
       });
       continue;
     }
-    if (LOOP_HEAD_RE.test(line.text)) {
+    if (isLoopHead(line.text)) {
       const endLine = blockEnd(lines, line.line, line.depth);
       // The header plus the lines directly in this loop: a nested loop's body
       // describes that loop's trip count, not this one's.
@@ -200,7 +205,7 @@ export function analyzeStructure(code: string, language?: string | undefined): C
         const entry = lines[index];
         if (!entry) continue;
         own.push(entry.text);
-        if (index > line.line && entry.text && LOOP_HEAD_RE.test(entry.text)) {
+        if (index > line.line && entry.text && isLoopHead(entry.text)) {
           index = blockEnd(lines, entry.line, entry.depth);
         }
       }

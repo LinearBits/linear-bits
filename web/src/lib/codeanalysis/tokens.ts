@@ -13,6 +13,35 @@ import type { ProgrammingLanguage } from '@/lib/programmingLanguage';
 /** Loop headers. Go has only `for`; Python and Java add `while` / `do`. */
 export const LOOP_HEAD_RE = /^(?:for|while|do)\b/;
 
+const EACH_CALL = String.raw`\.(?:forEach|map|filter|reduce|some|every|flatMap|find|findIndex)\s*\(.*(?:=>|->|::|\bfunction\b)`;
+
+/** `items.forEach((x) => {`: a callback block runs once per element, like a loop body. */
+export const CALLBACK_LOOP_RE = new RegExp(`${EACH_CALL}.*\\{\\s*$`);
+
+/** `items.map((x) => x * 2)` on one line: the same pass with no block to nest in. */
+export const EACH_CALL_RE = new RegExp(EACH_CALL);
+
+/** One `for … in` clause of a Python comprehension, except over a literal `range(26)`. */
+const COMPREHENSION_CLAUSE_RE = /\bfor\s+[\w\s,()]+?\s+in\s+(?!range\(\s*\d+\s*\))/g;
+
+/** Passes a Python comprehension or generator makes; 0 when the line has none. */
+export function comprehensionPasses(text: string): number {
+  if (LOOP_HEAD_RE.test(text) || !/[[({].*\bfor\b/.test(text)) return 0;
+  return text.match(COMPREHENSION_CLAUSE_RE)?.length ?? 0;
+}
+
+/** Storage sized by a variable: `[0] * n`, `new int[n]`, `new Array(n)`, a comprehension. */
+const SIZED_ALLOCATION_RES: readonly RegExp[] = [
+  /\]\s*\*\s*\(?\s*(?:len\s*\(|[A-Za-z_])/,
+  /\bnew\s+\w+\s*\[\s*[^\]\d\s]/,
+  /\bnew\s+Array(?:<[^>]*>)?\s*\(\s*[A-Za-z_]/,
+];
+
+export function allocatesByInput(text: string, language: ProgrammingLanguage | null): boolean {
+  if (SIZED_ALLOCATION_RES.some((re) => re.test(text))) return true;
+  return language === 'python' && /[[{][^\]}]*\bfor\b/.test(text) && comprehensionPasses(text) > 0;
+}
+
 /**
  * `for i := 0; i < 26; i++` / `for (int i = 0; i < 4; i++)` — literal upper
  * bound. Only `<`/`<=`: accepting `>`/`>=` made every countdown to zero
@@ -95,7 +124,7 @@ export const STRUCTURE_DECLARATIONS: readonly { kind: StructureKind; re: RegExp 
 ];
 
 export const SORT_CALL_RE =
-  /\b(?:sort\.(?:Slice|SliceStable|Ints|Strings|Float64s)|sorted|Arrays\.sort|Collections\.sort)\s*\(|\.sort\s*\(\s*\)/;
+  /\b(?:sort\.(?:Slice|SliceStable|Ints|Strings|Float64s|Sort|Stable)|slices\.Sort\w*|sorted|Arrays\.(?:sort|parallelSort)|Collections\.sort)\s*\(|\.sort\s*\(/;
 
 export const HEAP_USE_RE = /\bheapq\.|\bheap\.(?:Push|Pop|Init)\b|\bPriorityQueue\b/;
 export const MEMO_RE = /\b(?:memo|dp|lru_cache|functools\.cache)\b/;

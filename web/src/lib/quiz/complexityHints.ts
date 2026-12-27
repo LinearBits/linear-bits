@@ -13,8 +13,25 @@ const COMPLEXITY_HINTS: Readonly<Record<string, string>> = {
 
 export const COMPLEXITY_POOL = Object.freeze(Object.keys(COMPLEXITY_HINTS));
 
+/** Authors write one bound several ways: `O(m*n)`, `O(m · n)`, `O(n^2)`. */
+function boundKey(complexity: string): string {
+  return complexity
+    .replace(/\s+/g, '')
+    .replace(/[*×]/g, '·')
+    .replace(/\^2/g, '²')
+    .replace(/2\^n/g, '2ⁿ');
+}
+
+const HINT_BY_BOUND = new Map(
+  Object.entries(COMPLEXITY_HINTS).map(([bound, hint]) => [boundKey(bound), hint]),
+);
+
+export function knownComplexityHint(complexity: string): string | undefined {
+  return HINT_BY_BOUND.get(boundKey(complexity));
+}
+
 export function complexityHint(complexity: string): string {
-  return COMPLEXITY_HINTS[complexity.trim()] ?? 'match the observed growth';
+  return knownComplexityHint(complexity) ?? 'match the observed growth';
 }
 
 export function formatComplexityChoice(complexity: string): string {
