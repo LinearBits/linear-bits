@@ -86,7 +86,7 @@ func NewNotifierFromEnv(mailSvc *mail.Service) Notifier {
 	tw := config.LoadTwilio()
 	sid := tw.AccountSID
 	tok := tw.AuthToken
-	fromNum := firstNonEmpty(tw.CalendlyFrom, tw.FromNumber)
+	fromNum := textutil.FirstNonEmpty(tw.CalendlyFrom, tw.FromNumber)
 	if sid != "" && tok != "" && fromNum != "" {
 		channels = append(channels, &smsNotifier{sid: sid, token: tok, from: fromNum, client: sharedHTTPClient})
 		slog.Info("calendly: SMS notifications enabled (Twilio)")
@@ -200,7 +200,7 @@ func emailSubjectAndBody(ev NotificationEvent, forOwner bool) (string, string) {
 		writeEmailFact(&b, "Guest email", ev.Booking.InviteeEmail)
 		writeEmailFact(&b, "Guest phone", ev.Booking.InviteePhone)
 	} else {
-		writeEmailFact(&b, "Host", firstNonEmpty(ev.OwnerName, ev.OwnerEmail))
+		writeEmailFact(&b, "Host", textutil.FirstNonEmpty(ev.OwnerName, ev.OwnerEmail))
 	}
 	writeEmailFact(&b, bookingTimeLabel(ev.Kind), humanWhen(ev, forOwner))
 	writeEmailFact(&b, "Duration", bookingDuration(ev))
@@ -343,7 +343,7 @@ func smsBody(ev NotificationEvent) string {
 		b.WriteString(" — ")
 		b.WriteString(title)
 	}
-	if host := singleLine(firstNonEmpty(ev.OwnerName, ev.OwnerEmail)); host != "" {
+	if host := singleLine(textutil.FirstNonEmpty(ev.OwnerName, ev.OwnerEmail)); host != "" {
 		b.WriteString(" with ")
 		b.WriteString(host)
 	}
@@ -489,8 +489,4 @@ func twilioRejected(status int) bool {
 		return false
 	}
 	return status >= 400 && status < 500
-}
-
-func firstNonEmpty(vals ...string) string {
-	return textutil.FirstNonEmpty(vals...)
 }

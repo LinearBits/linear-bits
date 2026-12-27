@@ -355,10 +355,6 @@ func envFlag(key string, fallback bool) bool {
 	return config.Bool(key, fallback)
 }
 
-func envInt(key string, fallback, minVal, maxVal int) int {
-	return config.Int(key, fallback, minVal, maxVal)
-}
-
 func firstNonEmptyEnv(keys ...string) string {
 	return config.FirstString(keys...)
 }

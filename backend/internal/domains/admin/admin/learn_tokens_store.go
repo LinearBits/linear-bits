@@ -16,9 +16,7 @@ func (h *Handler) updateTokenPrice(
 	body tokenPriceUpdate,
 ) error {
 	return h.commitBillingCatalogMutation(ctx, actor, r, func(tx pgx.Tx) (auditEntry, error) {
-		before, after, found, err := h.h1.Billing.UpdateTokenPriceTx(ctx, tx, action, H1TokenPricePatch{
-			Cost: body.Cost, Active: body.Active, DisplayName: body.DisplayName, Description: body.Description,
-		})
+		before, after, found, err := h.h1.Billing.UpdateTokenPriceTx(ctx, tx, action, H1TokenPricePatch(body))
 		if err != nil {
 			return auditEntry{}, err
 		}

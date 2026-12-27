@@ -2,7 +2,6 @@ package learning
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -93,8 +92,6 @@ func (s *PostgresRunMintStore) reconcileDue(now time.Time) (int64, bool) {
 
 // NewRunMintStore wraps the shared pool.
 func NewRunMintStore(db *database.DB) *PostgresRunMintStore { return &PostgresRunMintStore{db: db} }
-
-var errRunMintStoreUnavailable = errors.New("learning: run mint store unavailable")
 
 // RecordRunMint implements RunMintStore.
 func (s *PostgresRunMintStore) RecordRunMint(ctx context.Context, profileID string, day time.Time, perUserMax, globalMax int) (RunMintVerdict, error) {

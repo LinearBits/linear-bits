@@ -43,10 +43,6 @@ order by topic_id, problem_id, scene_id`)
 	return out, nil
 }
 
-func errorsSceneRetirementStoreUnavailable() error {
-	return fmt.Errorf("memory scene retirement store unavailable")
-}
-
 func (r *Repository) RetireMemoryScene(
 	ctx context.Context,
 	topicID string,

@@ -182,33 +182,6 @@ func (r *Repository) subscriptionEventTx(
 	return true, nil
 }
 
-func billingFromRow(
-	id, planID, status, priceBook string,
-	customerID, subscriptionID pgtype.Text,
-	periodEnd pgtype.Timestamptz,
-) *BillingState {
-	s := &BillingState{
-		ProfileID:          id,
-		PlanID:             NormalizePlanID(planID),
-		SubscriptionStatus: status,
-		PriceBook:          PriceBookStandard,
-	}
-	if normalized, ok := normalizePriceBook(priceBook); ok {
-		s.PriceBook = normalized
-	}
-	if customerID.Valid {
-		s.StripeCustomerID = customerID.String
-	}
-	if subscriptionID.Valid {
-		s.StripeSubscriptionID = subscriptionID.String
-	}
-	if periodEnd.Valid {
-		t := periodEnd.Time
-		s.CurrentPeriodEnd = &t
-	}
-	return s
-}
-
 // ListBillableAddonSubscriptionIDs returns the distinct Stripe subscriptions that
 // still carry a recurring add-on for the profile. Anything Stripe has not ended
 // counts — a past_due or unpaid add-on is still being retried against the card —

@@ -3,7 +3,6 @@ package learning
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"sort"
 	"time"
 
@@ -11,10 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-func errMemoryRoomStudyStoreUnavailable() error {
-	return errors.New("memory room study store unavailable")
-}
 
 // ListMemoryRoomStudy returns everything the caller owns, tombstones included:
 // a device merging unpushed work needs to know a row was cleared elsewhere, or

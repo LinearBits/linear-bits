@@ -11,16 +11,14 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/config"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // FirstNonEmpty returns the first trimmed non-empty string in values.
+//
+// Deprecated: use textutil.FirstNonEmpty.
 func FirstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
+	return textutil.FirstNonEmpty(values...)
 }
 
 // ResolveServiceURL resolves a Python ML service base URL from explicitEnv, then

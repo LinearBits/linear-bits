@@ -56,10 +56,6 @@ func allowPrivateStorageEndpoints() bool {
 	return !flags.Production && flags.AllowPrivate
 }
 
-func storageProductionRuntime() bool {
-	return config.IsProduction()
-}
-
 func normalizeS3StorageConfig(input s3StorageConfig) (s3StorageConfig, error) {
 	input.Endpoint = strings.TrimRight(strings.TrimSpace(input.Endpoint), "/")
 	input.Region = strings.TrimSpace(input.Region)

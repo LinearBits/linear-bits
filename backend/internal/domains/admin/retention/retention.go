@@ -182,7 +182,7 @@ func coreTargets(purgeGuests PurgeFunc) []Target {
 	// Every first visit creates a guest profile and nothing removed one,
 	// so profiles grew without bound. The purge decides which guests are
 	// abandoned and erases each through the account erasure plan.
-	perPass := envInt("GUEST_PURGE_MAX_PER_PASS", defaultGuestsPerPass, guestBatchSize, 100_000)
+	perPass := config.Int("GUEST_PURGE_MAX_PER_PASS", defaultGuestsPerPass, guestBatchSize, 100_000)
 	return []Target{{
 		Name:       guestTargetName,
 		Window:     guestWindow,
@@ -270,7 +270,7 @@ func NewSweeperWithAlerts(db *database.DB, purgeGuests PurgeFunc, alert Alerter,
 	return &Sweeper{
 		exec:     postgres{db: db},
 		targets:  append(Targets(purgeGuests), owned...),
-		interval: time.Duration(envInt("RETENTION_SWEEP_INTERVAL_MINUTES", int(defaultInterval/time.Minute), 5, 10_080)) * time.Minute,
+		interval: time.Duration(config.Int("RETENTION_SWEEP_INTERVAL_MINUTES", int(defaultInterval/time.Minute), 5, 10_080)) * time.Minute,
 		now:      time.Now,
 		pause:    sleep,
 		alert:    alert,
@@ -372,9 +372,5 @@ func sleep(ctx context.Context, d time.Duration) {
 }
 
 func days(key string, fallback, min, max int) time.Duration {
-	return time.Duration(envInt(key, fallback, min, max)) * 24 * time.Hour
-}
-
-func envInt(key string, fallback, minVal, maxVal int) int {
-	return config.Int(key, fallback, minVal, maxVal)
+	return time.Duration(config.Int(key, fallback, min, max)) * 24 * time.Hour
 }

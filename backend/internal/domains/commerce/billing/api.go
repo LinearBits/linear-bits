@@ -361,7 +361,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if kind == "offer" {
-		offerID := firstNonEmpty(body.ID, body.PlanID)
+		offerID := textutil.FirstNonEmpty(body.ID, body.PlanID)
 		url, sessionID, err := h.createOfferCheckoutSession(r, p, offerID, body.Quantity, body.SuccessURL, body.CancelURL)
 		if err != nil {
 			switch {
@@ -379,7 +379,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{URL: url, SessionID: sessionID})
 		return
 	}
-	planID := firstNonEmpty(body.PlanID, body.ID)
+	planID := textutil.FirstNonEmpty(body.PlanID, body.ID)
 	normalizedPlanID := strings.TrimSpace(strings.ToLower(planID))
 	var promo *PromoCode
 	if promoRaw != "" {
@@ -568,8 +568,4 @@ func httpOrigin(raw string) string {
 		return ""
 	}
 	return strings.TrimRight(u.Scheme+"://"+u.Host, "/")
-}
-
-func firstNonEmpty(values ...string) string {
-	return textutil.FirstNonEmpty(values...)
 }

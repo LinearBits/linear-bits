@@ -22,12 +22,7 @@ var (
 )
 
 func toH1PromoCodeSpec(s promoCodeSpec) H1PromoCodeSpec {
-	return H1PromoCodeSpec{
-		Code: s.Code, Description: s.Description, TrialDays: s.TrialDays, PlanIDs: s.PlanIDs,
-		Intervals: s.Intervals, NewCustomersOnly: s.NewCustomersOnly, MaxRedemptions: s.MaxRedemptions,
-		PerCustomerLimit: s.PerCustomerLimit, StartsAt: s.StartsAt, ExpiresAt: s.ExpiresAt,
-		Active: s.Active, Campaign: s.Campaign,
-	}
+	return H1PromoCodeSpec(s)
 }
 
 func (h *Handler) listPromoCodes(ctx context.Context, q, status string) ([]promoCodeRow, error) {
@@ -124,12 +119,7 @@ func (h *Handler) patchPromoCodeTx(
 	if !found {
 		return errPromoNotFound
 	}
-	before := promoCodeSpec{
-		Code: b.Code, Description: b.Description, TrialDays: b.TrialDays, PlanIDs: b.PlanIDs,
-		Intervals: b.Intervals, NewCustomersOnly: b.NewCustomersOnly, MaxRedemptions: b.MaxRedemptions,
-		PerCustomerLimit: b.PerCustomerLimit, StartsAt: b.StartsAt, ExpiresAt: b.ExpiresAt,
-		Active: b.Active, Campaign: b.Campaign,
-	}
+	before := promoCodeSpec(b)
 	after := before
 	after.PlanIDs = slices.Clone(before.PlanIDs)
 	after.Intervals = slices.Clone(before.Intervals)
@@ -232,10 +222,10 @@ func (h *Handler) listPromoRedemptions(ctx context.Context, id string, start, en
 		items[i] = promoRedemptionRow{
 			ID: r.ID, ProfileID: &pid, Email: email, PlanID: r.PlanID,
 			Interval: r.Interval, TrialDays: r.TrialDays, Status: r.Status,
-			StartedAt: r.StartedAt.UTC().Format(time.RFC3339),
-			TrialStartedAt: rfc3339Ptr(r.TrialStartedAt),
-			ConvertedAt:    rfc3339Ptr(r.ConvertedAt),
-			CanceledAt:     rfc3339Ptr(r.CanceledAt),
+			StartedAt:         r.StartedAt.UTC().Format(time.RFC3339),
+			TrialStartedAt:    rfc3339Ptr(r.TrialStartedAt),
+			ConvertedAt:       rfc3339Ptr(r.ConvertedAt),
+			CanceledAt:        rfc3339Ptr(r.CanceledAt),
 			CheckoutSessionID: r.CheckoutSessionID,
 		}
 	}
@@ -249,7 +239,7 @@ func (h *Handler) loadPromoOverview(ctx context.Context, start, now time.Time, d
 	}
 	series := make([]promoSeriesPoint, len(rawSeries))
 	for i, p := range rawSeries {
-		series[i] = promoSeriesPoint{Date: p.Date, Started: p.Started, Trialing: p.Trialing, Converted: p.Converted, Canceled: p.Canceled}
+		series[i] = promoSeriesPoint(p)
 	}
 	return newPromoStats(started, trialing, converted, canceled, expired), series, nil
 }

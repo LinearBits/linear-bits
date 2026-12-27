@@ -51,13 +51,13 @@ type RetentionConfig struct {
 func RetentionConfigFromEnv() RetentionConfig {
 	return RetentionConfig{
 		Window: time.Duration(
-			envInt("FEEDBACK_SCREENSHOT_RETENTION_DAYS", defaultScreenshotRetentionDays, 1, 3_650),
+			config.Int("FEEDBACK_SCREENSHOT_RETENTION_DAYS", defaultScreenshotRetentionDays, 1, 3_650),
 		) * 24 * time.Hour,
 		Interval: time.Duration(
-			envInt("FEEDBACK_SCREENSHOT_SWEEP_INTERVAL_MINUTES",
+			config.Int("FEEDBACK_SCREENSHOT_SWEEP_INTERVAL_MINUTES",
 				int(defaultScreenshotSweepInterval/time.Minute), 5, 10_080),
 		) * time.Minute,
-		BatchSize: envInt("FEEDBACK_SCREENSHOT_SWEEP_BATCH", defaultScreenshotSweepBatch, 10, 5_000),
+		BatchSize: config.Int("FEEDBACK_SCREENSHOT_SWEEP_BATCH", defaultScreenshotSweepBatch, 10, 5_000),
 	}
 }
 
@@ -176,10 +176,6 @@ func screenshotSleep(ctx context.Context, d time.Duration) {
 	case <-ctx.Done():
 	case <-timer.C:
 	}
-}
-
-func envInt(key string, fallback, minVal, maxVal int) int {
-	return config.Int(key, fallback, minVal, maxVal)
 }
 
 // DeleteScreenshotsOlderThan removes at most `limit` expired captures.

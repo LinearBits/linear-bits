@@ -17,7 +17,6 @@ import (
 
 	"github.com/LinearBits/linear-bits/shared/config"
 	"github.com/LinearBits/linear-bits/shared/mlgateway"
-	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // serverPredictBudget mirrors linearml_core.serving.DEFAULT_PREDICT_TIMEOUT_S:
@@ -116,10 +115,6 @@ func Validate(cfg Config) error {
 		return errors.New("LINEAR_ML_PAD_API_KEY required when LINEAR_ML_PAD_BASE_URL is set")
 	}
 	return nil
-}
-
-func firstNonEmpty(values ...string) string {
-	return textutil.FirstNonEmpty(values...)
 }
 
 // Client talks to linearml-pad.

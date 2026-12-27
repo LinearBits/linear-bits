@@ -35,10 +35,6 @@ func wsHandler(h *hub.Hub, allowed []string, api wsAdmission) http.HandlerFunc {
 	return wsHandlerWithConfig(h, allowed, api, config.IsProduction(), clientip.ResolverFromEnv())
 }
 
-func wsHandlerFor(h *hub.Hub, allowed []string, api wsAdmission, isProd bool) http.HandlerFunc {
-	return wsHandlerWithConfig(h, allowed, api, isProd, clientip.ResolverFromEnv())
-}
-
 func wsHandlerWithConfig(h *hub.Hub, allowed []string, api wsAdmission, isProd bool, ipResolver clientip.Resolver) http.HandlerFunc {
 	return wsHandlerWithSession(h, allowed, api, isProd, ipResolver, nil)
 }

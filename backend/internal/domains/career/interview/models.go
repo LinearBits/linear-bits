@@ -5,8 +5,8 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -274,17 +274,6 @@ func interviewFromCreateWithRoom(row sqlcgen.CreateInterviewSessionWithRoomRow) 
 }
 
 func participantFromList(row sqlcgen.ListInterviewParticipantsRow) InterviewParticipant {
-	return InterviewParticipant{
-		ProfileID:       row.ProfileID,
-		Role:            row.Role,
-		AdmissionStatus: row.AdmissionStatus,
-		DisplayName:     row.DisplayName,
-		FirstJoinedAt:   database.PgTimestamptzTime(row.FirstJoinedAt),
-		LastSeenAt:      database.PgTimestamptzTime(row.LastSeenAt),
-	}
-}
-
-func participantFromUpsert(row sqlcgen.UpsertInterviewJoinRequestRow) InterviewParticipant {
 	return InterviewParticipant{
 		ProfileID:       row.ProfileID,
 		Role:            row.Role,

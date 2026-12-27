@@ -114,11 +114,10 @@ func (h *Handler) systemMailSummary(ctx context.Context, hasOutbox bool) (map[st
 		}
 	}
 
-	lifecycle := map[string]int64{}
 	if h.h2.LearnDrip == nil {
 		return nil, errH2PortsUnavailable
 	}
-	lifecycle, err = h.h2.LearnDrip.LifecycleMailCounts7d(ctx)
+	lifecycle, err := h.h2.LearnDrip.LifecycleMailCounts7d(ctx)
 	if err != nil {
 		return nil, err
 	}

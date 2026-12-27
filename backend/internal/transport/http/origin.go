@@ -27,15 +27,6 @@ func originAllowedFor(origin string, allowed []string, isProd bool) bool {
 	return localLoopbackOriginFor(origin, isProd)
 }
 
-// localLoopbackOrigin lets Learn (:4321) and its local dev or preview servers
-// call the API even when ALLOWED_ORIGINS was written before that port
-// existed. A rejected Origin on /healthz is what paints "Server unavailable"
-// while the process is up. Hosted deploys set RAILWAY_ENVIRONMENT_ID (or an
-// explicit production env) and stay on the allowlist only.
-func localLoopbackOrigin(origin string) bool {
-	return localLoopbackOriginFor(origin, config.IsProduction())
-}
-
 func localLoopbackOriginFor(origin string, isProd bool) bool {
 	if isProd || origin == "" {
 		return false

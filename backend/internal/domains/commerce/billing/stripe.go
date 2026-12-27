@@ -11,6 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/LinearBits/linear-bits/shared/safe"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -144,7 +145,7 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		return "", "", "", err
 	}
 
-	successURL = firstNonEmpty(successURL, h.appURL+"/subscribed?billing=success")
+	successURL = textutil.FirstNonEmpty(successURL, h.appURL+"/subscribed?billing=success")
 	successURL = appendCheckoutSessionID(successURL)
 
 	params := &stripe.CheckoutSessionParams{
@@ -211,7 +212,7 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		params.UIMode = stripe.String(string(stripe.CheckoutSessionUIModeEmbedded))
 		params.ReturnURL = stripe.String(successURL)
 	} else {
-		cancelURL = firstNonEmpty(cancelURL, h.appURL+"/profile?billing=cancel")
+		cancelURL = textutil.FirstNonEmpty(cancelURL, h.appURL+"/profile?billing=cancel")
 		params.SuccessURL = stripe.String(successURL)
 		params.CancelURL = stripe.String(cancelURL)
 	}

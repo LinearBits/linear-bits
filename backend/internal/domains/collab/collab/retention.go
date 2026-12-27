@@ -55,12 +55,12 @@ type YjsRetentionConfig struct {
 func YjsRetentionConfigFromEnv() YjsRetentionConfig {
 	return YjsRetentionConfig{
 		Window: time.Duration(
-			envInt("YJS_RETENTION_DAYS", defaultYjsRetentionDays, 7, 3_650),
+			config.Int("YJS_RETENTION_DAYS", defaultYjsRetentionDays, 7, 3_650),
 		) * 24 * time.Hour,
 		Interval: time.Duration(
-			envInt("YJS_SWEEP_INTERVAL_MINUTES", int(defaultYjsSweepInterval/time.Minute), 15, 10_080),
+			config.Int("YJS_SWEEP_INTERVAL_MINUTES", int(defaultYjsSweepInterval/time.Minute), 15, 10_080),
 		) * time.Minute,
-		BatchSize: envInt("YJS_SWEEP_BATCH", defaultYjsSweepBatch, 50, 10_000),
+		BatchSize: config.Int("YJS_SWEEP_BATCH", defaultYjsSweepBatch, 50, 10_000),
 	}
 }
 
@@ -335,8 +335,4 @@ func yjsSleep(ctx context.Context, d time.Duration) {
 	case <-ctx.Done():
 	case <-timer.C:
 	}
-}
-
-func envInt(key string, fallback, minVal, maxVal int) int {
-	return config.Int(key, fallback, minVal, maxVal)
 }

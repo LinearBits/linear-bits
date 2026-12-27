@@ -17,9 +17,6 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-// pgErrUndefinedTable is SQLSTATE 42P01 — relation does not exist.
-const pgErrUndefinedTable = "42P01"
-
 const entitlementRefreshTimeout = 15 * time.Second
 
 type catalogSnapshot struct {

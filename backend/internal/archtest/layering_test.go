@@ -38,8 +38,6 @@ const (
 	layeringBaselineEnv  = "UPDATE_LAYERING_BASELINE"
 )
 
-var layeringKinds = []string{"handler-sql", "untyped-json", "setter-injection", "nil-db-fallback", "package-state"}
-
 var sqlCallNames = map[string]bool{"Query": true, "QueryRow": true, "Exec": true, "SendBatch": true, "CopyFrom": true}
 
 func TestLayeringRatchet(t *testing.T) {

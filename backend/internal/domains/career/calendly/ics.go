@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // ICS (iCalendar / RFC 5545) invite generation. A booking confirmation, a
@@ -94,11 +96,11 @@ func BuildICS(in ICSInput) []byte {
 		line("LOCATION:" + escapeICSText(in.EventType.Location))
 	}
 	if org := strings.TrimSpace(in.OrganizerMail); org != "" {
-		cn := firstNonEmpty(in.OrganizerName, org)
+		cn := textutil.FirstNonEmpty(in.OrganizerName, org)
 		line("ORGANIZER;CN=" + escapeICSParam(cn) + ":mailto:" + escapeICSAddr(org))
 	}
 	if inv := strings.TrimSpace(in.Booking.InviteeEmail); inv != "" {
-		cn := firstNonEmpty(in.Booking.InviteeName, inv)
+		cn := textutil.FirstNonEmpty(in.Booking.InviteeName, inv)
 		line("ATTENDEE;CN=" + escapeICSParam(cn) + ";ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE:mailto:" + escapeICSAddr(inv))
 	}
 	line("STATUS:" + status)

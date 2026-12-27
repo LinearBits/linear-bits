@@ -14,6 +14,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/safe"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -135,8 +136,8 @@ func (c *CompanyPlans) openCheckout(
 	params := &stripe.CheckoutSessionParams{
 		Mode:       stripe.String(string(stripe.CheckoutSessionModeSubscription)),
 		Customer:   stripe.String(customerID),
-		SuccessURL: stripe.String(appendCheckoutSessionID(firstNonEmpty(in.SuccessURL, c.appURL(companyManagePath+"?checkout=success")))),
-		CancelURL:  stripe.String(firstNonEmpty(in.CancelURL, c.appURL("/enterprise?checkout=cancel"))),
+		SuccessURL: stripe.String(appendCheckoutSessionID(textutil.FirstNonEmpty(in.SuccessURL, c.appURL(companyManagePath+"?checkout=success")))),
+		CancelURL:  stripe.String(textutil.FirstNonEmpty(in.CancelURL, c.appURL("/enterprise?checkout=cancel"))),
 		LineItems: []*stripe.CheckoutSessionLineItemParams{{
 			Price:    stripe.String(price.StripePriceID),
 			Quantity: stripe.Int64(int64(price.BilledSeats(in.Seats))),
@@ -492,7 +493,7 @@ func (c *CompanyPlans) Portal(ctx context.Context, company *CompanyAccount, retu
 	params := &stripe.BillingPortalSessionParams{
 		Customer:      stripe.String(company.StripeCustomerID),
 		Configuration: stripe.String(configuration),
-		ReturnURL:     stripe.String(firstNonEmpty(returnURL, c.appURL(companyManagePath))),
+		ReturnURL:     stripe.String(textutil.FirstNonEmpty(returnURL, c.appURL(companyManagePath))),
 	}
 	params.Context = sctx
 	sess, err := h.stripe.portalSessions.New(params)

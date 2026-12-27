@@ -200,14 +200,6 @@ from identity.users where id = $1`, uid).Scan(
 	return out, nil
 }
 
-func (r *Repository) exportLearnData(ctx context.Context, profileID string) (map[string]any, error) {
-	pool, err := r.db.BypassPool(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return r.exportLearnDataWithPool(ctx, pool, profileID)
-}
-
 func (r *Repository) exportLearnDataWithPool(ctx context.Context, pool exportQuerier, profileID string) (map[string]any, error) {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
@@ -286,16 +278,6 @@ func exportValue(value any) any {
 		return text
 	}
 	return value
-}
-
-// exportSupportTickets returns the person's own reports with their public threads —
-// internal staff notes, voided replies, and archived replies are excluded.
-func (r *Repository) exportSupportTickets(ctx context.Context, profileID string) ([]map[string]any, error) {
-	pool, err := r.db.BypassPool(ctx)
-	if err != nil {
-		return nil, err
-	}
-	return r.exportSupportTicketsWithPool(ctx, pool, profileID)
 }
 
 func (r *Repository) exportSupportTicketsWithPool(ctx context.Context, pool exportQuerier, profileID string) ([]map[string]any, error) {

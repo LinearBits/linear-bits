@@ -7,15 +7,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-func errMemoryRoomOverrideStoreUnavailable() error {
-	return fmt.Errorf("memory room override store unavailable")
-}
 
 func memoryRoomOverrideRowFromDB(row sqlcgen.LearnMemoryRoomOverride) memoryRoomOverrideRow {
 	out := memoryRoomOverrideRow{

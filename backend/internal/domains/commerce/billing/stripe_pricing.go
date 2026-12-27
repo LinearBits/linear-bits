@@ -13,6 +13,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -65,11 +66,11 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 	if err != nil {
 		return "", "", err
 	}
-	successURL = firstNonEmpty(successURL, h.appURL+"/profile?billing=success")
-	cancelURL = firstNonEmpty(cancelURL, h.appURL+"/profile?billing=cancel")
+	successURL = textutil.FirstNonEmpty(successURL, h.appURL+"/profile?billing=success")
+	cancelURL = textutil.FirstNonEmpty(cancelURL, h.appURL+"/profile?billing=cancel")
 	mode := stripe.CheckoutSessionModePayment
 	meta := map[string]string{
-		"kind":       firstNonEmpty(offer.Kind, "offer"),
+		"kind":       textutil.FirstNonEmpty(offer.Kind, "offer"),
 		"profile_id": p.ID,
 		"offer_id":   offer.ID,
 		"quantity":   fmt.Sprintf("%d", quantity),
@@ -303,7 +304,7 @@ func (h *Handler) createPortalSession(r *http.Request, p *identitykit.Profile, r
 	}
 	params := &stripe.BillingPortalSessionParams{
 		Customer:  stripe.String(state.StripeCustomerID),
-		ReturnURL: stripe.String(firstNonEmpty(returnURL, h.appURL+"/profile")),
+		ReturnURL: stripe.String(textutil.FirstNonEmpty(returnURL, h.appURL+"/profile")),
 	}
 	priceBook, _ := normalizePriceBook(state.PriceBook)
 	isPro := NormalizePlanID(state.PlanID) == PlanPro

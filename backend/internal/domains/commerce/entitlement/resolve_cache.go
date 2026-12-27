@@ -234,10 +234,6 @@ func (e *Engine) InvalidateResolveCache(profileID string) {
 	e.profileEpochs[profileID] = e.resolveSerial
 }
 
-func (e *Engine) profileResolveEpochLocked(profileID string) uint64 {
-	return max(e.resolveEpoch, e.profileEpochs[strings.ToLower(strings.TrimSpace(profileID))])
-}
-
 func cloneResolved(in *entitlementkit.Resolved) *entitlementkit.Resolved {
 	if in == nil {
 		return nil

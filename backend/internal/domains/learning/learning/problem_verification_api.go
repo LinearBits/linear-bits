@@ -20,9 +20,8 @@ import (
 // when; the reviewer, the note and the CAS version stay on the staff read.
 
 var (
-	errProblemVerificationConflict         = errors.New("verification changed since it was read; reload and try again")
-	errProblemVerificationStoreUnavailable = errors.New("problem verification store unavailable")
-	problemVerificationItemIDPattern       = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$`)
+	errProblemVerificationConflict   = errors.New("verification changed since it was read; reload and try again")
+	problemVerificationItemIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._:-]{0,199}$`)
 )
 
 const (

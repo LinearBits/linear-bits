@@ -101,7 +101,8 @@ func TestIPRateLimiterFloodDoesNotStarveNewVisitors(t *testing.T) {
 	limiter.maxEntries = 4
 
 	abuser := "198.51.100.7"
-	if !limiter.allow(abuser) || !limiter.allow(abuser) {
+	first, second := limiter.allow(abuser), limiter.allow(abuser)
+	if !first || !second {
 		t.Fatal("first two requests from an address should be allowed")
 	}
 	if limiter.allow(abuser) {

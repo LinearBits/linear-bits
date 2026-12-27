@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // buildSeedScriptsFromDisk reads the shipped YouTube Studio JS data files and constructs
@@ -114,8 +116,8 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 			"order": ep.Order,
 		}
 		if pe, ok := curatedPEByID[ep.ID]; ok {
-			tx = firstNonEmpty(asString(pe["transcript"], ""), tx)
-			concept = firstNonEmpty(asString(pe["concept"], ""), concept)
+			tx = textutil.FirstNonEmpty(asString(pe["transcript"], ""), tx)
+			concept = textutil.FirstNonEmpty(asString(pe["concept"], ""), concept)
 			desc = asString(pe["description"], "")
 			assetBase = asString(pe["assetBase"], "")
 			extraMeta["assetBase"] = assetBase
@@ -125,8 +127,8 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 				}
 			}
 			if prob, ok := pe["problem"].(map[string]any); ok {
-				pattern = firstNonEmpty(asString(prob["pattern"], ""), pattern)
-				difficulty = firstNonEmpty(asString(prob["difficulty"], ""), difficulty)
+				pattern = textutil.FirstNonEmpty(asString(prob["pattern"], ""), pattern)
+				difficulty = textutil.FirstNonEmpty(asString(prob["difficulty"], ""), difficulty)
 				if numFloat, ok := prob["number"].(float64); ok && numFloat > 0 {
 					n := int(numFloat)
 					lcNumber = &n
@@ -135,7 +137,7 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 			if thStr := asString(pe["thumbnail"], ""); thStr != "" {
 				thumb = thStr
 			} else if th, ok := pe["thumbnail"].(map[string]any); ok {
-				thumb = firstNonEmpty(asString(th["concept"], ""), asString(th["text"], ""))
+				thumb = textutil.FirstNonEmpty(asString(th["concept"], ""), asString(th["text"], ""))
 			}
 			if chBytes, err := json.Marshal(pe["chapters"]); err == nil && string(chBytes) != "null" {
 				chaptersJSON = chBytes
@@ -212,7 +214,7 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 			v1ChJSON := chaptersJSON
 			if ep.ID == "pe-two-sum-two-pointers" {
 				if src, ok := importsByID["lv-problem-two-sum-sorted"]; ok {
-					v1Tx = firstNonEmpty(asString(src["transcript"], ""), v1Tx)
+					v1Tx = textutil.FirstNonEmpty(asString(src["transcript"], ""), v1Tx)
 					v1SrcID = "lv-problem-two-sum-sorted"
 					if chB, err := json.Marshal(src["chapters"]); err == nil && string(chB) != "null" {
 						v1ChJSON = chB
@@ -338,8 +340,8 @@ func buildSeedScriptsFromDisk() []*YouTubeScriptRecord {
 			}
 			title := asString(item["title"], id)
 			transcript := asString(item["transcript"], "")
-			pattern := firstNonEmpty(asString(item["pattern"], ""), asString(item["sourceCategory"], ""), "Algorithms")
-			difficulty := firstNonEmpty(asString(item["difficulty"], ""), asString(item["sourceDifficulty"], ""), "Medium")
+			pattern := textutil.FirstNonEmpty(asString(item["pattern"], ""), asString(item["sourceCategory"], ""), "Algorithms")
+			difficulty := textutil.FirstNonEmpty(asString(item["difficulty"], ""), asString(item["sourceDifficulty"], ""), "Medium")
 			concept := asString(item["concept"], "")
 			desc := asString(item["description"], "")
 			thumb := asString(item["thumbnail"], "")

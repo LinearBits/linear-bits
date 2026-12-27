@@ -2,13 +2,11 @@ package admin
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -42,22 +40,6 @@ func (h *Handler) commitBillingCatalogMutation(
 		h.catalogCache.InvalidateCatalogCache()
 	}
 	return nil
-}
-
-func optionalJSONRow(row pgx.Row) (json.RawMessage, error) {
-	var raw []byte
-	if err := row.Scan(&raw); err != nil {
-		if database.IsNoRows(err) {
-			return nil, nil
-		}
-		return nil, err
-	}
-	return json.RawMessage(raw), nil
-}
-
-func isUndefinedTable(err error) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "42P01"
 }
 
 func isInvalidInputValue(err error) bool {

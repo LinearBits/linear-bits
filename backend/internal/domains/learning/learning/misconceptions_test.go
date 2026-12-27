@@ -142,12 +142,3 @@ func TestMisconceptionGroundingQuotesAndCapsLearnerText(t *testing.T) {
 		t.Fatalf("learner answer was not capped: %d runes", len(cit.Text))
 	}
 }
-
-func TestItoa(t *testing.T) {
-	cases := map[int]string{0: "0", 5: "5", 42: "42", -7: "-7", 1000: "1000"}
-	for in, want := range cases {
-		if got := itoa(in); got != want {
-			t.Fatalf("itoa(%d) = %q, want %q", in, got, want)
-		}
-	}
-}

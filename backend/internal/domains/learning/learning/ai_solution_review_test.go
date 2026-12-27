@@ -128,7 +128,8 @@ func TestFenceLearnerCodeCannotBeClosedFromInside(t *testing.T) {
 	if strings.Count(fenced, "<<<END_LEARNER_CODE "+token+">>>") != 1 {
 		t.Fatalf("the learner's code closed the fence: %q", fenced)
 	}
-	if fenceLearnerCode("a") != fenceLearnerCode("a") || fenceLearnerCode("a") == fenceLearnerCode("b") {
+	firstA, secondA, firstB := fenceLearnerCode("a"), fenceLearnerCode("a"), fenceLearnerCode("b")
+	if firstA != secondA || firstA == firstB {
 		t.Fatal("the fence token must follow the code: same code, same fence (cacheable); new code, new fence")
 	}
 }

@@ -92,13 +92,6 @@ type progressRecipient struct {
 	Token    string
 }
 
-type progressActivityStats struct {
-	runs       int
-	recalls    int
-	rooms      int
-	activeDays int
-}
-
 type progressWeekBucket struct {
 	dedupeKey  string
 	weekStart  time.Time

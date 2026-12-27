@@ -413,13 +413,6 @@ func memorySceneAuditValue(scene memorySceneOverride) map[string]any {
 	}
 }
 
-func sceneJSONOrNil(value []byte) any {
-	if len(value) == 0 {
-		return nil
-	}
-	return string(value)
-}
-
 func notifyMemorySceneChange(ctx context.Context, tx pgx.Tx, problemID string) error {
 	_, err := tx.Exec(ctx, `select pg_notify('memory_scene_catalog_changed', $1)`, problemID)
 	return err

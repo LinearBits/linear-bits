@@ -3,6 +3,8 @@ package youtubestudio
 import (
 	"encoding/json"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 func appendImportedAndCuratedSeedScripts(
@@ -76,8 +78,8 @@ func appendImportedAndCuratedSeedScripts(
 			Title:               title,
 			CategoryID:          categoryID,
 			Series:              seriesLabel,
-			Pattern:             firstNonEmpty(asString(item["pattern"], ""), asString(item["sourceCategory"], ""), "Algorithms"),
-			Difficulty:          firstNonEmpty(asString(item["difficulty"], ""), asString(item["sourceDifficulty"], ""), "Medium"),
+			Pattern:             textutil.FirstNonEmpty(asString(item["pattern"], ""), asString(item["sourceCategory"], ""), "Algorithms"),
+			Difficulty:          textutil.FirstNonEmpty(asString(item["difficulty"], ""), asString(item["sourceDifficulty"], ""), "Medium"),
 			ProductionStatus:    "review",
 			ActiveVersionID:     verID,
 			ActiveVersionNumber: 1,
@@ -146,9 +148,9 @@ func appendImportedAndCuratedSeedScripts(
 				ID:                  id,
 				Title:               title,
 				CategoryID:          defaultCat,
-				Series:              firstNonEmpty(asString(item["phaseTitle"], ""), asString(item["series"], ""), defaultSeries),
-				Pattern:             firstNonEmpty(asString(item["pattern"], ""), asString(item["category"], ""), defaultSeries),
-				Difficulty:          firstNonEmpty(asString(item["difficulty"], ""), "All Levels"),
+				Series:              textutil.FirstNonEmpty(asString(item["phaseTitle"], ""), asString(item["series"], ""), defaultSeries),
+				Pattern:             textutil.FirstNonEmpty(asString(item["pattern"], ""), asString(item["category"], ""), defaultSeries),
+				Difficulty:          textutil.FirstNonEmpty(asString(item["difficulty"], ""), "All Levels"),
 				ProductionStatus:    "ready",
 				ActiveVersionID:     verID,
 				ActiveVersionNumber: 1,
@@ -157,8 +159,8 @@ func appendImportedAndCuratedSeedScripts(
 				IsFeatured:          defaultCat == "patterns" || id == "doc-00",
 				IsStaged:            isStaged,
 				StagedNote:          stagedNote,
-				KeyConcept:          firstNonEmpty(asString(item["concept"], ""), asString(item["hook"], "")),
-				ThumbnailIdea:       firstNonEmpty(asString(item["thumbnailText"], ""), asString(item["thumbnail"], "")),
+				KeyConcept:          textutil.FirstNonEmpty(asString(item["concept"], ""), asString(item["hook"], "")),
+				ThumbnailIdea:       textutil.FirstNonEmpty(asString(item["thumbnailText"], ""), asString(item["thumbnail"], "")),
 				YouTubeDesc:         asString(item["description"], ""),
 				VisualCuesJSON:      json.RawMessage("[]"),
 				SlidesJSON:          json.RawMessage("[]"),

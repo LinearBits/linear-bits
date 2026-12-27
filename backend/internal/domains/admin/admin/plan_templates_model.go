@@ -1,7 +1,6 @@
 package admin
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,8 +8,6 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
-
-	"github.com/jackc/pgx/v5"
 )
 
 const maxPlanTemplateItems = 500
@@ -97,15 +94,6 @@ type planTemplateOrderEntry struct {
 
 type planTemplateOrderInput struct {
 	Items []planTemplateOrderEntry `json:"items"`
-}
-
-type planTemplateQuerier interface {
-	Query(context.Context, string, ...any) (pgx.Rows, error)
-	QueryRow(context.Context, string, ...any) pgx.Row
-}
-
-type planTemplateScanner interface {
-	Scan(...any) error
 }
 
 func planTemplateStatus(publishedAt, archivedAt *time.Time) string {

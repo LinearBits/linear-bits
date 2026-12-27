@@ -51,25 +51,25 @@ func ConfigFromEnv() Config {
 			port = n
 		}
 	}
-	from := firstNonEmpty(
+	from := textutil.FirstNonEmpty(
 		env.SMTPFrom,
 		env.CalendlyFromEmail,
 		env.SendGridFromEmail,
 	)
-	appBaseURL := strings.TrimRight(firstNonEmpty(
+	appBaseURL := strings.TrimRight(textutil.FirstNonEmpty(
 		env.AppURL,
 		env.PublicAppURL,
 		env.AppBaseURL,
 	), "/")
 	legacyDomain := env.ApplyMailDomain
-	careersDomain := firstNonEmpty(env.CareersMailDomain, legacyDomain)
+	careersDomain := textutil.FirstNonEmpty(env.CareersMailDomain, legacyDomain)
 	operator := strings.Join(strings.Fields(env.OperatorName), " ")
 	support := env.SupportEmail
 	if appBaseURL == defaultAssetBaseURL || appBaseURL == "https://learn-dev.linearbits.com" {
-		legacyDomain = firstNonEmpty(legacyDomain, "apply.linearbits.com")
-		careersDomain = firstNonEmpty(careersDomain, DefaultCareersMailDomain)
-		operator = firstNonEmpty(operator, referenceMailFooter.operatorName)
-		support = firstNonEmpty(support, referenceMailFooter.supportEmail)
+		legacyDomain = textutil.FirstNonEmpty(legacyDomain, "apply.linearbits.com")
+		careersDomain = textutil.FirstNonEmpty(careersDomain, DefaultCareersMailDomain)
+		operator = textutil.FirstNonEmpty(operator, referenceMailFooter.operatorName)
+		support = textutil.FirstNonEmpty(support, referenceMailFooter.supportEmail)
 	}
 	if careersDomain != "" {
 		careersDomain = CareersDomain(careersDomain)
@@ -83,7 +83,7 @@ func ConfigFromEnv() Config {
 		ResendAPIKey:     env.ResendAPIKey,
 		ResendAPIBaseURL: env.ResendAPIBaseURL,
 		AppBaseURL:       appBaseURL,
-		ContactTo: firstNonEmpty(
+		ContactTo: textutil.FirstNonEmpty(
 			env.ContactToEmail,
 			from,
 		),
@@ -93,7 +93,7 @@ func ConfigFromEnv() Config {
 		CareersMailDomain:   careersDomain,
 		applyMailDisabled:   careersDomain == "",
 		ResendWebhookSecret: env.ResendWebhookSecret,
-		AssetBaseURL: firstNonEmpty(
+		AssetBaseURL: textutil.FirstNonEmpty(
 			env.AssetBaseURL,
 			env.AppURL,
 			env.PublicAppURL,
@@ -101,10 +101,6 @@ func ConfigFromEnv() Config {
 		),
 		PostalAddress: env.PostalAddress,
 	}
-}
-
-func firstNonEmpty(vals ...string) string {
-	return textutil.FirstNonEmpty(vals...)
 }
 
 const DefaultCareersMailDomain = "careers.linearbits.com"

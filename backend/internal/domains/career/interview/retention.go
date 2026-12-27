@@ -47,13 +47,13 @@ type IdleConfig struct {
 func IdleConfigFromEnv() IdleConfig {
 	return IdleConfig{
 		Window: time.Duration(
-			envInt("INTERVIEW_IDLE_DAYS", defaultInterviewIdleDays, 1, 365),
+			config.Int("INTERVIEW_IDLE_DAYS", defaultInterviewIdleDays, 1, 365),
 		) * 24 * time.Hour,
 		Interval: time.Duration(
-			envInt("INTERVIEW_IDLE_SWEEP_INTERVAL_MINUTES",
+			config.Int("INTERVIEW_IDLE_SWEEP_INTERVAL_MINUTES",
 				int(defaultInterviewIdleInterval/time.Minute), 5, 10_080),
 		) * time.Minute,
-		BatchSize: envInt("INTERVIEW_IDLE_SWEEP_BATCH", defaultInterviewIdleBatch, 10, 5_000),
+		BatchSize: config.Int("INTERVIEW_IDLE_SWEEP_BATCH", defaultInterviewIdleBatch, 10, 5_000),
 	}
 }
 
@@ -137,10 +137,6 @@ func idleSleep(ctx context.Context, d time.Duration) {
 	case <-ctx.Done():
 	case <-timer.C:
 	}
-}
-
-func envInt(key string, fallback, minVal, maxVal int) int {
-	return config.Int(key, fallback, minVal, maxVal)
 }
 
 func idleCutoff() time.Time {

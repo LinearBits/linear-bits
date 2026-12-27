@@ -68,31 +68,6 @@ func (h *Handler) revokeConnectedAppGrantsOnTx(ctx context.Context, tx pgx.Tx, p
 	return total, nil
 }
 
-func (h *Handler) countUserExportRows(ctx context.Context, uid pgtype.UUID) (int64, error) {
-	if h.h2.Learning == nil || h.h2.Prep == nil {
-		return 0, errH2PortsUnavailable
-	}
-	learningRows, err := h.h2.Learning.CountUserExportLearningRows(ctx, uid)
-	if err != nil {
-		return 0, err
-	}
-	planRows, err := h.h2.Prep.CountPlansForExport(ctx, uid)
-	if err != nil {
-		return 0, err
-	}
-	return learningRows + planRows, nil
-}
-
-func (h *Handler) anonymizeRefusalCheck(
-	ctx context.Context,
-	actor *identitykit.Profile,
-	t accountTarget,
-	countFullAdmins func() (int, error),
-	countOwners func() (int, error),
-) (*accountRefusal, error) {
-	return anonymizeRefusal(actor, t, countFullAdmins, countOwners)
-}
-
 func anonymizeRefusal(
 	actor *identitykit.Profile,
 	t accountTarget,

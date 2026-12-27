@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -49,7 +50,7 @@ func (d resourceDef) exportFilterColumn(key string) bool {
 }
 
 func clipExportValue(s string) string {
-	return clipUTF8(strings.TrimSpace(s), exportAuditMaxValueLen)
+	return audit.ClipUTF8(strings.TrimSpace(s), exportAuditMaxValueLen)
 }
 
 // normalizeExportAudit validates the request and keeps only what describes the

@@ -316,13 +316,3 @@ func toKeys(m map[string]bool) []string {
 	}
 	return out
 }
-
-func filterOutTestProfileIDs(ids map[string]bool, meta map[string]ProfileMeta) map[string]bool {
-	out := make(map[string]bool, len(ids))
-	for id := range ids {
-		if m, ok := meta[id]; ok && !m.IsTest && !m.IsAnonymous {
-			out[id] = true
-		}
-	}
-	return out
-}

@@ -78,10 +78,7 @@ func learningAIContentHash(citations []LearningAICitation) [32]byte {
 	type source struct{ ID, Title, URL, Text, CompactText string }
 	material := make([]source, 0, len(citations))
 	for _, citation := range citations {
-		material = append(material, source{
-			ID: citation.ID, Title: citation.Title, URL: citation.URL, Text: citation.Text,
-			CompactText: citation.CompactText,
-		})
+		material = append(material, source(citation))
 	}
 	encoded, _ := json.Marshal(material)
 	return sha256.Sum256(encoded)
