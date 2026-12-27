@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BannerStack, BannerStackProvider } from '@linearbits/design/ui/BannerStack';
 import { SkipToContent } from '@linearbits/design/ui/SkipToContent';
 import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
-import { AiCoachDrawerHost } from './shell/AiCoachDrawerHost';
 import { ReplayStoreProvider } from '@/store/replay';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
 import { PersonalizationScopeProvider } from '@/store/user-prefs/personalizationScope';
@@ -19,7 +18,6 @@ import { RouteFallback } from '@/shell/RouteFallback';
 import { AuthProvider } from '@/shell/auth/AuthProvider';
 import { EmbeddedCheckoutProvider } from '@/surfaces/commerce/billing/checkout/EmbeddedCheckoutProvider';
 import { useAuthOptional } from '@/platform/session/authContext';
-import { GuestMigrationRetryBanner } from '@/shell/auth/GuestMigrationRetryBanner';
 import { WorkspaceProviderBridge } from '@/shell/auth/WorkspaceProviderBridge';
 import { ErrorBoundary } from './shell/ErrorBoundary';
 import { ToastProvider } from '@/shell/ToastProvider';
@@ -31,7 +29,6 @@ import { useOverlayParam } from './lib/navigation/overlayRoute';
 import { getAnalyticsSurface, isReplaySafeSurface } from './lib/analytics/surfaces';
 import { cmsSlugTitle, useCmsPageSlug } from './surfaces/marketing/pages/useCmsPageSlug';
 import { AccountStateBanners } from './shell/chrome/AccountStateBanners';
-import { AppLauncherSlot } from './shell/chrome/AppLauncherSlot';
 import { AppHeaderProvider, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { NavRegistryHost } from './shell/chrome/NavRegistryHost';
 import { RootCollabBridgeProvider } from './surfaces/collaboration/collab/RootCollabBridgeProvider';
@@ -80,11 +77,24 @@ import { routeNeedsCatalog } from './shell/routing/routes';
 export { RouteCatalogBoundary } from './shell/appOverlayGates';
 
 const AppHeader = lazyOf(prefetchAppHeader, (m) => m.AppHeader);
+const AppLauncherSlot = lazyOf(
+  () => import('./shell/chrome/AppLauncherSlot'),
+  (m) => m.AppLauncherSlot,
+);
+const AiCoachDrawerHost = lazyOf(
+  () => import('./shell/AiCoachDrawerHost'),
+  (m) => m.AiCoachDrawerHost,
+);
+const GuestMigrationRetryBanner = lazyOf(
+  () => import('./shell/auth/GuestMigrationRetryBanner'),
+  (m) => m.GuestMigrationRetryBanner,
+);
 const ExtensionHooksHost = lazy(() =>
   import('./shell/extensions/ExtensionHooksHost').then((m) => ({ default: m.ExtensionHooksHost })),
 );
-const ProductSyncHooks = lazy(() =>
-  import('./shell/ProductSyncHooks').then((m) => ({ default: m.ProductSyncHooks })),
+const ProductSyncHooks = lazyOf(
+  () => import('./shell/ProductSyncHooks'),
+  (m) => m.ProductSyncHooks,
 );
 const MaintenanceBanner = lazy(() =>
   import('./shell/config/MaintenanceBanner').then((m) => ({ default: m.MaintenanceBanner })),
@@ -319,7 +329,9 @@ export function AppFrame() {
                     !erpPublicPage &&
                     !jobsPublicPage &&
                     Boolean(auth && !auth.isAnonymous && (auth.profile || auth.userId))) ? (
-                    <AppLauncherSlot />
+                    <Suspense fallback={null}>
+                      <AppLauncherSlot />
+                    </Suspense>
                   ) : undefined
                 }
               />
@@ -497,16 +509,17 @@ export function AppFrame() {
           </>
         )}
       </ErrorBoundary>
-      {/* Keep feedback mounted when a panel error boundary replaces main — Report
-          this must work. The interview console is the exception: its operator
-          triages this queue in the Feedback module, and the floating launcher
-          would sit on top of the console chrome. */}
+      {/* Keep feedback available after a panel failure and off the interview console. */}
       {isAdminRoute || companyPage ? null : (
         <ErrorBoundary label="feedback" fallback={null}>
           <FeedbackFeatureHost />
         </ErrorBoundary>
       )}
-      <AiCoachDrawerHost disabled={isAdminRoute || companyPage} />
+      {!isAdminRoute && !companyPage && (
+        <Suspense fallback={null}>
+          <AiCoachDrawerHost disabled={false} />
+        </Suspense>
+      )}
       {!isAdminRoute && !companyPage && auth?.userId && !auth.isAnonymous && !auth.loading ? (
         <ErrorBoundary label="ai-key-nudge" fallback={null}>
           <QueryRuntimeGate fallback={null}>
@@ -549,11 +562,12 @@ export default function App() {
             <ToastProvider>
               <BannerStackProvider>
                 <div className="app-viewport">
-                  {/* Inside the shell column, not fixed above it: as a flex row the banner
-                  reserves its own height instead of covering the app header. */}
+                  {/* Reserve banner height within the shell column. */}
                   <SiteOnly>
                     <AccountStateBanners />
-                    <GuestMigrationRetryBanner />
+                    <Suspense fallback={null}>
+                      <GuestMigrationRetryBanner />
+                    </Suspense>
                   </SiteOnly>
                   <WorkspaceProviderBridge>
                     <Suspense fallback={null}>
