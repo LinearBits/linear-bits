@@ -220,8 +220,12 @@ describe('leaving a template dialog', () => {
     return (
       <>
         {open ? <Fields answers={answers} /> : null}
-        <button onClick={() => setOpen(!open)}>Back</button>
-        <button onClick={leave}>Close</button>
+        <button tabIndex={0} onClick={() => setOpen(!open)}>
+          Back
+        </button>
+        <button tabIndex={0} onClick={leave}>
+          Close
+        </button>
         {question}
       </>
     );
