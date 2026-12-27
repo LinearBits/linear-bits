@@ -209,29 +209,20 @@ type ProfileStore interface {
 	UploadToActiveStorage(ctx context.Context, profileID, filename, contentType string, data []byte) (StorageUploadResult, error)
 }
 
-var aiProviderCatalog = []AIProviderDefinition{
-	{ID: "anthropic", Label: "Claude (Anthropic)", DefaultModel: "claude-sonnet-4-6"},
-	{ID: "openai", Label: "ChatGPT (OpenAI)", DefaultModel: "gpt-4o"},
-	{ID: "gemini", Label: "Google Gemini", DefaultModel: "gemini-2.5-flash"},
-	{ID: "deepseek", Label: "DeepSeek", DefaultModel: "deepseek-chat"},
-	{ID: "openrouter", Label: "OpenRouter", DefaultModel: "openai/gpt-4o-mini"},
-	{ID: "groq", Label: "Groq", DefaultModel: "llama-3.3-70b-versatile"},
-	{ID: "mistral", Label: "Mistral", DefaultModel: "mistral-small-latest"},
-	{ID: "xai", Label: "xAI (Grok)", DefaultModel: "grok-3-mini"},
-	{ID: "ollama", Label: "Ollama (Local)", DefaultModel: "llama3.2"},
-	{ID: "lmstudio", Label: "LM Studio (Local)", DefaultModel: "local-model"},
-	{ID: "custom", Label: "Custom OpenAI-Compatible", DefaultModel: "default"},
-}
-
 // AIProviderByID returns metadata for a supported BYOK AI provider ID.
 func AIProviderByID(id string) (AIProviderDefinition, bool) {
-	id = strings.ToLower(strings.TrimSpace(id))
-	for _, p := range aiProviderCatalog {
-		if p.ID == id {
-			return p, true
-		}
+	p, ok := llm.ProviderByID(id)
+	if !ok {
+		return AIProviderDefinition{}, false
 	}
-	return AIProviderDefinition{}, false
+	return AIProviderDefinition{
+		ID:             p.ID,
+		Label:          p.Label,
+		DefaultModel:   p.DefaultModel,
+		KeyPlaceholder: p.KeyPlaceholder,
+		Description:    p.Description,
+		CreateKeyURL:   p.CreateKeyURL,
+	}, true
 }
 
 type aiProviderLookupStore interface {

@@ -26,6 +26,7 @@ import { writeClipboardText } from '../browser/clipboard';
 import { submitFeedback } from './feedbackApi';
 import { describePageContext } from './pageContext';
 import { createDraftStore, sendModifierKey } from './feedbackDraft';
+import { COUNTER_VISIBLE_AT, MAX_MESSAGE } from './feedbackDialogModel';
 import { useScreenshotAttachment } from './useScreenshotAttachment';
 import {
   CharCounter,
@@ -73,10 +74,8 @@ import './feedback.css';
  * row, not an escalation.
  */
 
-const MAX_MESSAGE = 8000;
 const MAX_NOTE = 8000;
 const MAX_TITLE = 160;
-const COUNTER_VISIBLE_AT = Math.round(MAX_MESSAGE * 0.6);
 const DRAFT_KEY = 'linear-pad:operator-task-draft';
 
 /**
