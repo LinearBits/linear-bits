@@ -275,10 +275,12 @@ export function createTemplateLibrary(
 const TEMPLATE_APPS: readonly TemplateApp[] = ['jobs', 'erp', 'learn', 'admin'];
 const PART_KEY = /\.p\d+$/;
 
-/** Every surface where this person has starred, used or saved a template. */
-export async function listTemplateLibraries(): Promise<readonly TemplateLibrary[]> {
+/** Every surface where this person has starred, used or saved a template, in one app or in all. */
+export async function listTemplateLibraries(
+  only?: TemplateApp,
+): Promise<readonly TemplateLibrary[]> {
   const found = await Promise.all(
-    TEMPLATE_APPS.flatMap((app) =>
+    TEMPLATE_APPS.filter((app) => !only || app === only).flatMap((app) =>
       [templateStoreId(app, ''), templateStoreId(app, 'entity:')].map(async (id) => {
         const local = localKeys(id);
         const remote = await createModuleStateStore(id)

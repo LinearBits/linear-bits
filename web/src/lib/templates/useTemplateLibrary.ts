@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import type { SavedTemplate, TemplateDefinition } from '@linearbits/shared/templates';
+import { fitsShape, payloadShape } from './payloadShape';
 import { templateLibrary, type TemplateApp, type TemplateLibrary } from './templateLibrary';
 
 export interface TemplateLibraryView<TPayload> {
@@ -18,6 +19,8 @@ const NO_BUILT_INS: readonly never[] = [];
 /**
  * A surface's templates: the built-in ones you pass and the person's own, with
  * their stars, recent use and remembered answers. Pass a stable `builtIn` list.
+ * A saved one that does not have the parts the built-in ones have is left out here
+ * and stays in Settings.
  */
 export function useTemplateLibrary<TPayload>(
   app: TemplateApp,
@@ -27,8 +30,11 @@ export function useTemplateLibrary<TPayload>(
   const library = templateLibrary(app, surface);
   const subscribe = useCallback((run: () => void) => library.subscribe(run), [library]);
   const state = useSyncExternalStore(subscribe, () => library.getState());
+  const shape = useMemo(() => payloadShape(builtIn.map((item) => item.payload)), [builtIn]);
   return useMemo(() => {
-    const saved = state.items as readonly SavedTemplate<TPayload>[];
+    const saved = state.items.filter((item): item is SavedTemplate<TPayload> =>
+      fitsShape(shape, item.payload),
+    );
     return {
       templates: [...saved, ...builtIn],
       saved,
@@ -45,5 +51,5 @@ export function useTemplateLibrary<TPayload>(
       ),
       library,
     };
-  }, [builtIn, library, state]);
+  }, [builtIn, library, shape, state]);
 }

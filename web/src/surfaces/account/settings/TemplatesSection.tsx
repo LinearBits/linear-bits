@@ -1,89 +1,41 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { DownloadIcon, PencilIcon, SearchIcon, Trash2Icon, UploadIcon } from 'lucide-react';
-import type { SavedTemplate } from '@linearbits/shared/templates';
 import { useToast } from '@linearbits/shared/ui/toast';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { Btn, INPUT_CLS } from '@linearbits/design/ui/formControls';
 import { relativeTime } from '@linearbits/design/ui/relativeTime';
 import {
-  listTemplateLibraries,
   readTemplateFile,
   templateAppLabel,
   templateFile,
   templateLibrary,
   templateSurfaceLabel,
-  type TemplateLibrary,
+  useSavedTemplates,
+  type PlacedSavedTemplate,
 } from '@/lib/templates';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 
 const SEARCH_FROM = 6;
-
-interface Placed {
-  readonly library: TemplateLibrary;
-  readonly template: SavedTemplate;
-}
+const NONE: readonly PlacedSavedTemplate[] = [];
 
 const words = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'That did not work. Try again.';
 
-/** The libraries with something in them, live. Null until they are found. */
-function useLibraries() {
-  const [libraries, setLibraries] = useState<readonly TemplateLibrary[] | null>(null);
-  const live = useRef(true);
-  const refresh = useCallback(async () => {
-    const found = await listTemplateLibraries();
-    if (live.current) setLibraries(found);
-  }, []);
-  useEffect(() => {
-    live.current = true;
-    void refresh();
-    return () => {
-      live.current = false;
-    };
-  }, [refresh]);
-  const subscribe = useCallback(
-    (run: () => void) => {
-      const stops = (libraries ?? []).map((library) => library.subscribe(run));
-      return () => stops.forEach((stop) => stop());
-    },
-    [libraries],
-  );
-  // One string that changes with any of them, so the list below is read again.
-  const version = useSyncExternalStore(subscribe, () =>
-    (libraries ?? [])
-      .map((library) => {
-        const { items } = library.getState();
-        return `${items.length}:${items[0]?.updatedAt ?? ''}:${library.isUnsynced()}`;
-      })
-      .join('|'),
-  );
-  return { libraries, version, refresh };
-}
-
 /** Every template this person made, wherever they made it. */
 export function TemplatesSection() {
-  const { libraries, version, refresh } = useLibraries();
+  const { saved, unsynced, refresh } = useSavedTemplates();
   const { push } = useToast();
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const all = useMemo<readonly Placed[]>(
-    () =>
-      (libraries ?? []).flatMap((library) =>
-        library.getState().items.map((template) => ({ library, template })),
-      ),
-    // `version` stands for what the libraries hold.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [libraries, version],
-  );
-  const unsynced = (libraries ?? []).some((library) => library.isUnsynced());
+  const all = saved ?? NONE;
   const wanted = query.trim().toLowerCase();
   const groups = useMemo(() => {
-    const byPlace = new Map<string, Placed[]>();
+    const byPlace = new Map<string, PlacedSavedTemplate[]>();
     for (const placed of all) {
       const { app, surface } = placed.library;
       const place = `${templateAppLabel(app)} · ${templateSurfaceLabel(surface)}`;
@@ -96,7 +48,7 @@ export function TemplatesSection() {
     return [...byPlace].sort(([a], [b]) => a.localeCompare(b));
   }, [all, wanted]);
 
-  const save = (items: readonly Placed[], name: string) => {
+  const save = (items: readonly PlacedSavedTemplate[], name: string) => {
     const file = templateFile(
       items.map(({ library, template }) => ({ app: library.app, template })),
     );
@@ -116,13 +68,13 @@ export function TemplatesSection() {
     }
     if (added > 0) await refresh();
   };
-  const remove = ({ library, template }: Placed) => {
+  const remove = ({ library, template }: PlacedSavedTemplate) => {
     const undo = library.remove(template.id);
     push(`Deleted “${template.title}”`, 'info', { label: 'Undo', onClick: undo });
   };
 
   return (
-    <section aria-label="Your templates" aria-busy={libraries === null}>
+    <section aria-label="Your templates" aria-busy={saved === null}>
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="settings-dialog__group me-auto">Your templates</h3>
         <Btn onClick={() => fileInput.current?.click()}>
@@ -176,7 +128,7 @@ export function TemplatesSection() {
           />
         </label>
       ) : null}
-      {libraries === null ? (
+      {saved === null ? (
         <p role="status" className={cn(chromeText.sm, 'mt-3 text-foreground-light')}>
           Loading your templates…
         </p>
@@ -220,7 +172,7 @@ function TemplateRow({
   onRemove,
   onError,
 }: {
-  readonly placed: Placed;
+  readonly placed: PlacedSavedTemplate;
   readonly onSave: () => void;
   readonly onRemove: () => void;
   readonly onError: (message: string) => void;

@@ -18,3 +18,4 @@ export {
   templateSurfaceLabel,
   type PlacedTemplate,
 } from './templateFile';
+export { useSavedTemplates, type PlacedSavedTemplate } from './useSavedTemplates';
