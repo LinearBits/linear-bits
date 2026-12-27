@@ -87,6 +87,7 @@ new key and prints counts only, never a value or a record.
 | `webhooks.secret`, `webhook_delivery_queue.secret` | Webhook signing secrets |
 | `workflow_secrets.encrypted_value` | Workflow credentials |
 | `workflow_executions.input_params` | What started a workflow run, kept so it can run again |
+| `workflow_run_waits.sealed_outputs` | What the finished steps of a paused workflow run produced |
 | `employees.pos_pin_fingerprint` | Finds the person for a till PIN typed on its own |
 
 A PIN fingerprint is not a sealed value: the command tries the possible PINs with the old key and
