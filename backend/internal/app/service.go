@@ -161,7 +161,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	if err := validateEmbeddedCatalogs(); err != nil {
 		return nil, err
 	}
-	logUnavailableOptionalCatalogs()
+	logUnavailableOptionalCatalogs(slog.Default())
 	var (
 		opened   bool
 		cancelBG context.CancelFunc
