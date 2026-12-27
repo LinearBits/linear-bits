@@ -208,6 +208,46 @@ func TestOperatorReplyEmailsTheReporterAndRecordsDelivery(t *testing.T) {
 	}
 }
 
+func TestOperatorReplyRefusesAnUnfilledBlank(t *testing.T) {
+	admin := &identitykit.Profile{ID: "op-1", IsAdmin: true, AdminRole: "owner"}
+	for body, blank := range map[string]string{
+		"Until it is ready, this works: {{workaround}}": "{{workaround}}",
+		"We sent {{ amount }} back.":                    "{{ amount }}",
+		"See you on [[Next reply by]].":                 "[[Next reply by]]",
+		"Run `ls`, then {{workaround}}":                 "{{workaround}}",
+		"Use `{{ user.id }}` in the page.":              "",
+		"```\n{{#if x}}\nif [[ -f app.log ]]\n```":      "",
+		"Use a[i][j], {x} and {\"a\": {\"b\": 1}}.":     "",
+	} {
+		_, replies, mailer, mux := replyHandler(t, admin, ownedItem("ada"))
+		payload, err := json.Marshal(map[string]string{"body": body})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rec := postReply(mux, "/api/admin/feedback/ticket-1/reply", string(payload))
+		if blank == "" {
+			if rec.Code != http.StatusCreated {
+				t.Errorf("%q: got %d, want 201: %s", body, rec.Code, rec.Body.String())
+			}
+			continue
+		}
+		if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "fill in "+blank+" before you send this") {
+			t.Errorf("%q: got %d %s, want 400 naming %s", body, rec.Code, rec.Body.String(), blank)
+		}
+		if len(replies.added) != 0 || len(mailer.sentTo) != 0 {
+			t.Errorf("%q: stored %d and mailed %v", body, len(replies.added), mailer.sentTo)
+		}
+	}
+}
+
+func TestReporterReplyMayHoldBraces(t *testing.T) {
+	_, replies, _, mux := replyHandler(t, &identitykit.Profile{ID: "ada"}, ownedItem("ada"))
+	rec := postReply(mux, "/api/feedback/ticket-1/reply", `{"body":"the page shows {{name}}"}`)
+	if rec.Code != http.StatusCreated || len(replies.added) != 1 {
+		t.Fatalf("got %d with %d stored, want the reporter's words kept: %s", rec.Code, len(replies.added), rec.Body.String())
+	}
+}
+
 func TestOperatorReplyMailOutlivesTheOperatorsRequest(t *testing.T) {
 	admin := &identitykit.Profile{ID: "op-1", IsAdmin: true, AdminRole: "owner"}
 	h, replies, mailer, _ := replyHandler(t, admin, ownedItem("ada"))

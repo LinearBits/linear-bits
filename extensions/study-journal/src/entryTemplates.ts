@@ -20,7 +20,7 @@ export const ENTRY_TEMPLATES: readonly EntryTemplate[] = [
     title: 'Key idea',
     when: 'You solved it and want to keep one sentence',
     takeaway:
-      '{{item}} works because [[the one fact that makes it work]].\nI will reach for this when I see [[the clue in the question]].',
+      'The idea behind {{item}}: [[the one fact that makes it work]].\nI will reach for this when I see [[the clue in the question]].',
     invariantNote: '[[What stays true on every step]]',
   },
   {
@@ -82,15 +82,40 @@ export const ENTRY_TEMPLATES: readonly EntryTemplate[] = [
 ];
 
 const BLANK = /\[\[[^[\]\n]+\]\]/g;
+const blanksIn = (texts: readonly string[]) =>
+  new Set(texts.flatMap((text) => text.match(BLANK) ?? []));
+const TEMPLATE_BLANKS = blanksIn(
+  ENTRY_TEMPLATES.flatMap(({ takeaway, invariantNote }) => [takeaway, invariantNote]),
+);
+const INVARIANT_BLANKS = blanksIn(ENTRY_TEMPLATES.map((template) => template.invariantNote));
+
+/** Only blanks a template left. A learner's own `[[1, 2], [3]]` or `grid[[0]]` is their text. */
+const openBlanks = (text: string) =>
+  [...text.matchAll(BLANK)].filter((match) => TEMPLATE_BLANKS.has(match[0]));
 
 export function countBlanks(text: string): number {
-  return text.match(BLANK)?.length ?? 0;
+  return openBlanks(text).length;
 }
 
 /** The first blank at or after `from`. */
 export function nextBlank(text: string, from = 0): { start: number; end: number } | null {
-  const hit = [...text.matchAll(BLANK)].find((match) => match.index >= from);
+  const hit = openBlanks(text).find((match) => match.index >= from);
   return hit ? { start: hit.index, end: hit.index + hit[0].length } : null;
+}
+
+/** The first blank as it is written, brackets included. */
+export function firstBlank(text: string): string | undefined {
+  return openBlanks(text)[0]?.[0];
+}
+
+/** The note without the lines a template added and nobody wrote on: the note is optional. */
+export function withoutUntouchedInvariant(note: string): string {
+  if (!note.split('\n').some((line) => INVARIANT_BLANKS.has(line.trim()))) return note;
+  return note
+    .split('\n')
+    .filter((line) => !INVARIANT_BLANKS.has(line.trim()))
+    .join('\n')
+    .trim();
 }
 
 const below = (typed: string, added: string) =>
@@ -107,9 +132,7 @@ export function addEntryTemplate(
 ): EntryText | null {
   const name = itemId.trim();
   // A function replacement, so `$&` in an ID is never read as a pattern.
-  const filled = template.takeaway.replaceAll('{{item}}', () => name || 'this one');
-  // An ID keeps its own letters; "this one" opens a sentence like any other word.
-  const text = name ? filled : filled.charAt(0).toUpperCase() + filled.slice(1);
+  const text = template.takeaway.replaceAll('{{item}}', () => name || 'this one');
   const takeaway = below(current.takeaway, text);
   const invariantNote = below(current.invariantNote, template.invariantNote);
   return takeaway.length > TAKEAWAY_MAX || invariantNote.length > INVARIANT_MAX

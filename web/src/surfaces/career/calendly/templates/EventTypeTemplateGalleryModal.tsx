@@ -24,8 +24,15 @@ export interface EventTypeTemplateGalleryModalProps {
   readonly timezone: string;
   readonly places?: readonly string[] | undefined;
   readonly onClose: () => void;
-  /** The finished form values; nothing is created until the person saves the form. */
-  readonly onUse: (input: CalendlyEventTypeInput, template: EventTypeTemplate) => void;
+  /**
+   * The finished form values; nothing is created until the person saves the form.
+   * `answered` when they typed or chose any of it.
+   */
+  readonly onUse: (
+    input: CalendlyEventTypeInput,
+    template: EventTypeTemplate,
+    answered: boolean,
+  ) => void;
   readonly onStartBlank: () => void;
 }
 
@@ -54,9 +61,10 @@ function GalleryBody({
     input: CalendlyEventTypeInput,
     template: EventTypeTemplate,
     answers?: Readonly<Record<string, string>>,
+    answered = false,
   ) => {
     view.library.markUsed(template.id, answers);
-    onUse(input, template);
+    onUse(input, template, answered);
   };
   const pick = (template: TemplateDefinition<EventTypePayload>) => {
     if (templateVariables(template).length > 0) setFilling(template);
@@ -84,7 +92,7 @@ function GalleryBody({
             remembered={view.answers}
             timezone={timezone}
             onBack={() => setFilling(null)}
-            onUse={(input, answers) => finish(input, filling, answers)}
+            onUse={(input, answers, answered) => finish(input, filling, answers, answered)}
           />
         ) : (
           <>

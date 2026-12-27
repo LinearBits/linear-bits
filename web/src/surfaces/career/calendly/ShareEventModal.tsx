@@ -9,6 +9,7 @@ import { ShareEmbedTab } from './share/ShareEmbedTab';
 import { ShareLinkTab } from './share/ShareLinkTab';
 import { ShareQrTab } from './share/ShareQrTab';
 import { withParams } from './share/bookingLink';
+import type { KeptInvites } from './share/ShareInviteTab';
 
 const ShareInviteTab = lazy(() =>
   import('./share/ShareInviteTab').then((module) => ({ default: module.ShareInviteTab })),
@@ -35,12 +36,16 @@ export function ShareEventModal({
   open,
   eventType,
   onClose,
+  keptInvites,
 }: {
   open: boolean;
   eventType: CalendlyEventType | null;
   onClose: () => void;
+  keptInvites?: KeptInvites;
 }) {
   const [tab, setTab] = useState<ShareTab>('link');
+  // From then on it stays, hidden: the message being written survives a look at another tab.
+  const [inviteOpened, setInviteOpened] = useState(false);
   const [guestName, setGuestName] = useState('');
   const [guestEmail, setGuestEmail] = useState('');
   const titleId = useId();
@@ -64,7 +69,10 @@ export function ShareEventModal({
         <Tabs
           items={TABS}
           value={tab}
-          onChange={setTab}
+          onChange={(next) => {
+            setTab(next);
+            if (next === 'email') setInviteOpened(true);
+          }}
           idPrefix={tabsId}
           aria-label="Share options"
           className="flex w-full"
@@ -80,15 +88,18 @@ export function ShareEventModal({
             onGuestEmail={setGuestEmail}
           />
         ) : null}
-        {tab === 'email' ? (
-          <Suspense fallback={<CalLoading />}>
-            <ShareInviteTab
-              eventType={eventType}
-              bookingUrl={bookingUrl}
-              guestName={guestName}
-              guestEmail={guestEmail}
-            />
-          </Suspense>
+        {inviteOpened ? (
+          <div hidden={tab !== 'email'}>
+            <Suspense fallback={<CalLoading />}>
+              <ShareInviteTab
+                eventType={eventType}
+                bookingUrl={bookingUrl}
+                guestName={guestName}
+                guestEmail={guestEmail}
+                kept={keptInvites}
+              />
+            </Suspense>
+          </div>
         ) : null}
         {tab === 'embed' ? (
           <ShareEmbedTab

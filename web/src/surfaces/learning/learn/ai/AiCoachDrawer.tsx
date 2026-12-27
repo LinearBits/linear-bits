@@ -30,6 +30,7 @@ import {
   defaultContextForPath,
 } from './AiCoachDrawerParts';
 import { AiCoachDrawerIntro } from './AiCoachDrawerIntro';
+import { openPromptBlank } from './prompts/coachPromptModel';
 import {
   AiCoachMessageContent,
   AiCoachMessageRow,
@@ -73,6 +74,7 @@ export function AiCoachDrawer() {
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const promptBlanksRef = useRef<readonly string[]>([]);
   const loadSeqRef = useRef(0);
   const activeThreadIdRef = useRef<string | null>(null);
   const optimisticIdRef = useRef<string | null>(null);
@@ -304,12 +306,23 @@ export function AiCoachDrawer() {
   const sendMessage = async (textOverride?: string) => {
     const content = (textOverride ?? draft).trim();
     if (!content || sending || !signedIn) return;
+    // Only the blanks a prompt left: double brackets in someone's own code are theirs.
+    const blank = textOverride ? undefined : openPromptBlank(draft, promptBlanksRef.current);
+    if (blank) {
+      setError(`Fill in or delete “${blank.name}” in your message, then send it.`);
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(blank.at, blank.at + blank.text.length);
+      return;
+    }
     setError(null);
     setSending(true);
     setStreamText('');
     setLiveSteps([]);
     setRunningTools([]);
-    if (!textOverride) setDraft('');
+    if (!textOverride) {
+      setDraft('');
+      promptBlanksRef.current = [];
+    }
     const controller = new AbortController();
     abortRef.current = controller;
     const seq = loadSeqRef.current;
@@ -403,7 +416,8 @@ export function AiCoachDrawer() {
     }
   };
 
-  const insertPrompt = (text: string) => {
+  const insertPrompt = (text: string, blanks: readonly string[]) => {
+    promptBlanksRef.current = [...promptBlanksRef.current, ...blanks];
     setDraft((current) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text));
     // The closing dialog gives focus back to its button first.
     requestAnimationFrame(() => {

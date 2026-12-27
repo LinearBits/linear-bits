@@ -28,6 +28,12 @@ const GUEST: TemplateVariable = {
   placeholder: 'Sara',
   optional: true,
 };
+const GUEST_EMAIL: TemplateVariable = {
+  key: 'guest_email',
+  label: 'Guest’s email',
+  type: 'email',
+  placeholder: 'sara@example.com',
+};
 const YOUR_NAME: TemplateVariable = {
   key: 'your_name',
   label: 'Your name',
@@ -54,6 +60,7 @@ const TOPIC: TemplateVariable = {
 
 export const INVITE_VARIABLES: readonly TemplateVariable[] = [
   GUEST,
+  GUEST_EMAIL,
   ...INVITE_FACTS,
   REPLY_BY,
   ROLE,
@@ -233,7 +240,7 @@ Before we meet, please have {{bring}} ready. If you get stuck before then, reply
       subject: 'Still happy to talk: {{event}}',
       body: `${HELLO}
 
-A quick reminder about our {{event}}. I have added new times since I last wrote:
+A quick reminder about our {{event}}. You can still pick a time that suits you:
 {{link}}
 
 If none of them work, send me two that do and I will fit around you.

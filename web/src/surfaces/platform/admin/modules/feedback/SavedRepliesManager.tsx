@@ -74,6 +74,8 @@ export function SavedRepliesManager({
     form.formState.errors.title?.message ?? form.formState.errors.body?.message ?? serverError;
 
   const [replaced, setReplaced] = useState<{ title: string; body: string } | null>(null);
+  /** What the last ready reply put in, to tell it from words someone wrote. */
+  const lastPut = useRef('');
   const bodyRef = useRef<HTMLTextAreaElement | null>(null);
   const body = useWatch({ control: form.control, name: 'body' });
   const context = useMemo(() => savedReplyContext(record), [record]);
@@ -93,8 +95,12 @@ export function SavedRepliesManager({
     const ready = READY_REPLIES.find((item) => item.id === id);
     if (!ready) return;
     const before = form.getValues();
-    setReplaced(before.title.trim() || before.body.trim() ? before : null);
-    setBoth({ title: ready.title, body: ready.payload.body });
+    const next = { title: ready.title, body: ready.payload.body };
+    if (!replaced || JSON.stringify([before.title, before.body]) !== lastPut.current) {
+      setReplaced(before.title.trim() || before.body.trim() ? before : null);
+    }
+    lastPut.current = JSON.stringify([next.title, next.body]);
+    setBoth(next);
     setServerError('');
   };
 

@@ -43,7 +43,14 @@ export const SAVED_REPLY_VARIABLES: readonly TemplateVariable[] = [
     type: 'longText',
     placeholder: 'A plan keeps its order, so new problems go to the end.',
   },
-  { key: 'amount', label: 'Amount', type: 'money', placeholder: '19.00' },
+  {
+    key: 'amount',
+    label: 'Amount and currency',
+    // The report does not say what the person paid in, so nothing here may guess it.
+    type: 'text',
+    placeholder: 'US$19.00',
+    help: 'Write the currency too: the reply shows this as you type it.',
+  },
   {
     key: 'arrival',
     label: 'When it arrives',
@@ -154,6 +161,18 @@ export function savedReplyContext(
     name: record.profileName?.trim().split(/\s+/)[0] || 'there',
     reference: record.reference,
   };
+}
+
+// Between backticks, `{{ }}` and `[[ ]]` are code. Both rules match `replies.go`.
+const CODE = /```[\s\S]*?```|`[^`\n]*`/g;
+const BLANK = /\{\{([^{}\n]*)\}\}|\[\[([^[\]\n]+)\]\]/;
+
+/** The first blank nobody filled in, by its label; the reporter would get it as an email. */
+export function savedReplyBlank(text: string): string | undefined {
+  const match = BLANK.exec(text.replace(CODE, ' '));
+  if (!match) return undefined;
+  const key = (match[1] ?? match[2] ?? '').trim();
+  return SAVED_REPLY_VARIABLES.find((variable) => variable.key === key)?.label ?? match[0];
 }
 
 /** A stored reply as a template: its text, and a description of each blank in it. */

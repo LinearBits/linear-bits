@@ -254,7 +254,7 @@ describe('ArticleComposer in Articles Studio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replace draft' }));
     expect(screen.getByLabelText('Article title')).toHaveProperty(
       'value',
-      'How garbage collection works',
+      'Inside garbage collection',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     expect(screen.getByLabelText('Article title')).toHaveProperty('value', 'My own words');

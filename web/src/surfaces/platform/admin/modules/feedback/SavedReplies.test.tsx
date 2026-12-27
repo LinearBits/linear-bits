@@ -104,6 +104,19 @@ describe('SavedReplyPicker', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Undo' }));
     expect(body.value).toBe('My own words');
 
+    // Trying two ready replies in a row keeps the way back to one's own words.
+    fireEvent.change(start, { target: { value: 'ready-more-details' } });
+    fireEvent.change(start, { target: { value: 'ready-closing-quiet' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Undo' }));
+    expect(body.value).toBe('My own words');
+
+    // Words changed since are someone's own again.
+    fireEvent.change(start, { target: { value: 'ready-more-details' } });
+    fireEvent.change(body, { target: { value: 'Changed by hand' } });
+    fireEvent.change(start, { target: { value: 'ready-closing-quiet' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Undo' }));
+    expect(body.value).toBe('Changed by hand');
+
     fireEvent.change(start, { target: { value: 'ready-more-details' } });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Add reply' }));
     await waitFor(() =>

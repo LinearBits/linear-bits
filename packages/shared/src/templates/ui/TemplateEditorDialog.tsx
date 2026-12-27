@@ -80,14 +80,21 @@ function TemplateEditorBody({
   const [variables, setVariables] = useState<readonly TemplateVariable[]>(
     initial?.variables ?? NO_VARIABLES,
   );
+  /** What each blank took the place of. Kept here only: it can be a person's name. */
+  const [replaced, setReplaced] = useState<TemplateValues>({});
   const [newName, setNewName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [titleError, setTitleError] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [opened] = useState({ title, category, text });
   const inputs = useRef(new Map<string, HTMLInputElement | HTMLTextAreaElement>());
   const lastPart = useRef(parts.find((part) => part.multiline)?.key ?? parts[0]?.key ?? '');
 
-  const suggestions = useMemo(() => suggestTemplateVariables(text, known), [known, text]);
+  const suggestions = useMemo(
+    () => suggestTemplateVariables(text, known, replaced),
+    [known, replaced, text],
+  );
   const used = useMemo(() => templateVariables({ payload: text, variables }), [text, variables]);
   const problems = useMemo(() => templateProblems(text), [text]);
   const usedKeys = new Set(used.map((variable) => variable.key));
@@ -103,12 +110,15 @@ function TemplateEditorBody({
   const accept = (items: readonly VariableSuggestion[]) => {
     const made = templatizePayload(text, items);
     setText({ ...made.payload });
+    setReplaced((prev) => ({
+      ...prev,
+      ...Object.fromEntries(items.map((item) => [item.key, item.text])),
+    }));
     setVariables((prev) => [
       ...prev.filter((item) => !made.variables.some((next) => next.key === item.key)),
       ...made.variables.map((item) => ({
         ...item,
         ...suggestedVariables.find((own) => own.key === item.key),
-        placeholder: item.placeholder,
       })),
     ]);
   };
@@ -136,6 +146,21 @@ function TemplateEditorBody({
     if (!key) return;
     insert(inferTemplateVariable(key, newName.trim()));
     setNewName('');
+  };
+
+  const changed =
+    title !== opened.title ||
+    category !== opened.category ||
+    parts.some((part) => text[part.key] !== opened.text[part.key]);
+  const keepEditing = () => {
+    setLeaving(false);
+    inputs.current.get(lastPart.current)?.focus();
+  };
+  const requestClose = () => {
+    if (busy) return;
+    if (leaving) keepEditing();
+    else if (changed) setLeaving(true);
+    else onClose();
   };
 
   const empty = parts.every((part) => !(text[part.key] ?? '').trim());
@@ -191,7 +216,7 @@ function TemplateEditorBody({
   return (
     <SectionedDialog
       open
-      onClose={busy ? () => undefined : onClose}
+      onClose={requestClose}
       size="xlarge"
       labelledBy={titleId}
       closeOnBackdrop={false}
@@ -200,7 +225,7 @@ function TemplateEditorBody({
         id={titleId}
         title={heading}
         description="Mark the parts that change each time. You fill them in when you use it."
-        onClose={busy ? undefined : onClose}
+        onClose={busy ? undefined : requestClose}
       />
       <form onSubmit={(event) => void submit(event)} className="flex min-h-0 flex-1 flex-col">
         <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
@@ -371,19 +396,37 @@ function TemplateEditorBody({
             </section>
           </div>
         </div>
-        <DialogFooter>
-          {error ? (
-            <p role="alert" className="m-0 me-auto text-[12px] text-bad">
-              {error}
+        {leaving ? (
+          <DialogFooter key="leaving">
+            <p role="alert" className="m-0 me-auto text-[13px] text-ink">
+              Close without saving? What you changed here will be lost.
             </p>
-          ) : null}
-          <Btn variant="quiet" onClick={onClose} disabled={busy}>
-            Cancel
-          </Btn>
-          <Btn type="submit" variant="primary" loading={busy}>
-            {initial?.id ? 'Save changes' : 'Save template'}
-          </Btn>
-        </DialogFooter>
+            <Btn autoFocus onClick={keepEditing}>
+              Keep editing
+            </Btn>
+            <Btn
+              variant="danger"
+              // The second click of a double-click on Cancel lands around here.
+              onClick={(event) => (event.detail > 1 ? undefined : onClose())}
+            >
+              Discard changes
+            </Btn>
+          </DialogFooter>
+        ) : (
+          <DialogFooter key="editing">
+            {error ? (
+              <p role="alert" className="m-0 me-auto text-[12px] text-bad">
+                {error}
+              </p>
+            ) : null}
+            <Btn variant="quiet" onClick={requestClose} disabled={busy}>
+              Cancel
+            </Btn>
+            <Btn type="submit" variant="primary" loading={busy}>
+              {initial?.id ? 'Save changes' : 'Save template'}
+            </Btn>
+          </DialogFooter>
+        )}
       </form>
     </SectionedDialog>
   );

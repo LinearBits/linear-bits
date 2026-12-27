@@ -106,6 +106,45 @@ describe('your templates', () => {
     });
   });
 
+  it('keeps the search box while it holds words, however few templates are left', async () => {
+    const library = templateLibrary('jobs', 'writing');
+    for (const title of ['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Offer'])
+      library.save({ title, payload: 1 });
+    show();
+    const search = await screen.findByLabelText<HTMLInputElement>('Search your templates');
+    fireEvent.change(search, { target: { value: 'offer' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Offer' }));
+    expect(await screen.findByText(/No template matches/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search your templates'), { target: { value: '' } });
+    expect(screen.getByText('Aa')).toBeTruthy();
+    expect(screen.queryByLabelText('Search your templates')).toBeNull();
+  });
+
+  it('adds what it can from a file and says what it left out', async () => {
+    const jobs = templateLibrary('jobs', 'writing');
+    for (let n = 0; n < 59; n += 1) jobs.save({ title: `N${n}`, payload: 1 });
+    show();
+    await screen.findByText('N0');
+    const one = (surface: string, title: string) => ({ app: 'jobs', surface, title, payload: 1 });
+    upload(
+      JSON.stringify({
+        format: 'linearbits-templates',
+        version: 1,
+        templates: [
+          one('writing', 'Last place'),
+          one('writing', 'No room'),
+          one('polls', 'Elsewhere'),
+          'junk',
+        ],
+      }),
+    );
+    expect(await screen.findByText('Elsewhere')).toBeTruthy();
+    expect(screen.getByText('Last place')).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Could not add 1 template. “No room”: You have 60 templates here, which is the most. Delete one to add another. Left out 1 template this page could not read.',
+    );
+  });
+
   it.each([
     ['plain text', 'hello', /not a template file/],
     ['another JSON file', '{"a":1}', /not a template file/],

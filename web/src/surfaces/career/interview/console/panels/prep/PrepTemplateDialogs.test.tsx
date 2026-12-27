@@ -70,6 +70,17 @@ describe('objective templates', () => {
 });
 
 describe('run-of-show templates', () => {
+  it('opens with a saved plan whose section has no name', async () => {
+    templateLibrary('learn', 'interview-agendas').save({
+      title: 'From a file',
+      payload: { items: [{ minutes: 5 }, { label: 'Wrap up', minutes: 5, detail: '' }] },
+    });
+    show(<AgendaSection />);
+    fireEvent.click(screen.getByRole('button', { name: 'Templates' }));
+    const card = await screen.findByRole('button', { name: 'From a file' });
+    expect(within(card).getByText('Wrap up')).toBeTruthy();
+  });
+
   it('sets the sections, and Undo goes back to the automatic ones', async () => {
     show(<AgendaSection />);
     const automatic = getPrepConfig().brief.agenda.map((item) => item.label);

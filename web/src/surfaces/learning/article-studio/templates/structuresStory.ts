@@ -39,7 +39,7 @@ export const STORY_STRUCTURES = [
     article: {
       title: 'The day {{system}} stopped',
       dek: 'What people saw, what we blamed first, what it turned out to be, and what now stands guard.',
-      question: 'Why did {{system}} stop, and what does it teach about {{concept}}?',
+      question: 'Why did {{system}} stop, and what does that teach about {{concept}}?',
       bigIdea:
         'The outage looked like one problem and was another: {{cause}}, which is a lesson about {{concept}}.',
       category: 'Systems & mechanisms',
@@ -53,7 +53,7 @@ export const STORY_STRUCTURES = [
       '{{#if audience}}This is for {{audience}}.{{/if}} Nobody in this story was careless.',
     ],
     shortAnswer:
-      'People blamed the wrong thing because {{first_guess}} was the easy story. The real cause was that {{cause}}.',
+      'People blamed the wrong thing because the easy story was that {{first_guess}}. The real cause was that {{cause}}.',
     sections: [
       {
         heading: 'What people saw',
@@ -111,7 +111,7 @@ export const STORY_STRUCTURES = [
         body: [
           'What had really happened: {{cause}}.',
           '~ Explain how that leads to the symptom, one link at a time. Each link should be something you can check.',
-          'This is where {{concept}} comes in.',
+          'This is the part of the story that teaches {{concept}}.',
           '{{#if level is "beginner"}}~ Explain {{concept}} here in one paragraph, using only what the story has already shown.{{else}}~ Show the exact setting or line that allowed it.{{/if}}',
         ],
       },
@@ -191,10 +191,10 @@ export const STORY_STRUCTURES = [
     ],
     article: {
       title: 'Before {{concept}}',
-      dek: 'What people did without it, what finally went wrong, and why the first version looked the way it did.',
-      question: 'What problem was {{concept}} invented to solve, and does it still show?',
+      dek: 'What people did first, what finally went wrong, and why the first version looked the way it did.',
+      question: 'Which problem led to {{concept}}, and does it still show?',
       bigIdea:
-        '{{concept | capitalize}} makes sense once you know that {{turning_point}}, and nobody had a good answer.',
+        'To make sense of {{concept}}, start with the problem: {{turning_point}}, and nobody had a good answer.',
       category: 'Systems & mechanisms',
       tags: 'history, {{concept | slug}}',
       lead: 'leo',
@@ -205,10 +205,10 @@ export const STORY_STRUCTURES = [
       '~ Find one real person or team in this story. Say what they needed that week.',
     ],
     shortAnswer:
-      '{{concept | capitalize}} exists because {{turning_point}}. Its odd parts are scars from that problem.',
+      'We have {{concept}} because {{turning_point}}. The odd parts are scars from that problem.',
     sections: [
       {
-        heading: 'Life without it',
+        heading: 'Life before the idea',
         room: {
           name: 'Bucket line hall',
           setting: 'hall',
@@ -277,14 +277,14 @@ export const STORY_STRUCTURES = [
           next: 'The old bend answers the opening question: the first problem still shows.',
         },
         body: [
-          'Look at {{concept}} as it is today and find the part that seems strange.',
+          'Look at {{concept}} today and find the part that seems strange.',
           '~ Explain that part with the story. If the story does not explain it, say so.',
         ],
       },
     ],
     remember: [
-      'Before it, people {{before}}.',
-      'It was built because {{turning_point}}.',
+      'Before the idea, people {{before}}.',
+      'The change came because {{turning_point}}.',
       'When a design looks odd, ask what it was once an answer to.',
     ],
     tryIt:
@@ -333,7 +333,7 @@ export const STORY_STRUCTURES = [
       dek: 'A plan of {{daily_time}} a day, and an honest way to tell whether it is working.',
       question: 'How do you use {{concept}} to {{goal}}, and how do you know it is working?',
       bigIdea:
-        '{{concept | capitalize}} works when each session makes you try first and check second, on days you planned before you felt ready.',
+        'To get results from {{concept}}, try first and check second in every session, on days you planned before you felt ready.',
       category: 'Practice & method',
       tags: 'study methods, {{concept | slug}}',
       lead: 'tya',
@@ -341,7 +341,7 @@ export const STORY_STRUCTURES = [
     },
     hook: [
       'Reading it again feels like progress. Then somebody closes the book and asks, and the page is gone.',
-      'You want to {{goal}}. {{concept | capitalize}} can get you there on {{daily_time}} a day. It will feel slower at first.',
+      'You want to {{goal}}. {{concept | capitalize}} can get you there on {{daily_time}} a day. Progress will feel slower at first.',
       '{{#if audience}}This plan is for {{audience}}.{{/if}}',
     ],
     shortAnswer:

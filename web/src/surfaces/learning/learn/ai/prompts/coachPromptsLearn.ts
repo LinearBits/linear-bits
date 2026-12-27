@@ -13,7 +13,7 @@ export const LEARN_PROMPTS: readonly CoachPrompt[] = [
     payload: {
       prompt: `Explain {{topic}} to me.
 
-{{#if level is "none"}}I am new to it, so explain every term the first time you use it.{{else}}{{#if level is "most"}}I use it often. Skip the basics and go to the part people get wrong.{{else}}I know the basics, but I could not explain it to someone else.{{/if}}{{/if}}
+{{#if level is "none"}}I am new to this, so explain every term the first time you use it.{{else}}{{#if level is "most"}}I use this often. Skip the basics and go to the part people get wrong.{{else}}I know the basics, but I could not explain them to someone else.{{/if}}{{/if}}
 
 1. Start with one everyday picture.
 2. Give the exact version in two or three sentences.
@@ -80,7 +80,7 @@ Finish with one question I can ask myself to pick between them.`,
       },
     ],
     payload: {
-      prompt: `Help me see why {{topic}} gives the right answer.
+      prompt: `Help me see why I can trust the answer from {{topic}}.
 
 Do not start with a formal proof. First ask me what I think stays true after every step.
 Then help me turn my answer into one clear sentence, and check it before the first step, after one step, and at the end.
@@ -98,7 +98,7 @@ If my sentence is wrong, show me the smallest input that breaks it.`,
     payload: {
       prompt: `Help me remember {{topic}}.
 
-Build one scene in one place, with a person who does one clear thing to an object. The action has to match how {{topic}} works, not only its name.
+Build one scene in one place, with a person who does one clear thing to an object. The action has to match what happens in {{topic}}, not only the name.
 Then tell me which part of the scene stands for which part of the idea, and what the scene leaves out.
 
 After that, ask me to describe the scene back to you without looking.`,
@@ -327,8 +327,8 @@ Tell me the input that makes it slowest. If a loop looks worse than it is, expla
     category: 'debug',
     tags: ['translate', 'convert', 'language', 'idiomatic'],
     variables: [
-      { ...LANGUAGE, key: 'from_language', label: 'From', remember: undefined },
-      { ...LANGUAGE, key: 'to_language', label: 'To', defaultValue: 'Python', remember: undefined },
+      { ...LANGUAGE, key: 'from_language', label: 'From' },
+      { ...LANGUAGE, key: 'to_language', label: 'To', defaultValue: 'Python' },
       CODE,
     ],
     payload: {

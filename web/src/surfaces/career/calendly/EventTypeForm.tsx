@@ -16,6 +16,7 @@ import {
   isValidIanaTimezone,
 } from './calendlyUi';
 import { EventTypePresetChips } from './EventTypePresetChips';
+import { openBlanks } from './openBlanks';
 import { DURATION_OPTIONS, KIND_OPTIONS, TIMEZONE_SUGGESTIONS } from './eventTypePanelOptions';
 import { BOOKING_RULES_PRESETS, matchesRules, placeChoices } from './eventTypePresets';
 import { spanText } from './templates/eventTypeText';
@@ -124,6 +125,11 @@ export function EventTypeForm({
     const title = form.title.trim();
     if (!title) {
       setError('Give this event type a title.');
+      return;
+    }
+    const [blank] = openBlanks([title, form.location, form.description]);
+    if (blank) {
+      setError(`Replace [[${blank}]] or take it out. Guests would see it as it is.`);
       return;
     }
     if (!isValidIanaTimezone(form.timezone)) {

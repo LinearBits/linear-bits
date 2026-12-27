@@ -194,7 +194,7 @@ export function TemplateGallery<T extends TemplateDefinition>({
     setQuery('');
     setFilter('all');
   };
-  const showSearch = templates.length >= searchFrom;
+  const showSearch = templates.length >= searchFrom || query !== '';
 
   return (
     <div className={cn('@container flex min-w-0 flex-col gap-3', className)}>

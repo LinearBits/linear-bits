@@ -270,11 +270,13 @@ export function ScratchNewMenu({
               setOpen(false);
             }
           }}
-          className="fixed z-[100] max-h-[480px] overflow-y-auto rounded-xl border border-edge bg-panel p-2 shadow-2xl no-scrollbar"
+          className="fixed z-[100] scroll-pb-14 overflow-y-auto rounded-xl border border-edge bg-panel p-2 shadow-2xl no-scrollbar"
           style={{
             width: MENU_WIDTH,
             left: position?.left ?? 0,
             top: position?.top ?? 0,
+            // A longer tab scrolls instead of running off the screen with its last row.
+            maxHeight: `min(${MENU_MAX_HEIGHT}px, calc(100dvh - ${(position?.top ?? 8) + 8}px))`,
             visibility: position ? 'visible' : 'hidden',
           }}
         >
@@ -419,21 +421,6 @@ export function ScratchNewMenu({
                   </button>
                 );
               })}
-              <button
-                tabIndex={0}
-                type="button"
-                aria-haspopup="dialog"
-                className={cn(itemClass, 'mt-1 border-t border-edge/50 font-medium text-accent')}
-                onClick={() => {
-                  setOpen(false);
-                  // The gallery gives focus back to the button that stays on screen.
-                  triggerRef.current?.focus();
-                  setGalleryOpen(true);
-                }}
-              >
-                <LayoutTemplateIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                Browse all templates and your own
-              </button>
             </div>
           ) : null}
 
@@ -498,6 +485,24 @@ export function ScratchNewMenu({
               </div>
             </div>
           ) : null}
+          {/* Over the menu's own padding, so no row shows below it while the list scrolls. */}
+          <div className="sticky -bottom-2 -mx-2 -mb-2 mt-1 border-t border-edge/50 bg-panel p-2">
+            <button
+              tabIndex={0}
+              type="button"
+              aria-haspopup="dialog"
+              className={cn(itemClass, 'font-medium text-accent')}
+              onClick={() => {
+                setOpen(false);
+                // The gallery gives focus back to the button that stays on screen.
+                triggerRef.current?.focus();
+                setGalleryOpen(true);
+              }}
+            >
+              <LayoutTemplateIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              Browse all templates and your own
+            </button>
+          </div>
         </div>
       ) : null}
       {galleryOpen ? (

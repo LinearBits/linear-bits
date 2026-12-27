@@ -5,7 +5,8 @@ import { INPUT_CLS } from '@linearbits/design/ui/formControls';
 import { focusRing, RADIUS_CTRL } from '@linearbits/design/ui/typography';
 import type { TemplateFormatOptions } from '../format';
 import { variablePlaceholder, variableQuickPicks } from '../hints';
-import type { TemplateVariable, TemplateVariableType } from '../types';
+import { variableChoices } from '../movingLabel';
+import type { TemplateOption, TemplateVariable, TemplateVariableType } from '../types';
 import type { ResolvedTemplateValue } from '../values';
 
 const INPUT_TYPE: Partial<Readonly<Record<TemplateVariableType, string>>> = {
@@ -63,6 +64,7 @@ function PickButton({
 function VariableControl({
   id,
   variable,
+  choices,
   value,
   disabled,
   describedBy,
@@ -71,6 +73,7 @@ function VariableControl({
 }: {
   readonly id: string;
   readonly variable: TemplateVariable;
+  readonly choices: readonly TemplateOption[];
   readonly value: string;
   readonly disabled: boolean;
   readonly describedBy: string | undefined;
@@ -95,7 +98,7 @@ function VariableControl({
       />
     );
   }
-  if (variable.type === 'choice') {
+  if (variable.type === 'choice' && choices.length > 0) {
     return (
       <select
         {...shared}
@@ -104,9 +107,9 @@ function VariableControl({
         className={cn(INPUT_CLS, 'pointer-coarse:min-h-11')}
       >
         <option value="">{variable.optional ? 'None' : 'Choose…'}</option>
-        {(variable.options ?? []).map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label ?? option.value}
+        {choices.map((option) => (
+          <option key={`${option.value}:${option.label}`} value={option.value}>
+            {option.label}
           </option>
         ))}
       </select>
@@ -190,7 +193,7 @@ export function TemplateFields({
           : null;
     const note = problem ?? variable.help ?? origin;
     const noteId = `${id}-note`;
-    const options = variable.options ?? [];
+    const options = variable.type === 'choice' ? variableChoices(variable, format) : [];
     const asButtons =
       variable.type === 'choice' && options.length > 0 && options.length <= MAX_CHOICE_BUTTONS;
     const picks =
@@ -232,13 +235,14 @@ export function TemplateFields({
             <VariableControl
               id={id}
               variable={variable}
+              choices={options}
               value={current.value}
               disabled={disabled}
               describedBy={note ? noteId : undefined}
               invalid={Boolean(problem)}
               onChange={(value) => onChange(variable.key, value)}
             />
-          ) : onReset && current.origin === 'typed' ? (
+          ) : onReset && (current.origin === 'typed' || current.cleared) ? (
             <button
               tabIndex={0}
               type="button"
@@ -267,8 +271,8 @@ export function TemplateFields({
           >
             {options.map((option) => (
               <PickButton
-                key={option.value}
-                label={option.label ?? option.value}
+                key={`${option.value}:${option.label}`}
+                label={option.label}
                 selected={current.value === option.value}
                 disabled={disabled}
                 onPick={() => onChange(variable.key, option.value)}
@@ -279,6 +283,7 @@ export function TemplateFields({
           <VariableControl
             id={id}
             variable={variable}
+            choices={options}
             value={current.value}
             disabled={disabled}
             describedBy={note ? noteId : undefined}

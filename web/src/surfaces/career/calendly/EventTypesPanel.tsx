@@ -43,6 +43,7 @@ import {
   CALENDLY_COPY_FEEDBACK_MS,
 } from './calendlyUi';
 import { ShareEventModal } from './ShareEventModal';
+import type { KeptInvites } from './share/ShareInviteTab';
 import { NO_EVENT_TYPES } from './eventTypePanelOptions';
 import { EventTypeForm } from './EventTypeForm';
 import { EventTypeRow, EventTypesGuestPreview } from './EventTypeRow';
@@ -78,6 +79,7 @@ export function EventTypesPanel({
   const places = useMemo(() => knownPlaces(eventTypes), [eventTypes]);
   const [templateGalleryOpen, setTemplateGalleryOpen] = useState(false);
   const [sharingEventType, setSharingEventType] = useState<CalendlyEventType | null>(null);
+  const [keptInvites] = useState<KeptInvites>(() => new Map());
   const [searchQuery, setSearchQuery] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | 'interview' | 'meeting'>('all');
   const [checkingAvailability, setCheckingAvailability] = useState(false);
@@ -558,9 +560,11 @@ export function EventTypesPanel({
             timezone={browserTimezone()}
             places={places}
             onClose={() => setTemplateGalleryOpen(false)}
-            onUse={(input, template) => {
+            onUse={(input, template, answered) => {
               setTemplateGalleryOpen(false);
               seedForm(input, `Replaced the form with “${template.title}”`);
+              // Answers typed on the way here are as much their work as the form is.
+              if (answered) typedDraft.current = input;
             }}
             onStartBlank={() => {
               setTemplateGalleryOpen(false);
@@ -577,6 +581,7 @@ export function EventTypesPanel({
         open={Boolean(sharingEventType)}
         eventType={sharingEventType}
         onClose={() => setSharingEventType(null)}
+        keptInvites={keptInvites}
       />
     </div>
   );

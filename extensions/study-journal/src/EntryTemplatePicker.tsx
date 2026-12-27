@@ -12,7 +12,7 @@ import {
 } from './entryTemplates';
 
 /** Selects the first blank at or after `from`, ready to type over. */
-function selectBlank(field: HTMLTextAreaElement | null, from: number): boolean {
+export function selectBlank(field: HTMLTextAreaElement | null, from: number): boolean {
   const blank = field ? nextBlank(field.value, from) : null;
   if (!field || !blank) return false;
   field.focus();

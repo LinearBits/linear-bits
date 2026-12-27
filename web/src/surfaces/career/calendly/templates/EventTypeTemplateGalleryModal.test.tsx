@@ -7,7 +7,7 @@ import { ToastContext, type ToastAction } from '@linearbits/shared/ui/toast';
 import { resetTemplateLibrariesForTests, templateLibrary } from '@/lib/templates';
 import { EventTypeTemplateGalleryModal } from './EventTypeTemplateGalleryModal';
 import { SaveEventTypeTemplate } from './SaveEventTypeTemplate';
-import { EVENT_TYPE_LIBRARY } from './eventTypeTemplates';
+import { EVENT_TYPE_LIBRARY, EVENT_TYPE_TEMPLATES } from './eventTypeTemplates';
 
 const toasts: { message: string; action?: ToastAction | undefined }[] = [];
 const toastApi = {
@@ -88,6 +88,41 @@ describe('EventTypeTemplateGalleryModal', () => {
     open();
     fireEvent.click(card('Live support session'));
     expect(screen.getByLabelText<HTMLInputElement>('Product or service').value).toBe('Till');
+  });
+
+  it('leaves an empty place out, and asks for one the description needs', () => {
+    const place = [{ key: 'place', label: 'Where you meet', optional: true }];
+    const save = (title: string, description: string) =>
+      templateLibrary('learn', EVENT_TYPE_LIBRARY).save({
+        title,
+        payload: {
+          ...EVENT_TYPE_TEMPLATES[0]!.payload,
+          length: undefined,
+          title,
+          location: '{{place}}',
+          description,
+        },
+        variables: place,
+      });
+    save('Studio tour', 'See the rooms.');
+    save('Studio visit', 'We meet at {{place}}.');
+    const { onUse } = open();
+    fireEvent.click(card('Studio tour'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+    expect(onUse.mock.calls[0]![0]).toMatchObject({ location: '', description: 'See the rooms.' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'All templates' }));
+    fireEvent.click(card('Studio visit'));
+    fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+    expect(onUse).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toContain('“Where you meet”');
+    fireEvent.change(screen.getByLabelText(/^Where you meet/), { target: { value: 'Room 4' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+    expect(onUse.mock.calls[1]![0]).toMatchObject({
+      location: 'Room 4',
+      description: 'We meet at Room 4.',
+    });
   });
 
   it('starts from scratch', () => {

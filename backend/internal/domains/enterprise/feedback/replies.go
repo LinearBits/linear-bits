@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -258,6 +259,17 @@ func normalizeReplyBody(raw string) (string, bool) {
 	return body, true
 }
 
+var (
+	// replyCode is text between backticks, where {{ }} and [[ ]] are ordinary.
+	replyCode = regexp.MustCompile("(?s)```.*?```|`[^`\n]*`")
+	// replyBlank is a value a saved reply still asks for, as in a product update.
+	replyBlank = regexp.MustCompile(`\{\{[^{}\n]*\}\}|\[\[[^\[\]\n]+\]\]`)
+)
+
+func unfilledReplyBlank(body string) string {
+	return replyBlank.FindString(replyCode.ReplaceAllString(body, " "))
+}
+
 // handleOperatorReply posts a staff answer and emails the reporter.
 func (h *Handler) handleOperatorReply(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.triageProfile(w, r)
@@ -276,6 +288,11 @@ func (h *Handler) handleOperatorReply(w http.ResponseWriter, r *http.Request) {
 	body, ok := normalizeReplyBody(in.Body)
 	if !ok {
 		httputil.WriteErr(w, http.StatusBadRequest, "reply body is required")
+		return
+	}
+	// A sent email cannot be called back, so a blank is refused here as well as in the console.
+	if blank := unfilledReplyBlank(body); blank != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, "fill in "+blank+" before you send this")
 		return
 	}
 	key, ok := replyIdempotencyKey(r)

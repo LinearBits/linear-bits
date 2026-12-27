@@ -5,6 +5,10 @@ export function eventTypeMinutes({ length, durationMinutes }: EventTypePayload):
   return Number.isInteger(minutes) && minutes >= 5 ? minutes : durationMinutes;
 }
 
+/** A location that is only a blank: left empty, the booking page shows no place at all. */
+export const placeOrNothing = (location: string): string =>
+  location.replace(/^\s*\{\{\s*([\w.-]+)\s*\}\}\s*$/, '{{#if $1}}{{$1}}{{/if}}');
+
 export function minutesText(minutes: number): string {
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);

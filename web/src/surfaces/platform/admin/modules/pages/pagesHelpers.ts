@@ -83,7 +83,7 @@ export function blockSnippet(node: BlockNode): string {
 const BLANK = /\[\[([^[\]\n]+)\]\]/g;
 
 /** Template blanks nobody replaced yet. Code is left out: `[[` is ordinary there. */
-export function pageBlanks(root: readonly BlockNode[]): string[] {
+export function pageBlanks(root: readonly BlockNode[], summary = ''): string[] {
   const found = new Set<string>();
   const read = (value: unknown): void => {
     if (typeof value === 'string') {
@@ -97,6 +97,7 @@ export function pageBlanks(root: readonly BlockNode[]): string[] {
       if (node.children) walk(node.children);
     }
   };
+  read(summary);
   walk(root);
   return [...found];
 }

@@ -1,4 +1,5 @@
 import type { SavedTemplate } from '@linearbits/shared/templates';
+import { readTemplateParts } from './readTemplateParts';
 
 interface Stamped<T> {
   readonly v: T;
@@ -28,6 +29,8 @@ export const TEMPLATE_LIMIT = 60;
 /** The account store takes 32 KB in one value, so a long library is written in parts below that. */
 const TEMPLATE_PART_BYTES = 30_000;
 export const TEMPLATE_PART_LIMIT = 6;
+/** Devices that were apart can each bring a full library, and joining them must lose nothing. */
+export const TEMPLATE_READ_PARTS = 24;
 export const TEMPLATE_MAX_BYTES = 24_000;
 const USED_LIMIT = 24;
 const ANSWER_LIMIT = 30;
@@ -47,13 +50,8 @@ function readItem(value: unknown): SavedTemplate | null {
   if (!isRecord(value)) return null;
   if (!isText(value['id']) || !isText(value['title']) || !isText(value['surface'])) return null;
   if (!isText(value['createdAt']) || !isText(value['updatedAt'])) return null;
-  if (value['payload'] === undefined) return null;
-  const variables = Array.isArray(value['variables'])
-    ? value['variables'].filter(
-        (item) => isRecord(item) && isText(item['key']) && isText(item['label']),
-      )
-    : [];
-  return { ...value, variables } as unknown as SavedTemplate;
+  const parts = readTemplateParts(value);
+  return parts && ({ ...value, ...parts } as unknown as SavedTemplate);
 }
 
 function readStamps<T>(value: unknown, valid: (item: unknown) => item is T) {
@@ -120,8 +118,7 @@ export function mergeTemplateLibraries(
   return {
     items: [...items.values()]
       .filter((item) => !((removed[item.id] ?? '') >= item.updatedAt))
-      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
-      .slice(0, TEMPLATE_LIMIT),
+      .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt)),
     removed,
     stars: newest(a.stars, b.stars, (item) => item.at, STAR_LIMIT),
     used: newest(a.used, b.used, (at) => at, USED_LIMIT),
@@ -175,6 +172,6 @@ export function splitTemplateLibrary(state: TemplateLibraryState): TemplateLibra
 export function partCount(value: unknown): number {
   const count = isRecord(value) ? value['parts'] : undefined;
   return typeof count === 'number' && count > 1
-    ? Math.min(Math.floor(count), TEMPLATE_PART_LIMIT)
+    ? Math.min(Math.floor(count), TEMPLATE_READ_PARTS)
     : 1;
 }

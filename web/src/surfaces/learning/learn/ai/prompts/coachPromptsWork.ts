@@ -203,7 +203,7 @@ Show it as a table. Then ask me what would get in the way, and adjust it.`,
       },
     ],
     payload: {
-      prompt: `My interview{{#if company}} at {{company}}{{/if}} for {{role}} is on {{interview_date}}.{{#if rounds}} It has {{rounds}}.{{/if}}
+      prompt: `I have an interview{{#if company}} at {{company}}{{/if}} for {{role}} on {{interview_date}}.{{#if rounds}} It has {{rounds}}.{{/if}}
 
 Make me a plan from today until then. Start from what I have already practiced, and put the things I am likely to forget first.
 Tell me what to skip. No new topics on the last day. Include one full practice run, and a time to stop the evening before.`,

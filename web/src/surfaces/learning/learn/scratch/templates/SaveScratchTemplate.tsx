@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { SavedTemplate } from '@linearbits/shared/templates';
 import { RecordTemplateDialog } from '@linearbits/shared/templates/ui';
 import { templateLibrary } from '@/lib/templates';
 import {
@@ -8,7 +9,6 @@ import {
   scratchTemplatePayload,
   scratchTemplateVariables,
   type ScratchPadSource,
-  type ScratchPadTemplate,
   type ScratchTemplatePayload,
 } from './scratchTemplateModel';
 
@@ -16,7 +16,7 @@ interface SaveScratchTemplateProps {
   readonly payload: ScratchTemplatePayload;
   readonly suggestedTitle: string;
   /** Changes this saved template instead of adding one. */
-  readonly template?: ScratchPadTemplate | undefined;
+  readonly template?: SavedTemplate<ScratchTemplatePayload> | undefined;
   readonly onSaved: (title: string) => void;
   readonly onClose: () => void;
 }
@@ -42,11 +42,11 @@ export function SaveScratchTemplate({
         }
         const kept = keepScratchParts(payload, new Set(keys), title);
         const saved = templateLibrary('learn', SCRATCH_TEMPLATE_SURFACE).save({
-          ...(template ? { id: template.id, description: template.description } : {}),
+          ...(template ?? {}),
           title,
           category: payload.type === 'markdown' ? 'note' : payload.type,
           payload: kept,
-          variables: scratchTemplateVariables(kept),
+          variables: scratchTemplateVariables(kept, template?.variables),
         });
         onSaved(saved.title);
       }}

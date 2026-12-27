@@ -9,6 +9,10 @@ import { COACH_PROMPT_CATEGORIES, COACH_PROMPTS } from './coachPrompts';
 
 const NOW = new Date(2026, 11, 26, 9);
 
+/** A blank can be plural: "bloom filters works" reads wrong, and so does "what does {{topic}} do". */
+const VERB_AFTER_BLANK =
+  /\}\}(<\/[a-z]+>)? (is|was|has|does|works|needs|keeps|takes|makes|gives|leaves|stops|behaves|exists|comes|costs|asks|charges|gets|shows|solves|pays)\b|\b(does|was) \{\{/;
+
 function fill(id: string, answers: Readonly<Record<string, string>>) {
   const prompt = COACH_PROMPTS.find((item) => item.id === id)!;
   const variables = templateVariables(prompt);
@@ -31,6 +35,7 @@ describe('coach prompts', () => {
     '%s describes every gap and fits in one message',
     (_id, prompt) => {
       expect(templateProblems(prompt.payload)).toEqual([]);
+      expect(prompt.payload.prompt).not.toMatch(VERB_AFTER_BLANK);
       const variables = templateVariables(prompt);
       expect(variables.map((item) => item.key).sort()).toEqual(
         (prompt.variables ?? []).map((item) => item.key).sort(),
@@ -62,7 +67,7 @@ describe('coach prompts', () => {
   );
 
   it('changes the wording with the level and the tone', () => {
-    expect(fill('explain-simply', { topic: 'heaps', level: 'none' })).toMatch(/new to it/);
+    expect(fill('explain-simply', { topic: 'heaps', level: 'none' })).toMatch(/new to this/);
     expect(fill('explain-simply', { topic: 'heaps', level: 'most' })).toMatch(/Skip the basics/);
     const answers = { message: 'Where is it?', outcome: 'send it today' };
     expect(fill('customer-reply', { ...answers, tone: 'formal' })).toMatch(/formal tone/);

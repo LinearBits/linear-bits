@@ -51,7 +51,8 @@ export interface TemplateProblem {
 
 const TAG = /\\?\{\{([^{}\n]*)\}\}|\[\[([^[\]\n]+)\]\]/g;
 const PLAIN_KEY = /^[A-Za-z_][\w.-]*$/;
-const CONDITION = /^(.+?)\s+(is\s+not|is|!=|==?)\s+(.+)$/i;
+/** The comparison in `tone is not "warm"`. It starts at one space, so a long run of them stays cheap. */
+const COMPARISON = /\s(is\s+not|is|!=|==?)\s+/i;
 
 /** `Start date` and `[[start date]]` both name the variable `start_date`. */
 export function templateKey(name: string): string {
@@ -93,11 +94,12 @@ function splitOutsideQuotes(source: string, separator: string): string[] {
   const parts: string[] = [];
   let quote = '';
   let current = '';
+  let previous = '';
   for (const char of source) {
     if (quote) {
       if (char === quote) quote = '';
       current += char;
-    } else if (char === '"' || (char === "'" && !/[\p{L}\p{N}]$/u.test(current))) {
+    } else if (char === '"' || (char === "'" && !/[\p{L}\p{N}]/u.test(previous))) {
       quote = char;
       current += char;
     } else if (char === separator) {
@@ -106,6 +108,7 @@ function splitOutsideQuotes(source: string, separator: string): string[] {
     } else {
       current += char;
     }
+    previous = char === separator && !quote ? '' : char;
   }
   parts.push(current);
   return parts;
@@ -139,12 +142,14 @@ function capitalise(text: string): string {
 }
 
 function parseCondition(source: string, negate: boolean): TemplateCondition | null {
-  const match = CONDITION.exec(source.trim());
+  const text = source.trim();
+  const match = COMPARISON.exec(text);
   if (match) {
-    const operator = (match[2] ?? '').toLowerCase();
+    const operator = (match[1] ?? '').toLowerCase();
     const reversed = operator === '!=' || operator.includes('not');
-    const key = templateKey(match[1] ?? '');
-    return key ? { key, negate: negate !== reversed, equals: unquote(match[3] ?? '') } : null;
+    const key = templateKey(text.slice(0, match.index));
+    const answer = text.slice(match.index + match[0].length);
+    return key ? { key, negate: negate !== reversed, equals: unquote(answer) } : null;
   }
   const key = templateKey(source);
   return key ? { key, negate } : null;

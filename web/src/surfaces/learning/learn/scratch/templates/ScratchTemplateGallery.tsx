@@ -1,21 +1,13 @@
-import { useId, useMemo, useState } from 'react';
-import { ArrowLeftIcon } from 'lucide-react';
-import {
-  TemplateFields,
-  TemplateGallery,
-  TemplateText,
-  templateFieldId,
-  useTemplateDraft,
-} from '@linearbits/shared/templates/ui';
+import { useMemo, useState } from 'react';
+import { TemplateGallery, TemplateText } from '@linearbits/shared/templates/ui';
 import { useToast } from '@linearbits/shared/ui/toast';
 import {
   PRO_LOCK_HOST,
   PRO_LOCK_SR_SUFFIX,
   ProLockBadge,
 } from '@linearbits/design/components/ProLockBadge';
-import { Btn } from '@linearbits/design/ui/formControls';
-import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
-import { templateVariables } from '@linearbits/shared/templates';
+import { templateVariables, type SavedTemplate } from '@linearbits/shared/templates';
+import { TemplateSteps } from '@/components/shared/TemplateSteps';
 import { useTemplateGalleryActions, useTemplateLibrary } from '@/lib/templates';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
 import { SaveScratchTemplate } from './SaveScratchTemplate';
@@ -26,6 +18,7 @@ import {
   scratchNoteText,
   scratchPadFromTemplate,
   type ScratchPadTemplate,
+  type ScratchTemplatePayload,
 } from './scratchTemplateModel';
 import { ScratchTemplatePreview } from './ScratchTemplatePreview';
 import { useCreateScratchPad } from './useCreateScratchPad';
@@ -40,79 +33,6 @@ const LANGUAGE_NAMES: Record<ScratchLang, string> = {
   javascript: 'JavaScript',
 };
 
-function FillNote({
-  template,
-  answers,
-  titleId,
-  onBack,
-  onClose,
-  onCreate,
-}: {
-  readonly template: ScratchPadTemplate;
-  readonly answers: Values;
-  readonly titleId: string;
-  readonly onBack: () => void;
-  readonly onClose: () => void;
-  readonly onCreate: (values: Values) => void;
-}) {
-  const fieldPrefix = useId();
-  const fillable = useMemo(() => fillableScratchTemplate(template), [template]);
-  const draft = useTemplateDraft(fillable, { remembered: answers });
-  const [checked, setChecked] = useState(false);
-  const focusField = (key: string) =>
-    document.getElementById(templateFieldId(fieldPrefix, key))?.focus();
-  const create = () => {
-    const first = draft.unfinished[0];
-    if (first) {
-      setChecked(true);
-      focusField(first.key);
-      return;
-    }
-    onCreate(draft.values);
-  };
-  return (
-    <>
-      <DialogHeader
-        id={titleId}
-        title={template.title}
-        description={template.when ?? template.description}
-        onClose={onClose}
-      />
-      <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 md:grid-cols-2">
-        <TemplateFields
-          idPrefix={fieldPrefix}
-          variables={draft.variables}
-          resolved={draft.resolved}
-          onChange={draft.setValue}
-          onReset={draft.resetValue}
-          {...(checked ? { problems: draft.problems } : {})}
-        />
-        <section
-          aria-label="Your note"
-          className="min-w-0 rounded-[var(--radius)] border border-edge bg-panel2/50 p-3"
-        >
-          <TemplateText
-            segments={draft.segments(scratchNoteText(template.payload))}
-            onPickGap={focusField}
-          />
-        </section>
-      </div>
-      <DialogFooter>
-        <p className="m-0 me-auto text-[12px] text-ink2">
-          Opens as a new note. Your other pads stay.
-        </p>
-        <Btn variant="quiet" onClick={onBack}>
-          <ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
-          Back
-        </Btn>
-        <Btn variant="primary" onClick={create}>
-          Create note
-        </Btn>
-      </DialogFooter>
-    </>
-  );
-}
-
 interface ScratchTemplateGalleryProps {
   /** The pane a new pad opens in. */
   readonly pane: number;
@@ -122,13 +42,13 @@ interface ScratchTemplateGalleryProps {
 
 /** Every ready pad and the learner's own. Picking one always opens a new pad. */
 export function ScratchTemplateGallery({ pane, onCreated, onClose }: ScratchTemplateGalleryProps) {
-  const titleId = useId();
   const { push } = useToast();
   const view = useTemplateLibrary('learn', SCRATCH_TEMPLATE_SURFACE, SCRATCH_LIBRARY);
   const actions = useTemplateGalleryActions(view);
   const { noteLocked, createPad } = useCreateScratchPad(pane);
   const [picked, setPicked] = useState<ScratchPadTemplate | null>(null);
-  const [editing, setEditing] = useState<ScratchPadTemplate | null>(null);
+  const [editing, setEditing] = useState<SavedTemplate<ScratchTemplatePayload> | null>(null);
+  const fillable = useMemo(() => picked && fillableScratchTemplate(picked), [picked]);
 
   const create = (template: ScratchPadTemplate, values: Values) => {
     const id = createPad(scratchPadFromTemplate(template, values));
@@ -157,53 +77,57 @@ export function ScratchTemplateGallery({ pane, onCreated, onClose }: ScratchTemp
 
   return (
     <>
-      <SectionedDialog open onClose={onClose} size="xlarge" labelledBy={titleId}>
-        {picked ? (
-          <FillNote
-            key={picked.id}
-            template={picked}
-            answers={view.answers}
-            titleId={titleId}
-            onBack={() => setPicked(null)}
-            onClose={onClose}
-            onCreate={(values) => create(picked, values)}
+      <TemplateSteps
+        title="Pad templates"
+        description="Notes to fill in, boards already drawn, and code that runs. Each opens as a new pad."
+        gallery={
+          <TemplateGallery<ScratchPadTemplate>
+            {...actions}
+            categories={SCRATCH_TEMPLATE_CATEGORIES}
+            onPick={pick}
+            onEdit={({ id }) => setEditing(view.saved.find((item) => item.id === id) ?? null)}
+            searchLabel="Search pad templates"
+            searchPlaceholder="Search by purpose, such as review or tree"
+            renderPreview={(template) => <ScratchTemplatePreview template={template} />}
+            renderMeta={(template) => {
+              const { type, codeLang } = template.payload;
+              if (type === 'code') return LANGUAGE_NAMES[codeLang];
+              if (type === 'whiteboard') return 'Whiteboard';
+              return noteLocked ? (
+                <span className={`${PRO_LOCK_HOST} pe-3`}>
+                  Note
+                  <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span>
+                  <ProLockBadge />
+                </span>
+              ) : (
+                'Note'
+              );
+            }}
           />
-        ) : (
-          <>
-            <DialogHeader
-              id={titleId}
-              title="Pad templates"
-              description="Notes to fill in, boards already drawn, and code that runs. Each opens as a new pad."
-              onClose={onClose}
+        }
+        picked={picked}
+        fillable={fillable}
+        remembered={view.answers}
+        renderPreview={(draft, focusField) => (
+          <section
+            aria-label="Your note"
+            className="min-w-0 rounded-[var(--radius)] border border-edge bg-panel2/50 p-3"
+          >
+            <TemplateText
+              segments={picked ? draft.segments(scratchNoteText(picked.payload)) : []}
+              onPickGap={focusField}
             />
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <TemplateGallery<ScratchPadTemplate>
-                {...actions}
-                categories={SCRATCH_TEMPLATE_CATEGORIES}
-                onPick={pick}
-                onEdit={setEditing}
-                searchLabel="Search pad templates"
-                searchPlaceholder="Search by purpose, such as review or tree"
-                renderPreview={(template) => <ScratchTemplatePreview template={template} />}
-                renderMeta={(template) => {
-                  const { type, codeLang } = template.payload;
-                  if (type === 'code') return LANGUAGE_NAMES[codeLang];
-                  if (type === 'whiteboard') return 'Whiteboard';
-                  return noteLocked ? (
-                    <span className={`${PRO_LOCK_HOST} pe-3`}>
-                      Note
-                      <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span>
-                      <ProLockBadge />
-                    </span>
-                  ) : (
-                    'Note'
-                  );
-                }}
-              />
-            </div>
-          </>
+          </section>
         )}
-      </SectionedDialog>
+        note="Opens as a new note. Your other pads stay."
+        useLabel="Create note"
+        onUse={(draft) => {
+          if (picked) create(picked, draft.values);
+          return undefined;
+        }}
+        onBack={() => setPicked(null)}
+        onClose={onClose}
+      />
       {editing ? (
         <SaveScratchTemplate
           payload={editing.payload}

@@ -55,7 +55,7 @@ export function PageConfirmDialogs({
   onCloseBlockRemoval,
   onConfirmBlockRemoval,
 }: PageConfirmDialogsProps) {
-  const blanks = draft && confirmPublish ? pageBlanks(draft.content.root) : [];
+  const blanks = draft && confirmPublish ? pageBlanks(draft.content.root, draft.summary) : [];
   return (
     <>
       {draft && canEditPage ? (

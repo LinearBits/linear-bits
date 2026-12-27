@@ -6,6 +6,7 @@ import { usePageKeys } from './controls';
 import { useDiscardGuard } from './discardGuard';
 import { EntriesPanel } from './EntriesPanel';
 import { EntryEditor } from './EntryEditor';
+import { withoutUntouchedInvariant } from './entryTemplates';
 import { queryItemId } from './entryView';
 import { useJournalEntries, usePref, useSaveEntry } from './hooks';
 import { deleteJournalEntry, type JournalEntry, type EntryDraft } from './journalClient';
@@ -138,7 +139,8 @@ export default function HomePage() {
   const handleSave = async () => {
     if (saving || !draft.itemId.trim() || !draft.takeaway.trim()) return;
     const submitted = draft;
-    const saved = await save({ ...submitted, language: context.language ?? '' });
+    const invariantNote = withoutUntouchedInvariant(submitted.invariantNote);
+    const saved = await save({ ...submitted, invariantNote, language: context.language ?? '' });
     if (!saved) return;
     journal.update((rows) => [saved, ...rows.filter((row) => row.itemId !== saved.itemId)]);
     setDraft((prev) =>

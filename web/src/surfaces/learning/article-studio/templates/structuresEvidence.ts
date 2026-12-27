@@ -30,7 +30,7 @@ export const EVIDENCE_STRUCTURES = [
     article: {
       title: 'What the research on {{concept}} really supports',
       dek: 'A finding, the conditions it was measured under, and a rule small enough to use.',
-      question: 'How much of what people say about {{concept}} does the evidence support?',
+      question: 'How far does the evidence support what people say about {{concept}}?',
       bigIdea:
         'The evidence supports a smaller claim about {{concept}} than most advice makes, and the smaller claim is still worth using.',
       category: 'Memory science',
@@ -183,7 +183,7 @@ export const EVIDENCE_STRUCTURES = [
       '{{#if audience}}This guide is for {{audience}}.{{/if}}',
     ],
     shortAnswer:
-      '{{authors}} claim that {{claim}}. The rest of the paper is the reason to believe them.',
+      'According to {{authors}}, {{claim}}. The rest of the paper is the reason to believe it.',
     sections: [
       {
         heading: 'The question nobody had answered',

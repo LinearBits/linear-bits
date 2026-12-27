@@ -17,8 +17,8 @@ import {
   templateReferences,
   templateValueProblem,
   templateVariables,
-  templatizePayload,
   variableQuickPicks,
+  templateExcerpt,
 } from './index';
 
 const NOW = new Date(2026, 11, 26, 9, 30);
@@ -61,6 +61,14 @@ describe('variables', () => {
     const escape = (text: string) => text.replace(/</g, '&lt;');
     expect(renderTemplate('<b>{{name}}</b>', { name: '<i>' }, { escape })).toBe('<b>&lt;i></b>');
     expect(renderTemplate('{{name | default: "<i>"}}', {}, { escape })).toBe('&lt;i>');
+  });
+
+  it('escapes the name of a gap, which comes from the text too', () => {
+    const escape = (text: string) => text.replace(/</g, '&lt;');
+    expect(renderTemplate('Hi [[<img src=x>]]', {}, { escape })).toBe('Hi [[&lt;img src=x>]]');
+    expect(
+      renderTemplate('{{a}}', {}, { escape, variables: [{ key: 'a', label: '<b>A</b>' }] }),
+    ).toBe('[[&lt;b>A&lt;/b>]]');
   });
 
   it('does not run tags that arrive inside a value', () => {
@@ -116,10 +124,55 @@ describe('filters', () => {
     ).toBe('December 31, 2026 at 2:05 PM for $1,250.50');
   });
 
+  it('works out a moving fallback, shaped like a value given for it', () => {
+    const written = (source: string, options = {}) =>
+      renderTemplate(source, {}, { now: NOW, ...options }).replace(/\s/g, ' ');
+    expect(written('Pay by {{due | default: "@today+7d"}}.')).toBe('Pay by January 2, 2027.');
+    expect(written('{{due | default: "@today+7d"}}', { locale: 'fr' })).toBe('2 janvier 2027');
+    expect(written('{{due | default: "@today+7d" | date: "long"}}')).toBe('January 2, 2027');
+    expect(written('{{due | date: "weekday" | default: "@today+7d"}}')).toBe('Saturday');
+    expect(written('In {{when | default: "@month+1m"}}')).toBe('In January 2027');
+    expect(written('{{at | default: "@now+45" | time}}')).toBe('10:15 AM');
+    expect(renderTemplate('{{due | default: "@today+7d"}}', { due: 'Friday' })).toBe('Friday');
+  });
+
+  it('leaves a gap for a moving fallback it cannot work out, and says so', () => {
+    const source = 'Pay by {{due | default: "@today+7x"}}.';
+    expect(renderTemplate(source, {}, { now: NOW })).toBe('Pay by [[Due]].');
+    expect(templateVariables({ payload: source })[0]?.optional).toBeUndefined();
+    expect(templateProblems(source).map((item) => item.message)).toEqual([
+      '“@today+7x” is not a date this can work out.',
+    ]);
+    expect(renderTemplate('Follow {{handle | default: "@acme"}}', {})).toBe('Follow @acme');
+    expect(renderTemplate('{{handle | default: "@monthly_news"}}', {})).toBe('@monthly_news');
+    expect(templateProblems('{{handle | default: "@acme"}}')).toEqual([]);
+  });
+
   it('leaves a value it cannot format unchanged', () => {
     expect(renderTemplate('{{d | date}} {{m | money: "USD"}}', { d: 'soon', m: 'a lot' })).toBe(
       'soon a lot',
     );
+  });
+
+  it.each([
+    ['number', '0.12345', undefined, '0.12345'],
+    ['number', '1200.50', undefined, '1,200.50'],
+    ['money', '19.50', undefined, '19.50'],
+    ['money', '19.00', undefined, '19.00'],
+    ['money', '19.5', 'USD', '$19.50'],
+    ['money', '0.125', 'USD', '$0.125'],
+    ['money', '1200', 'USD', '$1,200'],
+  ] as const)('keeps the decimals of a %s: %s in %s', (type, value, currency, expected) => {
+    const variables = [{ key: 'x', label: 'X', type }];
+    expect(renderTemplate('{{x}}', { x: value }, { variables, currency })).toBe(expected);
+  });
+
+  it('prints a year as a year', () => {
+    for (const key of ['year', 'graduation_year']) {
+      const variables = templateVariables({ payload: `{{${key}}}` });
+      expect(renderTemplate(`{{${key}}}`, { [key]: '2026' }, { variables })).toBe('2026');
+    }
+    expect(inferTemplateVariable('years_of_experience').type).toBe('number');
   });
 
   it('reports a filter that does not exist and still prints the value', () => {
@@ -319,9 +372,21 @@ describe('values', () => {
       due: { value: '2027-01-02', origin: 'default' },
       sign: { value: 'Best', origin: 'remembered' },
       client: { value: '', origin: 'missing' },
-      note: { value: '', origin: 'missing' },
+      note: { value: '', origin: 'missing', cleared: true },
     });
     expect(plainTemplateValues(resolved).company).toBe('Northwind');
+  });
+
+  it('says when a value it knows was emptied, and not when there is none', () => {
+    const resolved = resolveTemplateValues({
+      variables,
+      typed: { company: '', client: '', sign: ' ' },
+      context: { companyName: 'Northwind' },
+      remembered: { sign: 'Best' },
+    });
+    expect(resolved['company']).toEqual({ value: '', origin: 'missing', cleared: true });
+    expect(resolved['sign']?.cleared).toBe(true);
+    expect(resolved['client']).toEqual({ value: '', origin: 'missing' });
   });
 
   it('explains a value it cannot use', () => {
@@ -344,6 +409,23 @@ describe('describing variables', () => {
       ['contact', 'Contact', true],
     ]);
     expect(variables[2]?.type).toBe('toggle');
+  });
+
+  it('offers the answers a condition asks about, which a tick could never give', () => {
+    const payload =
+      '{{#if tone is "warm"}}Hey{{/if}}{{#if tone is not "Formal"}} you{{/if}}{{#if tone is "Warm"}}!{{/if}}';
+    const [tone, ...others] = templateVariables({ payload });
+    expect(others).toEqual([]);
+    expect(tone).toMatchObject({
+      key: 'tone',
+      type: 'choice',
+      optional: true,
+      options: [
+        { value: 'warm', label: 'Warm' },
+        { value: 'Formal', label: 'Formal' },
+      ],
+    });
+    expect(renderTemplate(payload, { tone: 'warm' }, { variables: [tone!] })).toBe('Hey you!');
   });
 
   it('works out a type and an example, and never a default', () => {
@@ -378,62 +460,6 @@ describe('describing variables', () => {
   });
 });
 
-describe('making a template from finished text', () => {
-  const text = [
-    'Hi Sara,',
-    '',
-    'Thank you for the call on 14 March 2026 about the Product Designer role at Northwind Traders.',
-    'I would love to join Northwind Traders. My range is $90,000, and my work is at https://sara.design/work.',
-    'Reach me at me@example.com.',
-  ].join('\n');
-
-  it('finds what the app knows first, then dates, amounts, links and names', () => {
-    const found = suggestTemplateVariables(text, {
-      company: 'Northwind Traders',
-      role: 'Product Designer',
-      myName: 'X',
-    });
-    expect(found.map((item) => [item.key, item.text, item.count])).toEqual([
-      ['company', 'Northwind Traders', 2],
-      ['role', 'Product Designer', 1],
-      ['email', 'me@example.com', 1],
-      ['link', 'https://sara.design/work', 1],
-      ['date', '14 March 2026', 1],
-      ['amount', '$90,000', 1],
-      ['contact', 'Sara', 1],
-    ]);
-  });
-
-  it('rebuilds the same text from the template and its examples', () => {
-    const found = suggestTemplateVariables(text, { company: 'Northwind Traders' });
-    const made = templatizePayload(text, found);
-    expect(made.payload).toContain('Hi {{contact}},');
-    expect(made.payload).not.toContain('Northwind');
-    const values = Object.fromEntries(found.map((item) => [item.key, item.text]));
-    expect(renderTemplate(made.payload, values, { variables: made.variables })).toBe(text);
-  });
-
-  it('leaves part-words and existing tags alone', () => {
-    const made = templatizePayload('Art of {{Art}} in Arthur', [
-      { key: 'topic', label: 'Topic', type: 'text', text: 'Art', count: 1, source: 'known' },
-    ]);
-    expect(made.payload).toBe('{{topic}} of {{Art}} in Arthur');
-  });
-
-  it('does not take a group greeting for a name', () => {
-    expect(suggestTemplateVariables('Hi team,\nHello')).toEqual([]);
-  });
-
-  it('works on a record', () => {
-    const payload = { subject: 'Offer for Sara', lines: [{ text: 'Dear Sara,' }] };
-    const made = templatizePayload(payload, suggestTemplateVariables(payload, { contact: 'Sara' }));
-    expect(made.payload).toEqual({
-      subject: 'Offer for {{contact}}',
-      lines: [{ text: 'Dear {{contact}},' }],
-    });
-  });
-});
-
 describe('search', () => {
   const templates = [
     { id: '1', title: 'Thank-you note', payload: 'after the interview' },
@@ -455,5 +481,34 @@ describe('parser safety', () => {
     parseTemplate(`{{${'a is '.repeat(5_000)}}}`);
     parseTemplate('{{#if a}}'.repeat(3_000));
     expect(performance.now() - started).toBeLessThan(1_500);
+  });
+
+  const LONG = 24_000;
+  const fill = (part: string) => part.repeat(Math.ceil(LONG / part.length)).slice(0, LONG);
+  const dates = Array.from(
+    { length: 1_500 },
+    (_, index) => `${(index % 28) + 1} March ${2000 + index}`,
+  ).join('; ');
+
+  it.each<[string, () => unknown]>([
+    ['spaces in a condition', () => parseTemplate(`{{#if a${fill(' ')}b}}`)],
+    ['spaces after "is"', () => parseTemplate(`{{#if a is${fill(' ')}not}}`)],
+    ['apostrophes in a tag', () => parseTemplate(`{{${fill("a'")}}}`)],
+    ['a long name', () => templateVariables({ payload: `{{${fill('due ')}}}` })],
+    ['blank lines', () => templateExcerpt(`a${fill('\n')}b`, 200)],
+    [
+      'blank lines before many conditions',
+      () => renderTemplate(`${fill('\n')}x${fill('{{#if a}}b{{/if}}c\n')}`, {}),
+    ],
+    ['one long word', () => suggestTemplateVariables(fill('a'))],
+    ['separated digits', () => suggestTemplateVariables(fill('1,'))],
+    ['digits with dashes', () => suggestTemplateVariables(fill(' 1-'))],
+    ['a different date every time', () => suggestTemplateVariables(dates)],
+    ['one short word everywhere', () => suggestTemplateVariables(fill('ab '), { a: 'ab' })],
+    ['a moving date with many times', () => resolveDynamicValue(`@today${fill('T09:00')}`)],
+  ])('reads 24,000 characters at once: %s', (_name, read) => {
+    const started = performance.now();
+    read();
+    expect(performance.now() - started).toBeLessThan(600);
   });
 });

@@ -15,6 +15,7 @@ import {
   type ScratchNoteBlock,
 } from '@/store/persistence/scratchNoteBlocks';
 import type { ScratchLang, ScratchType } from '@/store/persistence/scratchTemplates';
+import { guardCode, releaseCode } from '@/surfaces/learning/article-studio/templates/codeSpans';
 
 export const SCRATCH_TEMPLATE_SURFACE = 'scratch';
 
@@ -42,6 +43,10 @@ export interface ScratchPadSeed {
 }
 
 const isCode = (block: ScratchNoteBlock) => block.type === 'code';
+const guardBlock = (block: ScratchNoteBlock): ScratchNoteBlock => ({
+  ...block,
+  content: guardCode(block.content),
+});
 
 /**
  * Only the parts that may hold variables. Code and drawings are copied as they
@@ -58,7 +63,9 @@ export function fillableScratchTemplate(template: ScratchPadTemplate): ScratchPa
       title,
       tags: [],
       ...(note && content !== undefined ? { content } : {}),
-      ...(note && blocks ? { blocks: blocks.filter((block) => !isCode(block)) } : {}),
+      ...(note && blocks
+        ? { blocks: blocks.filter((block) => !isCode(block)).map(guardBlock) }
+        : {}),
     },
   };
 }
@@ -77,12 +84,15 @@ function fillBlocks(
   // The new note is its own document: it takes the shape, not the ids.
   const ids = blocksFromMarkdown(blocks.map(() => 'line').join('\n'));
   return JSON.stringify(
-    blocks.map((block, index) => ({
-      ...(isCode(block)
-        ? block
-        : renderTemplatePayload(block, values, { variables, escape: escapeHtml })),
-      id: ids[index]?.id ?? block.id,
-    })),
+    blocks.map((block, index) => {
+      const id = ids[index]?.id ?? block.id;
+      if (isCode(block)) return { ...block, id };
+      const filled = renderTemplatePayload(guardBlock(block), values, {
+        variables,
+        escape: escapeHtml,
+      });
+      return { ...filled, content: releaseCode(filled.content), id };
+    }),
   );
 }
 
@@ -214,9 +224,10 @@ export function keepScratchParts(
   };
 }
 
-/** The fields a writer left in a note, such as `{{topic}}`. */
+/** The fields a writer left in a note, such as `{{topic}}`, as `own` describes them. */
 export function scratchTemplateVariables(
   payload: ScratchTemplatePayload,
+  own: readonly TemplateVariable[] = [],
 ): readonly TemplateVariable[] {
-  return templateVariables(fillableScratchTemplate({ id: '', title: '', payload }));
+  return templateVariables(fillableScratchTemplate({ id: '', title: '', payload, variables: own }));
 }

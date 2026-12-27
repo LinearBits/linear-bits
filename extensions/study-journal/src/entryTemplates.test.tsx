@@ -1,8 +1,14 @@
 // @vitest-environment happy-dom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createPlatformTestWrapper, createTestPlatformHost } from '@linearbits/sdk/testing';
-import { addEntryTemplate, countBlanks, ENTRY_TEMPLATES, nextBlank } from './entryTemplates';
+import {
+  addEntryTemplate,
+  countBlanks,
+  ENTRY_TEMPLATES,
+  nextBlank,
+  withoutUntouchedInvariant,
+} from './entryTemplates';
 import HomePage from './HomePage';
 import { INVARIANT_MAX, TAKEAWAY_MAX } from './journalClient';
 
@@ -27,10 +33,10 @@ describe('entry templates', () => {
 
   it('names the item, or reads naturally without one', () => {
     expect(addEntryTemplate(byId('key-idea'), empty, ' two-sum ')!.takeaway).toMatch(
-      /^two-sum works because /,
+      /^The idea behind two-sum: /,
     );
     expect(addEntryTemplate(byId('key-idea'), empty, '')!.takeaway).toMatch(
-      /^This one works because /,
+      /^The idea behind this one: /,
     );
     expect(addEntryTemplate(byId('mistake'), empty, '')!.takeaway).toMatch(/^In this one I /);
   });
@@ -38,7 +44,7 @@ describe('entry templates', () => {
   it('goes under what is written and never past the limit', () => {
     const typed = { takeaway: 'My own words.\n', invariantNote: 'lo <= hi' };
     const added = addEntryTemplate(byId('key-idea'), typed, 'two-sum')!;
-    expect(added.takeaway.startsWith('My own words.\n\ntwo-sum works')).toBe(true);
+    expect(added.takeaway.startsWith('My own words.\n\nThe idea behind two-sum: ')).toBe(true);
     expect(added.invariantNote.startsWith('lo <= hi\n\n[[')).toBe(true);
     expect(addEntryTemplate(byId('edge-cases'), typed, 'two-sum')!.invariantNote).toBe('lo <= hi');
     expect(
@@ -47,10 +53,29 @@ describe('entry templates', () => {
   });
 
   it('finds blanks in order', () => {
-    const text = 'a [[one]] b [[two]]';
-    expect(nextBlank(text)).toEqual({ start: 2, end: 9 });
-    expect(nextBlank(text, 9)).toEqual({ start: 12, end: 19 });
-    expect(nextBlank(text, 19)).toBeNull();
+    const text = 'a [[time]] b [[space]]';
+    expect(nextBlank(text)).toEqual({ start: 2, end: 10 });
+    expect(nextBlank(text, 10)).toEqual({ start: 13, end: 22 });
+    expect(nextBlank(text, 22)).toBeNull();
+  });
+
+  it("leaves a learner's own double brackets alone", () => {
+    expect(countBlanks('rows[[0]] and [[1, 2], [3]] in [[time]]')).toBe(1);
+    expect(nextBlank('rows[[0]]')).toBeNull();
+  });
+
+  it('never makes an ID the subject of a verb, so a plural one reads right too', () => {
+    for (const { takeaway } of ENTRY_TEMPLATES) {
+      expect(takeaway).not.toMatch(/\{\{item\}\} (is|has|does|works|needs|keeps)\b/);
+    }
+  });
+
+  it('drops the invariant lines a template added and nobody wrote on', () => {
+    const line = byId('key-idea').invariantNote;
+    expect(withoutUntouchedInvariant(line)).toBe('');
+    expect(withoutUntouchedInvariant(`lo <= hi\n\n${line}`)).toBe('lo <= hi');
+    expect(withoutUntouchedInvariant('grid[[0]] is sorted\n')).toBe('grid[[0]] is sorted\n');
+    expect(withoutUntouchedInvariant(`Always: ${line}`)).toBe(`Always: ${line}`);
   });
 });
 
@@ -81,7 +106,7 @@ describe('using a template in the journal editor', () => {
     fireEvent.change(field('Key takeaway'), { target: { value: 'My own words.' } });
 
     pick(open, /^Key idea/);
-    expect(field('Key takeaway').value).toMatch(/^My own words\.\n\ntwo-sum works because/);
+    expect(field('Key takeaway').value).toMatch(/^My own words\.\n\nThe idea behind two-sum: /);
     await waitFor(() =>
       expect(selected(field('Key takeaway'))).toBe('[[the one fact that makes it work]]'),
     );
@@ -117,6 +142,63 @@ describe('using a template in the journal editor', () => {
     fireEvent.change(field('Key takeaway'), { target: { value: 'In my own words: stacks.' } });
     expect(screen.queryByRole('button', { name: 'Undo template' })).toBeNull();
     expect(screen.queryByRole('button', { name: /blank/ })).toBeNull();
+  });
+
+  const save = () => fireEvent.click(screen.getByRole('button', { name: 'Save entry' }));
+  const type = (name: string, value: string) =>
+    fireEvent.change(field(name), { target: { value } });
+
+  it('will not save a blank people read back, names it and puts the cursor on it', async () => {
+    const { host, open } = await show();
+    const notify = vi.spyOn(host, 'notify');
+    type('Problem or lesson ID', 'two-sum');
+    pick(open, /^Key idea/);
+    type(
+      'Key takeaway',
+      field('Key takeaway').value.replace('[[the one fact that makes it work]]', 'a hash map'),
+    );
+    save();
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Fill in or delete the blank “the clue in the question”.',
+    );
+    expect(document.activeElement).toBe(field('Key takeaway'));
+    expect(selected(field('Key takeaway'))).toBe('[[the clue in the question]]');
+    expect(notify).not.toHaveBeenCalled();
+
+    type(
+      'Key takeaway',
+      field('Key takeaway').value.replace('[[the clue in the question]]', 'a pair to find'),
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    save();
+    await waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(screen.getByText(/a pair to find/)).toBeTruthy();
+    expect(screen.queryByText(/What stays true on every step/)).toBeNull();
+  });
+
+  it('asks about a blank in an invariant the learner started to write', async () => {
+    const { host, open } = await show();
+    const notify = vi.spyOn(host, 'notify');
+    type('Problem or lesson ID', 'two-sum');
+    pick(open, /^Key idea/);
+    type('Key takeaway', 'A hash map remembers what I have seen.');
+    type('Loop or structural invariant', 'seen: [[What stays true on every step]]');
+    save();
+    expect(screen.getByRole('alert').textContent).toContain('What stays true on every step');
+    expect(selected(field('Loop or structural invariant'))).toBe(
+      '[[What stays true on every step]]',
+    );
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it("saves a learner's own double brackets", async () => {
+    const { host } = await show();
+    const notify = vi.spyOn(host, 'notify');
+    type('Problem or lesson ID', 'spiral-matrix');
+    type('Key takeaway', 'Start at grid[[0]] and turn right.');
+    save();
+    await waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(screen.getByText(/Start at grid\[\[0\]\]/)).toBeTruthy();
   });
 
   it('says when a template does not fit and changes nothing', async () => {

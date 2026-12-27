@@ -40,6 +40,7 @@ export {
   type TemplateReference,
 } from './render';
 export { inferTemplateVariable, variablePlaceholder, variableQuickPicks } from './hints';
+export { movingValueLabel, variableChoices } from './movingLabel';
 export {
   plainTemplateValues,
   resolveTemplateValues,

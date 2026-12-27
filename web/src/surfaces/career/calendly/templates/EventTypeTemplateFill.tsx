@@ -12,8 +12,9 @@ import {
   useTemplateDraft,
 } from '@linearbits/shared/templates/ui';
 import type { CalendlyEventTypeInput } from '@/platform';
+import { openBlanks } from '../openBlanks';
 import { eventTypeInputFrom, type EventTypeTemplate } from './eventTypeTemplates';
-import { eventTypeFacts } from './eventTypeText';
+import { eventTypeFacts, placeOrNothing } from './eventTypeText';
 
 /** Fill in what changes, and see the booking page as guests will read it. */
 export function EventTypeTemplateFill({
@@ -33,6 +34,7 @@ export function EventTypeTemplateFill({
   readonly onUse: (
     input: CalendlyEventTypeInput,
     answers: Readonly<Record<string, string>>,
+    answered: boolean,
   ) => void;
 }) {
   const prefix = useId();
@@ -40,6 +42,7 @@ export function EventTypeTemplateFill({
   const own = useMemo<EventTypeTemplate>(
     () => ({
       ...template,
+      payload: { ...template.payload, location: placeOrNothing(template.payload.location) },
       variables: template.variables?.map((variable) =>
         variable.key === 'place' && places.length > 0
           ? {
@@ -64,11 +67,18 @@ export function EventTypeTemplateFill({
     if (first.current) document.getElementById(templateFieldId(prefix, first.current))?.focus();
   }, [prefix]);
 
+  const filled = draft.render();
+  const gap = draft.unfinished[0];
+  // An optional answer nobody gave can still be printed, and guests would read the blank.
+  const blank = gap
+    ? undefined
+    : openBlanks([filled.title, filled.location, filled.description])[0];
+
   const use = () => {
-    const gap = draft.unfinished[0];
-    if (gap) {
+    if (gap || blank) {
       setTried(true);
-      focusField(gap.key);
+      const field = gap ?? draft.variables.find(({ label }) => label === blank);
+      if (field) focusField(field.key);
       return;
     }
     const answers = Object.fromEntries(
@@ -76,16 +86,22 @@ export function EventTypeTemplateFill({
         remember ? [[key, draft.values[key] ?? '']] : [],
       ),
     );
-    onUse(eventTypeInputFrom(draft.render(), timezone), answers);
+    const answered = Object.values(draft.resolved).some(({ origin }) => origin === 'typed');
+    onUse(eventTypeInputFrom(filled, timezone), answers, answered);
   };
 
   const { title, location, description } = own.payload;
   const place = draft.segments(location);
-  const facts = eventTypeFacts(draft.render());
+  const facts = eventTypeFacts(filled);
 
   return (
     <>
       <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto p-4 md:grid-cols-2">
+        {tried && blank ? (
+          <p role="alert" className="m-0 text-[12px] text-bad md:col-span-2">
+            Add “{blank}” first. This event type mentions it.
+          </p>
+        ) : null}
         <TemplateFields
           variables={draft.variables}
           resolved={draft.resolved}

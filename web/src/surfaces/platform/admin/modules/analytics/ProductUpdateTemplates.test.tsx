@@ -129,6 +129,27 @@ describe('product update templates', () => {
     expect(message().value).toBe('My own message');
   });
 
+  it('puts back the draft after two templates were tried in a row', async () => {
+    await openComposer();
+    fireEvent.change(message(), { target: { value: 'My own message' } });
+    const launch = () =>
+      fireEvent.click(
+        within(screen.getByRole('group', { name: 'Campaign templates' })).getByRole('button', {
+          name: /Launch note/,
+        }),
+      );
+    launch();
+    launch();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(message().value).toBe('My own message');
+
+    launch();
+    fireEvent.change(message(), { target: { value: 'Changed by hand' } });
+    launch();
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(message().value).toBe('Changed by hand');
+  });
+
   it('will not queue a message that still has blanks', async () => {
     await openComposer();
     fireEvent.change(subject(), { target: { value: 'New: {{feature}}' } });
@@ -192,6 +213,19 @@ describe('shared product update templates', () => {
       bodyTemplate: '{{feature}} is here.\n{{APP_URL}}/learn',
       sortOrder: 20,
     });
+  });
+
+  it('puts back what was typed after two starting points were tried', async () => {
+    await openComposer();
+    fireEvent.click(screen.getByRole('button', { name: 'New template' }));
+    const text = () => screen.getByLabelText<HTMLInputElement>('Template subject');
+    fireEvent.change(text(), { target: { value: 'My subject' } });
+    const from = screen.getByLabelText('Start from');
+    fireEvent.change(from, { target: { value: 'team-roundup' } });
+    expect(text().value).toBe('New: {{feature}}');
+    fireEvent.change(from, { target: { value: 'team-roundup' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(text().value).toBe('My subject');
   });
 
   it('can put a deleted shared template back', async () => {

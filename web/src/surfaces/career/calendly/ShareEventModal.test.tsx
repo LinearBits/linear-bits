@@ -2,11 +2,12 @@
  * @vitest-environment happy-dom
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ToastContext } from '@linearbits/shared/ui/toast';
-import { resetTemplateLibrariesForTests } from '@/lib/templates';
+import { resetTemplateLibrariesForTests, templateLibrary } from '@/lib/templates';
 import { ShareEventModal } from './ShareEventModal';
 import type { CalendlyEventType } from '@/platform';
+import { INVITE_LIBRARY, INVITE_VARIABLES } from './share/inviteTemplates';
 
 const mockEt: CalendlyEventType = {
   id: 'et-1',
@@ -31,6 +32,27 @@ const mockEt: CalendlyEventType = {
   jobCompany: '',
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
+};
+
+const own = (body: string) =>
+  templateLibrary('learn', INVITE_LIBRARY).save({
+    title: 'My message',
+    payload: { subject: '', body },
+    variables: INVITE_VARIABLES,
+  });
+const openInvite = async (template?: string) => {
+  fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Choose another message' }));
+  if (template) fireEvent.click(screen.getByRole('button', { name: template }));
+  else fireEvent.click(screen.getByRole('button', { name: 'Back to the message' }));
+};
+const message = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' });
+const prefill = (name: string, email: string) => {
+  fireEvent.click(screen.getByRole('tab', { name: /Direct link/ }));
+  const add = screen.queryByRole('button', { name: /Add prefill info/ });
+  if (add) fireEvent.click(add);
+  fireEvent.change(screen.getByLabelText('Guest name'), { target: { value: name } });
+  fireEvent.change(screen.getByLabelText('Guest email'), { target: { value: email } });
 };
 
 describe('ShareEventModal', () => {
@@ -144,6 +166,71 @@ describe('ShareEventModal', () => {
     expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' }).value).toBe(
       'My own words',
     );
+  });
+
+  it('never sends a blank: the greeting reads without a name, and the rest is asked for', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText: write } });
+    own('Hi {{guest}},\nplease answer by {{reply_by}}: {{link}}');
+    render(<ShareEventModal open eventType={mockEt} onClose={vi.fn()} />);
+    await openInvite('My message');
+    const day = screen.getByLabelText<HTMLInputElement>(/Pick a time by/, { selector: 'input' });
+    fireEvent.change(day, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    expect(write).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('“Pick a time by”');
+    expect(document.activeElement).toBe(day);
+
+    // The same blank in edited wording is refused too.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit wording' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    expect(write).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('[[Pick a time by]]');
+    fireEvent.change(message(), {
+      target: { value: message().value.replace('[[Pick a time by]]', 'Friday') },
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy message' }));
+    await waitFor(() => expect(write).toHaveBeenCalledTimes(1));
+    expect(write.mock.calls[0]![0]).toMatch(/^Hi,\nplease answer by Friday: \S+token-xyz/);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps edited wording while another tab is open, with the link of the current guest', async () => {
+    render(<ShareEventModal open eventType={mockEt} onClose={vi.fn()} />);
+    prefill('Sara Haddad', 'sara@example.com');
+    await openInvite();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit wording' }));
+    fireEvent.change(message(), { target: { value: `${message().value}\nMy own words.` } });
+    expect(message().value).toContain('sara%40example.com');
+
+    prefill('Lina Aziz', 'lina@example.com');
+    fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
+    expect(message().value).toContain('My own words.');
+    expect(message().value).toContain('token-xyz?name=Lina+Aziz&email=lina%40example.com');
+    expect(message().value).not.toContain('sara%40example.com');
+  });
+
+  it('saves edited wording as a template without the guest in it', async () => {
+    render(<ShareEventModal open eventType={mockEt} onClose={vi.fn()} />);
+    prefill('Sara Haddad', 'sara@example.com');
+    await openInvite();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit wording' }));
+    fireEvent.change(message(), {
+      target: { value: `${message().value}\nI wrote to sara@example.com.` },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+    const dialog = screen.getByRole('dialog', { name: 'Save as template' });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Name/ }), {
+      target: { value: 'Warm invite' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Save/ }));
+    await waitFor(() =>
+      expect(templateLibrary('learn', INVITE_LIBRARY).getState().items).toHaveLength(1),
+    );
+    const [saved] = templateLibrary('learn', INVITE_LIBRARY).getState().items;
+    expect(saved?.payload).toMatchObject({ body: expect.stringContaining('\n{{link}}') });
+    expect(JSON.stringify(saved?.payload)).not.toMatch(/sara|haddad|token-xyz/i);
   });
 
   it('allows prefilling guest information to customize booking link', () => {

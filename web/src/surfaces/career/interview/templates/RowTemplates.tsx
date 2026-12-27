@@ -2,6 +2,7 @@
 import { useToast } from '@linearbits/shared/ui/toast';
 import type { TemplateDefinition } from '@linearbits/shared/templates';
 import type { TemplateLibraryView } from '@/lib/templates';
+import { OwnEvents } from './OwnEvents';
 import {
   RowsTemplateDialog,
   type RowsTemplateResult,
@@ -68,14 +69,19 @@ export function RowTemplates<TPayload>({
     />
   );
 
-  if (mode === 'save') return editor(undefined, current && toRows(current), onClose);
   return (
-    <TemplatesDialog
-      {...dialog}
-      renderEditor={({ template }: TemplateEditing<TPayload>, close) =>
-        editor(template, template && toRows(template.payload), close)
-      }
-    />
+    <OwnEvents>
+      {mode === 'save' ? (
+        editor(undefined, current && toRows(current), onClose)
+      ) : (
+        <TemplatesDialog
+          {...dialog}
+          renderEditor={({ template }: TemplateEditing<TPayload>, close) =>
+            editor(template, template && toRows(template.payload), close)
+          }
+        />
+      )}
+    </OwnEvents>
   );
 }
 

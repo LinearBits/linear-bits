@@ -95,14 +95,25 @@ export function ProductUpdateStarterEditor({
     const typed = label.trim() || subject.trim() || bodyTemplate !== NEW_BODY;
     const before = { id, label, badge, subject, bodyTemplate, sortOrder };
     const beforeTyped = idTyped;
-    setReplaced(() =>
-      typed
-        ? () => {
-            fill(before);
-            setIdTyped(beforeTyped);
-            setReplaced(null);
-          }
-        : null,
+    // Trying one template after another must not lose the words from before the first.
+    const untouched = library.some(
+      (item) =>
+        item.id === id &&
+        item.label === label &&
+        item.badge === badge &&
+        item.subject === subject &&
+        (item.bodyTemplate ?? '') === bodyTemplate,
+    );
+    setReplaced((prev: (() => void) | null) =>
+      prev && untouched
+        ? prev
+        : typed
+          ? () => {
+              fill(before);
+              setIdTyped(beforeTyped);
+              setReplaced(null);
+            }
+          : null,
     );
     fill({ ...starter, sortOrder });
     setIdTyped(true);

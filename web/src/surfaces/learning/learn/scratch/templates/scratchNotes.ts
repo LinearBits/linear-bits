@@ -54,8 +54,8 @@ export const NOTE_TEMPLATES: readonly ScratchPadTemplate[] = [
 {{date}}{{#if source}}, from {{source}}{{/if}}
 
 ## Questions I want answered
-- [ ] What problem does {{topic}} solve?
-- [ ] When would I not use it?
+- [ ] Which problem calls for {{topic}}?
+- [ ] When would I choose something else?
 - [ ]${' '}
 
 ## Notes

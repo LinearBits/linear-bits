@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookmarkPlusIcon,
   LayoutTemplateIcon,
@@ -159,6 +159,8 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   const [appUrl, setAppUrl] = useState(publicAppUrl);
   const [dialog, setDialog] = useState<ProductUpdateDialogStart | null>(null);
   const [replaced, setReplaced] = useState<ProductUpdateText | null>(null);
+  /** What the last template put in, to tell it from words someone wrote. */
+  const lastPut = useRef<ProductUpdateText | null>(null);
   const allStarters = useMemo(() => [...starters, ...library], [starters, library]);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -172,7 +174,11 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   const [notice, setNotice] = useState('');
 
   const putText = (text: ProductUpdateText) => {
-    setReplaced(subject.trim() || body.trim() ? { subject, body } : null);
+    const untouched = lastPut.current?.subject === subject && lastPut.current.body === body;
+    if (!replaced || !untouched) {
+      setReplaced(subject.trim() || body.trim() ? { subject, body } : null);
+    }
+    lastPut.current = text;
     setSubject(text.subject);
     setBody(text.body);
     setReviewed(false);

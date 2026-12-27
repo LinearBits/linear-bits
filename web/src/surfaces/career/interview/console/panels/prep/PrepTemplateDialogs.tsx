@@ -113,17 +113,21 @@ export function AgendaTemplateDialog({
       useLabel="Use plan"
       renderPreview={({ payload }) => (
         <span aria-hidden="true" className="flex flex-col gap-0.5 text-[12px] text-ink3">
-          {payload.items.slice(0, 5).map((item, index) => (
-            <span key={index} className="flex gap-2">
-              <span className="w-6 shrink-0 text-end tabular-nums">{item.minutes}</span>
-              <span className="min-w-0 truncate">{item.label.replace(/\{\{.*?\}\}/g, '…')}</span>
-            </span>
-          ))}
+          {readAgendaItems(payload)
+            .slice(0, 5)
+            .map((item, index) => (
+              <span key={index} className="flex gap-2">
+                <span className="w-6 shrink-0 text-end tabular-nums">{item.minutes}</span>
+                <span className="min-w-0 truncate">{item.label.replace(/\{\{.*?\}\}/g, '…')}</span>
+              </span>
+            ))}
         </span>
       )}
       renderMeta={({ payload }) => `${minutesOf(payload)} min`}
-      previewText={({ items }) =>
-        items.map((item) => `${item.minutes} min · ${item.label}\n${item.detail}`).join('\n\n')
+      previewText={(payload) =>
+        readAgendaItems(payload)
+          .map((item) => `${item.minutes} min · ${item.label}\n${item.detail}`)
+          .join('\n\n')
       }
       toRows={(payload) => ({
         head: {},

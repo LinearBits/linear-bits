@@ -3,12 +3,13 @@
  * with a tiny map of each layout. A pick goes to the board, which places it
  * beside what is already there as one undo step.
  */
-import { useEffect, useId, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TemplateDefinition } from '@linearbits/shared/templates';
 import { RecordTemplateDialog, TemplateGallery } from '@linearbits/shared/templates/ui';
 import { useToast } from '@linearbits/shared/ui/toast';
 import { DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
 import { useTemplateGalleryActions, useTemplateLibrary } from '@/lib/templates';
+import { OwnEvents } from '../templates/OwnEvents';
 import { IdeaBoardTemplateDetails } from './IdeaBoardTemplateDetails';
 import {
   boardTemplateParts,
@@ -32,7 +33,6 @@ import './idea-board-chrome.css';
 
 type BoardTemplate = TemplateDefinition<BoardBlueprint>;
 
-const stop = (event: SyntheticEvent) => event.stopPropagation();
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const CATEGORIES = BOARD_PRESET_CATEGORIES.map((id) => ({ id, label: id }));
 
@@ -227,22 +227,7 @@ function GalleryDialog({
   };
 
   return (
-    // React events bubble out of a portal, so the board would treat a press here as its own.
-    <div
-      className="contents"
-      onPointerDown={stop}
-      onPointerMove={stop}
-      onPointerUp={stop}
-      onClick={stop}
-      onDoubleClick={stop}
-      onContextMenu={stop}
-      onWheel={stop}
-      onPaste={stop}
-      onKeyDown={(event) => {
-        // The dialog's focus trap listens on the document, past where a stopped event gets.
-        if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
-      }}
-    >
+    <OwnEvents>
       <SectionedDialog open onClose={onClose} size="xlarge" labelledBy={titleId}>
         <DialogHeader
           id={titleId}
@@ -328,6 +313,6 @@ function GalleryDialog({
           }}
         />
       ) : null}
-    </div>
+    </OwnEvents>
   );
 }

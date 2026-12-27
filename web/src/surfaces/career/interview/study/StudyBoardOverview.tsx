@@ -63,10 +63,21 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
   const addPlan = ({ goal, steps }: StudyPlan, title: string) => {
     const before = board.brief;
     const next = before.trim() ? `${before.trimEnd()}\n\n${goal}` : goal;
-    const writesGoal = goal !== '' && !before.includes(goal) && next.length <= MAX_BRIEF;
+    const wantsGoal = goal !== '' && !before.includes(goal);
+    const writesGoal = wantsGoal && next.length <= MAX_BRIEF;
     if (writesGoal) board.updateBrief(next);
     const added = board.addAgendaItems(steps) ?? [];
-    push(`Added “${title}”`, 'good', {
+    const noRoom = wantsGoal && !writesGoal ? 'The brief has no room for its goal.' : '';
+    // The board has already said it when the agenda is full.
+    if (!writesGoal && added.length === 0) {
+      if (noRoom) push(`Did not add “${title}”. ${noRoom}`, 'bad');
+      return;
+    }
+    const what =
+      added.length < steps.length
+        ? `Added ${added.length} of ${steps.length} steps from “${title}”`
+        : `Added “${title}”`;
+    push(noRoom ? `${what}. ${noRoom}` : what, noRoom ? 'info' : 'good', {
       label: 'Undo',
       onClick: () => {
         const current = latest.current;

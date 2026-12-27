@@ -1,4 +1,5 @@
-import { resolveDynamicValue, type TemplateFormatOptions } from './format';
+import { resolveDynamicText, type TemplateFormatOptions } from './format';
+import { readyOption } from './movingLabel';
 import { templateLabel } from './parse';
 import type { TemplateOption, TemplateVariable, TemplateVariableType } from './types';
 
@@ -7,7 +8,12 @@ interface VariableHint {
   readonly type?: TemplateVariableType;
   readonly placeholder?: string;
   readonly options?: readonly string[];
+  /** Still fits when the name offers a choice of things: "Date or notice period". */
+  readonly mixed?: boolean;
 }
+
+/** A name for more than one thing. An email check, or one ready answer, would refuse the other. */
+const SEVERAL_THINGS = /,|\b(and|or|with)\b/;
 
 /** Facts about the writer that stay true between uses. */
 const STABLE_FACT =
@@ -15,7 +21,8 @@ const STABLE_FACT =
 
 /**
  * What a variable's name says about its value. First match wins, so put the
- * narrow names above the broad ones.
+ * narrow names above the broad ones. A match with ready answers has to be the
+ * whole name: "Team" is a department, "Team priority" and "How the team changed" are not.
  */
 const HINTS: readonly VariableHint[] = [
   { match: /\be ?mail\b/, type: 'email', placeholder: 'name@example.com' },
@@ -31,6 +38,7 @@ const HINTS: readonly VariableHint[] = [
   },
   {
     match: /\bnotice period\b/,
+    mixed: true,
     placeholder: '2 weeks',
     options: ['Immediately', '1 week', '2 weeks', '1 month', '2 months', '3 months'],
   },
@@ -72,14 +80,20 @@ const HINTS: readonly VariableHint[] = [
   },
   { match: /\bdate\b/, type: 'date' },
   { match: /\btimes\b/, placeholder: 'Tuesday or Thursday after 14:00' },
-  { match: /\b(start|end|opening|closing|call|meeting|interview)? ?time$/, type: 'time' },
   {
-    match: /\b(duration|length|how long)\b/,
+    // Lead time, next time and full time are not on a clock.
+    match:
+      /^((the|new|your|planned) )?((start|starting|end|finish|opening|closing|call|meeting|interview|visit|event|session|appointment|arrival|pick ?up|check ?(in|out)|release) )?time$/,
+    type: 'time',
+  },
+  {
+    match: /^((the|your|call|meeting|interview|visit|session|event|lesson) )?(duration|length)$/,
     placeholder: '30 minutes',
     options: ['15 minutes', '30 minutes', '45 minutes', '60 minutes', '90 minutes'],
   },
   {
     match: /\b(work ?place|work ?style|remote|hybrid|on ?site)\b/,
+    mixed: true,
     placeholder: 'Hybrid',
     options: ['Remote', 'Hybrid', 'On site'],
   },
@@ -89,17 +103,19 @@ const HINTS: readonly VariableHint[] = [
     options: ['Full time', 'Part time', 'Contract', 'Internship', 'Temporary'],
   },
   {
-    match: /\b(seniority|level|grade)\b/,
+    match: /^((the|your|job|role|experience|seniority|career) )?(seniority|level|grade)$/,
     placeholder: 'Senior',
     options: ['Junior', 'Mid-level', 'Senior', 'Lead', 'Principal'],
   },
   {
-    match: /\b(department|team)\b/,
+    match:
+      /^((the|your|my|new|current|hiring) )?(department|team)( name| now| you (want|are joining))?$/,
     placeholder: 'Engineering',
     options: ['Engineering', 'Sales', 'Operations', 'Finance', 'Marketing', 'People', 'Support'],
   },
   {
-    match: /\b(payment terms|terms)\b/,
+    // Terms of a sale or an offer are not terms of payment.
+    match: /\bpayment terms\b|^terms$/,
     placeholder: 'Due in 30 days',
     options: [
       'Due on receipt',
@@ -110,7 +126,7 @@ const HINTS: readonly VariableHint[] = [
     ],
   },
   {
-    match: /\b(priority|urgency)\b/,
+    match: /^((the|task|ticket|request) )?(priority|urgency)( level)?$/,
     placeholder: 'Medium',
     options: ['Low', 'Medium', 'High', 'Urgent'],
   },
@@ -120,7 +136,7 @@ const HINTS: readonly VariableHint[] = [
     options: ['Google Meet', 'Zoom', 'Microsoft Teams', 'Phone'],
   },
   {
-    match: /\b(how many|number of|count|quantity|qty|headcount|years?)\b/,
+    match: /\b(how many|number of|count|quantity|qty|headcount|years)\b/,
     type: 'number',
     placeholder: '5',
   },
@@ -141,7 +157,7 @@ const HINTS: readonly VariableHint[] = [
     match: /\b(your|my|full|sender|candidate|customer|client|employee|manager|supplier) ?name\b/,
     placeholder: 'Sara Haddad',
   },
-  { match: /\b(city|location|address|office|venue|branch)\b/, placeholder: 'Cairo' },
+  { match: /\b(city|location|(?<!e ?mail )address|office|venue|branch)\b/, placeholder: 'Cairo' },
   { match: /\b(school|university|college)\b/, placeholder: 'Cairo University' },
   {
     match: /\b(degree|certification|certificate|qualification)\b/,
@@ -161,6 +177,9 @@ const HINTS: readonly VariableHint[] = [
   },
 ];
 
+/** A name longer than this says nothing more, and would only slow the search. */
+const NAME_LIMIT = 200;
+
 const choices = (values: readonly string[] | undefined): readonly TemplateOption[] | undefined =>
   values?.map((value) => ({ value }));
 
@@ -172,9 +191,16 @@ export function inferTemplateVariable(
   key: string,
   label: string = templateLabel(key),
 ): TemplateVariable {
-  const text = `${label} ${templateLabel(key)}`.toLowerCase();
-  const hint = HINTS.find((item) => item.match.test(label.toLowerCase()) || item.match.test(text));
-  const remember = STABLE_FACT.test(text) ? { remember: true } : {};
+  const name = label.slice(0, NAME_LIMIT).toLowerCase();
+  const keyName = templateLabel(key.slice(0, NAME_LIMIT)).toLowerCase();
+  const several = SEVERAL_THINGS.test(name);
+  // Ready answers go by the label a person reads: a field called "Conditions" whose
+  // key is `terms` is not asking when to pay.
+  const hint = HINTS.find((item) => {
+    if (several && !item.mixed && (item.type || item.options)) return false;
+    return item.match.test(name) || (!item.options && item.match.test(keyName));
+  });
+  const remember = STABLE_FACT.test(`${name} ${keyName}`) ? { remember: true } : {};
   if (!hint) return { key, label, type: 'text', ...remember };
   return {
     key,
@@ -188,19 +214,22 @@ export function inferTemplateVariable(
 
 /** An example to show in an empty field when the author gave none. */
 export function variablePlaceholder(variable: TemplateVariable): string {
-  if (variable.placeholder) return variable.placeholder;
-  const inferred = inferTemplateVariable(variable.key, variable.label).placeholder;
-  return inferred ?? variable.label;
+  if (variable.placeholder) return resolveDynamicText(variable.placeholder);
+  const inferred = inferTemplateVariable(variable.key, variable.label);
+  const fits = isWords(variable) || inferred.type === variable.type;
+  return (fits ? inferred.placeholder : undefined) ?? variable.label;
 }
+
+const isWords = ({ type = 'text' }: TemplateVariable) => type === 'text' || type === 'longText';
 
 const TYPE_PICKS: Partial<Readonly<Record<TemplateVariableType, readonly TemplateOption[]>>> = {
   date: [
-    { value: '@today', label: 'Today' },
-    { value: '@tomorrow', label: 'Tomorrow' },
-    { value: '@today+3b', label: 'In 3 working days' },
-    { value: '@today+7d', label: 'In a week' },
-    { value: '@today+14d', label: 'In 2 weeks' },
-    { value: '@monthEnd', label: 'End of month' },
+    { value: '@today' },
+    { value: '@tomorrow' },
+    { value: '@today+3b' },
+    { value: '@today+7d' },
+    { value: '@today+14d' },
+    { value: '@monthEnd' },
   ],
   time: [
     { value: '09:00', label: '9:00' },
@@ -211,18 +240,39 @@ const TYPE_PICKS: Partial<Readonly<Record<TemplateVariableType, readonly Templat
   percent: ['5', '10', '15', '20', '25'].map((value) => ({ value, label: `${value}%` })),
 };
 
+/** A day that has been: "Received on". Nothing in the coming weeks can answer it. */
+const PAST_DAY =
+  /\b((received|sent|accepted|decided|written|paid|signed|ordered|issued|reported|bought|purchased|happened) on|happened|incident|was (due|to)|(quotation|quote|invoice|order|issue) date|date of the (quotation|quote|invoice|order|problem)|last (reminder|visit|order|payment))\b|^today$/;
+/** A day long ago, or on no calendar near today: "Works here since". */
+const DISTANT_DAY = /\b(since|birth(day)?|born|joined|hired)\b/;
+const PAST_PICKS: readonly TemplateOption[] = [
+  { value: '@today' },
+  { value: '@today-1d' },
+  { value: '@today-3d' },
+  { value: '@today-7d' },
+  { value: '@today-14d' },
+  { value: '@monthEnd-1m' },
+];
+
+function readyAnswers(variable: TemplateVariable): readonly TemplateOption[] {
+  if (variable.options) return variable.options;
+  if (variable.type === 'date') {
+    const label = variable.label.slice(0, NAME_LIMIT).toLowerCase();
+    if (DISTANT_DAY.test(label)) return [];
+    if (PAST_DAY.test(label)) return PAST_PICKS;
+  }
+  const byType = TYPE_PICKS[variable.type ?? 'text'];
+  if (byType) return byType;
+  // A department is no answer to a number, whatever the label shares with one.
+  return isWords(variable)
+    ? (inferTemplateVariable(variable.key, variable.label).options ?? [])
+    : [];
+}
+
 /** Ready answers for a field, with moving dates worked out for today. */
 export function variableQuickPicks(
   variable: TemplateVariable,
   options: TemplateFormatOptions = {},
 ): TemplateOption[] {
-  const picks =
-    variable.options ??
-    TYPE_PICKS[variable.type ?? 'text'] ??
-    inferTemplateVariable(variable.key, variable.label).options ??
-    [];
-  return picks.map((pick) => ({
-    value: resolveDynamicValue(pick.value, options),
-    label: pick.label ?? pick.value,
-  }));
+  return readyAnswers(variable).map((pick) => readyOption(pick, options));
 }

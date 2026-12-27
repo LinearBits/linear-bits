@@ -1,7 +1,15 @@
-import { applyTemplateFilters, isTemplateFilter, type TemplateFormatOptions } from './format';
+import {
+  applyTemplateFilters,
+  isBrokenMovingValue,
+  isTemplateFilter,
+  parseIsoDay,
+  resolveDynamicValue,
+  type TemplateFormatOptions,
+} from './format';
 import {
   parseTemplate,
   type TemplateCondition,
+  type TemplateFilterCall,
   type TemplateNode,
   type TemplateProblem,
 } from './parse';
@@ -18,7 +26,7 @@ export interface RenderTemplateOptions extends TemplateFormatOptions {
   readonly missing?: 'label' | 'blank' | 'keep' | undefined;
   /** What to judge conditions by, where that is not the values that print. */
   readonly conditions?: TemplateValues | undefined;
-  /** Applied to values only, never to the template's own words. */
+  /** Applied to values and to the names of gaps, never to the template's own words. */
   readonly escape?: ((value: string) => string) | undefined;
 }
 
@@ -57,6 +65,12 @@ function holds(
   return result !== condition.negate;
 }
 
+function breaksAtEnd(text: string): number {
+  let count = 0;
+  while (text[text.length - 1 - count] === '\n') count += 1;
+  return count;
+}
+
 /**
  * The words after a paragraph a condition left out, without the blank lines
  * that stood around it: the wider of the two gaps stays, or none at the start.
@@ -69,8 +83,33 @@ function closeGap(
 ): TemplateSegment {
   const lead = /^\n*/.exec(after.text)?.[0].length ?? 0;
   if (!before) return { kind: 'text', text: after.text.slice(lead) };
-  const tail = /\n*$/.exec(before.text)?.[0].length ?? 0;
+  const tail = breaksAtEnd(before.text);
   return { kind: 'text', text: after.text.slice(Math.min(lead, Math.max(0, tail - taken))) };
+}
+
+/** The words of `default: "…"`; undefined when there are none, or they are a code for no date. */
+function writtenFallback(filters: readonly TemplateFilterCall[]): string | undefined {
+  const words = filters.find((filter) => filter.name === 'default')?.args[0];
+  return words !== undefined && isBrokenMovingValue(words) ? undefined : words;
+}
+
+/** The fallback as it prints: a moving value is worked out, and shaped like a value given for it. */
+function fallbackText(
+  filters: readonly TemplateFilterCall[],
+  options: TemplateFormatOptions,
+  variable: TemplateVariable | undefined,
+): string | undefined {
+  const words = writtenFallback(filters);
+  if (words === undefined) return undefined;
+  const value = resolveDynamicValue(words.trim(), options);
+  if (value === words.trim()) return words;
+  const day = parseIsoDay(value) !== null;
+  return applyTemplateFilters(
+    value,
+    filters,
+    options,
+    day ? { key: '', label: '', ...variable, type: 'date' } : variable,
+  );
 }
 
 /** The text cut into plain words, filled values and gaps, for a live preview. */
@@ -112,7 +151,7 @@ export function renderTemplateSegments(
       } else {
         const variable = variables.get(node.key);
         const given = lookup(values, node.key);
-        const fallback = node.filters.find((filter) => filter.name === 'default')?.args[0];
+        const fallback = given ? undefined : fallbackText(node.filters, options, variable);
         if (given) {
           const text = applyTemplateFilters(given, node.filters, options, variable);
           push({
@@ -129,7 +168,12 @@ export function renderTemplateSegments(
         } else if (options.missing === 'keep') {
           push({ kind: 'missing', key: node.key, text: node.raw });
         } else if (options.missing !== 'blank') {
-          push({ kind: 'missing', key: node.key, text: `[[${variable?.label ?? node.label}]]` });
+          const label = variable?.label ?? node.label;
+          push({
+            kind: 'missing',
+            key: node.key,
+            text: `[[${options.escape ? options.escape(label) : label}]]`,
+          });
         }
       }
     }
@@ -138,7 +182,7 @@ export function renderTemplateSegments(
   const end = segments[segments.length - 1];
   // A line break the source does not end with was there for a tag on its own line.
   if (end?.kind === 'text' && (leftOut || !source.endsWith('\n'))) {
-    const text = end.text.replace(/\n+$/, '');
+    const text = end.text.slice(0, end.text.length - breaksAtEnd(end.text));
     if (text) segments[segments.length - 1] = { kind: 'text', text };
     else segments.pop();
   }
@@ -198,31 +242,35 @@ export interface TemplateReference {
   readonly conditionOnly: boolean;
   /** Every place it is printed has its own fallback. */
   readonly hasFallback: boolean;
+  /** The answers its conditions ask about: `warm` in `{{#if tone is "warm"}}`. */
+  readonly comparedWith?: readonly string[] | undefined;
 }
 
 /** The variables a template uses, in reading order. */
 export function templateReferences(payload: unknown): TemplateReference[] {
-  const found = new Map<string, { label: string; printed: number; fallbacks: number }>();
+  const found = new Map<
+    string,
+    { label: string; printed: number; fallbacks: number; compared: Map<string, string> }
+  >();
   const note = (key: string, label: string, printed: boolean, fallback: boolean) => {
-    const entry = found.get(key) ?? { label, printed: 0, fallbacks: 0 };
+    const entry = found.get(key) ?? { label, printed: 0, fallbacks: 0, compared: new Map() };
     if (printed) {
       if (entry.printed === 0) entry.label = label;
       entry.printed += 1;
       if (fallback) entry.fallbacks += 1;
     }
     found.set(key, entry);
+    return entry;
   };
   const walk = (nodes: readonly TemplateNode[]) => {
     for (const node of nodes) {
       if (node.kind === 'variable') {
-        note(
-          node.key,
-          node.label,
-          true,
-          node.filters.some((filter) => filter.name === 'default'),
-        );
+        note(node.key, node.label, true, writtenFallback(node.filters) !== undefined);
       } else if (node.kind === 'if') {
-        note(node.condition.key, node.condition.key, false, false);
+        const entry = note(node.condition.key, node.condition.key, false, false);
+        const answer = node.condition.equals?.trim();
+        const folded = answer?.toLowerCase();
+        if (answer && folded && !entry.compared.has(folded)) entry.compared.set(folded, answer);
         walk(node.then);
         walk(node.otherwise);
       }
@@ -234,6 +282,7 @@ export function templateReferences(payload: unknown): TemplateReference[] {
     label: entry.label,
     conditionOnly: entry.printed === 0,
     hasFallback: entry.printed > 0 && entry.fallbacks === entry.printed,
+    ...(entry.compared.size > 0 && { comparedWith: [...entry.compared.values()] }),
   }));
 }
 
@@ -247,6 +296,14 @@ export function templateProblems(payload: unknown): TemplateProblem[] {
         walk(node.otherwise);
       } else if (node.kind === 'variable') {
         for (const filter of node.filters) {
+          const [words = ''] = filter.args;
+          if (filter.name === 'default' && isBrokenMovingValue(words)) {
+            problems.push({
+              code: 'bad-tag',
+              message: `“${words}” is not a date this can work out.`,
+              tag: node.raw,
+            });
+          }
           if (isTemplateFilter(filter.name)) continue;
           problems.push({
             code: 'unknown-filter',

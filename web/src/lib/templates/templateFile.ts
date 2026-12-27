@@ -1,9 +1,10 @@
 import type { SavedTemplate } from '@linearbits/shared/templates';
+import { readTemplateParts } from './readTemplateParts';
 import type { TemplateApp, TemplateInput } from './templateLibrary';
 
 const FORMAT = 'linearbits-templates';
 const MAX_FILE_BYTES = 2_000_000;
-const MAX_TEMPLATES = 300;
+export const TEMPLATE_FILE_LIMIT = 300;
 const SURFACE = /^[A-Za-z0-9._:-]{1,100}$/;
 const APPS: Readonly<Record<TemplateApp, string>> = {
   learn: 'Learn',
@@ -59,9 +60,21 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const text = (value: unknown, limit: number) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, limit) : undefined;
 
+export interface TemplateFileContents {
+  readonly templates: readonly FiledTemplate[];
+  /** Entries that are not a template this app knows. */
+  readonly unreadable: number;
+  /** Entries past the most one file can add. */
+  readonly over: number;
+}
+
 /** Throws an `Error` with words for the person when the file is not one of ours. */
-export function readTemplateFile(source: string): readonly FiledTemplate[] {
-  if (source.length > MAX_FILE_BYTES) throw new Error('This file is too large to be templates.');
+export async function readTemplateFile(file: Blob): Promise<TemplateFileContents> {
+  if (file.size > MAX_FILE_BYTES) throw new Error('This file is too large to be templates.');
+  return readTemplateText(await file.text());
+}
+
+function readTemplateText(source: string): TemplateFileContents {
   let file: unknown;
   try {
     file = JSON.parse(source);
@@ -75,8 +88,10 @@ export function readTemplateFile(source: string): readonly FiledTemplate[] {
     throw new Error('This file is from a newer version. Reload the page and try again.');
   }
   const found: FiledTemplate[] = [];
-  for (const item of file['templates'].slice(0, MAX_TEMPLATES)) {
-    if (!isRecord(item) || item['payload'] === undefined) continue;
+  const entries = file['templates'].slice(0, TEMPLATE_FILE_LIMIT);
+  for (const item of entries) {
+    const parts = isRecord(item) ? readTemplateParts(item) : null;
+    if (!isRecord(item) || !parts) continue;
     const app = item['app'];
     const surface = item['surface'];
     const title = text(item['title'], 120);
@@ -86,22 +101,19 @@ export function readTemplateFile(source: string): readonly FiledTemplate[] {
       app: app as TemplateApp,
       surface,
       input: {
+        ...parts,
         title,
-        description: text(item['description'], 400),
-        category: text(item['category'], 60),
-        when: text(item['when'], 200),
-        tags: Array.isArray(item['tags'])
-          ? item['tags'].flatMap((tag) => text(tag, 40) ?? []).slice(0, 12)
-          : undefined,
-        payload: item['payload'],
-        variables: Array.isArray(item['variables'])
-          ? (item['variables'].filter(
-              (one) => isRecord(one) && text(one['key'], 60) && text(one['label'], 120),
-            ) as TemplateInput['variables'])
-          : undefined,
+        description: text(parts.description, 400),
+        category: text(parts.category, 60),
+        when: text(parts.when, 200),
+        tags: parts.tags?.flatMap((tag) => text(tag, 40) ?? []),
       },
     });
   }
   if (found.length === 0) throw new Error('This file has no templates to add.');
-  return found;
+  return {
+    templates: found,
+    unreadable: entries.length - found.length,
+    over: file['templates'].length - entries.length,
+  };
 }

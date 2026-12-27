@@ -37,27 +37,58 @@ export interface TemplateDraft<TPayload> {
   render(): TPayload;
 }
 
-/** One template being filled in: its fields, where each value came from, and the result. */
+type Answers = Readonly<Record<string, string>>;
+const NO_ANSWERS: Answers = {};
+
+const without = (answers: Answers, key: string): Answers =>
+  Object.fromEntries(Object.entries(answers).filter(([item]) => item !== key));
+
+/**
+ * One template being filled in: its fields, where each value came from, and the result.
+ *
+ * An answer belongs to the template it was typed in, because the same key can ask for
+ * something else in the next one. Only facts about the writer (`remember`) hold in all of them.
+ */
 export function useTemplateDraft<TPayload>(
   template: Pick<TemplateDefinition<TPayload>, 'id' | 'payload' | 'variables'>,
   { context, remembered, locale, currency, now }: TemplateDraftOptions = {},
 ): TemplateDraft<TPayload> {
-  // Answers carry over between templates: the same date is asked for in several.
-  const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
+  const [answers, setAnswers] = useState<Readonly<Record<string, Answers>>>({});
+  const [aboutWriter, setAboutWriter] = useState<Answers>(NO_ANSWERS);
   const variables = useMemo(
     () => templateVariables({ payload: template.payload, variables: template.variables }),
     [template.payload, template.variables],
   );
+  const { id } = template;
+  const shared = useMemo(
+    () => new Set(variables.filter((item) => item.remember).map((item) => item.key)),
+    [variables],
+  );
+  const typed = useMemo(
+    () => ({
+      ...Object.fromEntries(Object.entries(aboutWriter).filter(([key]) => shared.has(key))),
+      ...answers[id],
+    }),
+    [aboutWriter, answers, id, shared],
+  );
   const setValue = useCallback(
-    (key: string, value: string) => setTyped((prev) => ({ ...prev, [key]: value })),
-    [],
+    (key: string, value: string) => {
+      if (shared.has(key)) setAboutWriter((prev) => ({ ...prev, [key]: value }));
+      else setAnswers((prev) => ({ ...prev, [id]: { ...prev[id], [key]: value } }));
+    },
+    [id, shared],
   );
   const resetValue = useCallback(
-    (key: string) =>
-      setTyped((prev) => Object.fromEntries(Object.entries(prev).filter(([item]) => item !== key))),
-    [],
+    (key: string) => {
+      setAboutWriter((prev) => without(prev, key));
+      setAnswers((prev) => ({ ...prev, [id]: without(prev[id] ?? NO_ANSWERS, key) }));
+    },
+    [id],
   );
-  const resetAll = useCallback(() => setTyped({}), []);
+  const resetAll = useCallback(() => {
+    setAnswers({});
+    setAboutWriter(NO_ANSWERS);
+  }, []);
 
   return useMemo(() => {
     const format = { locale, currency, now };
@@ -65,7 +96,7 @@ export function useTemplateDraft<TPayload>(
     const values = plainTemplateValues(resolved);
     const problems: Record<string, string> = {};
     for (const variable of variables) {
-      const problem = templateValueProblem(variable, values[variable.key] ?? '');
+      const problem = templateValueProblem(variable, values[variable.key] ?? '', format);
       if (problem) problems[variable.key] = problem;
     }
     const options = { ...format, variables };

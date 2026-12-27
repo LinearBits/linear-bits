@@ -105,6 +105,15 @@ describe('page templates', () => {
     ).toEqual(['date', 'Q']);
     expect(pageBlanks([newBlockNode('hero')])).toEqual([]);
   });
+
+  it('counts the blanks of the summary, which search results show', () => {
+    expect(
+      pageBlanks(
+        [{ id: 'a', pluginId: 'text', data: { body: 'On [[date]]' } }],
+        '[[Event]] on [[date]].',
+      ),
+    ).toEqual(['Event', 'date']);
+  });
 });
 
 describe('starting a page from a template', () => {
@@ -166,6 +175,7 @@ describe('starting a page from a template', () => {
   it('names the blanks visitors would see before a page goes live', async () => {
     vi.mocked(getAdminPage).mockResolvedValue(
       page({
+        summary: 'How to [[do the task]].',
         content: {
           version: 1,
           root: [{ id: 't', pluginId: 'text', data: { body: 'We answer on [[days and hours]].' } }],
@@ -177,6 +187,6 @@ describe('starting a page from a template', () => {
     await screen.findByLabelText('Title');
     fireEvent.click(screen.getByRole('button', { name: /^Publish/ }));
     const dialog = await screen.findByRole('dialog', { name: 'Publish this page?' });
-    expect(within(dialog).getByRole('note').textContent).toContain('days and hours');
+    expect(within(dialog).getByRole('note').textContent).toContain('do the task; days and hours');
   });
 });

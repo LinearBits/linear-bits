@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { ToastContext } from '@linearbits/shared/ui/toast';
 import { resetTemplateLibrariesForTests, templateLibrary } from '@/lib/templates';
+import { InterviewRubricScorecard } from '../board/InterviewRubricScorecard';
 import { LivePolls } from '../toolkit/polls/LivePolls';
 import { RetroTemplatePicker } from '../toolkit/retro/RetroTemplatePicker';
 import { initialRetroState } from '../toolkit/retro/retroLogic';
@@ -13,7 +14,7 @@ import { initialTimerState } from '../toolkit/timer/timerLogic';
 const tool = vi.hoisted(() => ({ dispatch: vi.fn() }));
 vi.mock('../toolkit/toolkitStore', () => ({
   useToolkitTool: () => ({
-    state: { polls: [], activeId: null },
+    state: { polls: [], activeId: null, entries: {} },
     dispatch: tool.dispatch,
     room: { isHost: true, solo: true, live: false, selfId: 'me', peers: [] },
   }),
@@ -162,5 +163,35 @@ describe('poll templates in the composer', () => {
         anonymous: true,
       },
     });
+  });
+});
+
+describe('templates opened from a card on the board', () => {
+  it.each([
+    [
+      'timer',
+      () => <TimerTemplatePicker state={initialTimerState()} dispatch={tool.dispatch} />,
+      'Browse schedules',
+    ],
+    [
+      'retro',
+      () => <RetroTemplatePicker state={initialRetroState()} dispatch={tool.dispatch} />,
+      'Browse retro templates',
+    ],
+    ['polls', () => <LivePolls />, 'More templates'],
+    ['scorecard', () => <InterviewRubricScorecard />, 'Browse and edit'],
+  ])('%s: a press in the dialog never reaches the card', async (_tool, body, opener) => {
+    const card = { onPointerDown: vi.fn(), onClick: vi.fn(), onKeyDown: vi.fn() };
+    withToasts(<article {...card}>{body()}</article>);
+    fireEvent.click(screen.getByRole('button', { name: opener }));
+    const dialog = await screen.findByRole('dialog');
+    card.onClick.mockClear();
+    const heading = within(dialog).getAllByRole('heading')[0]!;
+    fireEvent.pointerDown(heading);
+    fireEvent.click(heading);
+    fireEvent.keyDown(heading, { key: 'Delete' });
+    for (const reached of Object.values(card)) expect(reached).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

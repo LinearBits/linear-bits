@@ -1,7 +1,25 @@
 import { resolveDynamicValue, type TemplateFormatOptions } from './format';
 import { inferTemplateVariable } from './hints';
-import { templateReferences } from './render';
+import { variableChoices } from './movingLabel';
+import { templateReferences, type TemplateReference } from './render';
 import type { TemplateDefinition, TemplateValues, TemplateVariable } from './types';
+
+/**
+ * A name the text only asks about: a tick, or a choice of the answers it compares
+ * with, since a tick can never equal "warm".
+ */
+function askedVariable({ key, comparedWith = [] }: TemplateReference): TemplateVariable {
+  const { options: _options, ...inferred } = inferTemplateVariable(key);
+  if (comparedWith.length === 0) return { ...inferred, type: 'toggle' };
+  return {
+    ...inferred,
+    type: 'choice',
+    options: comparedWith.map((value) => ({
+      value,
+      label: value.charAt(0).toUpperCase() + value.slice(1),
+    })),
+  };
+}
 
 /**
  * Every variable a template needs: the ones it describes, then any its text
@@ -17,11 +35,7 @@ export function templateVariables(
     const base =
       known ??
       (reference.conditionOnly
-        ? {
-            ...inferTemplateVariable(reference.key),
-            type: 'toggle' as const,
-            defaultValue: undefined,
-          }
+        ? askedVariable(reference)
         : inferTemplateVariable(reference.key, reference.label));
     const optional = base.optional ?? (reference.conditionOnly || reference.hasFallback);
     return optional ? { ...base, optional } : base;
@@ -39,6 +53,8 @@ export type TemplateValueOrigin = 'typed' | 'context' | 'remembered' | 'default'
 export interface ResolvedTemplateValue {
   readonly value: string;
   readonly origin: TemplateValueOrigin;
+  /** The person emptied a field that would fill itself, so there is a value to bring back. */
+  readonly cleared?: true | undefined;
 }
 
 export interface ResolveTemplateValuesInput extends TemplateFormatOptions {
@@ -68,28 +84,27 @@ export function resolveTemplateValues({
   remembered,
   ...format
 }: ResolveTemplateValuesInput): Record<string, ResolvedTemplateValue> {
+  const own = (variable: TemplateVariable): ResolvedTemplateValue => {
+    const known = firstFilled(context, [variable.key, ...(variable.sources ?? [])]);
+    if (known) return { value: known, origin: 'context' };
+    const last = variable.remember ? firstFilled(remembered, [variable.key]) : '';
+    if (last) return { value: last, origin: 'remembered' };
+    const start = variable.defaultValue ? resolveDynamicValue(variable.defaultValue, format) : '';
+    return { value: start, origin: start ? 'default' : 'missing' };
+  };
   const resolved: Record<string, ResolvedTemplateValue> = {};
   for (const variable of variables) {
-    const typedValue = Object.hasOwn(typed, variable.key) ? typed[variable.key] : undefined;
-    if (typedValue !== undefined) {
+    const answer = Object.hasOwn(typed, variable.key) ? typed[variable.key] : undefined;
+    if (answer === undefined) resolved[variable.key] = own(variable);
+    else if (answer.trim()) resolved[variable.key] = { value: answer, origin: 'typed' };
+    else {
+      const cleared = own(variable).value !== '';
       resolved[variable.key] = {
-        value: typedValue,
-        origin: typedValue.trim() ? 'typed' : 'missing',
+        value: answer,
+        origin: 'missing',
+        ...(cleared && { cleared }),
       };
-      continue;
     }
-    const known = firstFilled(context, [variable.key, ...(variable.sources ?? [])]);
-    if (known) {
-      resolved[variable.key] = { value: known, origin: 'context' };
-      continue;
-    }
-    const last = variable.remember ? firstFilled(remembered, [variable.key]) : '';
-    if (last) {
-      resolved[variable.key] = { value: last, origin: 'remembered' };
-      continue;
-    }
-    const start = variable.defaultValue ? resolveDynamicValue(variable.defaultValue, format) : '';
-    resolved[variable.key] = { value: start, origin: start ? 'default' : 'missing' };
   }
   return resolved;
 }
@@ -103,7 +118,11 @@ export function plainTemplateValues(
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Why a value cannot be used, in words for under the field; null when it is fine. */
-export function templateValueProblem(variable: TemplateVariable, value: string): string | null {
+export function templateValueProblem(
+  variable: TemplateVariable,
+  value: string,
+  options: TemplateFormatOptions = {},
+): string | null {
   const text = value.trim();
   if (!text) return variable.optional ? null : `Add ${variable.label.toLowerCase()}`;
   if (variable.type === 'email' && !EMAIL.test(text)) return 'Enter an email like name@example.com';
@@ -112,8 +131,9 @@ export function templateValueProblem(variable: TemplateVariable, value: string):
   }
   if (
     variable.type === 'choice' &&
-    variable.options &&
-    !variable.options.some((option) => option.value === text)
+    variable.options?.length &&
+    !variable.options.some((option) => option.value === text) &&
+    !variableChoices(variable, options).some((option) => option.value === text)
   ) {
     return 'Pick one of the choices';
   }

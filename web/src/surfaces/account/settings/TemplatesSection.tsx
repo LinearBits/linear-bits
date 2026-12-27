@@ -6,6 +6,7 @@ import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { Btn, INPUT_CLS } from '@linearbits/design/ui/formControls';
 import { relativeTime } from '@linearbits/design/ui/relativeTime';
 import {
+  TEMPLATE_FILE_LIMIT,
   readTemplateFile,
   templateAppLabel,
   templateFile,
@@ -23,6 +24,8 @@ const NONE: readonly PlacedSavedTemplate[] = [];
 
 const words = (reason: unknown) =>
   reason instanceof Error ? reason.message : 'That did not work. Try again.';
+
+const count = (many: number) => (many === 1 ? '1 template' : `${many} templates`);
 
 /** Every template this person made, wherever they made it. */
 export function TemplatesSection() {
@@ -56,17 +59,33 @@ export function TemplatesSection() {
   };
   const add = async (file: File) => {
     setError('');
-    let added = 0;
     try {
-      for (const { app, surface, input } of readTemplateFile(await file.text())) {
-        templateLibrary(app, surface).add([input]);
-        added += 1;
+      const { templates, unreadable, over } = await readTemplateFile(file);
+      const refused: string[] = [];
+      for (const { app, surface, input } of templates) {
+        // A full place, or one long template, must not stop the rest.
+        try {
+          templateLibrary(app, surface).add([input]);
+        } catch (reason) {
+          refused.push(`“${input.title}”: ${words(reason)}`);
+        }
       }
-      push(added === 1 ? 'Added 1 template' : `Added ${added} templates`, 'good');
+      const added = templates.length - refused.length;
+      if (added > 0) push(`Added ${count(added)}`, 'good');
+      setError(
+        [
+          refused.length > 0 && `Could not add ${count(refused.length)}. ${refused[0]}`,
+          unreadable > 0 && `Left out ${count(unreadable)} this page could not read.`,
+          over > 0 &&
+            `Left out ${count(over)}: one file can add ${TEMPLATE_FILE_LIMIT}. Split the file to add the rest.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      );
+      if (added > 0) await refresh();
     } catch (reason) {
-      setError(added > 0 ? `Added ${added}, then stopped. ${words(reason)}` : words(reason));
+      setError(words(reason));
     }
-    if (added > 0) await refresh();
   };
   const remove = ({ library, template }: PlacedSavedTemplate) => {
     const undo = library.remove(template.id);
@@ -109,10 +128,10 @@ export function TemplatesSection() {
           type="warning"
           role="status"
           className="mt-3"
-          description="Some changes are only on this device. They are sent to your account with your next change."
+          description="Some changes are only on this device. We try again when you are back online or open this page."
         />
       ) : null}
-      {all.length >= SEARCH_FROM ? (
+      {all.length >= SEARCH_FROM || query ? (
         <label className="relative mt-3 block">
           <span className="sr-only">Search your templates</span>
           <SearchIcon

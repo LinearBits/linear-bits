@@ -1,7 +1,15 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TemplateDefinition } from '../types';
 import {
@@ -86,11 +94,90 @@ describe('filling a template', () => {
     });
   });
 
+  it('shows moving answers in words, and fills in the day', () => {
+    const onChange = vi.fn();
+    const options = ['@today+7d', '@monthEnd', '@next:monday'].map((value) => ({ value }));
+    const longer = ['@today', '@yearEnd', ...options.map((item) => item.value)];
+    const { container } = render(
+      <TemplateFields
+        now={NOW}
+        variables={[
+          { key: 'a', label: 'Ends', type: 'date', options },
+          { key: 'b', label: 'Starts', type: 'choice', options },
+          { key: 'c', label: 'Due', type: 'choice', options: longer.map((value) => ({ value })) },
+        ]}
+        resolved={{}}
+        onChange={onChange}
+      />,
+    );
+    expect(container.innerHTML).not.toContain('@');
+    const [first, second] = screen.getAllByRole('button', { name: 'In a week' });
+    fireEvent.click(first!);
+    fireEvent.click(second!);
+    fireEvent.change(screen.getByLabelText('Due'), { target: { value: '2026-12-31' } });
+    expect(onChange.mock.calls).toEqual([
+      ['a', '2027-01-02'],
+      ['b', '2027-01-02'],
+      ['c', '2026-12-31'],
+    ]);
+  });
+
   it('goes back to the app’s value on reset', () => {
     render(<Filler />);
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Engineer' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reset Role' }));
     expect(screen.getByLabelText<HTMLInputElement>('Role').value).toBe('Designer');
+  });
+
+  it('brings the app’s value back after it was cleared', () => {
+    render(<Filler />);
+    fireEvent.change(screen.getByLabelText('Role'), { target: { value: '' } });
+    expect(screen.queryByText('From this job')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset Role' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Role').value).toBe('Designer');
+    fireEvent.change(screen.getByLabelText('Contact'), { target: { value: 'Sara' } });
+    fireEvent.change(screen.getByLabelText('Contact'), { target: { value: '' } });
+    expect(screen.queryByRole('button', { name: 'Reset Contact' })).toBeNull();
+  });
+
+  it('takes any words for a choice that came without its answers', () => {
+    const onChange = vi.fn();
+    render(
+      <TemplateFields
+        variables={[{ key: 'plan', label: 'Plan', type: 'choice', options: [] }]}
+        resolved={{}}
+        onChange={onChange}
+      />,
+    );
+    fireEvent.change(screen.getByRole('textbox', { name: 'Plan' }), { target: { value: 'Pro' } });
+    expect(onChange).toHaveBeenCalledWith('plan', 'Pro');
+  });
+
+  it('keeps an answer in the template it was typed in', () => {
+    const letter = (id: string, key: string): TemplateDefinition<TextTemplatePayload> => ({
+      id,
+      title: id,
+      payload: { body: `{{${key}}} {{my_name}}` },
+      variables: [
+        { key, label: 'Reason' },
+        { key: 'my_name', label: 'Your name', remember: true },
+      ],
+    });
+    const { result, rerender } = renderHook(({ template }) => useTemplateDraft(template), {
+      initialProps: { template: letter('decline', 'reason') },
+    });
+    act(() => {
+      result.current.setValue('reason', 'We chose someone else');
+      result.current.setValue('my_name', 'Mona');
+    });
+    rerender({ template: letter('leave', 'reason') });
+    expect(result.current.values).toEqual({ reason: '', my_name: 'Mona' });
+    expect(result.current.render()).toEqual({ body: '[[Reason]] Mona' });
+    act(() => result.current.resetValue('my_name'));
+    rerender({ template: letter('decline', 'reason') });
+    expect(result.current.values).toEqual({ reason: 'We chose someone else', my_name: '' });
+    act(() => result.current.resetAll());
+    expect(result.current.values).toEqual({ reason: '', my_name: '' });
   });
 });
 
@@ -119,6 +206,15 @@ describe('gallery', () => {
     expect(screen.getByText('No templates match.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show all templates' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(8);
+  });
+
+  it('keeps the search box while it is what hides the rest', () => {
+    const props = { onPick: () => undefined };
+    const { rerender } = render(<TemplateGallery {...props} templates={many} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'note 2' } });
+    rerender(<TemplateGallery {...props} templates={many.slice(0, 3)} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
   });
 
   it('offers edit and delete only on the person’s own templates', () => {
@@ -184,6 +280,90 @@ describe('making a template', () => {
       'company',
       'contact',
     ]);
+  });
+
+  it('marks one value at a time without joining two of a kind', () => {
+    render(
+      <TemplateEditorDialog
+        open
+        onClose={() => undefined}
+        onSave={() => undefined}
+        parts={parts}
+        initial={{ payload: { body: 'From 3 March 2026 to 5 April 2026.' } }}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Turn 3 March 2026 into Date' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Turn 5 April 2026 into Date 2' }));
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Message').value).toBe(
+      'From {{date}} to {{date2}}.',
+    );
+  });
+
+  it('asks before it drops what was typed, and closes at once when nothing was', () => {
+    const onClose = vi.fn();
+    const dialog = (
+      <TemplateEditorDialog
+        open
+        onClose={onClose}
+        onSave={() => undefined}
+        parts={parts}
+        initial={{ title: 'Note', payload: { body: 'Thank you.' } }}
+      />
+    );
+    const { unmount } = render(dialog);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(dialog);
+    const message = screen.getByLabelText<HTMLTextAreaElement>('Message');
+    fireEvent.change(message, { target: { value: 'Thank you, all.' } });
+    fireEvent.keyDown(message, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toMatch(/Close without saving/);
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(message.value).toBe('Thank you, all.');
+    expect(document.activeElement).toBe(message);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not drop the text on a double-click on Cancel or a held Escape', () => {
+    const onClose = vi.fn();
+    render(
+      <TemplateEditorDialog
+        open
+        onClose={onClose}
+        onSave={() => undefined}
+        parts={parts}
+        initial={{ payload: { body: 'Thank you.' } }}
+      />,
+    );
+    const message = screen.getByLabelText<HTMLTextAreaElement>('Message');
+    fireEvent.change(message, { target: { value: 'Thank you, all.' } });
+
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    const place = [...cancel.parentElement!.querySelectorAll('button')].indexOf(
+      cancel as HTMLButtonElement,
+    );
+    fireEvent.click(cancel, { detail: 1 });
+    // The button is gone, not renamed under the pointer, and the safe one has the focus.
+    expect(cancel.isConnected).toBe(false);
+    const keep = screen.getByRole('button', { name: 'Keep editing' });
+    expect(document.activeElement).toBe(keep);
+    expect(keep.parentElement!.querySelectorAll('button')[place]).toBe(keep);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }), { detail: 2 });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(keep, { detail: 2 });
+
+    for (let press = 0; press < 5; press += 1) {
+      fireEvent.keyDown(document.activeElement!, { key: 'Escape', repeat: press > 0 });
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    expect(message.value).toBe('Thank you, all.');
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }), { detail: 1 });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('does not submit the form it was opened from', async () => {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { SavedTemplate } from '@linearbits/shared/templates';
 import { RecordTemplateDialog } from '@linearbits/shared/templates/ui';
 import { useToast } from '@linearbits/shared/ui/toast';
 import { templateLibrary } from '@/lib/templates';
@@ -18,13 +19,7 @@ interface SaveArticleTemplateProps {
   readonly payload: ArticleTemplatePayload;
   readonly suggestedTitle: string;
   /** Changes this saved template instead of adding one. */
-  readonly template?:
-    | {
-        readonly id: string;
-        readonly description?: string | undefined;
-        readonly category?: string | undefined;
-      }
-    | undefined;
+  readonly template?: SavedTemplate<ArticleTemplatePayload> | undefined;
   readonly onClose: () => void;
 }
 
@@ -61,7 +56,7 @@ export function SaveArticleTemplate({
           ...(template ?? {}),
           title,
           payload: kept,
-          variables: articleTemplateVariables(kept),
+          variables: articleTemplateVariables(kept, template?.variables),
         });
         push(`Saved “${saved.title}” to your templates`, 'good');
       }}

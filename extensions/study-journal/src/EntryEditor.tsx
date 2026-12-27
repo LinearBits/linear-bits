@@ -1,9 +1,13 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { PanelRightClose } from 'lucide-react';
 import { Button, cn, Field, TextArea, TextInput } from '@linearbits/sdk/ui';
-import { EntryTemplatePicker } from './EntryTemplatePicker';
+import { EntryTemplatePicker, selectBlank } from './EntryTemplatePicker';
+import { firstBlank, withoutUntouchedInvariant } from './entryTemplates';
 import { INVARIANT_MAX, isValidItemId, TAKEAWAY_MAX, type EntryDraft } from './journalClient';
 import { ITEM_GAP, SectionCard } from './ui';
+
+const blankProblem = (blank: string | undefined) =>
+  blank ? `Fill in or delete the blank “${blank.slice(2, -2)}”.` : undefined;
 
 /** The record-a-takeaway form beside the entries; Enter saves it. */
 export function EntryEditor({
@@ -33,6 +37,8 @@ export function EntryEditor({
   const itemMissing = !trimmedId;
   const itemInvalid = Boolean(trimmedId) && !isValidItemId(trimmedId);
   const takeawayMissing = !draft.takeaway.trim();
+  const takeawayBlank = firstBlank(draft.takeaway);
+  const invariantBlank = firstBlank(withoutUntouchedInvariant(draft.invariantNote));
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -42,6 +48,16 @@ export function EntryEditor({
     if (firstInvalid) {
       setAttempted(true);
       firstInvalid.current?.focus();
+      return;
+    }
+    if (takeawayBlank) {
+      setAttempted(true);
+      selectBlank(takeawayRef.current, 0);
+      return;
+    }
+    if (invariantBlank) {
+      setAttempted(true);
+      selectBlank(invariantRef.current, draft.invariantNote.indexOf(invariantBlank));
       return;
     }
     setAttempted(false);
@@ -110,7 +126,13 @@ export function EntryEditor({
               ? `${draft.takeaway.length.toLocaleString()} / ${TAKEAWAY_MAX.toLocaleString()} characters`
               : undefined
           }
-          error={attempted && takeawayMissing ? 'Write the takeaway in one sentence.' : undefined}
+          error={
+            !attempted
+              ? undefined
+              : takeawayMissing
+                ? 'Write the takeaway in one sentence.'
+                : blankProblem(takeawayBlank)
+          }
         >
           <TextArea
             ref={takeawayRef}
@@ -129,6 +151,7 @@ export function EntryEditor({
               ? `${draft.invariantNote.length.toLocaleString()} / ${INVARIANT_MAX.toLocaleString()} characters`
               : undefined
           }
+          error={attempted ? blankProblem(invariantBlank) : undefined}
         >
           <TextArea
             ref={invariantRef}

@@ -21,7 +21,6 @@ export const LANGUAGE: TemplateVariable = {
   label: 'Language',
   type: 'choice',
   defaultValue: 'Java',
-  remember: true,
   options: answers(
     'Java',
     'Python',

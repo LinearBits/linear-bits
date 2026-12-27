@@ -26,6 +26,9 @@ import {
 } from './scratchTemplateModel';
 
 const NOW = new Date(2026, 11, 26, 9);
+/** A blank can be plural: "bloom filters works" reads wrong, and so does "what does {{topic}} do". */
+const VERB_AFTER_BLANK =
+  /\}\}(<\/[a-z]+>)? (is|was|has|does|works|needs|keeps|takes|makes|gives|leaves|stops|behaves|exists|comes|costs|asks|charges|gets|shows|solves|pays)\b|\b(does|was) \{\{/;
 const ofType = (type: string) => SCRATCH_LIBRARY.filter((item) => item.payload.type === type);
 
 function fill(template: ScratchPadTemplate, answers: Readonly<Record<string, string>> = {}) {
@@ -79,6 +82,7 @@ describe('scratch library', () => {
           .map((item) => item.key)
           .sort(),
       ).toEqual((template.variables ?? []).map((item) => item.key).sort());
+      expect(template.payload.content).not.toMatch(VERB_AFTER_BLANK);
       const { title, content } = fill(template);
       expect(title).not.toMatch(/\[\[|\{\{/);
       expect(content).not.toMatch(/\[\[|\{\{/);
@@ -148,6 +152,17 @@ describe('a pad saved as a template', () => {
     expect(blocks[0]?.content).toBe('About a &lt; b');
     const before = new Set((JSON.parse(content) as { id: string }[]).map((item) => item.id));
     expect(blocks.some((item) => before.has(item.id))).toBe(false);
+  });
+
+  it('keeps double brackets in a code span of a note, and still fills a blank there', () => {
+    const text = 'Read <code>rows[[0]]</code> and <code>x = {{input}}</code>';
+    const content = JSON.stringify([{ id: 'a', type: 'paragraph', content: text, props: {} }]);
+    const template = asTemplate(pad({ type: 'markdown', content }));
+    expect(template.variables?.map((item) => item.key)).toEqual(['input']);
+    const made = scratchPadFromTemplate(template, { input: '7' });
+    expect((JSON.parse(made.content) as { content: string }[])[0]?.content).toBe(
+      'Read <code>rows[[0]]</code> and <code>x = 7</code>',
+    );
   });
 
   it('copies a drawing whole and says what is in it', () => {

@@ -50,7 +50,7 @@ export function templateExcerpt(
         ? segment.text
             .replace(/^(?:#{1,6}|>)\s+/gm, '')
             .replace(/\*\*/g, '')
-            .replace(/\n\s*[-*]\s+(?:\[[ x]\]\s+)?/g, ' • ')
+            .replace(/\n[^\S\n]*[-*]\s+(?:\[[ x]\]\s+)?/g, ' • ')
             .replace(/\s+/g, ' ')
         : segment.text.replace(/^\[\[|\]\]$/g, '').replace(/\s+/g, ' ');
     excerpt.push({ ...segment, text });

@@ -11,24 +11,24 @@ export const EXPLAIN_STRUCTURES = [
     tags: ['mechanism', 'internals', 'systems', 'deep dive'],
     variables: [CONCEPT, AUDIENCE, LEVEL, SYSTEM_SOURCES],
     article: {
-      title: 'How {{concept}} works',
+      title: 'Inside {{concept}}',
       dek: 'One input, followed from the moment it arrives to the result it leaves behind.',
       question:
         'What happens inside {{concept}}, step by step, and why does the result come out right?',
       bigIdea:
-        '{{concept | capitalize}} works because each step leaves the next one exactly what it needs.',
+        'Inside {{concept}}, each step leaves the next one exactly what it needs, and that is why the result comes out right.',
       category: 'Systems & mechanisms',
       tags: 'mechanism, internals, {{concept | slug}}',
       lead: 'tya',
       support: ['leo', 'bruno'],
     },
     hook: [
-      'Most of us have used {{concept}} without looking under the lid. It works, so we do not ask how. Then one day it does not, and the lid is all we can see.',
-      '~ Replace this with one moment when not knowing how it works cost somebody an hour.',
+      'Most of us have used {{concept}} without looking under the lid. Nothing goes wrong, so we do not ask how. Then one day something does, and the lid is all we can see.',
+      '~ Replace this with one moment when not knowing what happens inside cost somebody an hour.',
       '{{#if audience}}This article is for {{audience}}.{{/if}} {{#if level is "beginner"}}You need no background. Every new word is explained where it first appears.{{else}}{{#if level is "advanced"}}It skips the basics and spends its time on the step that surprises people.{{else}}It assumes you have used {{concept}} at least once.{{/if}}{{/if}}',
     ],
     shortAnswer:
-      '{{concept | capitalize}} takes an input, changes one thing about it, checks a rule, and passes it on. The rule is what makes the result safe to trust.',
+      'Inside {{concept}}, one step changes the input, a rule checks it, and the next step takes over. The rule is what makes the result safe to trust.',
     sections: [
       {
         heading: 'One input arrives',
@@ -115,7 +115,7 @@ export const EXPLAIN_STRUCTURES = [
     remember: [
       'One input goes in, one step changes it, and one rule keeps the result right.',
       'The rule holds after every step, not only at the end.',
-      'Knowing where {{concept}} stops working is part of knowing how it works.',
+      'You do not know {{concept}} until you know where the limits are.',
     ],
     tryIt:
       'Close the page and draw the route of one input through {{concept}}. Mark the step that does the work and write the rule beside it.',
@@ -145,7 +145,7 @@ export const EXPLAIN_STRUCTURES = [
       dek: 'Start with a picture you already know and trade it, one piece at a time, for the real thing.',
       question: 'How far does the simple picture of {{concept}} go before it starts to mislead?',
       bigIdea:
-        'A picture gets you started with {{concept}}, a working model lets you predict it, and the exact version tells you when both are wrong.',
+        'A picture gets you started with {{concept}}, a working model lets you predict what happens, and the exact version tells you when both are wrong.',
       category: 'Systems & mechanisms',
       tags: 'foundations, {{concept | slug}}',
       lead: 'ness',
@@ -157,7 +157,7 @@ export const EXPLAIN_STRUCTURES = [
       '{{#if audience}}It is written for {{audience}}.{{/if}}',
     ],
     shortAnswer:
-      '{{concept | capitalize}} behaves like {{everyday}}, up to a point. The point is what the exact version is for.',
+      'For {{concept}}, picture {{everyday}}. That holds up to a point, and the exact version is for what lies past it.',
     sections: [
       {
         heading: 'The picture',
@@ -232,13 +232,13 @@ export const EXPLAIN_STRUCTURES = [
           next: 'The tagged copy goes home with the reader, safe to use again.',
         },
         body: [
-          'Every picture of {{concept}} leaves something out. This is the part that costs people time.',
+          'Something is missing from every picture of {{concept}}. This is the part that costs people time.',
           '~ Name one thing the picture suggests that is not true, and what happens to someone who believes it.',
         ],
       },
     ],
     remember: [
-      'Use the picture to remember {{concept}} and the model to predict it.',
+      'Use the picture to remember {{concept}}, and the model to predict what happens.',
       'Reach for the exact version when two people disagree.',
       'Keep the picture, and keep the string on the part that is wrong.',
     ],
@@ -270,7 +270,8 @@ export const EXPLAIN_STRUCTURES = [
     article: {
       title: '{{first_option | capitalize}} or {{second_option}}?',
       dek: 'Two ways to handle {{concept}}, the price of each, and the one question that settles it.',
-      question: 'When does {{second_option}} earn its extra work over {{first_option}}?',
+      question:
+        'When is it worth the extra work to choose {{second_option}} over {{first_option}}?',
       bigIdea:
         'Choose between {{first_option}} and {{second_option}} by asking whether {{deciding_fact}}, not by asking which one is better.',
       category: 'Systems & mechanisms',
@@ -313,7 +314,7 @@ export const EXPLAIN_STRUCTURES = [
           action: 'takes the straight road and pays a coin at every gate.',
           probe: 'What happens to the purse when the road gets longer?',
           meaning:
-            '{{first_option | capitalize}} is easy to begin. The price arrives a little at a time.',
+            'You can begin with {{first_option}} today. The price arrives a little at a time.',
           next: 'The lighter purse makes the longer road worth a look.',
         },
         body: [
@@ -333,7 +334,7 @@ export const EXPLAIN_STRUCTURES = [
           action: 'walks the long road once and leaves a marker at every turn.',
           probe: 'What do the markers save on the second trip?',
           meaning:
-            '{{second_option | capitalize}} asks for work up front and gives it back on every later trip.',
+            'With {{second_option}}, the work comes first and pays you back on every later trip.',
           next: 'Two honest prices now lie side by side. One question can choose between them.',
         },
         body: [
@@ -369,7 +370,7 @@ export const EXPLAIN_STRUCTURES = [
     ],
     remember: [
       'Give both options the same job before comparing them.',
-      '{{first_option | capitalize}} charges later. {{second_option | capitalize}} charges first.',
+      'With {{first_option}} you pay later. With {{second_option}} you pay first.',
       'The deciding question is whether {{deciding_fact}}.',
     ],
     tryIt:
@@ -448,7 +449,7 @@ export const EXPLAIN_STRUCTURES = [
           next: 'The empty bucket asks for the opposite test.',
         },
         body: [
-          'Push {{concept}} to its lowest useful value and watch what happens.',
+          'Turn {{concept}} down to the lowest useful value and watch what happens.',
           '~ Give a number you measured at this end, and how you measured it.',
         ],
       },

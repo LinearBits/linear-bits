@@ -48,7 +48,7 @@ export const BUILD_STRUCTURES = [
       dek: 'Find the work the slow version repeats, keep the one fact that replaces it, and walk the input once.',
       question: 'Which single fact lets {{concept}} skip work without ever missing the answer?',
       bigIdea:
-        '{{concept | capitalize}} is fast because it keeps one fact up to date instead of working it out again for every item.',
+        'One fact makes {{concept}} fast: it is kept up to date instead of being worked out again for every item.',
       category: 'Algorithms & data structures',
       tags: 'algorithms, complexity, {{concept | slug}}',
       lead: 'leo',
@@ -60,7 +60,7 @@ export const BUILD_STRUCTURES = [
       '{{#if audience}}Written for {{audience}}.{{/if}}',
     ],
     shortAnswer:
-      'The slow version costs {{slow_cost}} because it redoes the same work. {{concept | capitalize}} keeps one fact as it goes and pays {{fast_cost}}.',
+      'The slow version costs {{slow_cost}} because it redoes the same work. With {{concept}}, you keep one fact as you go and pay {{fast_cost}}.',
     sections: [
       {
         heading: 'The slow way, on one small input',
@@ -78,7 +78,7 @@ export const BUILD_STRUCTURES = [
         body: [
           'Start with the version anyone would write first. It is right, and it is easy to check.',
           '~ Trace it on <code>{{example_input}}</code>. Count the steps out loud, one line for each pass.',
-          'On a small input nobody notices. Double the input, and {{slow_cost}} makes itself felt.',
+          'On a small input nobody notices. Double the input, and you start to feel {{slow_cost}}.',
         ],
       },
       {
@@ -199,7 +199,7 @@ export const BUILD_STRUCTURES = [
     article: {
       title: '{{concept | capitalize}}, worked by hand',
       dek: 'One small example, done slowly enough that you can do the next one yourself.',
-      question: 'What does {{concept}} do at each step of one small example?',
+      question: 'What happens at each step of one small example of {{concept}}?',
       bigIdea:
         'Work one example of {{concept}} by hand and the general rule stops needing to be memorized.',
       category: 'Algorithms & data structures',
@@ -213,7 +213,7 @@ export const BUILD_STRUCTURES = [
       '{{#if audience}}This is for {{audience}}.{{/if}}',
     ],
     shortAnswer:
-      'By the end you will have done {{example}} by hand, and you will be able to say what {{concept}} does without looking.',
+      'By the end you will have done {{example}} by hand, and you will be able to explain {{concept}} without looking.',
     sections: [
       {
         heading: 'Set the table',
@@ -261,7 +261,7 @@ export const BUILD_STRUCTURES = [
             'Link lifts the first token to make room, and Ness sets it down one place over.',
           action: 'brings the second token to a place that is already taken.',
           probe: 'Who has to move, and who decides?',
-          meaning: 'The rule of {{concept}} shows itself when two things want the same place.',
+          meaning: 'You see the rule behind {{concept}} when two things want the same place.',
           next: 'The rule has been used once. The last token checks that it was not luck.',
         },
         body: [
@@ -366,9 +366,9 @@ export const BUILD_STRUCTURES = [
       title: 'Build your own {{concept}}',
       dek: 'Start with {{first_version}}. Let each failure tell you what to add next.',
       question:
-        'What is the smallest {{concept}} that works, and what does each failure force you to add?',
+        'How small can a working {{concept}} be, and what does each failure force you to add?',
       bigIdea:
-        'Every part of a real {{concept}} is an answer to something that broke, so build the breaks in order and the design explains itself.',
+        'In a real {{concept}}, every part answers something that broke, so build the breaks in order and the design explains itself.',
       category: 'Systems & mechanisms',
       tags: 'build it yourself, {{language | label}}',
       lead: 'tya',
@@ -380,7 +380,7 @@ export const BUILD_STRUCTURES = [
       'The code is in {{language | label}}.{{#if audience}} It is written for {{audience}}.{{/if}}',
     ],
     shortAnswer:
-      'Begin with {{first_version}}. It fails when {{first_break}}. The fix for that failure is the first part every real {{concept}} has.',
+      'Begin with {{first_version}}. It fails when {{first_break}}. The fix for that failure is the first part you will find in every real {{concept}}.',
     sections: [
       {
         heading: 'The smallest version that works',
@@ -470,7 +470,8 @@ export const BUILD_STRUCTURES = [
           interaction: 'Leo opens a drawer, and Tya finds the same two boxes inside the frame.',
           action: 'opens a door to a room full of finished tables with drawers and wheels.',
           probe: 'Which of these parts do you now understand without being told?',
-          meaning: 'A real {{concept}} is our version with more answers to more failures.',
+          meaning:
+            'Take our version, add more answers to more failures, and you have a real {{concept}}.',
           next: 'The familiar boxes inside the finished table answer the opening question.',
         },
         body: [

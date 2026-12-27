@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { templateProblems, templateVariables } from '@linearbits/shared/templates';
+import { renderTemplate, templateProblems, templateVariables } from '@linearbits/shared/templates';
 import {
   fillSavedReply,
   READY_REPLIES,
@@ -76,6 +76,15 @@ describe('ready replies', () => {
       expect(item.payload.body, item.id).toContain('{{name}}');
       expect(item.when, item.id).toBeTruthy();
     }
+  });
+
+  it('asks for the currency of a refund, and shows the amount as it was typed', () => {
+    const refund = READY_REPLIES.find((item) => item.id === 'ready-refund-sent')!;
+    const variables = templateVariables(refund);
+    expect(variables.find((item) => item.key === 'amount')?.label).toBe('Amount and currency');
+    expect(renderTemplate(refund.payload.body, { amount: 'EGP 950.50' }, { variables })).toContain(
+      'We sent your refund of EGP 950.50.',
+    );
   });
 
   it('describes every blank it asks for', () => {

@@ -13,6 +13,8 @@ export interface TemplateFormatOptions {
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const CLOCK = /^([01]?\d|2[0-3]):([0-5]\d)$/;
 const DAY_MS = 86_400_000;
+/** Longer than any moving value, such as `@quarterStart+1000mT09:00`. */
+const MOVING_LIMIT = 40;
 const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -81,7 +83,7 @@ function periodDay(at: Date, period: string, edge: string, weekStartsOn: number)
  * `@next:mondayT09:00`. Anything else is already the value.
  */
 export function resolveDynamicValue(value: string, options: TemplateFormatOptions = {}): string {
-  if (!value.startsWith('@')) return value;
+  if (!value.startsWith('@') || value.length > MOVING_LIMIT) return value;
   const timed = /^(@.+)(T(?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
   if (timed?.[1]) {
     const day = resolveDynamicValue(timed[1], options);
@@ -122,6 +124,14 @@ export function resolveDynamicValue(value: string, options: TemplateFormatOption
     default:
       return isoDay(at);
   }
+}
+
+const MOVING_CODE =
+  /^@(?:today|tomorrow|now|next:|(?:week|month|quarter|year)(?:Start|End)?)(?![\p{L}_])/iu;
+
+/** Written as a moving value, but not one that can be worked out: `@today+7x`. `@acme` is only text. */
+export function isBrokenMovingValue(value: string): boolean {
+  return MOVING_CODE.test(value.trim()) && resolveDynamicValue(value.trim()) === value.trim();
 }
 
 /** Fill `{{@month}}` and other moving dates inside a longer text. Named variables stay. */
@@ -171,18 +181,31 @@ export function parseAmount(value: string): number | null {
   return /^-?\d+(?:\.\d+)?$/.test(text) ? Number(text) : null;
 }
 
+const decimalsIn = (value: string) => Math.min(/\.(\d+)$/.exec(value.trim())?.[1]?.length ?? 0, 20);
+
+/** Grouped digits, with the decimals as typed: `19.50` is not `19.5`, nor `0.125` `0.13`. */
+function formatNumber(amount: number, value: string, locale: string): string {
+  const decimals = decimalsIn(value);
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(amount);
+}
+
 function formatMoney(value: string, currency: string | undefined, locale: string): string {
   const amount = parseAmount(value);
   if (amount === null) return value;
-  if (!currency) return new Intl.NumberFormat(locale).format(amount);
+  if (!currency) return formatNumber(amount, value, locale);
   try {
+    const style = { style: 'currency', currency } as const;
+    const usual = new Intl.NumberFormat(locale, style).resolvedOptions().maximumFractionDigits ?? 2;
     return new Intl.NumberFormat(locale, {
-      style: 'currency',
-      currency,
-      ...(Number.isInteger(amount) ? { minimumFractionDigits: 0 } : {}),
+      ...style,
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : usual,
+      maximumFractionDigits: Math.max(usual, decimalsIn(value)),
     }).format(amount);
   } catch {
-    return `${currency} ${new Intl.NumberFormat(locale).format(amount)}`;
+    return `${currency} ${formatNumber(amount, value, locale)}`;
   }
 }
 
@@ -209,7 +232,7 @@ export function formatByType(
   }
   if (type === 'number') {
     const amount = parseAmount(value);
-    return amount === null ? value : new Intl.NumberFormat(locale).format(amount);
+    return amount === null ? value : formatNumber(amount, value, locale);
   }
   return value;
 }
@@ -265,8 +288,10 @@ const FILTERS: Readonly<Record<string, FilterFn>> = {
       .filter(Boolean)
       .map((line) => `• ${line}`)
       .join('\n'),
-  label: (value, _args, _options, variable) =>
-    variable?.options?.find((option) => option.value === value)?.label ?? value,
+  label: (value, _args, options, variable) =>
+    variable?.options?.find(
+      (option) => option.value === value || resolveDynamicValue(option.value, options) === value,
+    )?.label ?? value,
 };
 
 export const TEMPLATE_FILTERS: readonly string[] = Object.keys(FILTERS);

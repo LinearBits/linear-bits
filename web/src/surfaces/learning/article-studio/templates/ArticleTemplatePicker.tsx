@@ -1,15 +1,11 @@
-import { useId, useMemo, useState } from 'react';
-import { ArrowLeftIcon } from 'lucide-react';
-import { renderTemplate, type TemplateSegment } from '@linearbits/shared/templates';
+import { useMemo, useState } from 'react';
 import {
-  TemplateFields,
-  TemplateGallery,
-  TemplateText,
-  templateFieldId,
-  useTemplateDraft,
-} from '@linearbits/shared/templates/ui';
-import { Btn } from '@linearbits/design/ui/formControls';
-import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
+  renderTemplate,
+  type SavedTemplate,
+  type TemplateSegment,
+} from '@linearbits/shared/templates';
+import { TemplateGallery, TemplateText } from '@linearbits/shared/templates/ui';
+import { TemplateSteps } from '@/components/shared/TemplateSteps';
 import { useTemplateGalleryActions, useTemplateLibrary } from '@/lib/templates';
 import { ARTICLE_TEMPLATE_CATEGORIES, ARTICLE_TEMPLATES } from '../articleStarterTemplates';
 import type { ComposerFields } from '../composerModel';
@@ -18,6 +14,7 @@ import {
   articleFieldsFromTemplate,
   articleTemplateOutline,
   fillableArticleTemplate,
+  neededArticleAnswers,
   type ArticleTemplate,
   type ArticleTemplatePayload,
 } from './articleTemplateModel';
@@ -91,81 +88,6 @@ function RoutePreview({
   );
 }
 
-function FillTemplate({
-  template,
-  answers,
-  replaces,
-  titleId,
-  onBack,
-  onClose,
-  onStart,
-}: {
-  readonly template: ArticleTemplate;
-  readonly answers: Readonly<Record<string, string>>;
-  readonly replaces: boolean;
-  readonly titleId: string;
-  readonly onBack: () => void;
-  readonly onClose: () => void;
-  readonly onStart: (values: Readonly<Record<string, string>>) => void;
-}) {
-  const fieldPrefix = useId();
-  const fillable = useMemo(() => fillableArticleTemplate(template), [template]);
-  const draft = useTemplateDraft(fillable, { remembered: answers });
-  const [checked, setChecked] = useState(false);
-  const focusField = (key: string) =>
-    document.getElementById(templateFieldId(fieldPrefix, key))?.focus();
-  const start = () => {
-    const first = draft.unfinished[0];
-    if (first) {
-      setChecked(true);
-      focusField(first.key);
-      return;
-    }
-    onStart(draft.values);
-  };
-  return (
-    <>
-      <DialogHeader
-        id={titleId}
-        title={template.title}
-        description={template.when ?? template.description}
-        onClose={onClose}
-      />
-      <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 md:grid-cols-2">
-        {draft.variables.length > 0 ? (
-          <TemplateFields
-            idPrefix={fieldPrefix}
-            variables={draft.variables}
-            resolved={draft.resolved}
-            onChange={draft.setValue}
-            onReset={draft.resetValue}
-            {...(checked ? { problems: draft.problems } : {})}
-          />
-        ) : (
-          <p className="m-0 text-[13px] text-ink2">
-            Nothing to fill in. The draft starts with these sections and rooms.
-          </p>
-        )}
-        <RoutePreview payload={template.payload} segments={draft.segments} onPickGap={focusField} />
-      </div>
-      <DialogFooter>
-        <p className="m-0 me-auto text-[12px] text-ink2" role={replaces ? 'note' : undefined}>
-          {replaces
-            ? 'This takes the place of the draft you have open. You can undo it.'
-            : 'Notes in italics show what to write. Replace them as you go.'}
-        </p>
-        <Btn variant="quiet" onClick={onBack}>
-          <ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />
-          Back
-        </Btn>
-        <Btn variant="primary" onClick={start}>
-          {replaces ? 'Replace draft' : 'Start writing'}
-        </Btn>
-      </DialogFooter>
-    </>
-  );
-}
-
 interface ArticleTemplatePickerProps {
   readonly onClose: () => void;
   /** The open draft holds writing that starting from a template would replace. */
@@ -175,11 +97,14 @@ interface ArticleTemplatePickerProps {
 
 /** Pick a structure, name the concept and the reader, and see the route before it is written. */
 export function ArticleTemplatePicker({ onClose, replaces, onUse }: ArticleTemplatePickerProps) {
-  const titleId = useId();
-  const view = useTemplateLibrary('learn', ARTICLE_TEMPLATE_SURFACE, ARTICLE_TEMPLATES);
+  // A saved article keeps only the parts its writer picked.
+  const view = useTemplateLibrary('learn', ARTICLE_TEMPLATE_SURFACE, ARTICLE_TEMPLATES, {
+    partial: true,
+  });
   const actions = useTemplateGalleryActions(view);
   const [picked, setPicked] = useState<ArticleTemplate | null>(null);
-  const [editing, setEditing] = useState<ArticleTemplate | null>(null);
+  const [editing, setEditing] = useState<SavedTemplate<ArticleTemplatePayload> | null>(null);
+  const fillable = useMemo(() => picked && fillableArticleTemplate(picked), [picked]);
 
   const use = (template: ArticleTemplate, values: Readonly<Record<string, string>>) => {
     const stable = (template.variables ?? []).filter((variable) => variable.remember);
@@ -193,55 +118,58 @@ export function ArticleTemplatePicker({ onClose, replaces, onUse }: ArticleTempl
 
   return (
     <>
-      <SectionedDialog open onClose={onClose} size="xlarge" labelledBy={titleId}>
-        {picked ? (
-          <FillTemplate
-            key={picked.id}
-            template={picked}
-            answers={view.answers}
-            replaces={replaces}
-            titleId={titleId}
-            onBack={() => setPicked(null)}
-            onClose={onClose}
-            onStart={(values) => use(picked, values)}
+      <TemplateSteps
+        title="Start from a structure"
+        description="Each one lays out the argument and its rooms. You bring the concept and the reader."
+        gallery={
+          <TemplateGallery<ArticleTemplate>
+            {...actions}
+            categories={ARTICLE_TEMPLATE_CATEGORIES}
+            onPick={setPicked}
+            onEdit={({ id }) => setEditing(view.saved.find((item) => item.id === id) ?? null)}
+            searchLabel="Search article structures"
+            searchPlaceholder="Search by purpose, such as compare or outage"
+            renderPreview={(template) => <OutlinePreview template={template} />}
+            renderMeta={(template) =>
+              countOf(
+                articleTemplateOutline(template.payload).filter((stop) => stop.room).length,
+                'room',
+              )
+            }
           />
-        ) : (
-          <>
-            <DialogHeader
-              id={titleId}
-              title="Start from a structure"
-              description="Each one lays out the argument and its rooms. You bring the concept and the reader."
-              onClose={onClose}
+        }
+        picked={picked}
+        fillable={fillable}
+        remembered={view.answers}
+        needed={picked ? (values) => neededArticleAnswers(picked, values) : undefined}
+        nothingToFill="Nothing to fill in. The draft starts with these sections and rooms."
+        renderPreview={(draft, focusField) =>
+          picked ? (
+            <RoutePreview
+              payload={picked.payload}
+              segments={draft.segments}
+              onPickGap={focusField}
             />
-            <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <TemplateGallery<ArticleTemplate>
-                {...actions}
-                categories={ARTICLE_TEMPLATE_CATEGORIES}
-                onPick={setPicked}
-                onEdit={setEditing}
-                searchLabel="Search article structures"
-                searchPlaceholder="Search by purpose, such as compare or outage"
-                renderPreview={(template) => <OutlinePreview template={template} />}
-                renderMeta={(template) =>
-                  countOf(
-                    articleTemplateOutline(template.payload).filter((stop) => stop.room).length,
-                    'room',
-                  )
-                }
-              />
-            </div>
-          </>
-        )}
-      </SectionedDialog>
+          ) : null
+        }
+        note={
+          replaces
+            ? 'This takes the place of the draft you have open. You can undo it.'
+            : 'Notes in italics show what to write. Replace them as you go.'
+        }
+        useLabel={replaces ? 'Replace draft' : 'Start writing'}
+        onUse={(draft) => {
+          if (picked) use(picked, draft.values);
+          return undefined;
+        }}
+        onBack={() => setPicked(null)}
+        onClose={onClose}
+      />
       {editing ? (
         <SaveArticleTemplate
           payload={editing.payload}
           suggestedTitle={editing.title}
-          template={{
-            id: editing.id,
-            description: editing.description,
-            category: editing.category,
-          }}
+          template={editing}
           onClose={() => setEditing(null)}
         />
       ) : null}

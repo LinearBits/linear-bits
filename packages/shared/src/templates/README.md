@@ -23,7 +23,7 @@ the person only answers the rest.
 | `\{{name}}`                                                                    | The tag itself, unfilled                                 |
 
 A gap renders as `[[Label]]`. Keep that: the Jobs server refuses to save or send text that still has one.
-Pass `escape` when the result becomes HTML. Values are never read as template text.
+Pass `escape` when the result becomes HTML; it covers the values and the labels of gaps. Values are never read as template text.
 
 ## Variables
 
@@ -56,7 +56,12 @@ const variables: TemplateVariable[] = [
 - **Never default a fact about a person or a deal**, such as a salary, a result or a start date. Leave it
   empty with a `placeholder`, so it cannot be sent by accident.
 - **`remember` is only for facts about the writer**, such as a sign-off. A remembered client name would
-  reach the wrong person.
+  reach the wrong person. `useTemplateDraft` keeps every other answer in the template it was typed in.
+- `options` may be moving values. Leave the label out and it reads "In a week" or "End of month".
+- Ready answers that nobody wrote are worked out from the label alone, and only when the label names one
+  thing: "Team" offers departments, "Team priority" does not.
+- Turning finished text into a template never keeps a name, an address, a link or an amount as the
+  example of the new blank.
 
 ## Use it
 

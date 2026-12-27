@@ -1,7 +1,6 @@
-import { escapeRegExp } from '../escapeRegExp';
 import { inferTemplateVariable } from './hints';
 import { templateKey } from './parse';
-import { templateStrings } from './render';
+import { templateReferences, templateStrings } from './render';
 import type { TemplateValues, TemplateVariable, TemplateVariableType } from './types';
 
 /** A part of finished text that will differ next time. */
@@ -29,25 +28,38 @@ interface Pattern {
 const MONTHS =
   '(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)';
 const NAME = "\\p{Lu}[\\p{L}'’-]+";
+const DAY_NAME =
+  '(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|(?:Mon|Tues?|Wed|Thu(?:rs?)?|Fri|Sat|Sun)\\b\\.?)';
+const DATE = `(?:\\d{1,2}(?:st|nd|rd|th)? ${MONTHS}(?:,? \\d{4})?|${MONTHS} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/\\d{2,4})\\b`;
+/** A weekday beside a date goes with it: another date falls on another day. */
+const DAY_AFTER = `(?: \\(${DAY_NAME}\\)|, ${DAY_NAME}(?=[.;:)\\n]|$|,(?! (?:the )?${DATE})))`;
+const WHOLE_DATE = new RegExp(`^${DATE}$`);
+const DATE_WITH_DAY = new RegExp(
+  `\\b(?:${DAY_NAME},? (?:the )?${DATE}${DAY_AFTER}?|${DATE}${DAY_AFTER})`,
+  'g',
+);
 
+// A run that can start anywhere has a limit, or a long text of one kind takes seconds.
 const PATTERNS: readonly Pattern[] = [
-  { key: 'email', label: 'Email', type: 'email', match: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g },
+  {
+    key: 'email',
+    label: 'Email',
+    type: 'email',
+    match: /(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+/g,
+  },
   { key: 'link', label: 'Link', type: 'url', match: /https?:\/\/[^\s<>"')\]]+[^\s<>"')\].,;:!?]/g },
   {
     key: 'date',
     label: 'Date',
     type: 'text',
-    match: new RegExp(
-      `\\b(?:\\d{1,2}(?:st|nd|rd|th)? ${MONTHS}(?:,? \\d{4})?|${MONTHS} \\d{1,2}(?:st|nd|rd|th)?(?:,? \\d{4})?|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}/\\d{1,2}/\\d{2,4})\\b`,
-      'g',
-    ),
+    match: new RegExp(`\\b(?:${DAY_NAME},? (?:the )?)?${DATE}${DAY_AFTER}?`, 'g'),
   },
   {
     key: 'amount',
     label: 'Amount',
     type: 'text',
     match:
-      /(?:[$€£¥₹]|\b(?:USD|EUR|GBP|EGP|AED|SAR|CAD|AUD)\s?)\d[\d,]*(?:\.\d+)?k?\b|\b\d[\d,]*(?:\.\d+)?\s?(?:USD|EUR|GBP|EGP|AED|SAR|CAD|AUD)\b/g,
+      /(?:[$€£¥₹]|\b(?:USD|EUR|GBP|EGP|AED|SAR|CAD|AUD)\s?)\d[\d,]*(?:\.\d+)?k?\b|\b\d[\d,]{0,24}(?:\.\d+)?\s?(?:USD|EUR|GBP|EGP|AED|SAR|CAD|AUD)\b/g,
   },
   {
     key: 'time',
@@ -60,7 +72,7 @@ const PATTERNS: readonly Pattern[] = [
     key: 'phone',
     label: 'Phone',
     type: 'phone',
-    match: /(?<![\w/-])\+?\d[\d\s().-]{7,}\d(?![\w/-])/g,
+    match: /(?<![\w/-])\+?\d[\d\s().-]{7,28}\d(?![\w/-])/g,
   },
   {
     key: 'reference',
@@ -82,57 +94,85 @@ const NOT_NAMES = new Set(['there', 'all', 'team', 'everyone', 'hiring', 'sir', 
 
 const isWordChar = (char: string | undefined) => char !== undefined && /[\p{L}\p{N}_]/u.test(char);
 
+/** A 1 for every letter that belongs to a tag; one left open runs to the end. */
+function tagMask(source: string): Uint8Array {
+  const mask = new Uint8Array(source.length);
+  for (const [open, close] of [
+    ['{{', '}}'],
+    ['[[', ']]'],
+  ] as const) {
+    let start = source.indexOf(open);
+    while (start !== -1) {
+      const end = source.indexOf(close, start);
+      mask.fill(1, start, end === -1 ? source.length : end + close.length);
+      start = end === -1 ? -1 : source.indexOf(open, end + close.length);
+    }
+  }
+  return mask;
+}
+
 /** Every place the words appear on their own, outside an existing tag. */
-function occurrences(source: string, words: string): number[] {
+function occurrences(source: string, words: string, tags = tagMask(source)): number[] {
   const found: number[] = [];
-  const pattern = new RegExp(escapeRegExp(words), 'g');
-  for (const match of source.matchAll(pattern)) {
-    const start = match.index;
+  const [first, last] = [isWordChar(words[0]), isWordChar(words.at(-1))];
+  let start = source.indexOf(words);
+  while (start !== -1) {
     const end = start + words.length;
-    if (isWordChar(words[0]) && isWordChar(source[start - 1])) continue;
-    if (isWordChar(words.at(-1)) && isWordChar(source[end])) continue;
-    const before = source.slice(0, start);
-    if (before.lastIndexOf('{{') > before.lastIndexOf('}}')) continue;
-    if (before.lastIndexOf('[[') > before.lastIndexOf(']]')) continue;
-    found.push(start);
+    const partOfWord =
+      (first && isWordChar(source[start - 1])) || (last && isWordChar(source[end]));
+    if (!partOfWord && !tags[start]) found.push(start);
+    start = source.indexOf(words, end);
   }
   return found;
 }
+
+/** More than anyone reads through at once; the rest are offered once these are marked. */
+const SUGGESTION_LIMIT = 60;
 
 const contains = (a: string, b: string) => a.includes(b) || b.includes(a);
 
 /**
  * Find what would change between uses of a finished text: values the app knows
  * (`{ company: 'Northwind' }`) and shapes such as dates, amounts and links.
+ *
+ * A name the text already uses is taken, so a second date becomes `date2`. `replaced`
+ * holds the words each name took the place of so far; the same words get the same name.
  */
 export function suggestTemplateVariables(
   payload: unknown,
   known: TemplateValues = {},
+  replaced: TemplateValues = {},
 ): VariableSuggestion[] {
   const strings = templateStrings(payload);
+  const tags = strings.map(tagMask);
   const suggestions: VariableSuggestion[] = [];
-  const keys = new Set<string>();
-  const uniqueKey = (key: string) => {
+  const keys = new Set(templateReferences(payload).map((item) => item.key));
+  const uniqueKey = (key: string, words: string) => {
     let next = key;
-    for (let n = 2; keys.has(next); n += 1) next = `${key}${n}`;
+    for (let n = 2; keys.has(next) && replaced[next] !== words; n += 1) next = `${key}${n}`;
     keys.add(next);
     return next;
   };
   const countAll = (words: string) =>
-    strings.reduce((total, text) => total + occurrences(text, words).length, 0);
+    strings.reduce((total, text, index) => total + occurrences(text, words, tags[index]).length, 0);
 
   const entries = Object.entries(known)
     .map(([key, value]) => ({ key, value: value?.trim() ?? '' }))
     // A one-letter value would match far too much to be useful.
     .filter((item) => item.value.length > 1)
     .sort((a, b) => b.value.length - a.value.length);
+  const datesWithDay = strings.flatMap((text) => text.match(DATE_WITH_DAY) ?? []);
   for (const { key, value } of entries) {
     if (suggestions.some((item) => item.text === value)) continue;
+    // Left to the date pattern below, which takes the weekday beside it too.
+    if (WHOLE_DATE.test(value) && datesWithDay.some((words) => words.includes(value))) continue;
     const count = countAll(value);
     if (count === 0) continue;
     const variable = inferTemplateVariable(key);
+    keys.add(key);
     suggestions.push({
-      key: uniqueKey(key),
+      // The app's own name for this fact, so it is the same variable wherever the fact appears.
+      key,
       label: variable.label,
       type: variable.type ?? 'text',
       text: value,
@@ -142,9 +182,11 @@ export function suggestTemplateVariables(
   }
 
   for (const pattern of PATTERNS) {
+    if (suggestions.length >= SUGGESTION_LIMIT) break;
     const seen = new Set<string>();
     for (const text of strings) {
       for (const match of text.matchAll(pattern.match)) {
+        if (suggestions.length >= SUGGESTION_LIMIT) break;
         const words = (pattern.group ? match[pattern.group] : match[0])?.trim() ?? '';
         if (!words || seen.has(words)) continue;
         seen.add(words);
@@ -154,7 +196,7 @@ export function suggestTemplateVariables(
         if (suggestions.some((item) => contains(item.text, words))) continue;
         const count = countAll(words);
         if (count === 0) continue;
-        const key = uniqueKey(pattern.key);
+        const key = uniqueKey(pattern.key, words);
         const suffix = key.slice(pattern.key.length);
         suggestions.push({
           key,
@@ -186,9 +228,13 @@ export interface TemplatizedPayload<TPayload> {
   readonly variables: TemplateVariable[];
 }
 
+/** Values that say nothing about a person, a company or a deal. */
+const PLAIN_EXAMPLES = new Set(['date', 'time', 'percent', 'number']);
+
 /**
  * Turn finished work into a template: each accepted suggestion becomes a
- * variable, and the words it replaces stay on as the field's example.
+ * variable. A date or a percentage stays on as the field's example; a name, an
+ * address, a link or an amount does not, since the next reader is someone else.
  */
 export function templatizePayload<TPayload>(
   payload: TPayload,
@@ -211,10 +257,10 @@ export function templatizePayload<TPayload>(
   };
   return {
     payload: change(payload) as TPayload,
-    variables: accepted.map((item) => ({
-      ...inferTemplateVariable(templateKey(item.key), item.label),
-      type: item.type,
-      placeholder: item.text,
-    })),
+    variables: accepted.map((item) => {
+      const made = { ...inferTemplateVariable(templateKey(item.key), item.label), type: item.type };
+      const kind = item.source === 'pattern' ? item.key.replace(/\d+$/, '') : item.type;
+      return PLAIN_EXAMPLES.has(kind) ? { ...made, placeholder: item.text } : made;
+    }),
   };
 }

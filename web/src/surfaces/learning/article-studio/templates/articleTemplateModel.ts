@@ -1,5 +1,7 @@
 import {
   renderTemplate,
+  renderTemplateSegments,
+  templateStrings,
   templateVariables,
   type TemplateDefinition,
   type TemplateValues,
@@ -19,6 +21,7 @@ import { fieldsFromArticle, type ComposerFields } from '../composerModel';
 import { countOf } from '../format';
 import type { Article, ArticleDoc, ArticleDocBlock } from '../types';
 import { ARTICLE_VARIABLES } from './articleVariables';
+import { guardCode, releaseCode } from './codeSpans';
 
 type Cast = ArticleSceneBlock['cast'];
 
@@ -45,13 +48,54 @@ export type ArticleTemplate = TemplateDefinition<ArticleTemplatePayload>;
 /** Code keeps its braces and brackets: `rows[[0]]` is not a variable. */
 const isFillable = (block: ArticleTemplateBlock) => block.type !== ARTICLE_BLOCK.CODE;
 
+const blockItems = (block: ArticleTemplateBlock): readonly string[] => {
+  const items = block.props?.['items'];
+  return Array.isArray(items)
+    ? items.filter((item): item is string => typeof item === 'string')
+    : [];
+};
+
+function guardBlock(block: ArticleTemplateBlock): ArticleTemplateBlock {
+  const items = blockItems(block);
+  return {
+    ...block,
+    content: guardCode(block.content),
+    ...(items.length ? { props: { ...block.props, items: items.map(guardCode) } } : {}),
+  };
+}
+
 /** The template with only the text its variables may sit in. */
 export function fillableArticleTemplate(template: ArticleTemplate): ArticleTemplate {
   const { payload } = template;
   return {
     ...template,
-    payload: { ...payload, blocks: payload.blocks?.filter(isFillable) },
+    payload: { ...payload, blocks: payload.blocks?.filter(isFillable).map(guardBlock) },
   };
+}
+
+/**
+ * Optional answers the article prints as they are: left empty, each would leave
+ * `[[Who it is for]]` in the text. A citation nobody gave leaves no line instead.
+ */
+export function neededArticleAnswers(
+  template: ArticleTemplate,
+  values: TemplateValues,
+): ReadonlySet<string> {
+  const fillable = fillableArticleTemplate(template);
+  const variables = templateVariables(fillable);
+  const texts = templateStrings({
+    ...fillable.payload,
+    blocks: fillable.payload.blocks?.filter((block) => block.type !== ARTICLE_BLOCK.SOURCES),
+  });
+  const leavesGap = (key: string) =>
+    texts.some((text) =>
+      renderTemplateSegments(text, { ...values, [key]: '' }, { variables }).some(
+        (segment) => segment.kind === 'missing' && segment.key === key,
+      ),
+    );
+  return new Set(
+    variables.flatMap(({ key, optional }) => (optional && leavesGap(key) ? [key] : [])),
+  );
 }
 
 interface Fill {
@@ -74,11 +118,12 @@ function fillBlock(
           if (typeof value === 'string') return [key, text(value)];
           if (key === 'items' && Array.isArray(value)) {
             const fill = block.type === ARTICLE_BLOCK.SOURCES ? source : html;
-            const items = value
-              .filter((item): item is string => typeof item === 'string')
-              .map(fill)
-              .filter((item) => htmlToPlainText(item));
-            return [key, items];
+            return [
+              key,
+              blockItems(block)
+                .map(fill)
+                .filter((item) => htmlToPlainText(item)),
+            ];
           }
           return [key, value];
         }),
@@ -112,7 +157,7 @@ export function articleFieldsFromTemplate(
   const doc = payload.blocks?.length
     ? fillDoc(payload.blocks, {
         text,
-        html: (source) => renderTemplate(source, values, escaped),
+        html: (source) => releaseCode(renderTemplate(guardCode(source), values, escaped)),
         source: (source) => renderTemplate(source, values, { ...escaped, missing: 'blank' }),
       })
     : undefined;
@@ -150,7 +195,7 @@ export function articleTemplateOutline(payload: ArticleTemplatePayload): Article
   const stops: { heading: string; room: string }[] = [];
   for (const block of payload.blocks ?? []) {
     if (block.type === ARTICLE_BLOCK.HEADING_1 || block.type === ARTICLE_BLOCK.HEADING_2) {
-      stops.push({ heading: htmlToPlainText(block.content), room: '' });
+      stops.push({ heading: htmlToPlainText(guardCode(block.content)), room: '' });
     } else if (block.type === ARTICLE_BLOCK.SCENE) {
       const room = typeof block.props?.['room'] === 'string' ? block.props['room'] : '';
       const last = stops[stops.length - 1];
@@ -300,9 +345,15 @@ export function articleTemplateFields(payload: ArticleTemplatePayload): RecordTe
   return fields;
 }
 
-/** The variables a writer typed into the article, with the house labels where they match. */
-export function articleTemplateVariables(payload: ArticleTemplatePayload): TemplateVariable[] {
-  return templateVariables(
-    fillableArticleTemplate({ id: '', title: '', payload, variables: ARTICLE_VARIABLES }),
-  );
+/**
+ * The variables in the article: as the template it came from describes them, then by
+ * the house labels, then from their names.
+ */
+export function articleTemplateVariables(
+  payload: ArticleTemplatePayload,
+  own: readonly TemplateVariable[] = [],
+): TemplateVariable[] {
+  const described = new Set(own.map((variable) => variable.key));
+  const variables = [...own, ...ARTICLE_VARIABLES.filter(({ key }) => !described.has(key))];
+  return templateVariables(fillableArticleTemplate({ id: '', title: '', payload, variables }));
 }

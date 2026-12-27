@@ -68,6 +68,27 @@ describe('StudyBoardOverview plans', () => {
     expect(later.updateBrief).not.toHaveBeenCalled();
   });
 
+  it('says what did not fit', async () => {
+    const full = boardOf({
+      brief: 'x'.repeat(1999),
+      addAgendaItems: vi.fn(() => ['new-0', 'new-1']),
+    });
+    const view = render(tree(full));
+    await openWorkshop();
+    expect(full.updateBrief).not.toHaveBeenCalled();
+    expect(push.mock.calls[0]![0]).toBe(
+      'Added 2 of 5 steps from “Behavioral story workshop”. The brief has no room for its goal.',
+    );
+
+    // Nothing landed at all: no "Added", and nothing to undo.
+    push.mockReset();
+    view.rerender(tree(boardOf({ brief: 'x'.repeat(1999), addAgendaItems: vi.fn(() => []) })));
+    await openWorkshop();
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push.mock.calls[0]![0]).toMatch(/^Did not add/);
+    expect(push.mock.calls[0]![2]).toBeUndefined();
+  });
+
   it('puts the brief back when it is untouched', async () => {
     const board = boardOf({});
     const view = render(tree(board));

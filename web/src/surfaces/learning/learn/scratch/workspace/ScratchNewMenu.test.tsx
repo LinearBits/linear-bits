@@ -113,10 +113,22 @@ describe('ScratchNewMenu template gallery', () => {
 
   async function openGallery() {
     openMenu();
-    fireEvent.click(screen.getByRole('button', { name: 'Reference' }));
     fireEvent.click(screen.getByRole('button', { name: /^Browse all templates/ }));
     return screen.findByRole('dialog', { name: 'Pad templates' });
   }
+
+  it('offers the gallery once, last, on every tab, in a footer that does not scroll away', () => {
+    openMenu();
+    const menu = screen.getByRole('dialog', { name: 'New scratch' });
+    for (const tab of ['Blank', 'Reference', '25 Interview Stubs']) {
+      fireEvent.click(within(menu).getByRole('button', { name: tab }));
+      const browse = within(menu).getByRole('button', { name: /^Browse all templates/ });
+      expect(within(menu).getAllByRole('button').at(-1)).toBe(browse);
+      expect(browse.parentElement?.className).toMatch(/\bsticky\b/);
+      expect(browse.parentElement?.parentElement).toBe(menu);
+    }
+    expect(menu.style.maxHeight).toMatch(/100dvh/);
+  });
 
   it('fills a note and opens it as a new pad beside the others', async () => {
     const gallery = await openGallery();

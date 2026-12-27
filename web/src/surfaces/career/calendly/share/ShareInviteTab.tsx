@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import {
   BookmarkPlusIcon,
   CheckIcon,
@@ -31,6 +31,14 @@ import {
 import { useAuthOptional } from '@/platform/session/authContext';
 import type { CalendlyEventType } from '@/platform';
 import { CALENDLY_COPY_FEEDBACK_MS } from '../calendlyUi';
+import { openBlanks } from '../openBlanks';
+import {
+  inviteAsTemplate,
+  inviteToKeep,
+  readsWithoutGuest,
+  relinked,
+  type GuestDetails,
+} from './guestDetails';
 import {
   INVITE_CATEGORIES,
   INVITE_FACTS,
@@ -43,7 +51,6 @@ import {
 } from './inviteTemplates';
 
 const FACT_KEYS = new Set(INVITE_FACTS.map((variable) => variable.key));
-const GAP = /\[\[[^[\]\n]+\]\]/;
 const PARTS: readonly TemplateTextPart[] = [
   { key: 'subject', label: 'Subject', placeholder: 'Pick a time: {{event}}', optional: true },
   {
@@ -60,29 +67,60 @@ type Editing = {
   readonly start?: Pick<InviteTemplate, 'payload' | 'variables'> | undefined;
 };
 
+/** The person's own wording, with the link and the guest it was written around. */
+interface EditedInvite {
+  readonly message: InvitePayload;
+  readonly link: string;
+  readonly guest: string;
+  readonly email: string;
+}
+
+/** Wording that outlives the dialog, by event type. */
+export type KeptInvites = Map<
+  string,
+  { readonly template: InviteTemplate; readonly edited: EditedInvite }
+>;
+
 /** Pick a message, fill in what changes, then copy it or open it in the mail app. */
 export function ShareInviteTab({
   eventType,
   bookingUrl,
   guestName,
   guestEmail,
+  kept,
 }: {
   readonly eventType: CalendlyEventType;
   readonly bookingUrl: string;
   readonly guestName: string;
   readonly guestEmail: string;
+  readonly kept?: KeptInvites | undefined;
 }) {
   const view = useTemplateLibrary<InvitePayload>('learn', INVITE_LIBRARY, INVITE_TEMPLATES);
   const gallery = useTemplateGalleryActions(view);
-  const [picked, setPicked] = useState<InviteTemplate>(() =>
-    firstInvite(view.templates, view.recent, eventType.kind),
+  const [picked, setPicked] = useState<InviteTemplate>(
+    () =>
+      kept?.get(eventType.id)?.template ?? firstInvite(view.templates, view.recent, eventType.kind),
   );
   // An edited template shows its new words; a deleted one stays usable until another is picked.
   const template = view.templates.find((item) => item.id === picked.id) ?? picked;
   const [browsing, setBrowsing] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
-  /** The person's own wording; null while the message still follows its template. */
-  const [edited, setEdited] = useState<InvitePayload | null>(null);
+  /** Null while the message still follows its template. */
+  const [edited, setEdited] = useState<EditedInvite | null>(
+    () => kept?.get(eventType.id)?.edited ?? null,
+  );
+  // The link carries the guest's details: one written for the last guest must not reach the next.
+  if (edited && edited.link !== bookingUrl) {
+    setEdited({ ...edited, link: bookingUrl, message: relinked(edited.message, bookingUrl) });
+  }
+  useEffect(() => {
+    if (edited) kept?.set(eventType.id, { template, edited });
+    else kept?.delete(eventType.id);
+  }, [edited, eventType.id, kept, template]);
+  const shown = useMemo(
+    () => ({ ...template, payload: readsWithoutGuest(template.payload) }),
+    [template],
+  );
   const { push } = useToast();
   const ownName = useAuthOptional()?.profile?.display_name ?? '';
   const context = useMemo<TemplateValues>(
@@ -92,10 +130,16 @@ export function ShareInviteTab({
       length: String(eventType.durationMinutes),
       role: eventType.jobTitle,
       guest: guestName,
+      guest_email: guestEmail,
       your_name: ownName,
     }),
-    [bookingUrl, eventType, guestName, ownName],
+    [bookingUrl, eventType, guestEmail, guestName, ownName],
   );
+  const guest: GuestDetails = {
+    link: bookingUrl,
+    names: [guestName, edited?.guest ?? ''],
+    emails: [guestEmail, edited?.email ?? ''],
+  };
 
   const dropWording = (message: string) => {
     if (!edited) return;
@@ -138,18 +182,28 @@ export function ShareInviteTab({
       {/* Kept while browsing, so the answers already typed carry over to the next message. */}
       <div hidden={browsing}>
         <InviteComposer
-          template={template}
+          template={shown}
           context={context}
           remembered={view.answers}
           guestEmail={guestEmail}
-          edited={edited}
-          onEdit={setEdited}
+          edited={edited?.message ?? null}
+          onEdit={(message, name) =>
+            setEdited({
+              message,
+              link: bookingUrl,
+              guest: name ?? edited?.guest ?? '',
+              email: guestEmail || (edited?.email ?? ''),
+            })
+          }
           onDropWording={() => dropWording('Back to the template’s wording')}
           onBrowse={() => setBrowsing(true)}
           onSaveAs={() =>
             setEditing({
               start: edited
-                ? { payload: edited }
+                ? {
+                    payload: inviteAsTemplate(edited.message, guest),
+                    variables: INVITE_VARIABLES,
+                  }
                 : { payload: template.payload, variables: template.variables },
             })
           }
@@ -161,6 +215,7 @@ export function ShareInviteTab({
           view={view}
           editing={editing}
           context={context}
+          guest={guest}
           onClose={() => setEditing(null)}
         />
       ) : null}
@@ -172,11 +227,13 @@ function InviteEditor({
   view,
   editing: { template, start },
   context,
+  guest,
   onClose,
 }: {
   readonly view: TemplateLibraryView<InvitePayload>;
   readonly editing: Editing;
   readonly context: TemplateValues;
+  readonly guest: GuestDetails;
   readonly onClose: () => void;
 }) {
   const { push } = useToast();
@@ -190,12 +247,12 @@ function InviteEditor({
       known={start ? context : undefined}
       heading={template ? 'Edit message' : start ? 'Save as template' : 'New message'}
       initial={template ?? start}
-      onSave={({ payload, ...result }) => {
+      onSave={({ payload, variables, ...result }) => {
         const own = view.saved.find((item) => item.id === template?.id);
         const saved = view.library.save<InvitePayload>({
           ...(own ? { id: own.id, basedOn: own.basedOn, tags: own.tags, when: own.when } : {}),
           ...result,
-          payload: invitePayload(payload),
+          ...inviteToKeep(invitePayload(payload), variables, guest),
         });
         push(`Saved “${saved.title}” to your templates`, 'good');
       }}
@@ -226,7 +283,8 @@ function InviteComposer({
   readonly guestEmail: string;
   readonly onBrowse: () => void;
   readonly edited: InvitePayload | null;
-  readonly onEdit: (message: InvitePayload) => void;
+  /** `guest` comes with the first wording: the name the template was filled in with. */
+  readonly onEdit: (message: InvitePayload, guest?: string) => void;
   readonly onDropWording: () => void;
   readonly onSaveAs: () => void;
   readonly onUsed: (answers: Readonly<Record<string, string>>) => void;
@@ -234,32 +292,24 @@ function InviteComposer({
   const prefix = useId();
   const draft = useTemplateDraft(template, { context, remembered });
   const [tried, setTried] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
   const { copiedKey, copy } = useKeyedCopyFeedback<'body' | 'subject'>(CALENDLY_COPY_FEEDBACK_MS);
   const fields = draft.variables.filter((variable) => !FACT_KEYS.has(variable.key));
   const focusField = (key: string) =>
     document.getElementById(templateFieldId(prefix, key))?.focus();
 
-  /** The message, or null with the reason on screen: a blank must never reach a guest. */
-  const finished = (): InvitePayload | null => {
-    if (edited) {
-      if (!GAP.test(edited.subject) && !GAP.test(edited.body)) return edited;
-      setProblem('Fill in the parts in [[double brackets]] first.');
-      return null;
-    }
-    // The link and the event's facts are the app's own; a local link has no dot and is still right.
-    const gap = draft.unfinished.find((variable) => !FACT_KEYS.has(variable.key));
-    if (gap) {
-      setTried(true);
-      focusField(gap.key);
-      return null;
-    }
-    return draft.render();
-  };
+  const written = edited ?? draft.render();
+  // The link and the event's facts are the app's own; a local link has no dot and is still right.
+  const gap = edited ? undefined : draft.unfinished.find(({ key }) => !FACT_KEYS.has(key));
+  // An optional answer nobody gave can still be printed: a blank must never reach a guest.
+  const blank = gap ? undefined : openBlanks([written.subject, written.body])[0];
   const send = (run: (message: InvitePayload) => void) => {
-    const message = finished();
-    if (!message) return;
-    setProblem(null);
+    if (gap || blank) {
+      setTried(true);
+      const field = gap ?? fields.find(({ label }) => label === blank);
+      if (field) focusField(field.key);
+      return;
+    }
+    setTried(false);
     onUsed(
       Object.fromEntries(
         draft.variables.flatMap(({ key, remember }) =>
@@ -267,7 +317,7 @@ function InviteComposer({
         ),
       ),
     );
-    run(message);
+    run(written);
   };
   const subject = edited?.subject ?? template.payload.subject;
 
@@ -297,10 +347,7 @@ function InviteComposer({
               rows={10}
               value={edited.body}
               placeholder="Write your message, and keep the booking link in it."
-              onChange={(event) => {
-                onEdit({ ...edited, body: event.target.value });
-                setProblem(null);
-              }}
+              onChange={(event) => onEdit({ ...edited, body: event.target.value })}
             />
           </Field>
         </div>
@@ -334,9 +381,11 @@ function InviteComposer({
         </>
       )}
 
-      {problem ? (
+      {tried && blank ? (
         <p role="alert" className="m-0 text-[12px] text-bad">
-          {problem}
+          {edited
+            ? `Replace [[${blank}]] in the message first.`
+            : `Add “${blank}”, or edit the wording to leave it out.`}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -380,7 +429,10 @@ function InviteComposer({
             <Btn
               variant="quiet"
               icon={<PencilIcon aria-hidden="true" className="size-3.5" />}
-              onClick={() => onEdit(draft.render())}
+              onClick={() => {
+                setTried(false);
+                onEdit(written, draft.values['guest']);
+              }}
             >
               Edit wording
             </Btn>
