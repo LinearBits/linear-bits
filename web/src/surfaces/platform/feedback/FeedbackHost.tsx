@@ -30,9 +30,11 @@ export function FeedbackHost() {
   const email = profile?.email?.trim();
   const displayName = profile?.display_name?.trim();
   const operator = isFeedbackOperator(profile);
-  // ERP screens keep their primary action (a till's Take payment) in that corner.
+  // ERP and Jobs keep a page's main controls (a till's Take payment, AI Apply's
+  // Pause) in that corner. Jobs opens this dialog from its own header menu.
   const triggerHidden =
     route === 'erp' ||
+    route === 'jobs' ||
     route === 'learn-memory' ||
     route === 'dojo' ||
     (route === 'workspace' && problemFocused);

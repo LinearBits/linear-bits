@@ -811,6 +811,20 @@
   .app-header__inner:has([data-header-icon-action]) .app-header__actions {
     grid-column: 3;
   }
+
+  /* Quick actions and the workspace's own tools each need a column. */
+  .app-header__inner:has(> .app-header__quick):has([data-header-icon-action]) {
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto auto;
+  }
+
+  .app-header__inner:has(> .app-header__quick):has([data-header-icon-action])
+    .app-header__page-actions {
+    grid-column: 3;
+  }
+
+  .app-header__inner:has(> .app-header__quick):has([data-header-icon-action]) .app-header__actions {
+    grid-column: 4;
+  }
 }
 
 @media (max-width: 767px) {
