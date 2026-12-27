@@ -450,7 +450,7 @@ export function AiCoachDrawer() {
               onClick={() => void handleDeleteThread(activeThread.id)}
               title="Delete conversation"
               aria-label="Delete conversation"
-              className="rounded p-1 text-ink3 transition hover:bg-panel hover:text-rose-500"
+              className="rounded p-1 text-ink3 transition hover:bg-panel hover:text-bad"
             >
               <Trash2Icon className="size-3.5" aria-hidden="true" />
             </button>
@@ -479,7 +479,7 @@ export function AiCoachDrawer() {
               </p>
             </div>
             {!status?.provider.configured ? (
-              <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-ink">
+              <div className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs text-ink">
                 No LLM provider is configured yet.{' '}
                 <button
                   tabIndex={0}
@@ -548,7 +548,7 @@ export function AiCoachDrawer() {
         ) : null}
 
         {error ? (
-          <div className="rounded-md border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-300">
+          <div className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">
             {error}
           </div>
         ) : null}

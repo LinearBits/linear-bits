@@ -158,7 +158,7 @@ function SectionChoices({
           {!section.detail && estTime ? <small>{estTime}m read</small> : null}
           {section.completed ? (
             <span
-              className="book-section-shelf__completed ms-0.5 font-bold text-emerald-600 dark:text-emerald-400"
+              className="book-section-shelf__completed ms-0.5 font-bold text-good"
               aria-label="Completed"
               title="Completed"
             >

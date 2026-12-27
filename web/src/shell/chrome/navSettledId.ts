@@ -50,6 +50,8 @@ export interface NavBuildContext {
   feedbackOperator: boolean;
   tourSurface: ReturnType<typeof import('@/surfaces/learning/learn/tour').tourSurfaceOf>;
   pathname: string;
+  theme: 'dark' | 'light';
+  toggleTheme: () => void;
   siteConfig: ReturnType<typeof useSiteConfig>['config'];
   siteConfigTrusted: boolean;
   navActive: (id: string, settled: boolean) => boolean;

@@ -15,10 +15,19 @@ tab bar, no second subbar); and global utilities (`⌘K` search trigger, theme/d
 the persistent left rail (`TechPrepRail`, `AppSidebarLearnSections`, `ErpSidebarContent`, and the
 admin rail).
 
-`HeaderQuickActions` offers what to do next in the current app (resume, due reviews, a random
-problem, track a job) and the focus timer. Leave an action out where the page or sidebar on screen
-already offers it, give each a `rank` so labels collapse to icons as the header narrows, and keep it
-off phones. The ERP adds its permission-aware `New` menu through `AppHeaderActions`, and the admin
+The Tech Prep header (`AppHeader` with `data-learn`) is shorter still, because its rail already names
+the place and lists the destinations: the brand, one Start button, and icon buttons for search,
+collaboration, the AI coach and notifications beside the account. It has no workspace label,
+launcher, theme switch or GitHub link; the last two are in Help & Support, and the theme is in the
+account menu as well. Where a page hides the rail and has no Back button, the header shows a
+`Tech Prep / <page>` breadcrumb instead.
+
+`HeaderQuickActions` offers what to do next in the current app and the focus timer. In Tech Prep it
+is one split button (`HeaderStartMenu`): the best next step (resume, else due reviews, else a random
+problem) with the other steps and the timer lengths in its menu. Due reviews keep their own button
+beside it, and the timer shows only while one is set. Leave an action out where the page or sidebar
+on screen already offers it, give each a `rank` so labels collapse to icons as the header narrows,
+and keep it off phones, where the navigation drawer carries Continue and Reviews. The ERP adds its permission-aware `New` menu through `AppHeaderActions`, and the admin
 console header shows the operator's recent modules in the same strip.
 
 Individual workspace pages own at most one static single-row page header rendered inside the page
@@ -62,15 +71,15 @@ and synced with `Settings → Appearance`. Their content is one anatomy from
 `SidebarGroup`, and `sidebarRowClass` / `SidebarRowIcon` / `SidebarRowLabel` for each link. In `Expand on hover` mode the rail reserves only the 48px
 icon strip in layout flow and floats open over content after a ~120ms hover-intent delay with zero
 layout shift. Pages follow a 4-tier smart collapse policy: marketing and standalone pages hide the
-rail (`sidebar: false`); full-canvas and inner-sidebar screens (open coding problems, 3D worlds,
-Memory House, Rooms Studio, Tech Encyclopedia, Experiments, Games, Resume Editor, ERP workflow
+rail (`sidebar: false`); full-canvas and inner-sidebar screens (open coding problems, an open
+Memory room or world, Rooms Studio, Tech Encyclopedia, Experiments, Games, Resume Editor, ERP workflow
 canvas) hide the persistent rail to 0px (`sidebarHidden: true` or runtime gate) and summon it as a
 slide-over drawer from the header toggle or `[`; mid-density focus routes (`sidebar: 'immersive'`:
-Articles, Dojos, BigO City reader, Scratch, Mind Maps, Animation Hub, Scene Book) auto-collapse
+Articles, Dojos, the Memory System tabs, Scratch, Animation Hub) auto-collapse
 pinned `Expanded` mode to `Expand on hover`; standard hubs honor the user's saved mode.
 
 The Tech Prep and Career rails are context-aware — showing only the active product's grouped links
-with a top `ProductSwitcher`, one compact `Jump to… ⌘K` command trigger, Learn's `Courses & tracks`
+(for Tech Prep: Dashboard, Learn, Practice and Progress, from `learnRail.ts` in linear-erp) with a top `ProductSwitcher`, one compact `Jump to… ⌘K` command trigger, Learn's `Courses & tracks`
 disclosure collapsed by default, and Help & Support tucked into the bottom `?` footer popover. On
 phones, the same workspace navigation opens from the header. Every rail row answers a two-key shortcut,
 `g` then its letter, shown in the row's tooltip and in the floating hint that `g` opens.

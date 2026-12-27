@@ -26,6 +26,16 @@ export function readInterviewToolQuery(
   return isInterviewToolQuery(tool) ? tool : null;
 }
 
+/**
+ * A tool's own address (`/interview?tool=retro`) opens the tools page. With `view`, a
+ * room or a shared board in the URL, the tool belongs to that board instead.
+ */
+export function opensToolsPage(location: Pick<Location, 'search' | 'hash'>): boolean {
+  if (!readInterviewToolQuery(location.search)) return false;
+  const params = new URLSearchParams(location.search);
+  return !params.has('view') && !params.has('room') && !location.hash.includes('board=');
+}
+
 /** Keep the invite URL on the tool the host opened from the HUD or the gallery. */
 export function writeInterviewToolQuery(tool: string | null): void {
   if (typeof window === 'undefined') return;

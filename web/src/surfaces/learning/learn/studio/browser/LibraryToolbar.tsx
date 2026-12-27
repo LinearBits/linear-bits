@@ -256,7 +256,7 @@ export function LibraryToolbar({
             className={cn(
               'studio-library-tools__btn',
               compact && 'studio-library-tools__btn--icon',
-              blindMode && 'border-amber-500/50 bg-amber-500/12 text-amber-600 dark:text-amber-400',
+              blindMode && 'border-warn/50 bg-warn/12 text-warn',
             )}
             aria-label="Hide difficulty and tags (Blind mode)"
             aria-pressed={blindMode}

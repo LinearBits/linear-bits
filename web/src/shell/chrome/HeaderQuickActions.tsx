@@ -7,8 +7,8 @@ import { useWorkspaceNavigation } from '@/store/workspace';
 import { HeaderFocusTimer } from './HeaderFocusTimer';
 import { HeaderQuickButton, type HeaderQuickAction } from './HeaderQuickButton';
 
-const HeaderLearnActions = lazy(() =>
-  import('./HeaderLearnActions').then((m) => ({ default: m.HeaderLearnActions })),
+const HeaderStartMenu = lazy(() =>
+  import('./HeaderStartMenu').then((m) => ({ default: m.HeaderStartMenu })),
 );
 
 type QuickLink = Omit<HeaderQuickAction, 'onSelect' | 'href'> & { href: string };
@@ -62,15 +62,15 @@ export function HeaderQuickActions({
 }) {
   const jobsOpen = useJobsAccess();
   return (
-    <div className="app-header-quick" role="group" aria-label="Quick actions">
+    <div className="app-header-quick" data-mode={mode} role="group" aria-label="Quick actions">
       {mode === 'learn' ? (
         <Suspense fallback={null}>
-          <HeaderLearnActions />
+          <HeaderStartMenu />
         </Suspense>
       ) : null}
       {mode === 'jobs' && jobsOpen ? <QuickLinks links={JOBS_LINKS} /> : null}
       {mode === 'erp' && !signedIn ? <QuickLinks links={ERP_GUEST_LINKS} /> : null}
-      <HeaderFocusTimer />
+      {mode === 'learn' ? null : <HeaderFocusTimer />}
     </div>
   );
 }

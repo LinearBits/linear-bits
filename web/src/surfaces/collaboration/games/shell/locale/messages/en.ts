@@ -61,8 +61,6 @@ export const en: ArcadeStrings = {
   tools: {
     title: 'Tools',
     subtitle: 'Collaborative rituals for agile & scrum teams.',
-    comingSoon: 'On the roadmap',
-    planned: 'Planned',
     open: 'Open',
     start: 'Start session',
     pokerName: 'Planning Poker',
@@ -77,7 +75,9 @@ export const en: ArcadeStrings = {
     timerReset: 'Reset',
     timerHostControls: 'The host controls this timer.',
     retroName: 'Retro Board',
-    retroTagline: 'Went well / improve / actions — live sticky notes',
+    retroTagline: 'Look back as a team',
+    retroDesc:
+      'Six templates, blind writing, dot voting and action items, ready to export when you finish.',
   },
   timer: {
     shortcut: 'Start / stop timer',

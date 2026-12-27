@@ -215,10 +215,10 @@ export function DailyChallengeStrip({
 
   const diffTone =
     dailyItem.difficulty === 'Easy'
-      ? 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25'
+      ? 'text-good bg-good/10 border-good/25'
       : dailyItem.difficulty === 'Hard'
-        ? 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/25'
-        : 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25';
+        ? 'text-bad bg-bad/10 border-bad/25'
+        : 'text-warn bg-warn/10 border-warn/25';
 
   return (
     <div
@@ -234,7 +234,7 @@ export function DailyChallengeStrip({
           className={cn(
             'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider',
             daily.completedToday
-              ? 'border-emerald-500/30 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+              ? 'border-good/30 bg-good/12 text-good'
               : 'border-accent/30 bg-accent/10 text-accent',
           )}
         >
@@ -391,7 +391,7 @@ export function DailyChallengeStrip({
                     className={cn(
                       'relative flex h-8 w-full items-center justify-center rounded-lg tabular-nums transition',
                       completed
-                        ? 'bg-emerald-500/18 font-semibold text-emerald-600 dark:text-emerald-400'
+                        ? 'bg-good/18 font-semibold text-good'
                         : cell.isToday
                           ? 'border border-accent bg-accent/12 font-semibold text-accent'
                           : cell.isFuture
@@ -403,7 +403,7 @@ export function DailyChallengeStrip({
                     <span>{cell.day}</span>
                     {completed ? (
                       <span
-                        className="absolute bottom-0.5 h-1 w-1 rounded-full bg-emerald-500"
+                        className="absolute bottom-0.5 h-1 w-1 rounded-full bg-good"
                         aria-hidden="true"
                       />
                     ) : null}
@@ -415,7 +415,7 @@ export function DailyChallengeStrip({
             <div className="mt-3 space-y-1.5 border-t border-edge pt-2.5 text-xs">
               <div className="flex items-center justify-between text-ink2">
                 <span className="inline-flex items-center gap-1">
-                  <FlameIcon className="h-3.5 w-3.5 text-amber-500" aria-hidden="true" />
+                  <FlameIcon className="h-3.5 w-3.5 text-warn" aria-hidden="true" />
                   Current streak
                 </span>
                 <strong className="font-mono tabular-nums text-ink">{daily.streak} days</strong>
@@ -428,7 +428,7 @@ export function DailyChallengeStrip({
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-panel2" aria-hidden="true">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  className="h-full rounded-full bg-good transition-all"
                   style={{
                     width: `${Math.min(100, Math.round((monthGrid.solvedInMonth / Math.max(1, monthGrid.cells.length)) * 100))}%`,
                   }}

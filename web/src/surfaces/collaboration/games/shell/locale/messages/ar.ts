@@ -130,8 +130,6 @@ export const ar: ArcadeStrings = {
   tools: {
     title: 'الأدوات',
     subtitle: 'طقوس تعاونية لفرق أجايل وسكرم.',
-    comingSoon: 'على خارطة الطريق',
-    planned: 'مخطط',
     open: 'فتح',
     start: 'ابدأ الجلسة',
     pokerName: 'بوكر التخطيط',
@@ -145,7 +143,8 @@ export const ar: ArcadeStrings = {
     timerReset: 'إعادة',
     timerHostControls: 'يتحكم المضيف في هذا المؤقت.',
     retroName: 'لوحة الاسترجاع',
-    retroTagline: 'ما نجح / للتحسين / إجراءات — ملاحظات حية',
+    retroTagline: 'راجعوا عملكم كفريق',
+    retroDesc: 'ستة قوالب وكتابة مخفية وتصويت بالنقاط ومهام متابعة، جاهزة للتصدير عند الانتهاء.',
   },
   timer: {
     shortcut: 'تشغيل / إيقاف المؤقّت',

@@ -234,9 +234,10 @@ describe('AppFrame sidebar gate', () => {
     expect(tabsMounted()).toBe(false);
   });
 
-  it('hides the rail on the full-canvas Memory System and opens it on demand', async () => {
+  it('hides the rail in an open Memory world and opens it on demand', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'learn-memory';
+    window.history.replaceState(null, '', '/learn/memory/worlds/big-o-city');
     const view = await renderFrame();
     expect(erpRailMounted()).toBe(false);
     view.unmount();
@@ -440,7 +441,7 @@ describe('AppFrame sidebar gate', () => {
     expect(tabsMounted()).toBe(false);
   });
 
-  it('does not mount a tab strip on rail-free routes like Memory System', async () => {
+  it('does not mount a tab strip or the Learn section on Memory System', async () => {
     authState.value = SIGNED_IN;
     nav.route = 'learn-memory';
     await renderFrame();

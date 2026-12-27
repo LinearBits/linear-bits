@@ -228,16 +228,19 @@ function ToolsSurfaceBody({
   requestedTool,
   canAddToBoard,
   onBackToBoard,
+  onToolChange,
 }: {
   active: boolean;
   initialPokerCode: string;
   requestedTool: ToolRequest | null;
   canAddToBoard: boolean;
   onBackToBoard: (() => void) | undefined;
+  onToolChange: ((tool: ActiveToolId) => void) | undefined;
 }) {
   const [activeTool, setActiveTool] = useState<ActiveToolId>(() =>
     requestedTool ? requestedTool.tool : readInitialTool(initialPokerCode),
   );
+  useEffect(() => onToolChange?.(activeTool), [activeTool, onToolChange]);
   const openTool = useCallback((tool: ActiveToolId) => {
     setActiveTool(tool);
     writeInterviewToolQuery(tool === 'gallery' ? null : tool);
@@ -438,11 +441,14 @@ export function InterviewToolsSurface({
   requestedTool = null,
   canAddToBoard = true,
   onBackToBoard,
+  onToolChange,
 }: {
   active: boolean;
   initialPokerCode?: string;
   /** Return to the board (the page's Board/Tools switch can be hidden with the chrome). */
   onBackToBoard?: (() => void) | undefined;
+  /** The tool on screen changed (`gallery` is the list of all of them). */
+  onToolChange?: ((tool: ActiveToolId) => void) | undefined;
   /** Open this tool — e.g. the pinned HUD's "Open" — instead of whatever was last on screen. */
   requestedTool?: ToolRequest | null;
   /** Offer "Add to board" (off for viewers who cannot edit the board). */
@@ -457,6 +463,7 @@ export function InterviewToolsSurface({
           requestedTool={requestedTool}
           canAddToBoard={canAddToBoard}
           onBackToBoard={onBackToBoard}
+          onToolChange={onToolChange}
         />
       </ToolkitStoreScope>
     </ToolkitRoomScope>

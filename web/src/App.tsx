@@ -313,8 +313,10 @@ export function AppFrame() {
                       : undefined
                 }
                 appLauncher={
-                  showUnifiedErpRail ||
-                  (!erpPublicPage &&
+                  // Tech Prep's rail lists all of its apps and switches product itself.
+                  (showUnifiedErpRail && productMode !== 'learn') ||
+                  (!showUnifiedErpRail &&
+                    !erpPublicPage &&
                     !jobsPublicPage &&
                     Boolean(auth && !auth.isAnonymous && (auth.profile || auth.userId))) ? (
                     <AppLauncherSlot />

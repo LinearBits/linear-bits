@@ -94,12 +94,6 @@ vi.mock('@/store/dojo/dojoDialogStore', async () => {
   };
 });
 
-const appNav = vi.hoisted(() => ({ goHome: vi.fn(), mounted: false }));
-vi.mock('@/store/workspace', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/store/workspace')>()),
-  useOptionalWorkspaceNavigation: () => (appNav.mounted ? { goHome: appNav.goHome } : null),
-}));
-
 const progressSync = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useDojoProgressSync', () => ({
   useDojoProgressSync: () => progressSync(),
@@ -332,31 +326,12 @@ describe('DojoHubPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('wires Home back to dojo shell navigation on the hub', () => {
+  it('offers Back only to close an open game: the rail already leads away from the hub', () => {
     render(<DojoHubPage />);
-    expect(useAppHeader).toHaveBeenCalledWith(
-      expect.objectContaining({
-        onBack: goHome,
-        backLabel: 'Home',
-        title: DOJO_HUB_TITLE,
-      }),
-    );
-  });
+    expect(useAppHeader).toHaveBeenLastCalledWith({ title: DOJO_HUB_TITLE });
 
-  // With no game open the Dojo shell's goHome only rewrote the hub's own URL.
-  it('sends Home back to the app home, and closes an open game first', () => {
-    appNav.mounted = true;
-    try {
-      render(<DojoHubPage />);
-      expect(useAppHeader).toHaveBeenLastCalledWith(
-        expect.objectContaining({ onBack: appNav.goHome, backLabel: 'Home' }),
-      );
-
-      act(() => writeDojoHash({ gameId: 'two-pointers' }));
-      expect(getDojoDialogState().open).toBe(true);
-      expect(useAppHeader).toHaveBeenLastCalledWith(expect.objectContaining({ onBack: goHome }));
-    } finally {
-      appNav.mounted = false;
-    }
+    act(() => writeDojoHash({ gameId: 'two-pointers' }));
+    expect(getDojoDialogState().open).toBe(true);
+    expect(useAppHeader).toHaveBeenLastCalledWith(expect.objectContaining({ onBack: goHome }));
   });
 });

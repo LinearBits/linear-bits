@@ -27,7 +27,7 @@ export default defineRoute({
   flags: { keys: ['learn', 'memory_language'], feature: 'Memory System' },
   core: 'learn',
   analytics: 'memory_language',
-  chrome: { sidebar: 'rail', sidebarHidden: true },
+  chrome: { sidebar: 'immersive' },
   nav: {
     items: ['memory'],
     navigators: { enterMemory: '', enterCodeToPattern: '/code-to-pattern' },

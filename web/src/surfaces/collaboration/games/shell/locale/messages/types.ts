@@ -59,8 +59,6 @@ export type ArcadeStrings = {
   tools: {
     title: string;
     subtitle: string;
-    comingSoon: string;
-    planned: string;
     open: string;
     start: string;
     pokerName: string;
@@ -74,6 +72,7 @@ export type ArcadeStrings = {
     timerHostControls: string;
     retroName: string;
     retroTagline: string;
+    retroDesc: string;
   };
   timer: {
     shortcut: string;

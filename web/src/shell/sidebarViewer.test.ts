@@ -13,6 +13,7 @@ import {
   isHiddenSidebarRoute,
   isImmersiveRailSurface,
   isJobsResumeEditorPath,
+  isMemoryStagePath,
   isSidebarFreeSurface,
   isUnifiedErpRailSurface,
   useErpPublicPage,
@@ -48,7 +49,7 @@ describe('global sidebar placement', () => {
   });
 
   it('auto-collapses the 48px hover-expand rail on mid-density immersive surfaces', () => {
-    for (const route of ['dojo', 'articles', 'scratch', 'animation-hub'] as const) {
+    for (const route of ['dojo', 'articles', 'scratch', 'animation-hub', 'learn-memory'] as const) {
       expect(isUnifiedErpRailSurface(route, 'plain', null)).toBe(true);
       expect(isImmersiveRailSurface(route)).toBe(true);
     }
@@ -57,7 +58,7 @@ describe('global sidebar placement', () => {
   });
 
   it('hides the persistent rail to 0px on Tier 1 full-canvas and inner-sidebar pages', () => {
-    for (const route of ['learn-memory', 'tech', 'experiments', 'games'] as const) {
+    for (const route of ['tech', 'experiments', 'games'] as const) {
       expect(isUnifiedErpRailSurface(route, 'plain', null)).toBe(true);
       expect(isHiddenSidebarRoute(route)).toBe(true);
     }
@@ -67,6 +68,10 @@ describe('global sidebar placement', () => {
     expect(isErpCanvasPath('/erp/workflow/canvas/wf-1')).toBe(true);
     expect(isErpCanvasPath('/erp/workflow/logic-studio')).toBe(true);
     expect(isErpCanvasPath('/erp/sales')).toBe(false);
+    expect(isMemoryStagePath('/learn/memory/worlds/big-o-city')).toBe(true);
+    expect(isMemoryStagePath('/learn/memory/rooms/two-sum')).toBe(true);
+    expect(isMemoryStagePath('/learn/memory/rooms')).toBe(false);
+    expect(isMemoryStagePath('/learn/memory/recall')).toBe(false);
   });
 
   it('reacts to runtime hidden sidebar views (open coding problem, resume editor, ERP canvas)', () => {

@@ -21,7 +21,7 @@ import { HeaderMenuPanel } from './HeaderMenuPanel';
 import { useHeaderSplitMenu } from './useHeaderSplitMenu';
 import './headerQuickActions.css';
 
-const PRESETS = [
+export const FOCUS_PRESETS = [
   { minutes: 15, label: 'Quick sprint' },
   { minutes: 25, label: 'Focus block' },
   { minutes: 45, label: 'Long block' },
@@ -57,27 +57,63 @@ function useNowUntil(endsAt: number | null): number {
   return now;
 }
 
-/** A focus block that keeps counting across pages, reloads and tabs. */
-export function HeaderFocusTimer() {
+function useFocusTimerView() {
   const timer = useFocusTimer();
   const now = useNowUntil(timer.endsAt);
   const phase = focusTimerPhase(timer, now);
-  const time = formatFocusTime(focusTimerRemaining(timer, now));
-  const Icon = PHASE_ICON[phase];
-  const menuId = useId();
-  const canReset = phase !== 'idle';
-  const count = PRESETS.length + (canReset ? 1 : 0);
-  const menu = useHeaderSplitMenu(count, {
-    align: 'right',
-    panelWidth: 224,
-    expandOnHover: false,
-  });
   const name = {
     idle: `Focus, start ${timer.minutes} minute timer`,
     running: 'Pause focus timer',
     paused: 'Resume focus timer',
     done: 'Time’s up, reset focus timer',
   }[phase];
+  return {
+    timer,
+    phase,
+    name,
+    Icon: PHASE_ICON[phase],
+    time: phase === 'done' ? 'Time’s up' : formatFocusTime(focusTimerRemaining(timer, now)),
+  };
+}
+
+/** The timer alone, on screen only while one is set; the Start menu holds its lengths. */
+export function FocusTimerChip({ onCleared }: { onCleared: () => void }) {
+  const { phase, name, Icon, time } = useFocusTimerView();
+  if (phase === 'idle') return null;
+  return (
+    <div className="app-header-quick__timer" data-phase={phase}>
+      <button
+        type="button"
+        tabIndex={0}
+        className="app-header-quick__btn"
+        aria-label={name}
+        title={name}
+        onClick={() => {
+          toggleFocusTimer();
+          if (phase === 'done') onCleared();
+        }}
+      >
+        <Icon className="app-header-quick__icon" aria-hidden="true" />
+        <span className="app-header-quick__time">{time}</span>
+      </button>
+      <span className="sr-only" role="status">
+        {phase === 'done' ? 'Focus timer finished' : ''}
+      </span>
+    </div>
+  );
+}
+
+/** A focus block that keeps counting across pages, reloads and tabs. */
+export function HeaderFocusTimer() {
+  const { timer, phase, name, Icon, time } = useFocusTimerView();
+  const menuId = useId();
+  const canReset = phase !== 'idle';
+  const count = FOCUS_PRESETS.length + (canReset ? 1 : 0);
+  const menu = useHeaderSplitMenu(count, {
+    align: 'right',
+    panelWidth: 224,
+    expandOnHover: false,
+  });
 
   const choose = (run: () => void) => () => {
     menu.close();
@@ -102,7 +138,7 @@ export function HeaderFocusTimer() {
       >
         <Icon className="app-header-quick__icon" aria-hidden="true" />
         {phase === 'idle' ? <span className="app-header-quick__label">Focus</span> : null}
-        <span className="app-header-quick__time">{phase === 'done' ? 'Time’s up' : time}</span>
+        <span className="app-header-quick__time">{time}</span>
       </button>
       <button
         ref={menu.caretRef}
@@ -132,7 +168,7 @@ export function HeaderFocusTimer() {
         style={menu.panelStyle}
         onKeyDown={menu.onMenuKeyDown}
       >
-        {PRESETS.map(({ minutes, label }, index) => (
+        {FOCUS_PRESETS.map(({ minutes, label }, index) => (
           <button
             key={minutes}
             type="button"
@@ -158,7 +194,7 @@ export function HeaderFocusTimer() {
             type="button"
             data-header-menu-item
             role="menuitem"
-            tabIndex={menu.focusIndex === PRESETS.length ? 0 : -1}
+            tabIndex={menu.focusIndex === FOCUS_PRESETS.length ? 0 : -1}
             className="app-header-memory-menu__row"
             onClick={choose(resetFocusTimer)}
           >

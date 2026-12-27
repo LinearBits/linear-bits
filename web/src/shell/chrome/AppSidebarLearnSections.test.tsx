@@ -77,8 +77,9 @@ describe('AppSidebarLearnSections', () => {
   it("renders Learn's compact sidebar body and keeps Help docked out of the scrolling tree", () => {
     render(<AppSidebarLearnSections />);
     const learn = screen.getByRole('group', { name: 'Learn' });
-    expect(within(learn).getByTestId('continue-row')).toBeTruthy();
-    expect(within(learn).getByTestId('reviews-section')).toBeTruthy();
+    // The header's Start button carries these two while the sidebar is on screen.
+    expect(within(learn).queryByTestId('continue-row')).toBeNull();
+    expect(within(learn).queryByTestId('reviews-section')).toBeNull();
     expect(within(learn).getByText('My Scratch')).toBeTruthy();
     expect(within(learn).getByRole('group', { name: 'Explore' })).toBeTruthy();
     expect(within(learn).getByText('Game Dojos')).toBeTruthy();
@@ -95,6 +96,8 @@ describe('AppSidebarLearnSections', () => {
   it('closes the overlay drawer once a destination is chosen', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    expect(screen.getByTestId('continue-row')).toBeTruthy();
+    expect(screen.getByTestId('reviews-section')).toBeTruthy();
     fireEvent.click(screen.getByText('Game Dojos'));
     expect(onNavigate).toHaveBeenCalledOnce();
   });

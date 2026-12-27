@@ -78,6 +78,6 @@ describe('StreakBadgePage', () => {
       `[![Self-reported recall streak (not verified by LinearBits)](./linearbits-streak.svg)](${window.location.origin}/streak-badge)`,
     );
     expect(snippet).not.toContain('/api/badge');
-    expect(await screen.findByText(/copied to clipboard/i)).toBeTruthy();
+    expect(await screen.findByText(/^copied$/i)).toBeTruthy();
   });
 });

@@ -81,8 +81,8 @@ export function GameCardArtButton({
       {cta ? (
         <span className="pointer-events-none absolute inset-x-0 bottom-9 flex justify-center opacity-0 transition-opacity group-hover:opacity-100 in-focus-visible:opacity-100 motion-reduce:transition-none">
           <span
-            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-white shadow-lg"
-            style={{ background: color }}
+            className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-black uppercase tracking-wide text-white shadow-lg"
+            style={{ background: `color-mix(in oklab, ${color} 65%, black)` }}
           >
             <PlayIcon aria-hidden="true" className="h-3 w-3" /> {cta}
           </span>

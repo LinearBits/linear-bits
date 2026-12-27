@@ -429,7 +429,7 @@ export default function ExtensionsCatalogView({
                               <span
                                 className={
                                   enabled
-                                    ? 'shrink-0 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-2xs font-semibold text-emerald-500'
+                                    ? 'shrink-0 rounded-full border border-good/35 bg-good/10 px-2 py-0.5 text-[length:max(12px,var(--fs-xs,0.75rem))] font-semibold text-good'
                                     : 'shrink-0 rounded-full border border-edge bg-bg px-2 py-0.5 text-2xs font-medium text-ink3'
                                 }
                               >
