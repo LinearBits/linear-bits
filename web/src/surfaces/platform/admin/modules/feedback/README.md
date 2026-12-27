@@ -12,7 +12,7 @@ Console access rules (including the `support` role's reach) are in
   also mails everyone merged into it; internal tasks never mail. Reporters rate closed tickets
   (`csat`, 1–5) from `/profile#support`. Routes live in `backend/internal/domains/enterprise/feedback/workflow.go`:
   bulk patch (≤100 ids, per-row result), merge, duplicates, activity (audit log + thread + rating),
-  tags, saved replies (create, edit, and delete each audited under `product_feedback` in `kernel.audit_logs`, with ticket rows stored in `crm_ops.tickets` under `ticket_origin = 'product_feedback'`), and
+  tags, saved replies (`{{…}}` variables beyond the ticket's own are asked for before the text goes in, with ready replies to start from in `savedReplyTemplates.ts`; create, edit, and delete each audited under `product_feedback` in `kernel.audit_logs`, with ticket rows stored in `crm_ops.tickets` under `ticket_origin = 'product_feedback'`), and
   `export.csv` (same filters as the inbox, formula-escaped, audited). Writes need `feedback` manage;
   reads need view. The model suggestions are view-level reads in `backend/internal/domains/enterprise/feedback/ml.go`:
   `POST /api/admin/feedback/ml/triage` (≤200 ids) and

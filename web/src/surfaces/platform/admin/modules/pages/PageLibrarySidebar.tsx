@@ -14,6 +14,7 @@ import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { cn } from '@admin/lib/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
+import { PageTemplatePicker, type PageTemplateChoice } from './PageTemplatePicker';
 
 interface PageLibrarySidebarProps {
   pages: PageRecord[];
@@ -31,6 +32,8 @@ interface PageLibrarySidebarProps {
   createTitleRef: RefObject<HTMLInputElement | null>;
   newTitle: string;
   newSlug: string;
+  newTemplate: PageTemplateChoice | null;
+  onNewTemplateChange: (template: PageTemplateChoice | null) => void;
   derivedSlug: string;
   createSlug: string;
   createSlugValid: boolean;
@@ -67,6 +70,8 @@ export function PageLibrarySidebar({
   createTitleRef,
   newTitle,
   newSlug,
+  newTemplate,
+  onNewTemplateChange,
   derivedSlug,
   createSlug,
   createSlugValid,
@@ -127,7 +132,7 @@ export function PageLibrarySidebar({
                 summary:
                   'Every block page the site serves under /pages/<slug>, live or draft. Open one to edit it beside the library.',
                 points: [
-                  'New page asks for a title and an optional slug; the page starts as a draft.',
+                  'New page asks for a title, an optional slug and what to start from; the page starts as a draft.',
                   'Filter by live or draft and search by title or slug.',
                   'A live page is locked; unpublish it to edit, then republish.',
                   'Export CSV writes the listed rows after an audit entry is recorded.',
@@ -204,8 +209,13 @@ export function PageLibrarySidebar({
               value={newTitle}
               disabled={interactionBusy}
               onChange={(e) => onNewTitleChange(e.target.value)}
-              placeholder="Title"
+              placeholder="How to share a study plan"
               onKeyDown={createKeyDown}
+            />
+            <PageTemplatePicker
+              value={newTemplate}
+              disabled={interactionBusy}
+              onChange={onNewTemplateChange}
             />
             <input
               className={cn(inputCls, 'font-mono text-[11px]')}

@@ -1,5 +1,14 @@
-import { useEffect, useState } from 'react';
-import { MegaphoneIcon, MailCheckIcon, SendIcon, SparklesIcon, UsersIcon } from 'lucide-react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
+import {
+  BookmarkPlusIcon,
+  LayoutTemplateIcon,
+  MegaphoneIcon,
+  MailCheckIcon,
+  SendIcon,
+  SparklesIcon,
+  UsersIcon,
+} from 'lucide-react';
+import { publicAppUrl } from '@linearbits/shared/api/config';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { cn } from '@admin/lib/cn';
@@ -18,10 +27,25 @@ import { AdminDisclosure, InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard } from '@admin/shell/StatCard';
 import { ProductUpdateStarterEditor } from './ProductUpdateStarterEditor';
 import {
+  fillProductUpdate,
+  productUpdateAsks,
+  productUpdateBlanks,
+  productUpdateContext,
+  productUpdateTemplate,
+  type ProductUpdateText,
+} from './productUpdateFill';
+import type { ProductUpdateDialogStart } from './ProductUpdateTemplateDialog';
+import {
+  PRODUCT_UPDATE_LIBRARY,
   PRODUCT_UPDATE_STARTERS,
-  resolveStarterBody,
   type ProductUpdateStarter,
 } from './productUpdateTemplates';
+
+const ProductUpdateTemplateDialog = lazy(() =>
+  import('./ProductUpdateTemplateDialog').then((module) => ({
+    default: module.ProductUpdateTemplateDialog,
+  })),
+);
 
 const SUBJECT_MAX_BYTES = 240;
 const BODY_MAX_BYTES = 8000;
@@ -131,6 +155,11 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   const [view, setView] = useState<CampaignView | null>(null);
   const [starters, setStarters] =
     useState<readonly ProductUpdateStarter[]>(PRODUCT_UPDATE_STARTERS);
+  const [library, setLibrary] = useState<readonly ProductUpdateStarter[]>(PRODUCT_UPDATE_LIBRARY);
+  const [appUrl, setAppUrl] = useState(publicAppUrl);
+  const [dialog, setDialog] = useState<ProductUpdateDialogStart | null>(null);
+  const [replaced, setReplaced] = useState<ProductUpdateText | null>(null);
+  const allStarters = useMemo(() => [...starters, ...library], [starters, library]);
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
   const [reviewed, setReviewed] = useState(false);
@@ -142,28 +171,36 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState('');
 
-  const applyStarter = (starter: ProductUpdateStarter) => {
-    if (pending) return;
-    setSubject(starter.subject);
-    setBody(starter.body);
+  const putText = (text: ProductUpdateText) => {
+    setReplaced(subject.trim() || body.trim() ? { subject, body } : null);
+    setSubject(text.subject);
+    setBody(text.body);
     setReviewed(false);
     setError('');
     setNotice('');
+    setDialog(null);
+  };
+
+  const applyStarter = (starter: ProductUpdateStarter) => {
+    if (pending) return;
+    const template = productUpdateTemplate(starter);
+    if (productUpdateAsks(template)) setDialog({ kind: 'fill', starter });
+    else putText(fillProductUpdate(template, productUpdateContext(appUrl)));
   };
 
   const refreshStarters = async () => {
     const result = await platformFetchStatus<{
       appUrl?: string;
       starters?: ProductUpdateStarter[];
+      library?: ProductUpdateStarter[];
     }>('/api/admin/engagement/product-updates/starters');
-    if (result.ok && Array.isArray(result.data?.starters) && result.data.starters.length > 0) {
-      setStarters(
-        result.data.starters.map((s) => ({
-          ...s,
-          body: s.body || resolveStarterBody(s.bodyTemplate ?? '', result.data?.appUrl),
-        })),
-      );
-    }
+    if (!result.ok || !Array.isArray(result.data?.starters)) return;
+    const { starters: stored, library: ready } = result.data;
+    if (typeof result.data.appUrl === 'string') setAppUrl(result.data.appUrl);
+    if (stored.length > 0) setStarters(stored);
+    const ids = new Set(stored.map((starter) => starter.id));
+    // A server from before the library existed sends none, so the bundled one stands in.
+    setLibrary((ready ?? PRODUCT_UPDATE_LIBRARY).filter((starter) => !ids.has(starter.id)));
   };
 
   const refresh = async () => {
@@ -184,6 +221,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
   // accented or emoji-heavy copy could pass here and be refused there.
   const overLimit =
     utf8Length(subject.trim()) > SUBJECT_MAX_BYTES || utf8Length(body.trim()) > BODY_MAX_BYTES;
+  const blanks = pending ? [] : productUpdateBlanks({ subject, body });
 
   const queue = async () => {
     if (
@@ -191,6 +229,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
       busy ||
       !reviewed ||
       overLimit ||
+      blanks.length > 0 ||
       subject.trim().length === 0 ||
       body.trim().length < 10
     )
@@ -229,6 +268,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
     setPending(null);
     setSubject('');
     setBody('');
+    setReplaced(null);
     setReviewed(false);
     setNotice('Campaign queued. Delivery follows each recipient’s current preference.');
     void refresh();
@@ -322,14 +362,62 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
                 </button>
               ))}
             </div>
-            <ProductUpdateStarterEditor starters={starters} onSaved={refreshStarters} />
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                disabled={Boolean(pending)}
+                aria-haspopup="dialog"
+                onClick={() => setDialog({ kind: 'browse' })}
+              >
+                <LayoutTemplateIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                {`Browse all ${allStarters.length} templates`}
+              </button>
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                disabled={!subject.trim() && !body.trim()}
+                aria-haspopup="dialog"
+                onClick={() => setDialog({ kind: 'save', text: { subject, body } })}
+              >
+                <BookmarkPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                Save as my template
+              </button>
+            </div>
+            <ProductUpdateStarterEditor
+              starters={starters}
+              library={library}
+              appUrl={appUrl}
+              onSaved={refreshStarters}
+            />
           </div>
+          {replaced && !pending ? (
+            <p role="status" className="m-0 flex flex-wrap items-center gap-2 text-xs text-ink2">
+              The template took the place of your draft.
+              <button
+                tabIndex={0}
+                type="button"
+                className={btnCls}
+                onClick={() => {
+                  setSubject(replaced.subject);
+                  setBody(replaced.body);
+                  setReplaced(null);
+                  setReviewed(false);
+                }}
+              >
+                Undo
+              </button>
+            </p>
+          ) : null}
           <label className="text-[11px] font-semibold text-ink3">
             Subject
             <input
               value={subject}
               disabled={Boolean(pending)}
               maxLength={240}
+              placeholder="New in LinearBits: code replay"
               onChange={(event) => {
                 setSubject(event.target.value);
                 setReviewed(false);
@@ -344,6 +432,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
               disabled={Boolean(pending)}
               maxLength={8000}
               rows={6}
+              placeholder={'Hi there,\n\nYou can now play any solution back step by step.'}
               onChange={(event) => {
                 setBody(event.target.value);
                 setReviewed(false);
@@ -360,6 +449,11 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
               </p>
             </div>
           )}
+          {blanks.length > 0 ? (
+            <p role="alert" className="m-0 text-xs text-warn">
+              {`Fill in or remove before you queue it: ${blanks.join(', ')}.`}
+            </p>
+          ) : null}
           <label className="flex items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
@@ -377,6 +471,7 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
               !reviewed ||
               busy ||
               overLimit ||
+              blanks.length > 0 ||
               !subject.trim() ||
               body.trim().length < 10
             }
@@ -426,6 +521,17 @@ export function ProductUpdateComposer({ reload = 0 }: { reload?: number }) {
           </div>
         </div>
       )}
+      {dialog ? (
+        <Suspense fallback={null}>
+          <ProductUpdateTemplateDialog
+            start={dialog}
+            starters={allStarters}
+            appUrl={appUrl}
+            onUse={putText}
+            onClose={() => setDialog(null)}
+          />
+        </Suspense>
+      ) : null}
     </section>
   );
 }

@@ -509,6 +509,8 @@ export function ConfirmDialog(props: {
   destructive?: boolean;
   /** Typed before the button unlocks, for a loss nobody can undo. Passing it blank still asks. */
   confirmText?: string | null | undefined;
+  /** Something to know before confirming, under the description. */
+  children?: ReactNode;
   onConfirm: () => Promise<void> | void;
 }) {
   const { open, onClose, title, description, onConfirm } = props;
@@ -576,6 +578,7 @@ export function ConfirmDialog(props: {
         </>
       }
     >
+      {props.children}
       {asksTyping ? (
         <TypedConfirmField
           phrase={phrase}

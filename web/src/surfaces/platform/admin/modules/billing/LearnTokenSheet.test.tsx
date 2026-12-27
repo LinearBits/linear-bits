@@ -116,7 +116,7 @@ describe('LearnTokenSheet', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Reason is required');
     expect(adjustLearnTokens).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'refund failed run' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Grant/ }));
@@ -133,7 +133,7 @@ describe('LearnTokenSheet', () => {
   it('confirms a deduction and sends a negative delta', async () => {
     renderSheet();
     await screen.findByText('40');
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'reverse duplicate grant' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Deduct/ }));
@@ -153,7 +153,7 @@ describe('LearnTokenSheet', () => {
     renderSheet();
     await screen.findByText('40');
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '50' } });
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'reverse duplicate grant' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Deduct/ }));
@@ -167,7 +167,7 @@ describe('LearnTokenSheet', () => {
     renderSheet();
     await screen.findByText('40');
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '100001' } });
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'goodwill' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Grant/ }));
@@ -180,7 +180,7 @@ describe('LearnTokenSheet', () => {
     vi.mocked(adjustLearnTokens).mockResolvedValueOnce({ ok: false, status: 503, error: 'down' });
     renderSheet();
     await screen.findByText('40');
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'fix' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Grant/ }));
@@ -192,7 +192,7 @@ describe('LearnTokenSheet', () => {
     expect(calls[1]![2]).toBe(calls[0]![2]);
 
     vi.mocked(adjustLearnTokens).mockResolvedValueOnce({ ok: false, status: 503, error: 'down' });
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'fix' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Grant/ }));
@@ -211,7 +211,7 @@ describe('LearnTokenSheet', () => {
     vi.mocked(adjustLearnTokens).mockResolvedValueOnce({ ok: false, status: 0, error: 'offline' });
     renderSheet();
     await screen.findByText('40');
-    const reason = screen.getByPlaceholderText(/refund failed run/);
+    const reason = screen.getByPlaceholderText(/Refund for a run that failed/);
     fireEvent.change(reason, { target: { value: 'fix' } });
     fireEvent.click(screen.getByRole('button', { name: /Grant/ }));
     await waitFor(() => expect(adjustLearnTokens).toHaveBeenCalledTimes(1));
@@ -234,7 +234,7 @@ describe('LearnTokenSheet', () => {
     vi.mocked(adjustLearnTokens).mockRejectedValueOnce(new Error('ledger offline'));
     renderSheet();
     await screen.findByText('40');
-    fireEvent.change(screen.getByPlaceholderText(/refund failed run/), {
+    fireEvent.change(screen.getByPlaceholderText(/Refund for a run that failed/), {
       target: { value: 'goodwill' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Grant/ }));

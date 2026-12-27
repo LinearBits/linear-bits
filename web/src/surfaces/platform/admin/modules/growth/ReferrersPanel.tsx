@@ -7,6 +7,8 @@ import { useAuth } from '@admin/shell/adminAuth';
 import { AdminTable, type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { btnCls, dangerCls, ErrorRetry, Field, inputCls } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { REFERRAL_DISABLE_REASONS } from '@admin/shell/forms/readyReasons';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
@@ -476,6 +478,13 @@ function DisableCodeDialog({
             onChange={(event) => setReason(event.target.value)}
           />
         </Field>
+        <ReasonPicks
+          className="mt-1.5"
+          reasons={REFERRAL_DISABLE_REASONS}
+          value={reason}
+          maxLength={REFERRAL_REASON_MAX}
+          onPick={setReason}
+        />
         {error ? (
           <p role="alert" className="mt-2 text-xs text-bad">
             {error}

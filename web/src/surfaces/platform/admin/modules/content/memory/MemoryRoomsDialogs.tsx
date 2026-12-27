@@ -1,5 +1,11 @@
 import { BadgeCheckIcon, Loader2Icon } from 'lucide-react';
 import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import {
+  ROOM_RESET_REASONS,
+  SCENE_PUBLISH_REASONS,
+  SCENE_UNPUBLISH_REASONS,
+} from '@admin/shell/forms/readyReasons';
 import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';
 import { MemoryRoomDotsDialog } from './MemoryRoomDotsDialog';
@@ -121,6 +127,12 @@ export function MemoryRoomsDialogs({
                 onChange={(event) => onResetReasonChange(event.target.value)}
               />
             </Field>
+            <ReasonPicks
+              reasons={ROOM_RESET_REASONS}
+              value={resetReason}
+              disabled={resetSaving}
+              onPick={onResetReasonChange}
+            />
             {resetError ? (
               <p role="alert" className="text-xs text-bad">
                 {resetError}
@@ -181,6 +193,14 @@ export function MemoryRoomsDialogs({
                 onChange={(event) => onStatusReasonChange(event.target.value)}
               />
             </Field>
+            <ReasonPicks
+              reasons={
+                pendingStatus.to === 'published' ? SCENE_PUBLISH_REASONS : SCENE_UNPUBLISH_REASONS
+              }
+              value={statusReason}
+              disabled={statusSaving}
+              onPick={onStatusReasonChange}
+            />
             <Field
               label="Status note (optional)"
               hint="Stays on the room for the next operator. Never shown to learners."

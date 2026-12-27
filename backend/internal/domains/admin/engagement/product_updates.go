@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -61,6 +62,12 @@ func (h *Handler) handleGetProductUpdates(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
+// productUpdateEmailBody is the whole text one recipient gets: the reviewed
+// message, unchanged, then their own unsubscribe link.
+func productUpdateEmailBody(message, unsubscribe string) string {
+	return message + "\n\nStop product updates: " + unsubscribe + "\n"
+}
+
 func validProductUpdate(in productUpdateInput) bool {
 	if !pgkit.IsCanonicalUUID(in.ID) {
 		return false
@@ -70,6 +77,9 @@ func validProductUpdate(in productUpdateInput) bool {
 	return len(in.Subject) > 0 && len(in.Subject) <= 240 && !strings.ContainsAny(in.Subject, "\r\n") &&
 		len(in.Body) >= 10 && len(in.Body) <= 8000
 }
+
+// templateBlank is a value a template still asks for: {{feature}} or [[Feature]].
+var templateBlank = regexp.MustCompile(`\{\{[^{}\n]*\}\}|\[\[[^\[\]\n]+\]\]`)
 
 func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).IsPlatformOwner)
@@ -96,6 +106,11 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	in.Subject, in.Body = strings.TrimSpace(in.Subject), strings.TrimSpace(in.Body)
+	// A sent email cannot be called back, so a blank is refused here as well as in the composer.
+	if blank := templateBlank.FindString(in.Subject + "\n" + in.Body); blank != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, "fill in "+blank+" before you send this")
+		return
+	}
 	stored, err := h.createProductUpdateCampaign(r.Context(), actor, r, in)
 	if errors.Is(err, errProductUpdateConflict) {
 		httputil.WriteErr(w, http.StatusConflict, "campaign id already belongs to different content")
@@ -145,7 +160,7 @@ func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignC
 				if _, err := notificationemail.LoadLocation(timezone); err != nil {
 					timezone = "UTC"
 				}
-				body := c.Body + "\n\nStop product updates: " + unsubscribe + "\n"
+				body := productUpdateEmailBody(c.Body, unsubscribe)
 				batch = append(batch, notificationemail.ResolvedEntry{
 					Params: notificationemail.Params{
 						ProfileID: recipient.ID, Workspace: notificationemail.WorkspaceCandidate,

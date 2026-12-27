@@ -80,6 +80,27 @@ export function blockSnippet(node: BlockNode): string {
   return '';
 }
 
+const BLANK = /\[\[([^[\]\n]+)\]\]/g;
+
+/** Template blanks nobody replaced yet. Code is left out: `[[` is ordinary there. */
+export function pageBlanks(root: readonly BlockNode[]): string[] {
+  const found = new Set<string>();
+  const read = (value: unknown): void => {
+    if (typeof value === 'string') {
+      for (const match of value.matchAll(BLANK)) found.add(match[1]!.trim());
+    } else if (Array.isArray(value)) value.forEach(read);
+    else if (value && typeof value === 'object') Object.values(value).forEach(read);
+  };
+  const walk = (nodes: readonly BlockNode[]) => {
+    for (const node of nodes) {
+      if (node.pluginId !== 'codeSnippet') read(node.data);
+      if (node.children) walk(node.children);
+    }
+  };
+  walk(root);
+  return [...found];
+}
+
 export function validPageSlug(value: string): boolean {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 }

@@ -1,7 +1,7 @@
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { ConfirmDialog } from '@admin/shell/overlays';
-import { HERO_NOTICE } from './pagesHelpers';
+import { HERO_NOTICE, pageBlanks } from './pagesHelpers';
 
 export type PendingDiscard =
   { kind: 'open'; id: string; forceReload: boolean } | { kind: 'create' };
@@ -55,6 +55,7 @@ export function PageConfirmDialogs({
   onCloseBlockRemoval,
   onConfirmBlockRemoval,
 }: PageConfirmDialogsProps) {
+  const blanks = draft && confirmPublish ? pageBlanks(draft.content.root) : [];
   return (
     <>
       {draft && canEditPage ? (
@@ -66,7 +67,13 @@ export function PageConfirmDialogs({
             description={`“${draft.title}” becomes public at ${publicAppUrl()}/pages/${draft.slug} for every visitor.`}
             confirmLabel="Publish page"
             onConfirm={onConfirmPublish}
-          />
+          >
+            {blanks.length > 0 ? (
+              <p role="note" className="m-0 text-xs text-warn">
+                {`Visitors will see ${blanks.length === 1 ? '1 blank' : `${blanks.length} blanks`} from the template: ${blanks.slice(0, 3).join('; ')}${blanks.length > 3 ? '; and more' : ''}.`}
+              </p>
+            ) : null}
+          </ConfirmDialog>
           <ConfirmDialog
             open={confirmUnpublish}
             onClose={onCloseUnpublish}
