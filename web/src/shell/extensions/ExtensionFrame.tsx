@@ -131,6 +131,14 @@ function ExtensionFailure({ label }: { label: string }) {
     >
       <p className="font-semibold text-ink">{label} stopped working.</p>
       <p>The rest of the app is unaffected. Reload the page to try again.</p>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => window.location.reload()}
+        className="mt-2 inline-flex min-h-8 items-center rounded-md border border-edge bg-panel2 px-3 text-xs font-semibold text-ink hover:border-accent/50"
+      >
+        Reload page
+      </button>
     </div>
   );
 }

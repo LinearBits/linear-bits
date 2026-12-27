@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it } from 'vitest';
-import { isImeComposing, isInteractiveTarget } from './keyboard';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chordHint, isImeComposing, isInteractiveTarget } from './keyboard';
 
 describe('keyboard target guards', () => {
   it('protects native and role-based controls from global studio shortcuts', () => {
@@ -22,5 +22,17 @@ describe('isImeComposing', () => {
     expect(isImeComposing({ keyCode: 13, isComposing: true })).toBe(true);
     expect(isImeComposing({ keyCode: 229 })).toBe(true);
     expect(isImeComposing({ keyCode: 13, nativeEvent: { isComposing: false } })).toBe(false);
+  });
+});
+
+describe('chordHint', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('writes Apple glyphs on a Mac and key names elsewhere', () => {
+    vi.stubGlobal('navigator', { platform: 'MacIntel', userAgent: 'Macintosh' });
+    expect(chordHint('⌘⇧L')).toBe('⌘⇧L');
+    vi.stubGlobal('navigator', { platform: 'Win32', userAgent: 'Windows NT 10.0' });
+    expect(chordHint('⌘⇧L')).toBe('Ctrl+Shift+L');
+    expect(chordHint('⌘⏎')).toBe('Ctrl+Enter');
   });
 });

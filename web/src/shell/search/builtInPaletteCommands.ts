@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import type { FeatureFlagKey } from '@/lib/featureFlags';
 import { writeClipboardText } from '@/platform/clipboard';
 import { OPEN_STUDIO_SHORTCUTS_EVENT } from '@/lib/navigation/studioShortcuts';
@@ -380,7 +381,7 @@ export function buildBuiltInPaletteCommands(
     {
       id: 'collab:hub',
       label: 'Open Collaboration Hub',
-      hint: '⌘⇧L',
+      hint: chordHint('⌘⇧L'),
       keywords: [
         'collaborate',
         'share',

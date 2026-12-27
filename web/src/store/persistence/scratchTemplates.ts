@@ -206,7 +206,7 @@ export const DEFAULT_SCRATCH_LANG: ScratchLang = DEFAULT_PROGRAMMING_LANGUAGE;
 
 /** A runnable hello-world per language, so a blank pad runs as soon as it opens. */
 export const BLANK_CODE_STARTERS: Readonly<Record<ScratchLang, string>> = {
-  java: `// Scratchpad: write code and press Run (⌘+Enter)
+  java: `// Scratchpad: write code and press Run (Cmd/Ctrl+Enter)
 
 public class Main {
     public static void main(String[] args) {
@@ -214,11 +214,11 @@ public class Main {
     }
 }
 `,
-  python: `# Scratchpad: write code and press Run (⌘+Enter)
+  python: `# Scratchpad: write code and press Run (Cmd/Ctrl+Enter)
 
 print("Hello, LinearBits Scratchpad!")
 `,
-  go: `// Scratchpad: write code and press Run (⌘+Enter)
+  go: `// Scratchpad: write code and press Run (Cmd/Ctrl+Enter)
 package main
 
 import "fmt"
@@ -227,11 +227,11 @@ func main() {
 	fmt.Println("Hello, LinearBits Scratchpad!")
 }
 `,
-  typescript: `// Scratchpad: write code and press Run (⌘+Enter)
+  typescript: `// Scratchpad: write code and press Run (Cmd/Ctrl+Enter)
 
 console.log("Hello, LinearBits Scratchpad!");
 `,
-  javascript: `// Scratchpad: write code and press Run (⌘+Enter)
+  javascript: `// Scratchpad: write code and press Run (Cmd/Ctrl+Enter)
 
 console.log("Hello, LinearBits Scratchpad!");
 `,

@@ -82,6 +82,23 @@ export function shortcutHint(key: string): string {
   return modifier === '⌘' ? `⌘${key}` : `${modifier}+${key}`;
 }
 
+const PC_KEYS: Readonly<Record<string, string>> = {
+  '⌘': 'Ctrl',
+  '⇧': 'Shift',
+  '⌥': 'Alt',
+  '⏎': 'Enter',
+};
+
+/** One key cap as this platform writes it: "⇧" stays on Apple, "Shift" elsewhere. */
+export function keyCapLabel(key: string): string {
+  return primaryModifierLabel() === '⌘' ? key : (PC_KEYS[key] ?? key);
+}
+
+/** A chord written in Apple glyphs, as this platform writes it: "⌘⇧L" / "Ctrl+Shift+L". */
+export function chordHint(chord: string): string {
+  return primaryModifierLabel() === '⌘' ? chord : Array.from(chord, keyCapLabel).join('+');
+}
+
 export function altShortcutHint(key: string): string {
   return primaryModifierLabel() === '⌘' ? `⌥${key}` : `Alt+${key}`;
 }
