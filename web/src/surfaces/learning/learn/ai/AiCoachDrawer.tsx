@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { Loader2Icon, Trash2Icon } from 'lucide-react';
 import {
   confirmAiCoachTool,
@@ -24,6 +23,7 @@ import {
   consumeAiCoachDraftPrompt,
   useAiCoachDrawerState,
 } from '@/store/study/aiCoachDrawerStore';
+import { confirmDeleteConversation } from './confirmDeleteConversation';
 import { useCoachDrawerDismissal } from './useCoachDrawerDismissal';
 import { useMcpToolsPref } from './useMcpToolsPref';
 import {
@@ -233,12 +233,7 @@ export function AiCoachDrawer() {
     if (deletingRef.current) return;
     deletingRef.current = true;
     try {
-      const confirmed = await requestConfirm({
-        title: 'Delete conversation?',
-        body: 'This conversation and its answers are deleted. This cannot be undone.',
-        confirmLabel: 'Delete conversation',
-      });
-      if (!confirmed) return;
+      if (!(await confirmDeleteConversation())) return;
       await deleteAiCoachThread(id);
       const next = threads.filter((t) => t.id !== id);
       setThreads((prev) => prev.filter((t) => t.id !== id));

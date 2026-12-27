@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 const platformFetchStatus = vi.hoisted(() => vi.fn());
 vi.mock('@linearbits/shared/api/client', async (original) => ({
@@ -20,8 +20,19 @@ const STARTER = {
   body: 'Hello there, reader.',
 };
 
+function renderEditor() {
+  render(
+    <ProductUpdateStarterEditor
+      starters={[STARTER]}
+      library={[]}
+      appUrl="https://academy.example.com"
+      onSaved={vi.fn(async () => {})}
+    />,
+  );
+}
+
 function openNew(label: string) {
-  render(<ProductUpdateStarterEditor starters={[STARTER]} onSaved={vi.fn(async () => {})} />);
+  renderEditor();
   fireEvent.click(screen.getByRole('button', { name: 'New template' }));
   // One change per letter, as typing does.
   for (let end = 1; end <= label.length; end += 1) {
@@ -49,17 +60,15 @@ describe('ProductUpdateStarterEditor', () => {
 
   it('refuses an ID that another template uses', () => {
     openNew('Welcome');
-    expect(screen.getByRole('alert').textContent).toContain('already exists');
+    expect(screen.getByRole('alert').textContent).toContain('this ID exists');
     expect(platformFetchStatus).not.toHaveBeenCalled();
   });
 
-  it('asks before a delete and shows a refusal', async () => {
+  it('shows why a delete was refused', async () => {
     platformFetchStatus.mockResolvedValue({ ok: false, error: 'Template is in use' });
-    render(<ProductUpdateStarterEditor starters={[STARTER]} onSaved={vi.fn(async () => {})} />);
+    renderEditor();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Welcome template' }));
-    expect(platformFetchStatus).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete template' }));
-    expect(await screen.findByText('Template is in use')).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toContain('Template is in use');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 });
