@@ -85,7 +85,7 @@ Components use Tailwind classes that map to the host's theme variables, such as 
 | Dialogs and panels  | `SectionedDialog`, `SidePanel`, `ConfirmationModal`, `TextConfirmDialog`                                           |
 | Status and feedback | `Notice`, `Admonition`, `EmptyState`, `AlertError`, `BannerStack`, `Skeleton`, `useToast`, `Chip`                  |
 | Data display        | `Table`, `MetricCard`, `Meter`, `SparklineSvg`, `AuditDiffViewer`, `CodeBlock`, `FilterPopover`, `SortDropdown`    |
-| Page layout         | `PageContainer`, `PageSection`, `PageBreadcrumbs`, `WorkspacePageHeader`, `InnerSideMenu`, `SidebarFrame`          |
+| Page layout         | `PageContainer`, `PageSplitSection`, `PageBreadcrumbs`, `WorkspacePageHeader`, `InnerSideMenu`, `SidebarFrame`     |
 | Accessibility hooks | `useFocusTrap`, `useBodyScrollLock`, `useAnchoredPopover`, `usePopoverDismiss`, `announce`, `prefersReducedMotion` |
 | Helpers             | `cn`, `cx`, `copyToClipboard`, `relativeTime`, `formatShortcutKeys`                                                |
 | Tokens              | `nodeText`, `chromeText`, `RADIUS_CTRL`, `RADIUS_SHELL`, `VIZ_EASE`, `TONE_CHIP`, `normalizeUiTone`                |

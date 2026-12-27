@@ -164,8 +164,8 @@ export function BillingSection({
   // free card is routed there rather than to a checkout that cannot sell it.
   const labelFor = featureLabeler(model);
   // One Pro card behind the same cycle toggle every other pricing surface uses.
-  // null until the catalog answers — see LandingPricing for why this is not
-  // seeded with a concrete cycle.
+  // null until the catalog answers so the cycle toggle does not jump once
+  // weekly arrives.
   const [cycle, setCycle] = useState<BillingCycle | null>(null);
   const promoParked = useParkedPromoCode();
   const activeCycle = cycle ?? defaultCycle(model.availableCycles, { promoParked });

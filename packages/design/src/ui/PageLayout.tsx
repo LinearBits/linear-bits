@@ -117,10 +117,6 @@ export function PageSectionContent({ className, ...props }: HTMLAttributes<HTMLD
   return <div data-slot="page-section-content" className={cn('min-w-0', className)} {...props} />;
 }
 
-/** Canonical Supabase alias for `PageSplitSection` (vertical or 1:2 horizontal split). */
-export const PageSection = PageSplitSection;
-export type PageSectionProps = PageSplitSectionProps;
-
 /* ========================================================================== */
 /* Supabase Composable StudioPageHeader (packages/ui-patterns/PageHeader)     */
 /* ========================================================================== */
@@ -218,92 +214,6 @@ export function PageHeaderAside({ className, ...props }: HTMLAttributes<HTMLDivE
     <div
       data-slot="page-header-aside"
       className={cn('flex shrink-0 items-center gap-2', className)}
-      {...props}
-    />
-  );
-}
-
-/* ========================================================================== */
-/* Supabase Studio Scaffold (apps/studio/components/layouts/Scaffold.tsx)     */
-/* ========================================================================== */
-
-export interface ScaffoldContainerProps extends HTMLAttributes<HTMLDivElement> {
-  readonly size?: PageContainerSize | undefined;
-  readonly bottomPadding?: boolean | undefined;
-}
-
-export function ScaffoldContainer({
-  size = 'default',
-  bottomPadding = false,
-  className,
-  ...props
-}: ScaffoldContainerProps) {
-  return (
-    <PageContainer
-      size={size}
-      data-slot="scaffold-container"
-      className={cn(bottomPadding && 'pb-16', className)}
-      {...props}
-    />
-  );
-}
-
-export function ScaffoldHeader({ className, ...props }: HTMLAttributes<HTMLElement>) {
-  return (
-    <header
-      data-slot="scaffold-header"
-      className={cn('flex w-full flex-col gap-1.5 py-6', className)}
-      {...props}
-    />
-  );
-}
-
-export function ScaffoldSection({
-  isFullWidth = false,
-  className,
-  ...props
-}: HTMLAttributes<HTMLElement> & { readonly isFullWidth?: boolean | undefined }) {
-  return (
-    <section
-      data-slot="scaffold-section"
-      className={cn(
-        'min-w-0 py-8 first:pt-6',
-        isFullWidth ? 'flex flex-col gap-4' : 'grid gap-4 @3xl:grid-cols-12 @3xl:gap-8',
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
-export function ScaffoldSectionTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return (
-    <h2
-      data-slot="scaffold-section-title"
-      className={cn('m-0 heading-section text-ink', className)}
-      {...props}
-    />
-  );
-}
-
-export function ScaffoldSectionDescription({
-  className,
-  ...props
-}: HTMLAttributes<HTMLParagraphElement>) {
-  return (
-    <p
-      data-slot="scaffold-section-description"
-      className={cn('m-0 text-sm leading-relaxed text-foreground-light', className)}
-      {...props}
-    />
-  );
-}
-
-export function ScaffoldSectionContent({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      data-slot="scaffold-section-content"
-      className={cn('min-w-0 @3xl:col-span-8', className)}
       {...props}
     />
   );

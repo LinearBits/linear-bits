@@ -1534,9 +1534,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 includeDependenciesRecursively: false,
               },
               {
-                // Two ~250-byte hash helpers the landing's pricing links always load together.
                 name: 'pricing-anchors',
-                test: /src[\\/]surfaces[\\/](?:marketing[\\/]home[\\/]pricingAnchor|commerce[\\/]billing[\\/]pages[\\/]pricingCompareIntent)\.ts$/,
+                test: /src[\\/]surfaces[\\/]commerce[\\/]billing[\\/]pages[\\/]pricingCompareIntent\.ts$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,

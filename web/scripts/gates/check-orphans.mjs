@@ -34,10 +34,6 @@ const TEST_ONLY_VISUAL_MODULES = new Set([
 ]);
 
 const TEST_ONLY_CONTRACT_MODULES = new Set([
-  // The dedicated Pricing page owns the live sales flow. LandingPricing.test.tsx
-  // retains the previous landing-section and anchor contracts.
-  'src/surfaces/marketing/home/LandingPricing.tsx',
-  'src/surfaces/marketing/home/pricingAnchor.ts',
   'src/content/dojo/problem/loadProblemDojoDefinition.ts',
   'src/lib/_generated/discoveredErpPacks.ts',
   // OSS fallback role taxonomy mirror used by siteConfig.test.ts when ../linear-job is absent.

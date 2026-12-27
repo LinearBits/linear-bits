@@ -12,11 +12,11 @@ import { describe, expect, it } from 'vitest';
  */
 const HOME_DIR = fileURLToPath(new URL('.', import.meta.url));
 
-/** `city/` is the cast data; `LandingPricing*` belongs to the pricing surface. */
+/** `city/` is the cast data. */
 function isLandingSource(path: string): boolean {
   const rel = relative(HOME_DIR, path);
   if (!/\.(ts|tsx)$/.test(rel) || /\.test\.(ts|tsx)$/.test(rel)) return false;
-  return !rel.startsWith('city/') && !rel.startsWith('LandingPricing');
+  return !rel.startsWith('city/');
 }
 
 function landingSources(dir: string = HOME_DIR): string[] {
