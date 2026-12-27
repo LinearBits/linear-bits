@@ -28,6 +28,7 @@ const GATE_FILES = [
   'surfaces/learning/learn/plans/PlanRunner.tsx',
   'surfaces/learning/panels/problem/run-studio/RunStudioToolbar.tsx',
   'surfaces/commerce/billing/cards/ContentLockChip.tsx',
+  'surfaces/learning/learn/premium/ProSolutionLanguageGate.tsx',
   'surfaces/learning/learn/premium/CatalogItemGate.tsx',
   'surfaces/learning/learn/premium/TokenWall.tsx',
   'surfaces/learning/learn/premium/lockedAffordances.tsx',
@@ -39,8 +40,8 @@ const GATE_FILES = [
   'surfaces/learning/learn/studio/components/typealong/TypeAlongCustomize.tsx',
   'surfaces/learning/learn/studio/components/typealong/TypeAlongHeaderActions.tsx',
   'surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet.tsx',
-  'surfaces/learning/panels/problem/CodeShapeTrigger.tsx',
-  'surfaces/learning/panels/problem/run-studio/CodeInsightPopover.tsx',
+  'components/code/CodeShapeTrigger.tsx',
+  'surfaces/learning/learn/problems/CodeInsightPopover.tsx',
 ];
 
 /** "Pro" as a plan name in a rendered string — not `PRO_` constants or types. */
