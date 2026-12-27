@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { Link, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LeaveGuard, useUnsavedChanges } from './UnsavedChanges';
 
 /** happy-dom has no `window.event`, which browsers set while a listener runs. */
@@ -121,5 +121,47 @@ describe('LeaveGuard', () => {
     type();
     press('Go');
     expect(screen.getByText('Other page')).toBeTruthy();
+  });
+
+  it('asks on browser Back while unsaved, keeps edits if cancelled, and replays on confirm', () => {
+    const onTraverse = (event: PopStateEvent) => {
+      const gate = new Event('linearbits:back-forward', { cancelable: true });
+      window.dispatchEvent(gate);
+      if (gate.defaultPrevented) event.stopImmediatePropagation();
+    };
+    window.addEventListener('popstate', onTraverse);
+    const go = vi.spyOn(window.history, 'go').mockImplementation(() => {});
+    try {
+      window.history.replaceState({ idx: 3 }, '', '/form');
+      show();
+      type();
+
+      const router = vi.fn();
+      window.addEventListener('popstate', router);
+      window.history.replaceState({ idx: 2 }, '', '/other');
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { idx: 2 } }));
+      });
+      window.removeEventListener('popstate', router);
+
+      expect(router).not.toHaveBeenCalled();
+      expect(go).toHaveBeenCalledWith(1);
+      expect(screen.getByRole('alertdialog', { name: 'Discard changes?' })).toBeTruthy();
+
+      press('Keep editing');
+      expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Mug');
+
+      go.mockClear();
+      window.history.replaceState({ idx: 2 }, '', '/other');
+      act(() => {
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { idx: 2 } }));
+      });
+      press('Discard changes');
+      expect(go).toHaveBeenLastCalledWith(-1);
+    } finally {
+      window.removeEventListener('popstate', onTraverse);
+      vi.restoreAllMocks();
+      window.history.replaceState(null, '', '/');
+    }
   });
 });
