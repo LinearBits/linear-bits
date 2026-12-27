@@ -51,6 +51,7 @@ func TestJobsRoutesMountBesideLearnWithoutConflict(t *testing.T) {
 		{http.MethodPut, "/api/jobs/apply-preferences"},
 		{http.MethodPost, "/api/jobs/11111111-1111-4111-8111-111111111111/apply"},
 		{http.MethodGet, "/api/jobs/credits"},
+		{http.MethodGet, "/api/jobs/postings/11111111-1111-4111-8111-111111111111"},
 		{http.MethodGet, "/api/jobs/notifications/preferences"},
 		{http.MethodPut, "/api/jobs/notifications/preferences"},
 		{http.MethodGet, "/api/jobs/notifications/stream"},
