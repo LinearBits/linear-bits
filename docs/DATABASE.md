@@ -545,7 +545,9 @@ When shared durable object storage (`STORAGE_PROVIDER=s3` / Railway Bucket with 
 configured) is mounted on the Pad API, multi-megabyte binary and archival payloads are stored in
 the bucket instead of PostgreSQL, keeping only metadata, verification digests, and `storage_key`
 pointers in the database (local disk and unconfigured development setups continue falling back to
-the legacy database columns):
+the legacy database columns). For S3-compatible endpoints, uploads send a fixed content length.
+The API streams readers with a known size directly over HTTPS and stages unknown-length streams
+in a temporary file to measure them before sending.
 
 | Table | Bucket prefix | Payload kept out of Postgres | Cleanup lifecycle |
 | --- | --- | --- | --- |
