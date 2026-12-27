@@ -98,7 +98,12 @@ case "$file_path" in
     fi
     ;;
   *.ts|*.tsx|*.mts|*.cts|*.js|*.jsx|*.mjs|*.cjs|*.json|*.jsonc|*.css|*.md|*.mdx|*.yaml|*.yml)
-    if [[ -x "$project_dir/node_modules/.bin/oxfmt" ]]; then
+    # Prettier owns web/ (ignored by .oxfmtrc.jsonc); run it directly there to avoid no-oping via oxfmt.
+    if [[ "$file_path" == "$project_dir/web/"* ]] && [[ -x "$project_dir/web/node_modules/.bin/prettier" ]]; then
+      run_cmd "$project_dir/web/node_modules/.bin/prettier" --write --log-level warn "$file_path" || true
+    elif [[ "$file_path" == "$project_dir/web/"* ]] && [[ -x "$project_dir/node_modules/.bin/prettier" ]]; then
+      run_cmd "$project_dir/node_modules/.bin/prettier" --write --log-level warn "$file_path" || true
+    elif [[ -x "$project_dir/node_modules/.bin/oxfmt" ]]; then
       run_cmd "$project_dir/node_modules/.bin/oxfmt" --no-error-on-unmatched-pattern "$file_path" || true
     elif [[ -x "$project_dir/web/node_modules/.bin/prettier" ]]; then
       run_cmd "$project_dir/web/node_modules/.bin/prettier" --write --log-level warn "$file_path" || true

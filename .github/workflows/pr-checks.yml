@@ -17,6 +17,13 @@ jobs:
   docs-and-oss-proof:
     outputs:
       docs-only: ${{ steps.scope.outputs.docs-only }}
+      shared-anim: ${{ steps.scope.outputs.shared-anim }}
+      learn-ext: ${{ steps.scope.outputs.learn-ext }}
+      content-pipeline: ${{ steps.scope.outputs.content-pipeline }}
+      learn-web: ${{ steps.scope.outputs.learn-web }}
+      learn-detached-ml: ${{ steps.scope.outputs.learn-detached-ml }}
+      backend-oss: ${{ steps.scope.outputs.backend-oss }}
+      backend-full: ${{ steps.scope.outputs.backend-full }}
       erp-database: ${{ steps.scope.outputs.erp-database }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -25,19 +32,155 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Check for a documentation-only diff
+      - name: Classify changed paths
         id: scope
+        shell: bash
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          # Missing history, first pushes and merge queues keep the full suite.
-          if [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] && git diff --quiet "$BASE" HEAD -- . ':!docs/' ':!README.md'; then
-            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          set -euo pipefail
+          emit_all() {
+            local docs_only="$1" val="$2" erp_db="$3"
+            {
+              echo "docs-only=$docs_only"
+              echo "shared-anim=$val"
+              echo "learn-ext=$val"
+              echo "content-pipeline=$val"
+              echo "learn-web=$val"
+              echo "learn-detached-ml=$val"
+              echo "backend-oss=$val"
+              echo "backend-full=$val"
+              echo "erp-database=$erp_db"
+            } >> "$GITHUB_OUTPUT"
+          }
+
+          # Missing history, first pushes, multi-commit pushes and merge queues keep the full suite.
+          if ! [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "No reachable base commit; running full matrix."
+            emit_all false true true
+            exit 0
           fi
-          # The ERP's database tests run here when its tables or its pinned revision change.
-          if ! [[ "$BASE" =~ ^[0-9a-f]{40}$ ]] || ! git diff --quiet "$BASE" HEAD -- backend/db/migrations backend/shared/migrate .github/workspace-revisions.json .github/workflows/pr-checks.yml; then
-            echo "erp-database=true" >> "$GITHUB_OUTPUT"
+
+          changed="$(git -c core.quotepath=false diff --name-only "$BASE" HEAD)"
+          if [[ -z "$changed" ]]; then
+            echo "Empty diff; skipping heavy jobs."
+            emit_all true false false
+            exit 0
           fi
+
+          docs_only=true
+          global_hit=false
+          shared_anim=false
+          learn_ext=false
+          content_pipeline=false
+          learn_web=false
+          learn_detached_ml=false
+          backend_oss=false
+          backend_full=false
+          erp_database=false
+
+          while IFS= read -r file; do
+            [[ -z "$file" ]] && continue
+            case "$file" in
+              docs/*|README.md|AGENTS.md|*/AGENTS.md|CONTRIBUTING.md|LICENSE*|NOTICE|CLA.md|SECURITY.md|CODE_OF_CONDUCT.md|TRADEMARKS.md|COMMERCIAL-LICENSE.md|.github/ISSUE_TEMPLATE/*|.github/PULL_REQUEST_TEMPLATE.md|.github/CODEOWNERS|web/content/articles/AUTHORING.md)
+                continue
+                ;;
+            esac
+            docs_only=false
+
+            case "$file" in
+              .github/workflows/pr-checks.yml|.github/actions/checkout-workspace/*|.github/workspace-revisions.json)
+                global_hit=true
+                erp_database=true
+                ;;
+              .nvmrc|package.json|package-lock.json|Makefile|tsconfig*.json|scripts/build-workspaces.mjs|scripts/ensure-content-sync.mjs|scripts/postinstall.mjs|scripts/lib/sibling*.mjs|scripts/gates/*|scripts/sync-installed-packs.mjs|.oxfmtrc.jsonc|oxlint.config.mjs)
+                global_hit=true
+                ;;
+            esac
+
+            case "$file" in
+              backend/db/migrations/*|backend/shared/migrate/*)
+                erp_database=true
+                ;;
+            esac
+
+            case "$file" in
+              packages/*|extensions/*|scripts/*|web/*|.github/oxlint-rule-baselines.json)
+                shared_anim=true
+                ;;
+            esac
+
+            case "$file" in
+              web/*|packages/*|extensions/*|linear-services/*|scripts/release/*|Dockerfile)
+                learn_ext=true
+                ;;
+            esac
+
+            case "$file" in
+              web/src/content/*|web/src/lib/_generated/*|web/src/plugins/*|web/src/data/*|web/content/*|web/scripts/generators/*|web/scripts/gates/*|web/scripts/lib/*|web/server/judge/*|web/public/seo-route-shells.json|web/public/sitemap.xml|backend/packs/*|backend/db/seeds/*|backend/internal/domains/learning/techskills/*|backend/internal/platform/itemalias/*|packages/sdk/*|packages/anim-animations/*|packages/anim-runtime/*|packages/rooms-3d/*)
+                content_pipeline=true
+                ;;
+            esac
+
+            case "$file" in
+              web/*|packages/*|extensions/*|linear-services/*|backend/packs/*|backend/db/seeds/*|backend/internal/domains/learning/*)
+                learn_web=true
+                ;;
+            esac
+
+            case "$file" in
+              web/*|packages/sdk/*|packages/rooms-3d/*|packages/design/*|packages/shared/*|packages/anim-*)
+                learn_detached_ml=true
+                ;;
+            esac
+
+            case "$file" in
+              backend/*|extensions/study-journal/*|scripts/qa/*|scripts/goTestSkipAllowlist.mjs|scripts/check-openapi-drift.mjs|scripts/db/*)
+                backend_oss=true
+                backend_full=true
+                ;;
+            esac
+
+            case "$file" in
+              scripts/migrate-db.sh|packages/anim-animations/src/curated.generated.ts)
+                backend_full=true
+                ;;
+            esac
+          done <<< "$changed"
+
+          if [[ "$global_hit" == "true" ]]; then
+            shared_anim=true
+            learn_ext=true
+            content_pipeline=true
+            learn_web=true
+            learn_detached_ml=true
+            backend_oss=true
+            backend_full=true
+          fi
+
+          # Unknown non-doc path (e.g. a new top-level file): fail safe by running the core checks.
+          if [[ "$docs_only" == "false" && "$shared_anim" == "false" && "$learn_ext" == "false" && "$content_pipeline" == "false" && "$learn_web" == "false" && "$learn_detached_ml" == "false" && "$backend_oss" == "false" && "$backend_full" == "false" && "$erp_database" == "false" ]]; then
+            shared_anim=true
+            learn_ext=true
+            content_pipeline=true
+            learn_web=true
+            learn_detached_ml=true
+            backend_oss=true
+            backend_full=true
+          fi
+
+          {
+            echo "docs-only=$docs_only"
+            echo "shared-anim=$shared_anim"
+            echo "learn-ext=$learn_ext"
+            echo "content-pipeline=$content_pipeline"
+            echo "learn-web=$learn_web"
+            echo "learn-detached-ml=$learn_detached_ml"
+            echo "backend-oss=$backend_oss"
+            echo "backend-full=$backend_full"
+            echo "erp-database=$erp_database"
+          } >> "$GITHUB_OUTPUT"
+          echo "Scope: docs-only=$docs_only shared-anim=$shared_anim learn-ext=$learn_ext content-pipeline=$content_pipeline learn-web=$learn_web learn-detached-ml=$learn_detached_ml backend-oss=$backend_oss backend-full=$backend_full erp-database=$erp_database"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: .nvmrc
@@ -58,7 +201,7 @@ jobs:
 
   shared-and-animations:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.shared-anim == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -84,12 +227,14 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
-          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
       - name: Install and verify core and animation packages
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
-          npm run build:workspaces
+          node scripts/ensure-content-sync.mjs
           npm --workspace @linear-anim/animations run check:manifest
           npm run typecheck:shared
           npm run typecheck:realtime
@@ -116,7 +261,7 @@ jobs:
 
   learn-extensibility-gates:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-ext == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
@@ -142,16 +287,20 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
       - name: Verify Learn generators, panel/curriculum contracts, and orphan/boot gates
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
+          CONTENT_PIPELINE_RAN: ${{ needs.docs-and-oss-proof.outputs.content-pipeline }}
         run: |
           npm ci --no-audit --no-fund
-          npm run build:workspaces
-          npm --prefix web run check-plugin-meta
-          npm --prefix web run articles:check
-          npm --prefix web run check-seo-assets
+          node scripts/ensure-content-sync.mjs
+          if [[ "$CONTENT_PIPELINE_RAN" != "true" ]]; then
+            npm --prefix web run check:generated:batch -- --content-synced --only=plugin-meta,articles,seo-assets
+          fi
           npm --prefix web run check:generated-wiring
+          node --test web/scripts/gates/check-generated-batch.test.mjs
           npm --prefix web run check:boundaries
           npm --prefix web run check:extensions
           npm --prefix web run check-orphans
@@ -182,12 +331,13 @@ jobs:
             src/shell/extensions
           npm --prefix web run typecheck
 
-  # Generated content against the pinned siblings: a pin bump or a pack change
-  # without regenerating catalog.json, content_seed.sql, the tech skills or the
-  # offline snapshot fails here. Missing sibling sources fail instead of skipping.
+  # Generated content against the pinned siblings: runs all 48 non-Go
+  # check:generated checks in one shared vite-node batch plus course review,
+  # encyclopedia lesson links, and Memory Language gates. Missing sibling
+  # sources fail instead of skipping. (api-types is verified in backend-unit.)
   content-pipeline-gates:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.content-pipeline == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -217,30 +367,25 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
       - name: Install and build the pinned packs
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
-          npm run build:workspaces
+          node scripts/ensure-content-sync.mjs
           node --test web/scripts/lib/memoryLanguage.test.mjs
-      - name: Generated content matches the pinned course packs and encyclopedia
-        run: |
-          npm --prefix web run check-pack-catalog
-          npm --prefix web run check-content-sql
-          npm --prefix web run check-browse-taxonomy
-          npm --prefix web run check-tech-skills
-          npm --prefix web run check-content-snapshot
+      - name: All generated artifact checks (batched single vite-node boot)
+        run: npm --prefix web run check:generated:batch -- --content-synced --skip=api-types
       - name: Course review and encyclopedia lesson links
         run: |
-          npm --prefix web run check:course-review
+          LINEARBITS_SKIP_CONTENT_SYNC=1 npm --prefix web run check:course-review
           npm exec --workspace web -- vitest run src/content/encyclopediaLessonLinks.test.ts
-      - name: Memory Language sources, generated rooms and tests
+      - name: Memory Language inference and room tests
         run: |
-          npm --prefix web run check:memory-language
-          npm --prefix web run check-memory-room-specs
-          npm --prefix web run check-depth-rooms
-          npm --prefix web run check:big-o-city-rooms
+          npm --prefix web run test:memory-room-inferences
+          npm --prefix web run lint-memory-room-inferences
           npm --prefix web run test:memory-language
           node --test web/scripts/generators/build-big-o-city-rooms.test.mjs web/scripts/lib/memoryLanguageSitemap.test.mjs
 
@@ -249,7 +394,7 @@ jobs:
   # across 4 parallel runners to cut wall-clock time ~4x.
   learn-web-unit:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-web == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -283,8 +428,8 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
           memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
       - name: Cache the Memory Room preview objects
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
@@ -305,9 +450,11 @@ jobs:
           distribution: zulu
           java-version: ${{ steps.sandbox.outputs.java }}
       - name: Learn unit suite (shard ${{ matrix.shard }}/4)
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
-          npm run build:workspaces
+          node scripts/ensure-content-sync.mjs
           npm exec --workspace web -- vitest run --shard=${{ matrix.shard }}/4
       - name: Web server and script tests
         if: matrix.shard == 1
@@ -318,7 +465,7 @@ jobs:
   # strip gate must drop the Memory Language rows from the sitemap.
   learn-detached-memory-language:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.learn-detached-ml == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -347,16 +494,17 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
       - name: Typecheck and build Learn with the Memory Language stubs
         env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
           VITE_PUBLIC_APP_URL: https://learn.example.test
           VITE_API_SERVER_URL: /
           VITE_DISABLE_EXTERNAL_ANALYTICS: '1'
         run: |
-          rm -rf ../linear-memory-language
           npm ci --no-audit --no-fund
-          npm run build:workspaces
+          node scripts/ensure-content-sync.mjs
           npm --prefix web run typecheck
           # postbuild runs the strip gate's --verify, which fails on a sitemap
           # that still lists Memory Language pages.
@@ -367,7 +515,7 @@ jobs:
   # vetted and tested with no_erp no_jobs (docs/BUILD.md#build-profiles).
   backend-oss:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-oss == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -388,7 +536,7 @@ jobs:
 
   backend-unit:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -415,8 +563,10 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
-          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-courses: 'false'
+          include-encyclopedia: 'false'
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: linear-bits/backend/go.mod
@@ -430,9 +580,11 @@ jobs:
           cache: npm
           cache-dependency-path: linear-bits/package-lock.json
       - name: Install frontend dependencies for ERP workflow contracts
+        env:
+          LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
-          npm run build:workspaces
+          npm run build:workspaces -- --if-missing
       - name: Test the Zen native library preparation
         run: python3 backend/scripts/test_prepare_zen_native.py
       # Every backend module (Pad, shared, realtime, ERP, study journal, Jobs),
@@ -468,9 +620,12 @@ jobs:
   # (Docker on the runner), after the canonical migrations and seeds.
   backend-integration:
     needs: docs-and-oss-proof
-    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.docs-only != 'true' }}
+    if: ${{ !cancelled() && needs.docs-and-oss-proof.outputs.backend-full == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      # Stop on the first failing test in CI so broken PRs don't waste 12+ extra minutes.
+      BACKEND_INTEGRATION_FAILFAST: '-failfast'
     defaults:
       run:
         working-directory: linear-bits
@@ -489,8 +644,10 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          browser-extension-key: ${{ secrets.BROWSER_EXTENSION_SOURCE_READ_KEY }}
-          memory-language-key: ${{ secrets.MEMORY_LANGUAGE_SOURCE_READ_KEY }}
+          include-courses: 'false'
+          include-encyclopedia: 'false'
+          include-browser-extension: 'false'
+          include-memory-language: 'false'
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version-file: linear-bits/backend/go.mod

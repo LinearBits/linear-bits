@@ -511,7 +511,7 @@ backend-check-integration: _require-node _require-go db-check backend-native ## 
 	@cd $(BACKEND_DIR) && DATABASE_URL="$$TEST_DATABASE_URL" RUN_MIGRATIONS=true \
 		NATIVE_AUTH_TEST_DATABASE_URL="$${NATIVE_AUTH_TEST_DATABASE_URL:-$$TEST_DATABASE_URL}" \
 		node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=integration --label=integration -- \
-		-count=1 -p=1 -race -tags=integration,$(ERP_BUILD_TAG),$(JOBS_BUILD_TAG) $(if $(BACKEND_INTEGRATION_SKIP),'-skip=$(BACKEND_INTEGRATION_SKIP)',)
+		-count=1 -p=1 -race $(BACKEND_INTEGRATION_FAILFAST) -tags=integration,$(ERP_BUILD_TAG),$(JOBS_BUILD_TAG) $(if $(BACKEND_INTEGRATION_SKIP),'-skip=$(BACKEND_INTEGRATION_SKIP)',)
 
 learn-doctor: _require-node ## Report local Learn API, ML, collab, assets, and runner readiness
 	node scripts/qa/learn-doctor.mjs

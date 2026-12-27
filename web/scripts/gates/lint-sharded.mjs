@@ -19,7 +19,7 @@
  * ignored, so a new directory lands there without anyone editing this list.
  * Every shard runs even after one fails, so one run reports every problem.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -60,25 +60,47 @@ const shards = [
   { label: `${TARGETS.join(' + ')} (rest)`, args: [...TARGETS, ...ignoring(OWN_SHARDS)] },
 ];
 
+const args = process.argv.slice(2);
+const onlyValues = args
+  .filter((arg) => arg.startsWith('--only='))
+  .flatMap((arg) => arg.slice('--only='.length).split(','))
+  .map((s) => s.trim())
+  .filter(Boolean);
+const eslintExtraArgs = args.filter((arg) => !arg.startsWith('--only='));
+const concurrencyRaw = Number.parseInt(process.env.LINT_CONCURRENCY ?? '1', 10);
+const concurrency = Number.isInteger(concurrencyRaw) && concurrencyRaw > 0 ? concurrencyRaw : 1;
+
+const selectedShards = onlyValues.length
+  ? shards.filter((shard) => onlyValues.some((needle) => shard.label.includes(needle)))
+  : shards;
+if (selectedShards.length === 0) {
+  console.error(`✗ no lint shards matched --only=${onlyValues.join(',')}`);
+  process.exit(2);
+}
+
 const failed = [];
-for (const { label, args } of shards) {
+async function runShard({ label, args: shardArgs }) {
   const started = Date.now();
   console.log(`▶ eslint ${label}`);
-  const result = spawnSync(
-    process.execPath,
-    [
-      `--max-old-space-size=${HEAP_MB}`,
-      eslintBin,
-      ...args,
-      '--max-warnings=0',
-      ...process.argv.slice(2),
-    ],
-    { cwd: ROOT, stdio: 'inherit' },
-  );
+  const result = await new Promise((resolveRun) => {
+    const child = spawn(
+      process.execPath,
+      [
+        `--max-old-space-size=${HEAP_MB}`,
+        eslintBin,
+        ...shardArgs,
+        '--max-warnings=0',
+        ...eslintExtraArgs,
+      ],
+      { cwd: ROOT, stdio: 'inherit' },
+    );
+    child.on('error', (error) => resolveRun({ error, status: 1, signal: null }));
+    child.on('close', (status, signal) => resolveRun({ status, signal }));
+  });
   const seconds = Math.round((Date.now() - started) / 1000);
   if (result.status === 0) {
     console.log(`✓ eslint ${label} (${seconds}s)`);
-    continue;
+    return;
   }
   const why =
     result.error?.message ??
@@ -92,10 +114,21 @@ for (const { label, args } of shards) {
   failed.push(label);
 }
 
+let cursor = 0;
+await Promise.all(
+  Array.from({ length: Math.min(concurrency, selectedShards.length) }, async () => {
+    while (cursor < selectedShards.length) {
+      const idx = cursor;
+      cursor += 1;
+      await runShard(selectedShards[idx]);
+    }
+  }),
+);
+
 if (failed.length > 0) {
   console.error(
-    `✗ check:lint failed in ${failed.length} of ${shards.length} shards: ${failed.join(', ')}`,
+    `✗ check:lint failed in ${failed.length} of ${selectedShards.length} shards: ${failed.join(', ')}`,
   );
   process.exit(1);
 }
-console.log(`✓ check:lint: ${shards.length} shards clean`);
+console.log(`✓ check:lint: ${selectedShards.length} shards clean`);

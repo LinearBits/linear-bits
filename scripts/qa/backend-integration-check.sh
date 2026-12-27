@@ -128,4 +128,5 @@ fi
 if [[ -z "$fixture_socket" ]]; then
   excluded+='|TestLegacyJobsPrivacyAcrossDatabases'
 fi
-make backend-check-integration BACKEND_INTEGRATION_SKIP="^($excluded)"
+make backend-check-integration BACKEND_INTEGRATION_SKIP="^($excluded)" \
+  ${BACKEND_INTEGRATION_FAILFAST:+BACKEND_INTEGRATION_FAILFAST="$BACKEND_INTEGRATION_FAILFAST"}

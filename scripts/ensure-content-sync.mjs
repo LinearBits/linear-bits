@@ -201,6 +201,9 @@ function ensureWorkspacePackageLinks(root) {
 }
 
 export function ensureContentSync({ force = false } = {}) {
+  if (!force && process.env.LINEARBITS_SKIP_CONTENT_SYNC === '1') {
+    return false;
+  }
   const coursesDir = resolveSiblingCoursesDir(repoRoot);
   const encyclopediaDir = resolveSiblingEncyclopediaDir(repoRoot);
   const hasWebScripts = existsSync(join(repoRoot, 'web/scripts/generators/build-plugin-meta.mts'));
@@ -209,9 +212,12 @@ export function ensureContentSync({ force = false } = {}) {
       !coursesDir ? '../linear-courses' : null,
       !encyclopediaDir ? '../linear-encyclopedia' : null,
     ].filter(Boolean);
-    throw new Error(
-      `Missing sibling checkout(s): ${missing.join(', ')}. Clone them beside linear-bits or run: node scripts/release/prepare-courses.mjs`,
-    );
+    const message = `Missing sibling checkout(s): ${missing.join(', ')}. Clone them beside linear-bits or run: node scripts/release/prepare-courses.mjs`;
+    if (process.env.LINEARBITS_ALLOW_DETACHED_INSTALL === '1') {
+      console.warn(`warning: ${message}`);
+      return false;
+    }
+    throw new Error(message);
   }
 
   ensureWorkspacePackageLinks(repoRoot);

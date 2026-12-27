@@ -28,45 +28,75 @@ inputs:
     description: Optional read-only deploy key for linear-memory-language (needed only for private mirrors).
     required: false
     default: ''
+  include-courses:
+    description: Check out linear-courses.
+    required: false
+    default: 'true'
+  include-encyclopedia:
+    description: Check out linear-encyclopedia.
+    required: false
+    default: 'true'
+  include-erp:
+    description: Check out linear-erp.
+    required: false
+    default: 'true'
+  include-jobs:
+    description: Check out linear-job.
+    required: false
+    default: 'true'
+  include-browser-extension:
+    description: Check out linear-browser-extension.
+    required: false
+    default: 'true'
+  include-memory-language:
+    description: Check out linear-memory-language.
+    required: false
+    default: 'true'
 runs:
   using: composite
   steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - if: ${{ inputs.include-courses == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-courses
         ref: ${{ fromJSON(inputs.revisions)['linear-courses'] }}
         path: linear-courses
         ssh-key: ${{ inputs.courses-key }}
         persist-credentials: false
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - if: ${{ inputs.include-encyclopedia == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-encyclopedia
         ref: ${{ fromJSON(inputs.revisions)['linear-encyclopedia'] }}
         path: linear-encyclopedia
         ssh-key: ${{ inputs.encyclopedia-key }}
         persist-credentials: false
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - if: ${{ inputs.include-erp == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-erp
         ref: ${{ fromJSON(inputs.revisions)['linear-erp'] }}
         path: linear-erp
         ssh-key: ${{ inputs.erp-key }}
         persist-credentials: false
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - if: ${{ inputs.include-jobs == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-job
         ref: ${{ fromJSON(inputs.revisions)['linear-job'] }}
         path: linear-job
         ssh-key: ${{ inputs.jobs-key }}
         persist-credentials: false
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - if: ${{ inputs.include-browser-extension == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-browser-extension
         ref: ${{ fromJSON(inputs.revisions)['linear-browser-extension'] }}
         path: linear-browser-extension
         ssh-key: ${{ inputs.browser-extension-key }}
         persist-credentials: false
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+    - if: ${{ inputs.include-memory-language == 'true' }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       with:
         repository: LinearBits/linear-memory-language
         ref: ${{ fromJSON(inputs.revisions)['linear-memory-language'] }}
