@@ -1,3 +1,4 @@
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { MAX_EXPORT_PIXELS, pngBlobToGifBlob } from './gifSnapshot';
 
 const SNAPSHOT_CAPTURE_TIMEOUT_MS = 30_000;
@@ -15,18 +16,6 @@ export interface SnapshotOptions {
   signal?: AbortSignal;
   /** Hard decoded-frame ceiling (default 12 megapixels). */
   maxPixels?: number;
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-  } finally {
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
 }
 
 function capturePixels(element: HTMLElement, pixelRatio: number): number {
@@ -108,7 +97,7 @@ export async function exportRunSnapshot(
   const png = await captureElementPng(element, opts);
 
   if (format === 'png') {
-    downloadBlob(png, `${base}.png`);
+    downloadBlob(`${base}.png`, png);
     return;
   }
 
@@ -116,5 +105,5 @@ export async function exportRunSnapshot(
     ...(opts.signal ? { signal: opts.signal } : {}),
     ...(opts.maxPixels !== undefined ? { maxPixels: opts.maxPixels } : {}),
   });
-  downloadBlob(gif, `${base}.gif`);
+  downloadBlob(`${base}.gif`, gif);
 }

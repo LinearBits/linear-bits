@@ -3,9 +3,17 @@ import type { SearchDocument, SearchFacets } from './types';
 /** Title tie-break shared by every ranked list; `localeCompare` re-resolves the locale per call. */
 export const titleCollator = new Intl.Collator();
 
+const NON_ASCII = /[^\u0020-\u007e]/;
+
+/** Lowercase, with accents dropped so "resume" finds "Résumé" and the other way around. */
+function foldSearchText(value: string): string {
+  const lower = value.toLowerCase();
+  return NON_ASCII.test(lower) ? lower.normalize('NFD').replace(/\p{M}/gu, '') : lower;
+}
+
 /** Strip non-alphanumeric chars for punctuation-free matching (two-sum ↔ twosum). */
 export function compactSearchText(value: string): string {
-  return value.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  return foldSearchText(value).replace(/[^a-z0-9]/g, '');
 }
 
 export function parseSearchTerms(query: string): string[] {
@@ -25,10 +33,10 @@ type FieldBlob = {
 };
 
 function fieldBlob(doc: SearchDocument): FieldBlob {
-  const title = doc.title.toLowerCase();
-  const subtitle = (doc.subtitle ?? '').toLowerCase();
+  const title = foldSearchText(doc.title);
+  const subtitle = foldSearchText(doc.subtitle ?? '');
   const id = doc.id.toLowerCase();
-  const keywords = (doc.keywords ?? []).join(' ').toLowerCase();
+  const keywords = foldSearchText((doc.keywords ?? []).join(' '));
   const text = `${title} ${subtitle} ${id} ${keywords}`;
   const compactTitle = compactSearchText(title);
   const compactSubtitle = subtitle ? compactSearchText(subtitle) : '';
@@ -63,12 +71,13 @@ function compactTerms(terms: string[]): string[] {
  */
 export function scoreDocument(doc: SearchDocument, terms: string[]): number {
   if (terms.length === 0) return 1;
+  const folded = terms.map(foldSearchText);
   const fields = fieldBlob(doc);
   const compacted = compactTerms(terms);
   let score = 0;
 
   for (let index = 0; index < terms.length; index += 1) {
-    const term = terms[index]!;
+    const term = folded[index]!;
     // `c++` and `c#` compact to `c`. A one-character compact token matches almost every doc.
     const compactTerm = compacted[index]!.length >= 2 ? compacted[index]! : '';
     const textMatch = fields.text.includes(term);
@@ -131,7 +140,7 @@ export function documentMatchesFacets(doc: SearchDocument, facets?: SearchFacets
 type ParsedQuery = { terms: string[]; compacted: string[] };
 
 function parsedQuery(query: string): ParsedQuery | null {
-  const needle = query.trim().toLowerCase();
+  const needle = foldSearchText(query.trim());
   const terms = needle ? parseSearchTerms(needle) : [];
   return terms.length > 0 ? { terms, compacted: terms.map(compactSearchText) } : null;
 }
@@ -140,7 +149,7 @@ function parsedQuery(query: string): ParsedQuery | null {
 export function matchesSearchFields(query: string, ...fields: (string | undefined)[]): boolean {
   const parsed = parsedQuery(query);
   if (!parsed) return true;
-  const blob = fields.map((f) => f?.trim().toLowerCase() ?? '').join(' ');
+  const blob = fields.map((f) => foldSearchText(f?.trim() ?? '')).join(' ');
   const compactBlob = compactSearchText(blob);
   const { terms, compacted } = parsed;
   for (let index = 0; index < terms.length; index += 1) {

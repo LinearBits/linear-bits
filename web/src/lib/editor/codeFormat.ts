@@ -1,10 +1,10 @@
-import { deleteTrailingWhitespace, selectLine, selectParentSyntax } from '@codemirror/commands';
+import { selectLine, selectParentSyntax } from '@codemirror/commands';
 import { ensureSyntaxTree, indentRange, indentUnit, language } from '@codemirror/language';
 import { Compartment, EditorSelection, EditorState, type Extension } from '@codemirror/state';
 import { EditorView, keymap, type Command } from '@codemirror/view';
 import { normalizeEditorLanguage } from './languageAliases';
 import { languageExtension } from './languageExtension';
-import { applySpacingOnly, formatCompleteSource } from './styleFormat';
+import { applySpacingOnly, formatCompleteSource, keepingMultilineStrings } from './styleFormat';
 
 /** Tab for Go, four spaces for Python and Java, two for the rest: what Format writes. */
 export function editorIndentForLang(lang?: string): { unit: string; size: number } {
@@ -77,8 +77,12 @@ function inferLangFromState(state: EditorState): string {
  */
 export function formatEditorText(state: EditorState, lang?: string): string {
   const resolvedLang = (lang ?? inferLangFromState(state)).trim();
-  const original = state.doc.toString();
+  return keepingMultilineStrings(state.doc.toString(), resolvedLang, (masked) =>
+    formatMaskedText(masked, resolvedLang),
+  );
+}
 
+function formatMaskedText(original: string, resolvedLang: string): string {
   // Step 1 – brace-aware full format (always works, even on partial code)
   let text = formatCompleteSource(original, resolvedLang);
 
@@ -229,8 +233,7 @@ export const formatDocument: Command = (view) => {
   const { state } = view;
   if (state.readOnly) return false;
   const formatted = formatEditorText(state);
-  if (!applyFormattedText(view, formatted)) return true;
-  deleteTrailingWhitespace(view);
+  applyFormattedText(view, formatted);
   return true;
 };
 

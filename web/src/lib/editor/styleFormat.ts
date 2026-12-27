@@ -52,8 +52,56 @@ function indentUnitForLang(lang?: string): string {
  *  raw strings `…`, double-quoted "…", single-quoted '…',
  *  line comments //…, block comments /* … *\/
  */
-const LITERAL_RE =
-  /`[^`\\]*(?:\\.[^`\\]*)*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g;
+const LITERAL_SOURCE =
+  /`[^`\\]*(?:\\.[^`\\]*)*`|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|\/\*.*/
+    .source;
+const LITERAL_RE = new RegExp(LITERAL_SOURCE, 'g');
+const PYTHON_LITERAL_RE = new RegExp(`${LITERAL_SOURCE}|#.*`, 'g');
+/** A regex literal in expression position: spacing its insides changes what it matches. */
+const JS_REGEX_SOURCE =
+  /(?<=(?:^|[=(,:[!&|?{};+\-*%<>~^]|\breturn|\btypeof)\s*)\/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\n\\[])+\/[a-z]*/
+    .source;
+const JS_LITERAL_RE = new RegExp(`${LITERAL_SOURCE}|${JS_REGEX_SOURCE}`, 'g');
+
+function literalReFor(style: StyleLang | undefined): RegExp {
+  if (style === 'python') return PYTHON_LITERAL_RE;
+  return style === 'js' ? JS_LITERAL_RE : LITERAL_RE;
+}
+
+/**
+ * Strings that can span lines, after everything that could hide their opener.
+ * The formatter works a line at a time, so without this it would re-space and
+ * re-indent the text of a docstring, a template, a raw string or a text block.
+ */
+const MULTILINE_STRING_RE: Partial<Record<StyleLang, RegExp>> = {
+  python:
+    /#[^\n]*|"""(?:\\[\s\S]|[^\\])*?"""|'''(?:\\[\s\S]|[^\\])*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,
+  java: /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"""(?:\\[\s\S]|[^\\])*?"""|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,
+  go: /\/\/[^\n]*|\/\*[\s\S]*?\*\/|`[^`]*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,
+  js: /\/\/[^\n]*|\/\*[\s\S]*?\*\/|`(?:\\[\s\S]|[^`\\])*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'/g,
+};
+
+/**
+ * Run `format` with every multi-line string swapped for a one-line string
+ * literal, then put the originals back untouched.
+ */
+export function keepingMultilineStrings(
+  source: string,
+  lang: string | undefined,
+  format: (masked: string) => string,
+): string {
+  const re = MULTILINE_STRING_RE[styleLangFromId(lang)];
+  if (!re) return format(source);
+  const kept: string[] = [];
+  const masked = source.replace(/\r\n?/g, '\n').replace(re, (token) => {
+    if (!token.includes('\n') || !/^(?:`|"""|''')/.test(token)) return token;
+    kept.push(token);
+    return `"\uE000${kept.length - 1}\uE000"`;
+  });
+  const formatted = format(masked);
+  if (kept.length === 0) return formatted;
+  return formatted.replace(/"\uE000(\d+)\uE000"/g, (_, i) => kept[Number(i)] ?? '');
+}
 
 /**
  * Exponent float literals (`1e-9`, `2.5E+3f`): the sign is part of the number,
@@ -62,10 +110,10 @@ const LITERAL_RE =
 // eslint-disable-next-line no-control-regex -- skips digits inside NUL placeholders
 const EXP_NUMBER_RE = /(?<![\w.\x00])(?:\d+\.?\d*|\.\d+)[eE][+-]?\d+[a-zA-Z]*/g;
 
-function protectLiterals(line: string): { bare: string; slots: string[] } {
+function protectLiterals(line: string, style?: StyleLang): { bare: string; slots: string[] } {
   const slots: string[] = [];
   const bare = line
-    .replace(LITERAL_RE, (m) => {
+    .replace(literalReFor(style), (m) => {
       const key = `\x00${slots.length}\x00`;
       slots.push(m);
       return key;
@@ -119,6 +167,9 @@ const UNARY_SIGN_KEYWORDS: ReadonlySet<string> = new Set([
   'while',
   'yield',
 ]);
+
+/** `(int) -1`: the sign belongs to the value being cast. */
+const PRIMITIVE_CAST_RE = /\((?:byte|short|int|long|float|double|char)\)$/;
 
 /** Unclosed `<` before a `>>`: generic brackets it closes, not a shift. */
 function openGenericDepth(prefix: string): number {
@@ -185,6 +236,9 @@ function formatBareSpacing(bare: string, style: StyleLang): string {
       if (op === '-' || op === '+') {
         const word = /([A-Za-z_]\w*)$/.exec(whole.slice(0, offset + 1))?.[1];
         if (word && UNARY_SIGN_KEYWORDS.has(word)) return match;
+        if (style === 'java' && PRIMITIVE_CAST_RE.test(whole.slice(0, offset + 1))) {
+          return `${left} ${op}${right}`;
+        }
       }
       return `${left} ${op} ${right}`;
     },
@@ -250,6 +304,24 @@ function formatBareSpacing(bare: string, style: StyleLang): string {
   return s.trimEnd();
 }
 
+/** Space every line, leaving the text of a block comment that spans lines alone. */
+function spaceLines(source: string, style: StyleLang): string {
+  let inComment = false;
+  return sourceLines(source)
+    .map((line) => {
+      if (inComment) {
+        inComment = !line.includes('*/');
+        return line.trimEnd();
+      }
+      if (style !== 'python' && line.includes('/*')) {
+        const last = protectLiterals(line.trim(), style).slots.at(-1) ?? '';
+        inComment = last.startsWith('/*') && !last.endsWith('*/');
+      }
+      return formatLineSpacing(line, style);
+    })
+    .join('\n');
+}
+
 /** Normalize spacing on one source line (preserves leading indentation). */
 export function formatLineSpacing(line: string, style: StyleLang): string {
   const trimmed = line.trim();
@@ -264,7 +336,7 @@ export function formatLineSpacing(line: string, style: StyleLang): string {
     return line.trimEnd();
   }
   const indent = line.slice(0, line.length - line.trimStart().length);
-  const { bare, slots } = protectLiterals(trimmed);
+  const { bare, slots } = protectLiterals(trimmed, style);
   return indent + restoreLiterals(formatBareSpacing(bare, style), slots);
 }
 
@@ -371,11 +443,11 @@ const BRACE_BOUND_WORDS: ReadonlySet<string> = new Set([
  * brace stay with it: `} else`, `} catch`, `} finally`, `} while (…);`, `});`,
  * `},`, `};`, `}]`, `}}`, `}.then(…)`.
  */
-function splitAfterClosingBrace(source: string): string {
+function splitAfterClosingBrace(source: string, style: StyleLang): string {
   const out: string[] = [];
   for (const raw of sourceLines(source)) {
     const indent = raw.slice(0, raw.length - raw.trimStart().length);
-    const { bare, slots } = protectLiterals(raw.trim());
+    const { bare, slots } = protectLiterals(raw.trim(), style);
     const match = /^\}\s*(\S.*)$/.exec(bare);
     const rest = match?.[1];
     // Only a word can start a new statement. Punctuation (`}()`, `} = obj`,
@@ -392,14 +464,14 @@ function splitAfterClosingBrace(source: string): string {
 }
 
 /** Expand inline blocks; repeat until stable (handles `} else {` chains on one line). */
-function expandInlineBracesStable(source: string, unit: string): string {
+function expandInlineBracesStable(source: string, unit: string, style: StyleLang): string {
   let prev = '';
   let cur = source;
   // The cap keeps a rewrite that never settles (pathological pasted input) from
   // hanging the format keystroke; real code converges in a handful of passes.
   for (let pass = 0; cur !== prev && pass < 64; pass++) {
     prev = cur;
-    cur = splitAfterClosingBrace(expandInlineBraces(splitElseChains(cur), unit));
+    cur = splitAfterClosingBrace(expandInlineBraces(splitElseChains(cur), unit, style), style);
   }
   return cur;
 }
@@ -410,7 +482,7 @@ function expandInlineBracesStable(source: string, unit: string): string {
  *
  * Protects string literals so braces inside strings are ignored.
  */
-function expandInlineBraces(source: string, unit: string): string {
+function expandInlineBraces(source: string, unit: string, style: StyleLang): string {
   const out: string[] = [];
   const indentUnit = safeIndentUnit(unit);
 
@@ -422,7 +494,7 @@ function expandInlineBraces(source: string, unit: string): string {
     }
 
     const indent = raw.slice(0, raw.length - raw.trimStart().length);
-    const { bare, slots } = protectLiterals(trimmed);
+    const { bare, slots } = protectLiterals(trimmed, style);
 
     // Find the first `{` not inside a string/comment
     const braceIdx = bare.indexOf('{');
@@ -489,7 +561,7 @@ function expandInlineBraces(source: string, unit: string): string {
  * String/comment literals are protected before counting to avoid braces
  * inside strings from corrupting the depth counter.
  */
-export function braceFormat(source: string, unit: string): string {
+export function braceFormat(source: string, unit: string, style?: StyleLang): string {
   const indentUnit = safeIndentUnit(unit);
   const makeIndent = (d: number) => (indentUnit === '\t' ? '\t'.repeat(d) : indentUnit.repeat(d));
   let depth = 0;
@@ -503,7 +575,7 @@ export function braceFormat(source: string, unit: string): string {
     }
 
     // Count only `{}` (not `()[]`) after masking literals
-    const { bare } = protectLiterals(trimmed);
+    const { bare } = protectLiterals(trimmed, style);
     let opens = 0;
     let closes = 0;
     for (const ch of bare) {
@@ -546,10 +618,8 @@ function trimTrailingLines(text: string): string {
  */
 export function applySpacingOnly(source: string, lang?: string): string {
   const style = styleLangFromId(lang);
-  return trimTrailingLines(
-    sourceLines(source)
-      .map((line) => formatLineSpacing(line, style))
-      .join('\n'),
+  return keepingMultilineStrings(source, lang, (masked) =>
+    trimTrailingLines(spaceLines(masked, style)),
   );
 }
 
@@ -560,27 +630,27 @@ export function applySpacingOnly(source: string, lang?: string): string {
  * For Python, spacing + inner-blank densify only (indentation is significant).
  */
 export function formatCompleteSource(source: string, lang?: string): string {
+  return keepingMultilineStrings(source, lang, (masked) => formatMaskedSource(masked, lang));
+}
+
+function formatMaskedSource(source: string, lang?: string): string {
   const style = styleLangFromId(lang);
   const unit = indentUnitForLang(lang);
 
   // Python: only normalize spacing + densify bodies, never touch indentation
   if (style === 'python') {
-    const spaced = sourceLines(source)
-      .map((line) => formatLineSpacing(line, style))
-      .join('\n');
+    const spaced = spaceLines(source, style);
     return trimTrailingLines(stripInnerBlankLines(spaced, lang));
   }
 
   // 1. Normalize spacing on every line
-  const spaced = sourceLines(source)
-    .map((line) => formatLineSpacing(line, style))
-    .join('\n');
+  const spaced = spaceLines(source, style);
 
   // 2. Expand inline `{ stmt }` blocks (stable pass handles `} else {` chains)
-  const expanded = expandInlineBracesStable(spaced, unit);
+  const expanded = expandInlineBracesStable(spaced, unit, style);
 
   // 3. Re-indent from brace depth
-  const indented = braceFormat(expanded, unit);
+  const indented = braceFormat(expanded, unit, style);
 
   // 4. Drop blank separators inside function/method bodies
   return trimTrailingLines(stripInnerBlankLines(indented, lang));

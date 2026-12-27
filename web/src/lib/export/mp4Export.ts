@@ -9,6 +9,7 @@
 
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { MAX_EXPORT_PIXELS } from './gifSnapshot';
 
 interface Mp4CapabilityState {
@@ -325,18 +326,12 @@ export async function exportRunAsMp4(opts: Mp4ExportOptions): Promise<Blob> {
 }
 
 export function downloadMp4Blob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download =
-      filename.endsWith('.mp4') || filename.endsWith('.webm')
-        ? filename
-        : `${filename}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`;
-    a.click();
-  } finally {
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+  downloadBlob(
+    filename.endsWith('.mp4') || filename.endsWith('.webm')
+      ? filename
+      : `${filename}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`,
+    blob,
+  );
 }
 
 /** @internal Vitest helper. */
