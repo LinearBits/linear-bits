@@ -1,6 +1,7 @@
 /** Session plans for a study board: browse, fill in, and keep your own. Loaded when first opened. */
 import type { TemplateValues } from '@linearbits/shared/templates';
 import { useTemplateLibrary } from '@/lib/templates';
+import { countLabel } from '@/lib/utils/plural';
 import type { TemplatesMode } from '../templates/RowTemplates';
 import { TextTemplates } from '../templates/TextTemplates';
 import {
@@ -60,7 +61,7 @@ export function StudyPlanDialog({
       contextLabel="From this board"
       createLabel="New plan"
       useLabel="Add to board"
-      renderMeta={({ payload }) => `${readPlanSteps(payload['steps']).length} steps`}
+      renderMeta={({ payload }) => countLabel(readPlanSteps(payload['steps']).length, 'step')}
       previewText={(payload) =>
         [
           payload['goal'],
