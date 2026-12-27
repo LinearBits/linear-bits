@@ -30,16 +30,20 @@ export function comprehensionPasses(text: string): number {
   return text.match(COMPREHENSION_CLAUSE_RE)?.length ?? 0;
 }
 
-/** Storage sized by a variable: `[0] * n`, `new int[n]`, `new Array(n)`, a comprehension. */
+/** Python's `[0] * n`. The list must open here: `nums[i] * k` is a product. */
+const REPEATED_LIST_RE = /(?:^|[=(,:[]|\breturn)\s*\[[^\]]*\]\s*\*\s*\(?\s*(?:len\s*\(|[A-Za-z_])/;
+
+/** Storage sized by a variable: `new int[n]`, `new Array(n)`. */
 const SIZED_ALLOCATION_RES: readonly RegExp[] = [
-  /\]\s*\*\s*\(?\s*(?:len\s*\(|[A-Za-z_])/,
   /\bnew\s+\w+\s*\[\s*[^\]\d\s]/,
   /\bnew\s+Array(?:<[^>]*>)?\s*\(\s*[A-Za-z_]/,
 ];
 
 export function allocatesByInput(text: string, language: ProgrammingLanguage | null): boolean {
   if (SIZED_ALLOCATION_RES.some((re) => re.test(text))) return true;
-  return language === 'python' && /[[{][^\]}]*\bfor\b/.test(text) && comprehensionPasses(text) > 0;
+  if (language !== 'python') return false;
+  if (REPEATED_LIST_RE.test(text)) return true;
+  return /[[{][^\]}]*\bfor\b/.test(text) && comprehensionPasses(text) > 0;
 }
 
 /**

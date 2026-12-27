@@ -661,6 +661,8 @@ describe('work and storage that hide on one line', () => {
     ['python', 'def f(xs):\n    return [x * 2 for x in xs]', 'O(n)', 'O(n)'],
     ['python', 'def f(n):\n    dp = [0] * (n + 1)\n    return dp', 'O(1)', 'O(n)'],
     ['python', 'def f(s):\n    count = [0] * 26\n    return count', 'O(1)', 'O(1)'],
+    ['python', 'def f(nums, i, k):\n    x = nums[i] * k\n    return x', 'O(1)', 'O(1)'],
+    ['python', 'def f(n, m):\n    g = [[0] * m] * n\n    return g', 'O(1)', 'O(n)'],
     ['python', 'def f(xs):\n    return sum(x * x for x in xs)', 'O(n)', 'O(1)'],
     ['java', 'class S {\n  int[] f(int n) {\n    return new int[n];\n  }\n}', 'O(1)', 'O(n)'],
     ['java', 'class S {\n  int[] f(int n) {\n    return new int[26];\n  }\n}', 'O(1)', 'O(1)'],
