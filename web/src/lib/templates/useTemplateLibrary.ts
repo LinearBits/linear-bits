@@ -1,0 +1,49 @@
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+import type { SavedTemplate, TemplateDefinition } from '@linearbits/shared/templates';
+import { templateLibrary, type TemplateApp, type TemplateLibrary } from './templateLibrary';
+
+export interface TemplateLibraryView<TPayload> {
+  /** Yours first, then the built-in ones. */
+  readonly templates: readonly TemplateDefinition<TPayload>[];
+  readonly saved: readonly SavedTemplate<TPayload>[];
+  readonly stars: ReadonlySet<string>;
+  /** Ids used before, latest first. */
+  readonly recent: readonly string[];
+  readonly answers: Readonly<Record<string, string>>;
+  readonly library: TemplateLibrary;
+}
+
+const NO_BUILT_INS: readonly never[] = [];
+
+/**
+ * A surface's templates: the built-in ones you pass and the person's own, with
+ * their stars, recent use and remembered answers. Pass a stable `builtIn` list.
+ */
+export function useTemplateLibrary<TPayload>(
+  app: TemplateApp,
+  surface: string,
+  builtIn: readonly TemplateDefinition<TPayload>[] = NO_BUILT_INS,
+): TemplateLibraryView<TPayload> {
+  const library = templateLibrary(app, surface);
+  const subscribe = useCallback((run: () => void) => library.subscribe(run), [library]);
+  const state = useSyncExternalStore(subscribe, () => library.getState());
+  return useMemo(() => {
+    const saved = state.items as readonly SavedTemplate<TPayload>[];
+    return {
+      templates: [...saved, ...builtIn],
+      saved,
+      stars: new Set(
+        Object.entries(state.stars)
+          .filter(([, star]) => star.v)
+          .map(([id]) => id),
+      ),
+      recent: Object.entries(state.used)
+        .sort((a, b) => b[1].localeCompare(a[1]))
+        .map(([id]) => id),
+      answers: Object.fromEntries(
+        Object.entries(state.answers).map(([key, answer]) => [key, answer.v]),
+      ),
+      library,
+    };
+  }, [builtIn, library, state]);
+}

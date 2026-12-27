@@ -1,0 +1,97 @@
+import { useCallback, useMemo, useState } from 'react';
+import type { TemplateFormatOptions } from '../format';
+import { renderTemplatePayload, renderTemplateSegments } from '../render';
+import type {
+  TemplateDefinition,
+  TemplateSegment,
+  TemplateValues,
+  TemplateVariable,
+} from '../types';
+import {
+  plainTemplateValues,
+  resolveTemplateValues,
+  templateValueProblem,
+  templateVariables,
+  type ResolvedTemplateValue,
+} from '../values';
+
+export interface TemplateDraftOptions extends TemplateFormatOptions {
+  /** What the app knows about the open record and the person. */
+  readonly context?: TemplateValues | undefined;
+  readonly remembered?: TemplateValues | undefined;
+}
+
+export interface TemplateDraft<TPayload> {
+  readonly variables: readonly TemplateVariable[];
+  readonly resolved: Readonly<Record<string, ResolvedTemplateValue>>;
+  readonly values: Readonly<Record<string, string>>;
+  /** Required variables with no usable value yet. */
+  readonly unfinished: readonly TemplateVariable[];
+  readonly problems: Readonly<Record<string, string>>;
+  setValue(key: string, value: string): void;
+  /** Go back to what the app filled in. */
+  resetValue(key: string): void;
+  resetAll(): void;
+  segments(text: string): TemplateSegment[];
+  /** The finished payload. Gaps stay as `[[Label]]`, so an unfinished send is still caught. */
+  render(): TPayload;
+}
+
+/** One template being filled in: its fields, where each value came from, and the result. */
+export function useTemplateDraft<TPayload>(
+  template: Pick<TemplateDefinition<TPayload>, 'id' | 'payload' | 'variables'>,
+  { context, remembered, locale, currency, now }: TemplateDraftOptions = {},
+): TemplateDraft<TPayload> {
+  // Answers carry over between templates: the same date is asked for in several.
+  const [typed, setTyped] = useState<Readonly<Record<string, string>>>({});
+  const variables = useMemo(
+    () => templateVariables({ payload: template.payload, variables: template.variables }),
+    [template.payload, template.variables],
+  );
+  const setValue = useCallback(
+    (key: string, value: string) => setTyped((prev) => ({ ...prev, [key]: value })),
+    [],
+  );
+  const resetValue = useCallback(
+    (key: string) =>
+      setTyped((prev) => Object.fromEntries(Object.entries(prev).filter(([item]) => item !== key))),
+    [],
+  );
+  const resetAll = useCallback(() => setTyped({}), []);
+
+  return useMemo(() => {
+    const format = { locale, currency, now };
+    const resolved = resolveTemplateValues({ variables, typed, context, remembered, ...format });
+    const values = plainTemplateValues(resolved);
+    const problems: Record<string, string> = {};
+    for (const variable of variables) {
+      const problem = templateValueProblem(variable, values[variable.key] ?? '');
+      if (problem) problems[variable.key] = problem;
+    }
+    const options = { ...format, variables };
+    return {
+      variables,
+      resolved,
+      values,
+      problems,
+      unfinished: variables.filter((variable) => problems[variable.key] !== undefined),
+      setValue,
+      resetValue,
+      resetAll,
+      segments: (text) => renderTemplateSegments(text, values, options),
+      render: () => renderTemplatePayload(template.payload, values, options),
+    };
+  }, [
+    context,
+    currency,
+    locale,
+    now,
+    remembered,
+    resetAll,
+    resetValue,
+    setValue,
+    template.payload,
+    typed,
+    variables,
+  ]);
+}

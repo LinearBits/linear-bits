@@ -1,0 +1,11 @@
+export {
+  createTemplateLibrary,
+  freeTemplateTitle,
+  resetTemplateLibrariesForTests,
+  templateLibrary,
+  type TemplateApp,
+  type TemplateInput,
+  type TemplateLibrary,
+} from './templateLibrary';
+export { TEMPLATE_LIMIT, type TemplateLibraryState } from './templateLibraryState';
+export { useTemplateLibrary, type TemplateLibraryView } from './useTemplateLibrary';

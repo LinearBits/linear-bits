@@ -1,0 +1,228 @@
+import { applyTemplateFilters, isTemplateFilter, type TemplateFormatOptions } from './format';
+import {
+  parseTemplate,
+  type TemplateCondition,
+  type TemplateNode,
+  type TemplateProblem,
+} from './parse';
+import type { TemplateSegment, TemplateValues, TemplateVariable } from './types';
+
+export interface RenderTemplateOptions extends TemplateFormatOptions {
+  readonly variables?: readonly TemplateVariable[] | undefined;
+  /**
+   * What stands in for a value nobody gave:
+   * - `label` (the default): `[[Start date]]`, which every save check still blocks
+   * - `blank`: nothing
+   * - `keep`: the tag as written, to fill in later
+   */
+  readonly missing?: 'label' | 'blank' | 'keep' | undefined;
+  /** Applied to values only, never to the template's own words. */
+  readonly escape?: ((value: string) => string) | undefined;
+}
+
+const OFF_VALUES = new Set(['', 'false', 'no', 'off', '0']);
+
+const parsed = new Map<string, ReturnType<typeof parseTemplate>>();
+const PARSE_CACHE_LIMIT = 400;
+
+function parseCached(source: string): ReturnType<typeof parseTemplate> {
+  const hit = parsed.get(source);
+  if (hit) return hit;
+  const result = parseTemplate(source);
+  if (parsed.size >= PARSE_CACHE_LIMIT) parsed.clear();
+  parsed.set(source, result);
+  return result;
+}
+
+function lookup(values: TemplateValues, key: string): string {
+  return (Object.hasOwn(values, key) ? values[key] : undefined)?.trim() ? (values[key] ?? '') : '';
+}
+
+function holds(
+  condition: TemplateCondition,
+  values: TemplateValues,
+  variables: ReadonlyMap<string, TemplateVariable>,
+): boolean {
+  const value = lookup(values, condition.key).trim();
+  let result: boolean;
+  if (condition.equals !== undefined) {
+    result = value.toLowerCase() === condition.equals.trim().toLowerCase();
+  } else if (variables.get(condition.key)?.type === 'toggle') {
+    result = !OFF_VALUES.has(value.toLowerCase());
+  } else {
+    result = value !== '';
+  }
+  return result !== condition.negate;
+}
+
+/** The text cut into plain words, filled values and gaps, for a live preview. */
+export function renderTemplateSegments(
+  source: string,
+  values: TemplateValues,
+  options: RenderTemplateOptions = {},
+): TemplateSegment[] {
+  const variables = new Map((options.variables ?? []).map((item) => [item.key, item]));
+  const segments: TemplateSegment[] = [];
+  const push = (segment: TemplateSegment) => {
+    if (!segment.text) return;
+    const last = segments[segments.length - 1];
+    if (segment.kind === 'text' && last?.kind === 'text') {
+      segments[segments.length - 1] = { kind: 'text', text: last.text + segment.text };
+    } else {
+      segments.push(segment);
+    }
+  };
+  const walk = (nodes: readonly TemplateNode[]) => {
+    for (const node of nodes) {
+      if (node.kind === 'text') {
+        push(node);
+      } else if (node.kind === 'if') {
+        walk(holds(node.condition, values, variables) ? node.then : node.otherwise);
+      } else {
+        const variable = variables.get(node.key);
+        const given = lookup(values, node.key);
+        const fallback = node.filters.find((filter) => filter.name === 'default')?.args[0];
+        if (given) {
+          const text = applyTemplateFilters(given, node.filters, options, variable);
+          push({
+            kind: 'value',
+            key: node.key,
+            text: options.escape ? options.escape(text) : text,
+          });
+        } else if (fallback !== undefined) {
+          push({
+            kind: 'value',
+            key: node.key,
+            text: options.escape ? options.escape(fallback) : fallback,
+          });
+        } else if (options.missing === 'keep') {
+          push({ kind: 'missing', key: node.key, text: node.raw });
+        } else if (options.missing !== 'blank') {
+          push({ kind: 'missing', key: node.key, text: `[[${variable?.label ?? node.label}]]` });
+        }
+      }
+    }
+  };
+  walk(parseCached(source).nodes);
+  return segments;
+}
+
+export function renderTemplate(
+  source: string,
+  values: TemplateValues,
+  options: RenderTemplateOptions = {},
+): string {
+  return renderTemplateSegments(source, values, options)
+    .map((segment) => segment.text)
+    .join('');
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function mapStrings(value: unknown, change: (text: string) => string): unknown {
+  if (typeof value === 'string') return change(value);
+  if (Array.isArray(value)) return value.map((item) => mapStrings(item, change));
+  if (isRecord(value)) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, mapStrings(item, change)]),
+    );
+  }
+  return value;
+}
+
+/** Fill every string inside a record, so a form preset can hold variables too. */
+export function renderTemplatePayload<TPayload>(
+  payload: TPayload,
+  values: TemplateValues,
+  options: RenderTemplateOptions = {},
+): TPayload {
+  return mapStrings(payload, (text) => renderTemplate(text, values, options)) as TPayload;
+}
+
+function collectStrings(payload: unknown, into: string[]): void {
+  mapStrings(payload, (text) => {
+    into.push(text);
+    return text;
+  });
+}
+
+export function templateStrings(payload: unknown): string[] {
+  const strings: string[] = [];
+  collectStrings(payload, strings);
+  return strings;
+}
+
+export interface TemplateReference {
+  readonly key: string;
+  readonly label: string;
+  /** Used only to decide what to show, never printed. */
+  readonly conditionOnly: boolean;
+  /** Every place it is printed has its own fallback. */
+  readonly hasFallback: boolean;
+}
+
+/** The variables a template uses, in reading order. */
+export function templateReferences(payload: unknown): TemplateReference[] {
+  const found = new Map<string, { label: string; printed: number; fallbacks: number }>();
+  const note = (key: string, label: string, printed: boolean, fallback: boolean) => {
+    const entry = found.get(key) ?? { label, printed: 0, fallbacks: 0 };
+    if (printed) {
+      if (entry.printed === 0) entry.label = label;
+      entry.printed += 1;
+      if (fallback) entry.fallbacks += 1;
+    }
+    found.set(key, entry);
+  };
+  const walk = (nodes: readonly TemplateNode[]) => {
+    for (const node of nodes) {
+      if (node.kind === 'variable') {
+        note(
+          node.key,
+          node.label,
+          true,
+          node.filters.some((filter) => filter.name === 'default'),
+        );
+      } else if (node.kind === 'if') {
+        note(node.condition.key, node.condition.key, false, false);
+        walk(node.then);
+        walk(node.otherwise);
+      }
+    }
+  };
+  for (const text of templateStrings(payload)) walk(parseCached(text).nodes);
+  return [...found].map(([key, entry]) => ({
+    key,
+    label: entry.label,
+    conditionOnly: entry.printed === 0,
+    hasFallback: entry.printed > 0 && entry.fallbacks === entry.printed,
+  }));
+}
+
+/** What an author should fix: broken tags, open blocks and unknown filters. */
+export function templateProblems(payload: unknown): TemplateProblem[] {
+  const problems: TemplateProblem[] = [];
+  const walk = (nodes: readonly TemplateNode[]) => {
+    for (const node of nodes) {
+      if (node.kind === 'if') {
+        walk(node.then);
+        walk(node.otherwise);
+      } else if (node.kind === 'variable') {
+        for (const filter of node.filters) {
+          if (isTemplateFilter(filter.name)) continue;
+          problems.push({
+            code: 'unknown-filter',
+            message: `“${filter.name}” is not a filter. It is ignored.`,
+            tag: node.raw,
+          });
+        }
+      }
+    }
+  };
+  for (const text of templateStrings(payload)) {
+    const result = parseCached(text);
+    problems.push(...result.problems);
+    walk(result.nodes);
+  }
+  return problems;
+}
