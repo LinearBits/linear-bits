@@ -2,6 +2,7 @@
  * A board, or part of one, as the person's own template: the layout and the
  * words, without who worked on it, what they answered or what they uploaded.
  */
+import { countLabel } from '@/lib/utils/plural';
 import { parseDraftRaw } from '@linearbits/draft-editor/raw';
 import { TEMPLATE_MAX_BYTES, storedBytes } from '@/lib/templates/templateLibraryState';
 import type { IdeaBoardSnapshot, IdeaNote } from './ideaBoardDocument';
@@ -67,8 +68,6 @@ const PERSONAL_META: ReadonlySet<string> = new Set([
   'prevWidth',
   'prevHeight',
 ]);
-
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function templateMeta(meta: IdeaNoteMeta): IdeaNoteMeta | undefined {
   const kept = Object.entries(meta).filter(
@@ -228,8 +227,8 @@ export function boardTemplateSnapshot(
   return {
     blueprint,
     leftOut: [
-      ...(hidden ? [plural(hidden, 'private card')] : []),
-      ...(uploads ? [plural(uploads, 'uploaded picture')] : []),
+      ...(hidden ? [countLabel(hidden, 'private card')] : []),
+      ...(uploads ? [countLabel(uploads, 'uploaded picture')] : []),
     ],
   };
 }

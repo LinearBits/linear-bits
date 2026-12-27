@@ -103,15 +103,6 @@ export function drawWinner(
   return candidates[Math.floor(rand() * candidates.length)] ?? null;
 }
 
-export function shuffle<T>(items: T[], rand: () => number = Math.random): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-}
-
 export function reducePicker(
   state: PickerState,
   action: PickerAction,

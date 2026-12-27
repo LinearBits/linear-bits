@@ -5,6 +5,7 @@
  * view folds to its one-line notice. Measured off the notebook card: a 36px
  * header and 21px of frame, Type-along rows of 20px in 12px mono.
  */
+import { clamp } from '@/lib/utils/clamp';
 import type { TreeView } from './similarityTreeView';
 
 export interface TreeCardSize {
@@ -48,8 +49,6 @@ export const TREE_CARD_LIMITS = {
   minHeight: LOCKED,
   maxHeight: 1000,
 } as const;
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 function codeSize(code: string): TreeCardSize {
   const lines = code.replace(/\s+$/, '').split('\n');

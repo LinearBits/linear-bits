@@ -1,3 +1,4 @@
+import { shuffle } from '@/lib/utils/shuffle';
 import { ALL_PEGS, pegOption, type Peg, type PegOption } from './pegs';
 
 /**
@@ -94,23 +95,6 @@ function toChoice(entry: DrillPeg): DrillChoice {
     symbol: entry.peg.symbol,
     label: entry.peg.label,
   };
-}
-
-/**
- * Fisher–Yates against the injected source. Copied rather than sorted with a
- * random comparator: that trick is not a uniform shuffle, and on a four-item
- * list the bias is big enough to make the answer's position guessable.
- */
-export function shuffle<T>(items: readonly T[], random: () => number): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(random() * (i + 1));
-    const a = out[i]!;
-    const b = out[j]!;
-    out[i] = b;
-    out[j] = a;
-  }
-  return out;
 }
 
 /**

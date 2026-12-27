@@ -4,6 +4,7 @@
  * Maps the host-authoritative {@link CanvasDoc} shape onto CRDT structures.
  * Used by shadow dual-write and Hocuspocus transport.
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import * as Y from 'yjs';
 import type { Edge } from '@xyflow/react';
 import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
@@ -65,8 +66,6 @@ const NO_REPLIES: CanvasCommentReply[] = [];
 
 const DATA_FIELD = 'data.';
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const isFiniteNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 const isOptional = (value: unknown, check: (v: unknown) => boolean) =>

@@ -6,6 +6,7 @@
  * document across, never just the plain `body` mirror (cut at 4000
  * characters). Text notes also choose their paper (lined by default).
  */
+import { escapeHtml } from '@/lib/utils/escapeHtml';
 import {
   Code2Icon,
   FileTextIcon,
@@ -124,9 +125,6 @@ const INLINE_MARKS: readonly [string, string][] = [
 ];
 /** A checklist line in a Draft document (`- [ ] ` / `- [x] `, see checklistCommands). */
 const CHECK_PREFIX = /^\s*(?:[-*]\s*)?\[( |x|X)\]\s?/;
-
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** A Draft block's text from `from` on as block-editor HTML, its inline styles as marks. */
 function draftBlockHtml(block: DraftRawBlock, from: number): string {

@@ -13,15 +13,9 @@ import { newId } from '../shared';
 import { useToolkitTool } from '../toolkitStore';
 import { useBoardPeople } from '../useBoardPeople';
 import { Btn, EmptyState, PeerAvatar, RoomStrip, ToolHeader } from '../ui';
-import {
-  PICKER_TOOL,
-  SPIN_MS,
-  drawWinner,
-  eligible,
-  shuffle,
-  type PickerEntry,
-} from './pickerLogic';
+import { PICKER_TOOL, SPIN_MS, drawWinner, eligible, type PickerEntry } from './pickerLogic';
 import { isImeComposing } from '@/lib/utils/keyboard';
+import { shuffle } from '@/lib/utils/shuffle';
 
 /** The names flicking past while a draw spins: its own clock, so only it re-renders. */
 function SpinName({ pool }: { pool: readonly PickerEntry[] }) {

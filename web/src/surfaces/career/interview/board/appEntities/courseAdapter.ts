@@ -3,6 +3,7 @@
  * Algorithm Patterns…) with its lesson and problem counts. Gated by nothing of
  * its own: the course map is public, its items carry their own locks.
  */
+import { countLabel } from '@/lib/utils/plural';
 import { MapIcon as MapIcon } from 'lucide-react';
 import { getLiveCatalog } from '@/content/catalogStore';
 import type { Course } from '@/content/types';
@@ -24,8 +25,6 @@ function counts(course: Course): { problems: number; lessons: number; minutes: n
   return { problems, lessons, minutes };
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 export const courseAdapter: AppEntityAdapter = {
   type: 'course',
   label: 'Course',
@@ -38,11 +37,11 @@ export const courseAdapter: AppEntityAdapter = {
     return {
       view: {
         title: course.title,
-        subtitle: `Course · ${plural(course.topics.length, 'section')}`,
+        subtitle: `Course · ${countLabel(course.topics.length, 'section')}`,
         blurb: course.summary?.trim() || undefined,
         facts: [
-          problems ? plural(problems, 'problem') : '',
-          lessons ? plural(lessons, 'lesson') : '',
+          problems ? countLabel(problems, 'problem') : '',
+          lessons ? countLabel(lessons, 'lesson') : '',
           minutes >= 60 ? `~${Math.round(minutes / 60)} h` : minutes ? `~${minutes} min` : '',
           ...course.topics.slice(0, 1).map((topic) => `Starts: ${topic.title}`),
         ].filter(Boolean),
@@ -61,7 +60,7 @@ export const courseAdapter: AppEntityAdapter = {
       type: 'course' as const,
       id: course.id,
       title: course.title,
-      detail: plural(course.topics.length, 'section'),
+      detail: countLabel(course.topics.length, 'section'),
     })),
   // `/learn/map/{courseId}`
   parseUrl: (url) => {

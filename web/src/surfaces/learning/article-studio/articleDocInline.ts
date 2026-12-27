@@ -4,6 +4,7 @@
  */
 import type { InlineSpan } from './types';
 
+// Kept local because this module runs in plain Node (--experimental-strip-types) without path aliases.
 export function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')

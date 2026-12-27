@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import type { SavedTemplate } from '@linearbits/shared/templates';
 import { readTemplateParts } from './readTemplateParts';
 import type { TemplateApp, TemplateInput } from './templateLibrary';
@@ -53,9 +54,6 @@ interface FiledTemplate {
   readonly surface: string;
   readonly input: TemplateInput;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const text = (value: unknown, limit: number) =>
   typeof value === 'string' && value.trim() ? value.trim().slice(0, limit) : undefined;

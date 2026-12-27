@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import {
   useCallback,
   useEffect,
@@ -64,9 +65,6 @@ export function runSplitGeometry(
 
 /** Narrower than this the console starts folded: a phone has no room for both. */
 const CONSOLE_OPEN_MIN_WIDTH = 1024;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function pct(value: unknown, limits: RunSplitLimits): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return limits.default;

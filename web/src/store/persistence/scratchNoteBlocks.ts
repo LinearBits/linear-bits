@@ -8,6 +8,8 @@
  * line, and keep the plain-text projection the notes system searches and syncs.
  */
 
+import { escapeHtml } from '@/lib/utils/escapeHtml';
+
 export interface ScratchNoteBlock {
   id: string;
   type: string;
@@ -24,10 +26,6 @@ function blockId(): string {
 
 function block(type: string, content: string, props: Record<string, unknown> = {}) {
   return { id: blockId(), type, content, props } satisfies ScratchNoteBlock;
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
 function stripHtml(value: string): string {

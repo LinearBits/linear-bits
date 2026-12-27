@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import type { SavedTemplate } from '@linearbits/shared/templates';
 import { readTemplateParts } from './readTemplateParts';
 
@@ -40,9 +41,6 @@ const STAR_LIMIT = 100;
 
 const encoder = new TextEncoder();
 export const storedBytes = (value: unknown): number => encoder.encode(JSON.stringify(value)).length;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value !== '';
 

@@ -26,7 +26,8 @@ jobs:
           node packages/arch-tools/src/gates/ratchet-rules.mjs \
             --metadata .github/oxlint-rule-baselines.json \
             --rules-file packages/oxlint-config/ratchet-rules.json \
+            --rule "react(jsx-no-useless-fragment)" \
             --oxlint-bin node_modules/.bin/oxlint \
-            --oxlint-args "-c oxlint.config.mjs web/src packages" \
+            --oxlint-args "-c oxlint.config.mjs web/src packages extensions" \
             --decrease-baselines
           git diff .github/oxlint-rule-baselines.json || true

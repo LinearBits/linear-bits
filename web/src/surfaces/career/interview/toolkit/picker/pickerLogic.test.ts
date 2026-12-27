@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ToolContext } from '../toolkitStore';
-import { drawWinner, eligible, initialPickerState, reducePicker, shuffle } from './pickerLogic';
+import { shuffle } from '@/lib/utils/shuffle';
+import { drawWinner, eligible, initialPickerState, reducePicker } from './pickerLogic';
 
 const host: ToolContext = { fromId: 'h', fromName: 'Host', role: 'host', now: 5 };
 const ada: ToolContext = { fromId: 'a', fromName: 'Ada', role: 'player', now: 6 };

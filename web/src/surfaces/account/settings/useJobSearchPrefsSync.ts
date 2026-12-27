@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -12,10 +13,6 @@ import {
 } from '@/store/user-prefs/jobSearchPrefs';
 
 const PUSH_DEBOUNCE_MS = 600;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function remotePrefsOf(settings: unknown): unknown {
   if (!isRecord(settings) || !isRecord(settings.jobs)) return null;

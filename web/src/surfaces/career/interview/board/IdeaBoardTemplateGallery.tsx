@@ -3,6 +3,7 @@
  * with a tiny map of each layout. A pick goes to the board, which places it
  * beside what is already there as one undo step.
  */
+import { countLabel } from '@/lib/utils/plural';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { TemplateDefinition } from '@linearbits/shared/templates';
 import { RecordTemplateDialog, TemplateGallery } from '@linearbits/shared/templates/ui';
@@ -33,7 +34,6 @@ import './idea-board-chrome.css';
 
 type BoardTemplate = TemplateDefinition<BoardBlueprint>;
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 const CATEGORIES = BOARD_PRESET_CATEGORIES.map((id) => ({ id, label: id }));
 
 const definitionOf = ({
@@ -279,8 +279,8 @@ function GalleryDialog({
               const { sections = [], notes = [] } = blueprintOf(template) ?? {};
               return (
                 <span>
-                  {sections.length ? `${plural(sections.length, 'section')} · ` : ''}
-                  {plural(notes.length, 'card')}
+                  {sections.length ? `${countLabel(sections.length, 'section')} · ` : ''}
+                  {countLabel(notes.length, 'card')}
                 </span>
               );
             }}
@@ -297,7 +297,7 @@ function GalleryDialog({
           fields={boardTemplateParts(source).map((part) => ({
             key: part.key,
             label: part.label,
-            display: plural(part.cards, 'card'),
+            display: countLabel(part.cards, 'card'),
             keep: true,
           }))}
           onSave={({ title, keys }) => save(source, title, keys)}

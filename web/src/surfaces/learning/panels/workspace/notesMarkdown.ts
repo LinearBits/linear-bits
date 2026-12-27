@@ -3,13 +3,7 @@
  * small set of inline/block transforms — no external markdown dependency.
  */
 
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
+import { escapeHtmlAttribute as escapeHtml } from '@/lib/utils/escapeHtml';
 
 // Emphasis follows CommonMark's flanking rules: the opening marker is not followed
 // by whitespace and the closing one is not preceded by it, so `n * m * k` stays

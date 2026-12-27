@@ -1,4 +1,5 @@
 /** What a surface's templates are made of, learned from the ones it ships. */
+import { isRecord } from '@/lib/utils/isRecord';
 interface PayloadShape {
   readonly kinds: ReadonlySet<Kind>;
   /** Keys of an object, and whether every sample has them. */
@@ -8,14 +9,11 @@ interface PayloadShape {
 
 type Kind = 'list' | 'object' | 'plain';
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
 const kindOf = (value: unknown): Kind =>
-  Array.isArray(value) ? 'list' : isObject(value) ? 'object' : 'plain';
+  Array.isArray(value) ? 'list' : isRecord(value) ? 'object' : 'plain';
 
 export function payloadShape(samples: readonly unknown[]): PayloadShape {
-  const objects = samples.filter(isObject);
+  const objects = samples.filter(isRecord);
   const items = samples.filter(Array.isArray).flat() as readonly unknown[];
   const names = new Set(objects.flatMap((sample) => Object.keys(sample)));
   return {
@@ -50,7 +48,7 @@ export function fitsShape(shape: PayloadShape, value: unknown, partial = false):
     const { item } = shape;
     return item === null || value.every((entry) => fitsShape(item, entry));
   }
-  if (!isObject(value)) return true;
+  if (!isRecord(value)) return true;
   return [...shape.keys].every(([name, { shape: inner, always }]) => {
     const held = value[name];
     if (held === undefined || held === null) return partial || !always || inner.kinds.has('plain');

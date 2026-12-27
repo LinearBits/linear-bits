@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import {
   TEMPLATE_VARIABLE_TYPES,
   type TemplateDefinition,
@@ -11,9 +12,6 @@ const MAX_OPTIONS = 100;
 const MAX_NAMES = 20;
 /** Far more than any form or record nests; what reads a payload calls itself for each level. */
 const MAX_DEPTH = 40;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const words = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined;

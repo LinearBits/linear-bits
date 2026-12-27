@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { hostsLearnPadOnThisOrigin, publicAppUrl } from '@linearbits/shared/api/config';
 import type {
   JobsBoardSort,
@@ -167,10 +168,6 @@ function isJobsRoleCategoryId(value: unknown): boolean {
   return typeof value === 'string' && (JOBS_ROLE_CATEGORY_IDS as readonly string[]).includes(value);
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function publicOriginHostname(publicOrigin: string): string {
   try {
     return new URL(publicOrigin).hostname;
@@ -190,8 +187,8 @@ export function normalizeJobsSiteConfig(
   raw: unknown,
   publicOrigin = publicAppUrl(),
 ): ResolvedJobsSiteConfig {
-  const jobs = isPlainObject(raw) ? raw : {};
-  const stores = isPlainObject(jobs.extensionStores) ? jobs.extensionStores : {};
+  const jobs = isRecord(raw) ? raw : {};
+  const stores = isRecord(jobs.extensionStores) ? jobs.extensionStores : {};
   const extensionStores = {} as Record<ExtensionStoreKey, string>;
   const defaultChromeListing = hostsLearnPadOnThisOrigin(publicOriginHostname(publicOrigin))
     ? DEFAULT_CHROME_EXTENSION_STORE_URL

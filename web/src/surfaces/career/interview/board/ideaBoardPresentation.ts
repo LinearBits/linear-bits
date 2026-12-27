@@ -5,6 +5,7 @@
  * its cards one by one. Slides are world rectangles; the presenter frames
  * each one and spotlights it.
  */
+import { countLabel } from '@/lib/utils/plural';
 import { boundsOf } from './ideaBoardGeometry';
 import type { IdeaNote, IdeaSection } from './ideaBoardDocument';
 
@@ -71,10 +72,6 @@ export function groupNotesBySection<T extends { sectionId?: string | null | unde
   return { bySection, unsorted };
 }
 
-function plural(count: number, word: string): string {
-  return `${count} ${word}${count === 1 ? '' : 's'}`;
-}
-
 export function buildPresentationSlides(
   board: { notes: readonly IdeaNote[]; sections: readonly IdeaSection[] },
   sizeOf: (note: IdeaNote) => { width: number; height: number },
@@ -104,7 +101,7 @@ export function buildPresentationSlides(
     slides.push({
       id: `section:${section.id}`,
       title: section.title.trim() || `Section ${index + 1}`,
-      eyebrow: section.label.trim() || plural(count, 'card'),
+      eyebrow: section.label.trim() || countLabel(count, 'card'),
       kind: 'section',
       rect: { x: section.x, y: section.y, width: section.width, height: section.height },
       count,
@@ -115,7 +112,7 @@ export function buildPresentationSlides(
     slides.push({
       id: 'cards:loose',
       title: sections.length ? 'Around the board' : 'All cards',
-      eyebrow: plural(loose.length, 'card'),
+      eyebrow: countLabel(loose.length, 'card'),
       kind: 'cards',
       rect: boundsOf(loose.map(noteRect)) ?? all,
       count: loose.length,
@@ -139,7 +136,7 @@ export function buildPresentationSlides(
     slides.unshift({
       id: 'overview',
       title: 'Overview',
-      eyebrow: `${plural(board.sections.length, 'section')} · ${plural(board.notes.length, 'card')}`,
+      eyebrow: `${countLabel(board.sections.length, 'section')} · ${countLabel(board.notes.length, 'card')}`,
       kind: 'overview',
       rect: all,
       count: board.notes.length,

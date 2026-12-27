@@ -3,6 +3,7 @@
     "linearbits(lucide-icon-imports)": 0,
     "linearbits(no-await-before-copy-to-clipboard)": 0,
     "linearbits(no-re-export-all)": 0,
-    "linearbits(require-explicit-tabindex)": 0
+    "linearbits(require-explicit-tabindex)": 0,
+    "react(jsx-no-useless-fragment)": 0
   }
 }

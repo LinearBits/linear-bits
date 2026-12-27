@@ -1,17 +1,9 @@
+import { escapeHtmlAttribute as escapeHtml } from '@/lib/utils/escapeHtml';
 import { incidentWithheld } from '@/lib/utils/incidentPlaybooks';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import type { TechStudyPackItem } from '@/platform/api/techPrepApi';
 
 const WITHHELD_ANSWER = 'The root cause and mitigation are part of Pro.';
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
 
 /** The questions to print: the whole topic's, or the ones added one at a time. */
 function packedQuestions(

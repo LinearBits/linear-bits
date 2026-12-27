@@ -13,6 +13,7 @@
  * `cards:loose`) take an `@<page>` suffix off the first page, so every deck
  * written before pages existed is the first page's deck.
  */
+import { countLabel } from '@/lib/utils/plural';
 import * as Y from 'yjs';
 import { boundsOf, rectsOverlap, type Rect } from './ideaBoardGeometry';
 import { UNTRACKED_ORIGIN, type IdeaNote, type IdeaSection } from './ideaBoardDocument';
@@ -232,8 +233,6 @@ export interface SequenceRow extends SlideCandidate {
 type Board = { notes: readonly IdeaNote[]; sections: readonly IdeaSection[] };
 type SizeOf = (note: IdeaNote) => { width: number; height: number };
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 /**
  * Every slide `page`'s show could run (`board` is that page's cards and
  * sections): the default slides, plus the overview when it was left out,
@@ -269,7 +268,7 @@ function buildSlideCatalog(
       slide: {
         id: overview,
         title: 'Overview',
-        eyebrow: `${plural(board.sections.length, 'section')} · ${plural(board.notes.length, 'card')}`,
+        eyebrow: `${countLabel(board.sections.length, 'section')} · ${countLabel(board.notes.length, 'card')}`,
         kind: 'overview',
         rect: all,
         count: board.notes.length,
@@ -317,7 +316,7 @@ function buildSlideCatalog(
       slide: {
         id: ref,
         title: 'Saved view',
-        eyebrow: plural(count, 'card'),
+        eyebrow: countLabel(count, 'card'),
         kind: 'view',
         rect,
         count,
