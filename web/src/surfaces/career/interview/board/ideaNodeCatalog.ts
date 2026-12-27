@@ -9,6 +9,7 @@
  * `business` are the cards that know the product (problems, rooms, algorithm
  * visualisers, metrics, decisions, interview notes).
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import type { LucideIcon } from 'lucide-react';
 import {
   AppWindowIcon,
@@ -796,10 +797,9 @@ export const IDEA_PALETTE_FAVORITES_KEY = 'linear-pad:idea-palette-favorites';
 export const IDEA_PALETTE_RECENT_KEY = 'linear-pad:idea-palette-recent';
 const IDEA_PALETTE_RECENT_LIMIT = 6;
 const PREFS_EVENT = 'linear-pad:idea-palette-prefs';
-
 function readIds(key: string): string[] {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    const parsed: unknown = JSON.parse(safeLocal.getItem(key) ?? '[]');
     if (!Array.isArray(parsed)) return [];
     const seen = new Set<string>();
     return parsed.filter((id): id is string => {
@@ -813,11 +813,7 @@ function readIds(key: string): string[] {
 }
 
 function writeIds(key: string, ids: string[]): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(ids));
-  } catch {
-    // Storage full or blocked: shortcuts just will not survive a reload.
-  }
+  safeLocal.setItem(key, JSON.stringify(ids));
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(PREFS_EVENT));
 }
 

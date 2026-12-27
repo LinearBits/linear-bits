@@ -3,6 +3,7 @@
  * overlays). Kept in localStorage, not the shared room document: one person
  * switching to the dense view must not reflow everyone else's board.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -114,11 +115,11 @@ interface BoardAppearanceStore {
 const BOARD_APPEARANCE_TOKEN = createRuntimeToken<BoardAppearanceStore>(
   'career/idea-board-appearance',
 );
-
 function readFromStorage(): BoardAppearance {
+  const raw = safeLocal.getItem(STORAGE_KEY);
+  if (!raw) return DEFAULT_BOARD_APPEARANCE;
   try {
-    const raw = typeof window === 'undefined' ? null : window.localStorage.getItem(STORAGE_KEY);
-    return sanitize(raw ? JSON.parse(raw) : null);
+    return sanitize(JSON.parse(raw));
   } catch {
     return DEFAULT_BOARD_APPEARANCE;
   }
@@ -157,11 +158,7 @@ export function setBoardAppearance(
   const next = sanitize({ ...prev, ...patch });
   if (JSON.stringify(prev) === JSON.stringify(next)) return;
   store.current = next;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(store.current));
-  } catch {
-    // Private mode or full storage: the setting still applies for this tab.
-  }
+  safeLocal.setItem(STORAGE_KEY, JSON.stringify(store.current));
   store.listeners.forEach((listener) => listener());
 }
 

@@ -1,5 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 interface PendingGuestMigrationState {
@@ -39,11 +40,7 @@ export function markPendingGuestMigration(runtime: AppRuntime = currentAppRuntim
     // drop the memo so the fresh intent isn't short-circuited.
     state.pendingGuestMigrateCache = null;
   }
-  try {
-    sessionStorage.setItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE, '1');
-  } catch {
-    // Storage may be unavailable (private mode) — the migration flag is best-effort.
-  }
+  safeSession.setItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE, '1');
 }
 
 /**
@@ -63,13 +60,8 @@ export function guestSignInsFromThisPage(runtime: AppRuntime = currentAppRuntime
 export function consumePendingGuestMigration(runtime: AppRuntime = currentAppRuntime()): boolean {
   const state = pendingMigrationState(runtime);
   if (state && state.pendingGuestMigrateCache !== null) return state.pendingGuestMigrateCache;
-  let value = false;
-  try {
-    value = sessionStorage.getItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE) === '1';
-    sessionStorage.removeItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE);
-  } catch {
-    value = false;
-  }
+  const value = safeSession.getItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE) === '1';
+  safeSession.removeItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE);
   if (state) state.pendingGuestMigrateCache = value;
   return value;
 }
@@ -83,9 +75,5 @@ export function resetPendingGuestMigrationForTests(
     state.pendingGuestMigrateCache = null;
     state.guestSignInsThisPage = 0;
   }
-  try {
-    sessionStorage.removeItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE);
-  } catch {
-    // ignore
-  }
+  safeSession.removeItem(STORAGE_KEYS.PENDING_GUEST_MIGRATE);
 }

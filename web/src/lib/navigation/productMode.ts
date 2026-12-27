@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import type { PlatformModule } from '@linearbits/sdk';
 
 /**
@@ -102,12 +103,7 @@ export function profilePathForMode(mode: ActiveProductMode): string {
 
 /** Persist the last workspace mode visited before opening shared routes such as `/profile`. */
 export function rememberProfileOriginMode(mode: ActiveProductMode): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(PROFILE_ORIGIN_MODE_KEY, mode);
-  } catch {
-    // Ignore storage quota or private-browsing failures.
-  }
+  safeSession.setItem(PROFILE_ORIGIN_MODE_KEY, mode);
 }
 
 /**
@@ -120,13 +116,7 @@ export function resolveProfileOriginMode(search?: string): ActiveProductMode {
     const param = normalizeProductMode(new URLSearchParams(query).get('mode'));
     if (param) return param;
   }
-  if (typeof window !== 'undefined') {
-    try {
-      const stored = normalizeProductMode(window.sessionStorage.getItem(PROFILE_ORIGIN_MODE_KEY));
-      if (stored) return stored;
-    } catch {
-      // Ignore storage access failures.
-    }
-  }
+  const stored = normalizeProductMode(safeSession.getItem(PROFILE_ORIGIN_MODE_KEY));
+  if (stored) return stored;
   return 'learn';
 }

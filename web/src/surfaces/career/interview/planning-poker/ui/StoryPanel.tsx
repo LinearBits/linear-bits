@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useRef, useState } from 'react';
 import {
   ArrowDownIcon,
@@ -88,12 +89,8 @@ export function StoryPanel({
     'md' | 'csv' | 'slack' | 'retro'
   >(1800);
   const [capacity, setCapacity] = useState(() => {
-    try {
-      const saved = Number(localStorage.getItem('poker_sprint_capacity'));
-      if (Number.isFinite(saved) && saved > 0) return saved;
-    } catch {
-      // storage unavailable
-    }
+    const saved = Number(safeLocal.getItem('poker_sprint_capacity'));
+    if (Number.isFinite(saved) && saved > 0) return saved;
     return 30;
   });
   const [editingCapacity, setEditingCapacity] = useState(false);
@@ -105,11 +102,7 @@ export function StoryPanel({
     const clamped = Math.max(1, Math.min(999, Math.round(val)));
     setCapacity(clamped);
     setEditingCapacity(false);
-    try {
-      localStorage.setItem('poker_sprint_capacity', String(clamped));
-    } catch {
-      // persistence is best-effort
-    }
+    safeLocal.setItem('poker_sprint_capacity', String(clamped));
   };
 
   const submitAdd = () => {

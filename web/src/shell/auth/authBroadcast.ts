@@ -1,5 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 /**
@@ -56,11 +57,7 @@ export function publishAuthChanged(runtime: AppRuntime = currentAppRuntime()): v
   // every *other* tab, which is exactly the audience we want. Sending it
   // alongside a delivered BroadcastChannel message would make every receiver
   // re-verify `/api/auth/me` twice for one identity change.
-  try {
-    localStorage.setItem(PING_KEY, String(Date.now()));
-  } catch {
-    // Storage blocked and no BroadcastChannel — this tab cannot notify others.
-  }
+  safeLocal.setItem(PING_KEY, String(Date.now()));
 }
 
 export function subscribeAuthChanged(

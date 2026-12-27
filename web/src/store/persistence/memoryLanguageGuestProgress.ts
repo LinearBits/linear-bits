@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { MEMORY_LANGUAGE_QUIZ_QUESTION_IDS } from '@/lib/memory/memoryLanguageQuizQuestionIds';
@@ -36,16 +37,14 @@ export function registerMemoryLanguageGuestProgressReader(
 ): void {
   stateOf(runtime).reader = reader;
 }
-
 export function memoryLanguageGuestProgressSnapshot(
   runtime: AppRuntime = currentAppRuntime(),
 ): MemoryLanguageGuestProgress | null {
   const registered = stateOf(runtime).reader?.();
   if (registered) return registered;
-  if (typeof window === 'undefined') return null;
+  const raw = safeLocal.getItem(MEMORY_LANGUAGE_PROGRESS_STORAGE_KEY);
+  if (!raw) return null;
   try {
-    const raw = window.localStorage.getItem(MEMORY_LANGUAGE_PROGRESS_STORAGE_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as { version?: unknown; completed?: unknown };
     if (parsed.version !== MEMORY_LANGUAGE_PROGRESS_VERSION || !Array.isArray(parsed.completed)) {
       return null;

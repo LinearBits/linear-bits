@@ -2,6 +2,7 @@
  * Shared stage timer. The facilitator drives the schedule; everyone in the
  * session sees the same countdown (wall-clock `endsAt`, host-side tick).
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useEffect, useRef, useState } from 'react';
 import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -80,13 +81,9 @@ function chimeOnce(store: { key: string }, key: string, final: boolean): void {
   store.key = key;
   playStageChime(final);
 }
-
 function readSoundPref(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) !== 'false';
-  } catch {
-    return true;
-  }
+  const stored = safeLocal.getItem(SOUND_KEY);
+  return stored !== 'false';
 }
 
 /**
@@ -187,11 +184,7 @@ export function InterviewStageTimer() {
   const toggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
-    try {
-      localStorage.setItem(SOUND_KEY, next ? 'true' : 'false');
-    } catch {
-      // best-effort
-    }
+    safeLocal.setItem(SOUND_KEY, next ? 'true' : 'false');
   };
 
   const rootRef = useRef<HTMLDivElement>(null);

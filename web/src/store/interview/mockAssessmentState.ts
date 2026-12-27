@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { AuthApi } from '@/platform/session/authContext';
@@ -88,11 +89,7 @@ function load(): StoredMockState {
 }
 
 function readStoredRaw(): string | null {
-  try {
-    return window.localStorage.getItem(MOCK_ASSESSMENT_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  return safeLocal.getItem(MOCK_ASSESSMENT_STORAGE_KEY);
 }
 
 interface MockAssessmentRecord {

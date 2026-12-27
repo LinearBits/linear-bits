@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import {
   getAppBasePath,
   pathnameRest,
@@ -30,38 +31,30 @@ function heldTokenKey(pageSegment: string): string {
 }
 
 function holdToken(pageSegment: string, token: string): void {
-  try {
-    sessionStorage.setItem(
-      heldTokenKey(pageSegment),
-      JSON.stringify({ token, expires: Date.now() + HELD_TOKEN_TTL_MS }),
-    );
-  } catch {
-    // Storage denied: the token still works until the page unloads.
-  }
+  safeSession.setItem(
+    heldTokenKey(pageSegment),
+    JSON.stringify({ token, expires: Date.now() + HELD_TOKEN_TTL_MS }),
+  );
 }
 
 function readHeldToken(pageSegment: string): string {
+  const raw = safeSession.getItem(heldTokenKey(pageSegment));
+  if (!raw) return '';
   try {
-    const raw = sessionStorage.getItem(heldTokenKey(pageSegment));
-    if (!raw) return '';
     const held = JSON.parse(raw) as { token?: unknown; expires?: unknown };
     if (typeof held.token === 'string' && typeof held.expires === 'number') {
       if (held.expires > Date.now()) return held.token;
     }
-    sessionStorage.removeItem(heldTokenKey(pageSegment));
   } catch {
-    // Unreadable or denied storage is the same as nothing held.
+    // Malformed entry falls through to removal.
   }
+  safeSession.removeItem(heldTokenKey(pageSegment));
   return '';
 }
 
 /** Forget a token kept for a sign-in round trip, once it has been spent. */
 export function forgetHeldToken(pageSegment: string): void {
-  try {
-    sessionStorage.removeItem(heldTokenKey(pageSegment));
-  } catch {
-    // Nothing to drop.
-  }
+  safeSession.removeItem(heldTokenKey(pageSegment));
 }
 
 /**

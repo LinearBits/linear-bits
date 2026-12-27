@@ -4,6 +4,7 @@
  * questions and notes), save failures, interview-panel and tool requests, and
  * the template a new board starts from.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useEffect, useRef, type MutableRefObject, type RefObject } from 'react';
 import type { Catalog } from '@/content/catalog';
 import {
@@ -383,18 +384,9 @@ export function useIdeaBoardIntake({
     if (!active || !seedTemplate || !board.ready || !board.canEdit) return;
     if (inRoom || debriefBoard) return;
     if (new URLSearchParams(window.location.search).has('room')) return;
-    let seeded = false;
-    try {
-      seeded = localStorage.getItem(seedKey) === '1';
-    } catch {
-      seeded = false;
-    }
+    const seeded = safeLocal.getItem(seedKey) === '1';
     const mark = () => {
-      try {
-        localStorage.setItem(seedKey, '1');
-      } catch {
-        // Storage blocked: the board just is not seeded twice in this tab.
-      }
+      safeLocal.setItem(seedKey, '1');
     };
     if (seeded) return;
     if (board.notes.some((note) => note.kind === 'interview')) {

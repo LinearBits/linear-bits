@@ -1,4 +1,5 @@
 /** Small validation and id helpers shared by every Session Toolkit reducer. */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { copyText as copyToClipboard } from '@/platform/clipboard';
 
 // eslint-disable-next-line no-control-regex
@@ -60,13 +61,9 @@ export function clampInt(value: number, min: number, max: number): number {
 const ANON_SALT_KEY = 'linear-pad:toolkit-anon-salt';
 const ANON_SALT = (() => {
   const fresh = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-  try {
-    const kept = sessionStorage.getItem(ANON_SALT_KEY);
-    if (kept) return kept;
-    sessionStorage.setItem(ANON_SALT_KEY, fresh);
-  } catch {
-    // Private mode: a reload mints a new salt.
-  }
+  const kept = safeSession.getItem(ANON_SALT_KEY);
+  if (kept) return kept;
+  safeSession.setItem(ANON_SALT_KEY, fresh);
   return fresh;
 })();
 

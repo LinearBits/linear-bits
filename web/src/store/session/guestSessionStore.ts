@@ -4,6 +4,7 @@
  * (transport identity, end-of-session summary) can show real context instead of
  * host-only placeholders.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { onAccountDeparture } from '@/lib/session/accountDeparture';
@@ -84,19 +85,12 @@ const GUEST_NAME_KEY = 'linear-pad:guest-name';
  * instead of an empty form. Per tab (sessionStorage): it never outlives the
  * visit, and it survives leaving the session for the next join.
  */
+
 export function readGuestName(): string {
-  try {
-    return sessionStorage.getItem(GUEST_NAME_KEY)?.slice(0, 40) ?? '';
-  } catch {
-    return '';
-  }
+  return safeSession.getItem(GUEST_NAME_KEY)?.slice(0, 40) ?? '';
 }
 
 export function rememberGuestName(name: string): void {
-  try {
-    const trimmed = name.trim().slice(0, 40);
-    if (trimmed) sessionStorage.setItem(GUEST_NAME_KEY, trimmed);
-  } catch {
-    // Private mode: the name is asked again after a reload.
-  }
+  const trimmed = name.trim().slice(0, 40);
+  if (trimmed) safeSession.setItem(GUEST_NAME_KEY, trimmed);
 }

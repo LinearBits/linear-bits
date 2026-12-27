@@ -5,9 +5,14 @@
  * Learn, ERP, and Jobs share one implementation while keeping Learn's
  * `eachStorageKey` enumeration helper beside them.
  */
-import { safeLocalStorage, safeSessionStorage } from '@linearbits/shared/safeStorage';
+import {
+  safeLocal,
+  safeLocalStorage,
+  safeSession,
+  safeSessionStorage,
+} from '@linearbits/shared/safeStorage';
 
-export { safeLocalStorage, safeSessionStorage };
+export { safeLocal, safeLocalStorage, safeSession, safeSessionStorage };
 
 /**
  * Visit every key in `storage` (localStorage by default) that starts with one of

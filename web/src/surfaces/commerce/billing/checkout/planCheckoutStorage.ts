@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import type { CheckoutPriceQuote } from '@/platform/api/billingApi';
 import { purchasablePlanId, type PurchasablePlanId } from '@/platform';
@@ -68,14 +69,8 @@ export function checkoutReturnRoute(): string | null {
   const route = `${url.pathname}${url.search}${url.hash}`;
   return route.startsWith('/') && !route.startsWith('//') ? route : null;
 }
-
 export function clearStoredCheckoutIntent(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEYS.PENDING_PLAN_CHECKOUT);
-  } catch {
-    // Storage is best-effort; the in-memory queue still supports non-OAuth sign-in.
-  }
+  safeSession.removeItem(STORAGE_KEYS.PENDING_PLAN_CHECKOUT);
 }
 
 export function storeCheckoutIntent(pending: PendingCheckout): void {
@@ -96,21 +91,16 @@ export function storeCheckoutIntent(pending: PendingCheckout): void {
     ...(pending.promoCode ? { promoCode: pending.promoCode } : {}),
     ...(pending.hadTrial ? { hadTrial: true } : {}),
   };
-  try {
-    window.sessionStorage.setItem(STORAGE_KEYS.PENDING_PLAN_CHECKOUT, JSON.stringify(value));
-  } catch {
-    // Storage is best-effort; the in-memory queue still supports non-OAuth sign-in.
-  }
+  safeSession.setItem(STORAGE_KEYS.PENDING_PLAN_CHECKOUT, JSON.stringify(value));
 }
 
 export function readStoredCheckoutIntent(): Omit<
   PendingCheckout,
   'planName' | 'fallbackPlan'
 > | null {
-  if (typeof window === 'undefined') return null;
+  const raw = safeSession.getItem(STORAGE_KEYS.PENDING_PLAN_CHECKOUT);
+  if (!raw) return null;
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEYS.PENDING_PLAN_CHECKOUT);
-    if (!raw) return null;
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== 'object') {
       clearStoredCheckoutIntent();

@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import {
   normalizePremiumActionIntent,
@@ -61,30 +62,16 @@ export function storePendingPremiumAction(
     intent: normalizePremiumActionIntent(intent),
     storedAt: Date.now(),
   };
-  try {
-    window.sessionStorage.setItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION, JSON.stringify(pending));
-  } catch {
-    return;
-  }
+  safeSession.setItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION, JSON.stringify(pending));
 }
 
 export function clearPendingPremiumAction(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION);
-  } catch {
-    return;
-  }
+  safeSession.removeItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION);
 }
 
 export function readPendingPremiumAction(): PendingPremiumAction | null {
   if (typeof window === 'undefined') return null;
-  let raw: string | null = null;
-  try {
-    raw = window.sessionStorage.getItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION);
-  } catch {
-    return null;
-  }
+  const raw = safeSession.getItem(STORAGE_KEYS.PENDING_PREMIUM_ACTION);
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<PendingPremiumAction>;

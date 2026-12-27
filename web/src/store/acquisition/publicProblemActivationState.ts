@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import type { AnalyticsParams, AnalyticsPattern } from '@/lib/analytics/track';
 import { track } from '@/lib/analytics/track';
 import { pagePath, replaceAppUrl } from '@/lib/navigation/appRoute';
@@ -108,11 +109,11 @@ function parsePending(value: unknown): PublicProblemActivation | null {
   }
   return row as PublicProblemActivation;
 }
-
 export function readSessionJson(key: string): unknown {
+  const raw = safeSession.getItem(key);
+  if (!raw) return null;
   try {
-    const raw = sessionStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as unknown) : null;
+    return JSON.parse(raw) as unknown;
   } catch {
     return null;
   }
@@ -123,11 +124,7 @@ export function writePending(
   runtime: AppRuntime = currentAppRuntime(),
 ): void {
   if (runtime) stateOf(runtime).memoryPending = value;
-  try {
-    sessionStorage.setItem(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION, JSON.stringify(value));
-  } catch {
-    // A provided runtime copy still preserves an in-page account handoff.
-  }
+  safeSession.setItem(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION, JSON.stringify(value));
 }
 
 export function readPublicProblemActivation(
@@ -195,13 +192,9 @@ export function completePublicProblemFirstRun(
 /** Drop the one-account handoff, including the learner's raw recall answer. */
 export function clearPublicProblemActivation(runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) stateOf(runtime).memoryPending = null;
-  try {
-    sessionStorage.removeItem(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION);
-    for (const itemId of Object.keys(FREE_PRACTICE_RECALL_CONTRACT)) {
-      sessionStorage.removeItem(recallStorageKey(itemId));
-    }
-  } catch {
-    // ignore
+  safeSession.removeItem(STORAGE_KEYS.PENDING_PUBLIC_PROBLEM_ACTIVATION);
+  for (const itemId of Object.keys(FREE_PRACTICE_RECALL_CONTRACT)) {
+    safeSession.removeItem(recallStorageKey(itemId));
   }
 }
 

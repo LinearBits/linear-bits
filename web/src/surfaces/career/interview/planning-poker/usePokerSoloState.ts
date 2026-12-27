@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from 'react';
 import { boardLocalOwner, ownedStorageKey, useBoardLocalOwner } from '../board/boardLocalOwner';
 import { readPlayerName, subscribePlayerName } from './playerName';
@@ -20,11 +21,7 @@ export function usePokerSoloState({ solo, roomPlayers }: UsePokerSoloStateOption
   const setLocalPoker = useCallback((next: PokerState) => {
     setLocalPokerState(next);
     if (soloOwnerRef.current !== boardLocalOwner()) return;
-    try {
-      localStorage.setItem(ownedStorageKey(SOLO_STORAGE_KEY), JSON.stringify(next));
-    } catch {
-      // persistence is best-effort
-    }
+    safeLocal.setItem(ownedStorageKey(SOLO_STORAGE_KEY), JSON.stringify(next));
   }, []);
 
   const [localName, setLocalName] = useState(() => readPlayerName());

@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import type { BillingInterval, BillingPriceBook } from '@linearbits/shared/billing/types';
 import type { AnalyticsPlan } from '@/lib/analytics/track';
 import { STORAGE_KEYS } from '@/store/storageKeys';
@@ -13,12 +14,7 @@ export type PendingPlanPurchaseAnalytics = {
 type StoredPlanPurchaseAnalytics = PendingPlanPurchaseAnalytics & { v: 1 };
 
 export function clearPendingPlanPurchaseAnalytics(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.removeItem(STORAGE_KEYS.PENDING_PLAN_PURCHASE);
-  } catch {
-    return;
-  }
+  safeSession.removeItem(STORAGE_KEYS.PENDING_PLAN_PURCHASE);
 }
 
 export function storePendingPlanPurchaseAnalytics(
@@ -29,7 +25,7 @@ export function storePendingPlanPurchaseAnalytics(
   profileId?: string | null,
 ): void {
   clearPendingPlanPurchaseAnalytics();
-  if (typeof window === 'undefined' || currency.toLowerCase() !== 'usd') return;
+  if (currency.toLowerCase() !== 'usd') return;
   const value: StoredPlanPurchaseAnalytics = {
     v: 1,
     plan,
@@ -38,11 +34,7 @@ export function storePendingPlanPurchaseAnalytics(
     currency: 'usd',
     ...(profileId ? { profileId } : {}),
   };
-  try {
-    window.sessionStorage.setItem(STORAGE_KEYS.PENDING_PLAN_PURCHASE, JSON.stringify(value));
-  } catch {
-    return;
-  }
+  safeSession.setItem(STORAGE_KEYS.PENDING_PLAN_PURCHASE, JSON.stringify(value));
 }
 
 /** Closed `plan` value for checkout_start / purchase (`pro:year`). */
@@ -63,13 +55,7 @@ export function purchasePlanAnalyticsId(
 }
 
 function readStoredPurchase(): PendingPlanPurchaseAnalytics | null {
-  if (typeof window === 'undefined') return null;
-  let raw: string | null = null;
-  try {
-    raw = window.sessionStorage.getItem(STORAGE_KEYS.PENDING_PLAN_PURCHASE);
-  } catch {
-    return null;
-  }
+  const raw = safeSession.getItem(STORAGE_KEYS.PENDING_PLAN_PURCHASE);
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Partial<StoredPlanPurchaseAnalytics>;

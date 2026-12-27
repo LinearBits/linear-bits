@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
 
 /**
@@ -12,9 +13,10 @@ const JOINED_ROOMS_KEY = 'linear-pad:collab-joined-rooms';
 const MAX_JOINED_ROOMS = 100;
 
 function readJoinedRooms(): string[] {
+  const raw = safeLocal.getItem(JOINED_ROOMS_KEY);
+  if (!raw) return [];
   try {
-    const raw = localStorage.getItem(JOINED_ROOMS_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed)
       ? parsed.filter((room): room is string => typeof room === 'string')
       : [];
@@ -31,25 +33,15 @@ export function rememberJoinedRoom(roomId: string): void {
   if (!roomId) return;
   const rooms = readJoinedRooms();
   if (rooms[0] === roomId) return;
-  try {
-    localStorage.setItem(
-      JOINED_ROOMS_KEY,
-      JSON.stringify(
-        [roomId, ...rooms.filter((room) => room !== roomId)].slice(0, MAX_JOINED_ROOMS),
-      ),
-    );
-  } catch {
-    // A locked store only costs the next reload of this room its wait.
-  }
+  safeLocal.setItem(
+    JOINED_ROOMS_KEY,
+    JSON.stringify([roomId, ...rooms.filter((room) => room !== roomId)].slice(0, MAX_JOINED_ROOMS)),
+  );
 }
 
 /** Tests: forget every joined room. */
 export function resetJoinedRooms(): void {
-  try {
-    localStorage.removeItem(JOINED_ROOMS_KEY);
-  } catch {
-    // Nothing saved.
-  }
+  safeLocal.removeItem(JOINED_ROOMS_KEY);
 }
 
 onAccountStateCleared(resetJoinedRooms);
