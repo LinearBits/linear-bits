@@ -1,7 +1,9 @@
 /** @vitest-environment happy-dom */
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { resetTemplateLibrariesForTests } from '@/lib/templates';
 import { AppConfirmDialogHost } from '@/shell/chrome/AppConfirmDialogHost';
+import { ToastProvider } from '@/shell/ToastProvider';
 import { ArticleStudio } from './ArticleStudio';
 import { ArticleComposer } from './ArticleComposer';
 import {
@@ -194,16 +196,38 @@ describe('private article composer leave guard', () => {
 });
 
 describe('ArticleComposer in Articles Studio', () => {
-  it('offers 3 starter editorial templates on new articles and updates slug when retitled', () => {
-    render(<ArticleComposer />);
-    const templateGroup = screen.getByRole('group', { name: 'Starter editorial templates' });
-    expect(templateGroup).toBeTruthy();
+  // Loaded on demand; a cold import on a busy machine outlasts the default wait.
+  beforeAll(async () => {
+    await import('./templates/ArticleTemplatePicker');
+  }, 60_000);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Algorithm Walkthrough' }));
-    expect((screen.getByLabelText('Article title') as HTMLInputElement).value).toBe(
-      'Untitled Algorithm Walkthrough',
+  it('starts a new article from a structure and updates the slug when retitled', async () => {
+    render(<ArticleComposer />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a structure' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Start from a structure' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Algorithm walkthrough/ }));
+
+    // The concept is what the article is about, so it is asked for first.
+    fireEvent.click(screen.getByRole('button', { name: 'Start writing' }));
+    const technique = screen.getByLabelText(/^Technique/);
+    expect(document.activeElement).toBe(technique);
+    expect(screen.getByLabelText('Article title')).toHaveProperty(
+      'value',
+      'Untitled Studio Article',
     );
-    expect(screen.getByRole('heading', { name: /^2 rooms ·/ })).toBeTruthy();
+
+    fireEvent.change(technique, { target: { value: 'sliding window' } });
+    fireEvent.change(screen.getByLabelText(/^Example input/), { target: { value: '[2, 1, 5]' } });
+    fireEvent.change(screen.getByLabelText(/^Slow version costs/), { target: { value: 'O(n²)' } });
+    fireEvent.change(screen.getByLabelText(/^Fast version costs/), { target: { value: 'O(n)' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start writing' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByLabelText('Article title')).toHaveProperty(
+      'value',
+      'Sliding window: from O(n²) to O(n)',
+    );
+    expect(screen.getByRole('heading', { name: /^5 rooms ·/ })).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Article title'), {
       target: { value: 'Sliding Window Invariant' },
@@ -211,6 +235,49 @@ describe('ArticleComposer in Articles Studio', () => {
     expect((screen.getByLabelText('Article slug') as HTMLInputElement).value).toBe(
       'sliding-window-invariant',
     );
+  });
+
+  it('warns before a structure replaces writing, and gives it back on Undo', async () => {
+    render(
+      <ToastProvider>
+        <ArticleComposer />
+      </ToastProvider>,
+    );
+    fireEvent.change(screen.getByLabelText('Article title'), { target: { value: 'My own words' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a structure' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Start from a structure' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^How it works inside/ }));
+    fireEvent.change(screen.getByLabelText(/^Concept/), {
+      target: { value: 'garbage collection' },
+    });
+    expect(screen.getByText(/takes the place of the draft/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Replace draft' }));
+    expect(screen.getByLabelText('Article title')).toHaveProperty(
+      'value',
+      'How garbage collection works',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    expect(screen.getByLabelText('Article title')).toHaveProperty('value', 'My own words');
+  });
+
+  it('keeps an article as a template and lists it beside the built-in ones', async () => {
+    resetTemplateLibrariesForTests();
+    render(<ArticleComposer />);
+    fireEvent.change(screen.getByLabelText('Article title'), { target: { value: 'My layout' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
+    const save = await screen.findByRole('dialog', { name: 'Save as template' });
+    expect(within(save).getByLabelText(/^Name/)).toHaveProperty('value', 'My layout');
+    expect(within(save).getByLabelText(/^Sections and rooms/)).toHaveProperty('checked', true);
+    expect(within(save).getByLabelText(/^Sources/)).toHaveProperty('checked', false);
+    fireEvent.click(within(save).getByRole('button', { name: 'Save template' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a structure' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Start from a structure' });
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Yours/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /^My layout/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^(Start writing|Replace draft)$/ }));
+    expect(screen.getByRole('heading', { name: /^1 room ·/ })).toBeTruthy();
+    expect(screen.queryByText(/Roediger/)).toBeNull();
   });
 
   it('holds article draft save while a selected cover has not been written', () => {
