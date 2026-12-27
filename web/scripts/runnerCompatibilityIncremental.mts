@@ -25,6 +25,7 @@ export type RunnerPlanGroup = { digest: string; taskCount: number };
 
 const planCapturedInputs = new Set([
   'package.json',
+  'scripts/lib/siblingCourses.mjs',
   'web/package.json',
   'web/tsconfig.json',
   'web/tsconfig.node.json',
