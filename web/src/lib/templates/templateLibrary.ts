@@ -69,7 +69,7 @@ export function freeTemplateTitle(title: string, taken: readonly string[]): stri
  * Where a surface is kept. One id holds 100 values, and every record form is a
  * surface of its own, so those have an id to themselves.
  */
-export function templateStoreId(app: TemplateApp, surface: string): string {
+function templateStoreId(app: TemplateApp, surface: string): string {
   return surface.startsWith('entity:') ? `templates-${app}-records` : `templates-${app}`;
 }
 

@@ -26,7 +26,7 @@ export const EMPTY_TEMPLATE_LIBRARY: TemplateLibraryState = {
 
 export const TEMPLATE_LIMIT = 60;
 /** The account store takes 32 KB in one value, so a long library is written in parts below that. */
-export const TEMPLATE_PART_BYTES = 30_000;
+const TEMPLATE_PART_BYTES = 30_000;
 export const TEMPLATE_PART_LIMIT = 6;
 export const TEMPLATE_MAX_BYTES = 24_000;
 const USED_LIMIT = 24;
