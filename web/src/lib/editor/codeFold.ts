@@ -1,7 +1,7 @@
 import { codeFolding, foldEffect, foldService, foldState, unfoldAll } from '@codemirror/language';
 import type { EditorState, Extension } from '@codemirror/state';
 import type { Command, EditorView } from '@codemirror/view';
-import { styleLangFromId } from './styleFormat';
+import { styleLangFromId } from './styleLiterals';
 
 export type SectionFoldRange = { from: number; to: number };
 

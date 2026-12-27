@@ -4,7 +4,8 @@ import { Compartment, EditorSelection, EditorState, type Extension } from '@code
 import { EditorView, keymap, type Command } from '@codemirror/view';
 import { normalizeEditorLanguage } from './languageAliases';
 import { languageExtension } from './languageExtension';
-import { applySpacingOnly, formatCompleteSource, keepingMultilineStrings } from './styleFormat';
+import { applySpacingOnly, formatCompleteSource } from './styleFormat';
+import { keepingMultilineStrings } from './styleLiterals';
 
 /** Tab for Go, four spaces for Python and Java, two for the rest: what Format writes. */
 export function editorIndentForLang(lang?: string): { unit: string; size: number } {

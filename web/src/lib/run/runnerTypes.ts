@@ -1,4 +1,3 @@
-import { chordHint } from '@/lib/utils/keyboard';
 import { LANGUAGE_ALIASES } from '@/lib/editor/languageAliases';
 import {
   normalizeProgrammingLanguage,
@@ -192,7 +191,7 @@ export function unavailableExecutionReason(lang?: string): string {
 export function runDisabledReason(lang?: string): string {
   const normalized = normalizeRunLang(lang);
   if (normalized === 'javascript') {
-    return `Run your attempt (${chordHint('⌘⏎')})`;
+    return 'Run your attempt (⌘⏎)';
   }
   if (
     (normalized === 'go' ||
