@@ -3,6 +3,8 @@ import type { SavedTemplate, TemplateDefinition } from '@linearbits/shared/templ
 import type { ModuleStateStore } from '@linearbits/sdk';
 import { accountLocalKey, createModuleStateStore } from '@/lib/persistence/moduleState';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
+import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { currentAccountSession, subscribeAccountSession } from '@/lib/session/accountSession';
 import {
   EMPTY_TEMPLATE_LIBRARY,
@@ -109,8 +111,11 @@ export function createTemplateLibrary(
     emit();
   };
   const absorbRest = async (first: unknown) => {
+    const epoch = currentAccountSession().identityEpoch;
     for (let part = 1; part < partCount(first); part += 1) {
       const rest = await store.readCloud(partKey(surface, part));
+      // A part that arrives after a sign-out belongs to the account before.
+      if (currentAccountSession().identityEpoch !== epoch) return;
       if (rest !== null) absorb(rest);
     }
   };
@@ -311,10 +316,13 @@ function localKeys(storeId: string): string[] {
   return keys;
 }
 
-const libraries = new Map<string, TemplateLibrary>();
+const LIBRARIES = createRuntimeToken<Map<string, TemplateLibrary>>('lib/templates/libraries');
+
+const openLibraries = () => currentAppRuntime().get(LIBRARIES, () => new Map());
 
 /** The one library for a surface, shared by every place that shows it. */
 export function templateLibrary(app: TemplateApp, surface: string): TemplateLibrary {
+  const libraries = openLibraries();
   const key = `${app}:${surface}`;
   const known = libraries.get(key);
   if (known) return known;
@@ -324,5 +332,5 @@ export function templateLibrary(app: TemplateApp, surface: string): TemplateLibr
 }
 
 export function resetTemplateLibrariesForTests(): void {
-  libraries.clear();
+  openLibraries().clear();
 }

@@ -59,7 +59,7 @@ function Filler({ onRender }: { onRender?: (payload: TextTemplatePayload) => voi
         onPickGap={(key) => document.getElementById(`f-${key}`)?.focus()}
       />
       <output>{draft.unfinished.map((item) => item.key).join()}</output>
-      <button type="button" onClick={() => onRender?.(draft.render())}>
+      <button tabIndex={0} type="button" onClick={() => onRender?.(draft.render())}>
         Finish
       </button>
     </>

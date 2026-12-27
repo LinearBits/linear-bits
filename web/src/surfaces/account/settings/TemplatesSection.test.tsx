@@ -24,7 +24,11 @@ function ToastHost({ children }: { readonly children: ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {last ? <button onClick={last.onClick}>{last.label}</button> : null}
+      {last ? (
+        <button tabIndex={0} type="button" onClick={last.onClick}>
+          {last.label}
+        </button>
+      ) : null}
     </ToastContext.Provider>
   );
 }

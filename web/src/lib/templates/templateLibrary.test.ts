@@ -1,5 +1,10 @@
 import type { ModuleStateStore } from '@linearbits/sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  currentAccountSession,
+  publishAccountSession,
+  resetAccountSessionForTests,
+} from '@/lib/session/accountSession';
 import { createTemplateLibrary, freeTemplateTitle } from './templateLibrary';
 import {
   EMPTY_TEMPLATE_LIBRARY,
@@ -43,7 +48,10 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-26T10:00:00Z'));
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  resetAccountSessionForTests();
+});
 
 const settle = () => vi.advanceTimersByTimeAsync(1_000);
 
@@ -137,6 +145,30 @@ describe('template library', () => {
     for (const item of saved.slice(1)) laptop.remove(item.id);
     await settle();
     expect([...remote.keys()]).toEqual(['writing']);
+  });
+
+  it('drops a part that arrives after the person signed out', async () => {
+    const { device } = cloud();
+    const laptop = createTemplateLibrary('jobs', 'writing', device());
+    for (const title of ['A', 'B', 'C']) laptop.save({ title, payload: 'é'.repeat(9_000) });
+    await settle();
+
+    const shared = device();
+    const phone = createTemplateLibrary('jobs', 'writing', {
+      ...shared,
+      getLocal: <T>(key: string, fallback: T) =>
+        currentAccountSession().identity === 'user:next'
+          ? fallback
+          : shared.getLocal(key, fallback),
+      readCloud: async <T>(key: string) => {
+        const part = await shared.readCloud<T>(key);
+        publishAccountSession({ id: 'next', anonymous: false });
+        return part;
+      },
+    });
+    phone.subscribe(() => undefined);
+    await settle();
+    expect(phone.getState().items).toEqual([]);
   });
 
   it('says when a change stayed on this device', async () => {
