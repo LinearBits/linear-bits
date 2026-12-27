@@ -474,6 +474,36 @@ describe('search', () => {
   });
 });
 
+describe('a required choice nobody made', () => {
+  const source =
+    "Hello,\n\n{{#if stage == 'starts'}}\nIt starts.\n{{else}}\nIt ends.\n{{/if}}\n\n{{#if stage == 'ends'}}\nHurry.\n{{/if}}\nBye";
+  const stage = {
+    key: 'stage',
+    label: 'When you send it',
+    type: 'choice' as const,
+    optional: false,
+    options: [{ value: 'starts' }, { value: 'ends' }],
+  };
+
+  it('is an open blank once, in place of the words that wait for it', () => {
+    expect(renderTemplate(source, {}, { variables: [stage] })).toBe(
+      'Hello,\n\n[[When you send it]]\nBye',
+    );
+    expect(renderTemplate(source, { stage: 'ends' }, { variables: [stage] })).toBe(
+      'Hello,\n\nIt ends.\n\nHurry.\nBye',
+    );
+  });
+
+  it('stays out where a gap prints nothing, or where the choice is optional', () => {
+    for (const options of [
+      { variables: [stage], missing: 'blank' as const },
+      { variables: [{ ...stage, optional: true }] },
+    ]) {
+      expect(renderTemplate(source, {}, options)).toBe('Hello,\n\nIt ends.\n\nBye');
+    }
+  });
+});
+
 describe('parser safety', () => {
   it('stays fast on hostile input', () => {
     const started = performance.now();

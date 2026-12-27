@@ -4,6 +4,8 @@ import {
   TemplateFields,
   templateFieldId,
   TemplateText,
+  useLeaveTemplate,
+  useTemplateAnswers,
   useTemplateDraft,
 } from '@linearbits/shared/templates/ui';
 import type { AdminFeedbackRecord } from '@linearbits/shared/feedback/types';
@@ -25,26 +27,30 @@ export function SavedReplyFillDialog({
 }) {
   const formId = useId();
   const context = useMemo(() => savedReplyContext(record), [record]);
-  const draft = useTemplateDraft(template, { context });
+  const answers = useTemplateAnswers();
+  const draft = useTemplateDraft(template, { context, answers });
+  const { leave, question } = useLeaveTemplate(answers.answered, onClose);
   const { body } = template.payload;
   const blanks = draft.unfinished.length;
 
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={leave}
       title={template.title}
       description={`Fill in the details for ${record.reference}. You can still change the text before you send it.`}
       width="max-w-3xl"
       footer={
-        <>
-          <button tabIndex={0} type="button" className={btnCls} onClick={onClose}>
-            Cancel
-          </button>
-          <button tabIndex={0} type="submit" form={formId} className={primaryBtnCls}>
-            Insert reply
-          </button>
-        </>
+        question ?? (
+          <>
+            <button tabIndex={0} type="button" className={btnCls} onClick={leave}>
+              Cancel
+            </button>
+            <button tabIndex={0} type="submit" form={formId} className={primaryBtnCls}>
+              Insert reply
+            </button>
+          </>
+        )
       }
     >
       <form

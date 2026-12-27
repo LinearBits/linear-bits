@@ -316,7 +316,7 @@ export function ProductUpdateStarterEditor({
               className="space-y-2 rounded-lg border border-edge bg-panel p-3"
             >
               <TemplateText className="font-semibold" segments={preview(subject)} />
-              <TemplateText segments={preview(bodyTemplate)} />
+              <TemplateText formatted="bold" segments={preview(bodyTemplate)} />
             </section>
           ) : null}
           <div className="flex flex-wrap gap-2">

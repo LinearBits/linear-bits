@@ -123,6 +123,7 @@ export function renderTemplateSegments(
   // Set while the last thing met was a condition that printed nothing.
   let leftOut = false;
   let taken = 0;
+  const undecided = new Set<string>();
   const push = (next: TemplateSegment) => {
     if (!next.text) return;
     const last = segments[segments.length - 1];
@@ -135,6 +136,23 @@ export function renderTemplateSegments(
       segments.push(segment);
     }
   };
+  const pushGap = (key: string, label: string) =>
+    push({
+      kind: 'missing',
+      key,
+      text: `[[${options.escape ? options.escape(label) : label}]]`,
+    });
+  /** The required choice this condition waits for. Leaving its words out would hide the question. */
+  const openChoice = (key: string): TemplateVariable | undefined => {
+    const variable = variables.get(key);
+    return variable?.type === 'choice' &&
+      variable.optional === false &&
+      (options.missing ?? 'label') === 'label' &&
+      !options.conditions &&
+      !lookup(values, key)
+      ? variable
+      : undefined;
+  };
   const walk = (nodes: readonly TemplateNode[]) => {
     for (const node of nodes) {
       if (node.kind === 'text') {
@@ -143,7 +161,13 @@ export function renderTemplateSegments(
         const before = segments.length;
         const text = segments[before - 1]?.text;
         const known = options.conditions ?? values;
-        walk(holds(node.condition, known, variables) ? node.then : node.otherwise);
+        const open = openChoice(node.condition.key);
+        if (!open) {
+          walk(holds(node.condition, known, variables) ? node.then : node.otherwise);
+        } else if (!undecided.has(open.key)) {
+          undecided.add(open.key);
+          pushGap(open.key, open.label);
+        }
         if (segments.length === before && segments[before - 1]?.text === text) {
           leftOut = true;
           taken = node.ownLine ? 1 : 0;
@@ -168,12 +192,7 @@ export function renderTemplateSegments(
         } else if (options.missing === 'keep') {
           push({ kind: 'missing', key: node.key, text: node.raw });
         } else if (options.missing !== 'blank') {
-          const label = variable?.label ?? node.label;
-          push({
-            kind: 'missing',
-            key: node.key,
-            text: `[[${options.escape ? options.escape(label) : label}]]`,
-          });
+          pushGap(node.key, variable?.label ?? node.label);
         }
       }
     }

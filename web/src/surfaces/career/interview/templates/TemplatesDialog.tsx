@@ -15,7 +15,10 @@ import {
   TemplateGallery,
   TemplateText,
   templateFieldId,
+  useLeaveTemplate,
+  useTemplateAnswers,
   useTemplateDraft,
+  type TemplateAnswers,
   type TemplateGalleryCategory,
 } from '@linearbits/shared/templates/ui';
 import { useTemplateGalleryActions, type TemplateLibraryView } from '@/lib/templates';
@@ -66,7 +69,9 @@ export function TemplatesDialog<TPayload>({
   const gallery = useTemplateGalleryActions(view);
   const [filling, setFilling] = useState<TemplateDefinition<TPayload> | null>(null);
   const [editing, setEditing] = useState<TemplateEditing<TPayload> | null>(null);
-  useLayeredEscape(editing === null, filling ? () => setFilling(null) : onClose);
+  const answers = useTemplateAnswers();
+  const { leave, question } = useLeaveTemplate(answers.answered, onClose);
+  useLayeredEscape(editing === null, filling && !question ? () => setFilling(null) : leave);
 
   const finish = (
     payload: TPayload,
@@ -84,17 +89,19 @@ export function TemplatesDialog<TPayload>({
 
   return (
     <>
-      <SectionedDialog open onClose={onClose} size="xlarge" labelledBy={titleId}>
+      <SectionedDialog open onClose={leave} size="xlarge" labelledBy={titleId}>
         <DialogHeader
           id={titleId}
           title={filling ? filling.title : title}
           description={filling ? (filling.description ?? filling.when) : description}
-          onClose={onClose}
+          onClose={leave}
         />
         {filling ? (
           <FillStep
             key={filling.id}
             template={filling}
+            answers={answers}
+            question={question}
             context={context}
             contextLabel={contextLabel}
             remembered={view.answers}
@@ -118,6 +125,7 @@ export function TemplatesDialog<TPayload>({
             />
           </div>
         )}
+        {question && !filling ? <DialogFooter>{question}</DialogFooter> : null}
       </SectionedDialog>
       {editing ? renderEditor(editing, () => setEditing(null)) : null}
     </>
@@ -126,6 +134,8 @@ export function TemplatesDialog<TPayload>({
 
 function FillStep<TPayload>({
   template,
+  answers,
+  question,
   context,
   contextLabel,
   remembered,
@@ -135,6 +145,9 @@ function FillStep<TPayload>({
   onUse,
 }: {
   readonly template: TemplateDefinition<TPayload>;
+  readonly answers: TemplateAnswers;
+  /** Takes the place of the buttons while closing asks. */
+  readonly question: ReactNode;
   readonly context?: TemplateValues | undefined;
   readonly contextLabel?: string | undefined;
   readonly remembered: TemplateValues;
@@ -144,7 +157,7 @@ function FillStep<TPayload>({
   readonly onUse: (payload: TPayload, answers: Readonly<Record<string, string>>) => void;
 }) {
   const prefix = useId();
-  const draft = useTemplateDraft(template, { context, remembered });
+  const draft = useTemplateDraft(template, { context, remembered, answers });
   const [tried, setTried] = useState(false);
   const focusField = (key: string) =>
     document.getElementById(templateFieldId(prefix, key))?.focus();
@@ -164,12 +177,12 @@ function FillStep<TPayload>({
       return;
     }
     // Only facts about the writer carry over; a candidate's name must not.
-    const answers = Object.fromEntries(
+    const lasting = Object.fromEntries(
       draft.variables.flatMap(({ key, remember }) =>
         remember ? [[key, draft.values[key] ?? '']] : [],
       ),
     );
-    onUse(draft.render(), answers);
+    onUse(draft.render(), lasting);
   };
 
   return (
@@ -195,15 +208,19 @@ function FillStep<TPayload>({
         </section>
       </div>
       <DialogFooter>
-        <Btn
-          onClick={onBack}
-          icon={<ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />}
-        >
-          All templates
-        </Btn>
-        <Btn variant="primary" onClick={use}>
-          {useLabel}
-        </Btn>
+        {question ?? (
+          <>
+            <Btn
+              onClick={onBack}
+              icon={<ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />}
+            >
+              All templates
+            </Btn>
+            <Btn variant="primary" onClick={use}>
+              {useLabel}
+            </Btn>
+          </>
+        )}
       </DialogFooter>
     </>
   );

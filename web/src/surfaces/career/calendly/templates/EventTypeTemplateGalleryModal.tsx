@@ -2,7 +2,11 @@ import { useId, useState } from 'react';
 import { Btn } from '@linearbits/design/ui/formControls';
 import { DialogFooter, DialogHeader, SectionedDialog } from '@linearbits/design/ui/SectionedDialog';
 import { templateVariables, type TemplateDefinition } from '@linearbits/shared/templates';
-import { TemplateGallery } from '@linearbits/shared/templates/ui';
+import {
+  TemplateGallery,
+  useLeaveTemplate,
+  useTemplateAnswers,
+} from '@linearbits/shared/templates/ui';
 import type { CalendlyEventTypeInput } from '@/platform';
 import { useTemplateGalleryActions, useTemplateLibrary } from '@/lib/templates';
 import { EventTypeTemplateEditor } from './EventTypeTemplateEditor';
@@ -56,6 +60,8 @@ function GalleryBody({
   const gallery = useTemplateGalleryActions(view);
   const [filling, setFilling] = useState<EventTypeTemplate | null>(null);
   const [editing, setEditing] = useState<EventTypeTemplate | null>(null);
+  const answers = useTemplateAnswers();
+  const { leave, question } = useLeaveTemplate(answers.answered, onClose);
 
   const finish = (
     input: CalendlyEventTypeInput,
@@ -73,7 +79,7 @@ function GalleryBody({
 
   return (
     <>
-      <SectionedDialog open onClose={onClose} size="xlarge" labelledBy={titleId}>
+      <SectionedDialog open onClose={leave} size="xlarge" labelledBy={titleId}>
         <DialogHeader
           id={titleId}
           title={filling ? filling.title : 'Event type templates'}
@@ -82,12 +88,14 @@ function GalleryBody({
               ? 'Fill in your details. You can still change everything in the form.'
               : 'Each one sets the length, the time between bookings, the notice you need, and what guests read.'
           }
-          onClose={onClose}
+          onClose={leave}
         />
         {filling ? (
           <EventTypeTemplateFill
             key={filling.id}
             template={filling}
+            answers={answers}
+            question={question}
             places={places}
             remembered={view.answers}
             timezone={timezone}
@@ -112,7 +120,7 @@ function GalleryBody({
               />
             </div>
             <DialogFooter>
-              <Btn onClick={onStartBlank}>Start from scratch</Btn>
+              {question ?? <Btn onClick={onStartBlank}>Start from scratch</Btn>}
             </DialogFooter>
           </>
         )}

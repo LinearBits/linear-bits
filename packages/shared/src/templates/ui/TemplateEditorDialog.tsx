@@ -20,6 +20,8 @@ export interface TemplateTextPart {
   readonly key: string;
   readonly label: string;
   readonly multiline?: boolean | undefined;
+  /** Its `**bold**` and `# Heading` marks are applied when it is sent, or only the bold ones. */
+  readonly formatted?: boolean | 'bold' | undefined;
   readonly placeholder?: string | undefined;
   readonly optional?: boolean | undefined;
 }
@@ -381,6 +383,7 @@ function TemplateEditorBody({
                     .map((part) => (
                       <TemplateText
                         key={part.key}
+                        formatted={part.formatted}
                         segments={renderTemplateSegments(
                           text[part.key] ?? '',
                           {},

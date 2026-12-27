@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeftIcon } from 'lucide-react';
 import { cn } from '@linearbits/design/ui/cn';
 import { Btn } from '@linearbits/design/ui/formControls';
@@ -10,6 +10,7 @@ import {
   TemplateText,
   templateFieldId,
   useTemplateDraft,
+  type TemplateAnswers,
 } from '@linearbits/shared/templates/ui';
 import type { CalendlyEventTypeInput } from '@/platform';
 import { openBlanks } from '../openBlanks';
@@ -19,6 +20,8 @@ import { eventTypeFacts, placeOrNothing } from './eventTypeText';
 /** Fill in what changes, and see the booking page as guests will read it. */
 export function EventTypeTemplateFill({
   template,
+  answers,
+  question,
   places,
   remembered,
   timezone,
@@ -26,6 +29,9 @@ export function EventTypeTemplateFill({
   onUse,
 }: {
   readonly template: EventTypeTemplate;
+  readonly answers: TemplateAnswers;
+  /** Takes the place of the buttons while closing asks. */
+  readonly question: ReactNode;
   /** Places the person's other event types already use, offered first. */
   readonly places: readonly string[];
   readonly remembered: TemplateValues;
@@ -57,7 +63,7 @@ export function EventTypeTemplateFill({
     }),
     [places, template],
   );
-  const draft = useTemplateDraft(own, { remembered });
+  const draft = useTemplateDraft(own, { remembered, answers });
   const focusField = (key: string) =>
     document.getElementById(templateFieldId(prefix, key))?.focus();
   const first = useRef(draft.unfinished[0]?.key ?? draft.variables[0]?.key);
@@ -81,13 +87,13 @@ export function EventTypeTemplateFill({
       if (field) focusField(field.key);
       return;
     }
-    const answers = Object.fromEntries(
+    const lasting = Object.fromEntries(
       draft.variables.flatMap(({ key, remember }) =>
         remember ? [[key, draft.values[key] ?? '']] : [],
       ),
     );
     const answered = Object.values(draft.resolved).some(({ origin }) => origin === 'typed');
-    onUse(eventTypeInputFrom(filled, timezone), answers, answered);
+    onUse(eventTypeInputFrom(filled, timezone), lasting, answered);
   };
 
   const { title, location, description } = own.payload;
@@ -132,16 +138,20 @@ export function EventTypeTemplateFill({
         </section>
       </div>
       <DialogFooter>
-        <Btn
-          variant="quiet"
-          onClick={onBack}
-          icon={<ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />}
-        >
-          All templates
-        </Btn>
-        <Btn variant="primary" onClick={use}>
-          Use template
-        </Btn>
+        {question ?? (
+          <>
+            <Btn
+              variant="quiet"
+              onClick={onBack}
+              icon={<ArrowLeftIcon aria-hidden="true" className="size-3.5 rtl:-scale-x-100" />}
+            >
+              All templates
+            </Btn>
+            <Btn variant="primary" onClick={use}>
+              Use template
+            </Btn>
+          </>
+        )}
       </DialogFooter>
     </>
   );

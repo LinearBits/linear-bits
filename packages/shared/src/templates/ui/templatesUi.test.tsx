@@ -10,7 +10,8 @@ import {
   screen,
   within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TemplateDefinition } from '../types';
 import {
   RecordTemplateDialog,
@@ -18,6 +19,8 @@ import {
   TemplateFields,
   TemplateGallery,
   TemplateText,
+  useLeaveTemplate,
+  useTemplateAnswers,
   useTemplateDraft,
   type TextTemplatePayload,
 } from './index';
@@ -178,6 +181,96 @@ describe('filling a template', () => {
     expect(result.current.values).toEqual({ reason: 'We chose someone else', my_name: '' });
     act(() => result.current.resetAll());
     expect(result.current.values).toEqual({ reason: '', my_name: '' });
+  });
+});
+
+describe('the preview of text with marks', () => {
+  const segments = [
+    { kind: 'text' as const, text: '# The ' },
+    { kind: 'value' as const, key: 'sale', text: 'Winter sale' },
+    { kind: 'text' as const, text: '\nUse **' },
+    { kind: 'missing' as const, key: 'code', text: '[[Code]]' },
+    { kind: 'text' as const, text: '** for C# books.' },
+  ];
+
+  it('shows bold words and headings where the marks are applied when sent', () => {
+    const { container } = render(<TemplateText formatted segments={segments} />);
+    expect(container.textContent).toBe('The Winter sale\nUse Code for C# books.');
+    expect(screen.getByText('Winter sale').className).toContain('font-semibold');
+    expect(screen.getByText(/for C# books/).className).not.toContain('font-semibold');
+  });
+
+  it('keeps a heading mark the email would print', () => {
+    const { container } = render(<TemplateText formatted="bold" segments={segments} />);
+    expect(container.textContent).toBe('# The Winter sale\nUse Code for C# books.');
+  });
+
+  it('leaves the text as written everywhere else', () => {
+    const { container } = render(<TemplateText segments={segments} />);
+    expect(container.textContent).toBe('# The Winter sale\nUse **Code** for C# books.');
+  });
+});
+
+describe('leaving a template dialog', () => {
+  const onClose = vi.fn();
+  function Dialog() {
+    const [open, setOpen] = useState(true);
+    const answers = useTemplateAnswers();
+    const { leave, question } = useLeaveTemplate(answers.answered, onClose);
+    return (
+      <>
+        {open ? <Fields answers={answers} /> : null}
+        <button onClick={() => setOpen(!open)}>Back</button>
+        <button onClick={leave}>Close</button>
+        {question}
+      </>
+    );
+  }
+  function Fields({ answers }: { answers: ReturnType<typeof useTemplateAnswers> }) {
+    const draft = useTemplateDraft(LETTER, { context: CONTEXT, now: NOW, answers });
+    return (
+      <TemplateFields
+        variables={draft.variables}
+        resolved={draft.resolved}
+        onChange={draft.setValue}
+        onReset={draft.resetValue}
+        idPrefix="t"
+      />
+    );
+  }
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const type = (value: string) =>
+    fireEvent.change(screen.getByLabelText('Contact'), { target: { value } });
+  beforeEach(() => onClose.mockClear());
+
+  it('closes at once when nothing was answered', () => {
+    render(<Dialog />);
+    press('Close');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('asks before answers are lost, and finds them again after Back', () => {
+    render(<Dialog />);
+    type('Mona');
+    press('Back');
+    press('Close');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert').textContent).toContain('Your answers will be lost');
+    press('Keep editing');
+    expect(screen.queryByRole('alert')).toBeNull();
+    press('Back');
+    expect(screen.getByLabelText<HTMLInputElement>('Contact').value).toBe('Mona');
+    press('Close');
+    press('Discard answers');
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('does not ask about an answer that was cleared', () => {
+    render(<Dialog />);
+    type('Mona');
+    type('');
+    press('Close');
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });
 

@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeftIcon } from 'lucide-react';
 import type { TemplateDefinition, TemplateValues } from '@linearbits/shared/templates';
 import {
@@ -7,7 +7,10 @@ import {
   templateFieldId,
   TemplateGallery,
   TemplateText,
+  useLeaveTemplate,
+  useTemplateAnswers,
   useTemplateDraft,
+  type TemplateAnswers,
   type TemplateTextPart,
   type TextTemplatePayload,
 } from '@linearbits/shared/templates/ui';
@@ -31,6 +34,7 @@ const PARTS: readonly TemplateTextPart[] = [
     key: 'body',
     label: 'Message',
     multiline: true,
+    formatted: 'bold',
     placeholder: 'Hi there,\n\n{{feature}} is now part of LinearBits.',
   },
 ];
@@ -82,6 +86,8 @@ export function ProductUpdateTemplateDialog({
     [builtIn],
   );
   const context = useMemo(() => productUpdateContext(appUrl), [appUrl]);
+  const answers = useTemplateAnswers();
+  const { leave, question } = useLeaveTemplate(answers.answered, onClose);
 
   const use = (template: ProductUpdateTemplate, values: TemplateValues) => {
     const kept = (template.variables ?? []).filter((variable) => variable.remember);
@@ -121,8 +127,10 @@ export function ProductUpdateTemplateDialog({
         template={step.template}
         context={context}
         remembered={view.answers}
+        answers={answers}
+        question={question}
         onBack={() => setStep({ kind: 'browse' })}
-        onClose={onClose}
+        onClose={leave}
         onUse={(values) => use(step.template, values)}
       />
     );
@@ -131,7 +139,8 @@ export function ProductUpdateTemplateDialog({
   return (
     <Dialog
       open
-      onClose={onClose}
+      onClose={leave}
+      footer={question}
       title="Announcement templates"
       description="Pick one, fill in the blanks, and read the result before it goes into the message."
       width="max-w-5xl"
@@ -161,6 +170,8 @@ function FillStep({
   template,
   context,
   remembered,
+  answers,
+  question,
   onBack,
   onClose,
   onUse,
@@ -168,12 +179,15 @@ function FillStep({
   template: ProductUpdateTemplate;
   context: TemplateValues;
   remembered: Readonly<Record<string, string>>;
+  answers: TemplateAnswers;
+  /** Takes the place of the buttons while closing asks. */
+  question: ReactNode;
   onBack: () => void;
   onClose: () => void;
   onUse: (values: TemplateValues) => void;
 }) {
   const formId = useId();
-  const draft = useTemplateDraft(template, { context, remembered });
+  const draft = useTemplateDraft(template, { context, remembered, answers });
   const [tried, setTried] = useState(false);
   const focusField = (key: string) =>
     document.getElementById(templateFieldId(formId, key))?.focus();
@@ -187,15 +201,17 @@ function FillStep({
       description="Fill in the blanks. The preview is the text people receive."
       width="max-w-4xl"
       footer={
-        <>
-          <button tabIndex={0} type="button" className={btnCls} onClick={onBack}>
-            <ArrowLeftIcon className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
-            All templates
-          </button>
-          <button tabIndex={0} type="submit" form={formId} className={primaryBtnCls}>
-            Use this text
-          </button>
-        </>
+        question ?? (
+          <>
+            <button tabIndex={0} type="button" className={btnCls} onClick={onBack}>
+              <ArrowLeftIcon className="h-3.5 w-3.5 rtl:rotate-180" aria-hidden="true" />
+              All templates
+            </button>
+            <button tabIndex={0} type="submit" form={formId} className={primaryBtnCls}>
+              Use this text
+            </button>
+          </>
+        )
       }
     >
       <form
@@ -229,7 +245,11 @@ function FillStep({
               onPickGap={focusField}
             />
           </h3>
-          <TemplateText segments={draft.segments(template.payload.body)} onPickGap={focusField} />
+          <TemplateText
+            formatted="bold"
+            segments={draft.segments(template.payload.body)}
+            onPickGap={focusField}
+          />
         </section>
       </form>
     </Dialog>

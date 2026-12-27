@@ -18,8 +18,11 @@ export {
   type TemplateGalleryProps,
 } from './TemplateGallery';
 export { TemplateText } from './TemplatePreview';
+export { useLeaveTemplate } from './useLeaveTemplate';
 export {
+  useTemplateAnswers,
   useTemplateDraft,
+  type TemplateAnswers,
   type TemplateDraft,
   type TemplateDraftOptions,
 } from './useTemplateDraft';
