@@ -114,6 +114,20 @@ describe('JoinCompanyPage', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('offers a retry, not a new invitation, when the server could not be reached', () => {
+    const refetch = vi.fn();
+    state.invite = {
+      data: undefined,
+      isPending: false,
+      error: new PlatformQueryError({ ok: false, status: 503, error: 'Request failed (503)' }),
+      refetch,
+    };
+    render(<JoinCompanyPage />);
+    expect(screen.queryByText(/send a new one/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
   it('explains a link that stopped working', () => {
     state.invite = spentInvite();
     render(<JoinCompanyPage />);

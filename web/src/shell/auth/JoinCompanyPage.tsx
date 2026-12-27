@@ -23,7 +23,11 @@ import { useAuth } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { AccountRouteFrame } from './AccountRouteFrame';
 import { forgetHeldToken, useOneTimeToken } from './oneTimeToken';
-import { humanizeThrownError, requestErrorSentence } from './humanizeRequestError';
+import {
+  classifyRequestError,
+  humanizeThrownError,
+  requestErrorSentence,
+} from './humanizeRequestError';
 
 const SEGMENT = 'enterprise/join';
 const PRIMARY =
@@ -95,14 +99,15 @@ export function JoinCompanyPage() {
   const seatedIn = !invitation && ownCompany.data?.has_seat ? ownCompany.data.company_name : '';
   const companyPays =
     joined !== null || Date.parse(entitlements?.me?.company_access_until ?? '') > Date.now();
+  const readFailure =
+    invite.error instanceof PlatformQueryError
+      ? { status: invite.error.status, error: invite.error.message }
+      : {};
+  // An outage says nothing about the link, so a new invitation would not help.
+  const canRetryRead = Boolean(token) && classifyRequestError(readFailure) !== 'client';
   const unavailable = !token
     ? 'This link is missing its invitation code.'
-    : requestErrorSentence(
-        invite.error instanceof PlatformQueryError
-          ? { status: invite.error.status, error: invite.error.message }
-          : {},
-        'Could not read this invitation.',
-      );
+    : requestErrorSentence(readFailure, 'Could not read this invitation.');
 
   return (
     <AccountRouteFrame>
@@ -135,10 +140,29 @@ export function JoinCompanyPage() {
       ) : !invitation ? (
         <div className="space-y-3 text-center">
           <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
-          <h1 className="text-lg font-bold">This invitation isn&rsquo;t available</h1>
+          <h1 className="text-lg font-bold">
+            {canRetryRead ? (
+              <>Couldn&rsquo;t open this invitation</>
+            ) : (
+              <>This invitation isn&rsquo;t available</>
+            )}
+          </h1>
           <p role="alert" className="text-sm text-ink3">
-            {unavailable} Ask the person who invited you to send a new one.
+            {canRetryRead
+              ? unavailable
+              : `${unavailable} Ask the person who invited you to send a new one.`}
           </p>
+          {canRetryRead ? (
+            <button
+              tabIndex={invite.isFetching ? -1 : 0}
+              type="button"
+              disabled={invite.isFetching}
+              onClick={() => void invite.refetch()}
+              className={PRIMARY}
+            >
+              {invite.isFetching ? 'Trying again…' : 'Try again'}
+            </button>
+          ) : null}
           <button
             tabIndex={0}
             type="button"

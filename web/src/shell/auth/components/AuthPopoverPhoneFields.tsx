@@ -13,6 +13,8 @@ export function AuthPopoverPhoneFields({
   onClearOtpTimer,
   onScheduleOtpSubmit,
   onClearError,
+  onResend,
+  busy = false,
 }: {
   phoneId: string;
   otpId: string;
@@ -21,6 +23,8 @@ export function AuthPopoverPhoneFields({
   onClearOtpTimer: () => void;
   onScheduleOtpSubmit: () => void;
   onClearError: () => void;
+  onResend?: (() => void) | undefined;
+  busy?: boolean;
 }) {
   const {
     phone,
@@ -66,19 +70,35 @@ export function AuthPopoverPhoneFields({
           required
           leading={<KeyRoundIcon className="h-4 w-4" />}
         />
-        <button
-          tabIndex={0}
-          type="button"
-          className="auth-popover-link -mt-1 self-end text-xs font-semibold underline-offset-2 hover:underline"
-          onClick={() => {
-            onClearOtpTimer();
-            setOtpChallenge(null);
-            setOtpCode('');
-            onClearError();
-          }}
-        >
-          {s.changePhone}
-        </button>
+        <div className="-mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {onResend ? (
+            <button
+              tabIndex={busy ? -1 : 0}
+              type="button"
+              disabled={busy}
+              className="auth-popover-link text-xs font-semibold underline-offset-2 hover:underline disabled:opacity-50"
+              onClick={() => {
+                onClearOtpTimer();
+                onResend();
+              }}
+            >
+              {s.resendCode}
+            </button>
+          ) : null}
+          <button
+            tabIndex={0}
+            type="button"
+            className="auth-popover-link ms-auto text-xs font-semibold underline-offset-2 hover:underline"
+            onClick={() => {
+              onClearOtpTimer();
+              setOtpChallenge(null);
+              setOtpCode('');
+              onClearError();
+            }}
+          >
+            {s.changePhone}
+          </button>
+        </div>
       </>
     );
   }

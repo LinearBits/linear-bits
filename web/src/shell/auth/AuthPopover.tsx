@@ -27,6 +27,7 @@ import {
   type AuthTab,
   type LoginMethod,
 } from './authValidation';
+import { useBackdropDismiss } from '@/lib/utils/useBackdropDismiss';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { computeAnchoredStyle, useIsMobile } from './usePopoverAnchor';
 import { createAuthPopoverHandlers } from './authPopoverHandlers';
@@ -119,6 +120,7 @@ export function AuthPopover({
     if (busyRef.current) return;
     onOpenChange(false);
   }, [onOpenChange]);
+  const backdrop = useBackdropDismiss<HTMLDivElement>(requestClose);
   const titleId = useId();
   const emailId = useId();
   const nameId = useId();
@@ -168,6 +170,9 @@ export function AuthPopover({
       // pass runs in the same commit as this effect and would otherwise aim at
       // a field that is about to fold away, leaving focus on <body>.
       setMoreOpen(false);
+      // A dismissed dialog must not hand a half-typed password to the next
+      // person who opens it on this screen. The email stays for a second try.
+      setPassword('');
     }
   }, [open, initialTab, authCallbackError]);
 
@@ -394,10 +399,10 @@ export function AuthPopover({
   const openRef = useRef(open);
   openRef.current = open;
   const submitInFlightRef = useRef(false);
-  const submitOnce = useCallback(() => {
+  const runOnce = useCallback((action: 'submit' | 'resendCode') => {
     if (!openRef.current || submitInFlightRef.current) return;
     submitInFlightRef.current = true;
-    void handlersRef.current.submit().finally(() => {
+    void handlersRef.current[action]().finally(() => {
       submitInFlightRef.current = false;
     });
   }, []);
@@ -486,7 +491,8 @@ export function AuthPopover({
         continueWithGoogle,
         continueWithGitHub,
         continueWithWallet: () => void continueWithWallet(),
-        submit: submitOnce,
+        submit: () => runOnce('submit'),
+        resendCode: () => runOnce('resendCode'),
       }}
     />
   );
@@ -504,7 +510,7 @@ export function AuthPopover({
           ? 'items-end bg-black/40 backdrop-blur-[4px] sm:items-center sm:bg-black/50 sm:p-4 sm:backdrop-blur-[6px]'
           : 'items-center bg-black/50 p-4 backdrop-blur-[6px]',
       )}
-      onClick={requestClose}
+      {...backdrop}
     >
       {panel}
     </div>
