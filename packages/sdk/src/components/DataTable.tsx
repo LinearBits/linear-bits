@@ -499,7 +499,9 @@ export function DataTable<Row>({
                         'px-[var(--erp-cell-x,0.625rem)] py-1.5 text-ink2',
                         column.wrap
                           ? 'whitespace-normal break-words'
-                          : 'max-w-[22rem] truncate whitespace-nowrap',
+                          : column.headerHidden
+                            ? 'whitespace-nowrap'
+                            : 'max-w-[22rem] truncate whitespace-nowrap',
                         column.align === 'right' && 'text-end tabular-nums',
                       )}
                     >

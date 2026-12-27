@@ -35,6 +35,28 @@ function table(extra: Partial<Parameters<typeof DataTable<Row>>[0]> = {}) {
 
 afterEach(cleanup);
 
+describe('DataTable cells', () => {
+  it('never cuts row buttons short, but keeps long text to one line', () => {
+    const { getByRole, getByText } = render(
+      table({
+        columns: [
+          { key: 'name', header: 'Name', render: (row) => row.name },
+          {
+            key: 'actions',
+            header: 'Actions',
+            headerHidden: true,
+            render: (row) => <button type="button">Request approval of {row.id}</button>,
+          },
+        ],
+      }),
+    );
+    const cell = getByRole('button', { name: 'Request approval of a' }).closest('td');
+    expect(cell?.className).toContain('whitespace-nowrap');
+    expect(cell?.className).not.toMatch(/truncate|max-w-/);
+    expect(getByText('Alpha').closest('td')?.className).toContain('truncate');
+  });
+});
+
 describe('DataTable sort', () => {
   it('cycles ascending and descending by default', () => {
     const onSort = vi.fn<(next: SortValue) => void>();
