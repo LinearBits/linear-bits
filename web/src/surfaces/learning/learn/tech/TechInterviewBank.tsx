@@ -1,4 +1,4 @@
-import { isEditableTarget, isInteractiveTarget } from '@/lib/utils/keyboard';
+import { isEditableTarget } from '@/lib/utils/keyboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangleIcon,
@@ -18,6 +18,7 @@ import {
   evaluateTechSkillAnswer,
   type SkillAnswerEvaluationResult,
 } from '@/platform/api/techPrepApi';
+import { controlOwnsPress } from './practiceKeys';
 import { TechAnswerScore } from './TechAnswerScore';
 import { TechSkillIcon } from './TechSkillIcon';
 import type { TechPrepController } from './useTechPrepController';
@@ -127,7 +128,7 @@ export function TechInterviewBank({
         controller.toggleQuestionPracticed(active.skill.id, active.id);
       } else if (event.code === 'Space') {
         // Space on a focused control presses that control.
-        if (isInteractiveTarget(event.target)) return;
+        if (controlOwnsPress(event.target)) return;
         event.preventDefault();
         setAnswerVisible((v) => !v);
       }

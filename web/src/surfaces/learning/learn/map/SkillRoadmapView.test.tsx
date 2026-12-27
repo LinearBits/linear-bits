@@ -1,9 +1,18 @@
 // @vitest-environment happy-dom
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { buildCatalog } from '@/content/catalog';
 import { setLiveCatalog } from '@/content/catalogStore';
+
+const studyLists = vi.hoisted(() => ({
+  lists: [] as { id: string; name: string; itemIds: string[] }[],
+}));
+vi.mock('@/hooks/useStudyListsSync', async (original) => ({
+  ...(await original<object>()),
+  useSyncedStudyLists: () => studyLists,
+}));
+
 import { SkillRoadmapView } from './SkillRoadmapView';
 import { PatternFlowchartView } from './PatternFlowchartView';
 
@@ -80,6 +89,19 @@ describe('SkillRoadmapView & PatternFlowchartView', () => {
     expect(drawer).toBeTruthy();
     expect(drawer.textContent).toContain('Arrays & Two Pointers');
     expect(drawer.textContent).toContain('Two Sum');
+  });
+
+  it('keeps the sheet filter reachable by keyboard while a custom list is chosen', () => {
+    studyLists.lists = [{ id: 'mine', name: 'My list', itemIds: ['two-sum'] }];
+    render(<SkillRoadmapView onOpenProblem={vi.fn()} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Filter roadmap by custom list' }), {
+      target: { value: 'mine' },
+    });
+    const tabs = within(screen.getByRole('tablist', { name: 'Roadmap sheet filter' })).getAllByRole(
+      'tab',
+    );
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, ...tabs.slice(1).map(() => -1)]);
+    studyLists.lists = [];
   });
 
   it('walks the Pattern Decision Flowchart to a diagnosed pattern card with template and problems', () => {

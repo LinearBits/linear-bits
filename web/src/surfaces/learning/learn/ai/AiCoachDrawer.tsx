@@ -311,6 +311,11 @@ export function AiCoachDrawer() {
     const seq = loadSeqRef.current;
     let thread = activeThread;
     let optId: string | null = null;
+    // The learner may repeat a message ("continue"), so its text alone does not show it was saved.
+    const isSameQuestion = (m: AiCoachMessage) => m.role === 'user' && m.content === content;
+    const askedBefore = messages.filter(
+      (m) => isSameQuestion(m) && !m.id.startsWith('opt-'),
+    ).length;
     try {
       if (!thread) {
         thread = await createAiCoachThread({
@@ -362,15 +367,11 @@ export function AiCoachDrawer() {
         const saved = await reloadThread(thread.id, seq);
         // The server refused the message before saving it (a daily limit, say):
         // the reload dropped it from the view, so put the text back.
-        if (
-          saved &&
-          !textOverride &&
-          !saved.some((m) => m.role === 'user' && m.content === content)
-        ) {
+        if (saved && !textOverride && saved.filter(isSameQuestion).length <= askedBefore) {
           setDraft((current) => current || content);
         }
       } else if (!textOverride) {
-        setDraft(content);
+        setDraft((current) => current || content);
       }
       optimisticIdRef.current = null;
     } finally {

@@ -1,4 +1,4 @@
-import { isEditableTarget, isInteractiveTarget } from '@/lib/utils/keyboard';
+import { isEditableTarget } from '@/lib/utils/keyboard';
 import { countLabel } from '@/lib/utils/plural';
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -13,6 +13,7 @@ import {
 import flashcardsData from '@linearbits/encyclopedia/flashcards.json';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { buildSkillQuizQuestions } from './techPrepModel';
+import { controlOwnsPress } from './practiceKeys';
 import { TechProUpgradeBanner } from './TechSkillDrills';
 import type { TechPrepController } from './useTechPrepController';
 
@@ -130,7 +131,7 @@ export function TechQuizAndFlashcardsPanel({
       } else if (!answered && (event.key === 'd' || event.key === 'D')) {
         event.preventDefault();
         markDontKnow();
-      } else if (answered && event.key === 'Enter' && !isInteractiveTarget(event.target)) {
+      } else if (answered && event.key === 'Enter' && !controlOwnsPress(event.target)) {
         event.preventDefault();
         goNextQuestion();
       }
@@ -154,7 +155,7 @@ export function TechQuizAndFlashcardsPanel({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       // Space on a focused control, such as a rating, presses that control.
-      if (isInteractiveTarget(event.target)) return;
+      if (controlOwnsPress(event.target)) return;
       if (document.querySelector('[aria-modal="true"]')) return;
       if (event.code === 'Space') {
         event.preventDefault();

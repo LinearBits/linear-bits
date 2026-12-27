@@ -394,4 +394,46 @@ describe('AiCoachDrawer', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Daily AI Coach limit');
     await waitFor(() => expect(box.value).toBe('Explain two pointers'));
   });
+
+  it('puts a repeated message back when only the earlier one was saved', async () => {
+    const earlier = {
+      id: 'm1',
+      threadId: 'saved-1',
+      seq: 1,
+      role: 'user',
+      content: 'continue',
+      createdAt: '2026-12-26T12:00:00Z',
+    };
+    mockListThreads.mockResolvedValue([savedThread]);
+    mockGetThread.mockResolvedValue({ thread: savedThread, messages: [earlier] });
+    mockStreamMessage.mockRejectedValue(new Error('Daily AI Coach limit reached on your plan.'));
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select conversation' }), {
+      target: { value: 'saved-1' },
+    });
+    await screen.findByText('continue');
+    const box = screen.getByRole('textbox', { name: 'Message to AI Coach' }) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'continue' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByRole('alert');
+    await waitFor(() => expect(box.value).toBe('continue'));
+  });
+
+  it('keeps text typed while a new conversation was being created', async () => {
+    let refuse: (reason: Error) => void = () => {};
+    mockCreateThread.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    const box = (await screen.findByRole('textbox', {
+      name: 'Message to AI Coach',
+    })) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.disabled).toBe(false));
+    fireEvent.change(box, { target: { value: 'first' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockCreateThread).toHaveBeenCalled());
+    fireEvent.change(box, { target: { value: 'second thought' } });
+    await act(async () => refuse(new Error('Offline')));
+    expect(box.value).toBe('second thought');
+  });
 });

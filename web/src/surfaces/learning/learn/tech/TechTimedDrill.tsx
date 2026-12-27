@@ -87,7 +87,8 @@ export function TechTimedDrill({
               className={`tech-duration-pill ${durationMinutes === min ? 'is-active' : ''}`}
               onClick={() => {
                 setDurationMinutes(min);
-                // A finished drill keeps its clock until it is graded.
+                // A finished drill keeps its clock: a grade, or a changed grade, logs the time it took.
+                // The new length applies from the next Start.
                 if (running || rubricRevealed) return;
                 setSecondsLeft(min * 60);
                 setDrillSeconds(min * 60);

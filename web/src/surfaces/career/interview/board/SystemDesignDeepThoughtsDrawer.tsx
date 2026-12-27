@@ -80,9 +80,9 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
   onPinCapacityCard,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'math' | 'estimator' | 'cap' | 'failures' | 'probes' | 'versions'>(
-    'math',
-  );
+  const [chosenTab, setTab] = useState<
+    'math' | 'estimator' | 'cap' | 'failures' | 'probes' | 'versions'
+  >('math');
   const [revealedProbes, setRevealedProbes] = useState<ReadonlySet<number>>(() => new Set([0]));
   const [copiedOut, showCopiedOut] = useTransientValue<ExportCopyResult | null>(null);
   const panel = useNonModalPanel(onClose);
@@ -90,6 +90,8 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
   // answer key: in a room only the host gets them, a guest reads their canvas.
   const collab = useCanvasCollabOptional();
   const interviewer = !collab?.isCollaborating || collab.isHost;
+  // Losing the host seat removes the probes tab, even while it is open.
+  const tab = chosenTab === 'probes' && !interviewer ? 'math' : chosenTab;
 
   const activeTemplate = useMemo(
     () => (interviewer && activeTemplateId ? getSystemDesignTemplate(activeTemplateId) : undefined),

@@ -22,7 +22,7 @@ export function IdeaNotesEditor({
 }: Pick<IdeaNodeBodyProps, 'note' | 'board' | 'setEditing'> & {
   /** The kind's CSS block (`idea-app`): `__notes-input` and `__hint` style the parts. */
   block: string;
-  /** Accessible name, also the hint's lead ("Team notes · {chordHint('⌘⏎')} to finish"). */
+  /** Accessible name, also the hint's lead ("Team notes · ⌘⏎ to finish"). */
   label: string;
   placeholder: string;
 }) {

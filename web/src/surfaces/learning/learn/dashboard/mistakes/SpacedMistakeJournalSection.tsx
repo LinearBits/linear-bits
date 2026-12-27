@@ -89,11 +89,14 @@ export function SpacedMistakeJournalSection({
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
   const pendingIdsRef = useRef<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  /** The list itself could not be read; only this one is worth reloading for. */
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     setAdding(false);
     setSynthesisNote(null);
     setError(null);
+    setLoadError(null);
   }, [accountKey]);
 
   // Toggling "Show resolved" twice, or a write's follow-up read racing the
@@ -107,14 +110,14 @@ export function SpacedMistakeJournalSection({
     if (seq !== reloadSeq.current) return;
     setLoading(false);
     if (res.ok && res.data) {
-      setError(null);
+      setLoadError(null);
       setEntriesState({
         key: accountKey,
         entries: res.data.entries,
         dueCount: res.data.dueCount,
       });
     } else if (!res.ok) {
-      setError(res.error || 'Could not load mistake journal');
+      setLoadError(res.error || 'Could not load mistake journal');
     }
   }, [accountKey, showResolved]);
 
@@ -256,9 +259,9 @@ export function SpacedMistakeJournalSection({
         </div>
       </div>
 
-      {error ? (
+      {(error ?? loadError) ? (
         <p role="alert" className="mb-2 text-xs text-bad">
-          {error}
+          {error ?? loadError}
         </p>
       ) : null}
 
@@ -380,7 +383,7 @@ export function SpacedMistakeJournalSection({
 
       {loading && entries.length === 0 ? (
         <p className="text-xs text-ink3">Loading journal…</p>
-      ) : entries.length === 0 && error ? (
+      ) : entries.length === 0 && loadError ? (
         <button tabIndex={0} type="button" className="lw-btn" onClick={() => void reload()}>
           Try again
         </button>

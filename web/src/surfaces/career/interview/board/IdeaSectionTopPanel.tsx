@@ -1,5 +1,6 @@
 import { chordHint } from '@/lib/utils/keyboard';
 import { useRef, useState, type MouseEvent } from 'react';
+import { formatKeys } from './IdeaBoardInfoPopover';
 import { useHoverMenu, useHoverMenuDismiss } from './useHoverMenu';
 import { useToolbarInStage } from './useToolbarInStage';
 import type { LucideIcon } from 'lucide-react';
@@ -304,7 +305,7 @@ export function IdeaSectionTopPanel({
             aria-pressed={action.active === undefined ? undefined : action.active}
             aria-label={action.label}
             title={
-              action.shortcut ? `${action.label} (${chordHint(action.shortcut)})` : action.label
+              action.shortcut ? `${action.label} (${formatKeys(action.shortcut)})` : action.label
             }
             disabled={action.disabled}
             onClick={action.run}

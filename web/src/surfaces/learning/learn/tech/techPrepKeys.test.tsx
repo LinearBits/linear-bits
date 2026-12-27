@@ -56,6 +56,30 @@ describe('Encyclopedia practice keys', () => {
     expect(screen.getByRole('button', { name: /Next question|See score/ })).toBeTruthy();
   });
 
+  it('gives Space and Enter to the card or quiz while its own tab holds focus', () => {
+    render(
+      <TechQuizAndFlashcardsPanel
+        skill={react}
+        allSkills={TECH_SKILLS}
+        controller={controllerStub()}
+      />,
+    );
+    const quizTab = screen.getByRole('tab', { name: /Keyboard Quiz/ });
+    quizTab.focus();
+    fireEvent.keyDown(quizTab, { key: 'd' });
+    expect(fireEvent.keyDown(quizTab, { key: 'Enter' })).toBe(false);
+    expect(screen.queryByRole('button', { name: /Next question|See score/ })).toBeNull();
+
+    // Another tab is a real press.
+    const cardsTab = screen.getByRole('tab', { name: /Flashcards \(/ });
+    expect(fireEvent.keyDown(cardsTab, { key: ' ', code: 'Space' })).toBe(true);
+    fireEvent.click(cardsTab);
+    cardsTab.focus();
+    expect(screen.queryByRole('button', { name: 'Good' })).toBeNull();
+    fireEvent.keyDown(cardsTab, { key: ' ', code: 'Space' });
+    expect(screen.getByRole('button', { name: 'Good' })).toBeTruthy();
+  });
+
   it('lets Space press a focused flashcard rating', () => {
     render(
       <TechQuizAndFlashcardsPanel
@@ -118,6 +142,15 @@ describe('Question bank', () => {
     expect(selected()).toBe(0);
     fireEvent.keyDown(window, { key: 'j' });
     expect(selected()).toBe(1);
+  });
+
+  it('gives Space to the answer while the selected row holds focus', () => {
+    renderBank();
+    const list = screen.getByRole('listbox', { name: 'Interview questions' });
+    const rows = within(list).getAllByRole('option');
+    rows[0]!.focus();
+    expect(fireEvent.keyDown(rows[0]!, { key: ' ', code: 'Space' })).toBe(false);
+    expect(fireEvent.keyDown(rows[1]!, { key: ' ', code: 'Space' })).toBe(true);
   });
 
   it('drops a grade that arrives after the learner moved on', async () => {

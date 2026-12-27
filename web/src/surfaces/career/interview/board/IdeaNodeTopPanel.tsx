@@ -10,6 +10,7 @@ import {
   ScalingIcon,
   Trash2Icon,
 } from 'lucide-react';
+import { formatKeys } from './IdeaBoardInfoPopover';
 import type { IdeaColor, IdeaShape } from './ideaBoardDocument';
 import { IdeaNodeActionItems, MenuItem, menuKeyDown } from './IdeaNodeActionMenu';
 import { arrangeFromNode } from './ideaNodeCommonActions';
@@ -211,7 +212,7 @@ export function IdeaNodeTopPanel({
             aria-pressed={action.active === undefined ? undefined : action.active}
             aria-label={action.label}
             title={
-              action.shortcut ? `${action.label} (${chordHint(action.shortcut)})` : action.label
+              action.shortcut ? `${action.label} (${formatKeys(action.shortcut)})` : action.label
             }
             disabled={action.disabled}
             onClick={action.run}

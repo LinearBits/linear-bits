@@ -34,5 +34,6 @@ describe('chordHint', () => {
     vi.stubGlobal('navigator', { platform: 'Win32', userAgent: 'Windows NT 10.0' });
     expect(chordHint('⌘⇧L')).toBe('Ctrl+Shift+L');
     expect(chordHint('⌘⏎')).toBe('Ctrl+Enter');
+    expect(chordHint('⌘↵')).toBe('Ctrl+Enter');
   });
 });

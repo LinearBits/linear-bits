@@ -132,7 +132,7 @@ const BOARD_SHORTCUTS: readonly { key: string; action: string }[] = [
   { key: '. / ,', action: 'Next / previous card' },
   { key: 'X', action: 'Pin or unpin card' },
   { key: 'D', action: 'Mark card done' },
-  { key: '⇧ L', action: 'Lock / unlock card' },
+  { key: chordHint('⇧L'), action: 'Lock / unlock card' },
   { key: 'T', action: 'Cursor chat (live)' },
   { key: chordHint('⌘⇧L'), action: 'Collaboration Hub' },
   { key: 'Esc', action: 'Dismiss dock peek / dialog' },

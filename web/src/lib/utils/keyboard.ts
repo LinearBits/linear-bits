@@ -87,6 +87,7 @@ const PC_KEYS: Readonly<Record<string, string>> = {
   '⇧': 'Shift',
   '⌥': 'Alt',
   '⏎': 'Enter',
+  '↵': 'Enter',
 };
 
 /** One key cap as this platform writes it: "⇧" stays on Apple, "Shift" elsewhere. */

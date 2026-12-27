@@ -91,6 +91,9 @@ export function SkillRoadmapView({
     return { itemsByCategory: map, solvedIds: solved, attemptedIds: attempted };
   }, [catalog, learningStateFor]);
 
+  // A custom list is chosen in the select, so no tab matches it.
+  const sheetTabSelected = SHEET_OPTIONS.some((opt) => opt.id === sheetFilter);
+
   const sheetItemIds = useMemo<ReadonlySet<string> | null>(() => {
     if (sheetFilter === 'all') return null;
     const flagship = flagshipSheetById(sheetFilter);
@@ -244,9 +247,9 @@ export function SkillRoadmapView({
               rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })
             }
           >
-            {SHEET_OPTIONS.map((opt) => (
+            {SHEET_OPTIONS.map((opt, index) => (
               <button
-                tabIndex={sheetFilter === opt.id ? 0 : -1}
+                tabIndex={opt.id === sheetFilter || (index === 0 && !sheetTabSelected) ? 0 : -1}
                 key={opt.id}
                 type="button"
                 role="tab"
