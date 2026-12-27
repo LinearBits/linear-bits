@@ -946,15 +946,27 @@ interface UnsavedChangesOptions {
     readonly cancelLabel?: string | undefined;
     /** The prompt's direction when the form's language differs from the page's (an Arabic form). */
     readonly dir?: 'ltr' | 'rtl' | 'auto' | undefined;
+    /** The edits are still there when the person comes back to the page, so links leave without asking. */
+    readonly keptOnLeave?: boolean | undefined;
 }
+/**
+ * Asks "Discard changes?" when a link, button or key below it would leave a
+ * page that holds unsaved edits (`useUnsavedChanges`). A `BrowserRouter` has no
+ * `useBlocker`, so the router's navigator is replaced for everything below.
+ * Navigation by code (a form that opens its record once saved) and changes
+ * within the same page never ask; nor does the browser's Back button.
+ */
+export declare function LeaveGuard({ children }: {
+    readonly children: ReactNode;
+}): import("react").JSX.Element;
 /**
  * Protects unsaved edits in a long form (a `Sheet` does this itself through its
  * `dirty` prop). While `dirty`, closing or
  * reloading the tab asks first (the browser's own prompt), and `guard(leave)`
  * asks "Discard changes?" before running `leave`; when clean it runs `leave`
- * at once. Render `prompt` once beside the form. In-app links and the back
- * button are not intercepted (the app uses a plain `BrowserRouter`). Every
- * word of the prompt can be replaced for another language or action.
+ * at once. Render `prompt` once beside the form. Links and buttons that leave
+ * the page ask by themselves below a `LeaveGuard`. Every word of the prompt can
+ * be replaced for another language or action.
  */
 export declare function useUnsavedChanges(dirty: boolean, opts?: UnsavedChangesOptions): {
     readonly guard: (leave: () => void) => void;
@@ -1289,6 +1301,7 @@ export { PopupMenu } from './PopupMenu';
 export { Segments } from './Segments';
 export type { SegmentOption } from './Segments';
 export { useUnsavedChanges } from './UnsavedChanges';
+export { LeaveGuard } from './UnsavedChanges';
 export { RefreshButton, UpdatedAt } from './RefreshButton';
 export { Timestamp } from './Timestamp';
 export { useQueryParam, useQueryText } from './useQueryParam';
@@ -4302,6 +4315,7 @@ export { tabPanelProps } from './components/primitives';
 export type { EntityFieldOption, ModuleTone } from './module';
 export { EntityTablePage, type EntityTablePageProps } from './components/EntityTablePage';
 export { HEADING_CONTROL, HubLink, KpiRow, LoadFailed, NoMatches, PageColumns, PageEmpty, PageFrame, PageGrid, PageKitProvider, PagePanel, PageSection, PageStack, PageToolbar, PanelBoundary, PanelResetContext, PopupMenu, RefreshButton, ScreenLayoutKeyProvider, SearchField, SectionRegistryProvider, Segments, SplitView, Timestamp, ToggleSwitch, UpdatedAt, ViewToggle, addDays, companyTimeZone, countOf, createLocalPagePrefsStore, createSectionRegistry, currencyMinorUnits, dayAxisLabel, dayLongLabel, dayMediumLabel, dayOfMonthLabel, dayRangeLabel, dayShortLabel, dayWeekdayLabel, daysBetween, fieldDayOf, firstControl, focusLanding, focusLost, focusSectionHeading, formatAge, formatChange, formatCount, formatDate, formatDateTime, formatDecimal, formatList, formatMinorUnits, formatMoney, formatMoneyTotal, formatPercent, formatQuantity, formatTime, formatWeekday, hourLabel, isBehindModal, isIsoDay, isPopupOpen, isTypingTarget, isoDayOf, localDayOf, localDayStart, localHourOf, localIsoDay, monthEnd, monthLabel, monthStart, noMatchesEmpty, oldestRead, parsePagePrefs, readTimeOf, relativeTime, rescueFocus, sectionFoldValue, sectionIdFrom, sectionPrefKey, setCompanyTimeZone, setDefaultPageKitHost, showingOf, useExpandSection, useFocusRescue, useListCursor, usePageKeys, usePageKitHost, usePagePrefs, usePageShortcuts, useQueryParam, useQueryText, useRegisteredSections, useScreenKey, useScreenPref, useSlashFocus, useUnsavedChanges, useViewMode, weekStartOf, withScreenPrefValue } from './components/page';
+export { LeaveGuard } from './components/page';
 export type { DataAttributes, FocusRescueOptions, FocusTarget, PageColumnsProps, PageFrameProps, PageGridProps, PageKitHost, PagePrefs, PagePrefsStore, PageSectionProps, PageStackProps, PageToolbarProps, PanelBoundaryProps, PanelCrashDetails, RegisteredSection, ScreenPrefValue, SectionRegistry, SegmentOption, ViewToggleOption } from './components/page';
 export { PageBreadcrumbs, PageBreadcrumbsActions, PageBreadcrumbsItem, PageBreadcrumbsSeparator, PageContainer, PageNav, PageNavItem, PageSectionAside, PageSectionContent, PageSectionDescription, PageSectionMeta, PageSectionSummary, PageSectionTitle, PageSplitSection, type PageBreadcrumbsActionsProps, type PageBreadcrumbsItemProps, type PageBreadcrumbsProps, type PageContainerProps, type PageContainerSize, type PageNavItemProps, type PageNavProps, type PageSplitSectionProps, } from '@linearbits/design/ui/PageLayout';
 export { InnerSideBarEmptyPanel, InnerSideBarFilterSearchInput, InnerSideBarFilters, InnerSideBarTitle, InnerSideMenu, InnerSideMenuCollapsible, InnerSideMenuItem, InnerSideMenuSeparator, type InnerSideBarEmptyPanelProps, type InnerSideBarFilterSearchInputProps, type InnerSideMenuCollapsibleProps, type InnerSideMenuItemProps, type InnerSideMenuProps, } from '@linearbits/design/ui/InnerSideMenu';
