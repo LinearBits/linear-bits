@@ -239,22 +239,6 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 	if err := c.allow(ctx); err != nil {
 		return nil, nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "text/event-stream, application/json")
-	if c.provider == "anthropic" {
-		req.Header.Set("x-api-key", c.apiKey)
-		req.Header.Set("anthropic-version", "2023-06-01")
-	} else if c.apiKey != "" {
-		req.Header.Set("Authorization", "Bearer "+c.apiKey)
-	}
-	settle, err := c.reserveAttempt(ctx, body)
-	if err != nil {
-		return nil, nil, err
-	}
 	// Derive a dedicated streaming client sharing the transport pool with an
 	// explicit ceiling well above route deadlines so arch invariants stay met.
 	const streamClientTimeout = 90 * time.Second
@@ -263,13 +247,57 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 		Transport:     c.http.Transport,
 		CheckRedirect: noRedirect,
 	}
-	res, err := streamClient.Do(req)
-	if err != nil {
-		finishAttempt(ctx, settle, nil, 0, false)
-		return nil, nil, err
-	}
-	status := res.StatusCode
-	if status < 200 || status >= 300 {
+	// Retrying is safe here: no part of an answer has reached the caller yet.
+	var lastErr error
+	var retryAfter time.Duration
+	for attempt := 0; attempt < maxChatAttempts; attempt++ {
+		if attempt > 0 {
+			wait := retryDelay(attempt, retryAfter)
+			if dl, ok := ctx.Deadline(); ok && time.Until(dl) <= wait {
+				return nil, nil, lastErr
+			}
+			if err := backoffWait(ctx, wait); err != nil {
+				return nil, nil, err
+			}
+			retryAfter = 0
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+		if err != nil {
+			return nil, nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "text/event-stream, application/json")
+		if c.provider == "anthropic" {
+			req.Header.Set("x-api-key", c.apiKey)
+			req.Header.Set("anthropic-version", "2023-06-01")
+		} else if c.apiKey != "" {
+			req.Header.Set("Authorization", "Bearer "+c.apiKey)
+		}
+		settle, err := c.reserveAttempt(ctx, body)
+		if err != nil {
+			return nil, nil, err
+		}
+		res, err := streamClient.Do(req)
+		if err != nil {
+			finishAttempt(ctx, settle, nil, 0, false)
+			lastErr = err
+			if ctx.Err() != nil {
+				return nil, nil, err
+			}
+			continue
+		}
+		status := res.StatusCode
+		if status >= 200 && status < 300 {
+			done := false
+			finish := func(usageRaw []byte) {
+				if done {
+					return
+				}
+				done = true
+				finishAttempt(ctx, settle, usageRaw, status, false)
+			}
+			return res, finish, nil
+		}
 		raw, _ := io.ReadAll(io.LimitReader(res.Body, maxUpstreamResponse+1))
 		res.Body.Close()
 		if len(raw) <= maxUpstreamResponse {
@@ -280,17 +308,13 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 		if creditExhausted(status, raw) {
 			return nil, nil, fmt.Errorf("%w: %s upstream request failed with status %d", ErrCreditExhausted, c.provider, status)
 		}
-		return nil, nil, fmt.Errorf("%s upstream request failed with status %d", c.provider, status)
-	}
-	done := false
-	finish := func(usageRaw []byte) {
-		if done {
-			return
+		lastErr = fmt.Errorf("%s upstream request failed with status %d", c.provider, status)
+		if !retryableStatus(status) {
+			return nil, nil, lastErr
 		}
-		done = true
-		finishAttempt(ctx, settle, usageRaw, status, false)
+		retryAfter = parseRetryAfter(res.Header.Get("Retry-After"))
 	}
-	return res, finish, nil
+	return nil, nil, lastErr
 }
 
 // creditExhausted recognizes an out-of-credit answer from any supported
