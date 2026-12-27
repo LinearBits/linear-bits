@@ -19,6 +19,7 @@ import {
   resetSyncStatus,
   setSyncStatus,
 } from '@/store/persistence/sync';
+import { authDialogRequest, closeAuthDialog } from '@/platform/session/authDialogStore';
 import {
   getBackendStatus,
   probeBackend,
@@ -220,6 +221,9 @@ describe('MaintenanceBanner', () => {
     expect(
       screen.getByText(/session ended — recent work is saved on this device only/i),
     ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(authDialogRequest()?.source).toBe('sync-signed-out');
+    act(() => closeAuthDialog({ signedIn: false }));
   });
 
   it('blocks unload only for work that will never be retried', () => {
