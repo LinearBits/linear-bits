@@ -175,7 +175,7 @@ export function readErpShellFiles(erpAppDir: string): ReadonlySet<string> {
 
 /**
  * Shared parts that only some record screens open (share links, deposits, serial
- * numbers, refunds). In `erp-core` every ERP screen would load them. Nothing in
+ * numbers, refunds, logs). In `erp-core` every ERP screen would load them. Nothing in
  * `erp-core` may import one of these; the build check for chunk cycles fails if it does.
  */
 const RECORD_PARTS = new Set(
@@ -183,19 +183,37 @@ const RECORD_PARTS = new Set(
     'CashAccountSelect',
     'DepositFields',
     'DownloadPdfButton',
+    'InlineCreateSheet',
+    'LogsBarChart',
+    'OnlinePaymentList',
     'OpenTillField',
     'PersonPrivacy',
     'PlaceList',
     'productTracking',
     'QuickActionSheet',
     'RefundCreditSheet',
+    'ReviewSubmitDialog',
     'SaveSheet',
     'ScheduleReportLink',
     'SellableTracking',
     'ShareLinkButton',
+    'studio/charts/TimelineChart',
+    'studio/feedback/ErrorCodeTooltip',
     'SupplierPriceList',
+    'UnitPickFields',
     'UnitSelect',
   ].map((name) => `components/${name}.tsx`),
+);
+
+/**
+ * Template galleries, save dialogs and letter tools. Forms and lists reach them
+ * through `components/lazyTemplates.ts`; screens built around them import them
+ * directly. The same rule holds: nothing in `erp-core` imports one statically.
+ */
+const TEMPLATE_PARTS = new Set(
+  ['EntityStarterGrid', 'RecordTemplateFacts', 'RecordTemplateGallery', 'RecordTemplateSave'].map(
+    (name) => `components/${name}.tsx`,
+  ),
 );
 
 export function createErpSuiteViteHelpers(
@@ -378,6 +396,8 @@ export function createErpSuiteViteHelpers(
       rel.startsWith('components/')
     ) {
       if (shellFiles.has(rel)) return 'erp-shell-core';
+      if (TEMPLATE_PARTS.has(rel) || rel.startsWith('components/templates/'))
+        return 'erp-templates';
       return RECORD_PARTS.has(rel) ? 'erp-records' : 'erp-core';
     }
     return null;
