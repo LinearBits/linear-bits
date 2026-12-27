@@ -58,11 +58,17 @@ function holds(
 /**
  * The words after a paragraph a condition left out, without the blank lines
  * that stood around it: the wider of the two gaps stays, or none at the start.
+ * `taken` counts the line break that a closing tag alone on its line took.
  */
-function closeGap(before: TemplateSegment | undefined, after: TemplateSegment): TemplateSegment {
+function closeGap(
+  before: TemplateSegment | undefined,
+  after: TemplateSegment,
+  taken: number,
+): TemplateSegment {
   const lead = /^\n*/.exec(after.text)?.[0].length ?? 0;
-  const tail = before ? (/\n*$/.exec(before.text)?.[0].length ?? 0) : lead;
-  return { kind: 'text', text: after.text.slice(Math.min(lead, tail)) };
+  if (!before) return { kind: 'text', text: after.text.slice(lead) };
+  const tail = /\n*$/.exec(before.text)?.[0].length ?? 0;
+  return { kind: 'text', text: after.text.slice(Math.min(lead, Math.max(0, tail - taken))) };
 }
 
 /** The text cut into plain words, filled values and gaps, for a live preview. */
@@ -75,10 +81,11 @@ export function renderTemplateSegments(
   const segments: TemplateSegment[] = [];
   // Set while the last thing met was a condition that printed nothing.
   let leftOut = false;
+  let taken = 0;
   const push = (next: TemplateSegment) => {
     if (!next.text) return;
     const last = segments[segments.length - 1];
-    const segment = leftOut && next.kind === 'text' ? closeGap(last, next) : next;
+    const segment = leftOut && next.kind === 'text' ? closeGap(last, next, taken) : next;
     leftOut = false;
     if (!segment.text) return;
     if (segment.kind === 'text' && last?.kind === 'text') {
@@ -95,7 +102,10 @@ export function renderTemplateSegments(
         const before = segments.length;
         const text = segments[before - 1]?.text;
         walk(holds(node.condition, values, variables) ? node.then : node.otherwise);
-        leftOut ||= segments.length === before && segments[before - 1]?.text === text;
+        if (segments.length === before && segments[before - 1]?.text === text) {
+          leftOut = true;
+          taken = node.ownLine ? 1 : 0;
+        }
       } else {
         const variable = variables.get(node.key);
         const given = lookup(values, node.key);

@@ -37,6 +37,8 @@ export type TemplateNode =
       readonly condition: TemplateCondition;
       readonly then: readonly TemplateNode[];
       readonly otherwise: readonly TemplateNode[];
+      /** The closing tag stood alone on its line, and took the line break with it. */
+      readonly ownLine?: boolean;
     };
 
 export type TemplateProblemCode = 'unclosed-if' | 'stray-tag' | 'bad-tag' | 'unknown-filter';
@@ -153,7 +155,7 @@ type Token =
   | { readonly kind: 'node'; readonly node: TemplateNode }
   | { readonly kind: 'open'; readonly condition: TemplateCondition; readonly raw: string }
   | { readonly kind: 'else'; readonly raw: string }
-  | { readonly kind: 'close'; readonly raw: string };
+  | { readonly kind: 'close'; readonly raw: string; readonly ownLine?: boolean };
 
 function readTag(raw: string, inner: string, problems: TemplateProblem[]): Token {
   const body = inner.trim();
@@ -195,6 +197,7 @@ function tokenize(source: string, problems: TemplateProblem[]): Token[] {
       continue;
     }
     const token = readTag(match[0], match[1] ?? '', problems);
+    let ownLine = false;
     if (token.kind === 'open' || token.kind === 'else' || token.kind === 'close') {
       // A tag alone on its line takes the line with it, so no gap is left behind.
       const lineStart = source.lastIndexOf('\n', start - 1) + 1;
@@ -207,10 +210,11 @@ function tokenize(source: string, problems: TemplateProblem[]): Token[] {
       ) {
         start = lineStart;
         end = nextBreak === -1 ? source.length : nextBreak + 1;
+        ownLine = true;
       }
     }
     pushText(source.slice(cursor, start));
-    tokens.push(token);
+    tokens.push(ownLine && token.kind === 'close' ? { ...token, ownLine } : token);
     cursor = end;
   }
   pushText(source.slice(cursor));
@@ -268,6 +272,7 @@ export function parseTemplate(source: string): ParsedTemplate {
           condition: frame.condition,
           then: frame.then,
           otherwise: frame.otherwise,
+          ...(token.ownLine && { ownLine: true }),
         });
       }
     }

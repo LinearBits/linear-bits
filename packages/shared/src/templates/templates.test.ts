@@ -183,6 +183,13 @@ describe('a paragraph left out by a condition', () => {
     expect(written('{{name}}\n\n{{#if a}}{{#if b}}B{{/if}}{{/if}}\n\nD')).toBe('Sara\n\nD');
   });
 
+  it('keeps the blank line after the words above it', () => {
+    const choice = '{{#if name}}\nHi.\n{{/if}}\n{{#if gift}}\nA gift.\n{{/if}}\n\nBye';
+    expect(written(choice)).toBe('Hi.\n\nBye');
+    expect(written('One\n\n{{#if gift}}\nA gift.\n{{/if}}\n\nBye')).toBe('One\n\nBye');
+    expect(written('One\n{{#if gift}}\nA gift.\n{{/if}}\nTwo')).toBe('One\nTwo');
+  });
+
   it('leaves no blank line at the start or the end', () => {
     expect(written('{{#if gift}}A gift.{{/if}}\n\nBye')).toBe('Bye');
     expect(written('Bye\n\n{{#if gift}}A gift.{{/if}}')).toBe('Bye');
