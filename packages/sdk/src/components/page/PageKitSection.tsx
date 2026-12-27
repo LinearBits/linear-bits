@@ -279,7 +279,7 @@ export function PageSection({
       {Icon && <Icon aria-hidden="true" className="size-3.5 shrink-0 text-[var(--eh-ink)]" />}
       <span className="min-w-0 wrap-anywhere">{title}</span>
       {count !== undefined && (
-        <span className="erp-section__count shrink-0 rounded-full px-1.5 text-[0.68rem] leading-4 font-medium tabular-nums">
+        <span className="erp-section__count shrink-0 rounded-full px-1.5 text-[12px] leading-4 font-medium tabular-nums">
           <span className="sr-only">(</span>
           {formatCount(count)}
           <span className="sr-only">)</span>
