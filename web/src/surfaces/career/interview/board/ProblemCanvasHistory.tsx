@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { EyeIcon, HistoryIcon, SparklesIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
+import { downloadJson } from '@/lib/utils/downloadBlob';
 import {
   captureProblemCanvasVersion,
   deleteProblemCanvasVersion,
@@ -11,7 +12,6 @@ import {
   type ProblemCanvasHistoryState,
   type ProblemCanvasVersion,
 } from './problemCanvasApi';
-import { downloadBlob } from './ideaBoardExport';
 
 const SAMPLE_CLOUD_CHECKPOINTS = [
   {
@@ -32,10 +32,11 @@ const SAMPLE_CLOUD_CHECKPOINTS = [
 ] as const;
 
 function exportVersion(itemId: string, version: ProblemCanvasVersion): void {
-  const blob = new Blob([JSON.stringify({ itemId, ...version }, null, 2)], {
-    type: 'application/json',
-  });
-  downloadBlob(blob, `${itemId}-canvas-${version.capturedAt.slice(0, 10)}.json`);
+  downloadJson(
+    `${itemId}-canvas-${version.capturedAt.slice(0, 10)}.json`,
+    { itemId, ...version },
+    60_000,
+  );
 }
 
 export function ProblemCanvasHistory({

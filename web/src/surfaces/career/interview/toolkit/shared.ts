@@ -1,5 +1,6 @@
 /** Small validation and id helpers shared by every Session Toolkit reducer. */
 import { safeSession } from '@/lib/persistence/safeStorage';
+import { downloadText as downloadSharedText } from '@/lib/utils/downloadBlob';
 import { copyText as copyToClipboard } from '@/platform/clipboard';
 
 // eslint-disable-next-line no-control-regex
@@ -111,17 +112,8 @@ export function copyText(text: string): Promise<boolean> {
 }
 
 export function downloadText(filename: string, text: string, type = 'text/markdown'): void {
-  if (typeof document === 'undefined') return;
   try {
-    const blob = new Blob([text], { type });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadSharedText(filename, text, type);
   } catch {
     // download is best-effort (sandboxed iframes, tests)
   }

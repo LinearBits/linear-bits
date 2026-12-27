@@ -22,22 +22,11 @@ import { useAuth } from '@/platform/session/authContext';
 import { useToast } from '@/shell/ToastProvider';
 import { useCollabBridgeStore } from '@/store/collab';
 import { buildInviteUrl, buildShareUrl, readShareFromUrl } from '@/store/navigation/shareState';
+import { downloadText } from '@/lib/utils/downloadBlob';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { publicSessionMeta } from '@/surfaces/collaboration/realtime/roomState';
 import { useCanvasCollab } from '../canvasCollabContext';
 import { useInterviewInviteUrl } from '../useInterviewInviteUrl';
-
-function downloadText(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
   const collab = useCanvasCollab();

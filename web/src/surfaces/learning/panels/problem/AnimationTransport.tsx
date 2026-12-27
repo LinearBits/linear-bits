@@ -9,6 +9,7 @@ import {
 import type { Player } from '@/core/usePlayer';
 import { safeSession } from '@/lib/persistence/safeStorage';
 import { cn } from '@/lib/utils/cn';
+import { capitalize } from '@/lib/utils/textCase';
 import {
   isTransportSpaceActivator,
   resolveTransportKeyAction,
@@ -21,10 +22,6 @@ const NORMAL_SPEED = 1;
 /** One step per ~2.2s, so a loop body can be read as it runs. */
 const SLOW_SPEED = 0.5;
 const PACE_KEY = 'learn.animPace';
-
-function capitalize(word: string): string {
-  return word.charAt(0).toUpperCase() + word.slice(1);
-}
 
 function storedPace(): 'slow' | 'normal' | null {
   const value = safeSession.getItem(PACE_KEY);

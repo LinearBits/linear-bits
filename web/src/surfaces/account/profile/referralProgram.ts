@@ -1,5 +1,6 @@
 import type { ReferralMilestone, ReferralStatus } from '@/platform/api/referralsApi';
 import { plural } from '@/lib/utils/plural';
+import { capitalize } from '@/lib/utils/textCase';
 
 /** What an older API (no `program` block) has always paid on both sides. */
 const DEFAULT_REWARD_LABEL = 'a free week';
@@ -7,10 +8,6 @@ const DEFAULT_REWARD_LABEL = 'a free week';
 const DEFAULT_SHARE_MESSAGE = "I'm learning algorithms on LinearBits — here's a free week of Pro.";
 
 export type ShareChannel = 'x' | 'linkedin' | 'whatsapp' | 'email';
-
-function capitalize(text: string): string {
-  return text ? `${text[0]!.toUpperCase()}${text.slice(1)}` : text;
-}
 
 export function refereeReward(status: ReferralStatus): string {
   return status.program?.referee_reward_label?.trim() || DEFAULT_REWARD_LABEL;

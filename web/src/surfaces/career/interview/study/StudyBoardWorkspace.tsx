@@ -11,12 +11,12 @@ import {
   RotateCcwIcon,
   SparklesIcon,
 } from 'lucide-react';
+import { downloadText } from '@/lib/utils/downloadBlob';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
 import { collabLiveStatus } from '@/surfaces/collaboration/collab/collabLiveStatus';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { isYjsTransportEnabled } from '@/surfaces/collaboration/collab/yjs/yjsConfig';
-import { downloadBlob } from '../board/ideaBoardExport';
 import { useStudyBoardDocument } from './useStudyBoardDocument';
 import { buildStudyBoardMarkdown } from './studyBoardSelectors';
 import { StudyBoardOverview } from './StudyBoardOverview';
@@ -105,7 +105,7 @@ export function StudyBoardWorkspace({
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '') || 'study-board';
-    downloadBlob(new Blob([content], { type: 'text/markdown;charset=utf-8' }), `${slug}.md`);
+    downloadText(`${slug}.md`, content, 'text/markdown;charset=utf-8', 60_000);
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { downloadJson } from '@/lib/utils/downloadBlob';
 import {
   ContrastIcon,
   DownloadIcon,
@@ -42,15 +43,7 @@ function exportCanvasAsJson(
   edges: readonly unknown[],
 ): boolean {
   try {
-    const blob = new Blob([JSON.stringify({ version: 1, nodes, edges }, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${filename || 'linear-canvas'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadJson(`${filename || 'linear-canvas'}.json`, { version: 1, nodes, edges });
     return true;
   } catch {
     return false;

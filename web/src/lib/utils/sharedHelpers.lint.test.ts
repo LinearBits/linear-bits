@@ -23,6 +23,13 @@ const HELPER_NAMES = [
   'escapeHtmlAttribute',
   'escapeRegExp',
   'shuffle',
+  'downloadBlob',
+  'downloadText',
+  'downloadJson',
+  'downloadTextFile',
+  'saveBlob',
+  'capitalize',
+  'slugify',
 ] as const;
 
 const TOP_LEVEL_DECLARATION = new RegExp(
@@ -48,6 +55,30 @@ const ALLOWLIST: ReadonlyMap<string, string> = new Map([
   [
     'src/lib/run/judgeCases.ts:isPlainRecord',
     'Runner-attestation hashed input; leave untouched to avoid forcing recertification.',
+  ],
+  [
+    'src/surfaces/career/interview/toolkit/shared.ts:downloadText',
+    'Thin best-effort try/catch wrapper delegating to downloadText in @/lib/utils/downloadBlob.',
+  ],
+  [
+    'src/surfaces/platform/admin/lib/csv.ts:downloadTextFile',
+    'Admin arg-order adapter (content, mime, filename) delegating to downloadText in @/lib/utils/downloadBlob.',
+  ],
+  [
+    'src/surfaces/platform/admin/shell/forms/adminFormUi.tsx:slugify',
+    '120-char admin slug helper delegating to slugify in @/lib/utils/textCase.',
+  ],
+  [
+    'src/content/memoryRoomGrammar/parseGrammarMarkdown.ts:slugify',
+    'Intentional semantics difference: strips markdown, NFKD normalizes Unicode, keeps 6 words.',
+  ],
+  [
+    'src/surfaces/career/interview/board/ideaRoomNode.ts:slugify',
+    'Intentional semantics difference: strips leading prep- and trailing -all segments.',
+  ],
+  [
+    'src/surfaces/learning/learn/memory-scenes/buildDataStructureMemoryHub.ts:slugify',
+    'Intentional semantics difference: uses local normalize() with memory-pattern fallback.',
   ],
 ]);
 

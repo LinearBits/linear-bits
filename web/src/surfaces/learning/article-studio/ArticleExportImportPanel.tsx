@@ -1,17 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import { CheckIcon, CopyIcon, DownloadIcon, UploadIcon } from 'lucide-react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
-import { downloadBlob } from '@/lib/utils/downloadBlob';
+import { downloadText } from '@/lib/utils/downloadBlob';
 import { BUTTON_SMALL, GOOD_CHIP, PANEL, PANEL_HINT, PRIMARY_BUTTON_SMALL } from './composerStyles';
 import { exportArticleCatalogJson, exportArticleMarkdown } from './articleDrafts';
 import type { Article } from './types';
 
 const MAX_MARKDOWN_BYTES = 1024 * 1024;
-
-function downloadTextFile(filename: string, content: string, mimeType: string) {
-  if (typeof window === 'undefined' || typeof Blob === 'undefined') return;
-  downloadBlob(filename, new Blob([content], { type: mimeType }));
-}
 
 export function ArticleExportImportPanel({
   article,
@@ -101,7 +96,7 @@ export function ArticleExportImportPanel({
                 type="button"
                 aria-label="Download Markdown"
                 onClick={() =>
-                  downloadTextFile(
+                  downloadText(
                     `${String(article.part).padStart(2, '0')}-${article.slug}.md`,
                     markdownSource,
                     'text/markdown;charset=utf-8',
@@ -149,7 +144,7 @@ export function ArticleExportImportPanel({
                 type="button"
                 aria-label="Download Catalog JSON"
                 onClick={() =>
-                  downloadTextFile(
+                  downloadText(
                     `${article.slug}-catalog-bundle.json`,
                     catalogJsonSource,
                     'application/json;charset=utf-8',

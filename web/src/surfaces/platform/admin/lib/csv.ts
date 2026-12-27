@@ -1,4 +1,5 @@
 import { csvCell } from '@linearbits/shared/csv';
+import { downloadText } from '@/lib/utils/downloadBlob';
 
 /**
  * The console's one CSV writer. Every export (Database, Feedback, Accounts,
@@ -70,16 +71,7 @@ export function toCsv<Row>(columns: readonly CsvColumn<Row>[], rows: readonly Ro
 
 /** Hands a text file to the browser's download flow. */
 export function downloadTextFile(content: string, mime: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([content], { type: mime }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  // Attached and revoked after a delay: Firefox and Safari can cancel a download
-  // whose detached link's URL is revoked synchronously or on the next tick.
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadText(filename, content, mime);
 }
 
 /**
