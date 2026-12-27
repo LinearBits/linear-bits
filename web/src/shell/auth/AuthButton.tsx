@@ -132,7 +132,7 @@ export function AuthButton({
             <span className="auth-button-combo__divider" />
             <span
               className={cn(
-                'auth-button-combo__signin auth-button--header inline-flex items-center text-xs font-medium',
+                'auth-button-combo__signin auth-button--header inline-flex items-center text-[12px] font-medium',
                 guestSignInIconOnly
                   ? 'grid w-9 shrink-0 place-items-center px-0'
                   : 'px-2.5 sm:px-3 sm:text-sm',
@@ -200,7 +200,7 @@ export function AuthButton({
             <span className="truncate text-sm font-semibold text-ink">{profile.display_name}</span>
           ) : null}
           {isHeader && !compact ? (
-            <span className="hidden truncate text-xs font-medium text-ink sm:inline">
+            <span className="hidden truncate text-[12px] font-medium text-ink sm:inline">
               {profile.display_name}
             </span>
           ) : null}
@@ -293,7 +293,7 @@ export function AuthButton({
             }
             onClick={openSignInPanel}
             className={cn(
-              'auth-button-combo__signin auth-button--header inline-flex items-center text-xs font-medium transition-transform active:scale-95 touch-manipulation',
+              'auth-button-combo__signin auth-button--header inline-flex items-center text-[12px] font-medium transition-transform active:scale-95 touch-manipulation',
               guestSignInIconOnly
                 ? 'grid w-9 shrink-0 place-items-center px-0'
                 : 'px-2.5 sm:px-3 sm:text-sm',
@@ -322,7 +322,7 @@ export function AuthButton({
           className={cn(
             'auth-button auth-button--signin inline-flex items-center gap-1.5 bg-accent text-[var(--accent-contrast)] transition-[color,background-color,box-shadow,opacity,transform] touch-manipulation',
             isHeader
-              ? 'auth-button--header h-8 shrink-0 rounded-full px-2.5 text-xs font-medium hover:opacity-90 sm:gap-1.5 sm:px-3 sm:text-sm'
+              ? 'auth-button--header h-8 shrink-0 rounded-full px-2.5 text-[12px] font-medium hover:opacity-90 sm:gap-1.5 sm:px-3 sm:text-sm'
               : cn(
                   'min-h-9 rounded-xl text-sm font-semibold',
                   'shadow-[0_1px_2px_hsl(0_0%_0%/0.1),0_2px_8px_hsl(var(--accent-h,220)_80%_40%/0.2)]',

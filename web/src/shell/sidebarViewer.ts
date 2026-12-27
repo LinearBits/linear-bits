@@ -89,11 +89,19 @@ export function isJobsResumeEditorPath(pathname: string, search = ''): boolean {
   return false;
 }
 
+/** An open Memory room or world: a stage with its own side panels, unlike the hub's list tabs. */
+export function isMemoryStagePath(pathname: string): boolean {
+  return /^\/learn\/memory\/(?:rooms|worlds)\/[^/]+/.test(pathname);
+}
+
 const readErpPublicPage = () =>
   typeof location !== 'undefined' && isErpPublicOrGuestPath(location.pathname, location.search);
 
 const readErpCanvasPage = () =>
   typeof location !== 'undefined' && isErpCanvasPath(location.pathname);
+
+const readMemoryStagePage = () =>
+  typeof location !== 'undefined' && isMemoryStagePath(location.pathname);
 
 const readJobsResumeEditorPage = () =>
   typeof location !== 'undefined' && isJobsResumeEditorPath(location.pathname, location.search);
@@ -133,8 +141,9 @@ export function isHiddenSidebarRoute(route: AppRoute | undefined): boolean {
 /**
  * True on Tier 1 full-canvas / inner-sidebar screens where the desktop sidebar
  * hides completely (0px) and opens on demand from the header slide-over button:
- * - Static full-canvas / inner-sidebar routes (Big O City, Palaces, Memory House,
- *   Rooms Studio, Tech Encyclopedia, Experiments, Games)
+ * - Static full-canvas / inner-sidebar routes (Rooms Studio, Tech Encyclopedia,
+ *   Experiments, Games)
+ * - An open Memory room or world (`/learn/memory/rooms/…`, `/learn/memory/worlds/…`)
  * - Open coding problem studio (`/learn/studio` with `problemFocused`)
  * - Jobs Resume Editor Studio (`/jobs/resumes?view=editor…`)
  * - ERP workflow canvas & logic studio (`/erp/workflow/canvas/…`, `/erp/workflow/logic-studio`)
@@ -153,8 +162,14 @@ export function useHiddenSidebarSurface(
     route === 'erp' ? readErpCanvasPage : notPublic,
     notPublic,
   );
+  const memoryStage = useSyncExternalStore(
+    subscribeSharedAppLocation,
+    route === 'learn-memory' ? readMemoryStagePage : notPublic,
+    notPublic,
+  );
   if (!route) return false;
   if (isHiddenSidebarRoute(route)) return true;
+  if (memoryStage) return true;
   if (route === 'workspace' && problemFocused) return true;
   if (route === 'jobs' && jobsEditor) return true;
   if (route === 'erp' && erpCanvas) return true;

@@ -155,7 +155,7 @@ export function Chip({
     <span
       style={style}
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[10px] font-medium leading-tight',
+        'inline-flex items-center gap-1 rounded-md border px-1.5 py-px text-[12px] font-medium leading-tight',
         tones[tone],
         className,
       )}

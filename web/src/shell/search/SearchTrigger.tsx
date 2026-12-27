@@ -22,7 +22,7 @@ export function SearchTrigger({
         onPointerEnter={warmGlobalSearch}
         onFocus={warmGlobalSearch}
         className={cn(
-          'inline-flex items-center gap-2 rounded-[var(--studio-control,6px)] border border-border-control bg-field px-2.5 py-1 text-xs font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-100 hover:text-ink',
+          'inline-flex items-center gap-2 rounded-[var(--studio-control,6px)] border border-border-control bg-field px-2.5 py-1 text-[12px] font-medium text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-100 hover:text-ink',
           className,
         )}
         aria-label="Search workspace"
@@ -32,7 +32,7 @@ export function SearchTrigger({
         <span className="hidden sm:inline">Search…</span>
         <kbd
           aria-hidden="true"
-          className="ms-auto hidden items-center rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-2xs leading-none text-foreground-lighter md:inline-flex"
+          className="ms-auto hidden items-center rounded border border-border-default bg-surface-100 px-1.5 py-0.5 font-mono text-[12px] leading-none text-foreground-lighter md:inline-flex"
         >
           {shortcut}
         </kbd>

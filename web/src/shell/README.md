@@ -71,11 +71,11 @@ and synced with `Settings → Appearance`. Their content is one anatomy from
 `SidebarGroup`, and `sidebarRowClass` / `SidebarRowIcon` / `SidebarRowLabel` for each link. In `Expand on hover` mode the rail reserves only the 48px
 icon strip in layout flow and floats open over content after a ~120ms hover-intent delay with zero
 layout shift. Pages follow a 4-tier smart collapse policy: marketing and standalone pages hide the
-rail (`sidebar: false`); full-canvas and inner-sidebar screens (open coding problems, 3D worlds,
-Memory House, Rooms Studio, Tech Encyclopedia, Experiments, Games, Resume Editor, ERP workflow
+rail (`sidebar: false`); full-canvas and inner-sidebar screens (open coding problems, an open
+Memory room or world, Rooms Studio, Tech Encyclopedia, Experiments, Games, Resume Editor, ERP workflow
 canvas) hide the persistent rail to 0px (`sidebarHidden: true` or runtime gate) and summon it as a
 slide-over drawer from the header toggle or `[`; mid-density focus routes (`sidebar: 'immersive'`:
-Articles, Dojos, BigO City reader, Scratch, Mind Maps, Animation Hub, Scene Book) auto-collapse
+Articles, Dojos, the Memory System tabs, Scratch, Animation Hub) auto-collapse
 pinned `Expanded` mode to `Expand on hover`; standard hubs honor the user's saved mode.
 
 The Tech Prep and Career rails are context-aware — showing only the active product's grouped links

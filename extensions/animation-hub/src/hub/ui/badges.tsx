@@ -10,13 +10,14 @@ export function TierBadge({ tier, className }: { tier: string | undefined; class
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium',
+        'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[12px] font-medium',
         className,
       )}
       style={{
-        color: `rgb(${meta.rgb})`,
+        // Solid and mixed with the theme's ink: the badge sits on dark posters in both themes.
+        color: `color-mix(in oklab, rgb(${meta.rgb}) 35%, var(--text))`,
         borderColor: `rgb(${meta.rgb} / 0.4)`,
-        background: `rgb(${meta.rgb} / 0.12)`,
+        background: `color-mix(in oklab, rgb(${meta.rgb}) 14%, var(--panel))`,
       }}
     >
       <Icon className="h-3 w-3" aria-hidden />
@@ -44,7 +45,7 @@ export function TagToggle({
       title={title}
       aria-pressed={active}
       className={cn(
-        'rounded-md border px-1.5 py-px text-[10px] transition-colors',
+        'rounded-md border px-1.5 py-px text-[12px] transition-colors',
         FOCUS_RING,
         active
           ? 'border-accent/50 bg-accent/15 text-accent'

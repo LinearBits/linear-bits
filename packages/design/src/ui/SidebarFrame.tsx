@@ -157,7 +157,7 @@ export function SidebarGroup({
   ...rest
 }: SidebarGroupProps) {
   const labelClass =
-    'flex min-h-6 w-full items-center gap-1.5 rounded px-2 font-mono text-[0.6875rem] font-medium uppercase tracking-[0.055em] text-foreground-lighter';
+    'flex min-h-6 w-full items-center gap-1.5 rounded px-2 font-mono text-[12px] font-medium uppercase tracking-[0.055em] text-foreground-lighter';
   const ruled = collapsed || hideLabel;
   return (
     <section
@@ -225,7 +225,7 @@ export function SidebarCommandButton({
         aria-keyshortcuts="Meta+K Control+K"
         className={cn(
           focusRing,
-          'flex min-h-[var(--studio-control-h,2rem)] min-w-0 items-center gap-2 rounded-[var(--radius)] border border-border-control bg-field text-xs text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-100 hover:text-ink',
+          'flex min-h-[var(--studio-control-h,2rem)] min-w-0 items-center gap-2 rounded-[var(--radius)] border border-border-control bg-field text-[12px] text-foreground-light transition-colors hover:border-border-control-hover hover:bg-surface-100 hover:text-ink',
           collapsed ? 'w-[var(--studio-control-h,2rem)] justify-center' : 'w-full px-2',
         )}
       >

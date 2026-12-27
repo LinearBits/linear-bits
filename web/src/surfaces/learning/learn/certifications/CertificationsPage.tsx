@@ -10,7 +10,6 @@ import { useLearnerCertificates } from './useLearnerCertificates';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { CERTIFICATION_RULES } from '@/store/persistence/certifications';
 import { CERTIFICATIONS_PROMISE } from '@/lib/seo/site';
-import { useWorkspaceNavigation } from '@/store/workspace';
 import {
   TRACK_FILTERS,
   filterCounts,
@@ -56,13 +55,7 @@ export function CertificationsPage({ embedded = false }: { embedded?: boolean } 
     undefined,
     { enabled: !embedded },
   );
-  const { enterLearn } = useWorkspaceNavigation();
-  useAppHeader({
-    title: 'Certifications',
-    onBack: enterLearn,
-    backLabel: 'Back to My Learning',
-    enabled: !embedded,
-  });
+  useAppHeader({ title: 'Certifications', enabled: !embedded });
 
   const {
     signedIn,

@@ -363,7 +363,7 @@
   padding: 7px 12px;
   border: 1px solid #ffffff40;
   border-radius: 999px;
-  color: var(--as-on-accent);
+  color: var(--as-image-ink);
   background: #ffffff1a;
   font-size: 0.8rem;
   font-weight: 650;
@@ -479,8 +479,8 @@
   inset-inline-start: 6px;
   padding: 1px 7px;
   border-radius: 6px;
-  color: var(--as-on-accent);
-  background: #0d1813b3;
+  color: var(--as-image-ink);
+  background: #0d1813e0;
   font-size: 0.7rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -748,7 +748,7 @@
 }
 .article-reader__finish .article-reader__tool {
   min-height: 40px;
-  border-color: color-mix(in srgb, var(--as-on-accent) 18%, transparent);
+  border-color: color-mix(in srgb, var(--as-dark-panel-ink) 18%, transparent);
   color: var(--as-dark-panel-ink);
   background: #ffffff12;
 }
