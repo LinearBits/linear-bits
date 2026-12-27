@@ -131,7 +131,10 @@ export function siblingSourceDigest(pkgDir, inputs = SIBLING_BUILD_INPUTS) {
         visit(join(rel, name));
       }
     } else if (stat.isFile()) {
-      hash.update(`${rel.replaceAll('\\', '/')}\0`).update(readFileSync(abs)).update('\0');
+      hash
+        .update(`${rel.replaceAll('\\', '/')}\0`)
+        .update(readFileSync(abs))
+        .update('\0');
     }
   };
   for (const input of inputs) visit(input);
@@ -232,6 +235,10 @@ function siblingBuildEnv(repoRoot) {
     // The encyclopedia prebuild otherwise looks for a checkout named linear-bits
     // beside its own real path and can fetch a second copy of the SDK.
     LINEAR_BITS_ROOT: realpathSync(repoRoot),
+    // The host already built and symlinked @linearbits/sdk into the sibling
+    // checkout; skip redundant prepare:sources so host builds aren't blocked by
+    // the sibling's standalone release-bundle pin.
+    LINEARBITS_PREPARE_SOURCES_DONE: '1',
     PATH: process.env.PATH ? `${binDir}${sep}${process.env.PATH}` : binDir,
   };
 }
@@ -285,7 +292,10 @@ export function ensureSiblingCourseBuilds({ repoRoot = defaultRepoRoot, force = 
     const pkgPath = join(encyclopediaDir, 'package.json');
     const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
     if (pkg.scripts?.build) {
-      ensureSymlink(join(encyclopediaDir, 'node_modules/@linearbits/sdk'), join(repoRoot, 'packages/sdk'));
+      ensureSymlink(
+        join(encyclopediaDir, 'node_modules/@linearbits/sdk'),
+        join(repoRoot, 'packages/sdk'),
+      );
       if (stale(encyclopediaDir, collectDistTargets(pkg.exports))) {
         console.log(`→ Building sibling encyclopedia ${pkg.name}`);
         build(encyclopediaDir);
