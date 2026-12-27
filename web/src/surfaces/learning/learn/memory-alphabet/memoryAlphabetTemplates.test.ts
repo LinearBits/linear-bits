@@ -8,8 +8,8 @@ import {
 } from './memoryAlphabetSceneAssets.generated';
 
 describe('memory alphabet templates', () => {
-  it('ships four uniquely identified full-alphabet templates', () => {
-    expect(MEMORY_ALPHABET_TEMPLATES).toHaveLength(4);
+  it('ships eight uniquely identified full-alphabet templates', () => {
+    expect(MEMORY_ALPHABET_TEMPLATES).toHaveLength(8);
     const ids = MEMORY_ALPHABET_TEMPLATES.map((template) => template.id);
     expect(new Set(ids).size).toBe(ids.length);
 
@@ -60,6 +60,16 @@ describe('memory alphabet templates', () => {
         y: 'y-yoyo',
       });
     }
+  });
+
+  it('keeps each theme on its own pictures', () => {
+    const byId = Object.fromEntries(
+      MEMORY_ALPHABET_TEMPLATES.map((template) => [template.id, template.choices]),
+    );
+    expect(byId.animals).toMatchObject({ d: 'd-dog', l: 'l-lion', z: 'z-zebra' });
+    expect(byId.home).toMatchObject({ k: 'k-kettle', l: 'l-lamp', s: 's-sofa' });
+    expect(byId.trip).toMatchObject({ l: 'l-luggage', p: 'p-plane', t: 't-train' });
+    expect(byId.treats).toMatchObject({ i: 'i-ice-cream', p: 'p-popcorn', t: 't-taco' });
   });
 
   it('binds one approved cinematic scene to every Classic picture', () => {

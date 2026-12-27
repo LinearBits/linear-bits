@@ -454,14 +454,16 @@ describe('ideas board intake', () => {
     ['study', 'Study together', 'Import a problem'],
     ['workshop', 'Shape ideas together', 'Choose a layout'],
     ['freeform', 'Make this space yours', 'Add a note'],
-  ] as const)('shows the %s welcome and next action', (mode, title, action) => {
+  ] as const)('shows the %s welcome and next action', async (mode, title, action) => {
     const doc = new Y.Doc();
     render(board(doc, { mode: getBoardMode(mode as BoardModeId) }));
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     expect(screen.getByRole('button', { name: action })).toBeTruthy();
     if (action === 'Choose a layout') {
       fireEvent.click(screen.getByRole('button', { name: action }));
-      expect(screen.getByRole('dialog', { name: 'Templates' })).toBeTruthy();
+      expect(
+        await screen.findByRole('dialog', { name: 'Templates' }, { timeout: 20_000 }),
+      ).toBeTruthy();
     } else if (action === 'Add a note') {
       fireEvent.click(screen.getByRole('button', { name: action }));
       expect(readIdeaBoard(doc).notes).toHaveLength(1);

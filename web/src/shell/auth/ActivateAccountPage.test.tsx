@@ -54,6 +54,16 @@ describe('ActivateAccountPage flow lifetime', () => {
     expect(screen.queryByText(/Request failed/)).toBeNull();
   });
 
+  it('sends the same link again after an outage', async () => {
+    authRequest
+      .mockResolvedValueOnce({ ok: false, error: 'Request failed (503)' })
+      .mockResolvedValueOnce({ ok: true, status: 200, data: { ok: true, email: 'a@b.co' } });
+    render(<ActivateAccountPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try this link again' }));
+    expect(await screen.findByRole('heading', { name: /all set/i })).toBeTruthy();
+    expect(authRequest).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps the link wording for a rejected token', async () => {
     authRequest.mockResolvedValue({ ok: false, error: 'Activation link expired' });
     render(<ActivateAccountPage />);

@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { copyText } from '@/platform/clipboard';
 import { useTransientValue } from '@/hooks/useTransientValue';
@@ -79,9 +80,9 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
   onPinCapacityCard,
   onClose,
 }) => {
-  const [tab, setTab] = useState<'math' | 'estimator' | 'cap' | 'failures' | 'probes' | 'versions'>(
-    'math',
-  );
+  const [chosenTab, setTab] = useState<
+    'math' | 'estimator' | 'cap' | 'failures' | 'probes' | 'versions'
+  >('math');
   const [revealedProbes, setRevealedProbes] = useState<ReadonlySet<number>>(() => new Set([0]));
   const [copiedOut, showCopiedOut] = useTransientValue<ExportCopyResult | null>(null);
   const panel = useNonModalPanel(onClose);
@@ -89,6 +90,8 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
   // answer key: in a room only the host gets them, a guest reads their canvas.
   const collab = useCanvasCollabOptional();
   const interviewer = !collab?.isCollaborating || collab.isHost;
+  // Losing the host seat removes the probes tab, even while it is open.
+  const tab = chosenTab === 'probes' && !interviewer ? 'math' : chosenTab;
 
   const activeTemplate = useMemo(
     () => (interviewer && activeTemplateId ? getSystemDesignTemplate(activeTemplateId) : undefined),
@@ -173,7 +176,12 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
       </div>
 
       {/* Dossier Navigation Tabs */}
-      <div className="idea-sketch__deep-tabs" role="tablist">
+      <div
+        className="idea-sketch__deep-tabs"
+        role="tablist"
+        aria-label="Design dossier sections"
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+      >
         {(
           [
             { id: 'math', label: 'Capacity Math' },
@@ -187,7 +195,7 @@ export const SystemDeepThoughtsDrawer: React.FC<SystemDeepThoughtsDrawerProps> =
           .filter((item) => interviewer || item.id !== 'probes')
           .map((item) => (
             <button
-              tabIndex={0}
+              tabIndex={tab === item.id ? 0 : -1}
               key={item.id}
               type="button"
               role="tab"

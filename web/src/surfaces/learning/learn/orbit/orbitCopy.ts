@@ -1,3 +1,5 @@
+import { chordHint } from '@/lib/utils/keyboard';
+
 /** Every user-facing string for the orbit, in one place. */
 export const orbitCopy = {
   title: 'Discussion',
@@ -26,7 +28,7 @@ export const orbitCopy = {
   emptyAtom: 'No one has reacted yet.',
   composerLabel: 'Add a comment',
   composerPlaceholder: 'Share a tip, a question, or what made it click…',
-  composerHint: '⌘↵ to post',
+  composerHint: `${chordHint('⌘↵')} to post`,
   post: 'Post',
   posting: 'Posting…',
   left: (count: number) => `${count} left`,

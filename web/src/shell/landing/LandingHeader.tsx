@@ -51,6 +51,14 @@ interface HeaderNavEntry {
   readonly visible: boolean;
 }
 
+/** The group of links beside the logo belongs to the product on screen, not always Learn. */
+const PILLAR_NAV_LABEL: Readonly<Record<LandingPillar, string>> = {
+  platform: 'Learn',
+  learn: 'Learn',
+  jobs: 'Jobs',
+  erp: 'ERP',
+};
+
 function primaryWorkspaceAction(pillar: LandingPillar): { label: string; href: string } {
   if (pillar === 'jobs') return { label: 'Jobs Cockpit', href: '/jobs' };
   if (pillar === 'erp') return { label: 'Open ERP Workspace', href: '/erp/workspace' };
@@ -264,7 +272,7 @@ export function LandingHeader({
         </a>
 
         <nav aria-label="Primary navigation" className="lb-header__nav">
-          <div className="lb-header__group" role="group" aria-label="Learn">
+          <div className="lb-header__group" role="group" aria-label={PILLAR_NAV_LABEL[pillar]}>
             {navEntries.map((item) => {
               const Icon = item.icon;
               const href = landingHref(item.href);
@@ -274,6 +282,7 @@ export function LandingHeader({
                   href={href}
                   onClick={(event) => handleLandingLinkClick(href, event, onNavigate)}
                   className="lb-header__pill"
+                  aria-current={href === cleanPath ? 'page' : undefined}
                   data-nav-link={item.id}
                 >
                   <Icon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -415,7 +424,7 @@ export function LandingHeader({
             className="lb-landing__container lb-header__drawer-inner"
           >
             <div className="lb-header__drawer-links">
-              <p className="lb-header__drawer-heading">Learn</p>
+              <p className="lb-header__drawer-heading">{PILLAR_NAV_LABEL[pillar]}</p>
               <a
                 href={rootHref}
                 aria-current={isLearnRoot ? 'page' : undefined}
@@ -438,7 +447,8 @@ export function LandingHeader({
                       setMenuOpen(false);
                       handleLandingLinkClick(href, event, onNavigate);
                     }}
-                    className="lb-header__drawer-link"
+                    aria-current={href === cleanPath ? 'page' : undefined}
+                    className={cn('lb-header__drawer-link', href === cleanPath && 'is-active')}
                   >
                     <Icon className="size-4 shrink-0" aria-hidden="true" />
                     <span>{item.label}</span>

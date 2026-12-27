@@ -77,6 +77,7 @@ export function TechSkillDetail({
 }) {
   const brand = techSkillBrandColor(skill.id);
   const { copied: linkCopied, copy: copyLink } = useTechCopy();
+  const { copy: copyCode } = useTechCopy();
   const { navigateToAppUrl } = useWorkspaceNavigation();
   const jobsEnabled = useFeatureFlag('jobs');
   const skillState = controller.skillStateById.get(skill.id);
@@ -148,7 +149,9 @@ export function TechSkillDetail({
               className="topic-icon-button"
               aria-label={linkCopied ? 'Link copied' : 'Copy link'}
               title={linkCopied ? 'Link copied' : 'Copy link'}
-              onClick={() => copyLink(typeof location === 'undefined' ? skill.id : location.href)}
+              onClick={() => {
+                void copyLink(typeof location === 'undefined' ? skill.id : location.href);
+              }}
             >
               {linkCopied ? <CheckIcon aria-hidden /> : <Link2Icon aria-hidden />}
             </button>
@@ -307,7 +310,7 @@ export function TechSkillDetail({
               skill={skill}
               allSkills={allSkills}
               controller={controller}
-              onCopy={copyLink}
+              onCopy={copyCode}
               onNavigate={navigateToAppUrl}
             />
           </div>

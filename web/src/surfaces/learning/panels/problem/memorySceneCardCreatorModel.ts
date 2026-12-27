@@ -43,8 +43,17 @@ export const SHAPE_CATALOG: readonly {
   { kind: 'label', label: 'Word', color: 'ink' },
 ];
 
+/** The starters the server knows by name. Every other one is stored as `custom`. */
+const STORED_TEMPLATE_IDS: ReadonlySet<string> = new Set<MemorySceneTemplateId>([
+  'blank',
+  'hungry-dog',
+  'rear-loader',
+  'hero-signal',
+  'treasure-route',
+]);
+
 export interface MemorySceneTemplate {
-  id: Exclude<MemorySceneTemplateId, 'custom'>;
+  id: string;
   title: string;
   subtitle: string;
   background: MemorySceneBackgroundId;
@@ -69,12 +78,41 @@ export function materializeTemplate(template: MemorySceneTemplate): StudioMemory
     title: template.cardTitle,
     note: template.note,
     background: template.background,
-    templateId: template.id,
+    templateId: STORED_TEMPLATE_IDS.has(template.id)
+      ? (template.id as MemorySceneTemplateId)
+      : 'custom',
     shapes: template.shapes.map((shape, index) => ({
       ...shape,
       id: `${template.id}-${suffix}-${index}`,
     })),
   };
+}
+
+function sameShape(a: MemorySceneShape, b: MemorySceneShape): boolean {
+  return (
+    a.kind === b.kind &&
+    a.x === b.x &&
+    a.y === b.y &&
+    a.scale === b.scale &&
+    a.rotation === b.rotation &&
+    a.color === b.color &&
+    a.text === b.text
+  );
+}
+
+/** The starter this scene still is, or `custom` once a piece has moved. */
+export function activeStarterId(
+  scene: StudioMemorySceneDraft,
+  templates: readonly MemorySceneTemplate[],
+): string {
+  if (scene.templateId !== 'custom') return scene.templateId;
+  const same = templates.find(
+    (template) =>
+      !STORED_TEMPLATE_IDS.has(template.id) &&
+      template.shapes.length === scene.shapes.length &&
+      template.shapes.every((shape, index) => sameShape(shape, scene.shapes[index]!)),
+  );
+  return same?.id ?? 'custom';
 }
 
 export function shapeLabel(kind: MemorySceneShapeKind): string {

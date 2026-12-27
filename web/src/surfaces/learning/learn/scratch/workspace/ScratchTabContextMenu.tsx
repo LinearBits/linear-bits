@@ -14,6 +14,7 @@ import {
   ClipboardCopyIcon,
   ArchiveIcon,
   ArchiveRestoreIcon,
+  LayoutTemplateIcon,
 } from 'lucide-react';
 import { copyText } from '@/platform/clipboard';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
@@ -68,6 +69,8 @@ export interface ScratchTabContextMenuProps {
   targetPane?: number;
   /** Archives (or restores) the scratch; the host moves focus off a hidden row. */
   onToggleArchived?: () => void;
+  /** Keeps the pad as a template; the host shows the dialog, which outlives the menu. */
+  onSaveTemplate?: (pad: ScratchItem) => void;
 }
 
 export function ScratchTabContextMenu({
@@ -84,6 +87,7 @@ export function ScratchTabContextMenu({
   anchor = null,
   targetPane = 0,
   onToggleArchived,
+  onSaveTemplate,
 }: ScratchTabContextMenuProps) {
   const menuRef = useRef<HTMLDivElement | null>(null);
   const { canSave, needsSignIn, planUnresolved, requireAccount } = usePersonalizationAccess();
@@ -281,6 +285,29 @@ export function ScratchTabContextMenu({
           {duplicateLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
         </span>
       </button>
+
+      {onSaveTemplate ? (
+        <button
+          type="button"
+          role="menuitem"
+          tabIndex={0}
+          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 hover:text-ink transition-colors"
+          onClick={() => {
+            if (guest && !confirmGuestScratchScope()) return;
+            onClose(true);
+            if (temporaryNote) requireAccount();
+            else onSaveTemplate({ ...scratch, content: visibleContent });
+          }}
+        >
+          <ProLockGlyph locked={duplicateLocked}>
+            <LayoutTemplateIcon className="h-3.5 w-3.5 text-ink3" aria-hidden="true" />
+          </ProLockGlyph>
+          <span className="flex-1">
+            Save as template
+            {duplicateLocked ? <span className="sr-only">{PRO_LOCK_SR_SUFFIX}</span> : null}
+          </span>
+        </button>
+      ) : null}
 
       <div className="my-1 border-t border-edge/50" />
 

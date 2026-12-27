@@ -720,7 +720,7 @@ if (CHECK_ONLY) {
   if (drifted.length > 0) {
     console.error('\u2717 generated theme files are stale:');
     for (const file of drifted) console.error(`  ${file}`);
-    console.error('  Run `npm run generate:themes` and commit the result.');
+    console.error('  Run `npm --prefix web run generate-themes` and commit the result.');
     process.exit(1);
   }
   console.log('\u2713 generated theme files match their sources');

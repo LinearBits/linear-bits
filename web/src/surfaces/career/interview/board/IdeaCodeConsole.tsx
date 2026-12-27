@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { FlaskConicalIcon, PlayIcon, SquareIcon, TerminalIcon, XIcon } from 'lucide-react';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -71,9 +72,14 @@ export function CodeRunConsole({
   return (
     <div className="idea-code__console nodrag" onPointerDown={(e) => e.stopPropagation()}>
       <div className="idea-code__console-bar">
-        <div className="idea-code__console-tabs" role="tablist" aria-label="Run console">
+        <div
+          className="idea-code__console-tabs"
+          role="tablist"
+          aria-label="Run console"
+          onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+        >
           <button
-            tabIndex={0}
+            tabIndex={consoleTab === 'output' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={consoleTab === 'output'}
@@ -91,7 +97,7 @@ export function CodeRunConsole({
             <span className="idea-code__console-stat">{lastRun.timeMs}ms</span>
           </button>
           <button
-            tabIndex={0}
+            tabIndex={consoleTab === 'stdin' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={consoleTab === 'stdin'}
@@ -105,7 +111,7 @@ export function CodeRunConsole({
             ) : null}
           </button>
           <button
-            tabIndex={0}
+            tabIndex={consoleTab === 'tests' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={consoleTab === 'tests'}

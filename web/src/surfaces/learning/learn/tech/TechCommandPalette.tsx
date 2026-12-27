@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { isImeComposing } from '@/lib/utils/keyboard';
+import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   BookOpenIcon,
   CompassIcon,
@@ -45,15 +47,16 @@ export function TechCommandPalette({
 }) {
   const [query, setQuery] = useState('');
   const [activeIdx, setActiveIdx] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
 
   useEffect(() => {
     if (!open) return;
     setQuery('');
     setActiveIdx(0);
-    const id = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => cancelAnimationFrame(id);
   }, [open]);
+  useFocusTrap(open, dialogRef, { onEscape: onClose, initialFocusSelector: '.tech-cmdk-input' });
 
   const results = useMemo<PaletteItem[]>(() => {
     if (!open) return [];
@@ -165,16 +168,19 @@ export function TechCommandPalette({
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        onClose();
-      } else if (event.key === 'ArrowDown') {
+      if (isImeComposing(event)) return;
+      if (event.key === 'ArrowDown') {
         event.preventDefault();
         setActiveIdx((i) => Math.min(Math.max(0, results.length - 1), i + 1));
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         setActiveIdx((i) => Math.max(0, i - 1));
-      } else if (event.key === 'Enter' && results[activeIdx]) {
+      } else if (
+        event.key === 'Enter' &&
+        results[activeIdx] &&
+        // Enter on the close button or on a focused result presses that control.
+        !(event.target instanceof Element && event.target.closest('button'))
+      ) {
         event.preventDefault();
         results[activeIdx]!.onSelect();
       }
@@ -182,6 +188,11 @@ export function TechCommandPalette({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose, results, activeIdx]);
+
+  useEffect(() => {
+    if (open)
+      document.getElementById(`${listId}-${activeIdx}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeIdx, listId, open]);
 
   if (!open) return null;
 
@@ -193,6 +204,7 @@ export function TechCommandPalette({
 
   return (
     <div
+      ref={dialogRef}
       className="tech-cmdk-backdrop"
       role="dialog"
       aria-modal="true"
@@ -205,13 +217,17 @@ export function TechCommandPalette({
         <div className="tech-cmdk-input-row">
           <SearchIcon className="h-4 w-4 shrink-0 text-ink3" aria-hidden />
           <input
-            ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Jump to a skill, interview question, comparison, or stack…"
             className="tech-cmdk-input"
             aria-label="Command palette search"
+            role="combobox"
+            aria-expanded={results.length > 0}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={results[activeIdx] ? `${listId}-${activeIdx}` : undefined}
           />
           <button
             tabIndex={0}
@@ -224,7 +240,7 @@ export function TechCommandPalette({
           </button>
         </div>
 
-        <div className="tech-cmdk-list" role="listbox" aria-label="Search results">
+        <div id={listId} className="tech-cmdk-list" role="listbox" aria-label="Search results">
           {results.length === 0 ? (
             <p className="px-4 py-8 text-center text-xs text-ink3">
               No skills, interview questions, or playbooks match “{query}”.
@@ -240,7 +256,8 @@ export function TechCommandPalette({
                   <div className="tech-cmdk-group__label">{group}</div>
                   {items.map(({ item, idx }) => (
                     <button
-                      tabIndex={0}
+                      tabIndex={-1}
+                      id={`${listId}-${idx}`}
                       key={item.id}
                       type="button"
                       role="option"

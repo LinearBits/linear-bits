@@ -14,8 +14,7 @@ func TestNormalizeReplyBodyCountsCharacters(t *testing.T) {
 	if !ok || body != arabic {
 		t.Fatalf("ok=%v kept=%d chars", ok, utf8.RuneCountInString(body))
 	}
-	body, _ = normalizeReplyBody(strings.Repeat("ب", maxReplyLen+5))
-	if utf8.RuneCountInString(body) != maxReplyLen {
-		t.Fatalf("over-long reply kept %d chars", utf8.RuneCountInString(body))
+	if _, ok := normalizeReplyBody(strings.Repeat("ب", maxReplyLen+5)); ok {
+		t.Fatal("an over-long reply was accepted, so it would be emailed without its end")
 	}
 }

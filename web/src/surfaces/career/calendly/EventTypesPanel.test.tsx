@@ -29,6 +29,7 @@ vi.mock('@/store/billing/premiumUpgradeContext', () => ({
   useOptionalPremiumUpgrade: () => ({ open: openUpgrade }),
 }));
 
+import { ToastContext } from '@linearbits/shared/ui/toast';
 import { BookingLinkLimitError } from '@/platform/api/calendlyApi';
 import { EventTypesPanel } from './EventTypesPanel';
 
@@ -374,22 +375,138 @@ describe('EventTypesPanel', () => {
     });
   });
 
-  it('fills the open create form from a template picked inside it', async () => {
+  it('fills the open create form from a template, and gives back what was typed', async () => {
     mockList.mockResolvedValue([]);
-    render(<EventTypesPanel canWrite />);
+    const push = vi.fn();
+    render(
+      <ToastContext.Provider value={{ push }}>
+        <EventTypesPanel canWrite />
+      </ToastContext.Provider>,
+    );
+    const title = () => screen.getByPlaceholderText<HTMLInputElement>('Intro call');
 
     fireEvent.click(await screen.findByText('New event type'));
-    expect((await screen.findByPlaceholderText<HTMLInputElement>('Intro call')).value).toBe(
-      'Intro call',
-    );
+    await waitFor(() => expect(title().value).toBe('Intro call'));
+    fireEvent.change(title(), { target: { value: 'My careful title' } });
     fireEvent.click(screen.getByText(/Browse templates/));
-    fireEvent.click((await screen.findAllByText('Use this template'))[0]!);
-
-    await waitFor(() =>
-      expect(screen.getByPlaceholderText<HTMLInputElement>('Intro call').value).toBe(
-        'Technical Screen — DSA & Live Code',
-      ),
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Technical interview: live coding' }),
     );
+    fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+
+    await waitFor(() => expect(title().value).toBe('Technical interview'));
+    expect(push).toHaveBeenCalledTimes(1);
+    act(() => push.mock.calls[0]![2].onClick());
+    expect(title().value).toBe('My careful title');
+  });
+
+  it('gives back the answers typed into a template when another one replaces them', async () => {
+    mockList.mockResolvedValue([]);
+    const push = vi.fn();
+    render(
+      <ToastContext.Provider value={{ push }}>
+        <EventTypesPanel canWrite />
+      </ToastContext.Provider>,
+    );
+    const title = () => screen.getByPlaceholderText<HTMLInputElement>('Intro call');
+    fireEvent.click(await screen.findByText('New event type'));
+    await waitFor(() => expect(title().value).toBe('Intro call'));
+    fireEvent.click(screen.getByText(/Browse templates/));
+    fireEvent.click(await screen.findByRole('button', { name: 'Product demo' }));
+    fireEvent.change(screen.getByLabelText('Product or service'), { target: { value: 'Till' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use template' }));
+    await waitFor(() => expect(title().value).toBe('Demo of Till'));
+
+    fireEvent.click(screen.getByText(/Browse templates/));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from scratch' }));
+    expect(title().value).toBe('Intro call');
+    act(() => push.mock.calls[0]![2].onClick());
+    expect(title().value).toBe('Demo of Till');
+  });
+
+  it('refuses to publish a blank, and names it', async () => {
+    mockList.mockResolvedValue([]);
+    render(<EventTypesPanel canWrite />);
+    fireEvent.click(await screen.findByText('New event type'));
+    fireEvent.change(await screen.findByLabelText('Location / meeting link'), {
+      target: { value: '[[Where you meet]]' },
+    });
+    fireEvent.click(screen.getByText('Create event type'));
+    expect(screen.getByRole('alert').textContent).toContain('[[Where you meet]]');
+    expect(mockCreate).not.toHaveBeenCalled();
+  });
+
+  it('keeps edited invite wording for its event after the dialog closes', async () => {
+    mockList.mockResolvedValue([eventType(1), eventType(2)]);
+    render(<EventTypesPanel canWrite />);
+    const message = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message' });
+    fireEvent.click(await screen.findByLabelText('Share Call 1'));
+    fireEvent.click(screen.getByText('Add prefill info'));
+    fireEvent.change(screen.getByLabelText('Guest name'), { target: { value: 'Alex Chen' } });
+    fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit wording' }));
+    fireEvent.change(message(), { target: { value: `My words ${message().value}` } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close share options' }));
+    fireEvent.click(screen.getByLabelText('Share Call 2'));
+    fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
+    expect(await screen.findByRole('button', { name: 'Edit wording' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close share options' }));
+
+    fireEvent.click(screen.getByLabelText('Share Call 1'));
+    fireEvent.click(screen.getByRole('tab', { name: /Email invite/ }));
+    // The words stay; the link is for the next guest, so it no longer carries the last one.
+    expect(message().value).toMatch(/^My words[\s\S]*\/book\/token-1\s/);
+  });
+
+  it('offers no undo when nothing was typed', async () => {
+    mockList.mockResolvedValue([]);
+    const push = vi.fn();
+    render(
+      <ToastContext.Provider value={{ push }}>
+        <EventTypesPanel canWrite />
+      </ToastContext.Provider>,
+    );
+    fireEvent.click(await screen.findByText('New event type'));
+    await screen.findByPlaceholderText('Intro call');
+    fireEvent.click(screen.getByText(/Browse templates/));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start from scratch' }));
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('fills the place and the gaps from ready answers, but never over a typed place', async () => {
+    mockList.mockResolvedValue([eventType(1, { location: 'Room 4, second floor' })]);
+    mockCreate.mockResolvedValue(eventType(2));
+    render(<EventTypesPanel canWrite />);
+    fireEvent.click(await screen.findByText('New event type'));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Room 4, second floor' }));
+    const place = screen.getByLabelText<HTMLInputElement>('Location / meeting link');
+    expect(place.value).toBe('Room 4, second floor');
+    fireEvent.change(place, { target: { value: '12 Garden Street' } });
+    expect(screen.queryByRole('group', { name: 'Ready places' })).toBeNull();
+
+    fireEvent.click(screen.getByText('More options'));
+    fireEvent.click(screen.getByRole('button', { name: 'Time to prepare' }));
+    fireEvent.click(screen.getByText('Create event type'));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate.mock.calls[0]![0]).toMatchObject({
+      location: '12 Garden Street',
+      bufferBeforeMin: 15,
+      bufferAfterMin: 15,
+      minNoticeMin: 1440,
+      maxAdvanceDays: 45,
+    });
+  });
+
+  it('keeps the color of a duplicated event type', async () => {
+    mockList.mockResolvedValue([eventType(1, { color: 'teal' })]);
+    mockCreate.mockResolvedValue(eventType(2));
+    render(<EventTypesPanel canWrite />);
+    await openMore('Call 1');
+    fireEvent.click(screen.getByLabelText('Duplicate Call 1'));
+    fireEvent.click(screen.getByText('Create event type'));
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledTimes(1));
+    expect(mockCreate.mock.calls[0]![0]).toMatchObject({ title: 'Call 1 (Copy)', color: 'teal' });
   });
 
   it('closes the form and names the plan limit when booking links are full', async () => {
@@ -466,16 +583,16 @@ describe('EventTypesPanel', () => {
 
     fireEvent.click(await screen.findByLabelText('Share Call 1'));
     fireEvent.click(screen.getByText('Add prefill info'));
-    fireEvent.change(screen.getByLabelText('Candidate / Guest Name'), {
+    fireEvent.change(screen.getByLabelText('Guest name'), {
       target: { value: 'Alex Chen' },
     });
-    expect((screen.getByLabelText('Public Booking URL') as HTMLInputElement).value).toContain(
+    expect((screen.getByLabelText('Booking link') as HTMLInputElement).value).toContain(
       'name=Alex',
     );
-    fireEvent.click(screen.getByLabelText('Close share modal'));
+    fireEvent.click(screen.getByRole('button', { name: 'Close share options' }));
 
     fireEvent.click(screen.getByLabelText('Share Call 2'));
-    const url = (screen.getByLabelText('Public Booking URL') as HTMLInputElement).value;
+    const url = (screen.getByLabelText('Booking link') as HTMLInputElement).value;
     expect(url).toContain('token-2');
     expect(url).not.toContain('Alex');
   });

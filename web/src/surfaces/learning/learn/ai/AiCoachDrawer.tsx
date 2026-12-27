@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2Icon, Trash2Icon } from 'lucide-react';
 import {
   confirmAiCoachTool,
@@ -23,18 +23,27 @@ import {
   consumeAiCoachDraftPrompt,
   useAiCoachDrawerState,
 } from '@/store/study/aiCoachDrawerStore';
+import { confirmDeleteConversation } from './confirmDeleteConversation';
+import { useCoachDrawerDismissal } from './useCoachDrawerDismissal';
 import { useMcpToolsPref } from './useMcpToolsPref';
 import {
   AiCoachDrawerComposer,
   AiCoachDrawerHeader,
   defaultContextForPath,
 } from './AiCoachDrawerParts';
+import { AiCoachDrawerIntro } from './AiCoachDrawerIntro';
+import { openPromptBlank } from './prompts/coachPromptModel';
 import {
   AiCoachMessageContent,
   AiCoachMessageRow,
   AiCoachPendingCard,
   AiCoachToolTraceList,
 } from './AiCoachMessageBubble';
+
+// Thirty prompts and their dialogs load when they are asked for, not with the drawer.
+const CoachPromptDialog = lazy(() =>
+  import('./prompts/CoachPromptDialog').then((module) => ({ default: module.CoachPromptDialog })),
+);
 
 export function AiCoachDrawer() {
   const auth = useAuthOptional();
@@ -54,6 +63,7 @@ export function AiCoachDrawer() {
   const [messages, setMessages] = useState<AiCoachMessage[]>([]);
   const [loadingThreads, setLoadingThreads] = useState(false);
   const [draft, setDraft] = useState('');
+  const [promptDialog, setPromptDialog] = useState<'pick' | 'save' | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +76,9 @@ export function AiCoachDrawer() {
   const abortRef = useRef<AbortController | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const promptBlanksRef = useRef<readonly string[]>([]);
   const loadSeqRef = useRef(0);
+  const deletingRef = useRef(false);
   const activeThreadIdRef = useRef<string | null>(null);
   const optimisticIdRef = useRef<string | null>(null);
   const lastFreshNonceRef = useRef(drawer.freshNonce);
@@ -81,18 +93,7 @@ export function AiCoachDrawer() {
     return { contextKind: defaultContextForPath(pathname) };
   }, [drawer.activeContext, pathname]);
 
-  // Escape closes the open drawer (Cmd/Ctrl+J toggle lives once in App.tsx).
-  useEffect(() => {
-    if (!drawer.open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeAiCoachDrawer();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawer.open]);
+  useCoachDrawerDismissal(drawer.open);
 
   // Prefill prompt passed from "Open in Coach chat" handoffs.
   useEffect(() => {
@@ -142,9 +143,11 @@ export function AiCoachDrawer() {
       if (loadSeqRef.current !== seq) return;
       setActiveThread(detail.thread);
       setMessages(detail.messages);
+      return detail.messages;
     } catch {
       // Keep current view if refresh fails.
     }
+    return null;
   }, []);
 
   const loadStatusAndThreads = useCallback(async () => {
@@ -227,16 +230,21 @@ export function AiCoachDrawer() {
   };
 
   const handleDeleteThread = async (id: string) => {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
     try {
+      if (!(await confirmDeleteConversation())) return;
       await deleteAiCoachThread(id);
       const next = threads.filter((t) => t.id !== id);
-      setThreads(next);
-      if (activeThread?.id === id) {
+      setThreads((prev) => prev.filter((t) => t.id !== id));
+      if (activeThreadIdRef.current === id) {
         if (next.length > 0) await selectThread(next[0]!.id);
         else startNewThread();
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete conversation.');
+    } finally {
+      deletingRef.current = false;
     }
   };
 
@@ -296,17 +304,33 @@ export function AiCoachDrawer() {
   const sendMessage = async (textOverride?: string) => {
     const content = (textOverride ?? draft).trim();
     if (!content || sending || !signedIn) return;
+    // Only the blanks a prompt left: double brackets in someone's own code are theirs.
+    const blank = textOverride ? undefined : openPromptBlank(draft, promptBlanksRef.current);
+    if (blank) {
+      setError(`Fill in or delete “${blank.name}” in your message, then send it.`);
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(blank.at, blank.at + blank.text.length);
+      return;
+    }
     setError(null);
     setSending(true);
     setStreamText('');
     setLiveSteps([]);
     setRunningTools([]);
-    if (!textOverride) setDraft('');
+    if (!textOverride) {
+      setDraft('');
+      promptBlanksRef.current = [];
+    }
     const controller = new AbortController();
     abortRef.current = controller;
     const seq = loadSeqRef.current;
     let thread = activeThread;
     let optId: string | null = null;
+    // The learner may repeat a message ("continue"), so its text alone does not show it was saved.
+    const isSameQuestion = (m: AiCoachMessage) => m.role === 'user' && m.content === content;
+    const askedBefore = messages.filter(
+      (m) => isSameQuestion(m) && !m.id.startsWith('opt-'),
+    ).length;
     try {
       if (!thread) {
         thread = await createAiCoachThread({
@@ -316,6 +340,9 @@ export function AiCoachDrawer() {
             : {}),
           ...(resolvedContext.contextMeta ? { contextMeta: resolvedContext.contextMeta } : {}),
         });
+        if (controller.signal.aborted) {
+          throw new DOMException('Stopped before the message was sent', 'AbortError');
+        }
         setActiveThread(thread);
         activeThreadIdRef.current = thread.id;
         setThreads((prev) => [thread!, ...prev]);
@@ -352,9 +379,14 @@ export function AiCoachDrawer() {
         setError(e instanceof Error ? e.message : 'Could not send message.');
       }
       if (thread && optId) {
-        await reloadThread(thread.id, seq);
+        const saved = await reloadThread(thread.id, seq);
+        // The server refused the message before saving it (a daily limit, say):
+        // the reload dropped it from the view, so put the text back.
+        if (saved && !textOverride && saved.filter(isSameQuestion).length <= askedBefore) {
+          setDraft((current) => current || content);
+        }
       } else if (!textOverride) {
-        setDraft(content);
+        setDraft((current) => current || content);
       }
       optimisticIdRef.current = null;
     } finally {
@@ -395,13 +427,23 @@ export function AiCoachDrawer() {
     }
   };
 
+  const insertPrompt = (text: string, blanks: readonly string[]) => {
+    promptBlanksRef.current = [...promptBlanksRef.current, ...blanks];
+    setDraft((current) => (current.trim() ? `${current.trimEnd()}\n\n${text}` : text));
+    // The closing dialog gives focus back to its button first.
+    requestAnimationFrame(() => {
+      const input = inputRef.current;
+      if (!input) return;
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    });
+  };
+
   if (!drawer.open) return null;
 
   const providerLabel = status?.provider.configured
     ? `${status.provider.model || status.provider.provider} · ${status.provider.byok ? 'BYOK' : 'Platform'}`
     : 'Configure LLM';
-
-  const visiblePrompts = (status?.prompts ?? []).slice(0, 6);
 
   return (
     <aside
@@ -470,52 +512,13 @@ export function AiCoachDrawer() {
             <span>Loading conversations…</span>
           </div>
         ) : !messages.length && !sending ? (
-          <div className="space-y-3 py-4">
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-ink">Ask anything across LinearBits</p>
-              <p className="text-xs text-ink3">
-                Uses your configured LLM and inner MCP tools. Read-only lookups run automatically;
-                writes and external servers always ask first.
-              </p>
-            </div>
-            {!status?.provider.configured ? (
-              <div className="rounded-lg border border-warn/40 bg-warn/10 p-3 text-xs text-ink">
-                No LLM provider is configured yet.{' '}
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={openAiSettings}
-                  className="font-semibold underline underline-offset-2"
-                >
-                  Open Settings → AI Providers
-                </button>
-              </div>
-            ) : null}
-            {visiblePrompts.length > 0 ? (
-              <div className="space-y-1.5">
-                <p className="text-2xs font-medium uppercase tracking-wide text-ink3">
-                  MCP prompts
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {visiblePrompts.map((pr) => (
-                    <button
-                      key={`${pr.source}:${pr.name}`}
-                      tabIndex={0}
-                      type="button"
-                      onClick={() =>
-                        void sendMessage(
-                          `Use the MCP prompt "${pr.name}" to help me: ${pr.description}`,
-                        )
-                      }
-                      className="rounded-full border border-edge bg-panel2/60 px-2.5 py-1 text-2xs text-ink2 transition hover:border-accent/50 hover:text-ink"
-                    >
-                      {pr.title || pr.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
+          <AiCoachDrawerIntro
+            status={status}
+            contextKind={resolvedContext.contextKind}
+            onOpenSettings={openAiSettings}
+            onOpenPrompts={() => setPromptDialog('pick')}
+            onSend={(text) => void sendMessage(text)}
+          />
         ) : null}
 
         {messages.map((m) => (
@@ -525,9 +528,10 @@ export function AiCoachDrawer() {
         {sending || streamText || liveSteps.length || runningTools.length ? (
           <div className="flex justify-start">
             <div className="w-full max-w-[96%] rounded-xl border border-edge/80 bg-panel2/60 px-3 py-2.5">
-              <div className="mb-1 flex items-center gap-1.5 text-2xs text-ink3">
+              <div role="status" className="mb-1 flex items-center gap-1.5 text-2xs text-ink3">
                 <Loader2Icon className="size-3.5 animate-spin text-accent" aria-hidden="true" />
                 <span className="font-medium text-ink2">AI Coach</span>
+                <span className="sr-only">is answering</span>
               </div>
               {streamText ? <AiCoachMessageContent content={streamText} /> : null}
               <AiCoachToolTraceList steps={liveSteps} running={runningTools} />
@@ -548,7 +552,10 @@ export function AiCoachDrawer() {
         ) : null}
 
         {error ? (
-          <div className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">
+          <div
+            role="alert"
+            className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad"
+          >
             {error}
           </div>
         ) : null}
@@ -564,7 +571,26 @@ export function AiCoachDrawer() {
         onDraftChange={setDraft}
         onSend={() => void sendMessage()}
         onStop={() => abortRef.current?.abort()}
+        onOpenPrompts={() => setPromptDialog('pick')}
+        onSavePrompt={() => setPromptDialog('save')}
       />
+      {promptDialog ? (
+        <Suspense
+          fallback={
+            <span role="status" className="sr-only">
+              Loading prompts
+            </span>
+          }
+        >
+          <CoachPromptDialog
+            mode={promptDialog}
+            draft={draft}
+            subject={drawer.activeContext?.label}
+            onInsert={insertPrompt}
+            onClose={() => setPromptDialog(null)}
+          />
+        </Suspense>
+      ) : null}
     </aside>
   );
 }

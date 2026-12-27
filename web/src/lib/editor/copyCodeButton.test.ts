@@ -35,6 +35,15 @@ describe('copyCodeButton', () => {
     expect(copy.hasAttribute('data-copied')).toBe(true);
   });
 
+  it('says so when the copy fails', async () => {
+    copyText.mockResolvedValueOnce(false);
+    const copy = button(mount('x'))!;
+    copy.click();
+    await vi.waitFor(() => expect(copy.getAttribute('aria-label')).toBe('Could not copy code'));
+    expect(copy.textContent).toBe('Copy failed');
+    expect(copy.hasAttribute('data-copied')).toBe(false);
+  });
+
   it('hides on an empty document and leaves with the editor', () => {
     const editor = mount('');
     expect(button(editor)!.hidden).toBe(true);

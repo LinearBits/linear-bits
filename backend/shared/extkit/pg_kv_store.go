@@ -42,6 +42,8 @@ const (
 	maxAccountStorageByte = 1 << 20
 )
 
+var errStorageFull = fmt.Errorf("%w: storage quota exceeded: extensions share 1 MiB per account; delete or shorten an entry", ErrBadInput)
+
 func lockAndCheckStorageQuota(
 	ctx context.Context,
 	tx pgx.Tx,
@@ -65,8 +67,13 @@ from platform.extension_account_storage
 where profile_id = $1`, uid, extensionID).Scan(&extKeys, &totalKeys, &totalBytes); err != nil {
 			return err
 		}
-		if extKeys >= maxExtensionKeys || totalKeys >= maxAccountStorageKeys || totalBytes+newBytes > maxAccountStorageByte {
-			return fmt.Errorf("%w: storage quota exceeded", ErrBadInput)
+		switch {
+		case extKeys >= maxExtensionKeys:
+			return fmt.Errorf("%w: storage quota exceeded: this extension already keeps %d entries; delete one first", ErrBadInput, maxExtensionKeys)
+		case totalKeys >= maxAccountStorageKeys:
+			return fmt.Errorf("%w: storage quota exceeded: the account already keeps %d entries; delete one first", ErrBadInput, maxAccountStorageKeys)
+		case totalBytes+newBytes > maxAccountStorageByte:
+			return errStorageFull
 		}
 		return nil
 	}
@@ -77,7 +84,7 @@ where profile_id = $1 and not (extension_id = $2 and key = $3)`, uid, extensionI
 		return err
 	}
 	if totalBytes+newBytes > maxAccountStorageByte {
-		return fmt.Errorf("%w: storage quota exceeded", ErrBadInput)
+		return errStorageFull
 	}
 	return nil
 }

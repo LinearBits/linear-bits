@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useState } from 'react';
 import { type Profile } from '@linearbits/shared/api/types';
 import { copyText } from '@linearbits/shared/browser/clipboard';
@@ -33,7 +34,7 @@ export function useUsersExport({
       toast(
         result.capped
           ? `Exported the first ${USERS_EXPORT_CAP.toLocaleString()} of ${result.total.toLocaleString()} accounts — narrow the filter for the rest`
-          : `Exported ${result.rows.length.toLocaleString()} accounts`,
+          : `Exported ${result.rows.length.toLocaleString()} ${plural(result.rows.length, 'account')}`,
         result.capped ? 'info' : 'good',
       );
     } catch (err) {
@@ -49,7 +50,10 @@ export function useUsersExport({
     try {
       await recordConsoleExport('accounts', selectedRows.length, { selection: true });
       downloadCsv('accounts-selected', USERS_CSV_COLUMNS, selectedRows);
-      toast(`Exported ${selectedRows.length.toLocaleString()} accounts`, 'good');
+      toast(
+        `Exported ${selectedRows.length.toLocaleString()} ${plural(selectedRows.length, 'account')}`,
+        'good',
+      );
     } catch (err) {
       toast(err instanceof Error ? err.message : 'Export failed', 'bad');
     } finally {
@@ -65,7 +69,9 @@ export function useUsersExport({
     }
     const ok = await copyText(emails.join('\n'));
     toast(
-      ok ? `Copied ${emails.length.toLocaleString()} emails` : 'Clipboard unavailable',
+      ok
+        ? `Copied ${emails.length.toLocaleString()} ${plural(emails.length, 'email')}`
+        : 'Clipboard unavailable',
       ok ? 'good' : 'bad',
     );
   };

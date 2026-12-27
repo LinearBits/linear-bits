@@ -44,3 +44,16 @@ save indicator tracks notes sync separately from the other learning stores, incl
 the server has acknowledged the save. Opening Quick Scratch starts learner sync even if the
 page behind the drawer does not use it. Closing the drawer lets the note editor flush its final
 change before sync pauses.
+
+## Pad templates
+
+The six templates in [scratchTemplates](../../../../store/persistence/scratchTemplates.ts) load with
+the app. The larger set in `templates/` loads when someone opens **Browse all templates** from the
+New menu: notes with fields to fill in, boards that are already drawn, and code that runs. Picking
+one always opens a new pad. A note template may use headings, lists, checkboxes, quotes and fenced
+code. Tables, bold and backticks have no block, so a note would show them as typed characters, and
+`templates/scratchTemplates.test.ts` rejects them.
+
+**Save as template**, in a pad's options, keeps code and drawings exactly as they are. A note keeps
+its blocks, and text such as `{{topic}}` in it becomes a field to fill in next time. A template holds
+24,000 characters; a larger pad is refused with the reason.

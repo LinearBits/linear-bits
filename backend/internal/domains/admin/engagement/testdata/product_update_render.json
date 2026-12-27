@@ -1,0 +1,67 @@
+{
+  "resolve": [
+    {
+      "name": "one link",
+      "template": "Open:\n{{APP_URL}}/learn/plans",
+      "appUrl": "https://academy.example.com",
+      "want": "Open:\nhttps://academy.example.com/learn/plans"
+    },
+    {
+      "name": "several links",
+      "template": "{{APP_URL}}/learn\nAgain: {{APP_URL}}/jobs?utm_source=email&utm_medium=email",
+      "appUrl": "https://academy.example.com",
+      "want": "https://academy.example.com/learn\nAgain: https://academy.example.com/jobs?utm_source=email&utm_medium=email"
+    },
+    {
+      "name": "no address is set",
+      "template": "Open {{APP_URL}}/learn",
+      "appUrl": "",
+      "want": "Open {{APP_URL}}/learn"
+    },
+    {
+      "name": "no tag",
+      "template": "Hi there,\n\n**Bold** words, braces { } and {\"json\": {\"a\": 1}}\n\n— LinearBits",
+      "appUrl": "https://academy.example.com",
+      "want": "Hi there,\n\n**Bold** words, braces { } and {\"json\": {\"a\": 1}}\n\n— LinearBits"
+    },
+    {
+      "name": "a different case is not the tag",
+      "template": "{{app_url}}/learn",
+      "appUrl": "https://academy.example.com",
+      "want": "{{app_url}}/learn"
+    },
+    {
+      "name": "space around the text stays",
+      "template": "  Hi\n\n  {{APP_URL}}  \n",
+      "appUrl": "https://academy.example.com",
+      "want": "  Hi\n\n  https://academy.example.com  \n"
+    }
+  ],
+  "emails": [
+    {
+      "name": "a starter with only links",
+      "subject": "Fresh from the team",
+      "template": "Open {{APP_URL}}/learn/plans",
+      "appUrl": "https://academy.example.com",
+      "values": {},
+      "wantSubject": "Fresh from the team",
+      "message": "Open https://academy.example.com/learn/plans",
+      "unsubscribe": "https://api.example.com/api/learning-email/unsubscribe?token=abc",
+      "sent": "Open https://academy.example.com/learn/plans\n\nStop product updates: https://api.example.com/api/learning-email/unsubscribe?token=abc\n"
+    },
+    {
+      "name": "a starter with blanks and a hidden part",
+      "subject": "New in LinearBits: {{feature}}",
+      "template": "Hi there,\n\n{{feature}} is here.\n\n{{#if change_three}}\n- {{change_three}}\n{{/if}}\n{{#if next_step}}\nNext: {{next_step}}\n{{/if}}\nOpen {{APP_URL}}/learn",
+      "appUrl": "https://academy.example.com",
+      "values": {
+        "feature": "Code replay",
+        "next_step": "a print view"
+      },
+      "wantSubject": "New in LinearBits: Code replay",
+      "message": "Hi there,\n\nCode replay is here.\n\nNext: a print view\nOpen https://academy.example.com/learn",
+      "unsubscribe": "https://api.example.com/api/learning-email/unsubscribe?token=abc",
+      "sent": "Hi there,\n\nCode replay is here.\n\nNext: a print view\nOpen https://academy.example.com/learn\n\nStop product updates: https://api.example.com/api/learning-email/unsubscribe?token=abc\n"
+    }
+  ]
+}

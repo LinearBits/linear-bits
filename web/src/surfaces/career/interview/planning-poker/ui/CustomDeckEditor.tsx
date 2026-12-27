@@ -93,6 +93,7 @@ export function CustomDeckEditor({
                 if (e.key === 'Enter' && !isImeComposing(e)) apply();
                 if (e.key === 'Escape') setOpen(false);
               }}
+              aria-label={t.poker.customDeckTitle}
               placeholder={t.poker.customDeckPlaceholder}
               dir="ltr"
               className="min-h-9 min-w-0 flex-1 rounded-xl border border-white/60 bg-white/85 px-2.5 font-mono text-sm font-bold text-slate-900 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-300/25 dark:border-white/10 dark:bg-white/5 dark:text-white"

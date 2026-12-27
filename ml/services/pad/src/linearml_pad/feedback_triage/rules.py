@@ -93,15 +93,26 @@ _BASELINE_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+# Needles match from the start of a word, so "card" is not found in "flashcard",
+# nor "lag" in "flag"; endings stay open for plurals and verb forms.
+_BASELINE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = tuple(
+    (
+        category,
+        re.compile("|".join((r"\b" if n[0].isalpha() else "") + re.escape(n) for n in needles)),
+    )
+    for category, needles in _BASELINE_RULES
+)
+
+_CURLY_APOSTROPHE = chr(0x2019)
+
+
 def keyword_baseline(text: str) -> str:
-    lowered = text.lower()
-    for category, needles in _BASELINE_RULES:
-        if any(n in lowered for n in needles):
+    lowered = text.lower().replace(_CURLY_APOSTROPHE, "'")
+    for category, pattern in _BASELINE_PATTERNS:
+        if pattern.search(lowered):
             return category
     return "other"
 
-
-_CURLY_APOSTROPHE = chr(0x2019)
 
 URGENT_TERMS: tuple[str, ...] = (
     "urgent",

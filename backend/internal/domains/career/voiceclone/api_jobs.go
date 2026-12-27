@@ -40,7 +40,7 @@ func parseCreateJob(w http.ResponseWriter, r *http.Request) (*createJobInput, bo
 		decoder := json.NewDecoder(r.Body)
 		decoder.DisallowUnknownFields()
 		if err := decoder.Decode(&body); err != nil {
-			httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+			httputil.WriteDecodeErr(w, err, "invalid json", "the text is too long for one voice job; split it")
 			return nil, false
 		}
 		if err := decoder.Decode(&struct{}{}); err != io.EOF {
@@ -316,7 +316,9 @@ func (h *Handler) runDub(ctx context.Context, ownerKey, jobID, samplePath, outpu
 	} else if !completed {
 		h.failJob(ctx, jobID, ownerKey, samplePath, errors.New("voice job could not be completed"))
 	} else if sourcePath != nil && h.storage != nil {
-		_ = h.storage.DeleteSourceAudio(*sourcePath)
+		if err := h.storage.DeleteSourceAudio(*sourcePath); err != nil {
+			slog.Error("voiceclone: finished job's source recording was not deleted", "job_id", jobID, "error", err)
+		}
 	}
 }
 

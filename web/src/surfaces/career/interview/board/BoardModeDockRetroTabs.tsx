@@ -196,7 +196,10 @@ export function RetroExportTab() {
   };
 
   const handleExportMarkdown = () => {
-    void copyText(retroToMarkdown(state)).then(setCopied);
+    void copyText(retroToMarkdown(state)).then((ok) => {
+      setCopied(ok);
+      if (!ok) board.say("Couldn't copy to the clipboard");
+    });
   };
 
   const handleToBoard = () => {
@@ -240,6 +243,7 @@ export function RetroExportTab() {
       <div className="flex gap-2">
         <input
           type="text"
+          aria-label="New action item"
           placeholder="New action item"
           className="flex-1 rounded-lg border border-border bg-panel px-3 py-1.5 text-xs text-text outline-none focus:border-accent"
           value={newAction}
@@ -248,6 +252,7 @@ export function RetroExportTab() {
         />
         <input
           type="text"
+          aria-label="Action item owner (optional)"
           placeholder="Owner (optional)"
           className="w-32 rounded-lg border border-border bg-panel px-3 py-1.5 text-xs text-text outline-none focus:border-accent"
           value={newOwner}

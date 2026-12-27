@@ -21,7 +21,7 @@ function emptyDraft(): ScorecardDraft {
   return {
     templateId: DEFAULT_RUBRIC_TEMPLATE_ID,
     candidateName: '',
-    candidateRole: 'Full Stack Software Engineer',
+    candidateRole: '',
     scores: {},
     criterionNotes: {},
     strengths: '',

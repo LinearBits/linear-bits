@@ -68,7 +68,11 @@ func (h *Handler) billingEmailFor(ctx context.Context, customerID string) (profi
 		return "", ""
 	}
 	state, err := h.repo.GetByStripeCustomerID(ctx, customerID)
-	if err != nil || state == nil {
+	if err != nil {
+		slog.Warn("billing: lifecycle mail customer lookup failed", "customer", customerID, "error", err)
+		return "", ""
+	}
+	if state == nil {
 		return "", ""
 	}
 	addr, err := h.support.ProfileEmail(ctx, state.ProfileID)

@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   useCallback,
   useRef,
@@ -62,7 +63,7 @@ function FontSizeStepper({
         <ToolbarGroupBtn
           role="menuitem"
           tabIndex={-1}
-          title="Decrease font size (⌘⇧-)"
+          title={`Decrease font size (${chordHint('⌘⇧-')})`}
           // aria-disabled, not disabled: a menu item that loses focus as it hits
           // the limit would drop the keyboard user out of the menu.
           aria-disabled={fontSize <= RECALL_FONT_MIN}
@@ -85,7 +86,7 @@ function FontSizeStepper({
         <ToolbarGroupBtn
           role="menuitem"
           tabIndex={-1}
-          title="Increase font size (⌘⇧+)"
+          title={`Increase font size (${chordHint('⌘⇧+')})`}
           aria-disabled={fontSize >= RECALL_FONT_MAX}
           onClick={() => {
             if (fontSize < RECALL_FONT_MAX)
@@ -248,7 +249,7 @@ export function RecallToolbar({
       <ToolbarGroupBtn
         active={blind}
         aria-label={blind ? 'Blind recall on' : 'Blind recall off'}
-        title={blind ? 'Blind recall (⌘\\)' : 'Reference mode (⌘\\)'}
+        title={`${blind ? 'Blind recall' : 'Reference mode'} (${chordHint('⌘\\')})`}
         onClick={() => setBlind((b) => !b)}
         className={cn(blind && 'ring-1 ring-accent/60 shadow-theme-xs')}
       >
@@ -265,9 +266,7 @@ export function RecallToolbar({
       <ToolbarGroupBtn
         active={editorPrefs.vim}
         aria-label={editorPrefs.vim ? 'Vim mode on' : 'Vim mode off'}
-        title={
-          editorPrefs.vim ? 'Vim mode on — modal editing (⌘⌥V)' : 'Enable Vim keybindings (⌘⌥V)'
-        }
+        title={`${editorPrefs.vim ? 'Vim mode on — modal editing' : 'Enable Vim keybindings'} (${chordHint('⌘⌥V')})`}
         onClick={() => setEditorPrefs({ vim: !editorPrefs.vim })}
       >
         <SquareTerminalIcon className="h-3 w-3" />

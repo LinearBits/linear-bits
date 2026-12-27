@@ -108,6 +108,16 @@ const (
 
 var validToolNameRe = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,64}$`)
 
+// execTool runs one requested call. Arguments that did not parse (a reply cut
+// at the token limit ends mid-JSON) go back to the model as an error: run with
+// {} instead, a filter it meant to pass was silently dropped.
+func execTool(ctx context.Context, opts ToolLoopOptions, call ToolCall, badArguments bool) (ToolCallOutcome, error) {
+	if badArguments {
+		return ToolCallOutcome{IsError: true, Content: "Error: the arguments were not valid JSON, so the tool was not run. Send the call again with complete arguments."}, nil
+	}
+	return opts.Exec(ctx, ToolCallRequest(call))
+}
+
 func clampToolOutput(s string) string {
 	s = strings.TrimSpace(s)
 	if len(s) <= maxToolOutputBytes {

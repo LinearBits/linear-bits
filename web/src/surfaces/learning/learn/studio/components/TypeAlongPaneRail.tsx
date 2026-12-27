@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import type { CSSProperties, PointerEventHandler, ReactNode } from 'react';
 import {
   GaugeIcon,
@@ -267,13 +268,23 @@ export function TypeAlongPaneRail({
       )}
 
       {/* Tab bar */}
-      <div className="tal-rail__tabs" role="tablist" aria-label="Guide views">
+      <div
+        className="tal-rail__tabs"
+        role="tablist"
+        aria-label="Guide views"
+        onKeyDown={(event) =>
+          rovingKeyDown(event, '[role="tab"]', {
+            orientation: 'horizontal',
+            activate: codeInsightsAllowed,
+          })
+        }
+      >
         {RAIL_TABS.map((t) => {
           const on = railTab === t.id;
           const TabIcon = t.icon;
           return (
             <button
-              tabIndex={0}
+              tabIndex={on ? 0 : -1}
               key={t.id}
               type="button"
               role="tab"

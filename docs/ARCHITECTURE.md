@@ -326,10 +326,23 @@ The server supports `server/discover` (2026-07-28), the `initialize` handshake (
 including `websiteUrl` and `icons`), cursor pagination, `logging/setLevel`, structured
 `outputSchema`, `resources/list`, `resources/templates/list`, `resources/read`
 (`linearbits://learn/...`, `linearbits://workspace/...`, `linearbits://erp/...`,
-`linearbits://jobs/...`), and `prompts/list` / `prompts/get` with `completion/complete`
-(`continue_learning`, `debug_problem`, `build_study_plan`, `plan_job_search`,
-`prepare_for_role`, `draft_follow_up`), gated by the caller's scopes and active product flags.
+`linearbits://jobs/...`), and `prompts/list` / `prompts/get` with `completion/complete`, gated by the
+caller's scopes and active product flags.
 Clients should treat returned text and URLs as data and request confirmation before each write.
+
+The server lists a prompt only when every tool it needs is on and in scope:
+
+| Area | Prompts |
+| --- | --- |
+| Learn | `continue_learning`, `debug_problem`, `build_study_plan`, `weekly_learning_recap`, `recall_quiz`, `explain_concept`, `compare_problems`, `mock_interview`, `lesson_flashcards` |
+| Jobs | `plan_job_search`, `find_roles`, `tailor_application`, `prepare_for_role`, `prepare_interview_stage`, `draft_follow_up`, `thank_you_note`, `weekly_pipeline_review`, `negotiation_notes` |
+| ERP | `daily_business_check`, `overdue_invoices`, `low_stock_reorder`, `month_end_checklist`, `customer_call_brief` |
+
+A prompt is one [`mcp.PromptTemplate`](../backend/shared/mcp/prompt_template.go) entry: its tools, arguments,
+suggested values, defaults and text. Learn and ERP entries live in `backend/internal/app/mcp_prompts*.go`,
+and Jobs entries in `../linear-job/backend/jobs/mcp_prompts.go`. Arguments are cleaned, capped at 300
+characters and quoted, and every prompt ends with the same rules on facts, record text and confirmation.
+`mcptest.CheckPrompts` holds each prompt to the tools in the catalog.
 
 The [shared transport](../backend/shared/mcp/) handles JSON-RPC, schema validation,
 SSE progress, and outbound SSRF-hardened Streamable HTTP client calls (`ValidateExternalURL`).

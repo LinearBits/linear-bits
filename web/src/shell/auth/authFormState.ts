@@ -100,6 +100,8 @@ type AuthPopoverActions = {
   continueWithGitHub: () => void;
   continueWithWallet: () => void;
   submit: () => void;
+  /** Ask for another phone code without going back to the number. */
+  resendCode?: () => void;
 };
 
 export type AuthPopoverFormState = {

@@ -1,3 +1,4 @@
+import { isImeComposing } from '@/lib/utils/keyboard';
 import type { MutableRefObject } from 'react';
 import { ArchiveIcon, ArchiveRestoreIcon, MoreHorizontalIcon, PinIcon, XIcon } from 'lucide-react';
 import type { ScratchItem } from '@/store/persistence/multiScratchStore';
@@ -104,6 +105,7 @@ export function ScratchNavPadGroups({
                           className="scratch-nav__rename"
                           onKeyDown={(event) => {
                             event.stopPropagation();
+                            if (isImeComposing(event)) return;
                             if (event.key === 'Enter') {
                               onCommitRename(scratch, event.currentTarget.value, true);
                             } else if (event.key === 'Escape') {

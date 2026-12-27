@@ -174,6 +174,8 @@ describe('LandingShell session & 3-level behavior', () => {
       </LandingShell>,
     );
     const header = within(screen.getByRole('banner'));
+    const group = within(header.getByRole('group', { name: 'ERP' }));
+    expect(group.getByRole('link', { name: 'Modules' }).getAttribute('aria-current')).toBe('page');
     expect(header.queryByRole('link', { name: /Explore modules/i })).toBeNull();
     expect(header.getByRole('link', { name: /View pricing/i }).getAttribute('href')).toBe(
       '/erp/pricing',

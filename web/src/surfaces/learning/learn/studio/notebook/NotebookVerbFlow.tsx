@@ -79,7 +79,18 @@ export function NotebookVerbFlow({ flow }: NotebookVerbFlowProps) {
               onClick={() => setActiveVerbIndex((current) => (current === index ? null : index))}
               style={toneStyle(verb.tone)}
             >
-              <span className="nb-verbflow__verb">{verb.verb}</span>
+              <button
+                tabIndex={0}
+                type="button"
+                aria-pressed={activeVerbIndex === index}
+                className="nb-verbflow__verb"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setActiveVerbIndex((current) => (current === index ? null : index));
+                }}
+              >
+                {verb.verb}
+              </button>
               <SketchArrow tone={verb.tone} length={44} className="nb-verbflow__card-arrow" />
               <code className="nb-verbflow__value">{verb.value}</code>
               <span className="nb-verbflow__render">{verb.render}</span>

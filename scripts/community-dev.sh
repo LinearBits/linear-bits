@@ -73,7 +73,15 @@ done
 
 umask 077
 mkdir -p "$state/vite"
-mkdir "$state/running" 2>/dev/null || fail "Another instance is running in this checkout."
+if ! mkdir "$state/running" 2>/dev/null; then
+  # A killed terminal or a power cut leaves the lock behind; its owner is gone then.
+  owner="$(cat "$state/running/pid" 2>/dev/null || true)"
+  if [[ ! "$owner" =~ ^[0-9]+$ ]] || kill -0 "$owner" 2>/dev/null; then
+    fail "Another instance is running in this checkout${owner:+ (process $owner)}. If none is, delete $state/running."
+  fi
+  printf 'community-dev: clearing the lock of process %s, which is gone.\n' "$owner" >&2
+fi
+printf '%s\n' "$$" >"$state/running/pid"
 project="linear-pad-community-$(printf '%s' "$root" | openssl dgst -sha256 | awk '{ print substr($NF, 1, 12) }')"
 compose=(docker compose --project-name "$project" --env-file "$state/database.env" -f "$root/compose.community.yaml")
 
@@ -88,6 +96,7 @@ cleanup() {
   if [[ -n "$native_state" ]]; then
     test_postgres_stop_native && rm -rf -- "$native_state"
   fi
+  rm -f "$state/running/pid"
   rmdir "$state/running"
 }
 trap cleanup EXIT

@@ -3,9 +3,16 @@
  * the loop runs (duration, evidence, derived scorecard). Sections sit side by
  * side once the card is wide enough.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { AlertTriangleIcon, CheckIcon, GaugeIcon, UsersRoundIcon } from 'lucide-react';
+import {
+  AlertTriangleIcon,
+  CheckIcon,
+  GaugeIcon,
+  LayoutTemplateIcon,
+  UsersRoundIcon,
+} from 'lucide-react';
+import { useToast } from '@linearbits/shared/ui/toast';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -28,6 +35,18 @@ import {
 import { PrepLoopFields } from './PrepLoopPanel';
 import { PrepFieldLabel, PrepPanelShell, PrepSection, focusPrepSectionWithRetry } from './prepUi';
 import { hasOwn } from '@/lib/runtime/hasOwn';
+import { defaultInterviewPrepDraft } from '@/lib/interview/interviewLaunch';
+import { lazyTemplates } from '../../../templates/lazyTemplates';
+import type { TemplatesMode } from '../../../templates/RowTemplates';
+
+const ObjectiveTemplateDialog = lazyTemplates(() =>
+  import('./PrepTemplateDialogs').then((module) => module.ObjectiveTemplateDialog),
+);
+
+const TEXT_BTN = cn(
+  'inline-flex min-h-6 items-center gap-1 rounded-md px-1 text-ink2 transition-colors hover:text-ink pointer-coarse:min-h-11',
+  chromeText.xs,
+);
 
 const UNCONFIRMED_LABEL: Record<string, string> = {
   role: 'role',
@@ -41,6 +60,7 @@ export function PrepBriefBody() {
   const draft = usePrepDraft();
   const config = usePrepConfig();
   const unconfirmed = usePrepUnconfirmed();
+  const objectiveId = useId();
   const autofocused = useRef(false);
   const [autofillWarning, setAutofillWarning] = useState<string | null>(null);
 
@@ -67,6 +87,20 @@ export function PrepBriefBody() {
     : !draft.objective.trim()
       ? 'Define the decision objective'
       : '';
+  const { push } = useToast();
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
+  const { candidate, role, company } = draft;
+  const context = useMemo(() => ({ candidate, role, company }), [candidate, role, company]);
+  const pickObjective = (next: string) => {
+    const before = draft.objective;
+    updatePrepDraft('objective', next, runtime);
+    if (before.trim() && before !== defaultInterviewPrepDraft().objective && before !== next) {
+      push('Replaced your objective', 'info', {
+        label: 'Undo',
+        onClick: () => updatePrepDraft('objective', before, runtime),
+      });
+    }
+  };
   const briefUnconfirmed = unconfirmed.filter((field) => hasOwn(UNCONFIRMED_LABEL, field));
 
   return (
@@ -140,7 +174,7 @@ export function PrepBriefBody() {
                       onChange={(event) =>
                         updatePrepDraft('candidate', event.target.value, runtime)
                       }
-                      placeholder="Candidate name"
+                      placeholder="Priya Shah"
                       className="pl-7"
                     />
                   </span>
@@ -153,7 +187,7 @@ export function PrepBriefBody() {
                     value={draft.role}
                     options={ROLE_OPTIONS}
                     onChange={(value) => updatePrepDraft('role', value, runtime)}
-                    placeholder="Role title"
+                    placeholder="Senior backend engineer"
                     fallbackArt={ROLE_FALLBACK_ART}
                   />
                 </div>
@@ -165,20 +199,52 @@ export function PrepBriefBody() {
                     value={draft.company}
                     options={COMPANY_OPTIONS}
                     onChange={(value) => updatePrepDraft('company', value, runtime)}
-                    placeholder="Company or hiring team"
+                    placeholder="Payments team at Northwind"
                     fallbackArt={COMPANY_FALLBACK_ART}
                   />
                 </div>
 
-                <label className="grid gap-1 prep-brief-form__wide">
-                  <PrepFieldLabel>Decision objective</PrepFieldLabel>
+                <div className="grid gap-1 prep-brief-form__wide">
+                  <span className="flex flex-wrap items-center justify-between gap-x-2">
+                    <label htmlFor={objectiveId}>
+                      <PrepFieldLabel>Decision objective</PrepFieldLabel>
+                    </label>
+                    <span className="flex items-center gap-1">
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        className={TEXT_BTN}
+                        onClick={() => setBrowsing('browse')}
+                      >
+                        <LayoutTemplateIcon className="h-3 w-3" aria-hidden /> Templates
+                      </button>
+                      {draft.objective.trim() ? (
+                        <button
+                          tabIndex={0}
+                          type="button"
+                          className={TEXT_BTN}
+                          onClick={() => setBrowsing('save')}
+                        >
+                          Save as template
+                        </button>
+                      ) : null}
+                    </span>
+                  </span>
                   <TextArea
+                    id={objectiveId}
                     value={draft.objective}
                     onChange={(event) => updatePrepDraft('objective', event.target.value, runtime)}
                     rows={2}
-                    placeholder="What must this interview help the team decide?"
+                    placeholder="Decide whether Priya can lead the ledger project from day one."
                   />
-                </label>
+                  <ObjectiveTemplateDialog
+                    mode={browsing}
+                    context={context}
+                    current={draft.objective}
+                    onUse={pickObjective}
+                    onClose={() => setBrowsing(null)}
+                  />
+                </div>
               </div>
 
               {draft.candidate.trim() ? null : (

@@ -76,7 +76,7 @@ function UsageExample({
           <button
             tabIndex={0}
             type="button"
-            onClick={() => copy(code)}
+            onClick={() => void copy(code)}
             className="tech-copy-code"
             aria-label={`Copy ${title} snippet`}
           >

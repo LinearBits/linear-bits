@@ -25,7 +25,8 @@ export function ImpersonationBanner() {
       role="alert"
     >
       <span>
-        👁 Viewing as <strong className="font-semibold text-ink">{who}</strong>
+        <span aria-hidden="true">👁 </span>
+        Viewing as <strong className="font-semibold text-ink">{who}</strong>
         {impersonatorEmail ? ` (admin: ${impersonatorEmail})` : ''} — read-only
       </span>
       {exitError ? <span className="text-bad">{exitError}</span> : null}
@@ -37,11 +38,13 @@ export function ImpersonationBanner() {
           setExiting(true);
           setExitError('');
           // A successful exit reloads the page, so only a failure gets this far.
-          void stopImpersonation().then((result) => {
-            if (!result.error) return;
+          const failed = () => {
             setExiting(false);
             setExitError('Could not exit view-as — try again.');
-          });
+          };
+          void stopImpersonation().then((result) => {
+            if (result.error) failed();
+          }, failed);
         }}
         className="rounded-md border border-border-warning bg-surface-100 px-2.5 py-0.5 text-xs font-semibold text-ink transition-colors hover:bg-surface-200 disabled:cursor-default disabled:opacity-60"
       >

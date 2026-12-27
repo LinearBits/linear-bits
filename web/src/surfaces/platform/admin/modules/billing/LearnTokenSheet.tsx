@@ -14,6 +14,8 @@ import {
   inputCls,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { CREDIT_REASONS } from '@admin/shell/forms/readyReasons';
 import { formatDateTime } from '@admin/lib/format';
 import { createOperatorIntentKey } from './operatorIntentKey';
 import { adjustLearnTokens, fetchLearnTokenWallet } from './tokenEconomyApi';
@@ -204,12 +206,18 @@ export function LearnTokenSheet({
                 className={inputCls}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="e.g. refund failed run, goodwill"
+                placeholder="Refund for a run that failed"
                 maxLength={200}
                 required
                 aria-invalid={Boolean(error && !reason.trim())}
               />
             </Field>
+            <ReasonPicks
+              reasons={CREDIT_REASONS}
+              value={reason}
+              maxLength={200}
+              onPick={setReason}
+            />
             <div className="flex flex-wrap gap-2">
               <button
                 tabIndex={busy || !wallet ? -1 : 0}

@@ -69,10 +69,6 @@ def _tz_offset(payload: dict[str, Any]) -> int:
     return int(value)
 
 
-def _local_slot(utc_slot: int, offset_minutes: int) -> int:
-    return int(((utc_slot * 60 + offset_minutes) // 60) % N_SLOTS)
-
-
 class StudyTimePredictor:
     def __init__(self, prior: np.ndarray, params: SmoothingParams) -> None:
         self._prior = prior
@@ -87,12 +83,14 @@ class StudyTimePredictor:
         sessions = sessionize(stamps)
         if sessions.size == 0:
             return {"top_slots": [], "reminder_hour_local": None, "confidence": 0.0}
-        counts = slot_counts(slot_of(sessions))
+        # Half-hour zones: bucket by the local hour, then rotate by whole hours.
+        whole_hours, extra_minutes = divmod(offset, 60)
+        counts = slot_counts(slot_of(sessions + extra_minutes * 60))
         probs = posterior(counts, self._prior, self._params)[0]
 
         local = np.zeros(N_SLOTS)
         for slot in range(N_SLOTS):
-            local[_local_slot(slot, offset)] += probs[slot]
+            local[(slot + whole_hours) % N_SLOTS] += probs[slot]
         order = np.argsort(-local, kind="stable")[:TOP_K]
         top_slots = [
             {"weekday": int(s // 24), "hour": int(s % 24), "share": round(float(local[s]), 6)}

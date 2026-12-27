@@ -14,7 +14,7 @@ from linearml_core.metrics import add_metrics_route
 from linearml_core.middleware import BodySizeLimitMiddleware, RequestIdMiddleware
 from linearml_core.openapi import docs_urls
 from linearml_core.predict_workers import PredictWorkers
-from linearml_core.serving import add_health_routes
+from linearml_core.serving import add_health_routes, add_validation_error_handler
 from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
 
 from linearml_news import __version__, embed, sentiment
@@ -170,6 +170,7 @@ def create_app(
             "modules": {"embed": True, "sentiment": True, "rank": True},
         }
 
+    add_validation_error_handler(app)
     add_health_routes(app, service="linearml-news", live=_live, ready=_ready)
     add_manifest_route(
         app,

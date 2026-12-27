@@ -68,7 +68,7 @@ func (c *Client) Embed(ctx context.Context, input []string) ([][]float64, error)
 		return nil, fmt.Errorf("%s returned an error response", c.provider)
 	}
 	if len(out.Data) != len(input) {
-		return nil, fmt.Errorf("openai: embedding count mismatch (got %d, want %d)", len(out.Data), len(input))
+		return nil, fmt.Errorf("%s: embedding count mismatch (got %d, want %d)", c.provider, len(out.Data), len(input))
 	}
 	vecs := make([][]float64, len(out.Data))
 	indexed := out.Data[0].Index != nil

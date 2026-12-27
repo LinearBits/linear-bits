@@ -398,6 +398,7 @@ export const LIB_MODULES = [
   'seo',
   'session',
   'telemetry',
+  'templates',
   'typealong',
   'utils',
 ];

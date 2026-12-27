@@ -14,6 +14,7 @@ import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import { cn } from '@admin/lib/cn';
 import { formatDateTime } from '@admin/lib/format';
 import { SavedReplyPicker } from './SavedReplies';
+import { savedReplyBlank } from './savedReplyTemplates';
 
 /** So the `r` shortcut can land in the composer. */
 export const REPLY_COMPOSER_ID = 'feedback-reply-composer';
@@ -84,6 +85,7 @@ export function SupportThread({
   const [loadError, setLoadError] = useState(false);
 
   const draftDirty = draft.trim().length > 0;
+  const blank = savedReplyBlank(draft);
   // Joins the console's dirty registry, so collapsing or maximizing a panel
   // cannot unmount half a customer-facing reply without asking.
   useUnsavedChangesWarning(draftDirty);
@@ -160,7 +162,7 @@ export function SupportThread({
 
   const send = async () => {
     const body = draft.trim();
-    if (!body || sending || !canReply) return;
+    if (!body || sending || !canReply || blank) return;
     const target = record.id;
     const targetReference = record.reference;
     setSending(true);
@@ -247,7 +249,7 @@ export function SupportThread({
         <textarea
           ref={composerRef}
           id={REPLY_COMPOSER_ID}
-          aria-describedby={`${REPLY_COMPOSER_ID}-recipient`}
+          aria-describedby={`${REPLY_COMPOSER_ID}-recipient${blank ? ` ${REPLY_COMPOSER_ID}-blank` : ''}`}
           aria-keyshortcuts="Meta+Enter Control+Enter"
           className={cn(inputCls, 'min-h-20 resize-y')}
           value={draft}
@@ -276,6 +278,11 @@ export function SupportThread({
           }}
         />
       </label>
+      {blank ? (
+        <p id={`${REPLY_COMPOSER_ID}-blank`} role="status" className="text-xs text-warn">
+          {`Fill in or remove “${blank}” before you send this. If it is code, put it between backticks.`}
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         {canReply ? (
@@ -305,7 +312,7 @@ export function SupportThread({
           title="Send reply (⌘/Ctrl + Enter)"
           aria-busy={sending}
           className={primaryBtnCls}
-          disabled={sending || !canReply || draft.trim().length === 0}
+          disabled={sending || !canReply || draft.trim().length === 0 || Boolean(blank)}
           onClick={() => void send()}
         >
           <SendIcon className="h-3.5 w-3.5" aria-hidden="true" /> Send reply

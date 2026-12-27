@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   memo,
   useEffect,
@@ -436,7 +437,7 @@ export function CodeEditor({
           tabIndex={0}
           type="button"
           className="idea-code__done"
-          title="Done (Esc · ⌘⏎)"
+          title={`Done (Esc · ${chordHint('⌘⏎')})`}
           onClick={() => finish(true)}
         >
           <CheckIcon size={11} aria-hidden />

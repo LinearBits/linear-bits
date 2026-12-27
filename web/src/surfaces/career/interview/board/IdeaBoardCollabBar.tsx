@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useRef, useState, type MutableRefObject } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
@@ -265,7 +266,7 @@ export function IdeaBoardCollabBar({
         tabIndex={0}
         type="button"
         className="idea-collab__tool"
-        title="Collaboration Hub (⌘⇧L)"
+        title={`Collaboration Hub (${chordHint('⌘⇧L')})`}
         aria-label="Collaboration Hub"
         onClick={() => useCollabBridgeStore.getState().openHub()}
       >

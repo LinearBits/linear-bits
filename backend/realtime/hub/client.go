@@ -294,6 +294,7 @@ func (c *Client) readPump(h *Hub, code string) {
 		state := bytes.HasPrefix(data, stateFramePrefix)
 		if state {
 			if !c.stateLimiter.Allow() {
+				c.notify(errThrottled)
 				continue // throttle a fast-sending peer rather than processing every frame
 			}
 			// Reject oversized non-host state frames before decoding JSON so

@@ -1151,4 +1151,120 @@ describe('study-journal full-stack platform module', () => {
     expect(switch2.getAttribute('aria-checked')).toBe('true');
     expect(harness2.host.state.getLocal('notifyOnSolve', false)).toBe(true);
   });
+
+  it('sends notes written while the journal API was off once it answers, and keeps a refused one', async () => {
+    const note = (itemId: string, updatedAt: string, takeaway: string, unsent = true) => ({
+      itemId,
+      language: 'go',
+      takeaway,
+      invariantNote: '',
+      verifiedSolves: 0,
+      createdAt: updatedAt,
+      updatedAt,
+      ...(unsent ? { unsent } : null),
+    });
+    const sent: string[] = [];
+    const harness = createTestPlatformHost({
+      moduleId: 'study-journal',
+      viewer: { signedIn: true, displayName: 'Ada', staff: false },
+      initialState: {
+        entries: [
+          note('two-sum', '2026-11-28T00:00:00Z', 'Written offline.'),
+          note('refused', '2026-11-28T00:00:00Z', 'Still only here.'),
+          note('stale', '2026-11-01T00:00:00Z', 'Older than the cloud.'),
+          note('deleted-elsewhere', '2026-11-28T00:00:00Z', 'Gone.', false),
+        ],
+      },
+      fetchImpl: async (path: string, init?: RequestInit) => {
+        if (init?.method !== 'PUT') {
+          return Response.json({
+            entries: [note('stale', '2026-11-20T00:00:00Z', 'The cloud version.', false)],
+          });
+        }
+        sent.push(path.split('/').at(-1)!);
+        if (path.endsWith('/refused')) return Response.json({ error: 'full' }, { status: 409 });
+        return Response.json({
+          entry: note('two-sum', '2026-11-29T00:00:00Z', 'Written offline.', false),
+        });
+      },
+    });
+    render(<HomePage />, { wrapper: createPlatformTestWrapper(harness.host) });
+    await screen.findByText('Written offline.');
+    expect(sent).toEqual(['two-sum', 'refused']);
+    expect(screen.getByText('Still only here.')).toBeTruthy();
+    expect(screen.getByText('The cloud version.')).toBeTruthy();
+    expect(screen.queryByText('Gone.')).toBeNull();
+    const kept = harness.host.state.getLocal<{ itemId: string; unsent?: boolean }[]>('entries', []);
+    expect(kept.filter((entry) => entry.unsent).map((entry) => entry.itemId)).toEqual(['refused']);
+  });
+
+  it('opens when the stored journal is damaged', async () => {
+    for (const entries of ['broken', [null, { itemId: 'x' }]]) {
+      const { host } = createTestPlatformHost({
+        moduleId: 'study-journal',
+        viewer: { signedIn: false },
+        initialState: { entries },
+      });
+      const { unmount } = render(<HomePage />, { wrapper: createPlatformTestWrapper(host) });
+      await screen.findByText('No journal entries yet');
+      unmount();
+    }
+  });
+
+  it('asks before New entry drops an edit, and clears the form when its entry is deleted', async () => {
+    const { host } = createTestPlatformHost({
+      moduleId: 'study-journal',
+      viewer: { signedIn: false },
+      initialState: {
+        entries: [
+          {
+            itemId: 'two-sum',
+            language: 'go',
+            takeaway: 'Hash the complement.',
+            invariantNote: '',
+            verifiedSolves: 0,
+            createdAt: '2026-11-27T00:00:00Z',
+            updatedAt: '2026-11-27T00:00:00Z',
+          },
+        ],
+      },
+    });
+    render(<HomePage />, { wrapper: createPlatformTestWrapper(host) });
+    const takeaway = () => screen.getByLabelText('Key takeaway') as HTMLTextAreaElement;
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit two-sum' }));
+    fireEvent.change(takeaway(), { target: { value: 'Rewritten.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'New entry' }));
+    expect(takeaway().value).toBe('Rewritten.');
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard note' }));
+    expect(takeaway().value).toBe('');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit two-sum' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete two-sum' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete entry' }));
+    await waitFor(() => expect(takeaway().value).toBe(''));
+  });
+
+  it('keeps an unsaved studio note while the learner visits another item', async () => {
+    const { host } = createTestPlatformHost({
+      moduleId: 'study-journal',
+      viewer: { signedIn: false },
+      context: { problemId: 'two-sum' },
+    });
+    const drawer = (problemId: string) => (
+      <PlatformContextProvider value={{ ...host.context, problemId }}>
+        <StudioJournalDrawer />
+      </PlatformContextProvider>
+    );
+    const { rerender } = render(drawer('two-sum'), { wrapper: createPlatformTestWrapper(host) });
+    const field = () => screen.getByLabelText('Studio takeaway') as HTMLInputElement;
+    fireEvent.change(field(), { target: { value: 'Not saved yet.' } });
+    rerender(drawer('binary-search'));
+    await act(async () => {});
+    expect(field().value).toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'All notes' }));
+    expect(await screen.findByText(/What you wrote for two-sum is not saved/)).toBeTruthy();
+    rerender(drawer('two-sum'));
+    await act(async () => {});
+    expect(field().value).toBe('Not saved yet.');
+  });
 });

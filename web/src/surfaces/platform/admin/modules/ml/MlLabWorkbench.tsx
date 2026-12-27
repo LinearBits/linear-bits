@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ActivityIcon, FlaskConicalIcon, RefreshCwIcon, TestTubeDiagonalIcon } from 'lucide-react';
@@ -21,7 +22,7 @@ const ML_LAB_TABS: readonly AdminTabOption<MlLabTab>[] = [
     info: {
       summary: 'Try a rule-based endpoint with its sample payload.',
       points: [
-        'Pick an endpoint, edit the JSON, and run it (⌘↵).',
+        `Pick an endpoint, edit the JSON, and run it (${chordHint('⌘↵')}).`,
         'Inspect the result and raw JSON.',
       ],
       note: 'Use synthetic data in ad-hoc requests.',

@@ -4,6 +4,7 @@
  * tags already in use, so a typo'd near-duplicate is one keystroke from the
  * real one and screen readers get the suggestion list for free.
  */
+import { isImeComposing } from '@/lib/utils/keyboard';
 import { forwardRef, useId, useState } from 'react';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { type FeedbackTagCount } from '@linearbits/shared/feedback/types';
@@ -62,6 +63,7 @@ export const TagInput = forwardRef<
         aria-label={label}
         onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
             submit();
@@ -180,6 +182,7 @@ function TagEditorField({
         onChange={(e) => setDraft(e.target.value)}
         onBlur={submit}
         onKeyDown={(e) => {
+          if (isImeComposing(e)) return;
           if (e.key === 'Enter' || e.key === ',') {
             e.preventDefault();
             submit();

@@ -189,7 +189,7 @@ function DojoGameCard({
             <span className="sr-only">stars</span>
           </span>
         </div>
-        <DojoProgressBar value={stats.completed} max={stats.total} />
+        <DojoProgressBar label="Levels completed" value={stats.completed} max={stats.total} />
       </div>
     </button>
   );
@@ -303,7 +303,11 @@ export function DojoHubBrowser() {
                 {viewportStats.totalStars}/{viewportStats.totalMaxStars}
               </span>
             </div>
-            <DojoProgressBar value={viewportStats.totalStars} max={viewportStats.totalMaxStars} />
+            <DojoProgressBar
+              label="Stars earned"
+              value={viewportStats.totalStars}
+              max={viewportStats.totalMaxStars}
+            />
           </div>
           <div>
             <div className="mb-1 flex items-center justify-between text-2xs tabular-nums text-ink3">
@@ -315,7 +319,11 @@ export function DojoHubBrowser() {
                 {viewportStats.masteredCount}/{viewportStats.gameCount}
               </span>
             </div>
-            <DojoProgressBar value={viewportStats.masteredCount} max={viewportStats.gameCount} />
+            <DojoProgressBar
+              label="Games mastered"
+              value={viewportStats.masteredCount}
+              max={viewportStats.gameCount}
+            />
           </div>
         </div>
       </aside>

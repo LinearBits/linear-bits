@@ -120,7 +120,7 @@ describe('CreditSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
 
     expect(screen.getByText('Reason is required for the credit ledger')).toBeTruthy();
-    expect(screen.getByPlaceholderText(/goodwill/).getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByPlaceholderText(/^Goodwill/).getAttribute('aria-invalid')).toBe('true');
     expect(adjustUserCredits).not.toHaveBeenCalled();
   });
 
@@ -128,7 +128,7 @@ describe('CreditSheet', () => {
     renderSheet();
     await screen.findByText('12');
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '1.5' } });
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), {
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), {
       target: { value: 'Customer recovery' },
     });
 
@@ -153,7 +153,7 @@ describe('CreditSheet', () => {
     vi.mocked(adjustUserCredits).mockRejectedValue(new Error('credit mutation offline'));
     renderSheet();
     await screen.findByText('12');
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), {
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), {
       target: { value: 'Customer recovery' },
     });
 
@@ -181,7 +181,7 @@ describe('CreditSheet', () => {
     });
     renderSheet();
     await screen.findByText('12');
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), {
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), {
       target: { value: 'Duplicate grant' },
     });
 
@@ -205,7 +205,7 @@ describe('CreditSheet', () => {
     renderSheet();
     await screen.findByText('12');
     fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '20' } });
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), {
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), {
       target: { value: 'Duplicate grant' },
     });
 
@@ -235,7 +235,7 @@ describe('CreditSheet', () => {
       .mockResolvedValue({ ok: true, status: 200, data: { balance: 22, ok: true } });
     renderSheet();
     await screen.findByText('12');
-    const reason = screen.getByPlaceholderText(/goodwill/);
+    const reason = screen.getByPlaceholderText(/^Goodwill/);
     fireEvent.change(reason, { target: { value: 'goodwill' } });
     fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
     expect(await screen.findByText('Network error')).toBeTruthy();
@@ -268,7 +268,7 @@ describe('CreditSheet', () => {
     // Initial GET is still in flight — balance unknown.
     expect(screen.getByText('—')).toBeTruthy();
 
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), {
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), {
       target: { value: 'Customer recovery' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
@@ -344,7 +344,7 @@ describe('CreditSheet', () => {
     });
     renderSheet();
     expect(await screen.findByText('No movements yet.')).toBeTruthy();
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), { target: { value: 'Promo' } });
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), { target: { value: 'Promo' } });
     fireEvent.click(screen.getByRole('button', { name: 'Grant' }));
 
     const ledger = await screen.findByRole('list', { name: 'Jobs credit ledger' });
@@ -360,7 +360,7 @@ describe('CreditSheet', () => {
     });
     renderSheet();
     await screen.findByText('12');
-    fireEvent.change(screen.getByPlaceholderText(/goodwill/), {
+    fireEvent.change(screen.getByPlaceholderText(/^Goodwill/), {
       target: { value: 'Duplicate grant' },
     });
 

@@ -3,7 +3,6 @@ import {
   CheckIcon,
   CopyIcon,
   ExternalLinkIcon,
-  FolderPlusIcon,
   ListChecksIcon,
   PlayIcon,
   Trash2Icon,
@@ -11,8 +10,8 @@ import {
 } from 'lucide-react';
 import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
-import { writeClipboardText } from '@/platform/clipboard';
-import { cn } from '@/lib/utils/cn';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
+import { useToast } from '@/shell/ToastProvider';
 import { studioChrome } from '@/shell/studioChrome';
 import {
   createStudyList,
@@ -20,7 +19,6 @@ import {
   exportStudyListJson,
   parseStudyListJson,
   STUDY_LIST_COLORS,
-  type StudyListColor,
   type StudyListRecord,
 } from '@/store/persistence/studyLists';
 import { recordGalleryPagerSession } from '@/store/study/galleryPagerSession';
@@ -28,12 +26,13 @@ import { useLearningStateResolver } from '@/store/study';
 import { useCatalog } from '@/content/catalogLive';
 import { buildWorkspaceEntryUrl } from '@/store/navigation/shareState';
 import { useOptionalWorkspaceNavigation } from '@/store/workspace';
+import { CustomListCreateForm, type CustomListSource } from './CustomListCreateForm';
 
 /**
  * User-curated Custom Study Lists shelf in Practice → Sessions.
  * Lets learners create, practice, filter in Library, share/import JSON, and delete lists.
  */
-export function CustomListsShelf() {
+export function CustomListsShelf({ plans = [] }: { plans?: readonly CustomListSource[] }) {
   const { lists, source } = useSyncedStudyLists();
   const { catalog } = useCatalog();
   const learningStateFor = useLearningStateResolver();
@@ -43,33 +42,20 @@ export function CustomListsShelf() {
     else navigateToAppUrl(buildWorkspaceEntryUrl({ itemId }));
   };
 
-  const [title, setTitle] = useState('');
-  const [color, setColor] = useState<StudyListColor>('blue');
-  const [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { copiedKey: copiedId, copy: copyWithFeedback } = useKeyedCopyFeedback<string>(1600);
+  const { push: pushToast } = useToast();
 
-  const handleCreate = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = title.trim();
-    if (!trimmed || creating) return;
-    setCreating(true);
-    setActionError(null);
-    try {
-      const created = await createStudyList({ title: trimmed, color, itemIds: [] });
-      if (!created) {
-        setActionError('Could not create study list. Please try again.');
-        return;
-      }
-      setTitle('');
-    } finally {
-      setCreating(false);
-    }
+  const isSolved = (itemId: string) => {
+    const item = catalog.getItem(itemId);
+    if (!item) return false;
+    const state = learningStateFor(item);
+    return state.completed || state.mastered;
   };
 
   const handleImport = async (e: FormEvent) => {
@@ -131,12 +117,8 @@ export function CustomListsShelf() {
   };
 
   const copyList = async (list: StudyListRecord) => {
-    try {
-      await writeClipboardText(exportStudyListJson(list));
-      setCopiedId(list.id);
-      window.setTimeout(() => setCopiedId((cur) => (cur === list.id ? null : cur)), 1600);
-    } catch {
-      // Clipboard unavailable
+    if (!(await copyWithFeedback(list.id, exportStudyListJson(list)))) {
+      pushToast("Couldn't copy to the clipboard.", 'bad');
     }
   };
 
@@ -165,48 +147,12 @@ export function CustomListsShelf() {
       </div>
 
       <div className="studio-surface-card__body space-y-3">
-        <form onSubmit={(e) => void handleCreate(e)} className="space-y-2">
-          <input
-            id="custom-list-title"
-            name="custom-list-title"
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            maxLength={80}
-            placeholder="New list name (e.g. Meta loop)"
-            aria-label="New custom list title"
-            className="w-full rounded-lg border border-edge bg-panel2 px-2.5 py-1.5 text-xs text-ink placeholder:text-ink3 outline-none focus:border-accent"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5" role="radiogroup" aria-label="Color">
-              {STUDY_LIST_COLORS.map((swatch) => (
-                <button
-                  tabIndex={0}
-                  key={swatch.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={color === swatch.id}
-                  aria-label={swatch.label}
-                  onClick={() => setColor(swatch.id)}
-                  className={cn(
-                    'h-4 w-4 rounded-full transition',
-                    color === swatch.id && 'ring-2 ring-accent ring-offset-1 ring-offset-panel',
-                  )}
-                  style={{ backgroundColor: swatch.dot }}
-                />
-              ))}
-            </div>
-            <button
-              tabIndex={0}
-              type="submit"
-              disabled={!title.trim() || creating}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-transparent bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition hover:opacity-90 disabled:cursor-not-allowed disabled:border-edge disabled:bg-panel2 disabled:text-ink3"
-            >
-              <FolderPlusIcon className="h-3.5 w-3.5" aria-hidden="true" />
-              Create
-            </button>
-          </div>
-        </form>
+        <CustomListCreateForm
+          lists={lists}
+          plans={plans}
+          isSolved={isSolved}
+          onError={setActionError}
+        />
 
         {importOpen ? (
           <form
@@ -265,12 +211,7 @@ export function CustomListsShelf() {
           <ul className="space-y-2">
             {lists.map((list) => {
               const dot = STUDY_LIST_COLORS.find((c) => c.id === list.color)?.dot ?? '#3b82f6';
-              const solvedCount = list.itemIds.filter((id) => {
-                const it = catalog.getItem(id);
-                if (!it) return false;
-                const st = learningStateFor(it);
-                return st.completed || st.mastered;
-              }).length;
+              const solvedCount = list.itemIds.filter(isSolved).length;
               const pct =
                 list.itemIds.length > 0 ? Math.round((solvedCount / list.itemIds.length) * 100) : 0;
 
@@ -329,6 +270,11 @@ export function CustomListsShelf() {
                         type="button"
                         onClick={() => void copyList(list)}
                         title="Copy list JSON to share"
+                        aria-label={
+                          copiedId === list.id
+                            ? `Copied ${list.title}`
+                            : `Copy ${list.title} as JSON`
+                        }
                         className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                       >
                         {copiedId === list.id ? (

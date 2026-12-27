@@ -88,6 +88,20 @@ describe('PLAN_TEMPLATES', () => {
     }
   });
 
+  it('never lists one problem twice in a plan, even under an older id', () => {
+    for (const template of PLAN_TEMPLATES) {
+      const canonical = template.itemIds.map(canonicalItemId);
+      expect(new Set(canonical).size, template.id).toBe(canonical.length);
+    }
+  });
+
+  it('keeps Hard problems out of the first two weeks', () => {
+    const plan = PLAN_TEMPLATES.find((template) => template.id === 'first-two-weeks');
+    expect(
+      plan?.itemIds.filter((id) => authoringCatalog.getItem(id)?.difficulty === 'Hard'),
+    ).toEqual([]);
+  });
+
   it('resolves every itemId in the authoring catalog', () => {
     const missing: string[] = [];
     for (const template of PLAN_TEMPLATES) {

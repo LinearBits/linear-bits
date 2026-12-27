@@ -322,3 +322,18 @@ def test_control_plane_forwards_configured_downstream_api_key_headers_to_models(
         assert seen_auth[(8092, "/models")] == ("Bearer pad-secret", "pad-secret")
         assert seen_auth[(8095, "/models")] == ("Bearer voice-secret", "voice-secret")
         assert seen_auth[(8094, "/models")] == ("Bearer shared-secret", "shared-secret")
+
+
+def test_failed_catalog_fetch_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    def transport(request: httpx.Request) -> httpx.Response:
+        if request.url.port == 8092 and request.url.path == "/models":
+            return httpx.Response(401, json={"detail": "unauthorized"})
+        return _transport(request)
+
+    app = create_app(
+        HubSettings(manifest_path=MANIFEST, cache_ttl_seconds=0),
+        transport=httpx.MockTransport(transport),
+    )
+    with TestClient(app) as client, caplog.at_level("WARNING", logger="linearml_hub.control_plane"):
+        assert client.get("/api/v1/overview").status_code == 200
+    assert any("service pad (HTTP 401)" in record.getMessage() for record in caplog.records)

@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { PlusIcon, Trash2Icon, GripVerticalIcon } from 'lucide-react';
+import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/table';
 import type { Block } from '../types';
 import { generateBlockId } from '../utils';
@@ -63,6 +63,16 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
     onUpdate({ props: { ...(block.props ?? {}), columns: newColumns } });
   };
 
+  const moveCard = (from: number, cardIndex: number, to: number) => {
+    const card = columns[from]?.cards[cardIndex];
+    if (!card || !columns[to]) return;
+    const newColumns = columns.map((column, i) => {
+      if (i === from) return { ...column, cards: column.cards.filter((_, c) => c !== cardIndex) };
+      return i === to ? { ...column, cards: [...column.cards, card] } : column;
+    });
+    onUpdate({ props: { ...(block.props ?? {}), columns: newColumns } });
+  };
+
   const updateColumnTitle = (columnIndex: number, title: string) => {
     const newColumns = patchColumn(columnIndex, (column) => ({ ...column, title }));
     onUpdate({ props: { ...(block.props ?? {}), columns: newColumns } });
@@ -108,7 +118,7 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                   type="button"
                   aria-label={`Remove column ${column.title || ci + 1}`}
                   onClick={() => removeColumn(ci)}
-                  className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                  className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                 >
                   <Trash2Icon className="w-3 h-3" />
                 </button>
@@ -121,7 +131,6 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                   className="bg-white dark:bg-slate-900/60 rounded-lg p-3 shadow-md border border-slate-200/50 dark:border-slate-700/50 group hover:shadow-lg hover:border-blue-200 dark:hover:border-blue-800 transition-all"
                 >
                   <div className="flex items-start gap-2">
-                    <GripVerticalIcon className="w-4 h-4 text-slate-300 dark:text-slate-600 mt-0.5 cursor-grab hover:text-slate-500" />
                     <input
                       className="flex-1 text-sm font-medium bg-transparent border-none focus:ring-0 text-slate-800 dark:text-slate-200 placeholder:text-slate-300 dark:placeholder:text-slate-600"
                       value={card.title}
@@ -131,9 +140,29 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                     <button
                       tabIndex={0}
                       type="button"
+                      aria-label={`Move card ${card.title || cardi + 1} to the previous column`}
+                      disabled={ci === 0}
+                      onClick={() => moveCard(ci, cardi, ci - 1)}
+                      className="p-1 text-slate-400 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-slate-400"
+                    >
+                      <ChevronLeftIcon className="w-3 h-3" />
+                    </button>
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      aria-label={`Move card ${card.title || cardi + 1} to the next column`}
+                      disabled={ci === columns.length - 1}
+                      onClick={() => moveCard(ci, cardi, ci + 1)}
+                      className="p-1 text-slate-400 hover:text-blue-600 disabled:opacity-30 disabled:hover:text-slate-400"
+                    >
+                      <ChevronRightIcon className="w-3 h-3" />
+                    </button>
+                    <button
+                      tabIndex={0}
+                      type="button"
                       aria-label={`Remove card ${card.title || cardi + 1}`}
                       onClick={() => removeCard(ci, cardi)}
-                      className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                      className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                     >
                       <Trash2Icon className="w-3 h-3" />
                     </button>
@@ -283,7 +312,7 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
                       type="button"
                       aria-label={`Remove column ${col.name || i + 1}`}
                       onClick={() => removeColumn(i)}
-                      className="p-0.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                      className="p-0.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                     >
                       <Trash2Icon className="w-3 h-3" />
                     </button>
@@ -331,7 +360,7 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
                     type="button"
                     aria-label={`Remove row ${ri + 1}`}
                     onClick={() => removeRow(ri)}
-                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                   >
                     <Trash2Icon className="w-3 h-3" />
                   </button>
@@ -436,7 +465,7 @@ export const AvatarGroupBlock = ({ block, onUpdate }: AvatarGroupBlockProps) => 
               type="button"
               aria-label={`Remove ${avatar.name}`}
               onClick={() => removeAvatar(i)}
-              className="absolute -top-2 -end-2 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-sm"
+              className="absolute -top-2 -end-2 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all shadow-sm"
             >
               <Trash2Icon className="w-2 h-2 text-white" />
             </button>

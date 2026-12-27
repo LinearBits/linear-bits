@@ -110,20 +110,20 @@ async function pullPaths(logicalPaths, assets) {
     }
 
     const url = `${ASSETS_BASE}/catalog/${entry.key}`;
-    const res = await fetch(url);
-    if (!res.ok || !res.body) {
-      console.error(`GET ${url} → ${res.status}`);
-      failed += 1;
-      continue;
-    }
     try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
+      if (!res.ok || !res.body) {
+        console.error(`GET ${url} → ${res.status}`);
+        failed += 1;
+        continue;
+      }
       const { readExpectedBytes } = requireRemoteProof();
       const bytes = await readExpectedBytes(res, entry.bytes);
       installVerifiedBytes(dest, bytes, entry);
       console.log(`pulled ${logical} → ${path.relative(repoRoot, dest)}`);
       ok += 1;
     } catch (error) {
-      console.error(`rejected ${logical}: ${String(error)}`);
+      console.error(`failed ${logical}: ${String(error)}`);
       failed += 1;
     }
   }

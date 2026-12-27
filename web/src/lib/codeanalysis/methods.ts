@@ -12,6 +12,7 @@ import { classifyApproach, type ApproachSummary } from './approach';
 import { estimateComplexity, type SolutionComplexity } from './complexity';
 import { analyzeStructure, type CodeStructure } from './structure';
 import {
+  allocatesByInput,
   COPY_OPS,
   HEAP_USE_RE,
   looksLikeBinarySearch,
@@ -199,6 +200,7 @@ function estimateSpaceComplexity(
   if (structures.length > 0) return 'O(n)';
   for (const line of structure.source.lines) {
     if (!line.text) continue;
+    if (allocatesByInput(line.text, structure.language)) return 'O(n)';
     for (const rule of COPY_OPS) {
       if (opApplies(rule, structure.language) && rule.re.test(line.text)) return 'O(n)';
     }

@@ -13,13 +13,15 @@ import {
 import type { Rect } from './ideaBoardGeometry';
 import { rollupMetric } from './ideaMetricNode';
 import { sectionInsetTop } from './ideaSectionActions';
+import { TEMPLATE_MAX_BYTES, storedBytes } from '@/lib/templates/templateLibraryState';
+import { BOARD_MODES } from './boardModeRegistry';
 import {
   BOARD_PRESETS,
+  BOARD_PRESET_CATEGORIES,
   applyBoardBlueprint,
   applyBoardPreset,
   blueprintBounds,
   blueprintCardSize,
-  searchBoardPresets,
   type BlueprintBoard,
   type BoardPreset,
 } from './ideaBoardPresets';
@@ -83,8 +85,42 @@ describe('board presets', () => {
       'problem-solving',
       'study-plan',
       'kanban',
+      'star-story-bank',
+      'pattern-notebook',
+      'incident-timeline',
+      'user-journey',
+      'okrs',
+      'sprint-planning',
+      'api-design',
+      'data-model',
+      'threat-model',
     ])
       expect(preset(id).title).toBeTruthy();
+  });
+
+  it('has a board for every template a mode offers first', () => {
+    const known = new Set(BOARD_PRESETS.map((entry) => entry.id));
+    const missing = BOARD_MODES.flatMap((mode) =>
+      mode.featuredTemplates.filter((id) => !known.has(id)),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it('puts every template in a group the gallery shows', () => {
+    const groups = new Set(BOARD_PRESET_CATEGORIES);
+    expect(BOARD_PRESETS.filter((entry) => !groups.has(entry.category))).toEqual([]);
+    expect(
+      BOARD_PRESET_CATEGORIES.filter(
+        (group) => !BOARD_PRESETS.some((entry) => entry.category === group),
+      ),
+    ).toEqual([]);
+  });
+
+  it('keeps every template small enough to save as your own', () => {
+    const tooLong = BOARD_PRESETS.filter(
+      (entry) => storedBytes(entry) > TEMPLATE_MAX_BYTES - 500,
+    ).map((entry) => `${entry.id} ${JSON.stringify(entry).length}`);
+    expect(tooLong).toEqual([]);
   });
 
   it.each(BOARD_PRESETS.map((entry) => [entry.id, entry] as const))(
@@ -202,38 +238,6 @@ describe('board presets', () => {
     expect(statusIn('todo').every((status) => status === 'open')).toBe(true);
     expect(statusIn('doing')).toEqual(['working']);
     expect(statusIn('done')).toEqual(['done']);
-  });
-});
-
-describe('searchBoardPresets', () => {
-  it('returns everything for an empty query', () => {
-    expect(searchBoardPresets('')).toHaveLength(BOARD_PRESETS.length);
-  });
-
-  it('matches title, keywords and section names; every word must match', () => {
-    // "star" is also a hiring-tree keyword (north star); the title match ranks first.
-    expect(searchBoardPresets('STAR').map((entry) => entry.id)).toEqual([
-      'behavioral-star',
-      'hiring-evidence-tree',
-    ]);
-    expect(searchBoardPresets('metrics tree').map((entry) => entry.id)).toEqual([
-      'hiring-evidence-tree',
-    ]);
-    expect(searchBoardPresets('kanban doing').map((entry) => entry.id)).toEqual(['kanban']);
-    expect(searchBoardPresets('kanban zebra')).toEqual([]);
-  });
-
-  it('searches the latest fields of a custom preset', () => {
-    const custom = { ...BOARD_PRESETS[0]!, title: 'customfirsttoken' };
-    expect(searchBoardPresets('customfirsttoken', 'all', [custom])).toEqual([custom]);
-    custom.title = 'customsecondtoken';
-    expect(searchBoardPresets('customsecondtoken', 'all', [custom])).toEqual([custom]);
-  });
-
-  it('filters by category', () => {
-    const hiring = searchBoardPresets('', 'Hiring');
-    expect(hiring.length).toBeGreaterThanOrEqual(2);
-    expect(hiring.every((entry) => entry.category === 'Hiring')).toBe(true);
   });
 });
 

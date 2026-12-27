@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -86,12 +87,16 @@ func ConfigFromEnv() Config {
 	if raw := env.TimeoutSecondsRaw; raw != "" {
 		if secs, err := strconv.Atoi(raw); err == nil && secs > 0 {
 			timeout = time.Duration(secs) * time.Second
+		} else {
+			slog.Warn("padml: LINEAR_ML_PAD_TIMEOUT_SECONDS is not a positive whole number; using the default", "default", defaultTimeout)
 		}
 	}
 	predictConcurrency := defaultPredictConcurrency
 	if raw := env.MaxConcurrentRaw; raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n > 0 {
 			predictConcurrency = n
+		} else {
+			slog.Warn("padml: LINEAR_ML_PAD_MAX_CONCURRENT is not a positive whole number; using the default", "default", defaultPredictConcurrency)
 		}
 	}
 	return Config{

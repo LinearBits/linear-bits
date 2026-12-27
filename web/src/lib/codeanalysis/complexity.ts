@@ -17,7 +17,13 @@ import {
   type CodeStructure,
   type FunctionSite,
 } from './structure';
-import { opApplies, SORT_CALL_RE, UNCONDITIONAL_LINEAR_OPS } from './tokens';
+import {
+  comprehensionPasses,
+  EACH_CALL_RE,
+  opApplies,
+  SORT_CALL_RE,
+  UNCONDITIONAL_LINEAR_OPS,
+} from './tokens';
 import { escapeRegExp } from '@/lib/utils/escapeRegExp';
 
 export type EstimateBlocker = 'no-code' | 'unknown-language' | 'recursion' | 'amortized-inner-loop';
@@ -53,7 +59,8 @@ function statementCost(structure: CodeStructure, text: string): { n: number; log
   for (const rule of UNCONDITIONAL_LINEAR_OPS) {
     if (opApplies(rule, structure.language) && rule.re.test(text)) return { n: 1, log: false };
   }
-  return { n: 0, log: false };
+  if (structure.language === 'python') return { n: comprehensionPasses(text), log: false };
+  return { n: EACH_CALL_RE.test(text) ? 1 : 0, log: false };
 }
 
 /** Deepest contribution inside one function, following in-file calls. */

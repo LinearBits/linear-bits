@@ -67,11 +67,7 @@ func TestEmbeddedCatalogsAreDeployable(t *testing.T) {
 // above, only logged: a bad embed disables that one feature, not the API.
 func TestOptionalEmbeddedCatalogsAreHealthyAndQuiet(t *testing.T) {
 	var logs bytes.Buffer
-	previous := slog.Default()
-	slog.SetDefault(slog.New(slog.NewTextHandler(&logs, nil)))
-	t.Cleanup(func() { slog.SetDefault(previous) })
-
-	logUnavailableOptionalCatalogs()
+	logUnavailableOptionalCatalogs(slog.New(slog.NewTextHandler(&logs, nil)))
 	if logs.Len() != 0 {
 		t.Fatalf("the shipped optional catalogs logged: %s", logs.String())
 	}

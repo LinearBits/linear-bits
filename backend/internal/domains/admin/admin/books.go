@@ -32,7 +32,7 @@ func (h *Handler) handleProblemMemoryRoomsBook(w http.ResponseWriter, r *http.Re
 	}
 	file, err := os.Open(path)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "book unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "book unavailable")
 		return
 	}
 	defer file.Close()

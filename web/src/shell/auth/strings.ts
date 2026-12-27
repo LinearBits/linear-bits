@@ -83,6 +83,7 @@ export const authStrings = {
   codeSentTo: 'We sent a code to',
   codeExpires: (minutes: number) => `Expires in ${minutes} min.`,
   changePhone: 'Change phone number',
+  resendCode: 'Send a new code',
   sendCode: 'Send code',
   sendingCode: 'Sending code…',
   verifyAndSignIn: 'Verify and sign in',

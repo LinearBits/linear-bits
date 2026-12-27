@@ -118,6 +118,24 @@ export function createAuthPopoverHandlers(deps: AuthPopoverHandlerDeps) {
     }
   };
 
+  const resendCode = async () => {
+    deps.setError(null);
+    deps.setBusy(true);
+    try {
+      const result = await deps.startPhoneOtp(deps.normalizedPhone, deps.phoneChannel);
+      if (result.error || !result.challengeId) {
+        deps.setError(formatAuthError(result.error ?? 'Unable to send a sign-in code.'));
+        return;
+      }
+      deps.setOtpChallenge({ id: result.challengeId, expiresIn: result.expiresIn ?? 0 });
+      deps.setOtpCode('');
+    } catch (error) {
+      showUnexpectedError(error);
+    } finally {
+      deps.setBusy(false);
+    }
+  };
+
   const submit = async () => {
     if (deps.tab === 'login' && deps.loginMethod === 'phone') {
       deps.setError(null);
@@ -224,5 +242,6 @@ export function createAuthPopoverHandlers(deps: AuthPopoverHandlerDeps) {
     continueWithGitHub,
     continueWithWallet,
     submit,
+    resendCode,
   };
 }

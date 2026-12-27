@@ -123,7 +123,7 @@ func (s *Handler) handleOTPStart(w http.ResponseWriter, r *http.Request) {
 			otpStartGlobal.refund()
 			cancelOTPChallenge(sendCtx, store, challenge.ID, "provider_rejected")
 		}
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "verification unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "verification unavailable", "channel", channel)
 		return
 	}
 	if err := store.ActivateOTPChallenge(sendCtx, challenge.ID, providerID); err != nil {
@@ -183,13 +183,19 @@ func (s *Handler) handleOTPVerify(w http.ResponseWriter, r *http.Request) {
 	challenge, err := store.BeginOTPVerification(
 		r.Context(), body.ChallengeID, currentProfileID, hashAuthToken(binding), maxOTPAttempts,
 	)
+	if err != nil && !errors.Is(err, ErrOTPChallengeUnavailable) {
+		// A failed read says nothing about the code, so it must not tell the
+		// person their code expired and cost them a second message.
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "verification unavailable")
+		return
+	}
 	if err != nil || challenge == nil {
 		httputil.WriteErr(w, http.StatusUnauthorized, "invalid or expired verification")
 		return
 	}
 	approved, err := s.otp.Check(r.Context(), challenge.ProviderChallengeID, body.Code)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "verification unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "verification unavailable")
 		return
 	}
 	if !approved {

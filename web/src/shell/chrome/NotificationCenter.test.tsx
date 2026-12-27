@@ -90,6 +90,17 @@ describe('NotificationCenter', () => {
     });
   });
 
+  it('opens the link at once, without waiting for the read to be saved', async () => {
+    vi.mocked(api.markNotificationRead).mockReturnValueOnce(new Promise(() => {}));
+    const onNavigate = vi.fn();
+    render(<NotificationCenter onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Notifications' }));
+    fireEvent.click(await screen.findByText('Verifiable credential issued'));
+    expect(onNavigate).toHaveBeenCalledExactlyOnceWith('/credentials');
+    expect(api.markNotificationRead).toHaveBeenCalledWith('notif-1');
+    expect(screen.queryByRole('dialog', { name: 'Notification center' })).toBeNull();
+  });
+
   it('realigns to the right edge when the inbox expands beyond its previous phone width', async () => {
     vi.stubGlobal('visualViewport', undefined);
     vi.stubGlobal('innerWidth', 320);

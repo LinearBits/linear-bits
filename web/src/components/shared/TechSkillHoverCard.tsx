@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowRightIcon, MessageSquareTextIcon, SparklesIcon } from 'lucide-react';
 export interface TechSkillHoverInfo {
   id: string;
@@ -42,6 +42,23 @@ export function TechSkillHoverTrigger({
   const qCount = skill.interviewQuestions?.length ?? skill.interviewAngles?.length ?? 0;
   const curatedCount = skill.interviewQuestions?.filter((q) => q.source === 'curated').length ?? 0;
   const topBullet = skill.resumeSignals?.strongBulletPatterns?.[0];
+  const scale = skill.scaleProfile;
+  const scaleLine = [
+    scale?.latencyTier,
+    scale?.opsComplexity && `ops: ${scale.opsComplexity}`,
+    scale?.maturity,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [open]);
 
   return (
     <span
@@ -66,11 +83,8 @@ export function TechSkillHoverTrigger({
                   <span className="tech-cmdk-badge is-accent">On resume</span>
                 ) : null}
               </span>
-              {skill.scaleProfile ? (
-                <span className="block font-mono text-2xs text-ink3">
-                  {skill.scaleProfile.latencyTier} · ops: {skill.scaleProfile.opsComplexity} ·{' '}
-                  {skill.scaleProfile.maturity}
-                </span>
+              {scaleLine ? (
+                <span className="block font-mono text-2xs text-ink3">{scaleLine}</span>
               ) : null}
             </span>
           </span>
@@ -90,7 +104,8 @@ export function TechSkillHoverTrigger({
           <span className="mt-2 flex items-center justify-between gap-2 pt-1 text-2xs">
             <span className="inline-flex items-center gap-1 font-mono text-ink3">
               <MessageSquareTextIcon className="h-3 w-3" aria-hidden />
-              {qCount} Qs{curatedCount > 0 ? ` (${curatedCount} curated)` : ''}
+              {qCount} {qCount === 1 ? 'question' : 'questions'}
+              {curatedCount > 0 ? ` (${curatedCount} curated)` : ''}
             </span>
             <span className="inline-flex items-center gap-2">
               {onOpenQuestions ? (

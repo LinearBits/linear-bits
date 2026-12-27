@@ -149,6 +149,7 @@ export function QuickNotePopover() {
           )}
           <textarea
             ref={inputRef}
+            aria-label="Quick note"
             value={text}
             onChange={(e) => {
               keepOpen();

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -227,7 +228,7 @@ func (r *Repository) SaveAIProviderConfigForProfile(ctx context.Context, profile
 		return fmt.Errorf("invalid base URL")
 	}
 	label := strings.TrimSpace(input.Label)
-	if len(label) > 80 || strings.IndexFunc(label, unicode.IsControl) >= 0 {
+	if utf8.RuneCountInString(label) > 80 || strings.IndexFunc(label, unicode.IsControl) >= 0 {
 		return fmt.Errorf("invalid provider label")
 	}
 	if !crypto.SecretsEncryptionConfigured() {
@@ -381,7 +382,7 @@ func (r *Repository) updateAIProviderConfigForProfile(
 	if len(baseURL) > 500 || strings.IndexFunc(baseURL, unicode.IsControl) >= 0 {
 		return fmt.Errorf("invalid base URL")
 	}
-	if len(label) > 80 || strings.IndexFunc(label, unicode.IsControl) >= 0 {
+	if utf8.RuneCountInString(label) > 80 || strings.IndexFunc(label, unicode.IsControl) >= 0 {
 		return fmt.Errorf("invalid provider label")
 	}
 	tx, err := r.db.Pool().Begin(ctx)

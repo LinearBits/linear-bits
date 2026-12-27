@@ -41,6 +41,8 @@ jobs:
             ./web/public/seo-route-shells.json
             web/public/llms-full.txt
             ./web/public/llms-full.txt
+            backend/packs/catalog.json
+            ./backend/packs/catalog.json
             ./backend/db/migrations/*
             ./.git/*
             **/node_modules/*

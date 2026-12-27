@@ -51,6 +51,19 @@ describe('SystemDeepThoughtsDrawer', () => {
     expect(screen.queryByText(/Instagram/)).toBeNull();
   });
 
+  it('falls back to a reachable tab when the viewer stops being the host', () => {
+    const at = (isHost: boolean) => (
+      <CanvasCollabContext.Provider value={{ isCollaborating: true, isHost } as CanvasCollabApi}>
+        <SystemDeepThoughtsDrawer elements={[]} activeTemplateId={null} onClose={() => {}} />
+      </CanvasCollabContext.Provider>
+    );
+    const { rerender } = render(at(true));
+    fireEvent.click(screen.getByTestId('sketch-deep-tab-probes'));
+    rerender(at(false));
+    expect(screen.getByTestId('sketch-deep-panel-math')).toBeTruthy();
+    expect(screen.getByTestId('sketch-deep-tab-math').tabIndex).toBe(0);
+  });
+
   it('takes focus when it opens, closes on Escape and hands focus back', () => {
     const opener = document.createElement('button');
     document.body.append(opener);

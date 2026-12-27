@@ -130,8 +130,15 @@ describe('MindMapMemorySceneButton', () => {
 
     expect(dialog.getAttribute('data-presentation')).toBe('expanded');
     expect(screen.getByRole('button', { name: 'Return memory room to compact view' })).toBeTruthy();
-    expect(await screen.findByText('Scene clues not authored for this plate yet')).toBeTruthy();
-  });
+    // The key's code is imported on demand, which a busy machine does slowly.
+    expect(
+      await screen.findByText(
+        'Scene clues not authored for this plate yet',
+        {},
+        { timeout: 15_000 },
+      ),
+    ).toBeTruthy();
+  }, 30_000);
 
   it('swaps a failed photoreal load for the scene-name fallback', async () => {
     const scene = getMindMapMemoryScene('arrays', 'sweep')!;

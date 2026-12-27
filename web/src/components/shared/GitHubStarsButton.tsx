@@ -5,7 +5,8 @@ import './github-stars-button.css';
 /** Formats a star count in Supabase's compact style (`42`, `1.2K`, `116.1K`, `1.2M`). */
 export function formatGitHubStars(count: number): string {
   if (!Number.isFinite(count) || count < 0) return '0';
-  if (count >= 1_000_000) {
+  // 999,950 and up already rounds to "1000K".
+  if (count >= 999_950) {
     return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
   }
   if (count >= 1_000) {
@@ -40,7 +41,7 @@ export function GitHubStarsButtonView({
   const formattedCount = hasStars ? formatGitHubStars(stars) : null;
   const label = formattedCount ?? 'Star';
   const accessibleName = formattedCount
-    ? `LinearBits on GitHub (${formattedCount} stars)`
+    ? `LinearBits on GitHub (${formattedCount} ${stars === 1 ? 'star' : 'stars'})`
     : 'Star LinearBits on GitHub';
 
   return (

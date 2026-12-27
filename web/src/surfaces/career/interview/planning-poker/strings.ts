@@ -1,3 +1,5 @@
+import { countLabel } from '@/lib/utils/plural';
+
 /** English copy for the Planning Poker stage. The games locale stays in the arcade. */
 
 const band = (label: string, blurb: string, example: string) => ({ label, blurb, example });
@@ -23,7 +25,7 @@ export const pokerStrings = {
   summaryTitle: 'Planning Poker results',
   summaryEmpty: '_No stories estimated yet._',
   summaryTotal: (points: number, count: number) =>
-    `**Total points:** ${points} across ${count} stories`,
+    `**Total points:** ${points} across ${countLabel(count, 'story', 'stories')}`,
   deck: 'Deck',
   pickCard: 'Pick your card',
   waitingVotes: (voted: number, total: number) => `${voted} of ${total} voted`,
@@ -73,7 +75,7 @@ export const pokerStrings = {
   customDeckPlaceholder: 'e.g. 1 2 3 5 8 13',
   customDeckApply: 'Use deck',
   pasteMany: 'Tip: paste a list to add several stories at once.',
-  addedStories: (n: number) => `Added ${n} stories`,
+  addedStories: (n: number) => `Added ${countLabel(n, 'story', 'stories')}`,
   timerLabel: 'Timer',
   revealFlair: 'Countdown',
   revealFlairHint: 'Count down 3·2·1 before flipping the cards.',

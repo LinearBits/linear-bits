@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -121,7 +122,7 @@ func validMemberScript(id string, raw json.RawMessage) bool {
 		} `json:"versions"`
 	}
 	if json.Unmarshal(raw, &script) != nil || script.ID != id || strings.TrimSpace(script.Title) == "" ||
-		len(script.Title) > 200 || len(script.Versions) == 0 || len(script.Versions) > 60 {
+		utf8.RuneCountInString(script.Title) > 200 || len(script.Versions) == 0 || len(script.Versions) > 60 {
 		return false
 	}
 	for _, version := range script.Versions {
@@ -143,7 +144,7 @@ func (h *Handler) handleMemberYouTubeScripts(w http.ResponseWriter, r *http.Requ
 	}
 	items, err := store.List(r.Context(), actor.ID)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio scripts unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "studio scripts unavailable")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -166,11 +167,19 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 	}
 	var input memberYouTubeRecord
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMemberScriptBytes+4096))
-	if err != nil || json.Unmarshal(body, &input) != nil || input.Revision < 0 {
+	if err != nil {
+		writeStudioDecodeError(w, err, "invalid script payload")
+		return
+	}
+	if json.Unmarshal(body, &input) != nil || input.Revision < 0 {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid script payload")
 		return
 	}
 	if r.Method == http.MethodPut {
+		if len(input.Script) > maxMemberScriptBytes {
+			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, studioTooLargeMessage)
+			return
+		}
 		if !validMemberScript(id, input.Script) {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid script")
 			return
@@ -186,7 +195,7 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 			return
 		}
 		if err != nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "script could not be saved")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "script could not be saved")
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
@@ -203,7 +212,7 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "script could not be deleted")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "script could not be deleted")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

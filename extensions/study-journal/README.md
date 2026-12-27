@@ -17,6 +17,9 @@ It is the reference example of a full-stack module: a React front end built on
 | Settings, admin, and notifications | A settings tab, an operations view, and a reminder setting |
 | Events | Listens for opened and solved problems, and for completed lessons |
 
+**Use a template** in the editor adds one of the starter shapes from `src/entryTemplates.ts` under what is
+already written. `{{item}}` takes the entry's ID and each `[[blank]]` is there to type over.
+
 ## Turn it on
 
 The module is off by default. Its flag is `ext_study_journal_enabled`, which you can change under **Admin →

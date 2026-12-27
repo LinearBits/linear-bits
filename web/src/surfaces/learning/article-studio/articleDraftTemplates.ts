@@ -27,7 +27,7 @@ export function createDefaultSceneStop(
     supportCast: 'leo',
     interaction: 'Tya and Leo test the mechanism on a physical brass model.',
     art: DEFAULT_SCENE_SRC,
-    action: 'Tya traces the route on the workbench while Leo checks the counterweight.',
+    action: 'traces the route on the workbench while Leo checks the counterweight.',
     meaning: 'A concrete spatial anchor turns an abstract rule into a retrievable cue.',
     probe: 'What physical cue makes this step impossible to confuse with the last one?',
     beat: sectionTitle,

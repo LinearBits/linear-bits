@@ -137,7 +137,7 @@ function ToastItem({
       style={{
         transform,
         opacity,
-        touchAction: 'none',
+        touchAction: 'pan-y',
         userSelect: dragging ? 'none' : undefined,
       }}
       className={cx(

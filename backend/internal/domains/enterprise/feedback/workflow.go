@@ -389,7 +389,7 @@ func (h *Handler) handleSavedReplySave(w http.ResponseWriter, r *http.Request) {
 		Body  string `json:"body"`
 	}
 	if err := decodeLimitedJSON(r, &in); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this saved reply is too long; shorten it")
 		return
 	}
 	title := singleLine(stripControl(strings.TrimSpace(in.Title)))
@@ -470,7 +470,7 @@ func (h *Handler) handleReporterRating(w http.ResponseWriter, r *http.Request) {
 		Comment string `json:"comment"`
 	}
 	if err := decodeLimitedJSON(r, &in); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this comment is too long to send; shorten it")
 		return
 	}
 	if in.Score < 1 || in.Score > 5 {

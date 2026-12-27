@@ -8,15 +8,9 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-
-function PeerInitials({ name }: { name: string }) {
-  const parts = name.trim().split(/\s+/);
-  const initials =
-    parts.length >= 2
-      ? `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`
-      : name.slice(0, 2);
-  return <>{(initials || '?').toUpperCase()}</>;
-}
+import { initialsOf } from '@/lib/utils/initials';
+import { chordHint } from '@/lib/utils/keyboard';
+import { countLabel } from '@/lib/utils/plural';
 
 interface CollabCapsuleViewSummary {
   isCollaborating: boolean;
@@ -87,14 +81,20 @@ export function CollabCapsuleButton({
   onNavigate,
 }: CollabCapsuleButtonProps) {
   const [now, setNow] = useState(() => Date.now());
-  const timerRunning = Boolean(summary.timer?.running && summary.timer.endsAt != null);
+  const timerEndsAt = summary.timer?.endsAt ?? null;
+  const timerRunning = Boolean(summary.timer?.running && timerEndsAt != null);
   useEffect(() => {
     if (!timerRunning) return;
     setNow(Date.now());
-    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    const id = window.setInterval(() => {
+      const current = Date.now();
+      setNow(current);
+      if (timerEndsAt != null && current >= timerEndsAt) window.clearInterval(id);
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [timerRunning]);
+  }, [timerRunning, timerEndsAt]);
 
+  const hubShortcut = chordHint('⌘⇧L');
   const countdown = countdownText(summary.timer, now);
   const remotePeers = summary.peers.filter((p) => !p.isSelf);
   const visiblePeers = remotePeers.slice(0, compact ? 2 : 3);
@@ -114,7 +114,7 @@ export function CollabCapsuleButton({
         type="button"
         onClick={() => onOpenHub('overview')}
         data-testid="collab-capsule-idle"
-        title="Collaboration · Start, join, or schedule (⌘⇧L)"
+        title={`Collaboration · Start, join, or schedule (${hubShortcut})`}
         aria-label="Open collaboration hub"
         className={cn(
           'inline-flex items-center justify-center rounded-full border border-edge bg-panel text-xs font-medium text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink',
@@ -146,6 +146,13 @@ export function CollabCapsuleButton({
         : compact
           ? `${Math.max(1, summary.peers.length)}`
           : 'Live';
+  const statusName = !summary.isCollaborating
+    ? 'Joining…'
+    : summary.persistenceError
+      ? 'Save issue'
+      : summary.syncError
+        ? 'Sync issue'
+        : `${summary.readOnly ? 'View only' : 'Live'}, ${countLabel(Math.max(1, summary.peers.length), 'person', 'people')}`;
   return (
     <div
       data-testid="collab-capsule-live"
@@ -166,14 +173,15 @@ export function CollabCapsuleButton({
         type="button"
         onClick={() => onOpenHub('room')}
         className="inline-flex items-center gap-1.5 rounded-full px-1 py-0.5 text-left hover:bg-panel/60"
+        aria-label={`${statusName}${summary.locked ? ', board locked' : ''}${countdown ? `, timer ${countdown}` : ''}. Open Collaboration Hub`}
         title={
           summary.persistenceError
-            ? `${summary.persistenceError} · Open Collaboration Hub (⌘⇧L)`
+            ? `${summary.persistenceError} · Open Collaboration Hub (${hubShortcut})`
             : degraded
-              ? 'Live sync interrupted · Open Collaboration Hub (⌘⇧L)'
+              ? `Live sync interrupted · Open Collaboration Hub (${hubShortcut})`
               : summary.room
-                ? `Room ${summary.room} · Open Collaboration Hub (⌘⇧L)`
-                : 'Open Collaboration Hub (⌘⇧L)'
+                ? `Room ${summary.room} · Open Collaboration Hub (${hubShortcut})`
+                : `Open Collaboration Hub (${hubShortcut})`
         }
       >
         <span
@@ -190,9 +198,7 @@ export function CollabCapsuleButton({
           aria-hidden
         />
         <span className="font-semibold text-ink">{statusLabel}</span>
-        {summary.locked ? (
-          <LockIcon className="size-3 text-warn" aria-label="Board locked" />
-        ) : null}
+        {summary.locked ? <LockIcon className="size-3 text-warn" aria-hidden /> : null}
         {countdown ? (
           <span className="inline-flex items-center gap-0.5 font-mono text-[11px] tabular-nums text-ink2">
             <ClockIcon className="size-3" aria-hidden />
@@ -202,7 +208,7 @@ export function CollabCapsuleButton({
       </button>
 
       {visiblePeers.length > 0 ? (
-        <div className="flex items-center pl-0.5" aria-label="Collaborators in room">
+        <div role="group" className="flex items-center pl-0.5" aria-label="Collaborators in room">
           {visiblePeers.map((peer) => {
             const isFollowing = summary.followId === peer.id;
             const locLabel = peer.location?.title ? ` · on ${peer.location.title}` : '';
@@ -221,7 +227,7 @@ export function CollabCapsuleButton({
                 )}
                 style={{ backgroundColor: peer.color }}
               >
-                <PeerInitials name={peer.name} />
+                {initialsOf(peer.name)}
               </button>
             );
           })}
@@ -231,7 +237,8 @@ export function CollabCapsuleButton({
               type="button"
               onClick={() => onOpenHub('people')}
               className="-ml-1 inline-flex size-5 items-center justify-center rounded-full border border-panel bg-panel2 text-[9px] font-bold text-ink2"
-              title={`${overflowCount} more collaborators`}
+              title={`${overflowCount} more ${overflowCount === 1 ? 'collaborator' : 'collaborators'}`}
+              aria-label={`Show ${overflowCount} more ${overflowCount === 1 ? 'collaborator' : 'collaborators'}`}
             >
               +{overflowCount}
             </button>
@@ -246,6 +253,7 @@ export function CollabCapsuleButton({
           onClick={() => onNavigate(peerElsewhere.location!.url)}
           className="inline-flex h-5 items-center gap-1 rounded-full bg-accentbg px-1.5 text-[11px] font-semibold text-accent hover:brightness-105"
           title={`${peerElsewhere.name} is on ${peerElsewhere.location.title} · Jump there`}
+          aria-label={`Jump to ${peerElsewhere.name} on ${peerElsewhere.location.title}`}
         >
           <CompassIcon className="size-3 shrink-0" aria-hidden />
           {compact ? null : <span className="max-w-[84px] truncate">Jump</span>}
@@ -259,7 +267,7 @@ export function CollabCapsuleButton({
           onClick={() => onOpenHub('chat')}
           className="inline-flex h-5 items-center gap-0.5 rounded-full bg-accentbg px-1.5 text-[11px] font-bold tabular-nums text-accent"
           title={`${unreadChat} unread chat message${unreadChat === 1 ? '' : 's'}`}
-          aria-label={`${unreadChat} unread messages`}
+          aria-label={`${unreadChat} unread message${unreadChat === 1 ? '' : 's'}`}
         >
           <MessageSquareIcon className="size-3" aria-hidden />
           {unreadChat}
@@ -273,6 +281,7 @@ export function CollabCapsuleButton({
           onClick={() => onOpenHub('comments')}
           className="inline-flex h-5 items-center gap-0.5 rounded-full bg-panel2 px-1.5 text-[11px] font-semibold tabular-nums text-ink2 hover:text-ink"
           title={`${summary.openCommentCount} open comment${summary.openCommentCount === 1 ? '' : 's'}`}
+          aria-label={`${summary.openCommentCount} open comment${summary.openCommentCount === 1 ? '' : 's'}`}
         >
           <span>{summary.openCommentCount}</span>
         </button>
@@ -283,7 +292,7 @@ export function CollabCapsuleButton({
         type="button"
         onClick={() => onOpenHub('room')}
         className="inline-flex size-5 items-center justify-center rounded-full text-ink2 hover:bg-panel2 hover:text-ink"
-        title="Share, chat & tools (⌘⇧L)"
+        title={`Share, chat & tools (${hubShortcut})`}
         aria-label="Open collaboration tools"
       >
         <Share2Icon className="size-3" aria-hidden />

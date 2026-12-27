@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   ArrowLeftIcon,
   BookOpenIcon,
@@ -128,11 +129,11 @@ export function TechReaderToolbar({
             type="button"
             className="tech-cmdk-trigger"
             onClick={onOpenCommandPalette}
-            aria-label="Quick search encyclopedia (Command K)"
+            aria-label={`Quick search encyclopedia (${chordHint('⌘K')})`}
           >
             <SearchIcon className="size-3.5 text-ink3" aria-hidden />
             <span className="max-sm:hidden">Search topics and questions…</span>
-            <kbd className="max-md:hidden">⌘K</kbd>
+            <kbd className="max-md:hidden">{chordHint('⌘K')}</kbd>
           </button>
           {resumeMatchCount > 0 ? (
             <div className="flex items-center gap-1">

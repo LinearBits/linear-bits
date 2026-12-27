@@ -25,8 +25,9 @@ describe('interview setup helpers', () => {
     );
   });
 
-  it('formats a calendar day as a short English date', () => {
-    expect(formatInterviewDay('2026-03-12')).toBe('12 Mar');
+  it('formats a calendar day in the locale order, without the year', () => {
+    expect(formatInterviewDay('2026-03-12', 'en-US')).toBe('Mar 12');
+    expect(formatInterviewDay('2026-03-12', 'en-GB')).toBe('12 Mar');
     expect(formatInterviewDay('not-a-date')).toBeNull();
   });
 
@@ -40,7 +41,9 @@ describe('interview setup helpers', () => {
         { ...DEFAULT_LEARNING_PROFILE, interviewDate: '2026-03-12' },
         new Date(2026, 2, 1),
       ),
-    ).toBe('Use hosted verification while you prepare for your interview on 12 Mar.');
+    ).toBe(
+      `Use hosted verification while you prepare for your interview on ${formatInterviewDay('2026-03-12')}.`,
+    );
     expect(
       interviewUpgradeLede(
         {
@@ -50,7 +53,9 @@ describe('interview setup helpers', () => {
         },
         new Date(2026, 2, 1),
       ),
-    ).toBe('Use hosted verification while you prepare for your Google interview on 12 Mar.');
+    ).toBe(
+      `Use hosted verification while you prepare for your Google interview on ${formatInterviewDay('2026-03-12')}.`,
+    );
   });
 
   it('labels the header chip from company, date, or both', () => {

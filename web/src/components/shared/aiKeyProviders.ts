@@ -159,7 +159,7 @@ export function validateKeyFormatHint(provider: AIProviderId, raw: string): stri
   }
   const owner = detectProviderFromKey(key);
   if (owner && owner !== provider) {
-    return `This key prefix belongs to ${owner}, not ${provider}.`;
+    return `This looks like a key from ${AI_PROVIDER_KEY_GUIDES[owner].appName}, not ${AI_PROVIDER_KEY_GUIDES[provider].appName}.`;
   }
   return null;
 }

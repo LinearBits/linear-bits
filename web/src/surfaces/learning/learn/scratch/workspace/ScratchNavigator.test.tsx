@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
@@ -15,6 +15,8 @@ import {
   setMultiScratchScope,
   createScratch,
 } from '@/store/persistence/multiScratchStore';
+import { resetTemplateLibrariesForTests, templateLibrary } from '@/lib/templates';
+import { ToastProvider } from '@/shell/ToastProvider';
 import { scratchViewId } from '@/store/persistence/scratchViews';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { ScratchWorkspace } from './ScratchWorkspace';
@@ -508,5 +510,65 @@ function twoSum(nums: number[], target: number): number[] {
     expect(
       within(screen.getByRole('navigation', { name: 'Scratch navigator' })).getByRole('searchbox'),
     ).toBe(document.activeElement);
+  });
+});
+
+describe('saving a pad as a template', () => {
+  // Loaded on demand; a cold import on a busy machine outlasts the default wait.
+  beforeAll(async () => {
+    await import('../templates/SaveScratchTemplate');
+  }, 60_000);
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetMultiScratchesForTests();
+    resetTemplateLibrariesForTests();
+    setLiveCatalog(staticCatalog, 'static');
+    Object.assign(mockAccess, FREE, { planUnresolved: false, needsSignIn: false });
+  });
+
+  const openSave = (title: string) => {
+    fireEvent.contextMenu(screen.getByRole('button', { name: new RegExp(`^${title}`) }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Save as template' }));
+  };
+
+  it('keeps the code and leaves the pad as it is', async () => {
+    const pad = createScratch({
+      title: 'Heap drill',
+      type: 'code',
+      codeLang: 'python',
+      content: 'import heapq',
+      tags: ['heap'],
+    });
+    renderWorkspace();
+    openSave('Heap drill');
+    const dialog = await screen.findByRole('dialog', { name: 'Save as template' });
+    fireEvent.change(within(dialog).getByLabelText(/^Name/), { target: { value: 'Heap start' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save template' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(templateLibrary('learn', 'scratch').getState().items[0]).toMatchObject({
+      title: 'Heap start',
+      category: 'code',
+      payload: { title: 'Heap drill', codeLang: 'python', content: 'import heapq', tags: ['heap'] },
+    });
+    expect(getMultiScratches().find((item) => item.id === pad.id)?.content).toBe('import heapq');
+  });
+
+  it('says why a pad that is too large is not saved', async () => {
+    createScratch({ title: 'Long log', type: 'code', content: 'x'.repeat(30_000) });
+    render(
+      <ToastProvider>
+        <ScratchWorkspace
+          variant="page"
+          accountSyncReady
+          onOpenProblem={vi.fn()}
+          onOpenRoom={vi.fn()}
+          onBrowse={vi.fn()}
+        />
+      </ToastProvider>,
+    );
+    openSave('Long log');
+    expect(await screen.findByText(/times the size a template can hold/)).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

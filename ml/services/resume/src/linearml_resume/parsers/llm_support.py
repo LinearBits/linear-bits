@@ -361,6 +361,18 @@ def _response_content(provider: str, response: Mapping[str, Any]) -> str:
     return value.strip()
 
 
+def _response_truncated(provider: str, response: Mapping[str, Any]) -> bool:
+    """Whether the provider stopped because it reached the output token limit."""
+    try:
+        if provider == "anthropic":
+            return response["stop_reason"] == "max_tokens"
+        if provider == "gemini":
+            return response["candidates"][0]["finishReason"] == "MAX_TOKENS"
+        return response["choices"][0]["finish_reason"] == "length"
+    except (KeyError, IndexError, TypeError):
+        return False
+
+
 def _strings(value: Any) -> list[str]:
     if not isinstance(value, list):
         return []

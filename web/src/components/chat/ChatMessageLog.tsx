@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject, type UIEvent } from 'react';
 import { cn } from '@/lib/utils/cn';
 
 interface ChatLogMessage {
@@ -38,16 +38,29 @@ export function ChatMessageLog({
   const internalRef = useRef<HTMLDivElement>(null);
   const resolvedRef = logRef ?? internalRef;
 
+  const isOwn = (m: ChatLogMessage) => selfId != null && (m.authorKey ?? m.fromId) === selfId;
+
+  const last = messages[messages.length - 1];
+  const lastId = last?.id;
+  const lastIsOwn = last ? isOwn(last) : false;
+  // Where the reader stood before the newest message arrived. Measured on
+  // scroll, not after the append: a tall message would read as "scrolled up".
+  const followsRef = useRef(true);
+
+  // Keyed by the newest id, not the count: a capped history keeps its length.
   useEffect(() => {
     const el = resolvedRef.current;
-    if (!el) return;
-    const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (distanceFromBottom < 80) {
+    if (!el || !lastId) return;
+    if (followsRef.current || lastIsOwn) {
       el.scrollTop = el.scrollHeight;
+      followsRef.current = true;
     }
-  }, [messages.length, resolvedRef]);
+  }, [lastId, lastIsOwn, resolvedRef]);
 
-  const isOwn = (m: ChatLogMessage) => selfId != null && (m.authorKey ?? m.fromId) === selfId;
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    followsRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
 
   if (messages.length === 0) {
     return (
@@ -67,6 +80,7 @@ export function ChatMessageLog({
     return (
       <div
         ref={resolvedRef}
+        onScroll={onScroll}
         className={cn('chat-message-log chat-message-log--bubble', className)}
         aria-live="polite"
       >
@@ -108,6 +122,7 @@ export function ChatMessageLog({
   return (
     <div
       ref={resolvedRef}
+      onScroll={onScroll}
       className={cn('chat-message-log chat-message-log--inline', className)}
       aria-live="polite"
     >

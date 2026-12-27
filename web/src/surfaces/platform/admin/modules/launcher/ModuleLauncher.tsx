@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   useCallback,
   useEffect,
@@ -379,7 +380,7 @@ export function ModuleLauncher() {
                 </button>
               ) : (
                 <kbd className="absolute right-2 top-1/2 -translate-y-1/2 rounded border border-edge bg-panel px-1 py-0.5 font-mono text-[10px] text-ink3">
-                  ⌘/
+                  {chordHint('⌘/')}
                 </kbd>
               )}
             </label>

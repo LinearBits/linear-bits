@@ -1,3 +1,4 @@
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import {
   ActivityIcon,
@@ -51,6 +52,12 @@ function openHubTab(tab: HubTab): void {
   replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
 }
 
+function tokenExpiry(expiresAt: string): string {
+  const at = new Date(expiresAt);
+  if (Number.isNaN(at.getTime())) return 'Expiry unknown';
+  return `${at.getTime() <= Date.now() ? 'Expired' : 'Expires'} ${at.toLocaleDateString()}`;
+}
+
 export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const tab = useSyncExternalStore(watchHubTab, readHubTab);
   const [overview, setOverview] = useState<McpOverviewResponse | null>(null);
@@ -68,6 +75,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
   const [patError, setPatError] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
   const [busyConnectId, setBusyConnectId] = useState<string | null>(null);
+  const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
 
   const loadOverview = useCallback(() => {
@@ -89,8 +97,10 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
 
   const loadAudit = useCallback(() => {
     setAuditError(null);
+    setAuditLoading(true);
     listMcpAuditLogs(50)
       .then((res) => setAuditEntries(res.entries ?? []))
+      .finally(() => setAuditLoading(false))
       .catch((e) => setAuditError(e instanceof Error ? e.message : 'Could not load audit log.'));
   }, []);
 
@@ -124,8 +134,14 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
     }
   };
 
-  const handleRevokePat = async (id: string) => {
+  const handleRevokePat = async (id: string, name: string) => {
     if (readOnly || busyConnectId) return;
+    const confirmed = await requestConfirm({
+      title: `Revoke “${name}”?`,
+      body: 'Anything that signs in with this token stops working right away. This cannot be undone.',
+      confirmLabel: 'Revoke token',
+    });
+    if (!confirmed) return;
     setConnectError(null);
     setBusyConnectId(`pat:${id}`);
     try {
@@ -138,8 +154,14 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
     }
   };
 
-  const handleDisconnectApp = async (clientId: string) => {
+  const handleDisconnectApp = async (clientId: string, name: string) => {
     if (readOnly || busyConnectId) return;
+    const confirmed = await requestConfirm({
+      title: `Disconnect ${name}?`,
+      body: `${name} loses access to your account and has to be connected again.`,
+      confirmLabel: 'Disconnect',
+    });
+    if (!confirmed) return;
     setConnectError(null);
     setBusyConnectId(`app:${clientId}`);
     try {
@@ -161,7 +183,7 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
     );
   }
 
-  if (error || !overview) {
+  if (!overview) {
     return (
       <section className="pf-card" aria-label="MCP Hub">
         <p className="text-sm text-ink2">{error ?? 'MCP Hub unavailable.'}</p>
@@ -221,6 +243,15 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
         />
       </div>
 
+      {error ? (
+        <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-bad">
+          <span>{error}</span>
+          <Button variant="ghost" onClick={loadOverview}>
+            Retry
+          </Button>
+        </div>
+      ) : null}
+
       <div {...tabPanelProps('mcp-hub', tab)}>
         {tab === 'connect' ? (
           <div className="flex flex-col gap-5">
@@ -273,7 +304,8 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                       <Button
                         variant="ghost"
                         disabled={readOnly || busyConnectId === `app:${app.clientId}`}
-                        onClick={() => void handleDisconnectApp(app.clientId)}
+                        aria-label={`Disconnect ${app.clientName}`}
+                        onClick={() => void handleDisconnectApp(app.clientId, app.clientName)}
                       >
                         Disconnect
                       </Button>
@@ -392,13 +424,15 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
                           {tok.tokenPrefix}
                         </code>
                         <span className="mt-0.5 block text-foreground-lighter">
-                          {permissionSummary(tok.scopes)}
+                          {permissionSummary(tok.scopes)} ·{' '}
+                          {tok.expiresAt ? tokenExpiry(tok.expiresAt) : 'No expiry'}
                         </span>
                       </div>
                       <Button
                         variant="ghost"
                         disabled={readOnly || busyConnectId === `pat:${tok.id}`}
-                        onClick={() => void handleRevokePat(tok.id)}
+                        aria-label={`Revoke ${tok.name}`}
+                        onClick={() => void handleRevokePat(tok.id, tok.name)}
                       >
                         Revoke
                       </Button>
@@ -425,7 +459,12 @@ export function McpHubSection({ readOnly = false }: { readOnly?: boolean }) {
         {tab === 'playground' ? <McpPlaygroundPanel refreshKey={playgroundRefresh} /> : null}
 
         {tab === 'audit' ? (
-          <McpAuditLogPanel entries={auditEntries} error={auditError} onRefresh={loadAudit} />
+          <McpAuditLogPanel
+            entries={auditEntries}
+            loading={auditLoading}
+            error={auditError}
+            onRefresh={loadAudit}
+          />
         ) : null}
       </div>
     </section>

@@ -20,15 +20,20 @@ export function toCsvCell(value: ExportRow[string]): string {
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
+/** Every column any row has: a value missing from the first row is still a column. */
+function columnsOf(rows: readonly ExportRow[]): string[] {
+  return [...new Set(rows.flatMap((row) => Object.keys(row)))];
+}
+
 export function rowsToCsv(rows: readonly ExportRow[]): string {
-  const columns = Object.keys(rows[0] ?? {});
+  const columns = columnsOf(rows);
   return [columns.map(toCsvCell), ...rows.map((row) => columns.map((key) => toCsvCell(row[key])))]
     .map((cells) => cells.join(','))
     .join('\n');
 }
 
 export function rowsToMarkdown(rows: readonly ExportRow[]): string {
-  const columns = Object.keys(rows[0] ?? {});
+  const columns = columnsOf(rows);
   const line = (cells: readonly string[]) => `| ${cells.join(' | ')} |`;
   const cell = (value: ExportRow[string]) =>
     (value == null ? '' : String(value))
@@ -43,7 +48,10 @@ export function rowsToMarkdown(rows: readonly ExportRow[]): string {
 }
 
 function downloadCsv(rows: readonly ExportRow[], fileName: string) {
-  const url = URL.createObjectURL(new Blob([rowsToCsv(rows)], { type: 'text/csv;charset=utf-8;' }));
+  // Excel reads a CSV as UTF-8 only when it starts with a byte order mark.
+  const url = URL.createObjectURL(
+    new Blob(['\uFEFF', rowsToCsv(rows)], { type: 'text/csv;charset=utf-8;' }),
+  );
   const link = document.createElement('a');
   link.href = url;
   link.download = `${fileName}.csv`;

@@ -225,6 +225,12 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
       })
       .then((res) => {
         if (controller.signal.aborted) return;
+        // The last record on the last page was deleted: show the page before it.
+        const lastPage = Math.max(1, Math.ceil(res.total / pageSize));
+        if (res.items.length === 0 && page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
         setRows(res.items);
         setTotal(res.total);
         setLoading(false);

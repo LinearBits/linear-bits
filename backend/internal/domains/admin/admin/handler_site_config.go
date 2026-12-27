@@ -170,7 +170,7 @@ func (h *Handler) handlePutSiteConfig(w http.ResponseWriter, r *http.Request) {
 	}
 	var body json.RawMessage
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "the site settings are over the 2 MB save limit")
 		return
 	}
 	patch, expectedVersion, err := splitSiteConfigSave(body)

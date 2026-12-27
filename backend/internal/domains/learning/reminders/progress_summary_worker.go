@@ -32,7 +32,11 @@ const (
 
 func NewProgressSummaryWorker(pool *pgxpool.Pool, baseURL string, opts ...ProgressSummaryOption) *ProgressSummaryWorker {
 	endpoint, err := url.Parse(config.LoadOrigins().APIPublicURL)
-	if pool == nil || err != nil || endpoint.Scheme != "https" || endpoint.Host == "" {
+	if pool == nil {
+		return nil
+	}
+	if err != nil || endpoint.Scheme != "https" || endpoint.Host == "" {
+		slog.Warn("progress summary worker not started: API_PUBLIC_URL is not an https URL, so no unsubscribe link can be built")
 		return nil
 	}
 	w := &ProgressSummaryWorker{pool: pool, baseURL: strings.TrimRight(baseURL, "/")}

@@ -10,6 +10,8 @@ import {
   primaryBtnCls,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { SCENE_EDIT_REASONS } from '@admin/shell/forms/readyReasons';
 import { resolveSceneImageSrc } from '@/lib/memory/sceneImageSrc';
 import { editorFailureMessage } from '../contentEditorChrome';
 import { AdminArtwork } from './AdminArtwork';
@@ -388,6 +390,13 @@ export function SceneEditor({
               onChange={(event) => update('reason', event.target.value)}
             />
           </Field>
+          <ReasonPicks
+            className="sm:col-span-2"
+            reasons={SCENE_EDIT_REASONS}
+            value={draft.reason}
+            disabled={saving}
+            onPick={(reason) => update('reason', reason)}
+          />
         </div>
 
         <div className="space-y-2">

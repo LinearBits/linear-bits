@@ -124,7 +124,12 @@ func decodeStudyListJSON(w http.ResponseWriter, r *http.Request, dst any) bool {
 	dec := json.NewDecoder(r.Body)
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json payload")
+		var tooLarge *http.MaxBytesError
+		if errors.As(err, &tooLarge) {
+			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "this study list is too large; remove some items and try again")
+		} else {
+			httputil.WriteErr(w, http.StatusBadRequest, "invalid json payload")
+		}
 		return false
 	}
 	return true

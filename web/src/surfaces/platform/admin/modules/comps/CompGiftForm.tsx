@@ -2,6 +2,8 @@ import { GiftIcon, Loader2Icon, SendIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { COMP_NOTES } from '@admin/shell/forms/readyReasons';
 import { cn } from '@admin/lib/cn';
 import { COMP_DURATIONS, type CompDuration } from './compsApi';
 
@@ -94,9 +96,16 @@ export function CompGiftForm({
           value={note}
           maxLength={500}
           onChange={(e) => onNoteChange(e.target.value)}
-          placeholder="Thanks for the detailed bug report — here's a month on us."
+          placeholder="Thanks for the detailed bug report. Here is a month on us."
         />
       </Field>
+      <ReasonPicks
+        label="Ready notes"
+        reasons={COMP_NOTES}
+        value={note}
+        maxLength={500}
+        onPick={onNoteChange}
+      />
       <button
         tabIndex={!canSend ? -1 : 0}
         type="button"

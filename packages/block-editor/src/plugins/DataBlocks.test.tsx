@@ -62,3 +62,24 @@ describe('blocks drawn from stored numbers', () => {
     expect(container.querySelector<HTMLElement>('[style*="width"]')?.style.width).toBe('100%');
   });
 });
+
+describe('ratings and progress', () => {
+  it('clears a rating with the current star', () => {
+    const onUpdate = vi.fn();
+    const block = { id: 'r', type: 'rating', content: '', props: { rating: 3 } } as Block;
+    render(<RatingBlock block={block} onUpdate={onUpdate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Rate 3 of 5, press to clear' }));
+    expect(onUpdate).toHaveBeenCalledWith({ props: { rating: 0 } });
+    fireEvent.click(screen.getByRole('button', { name: 'Rate 4 of 5' }));
+    expect(onUpdate).toHaveBeenLastCalledWith({ props: { rating: 4 } });
+  });
+
+  it('draws a progress bar whose stored color is unknown', () => {
+    const block = { id: 'p', type: 'progress', content: '', props: { value: 40, color: 'teal' } };
+    const { container } = render(<ProgressBlock block={block as Block} onUpdate={vi.fn()} />);
+    expect(container.querySelector('.bg-blue-500')).toBeTruthy();
+    expect(screen.getByRole('slider', { name: 'Progress' }).getAttribute('aria-valuetext')).toBe(
+      '40%',
+    );
+  });
+});

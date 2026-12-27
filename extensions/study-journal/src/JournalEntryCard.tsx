@@ -48,9 +48,13 @@ export function JournalEntryCard({
   );
   const notes = (
     <>
-      <p className="text-sm leading-relaxed text-ink">{entry.takeaway}</p>
+      <p className="whitespace-pre-line break-words text-sm leading-relaxed text-ink">
+        {entry.takeaway}
+      </p>
       {showInvariant && entry.invariantNote ? (
-        <p className="text-xs leading-relaxed text-ink3">Invariant: {entry.invariantNote}</p>
+        <p className="whitespace-pre-line break-words text-xs leading-relaxed text-ink3">
+          Invariant: {entry.invariantNote}
+        </p>
       ) : null}
     </>
   );

@@ -140,7 +140,7 @@ export function EncyclopediaHubHome({
           mode={hubMode}
           skills={skills}
           onSelectSkill={onSelect}
-          onCopyText={copy}
+          onCopyText={(text) => void copy(text)}
           copied={copied}
         />
       ) : (

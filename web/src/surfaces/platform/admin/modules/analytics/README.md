@@ -43,7 +43,13 @@ closed period has one durable delivery key; both digests start disabled. `APP_UR
 unavailable without one. Nonproduction automatic delivery follows the platform report's QA gate.
 Owners can review the count of verified accounts that opted into product updates, then queue a text
 announcement. Starter templates live in `public.admin_product_update_starters` with portable
-`{{APP_URL}}` placeholders resolved per deployment, editable inline from the composer (owner only). The notification outbox checks each recipient's preference again before delivery.
+`{{APP_URL}}` placeholders resolved per deployment, editable inline from the composer (owner only).
+**Browse all** adds a library of ready updates and the operator's own saved ones. The library lives in
+code twice, in `productUpdateTemplates.ts` and `product_update_starters.go`, and
+`productUpdateParity.test.ts` fails when they differ. Starters are filled by the shared template engine;
+a starter's unanswered `[[blank]]` stays visible in the draft and stops it from being queued. The
+browser preview and the Go email body are both checked against `engagement/testdata/product_update_render.json`.
+The notification outbox checks each recipient's preference again before delivery.
 Learners manage product updates and weekly progress summaries independently in Profile; both start
 off, and every message carries an unsubscribe link. Weekly progress counts complete UTC days and
 sends after Monday 09:00 in the learner's selected time zone. The Email tab reports current

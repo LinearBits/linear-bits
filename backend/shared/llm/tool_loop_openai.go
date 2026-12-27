@@ -126,6 +126,7 @@ func (c *Client) runToolLoopOpenAI(ctx context.Context, opts ToolLoopOptions, co
 			calls = calls[:maxToolCallsPerRound]
 		}
 		recordedCalls := make([]ToolCall, 0, len(calls))
+		badArguments := make([]bool, len(calls))
 		for i := range calls {
 			if strings.TrimSpace(calls[i].ID) == "" {
 				calls[i].ID = fmt.Sprintf("call_%d_%d", round, i)
@@ -133,6 +134,7 @@ func (c *Client) runToolLoopOpenAI(ctx context.Context, opts ToolLoopOptions, co
 			tc := calls[i]
 			args := json.RawMessage(strings.TrimSpace(tc.Function.Arguments))
 			if len(args) == 0 || !json.Valid(args) {
+				badArguments[i] = len(args) > 0
 				args = json.RawMessage(`{}`)
 			}
 			recordedCalls = append(recordedCalls, ToolCall{
@@ -152,7 +154,7 @@ func (c *Client) runToolLoopOpenAI(ctx context.Context, opts ToolLoopOptions, co
 			ToolCalls: recordedCalls,
 		})
 
-		for _, tc := range recordedCalls {
+		for i, tc := range recordedCalls {
 			if opts.OnEvent != nil {
 				opts.OnEvent(ToolLoopEvent{
 					Type:       "tool_start",
@@ -162,11 +164,7 @@ func (c *Client) runToolLoopOpenAI(ctx context.Context, opts ToolLoopOptions, co
 				})
 			}
 			start := time.Now()
-			outcome, err := opts.Exec(ctx, ToolCallRequest{
-				ID:        tc.ID,
-				Name:      tc.Name,
-				Arguments: tc.Arguments,
-			})
+			outcome, err := execTool(ctx, opts, tc, badArguments[i])
 			dur := int(time.Since(start).Milliseconds())
 			if err != nil {
 				msg := clampToolOutput("Error: " + err.Error())

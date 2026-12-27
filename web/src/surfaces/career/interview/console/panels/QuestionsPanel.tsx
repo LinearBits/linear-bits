@@ -55,6 +55,7 @@ function LibrarySection({ onAdd }: { onAdd: (text: string, category: QuestionCat
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search curated questions"
               placeholder="Search curated questions…"
               className={cn(
                 'w-full border border-edge bg-secondary py-1 pl-6 pr-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',
@@ -244,6 +245,7 @@ function QuestionsBodyView({ notes }: { notes: string | null }) {
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
+        aria-label="New question"
         placeholder="Add a question to your bank…"
         rows={2}
         className={cn(

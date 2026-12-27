@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   Fragment,
   memo,
@@ -451,7 +452,7 @@ const IdeaLinkLabel = memo(function IdeaLinkLabel({
               className="idea-link-hover__button"
               data-action="delete"
               aria-label={name ? `Delete connection ${name}` : 'Delete this connection'}
-              title="Delete connection (undo with ⌘Z)"
+              title={`Delete connection (undo with ${chordHint('⌘Z')})`}
               onClick={() => onDeleteLink(link.id)}
             >
               <XIcon size={12} strokeWidth={2.6} />

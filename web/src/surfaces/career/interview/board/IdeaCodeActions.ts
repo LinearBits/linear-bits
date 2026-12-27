@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import {
   ALargeSmallIcon,
   ClipboardListIcon,
@@ -263,7 +264,7 @@ function snippetActions(props: IdeaNodeBodyProps): IdeaNodeAction[] {
       icon: ClipboardListIcon,
       group: 'session',
       run: () => {
-        const facts = [lang.label, `${countLines(code)} lines`, complexityLine(note)]
+        const facts = [lang.label, countLabel(countLines(code), 'line'), complexityLine(note)]
           .filter(Boolean)
           .join(' · ');
         const signature = codeSignature(code, language);

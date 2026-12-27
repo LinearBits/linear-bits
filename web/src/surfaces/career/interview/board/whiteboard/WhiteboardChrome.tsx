@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { memo } from 'react';
 import {
   ArrowRightIcon,
@@ -262,7 +263,9 @@ export function PenBar({
         type="button"
         className="idea-sketch__btn"
         data-confirm={confirmingClear || undefined}
-        aria-label={confirmingClear ? `Confirm: clear all ${strokeCount} strokes` : 'Clear sketch'}
+        aria-label={
+          confirmingClear ? `Confirm: clear ${countLabel(strokeCount, 'stroke')}` : 'Clear sketch'
+        }
         title={confirmingClear ? 'Click again to clear everything' : 'Clear sketch'}
         disabled={!strokeCount}
         onClick={onClear}

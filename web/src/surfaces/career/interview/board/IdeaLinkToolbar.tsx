@@ -39,7 +39,7 @@ import {
   snapWeight,
   weightTone,
 } from './ideaLinkStyle';
-import { isImeComposing } from '@/lib/utils/keyboard';
+import { isImeComposing, chordHint } from '@/lib/utils/keyboard';
 
 export const LINK_STROKE: Record<IdeaLinkColor, string> = {
   accent: 'var(--accent)',
@@ -471,7 +471,7 @@ export function IdeaLinkToolbar({
                 tabIndex={0}
                 type="button"
                 className="idea-link-toolbar__danger"
-                title="Delete connection (Delete · undo with ⌘Z)"
+                title={`Delete connection (Delete · undo with ${chordHint('⌘Z')})`}
                 aria-label="Delete connection"
                 onClick={remove}
               >

@@ -1,0 +1,592 @@
+import { articleStructure, callout } from './articleStructure';
+import {
+  ALGORITHM_SOURCES,
+  AUDIENCE,
+  CONCEPT,
+  LEARNING_SOURCES,
+  LEVEL,
+  SYSTEM_SOURCES,
+  sourceFrom,
+} from './articleVariables';
+
+export const STORY_STRUCTURES = [
+  articleStructure({
+    id: 'incident-story',
+    title: 'Learn from a failure',
+    description:
+      'Tell an outage as a detective story: the symptom, the wrong guess, the cause and the guard.',
+    when: 'Something broke and the lesson is worth more than the report.',
+    category: 'story',
+    tags: ['incident', 'outage', 'postmortem', 'debugging', 'reliability'],
+    variables: [
+      { ...CONCEPT, label: 'What it teaches', placeholder: 'connection pools' },
+      { key: 'system', label: 'What broke', placeholder: 'the checkout service' },
+      { key: 'symptom', label: 'What people saw', placeholder: 'payments hung for 40 minutes' },
+      {
+        key: 'first_guess',
+        label: 'The first wrong guess',
+        placeholder: 'the payment provider was down',
+      },
+      {
+        key: 'cause',
+        label: 'The real cause',
+        placeholder: 'a nightly report kept every database connection open',
+      },
+      AUDIENCE,
+      LEVEL,
+      SYSTEM_SOURCES,
+    ],
+    article: {
+      title: 'The day {{system}} stopped',
+      dek: 'What people saw, what we blamed first, what it turned out to be, and what now stands guard.',
+      question: 'Why did {{system}} stop, and what does that teach about {{concept}}?',
+      bigIdea:
+        'The outage looked like one problem and was another: {{cause}}, which is a lesson about {{concept}}.',
+      category: 'Systems & mechanisms',
+      tags: 'incidents, reliability, {{concept | slug}}',
+      lead: 'bruno',
+      support: ['leo', 'ness'],
+    },
+    hook: [
+      'It started quietly. {{symptom | capitalize}}. No alarm rang, because nothing had technically failed.',
+      '~ Give the time, the place, and the first person who noticed. Leave out names and anything private.',
+      '{{#if audience}}This is for {{audience}}.{{/if}} Nobody in this story was careless.',
+    ],
+    shortAnswer:
+      'People blamed the wrong thing because the easy story was that {{first_guess}}. The real cause was that {{cause}}.',
+    sections: [
+      {
+        heading: 'What people saw',
+        room: {
+          name: 'Wet floor hall',
+          setting: 'hall',
+          cast: 'bruno',
+          action: 'steps into a quiet hall and finds water on the floor and every tap closed.',
+          probe: 'Where would you look first?',
+          meaning: 'A symptom shows up where people are, not where the problem is.',
+          next: 'The nearest tap gets the blame.',
+        },
+        body: [
+          'From the outside it looked like this: {{symptom}}.',
+          '~ Show one graph or one log line, exactly as it appeared that day.',
+          '~ List what still worked. It rules out more than what was broken.',
+        ],
+      },
+      {
+        heading: 'The first wrong guess',
+        room: {
+          name: 'Tightened tap study',
+          setting: 'study',
+          cast: 'leo',
+          with: 'bruno',
+          interaction: 'Bruno mops the same spot again while Leo gives the tap one more turn.',
+          action: 'tightens the tap that is closest, and the floor stays wet.',
+          probe: 'What did the wet floor just prove?',
+          meaning: 'A fix that changes nothing is evidence. It crosses one cause off the list.',
+          next: 'The tap is innocent, so the water must come from behind the wall.',
+        },
+        body: [
+          'We believed that {{first_guess}}. It fit what we could see, and it had happened before.',
+          '~ Say what you tried, how long it took, and what you expected to change.',
+          callout(
+            'note',
+            'Worth keeping',
+            'Write down why the wrong guess was reasonable. The next team will make it too.',
+          ),
+        ],
+      },
+      {
+        heading: 'The cause behind the wall',
+        room: {
+          name: 'Open valve workshop',
+          setting: 'workshop',
+          cast: 'bruno',
+          with: 'leo',
+          interaction: 'Leo closes one valve at a time and calls out when the dripping stops.',
+          action: 'follows the wet line along the wall to a valve that somebody left open.',
+          probe: 'Who opened it, and what were they trying to do?',
+          meaning: 'The cause was a normal action in a place where nobody could see its effect.',
+          next: 'The valve is found. Closing it all the way would leave somebody else without water.',
+        },
+        body: [
+          'What had really happened: {{cause}}.',
+          '~ Explain how that leads to the symptom, one link at a time. Each link should be something you can check.',
+          'This is the part of the story that teaches {{concept}}.',
+          '{{#if level is "beginner"}}~ Explain {{concept}} here in one paragraph, using only what the story has already shown.{{else}}~ Show the exact setting or line that allowed it.{{/if}}',
+        ],
+      },
+      {
+        heading: 'The fix, and what it cost',
+        room: {
+          name: 'Half-turn workshop',
+          setting: 'workshop',
+          cast: 'bruno',
+          with: 'ness',
+          interaction:
+            'Ness holds a cup under the kitchen tap and nods when enough still comes through.',
+          action: 'closes the valve halfway and holds it there.',
+          probe: 'Why not close it completely?',
+          meaning: 'A fix takes something from someone. Say what, and from whom.',
+          next: 'The valve will not stay halfway by itself. Something has to watch it.',
+        },
+        body: [
+          '~ Show the change that stopped it. Then show the better change that came later.',
+          '~ Say what got slower, smaller or harder because of it.',
+        ],
+      },
+      {
+        heading: 'What stands guard now',
+        room: {
+          name: 'Float bell observatory',
+          setting: 'observatory',
+          cast: 'tya',
+          with: 'bruno',
+          interaction: 'Bruno pours in water a cup at a time until the bell rings.',
+          action: 'hangs a float in the tank that rings before the water can reach the floor.',
+          probe: 'How early is early enough?',
+          meaning: 'A good alarm rings on the cause, while there is still time.',
+          next: 'The bell answers the opening question for whoever is on duty next.',
+        },
+        body: [
+          'The alarm we had was watching the floor. The new one watches the valve.',
+          '1. What it measures, and the level at which it rings.',
+          '2. Who hears it, and the first thing they should do.',
+          '3. How we tested that it rings.',
+        ],
+      },
+    ],
+    remember: [
+      'The symptom was that {{symptom}}. The cause was somewhere else.',
+      'A fix that changes nothing still tells you something.',
+      'Put the alarm on the cause, not on the wet floor.',
+    ],
+    tryIt:
+      'Pick one alarm you own. Ask whether it rings on the cause or on the symptom, and how many minutes that gives you.',
+  }),
+  articleStructure({
+    id: 'origin-story',
+    title: 'Where an idea came from',
+    description:
+      'The world before it, the day that was not good enough, and the rough first version.',
+    when: 'The design looks strange until you know what it replaced.',
+    category: 'story',
+    tags: ['history', 'origin', 'context', 'people'],
+    variables: [
+      { ...CONCEPT, placeholder: 'version control' },
+      { key: 'era', label: 'When', placeholder: 'the early 1970s' },
+      {
+        key: 'before',
+        label: 'What people did before',
+        placeholder: 'kept a folder of old copies and hoped the newest one was right',
+        help: 'Reads after “people”.',
+      },
+      {
+        key: 'turning_point',
+        label: 'What stopped being good enough',
+        placeholder: 'two people changed the same file on the same night',
+      },
+      AUDIENCE,
+      LEVEL,
+      sourceFrom(undefined),
+    ],
+    article: {
+      title: 'Before {{concept}}',
+      dek: 'What people did first, what finally went wrong, and why the first version looked the way it did.',
+      question: 'Which problem led to {{concept}}, and does it still show?',
+      bigIdea:
+        'To make sense of {{concept}}, start with the problem: {{turning_point}}, and nobody had a good answer.',
+      category: 'Systems & mechanisms',
+      tags: 'history, {{concept | slug}}',
+      lead: 'leo',
+      support: ['bruno', 'tya'],
+    },
+    hook: [
+      'In {{era}}, people {{before}}. It sounds clumsy now. At the time it was simply how the work was done.',
+      '~ Find one real person or team in this story. Say what they needed that week.',
+    ],
+    shortAnswer:
+      'We have {{concept}} because {{turning_point}}. The odd parts are scars from that problem.',
+    sections: [
+      {
+        heading: 'Life before the idea',
+        room: {
+          name: 'Bucket line hall',
+          setting: 'hall',
+          cast: 'leo',
+          with: 'bruno',
+          interaction: 'Bruno passes each full bucket to Leo and gets an empty one back.',
+          action: 'carries water up the hill by hand, the way everybody does.',
+          probe: 'Does this look like a problem to the people doing it?',
+          meaning: 'Before an idea exists, the work around it feels normal.',
+          next: 'The buckets keep up, until the day the fire is bigger.',
+        },
+        body: [
+          'People {{before}}. It worked for longer than you would expect.',
+          '~ Describe one ordinary day of doing it that way, with the hours it took.',
+          callout(
+            'evidence',
+            'From the time',
+            'Quote one line from somebody who was there, and link to where you found it.',
+          ),
+        ],
+      },
+      {
+        heading: 'The day it was not enough',
+        room: {
+          name: 'Spilled bucket archive',
+          setting: 'archive',
+          cast: 'leo',
+          action: 'arrives with two full buckets and finds that three are needed.',
+          probe: 'Would running faster have helped?',
+          meaning: 'Ideas arrive when working harder at the old way stops helping.',
+          next: 'With nothing left to carry, Leo looks at the hill instead of the bucket.',
+        },
+        body: [
+          'Then {{turning_point}}.',
+          '~ Say what was lost, and what people tried first. The first try is usually the old way, only faster.',
+        ],
+      },
+      {
+        heading: 'The first rough version',
+        room: {
+          name: 'Bent pipe workshop',
+          setting: 'workshop',
+          cast: 'tya',
+          with: 'leo',
+          interaction: 'Leo holds the joint shut with both hands while Tya opens the water.',
+          action: 'bends a pipe down the hill, and it leaks at every joint.',
+          probe: 'Which part of this would you still recognize today?',
+          meaning: 'First versions leak, and they already hold the idea.',
+          next: 'The leaks get fixed over the years. The bend in the pipe stays.',
+        },
+        body: [
+          'The first version was not elegant. It was built in {{era}}, with what was at hand.',
+          '~ Show it: a drawing, a few lines, a photo with permission. Point at the idea inside it.',
+          '{{#if level is "advanced"}}~ Name one limit of the time that shaped it and no longer applies.{{/if}}',
+        ],
+      },
+      {
+        heading: 'What still shows today',
+        room: {
+          name: 'Polished tap gallery',
+          setting: 'gallery',
+          cast: 'leo',
+          action: 'opens a bright new tap and traces the pipe back to the same old bend.',
+          probe: 'Why does the pipe turn here, when the wall is straight?',
+          meaning: 'A part that looks odd now is often an answer to a problem you never had.',
+          next: 'The old bend answers the opening question: the first problem still shows.',
+        },
+        body: [
+          'Look at {{concept}} today and find the part that seems strange.',
+          '~ Explain that part with the story. If the story does not explain it, say so.',
+        ],
+      },
+    ],
+    remember: [
+      'Before the idea, people {{before}}.',
+      'The change came because {{turning_point}}.',
+      'When a design looks odd, ask what it was once an answer to.',
+    ],
+    tryIt:
+      'Pick a tool you use every day. Find out what people did the year before it existed, and write it in two sentences.',
+  }),
+  articleStructure({
+    id: 'study-method',
+    title: 'Teach a study method',
+    description:
+      'What most people do, what the method asks instead, a plan by week, and a way to check.',
+    when: 'Readers know the method by name and have never kept it up.',
+    category: 'practice',
+    tags: ['study', 'method', 'habit', 'plan', 'memory'],
+    variables: [
+      { ...CONCEPT, label: 'Method', placeholder: 'spaced practice' },
+      {
+        key: 'goal',
+        label: 'What it is for',
+        placeholder: 'explain 75 interview problems without notes',
+        help: 'Reads after “to”.',
+      },
+      {
+        key: 'weeks',
+        label: 'Weeks in the plan',
+        type: 'number',
+        defaultValue: '6',
+        options: [{ value: '2' }, { value: '4' }, { value: '6' }, { value: '8' }, { value: '12' }],
+      },
+      {
+        key: 'daily_time',
+        label: 'Time each day',
+        defaultValue: '30 minutes',
+        options: [
+          { value: '15 minutes' },
+          { value: '30 minutes' },
+          { value: '45 minutes' },
+          { value: '1 hour' },
+        ],
+      },
+      AUDIENCE,
+      LEVEL,
+      LEARNING_SOURCES,
+    ],
+    article: {
+      title: '{{concept | capitalize}} in {{weeks}} weeks',
+      dek: 'A plan of {{daily_time}} a day, and an honest way to tell whether it is working.',
+      question: 'How do you use {{concept}} to {{goal}}, and how do you know it is working?',
+      bigIdea:
+        'To get results from {{concept}}, try first and check second in every session, on days you planned before you felt ready.',
+      category: 'Practice & method',
+      tags: 'study methods, {{concept | slug}}',
+      lead: 'tya',
+      support: ['ness', 'link'],
+    },
+    hook: [
+      'Reading it again feels like progress. Then somebody closes the book and asks, and the page is gone.',
+      'You want to {{goal}}. {{concept | capitalize}} can get you there on {{daily_time}} a day. Progress will feel slower at first.',
+      '{{#if audience}}This plan is for {{audience}}.{{/if}}',
+    ],
+    shortAnswer:
+      'Try to remember first. Check second. Come back on a day you chose in advance. Do that for {{weeks}} weeks.',
+    sections: [
+      {
+        heading: 'What most people do',
+        room: {
+          name: 'Polished page study',
+          setting: 'study',
+          cast: 'tya',
+          action: 'reads the same page until it shines and never turns it over.',
+          probe: 'What is on the other side?',
+          meaning: 'Knowing a page when you see it is not the same as being able to write it.',
+          next: 'Somebody takes the page away.',
+        },
+        body: [
+          'Most study time goes into looking at the answer. It feels smooth, and that is the problem.',
+          '~ Describe one evening of study that felt good and did not last.',
+        ],
+      },
+      {
+        heading: 'What the method asks instead',
+        room: {
+          name: 'Turned page workshop',
+          setting: 'workshop',
+          cast: 'tya',
+          with: 'ness',
+          interaction:
+            'Ness holds the page face down until Tya has written something, even something wrong.',
+          action: 'writes on a blank sheet before the page may be turned over.',
+          probe: 'Why does the wrong answer have to come first?',
+          meaning: 'The try does the work. The check only points it in the right direction.',
+          next: 'The filled sheet goes on a hook, with a date for its return.',
+        },
+        body: [
+          'One session has three parts and fits in {{daily_time}}.',
+          '1. <strong>Try.</strong> Close everything and write what you remember.',
+          '2. <strong>Check.</strong> Open the source and mark what was missing or wrong.',
+          '3. <strong>Date it.</strong> Decide now when you will try again.',
+          callout(
+            'evidence',
+            'Why this order',
+            'Name the study you rely on, how long its delay was, and how it compares with yours.',
+          ),
+        ],
+      },
+      {
+        heading: 'The plan, week by week',
+        room: {
+          name: 'Dated hook hall',
+          setting: 'hall',
+          cast: 'tya',
+          with: 'link',
+          interaction: 'Link moves each finished sheet to a hook that is farther away.',
+          action: 'hangs a sheet on the hook for tomorrow and one on the hook for next week.',
+          probe: 'What happens to a sheet that comes back blank?',
+          meaning: 'What you know moves farther away. What you missed comes back sooner.',
+          next: 'The hooks fill up. Now there is something to measure.',
+        },
+        body: [
+          'The plan runs for {{weeks}} weeks. Set the days before you start, while it is still easy.',
+          '- <strong>First week:</strong> small sets, tried again the next day.',
+          '- <strong>Middle weeks:</strong> new material on some days, older sheets on the others.',
+          '- <strong>Last week:</strong> no new material. Mix everything and answer in a random order.',
+          '~ Put the real numbers in: how many items, on which days.',
+          '{{#if level is "beginner"}}Miss a day and nothing breaks. Do the next one, and do not double it.{{/if}}',
+        ],
+      },
+      {
+        heading: 'How to tell it is working',
+        room: {
+          name: 'Two pile observatory',
+          setting: 'observatory',
+          cast: 'ness',
+          with: 'tya',
+          interaction: 'Tya hands over one sheet at a time and may not explain any of them.',
+          action: 'sorts the sheets into two piles, whole and not yet.',
+          probe: 'Which pile should grow, and by when?',
+          meaning: 'Count what you can produce. How it feels is not a measurement.',
+          next: 'The growing pile answers the opening question with a number.',
+        },
+        body: [
+          'Once a week, pick ten items at random and try them cold. Write down the score and the date.',
+          '~ Say what a normal score looks like in the second week, so nobody quits too early.',
+          'If the score stays flat for two weeks, change one thing: smaller sets, or shorter gaps.',
+        ],
+      },
+    ],
+    remember: [
+      'Try first, check second, and set the next date.',
+      'What you miss comes back sooner. What you know can wait.',
+      'Trust the weekly score, not the feeling.',
+    ],
+    tryIt:
+      'Take one thing you studied yesterday. Write it from memory now, check it, and put a date on the next try.',
+  }),
+  articleStructure({
+    id: 'interview-answer',
+    title: 'From question to full answer',
+    description:
+      'What an interview question is really asking, a first answer, and the follow-up that finds the gap.',
+    when: 'You are teaching people to think out loud, not to recite.',
+    category: 'practice',
+    tags: ['interview', 'question', 'system design', 'follow-up', 'answer'],
+    variables: [
+      {
+        key: 'interview_question',
+        label: 'The question',
+        type: 'longText',
+        placeholder: 'Design a rate limiter for a public API',
+      },
+      { ...CONCEPT, label: 'What it tests', placeholder: 'counting requests across many servers' },
+      {
+        key: 'follow_up',
+        label: 'The follow-up',
+        placeholder: 'What happens when two servers count the same user?',
+      },
+      {
+        key: 'minutes',
+        label: 'Minutes to answer',
+        type: 'number',
+        defaultValue: '35',
+        options: [
+          { value: '5' },
+          { value: '15' },
+          { value: '25' },
+          { value: '35' },
+          { value: '45' },
+        ],
+      },
+      AUDIENCE,
+      LEVEL,
+      ALGORITHM_SOURCES,
+    ],
+    article: {
+      title: 'How to answer “{{interview_question}}”',
+      dek: 'What the question is looking for, a first answer you can say in a minute, and where it gets hard.',
+      question:
+        'What does a strong answer to “{{interview_question}}” show that a memorized one cannot?',
+      bigIdea:
+        'The question is about {{concept}}: a strong answer says so early, starts simple, and changes for a reason.',
+      category: 'Practice & method',
+      tags: 'interviews, {{concept | slug}}',
+      lead: 'leo',
+      support: ['ness', 'tya'],
+    },
+    hook: [
+      '“{{interview_question}}”',
+      'You have {{minutes}} minutes and a blank board.',
+      'Two people can draw the same boxes and leave with different results. The difference is in what they say between the boxes.',
+      '{{#if audience}}This is for {{audience}}.{{/if}}',
+    ],
+    shortAnswer:
+      'Say what you think is being tested: {{concept}}. Give the simplest answer that works. Then let the follow-up change it.',
+    sections: [
+      {
+        heading: 'What the question is really asking',
+        room: {
+          name: 'Locked chest hall',
+          setting: 'hall',
+          cast: 'leo',
+          with: 'ness',
+          interaction: 'Ness keeps the key in a closed hand until Leo asks what is inside.',
+          action: 'walks around a locked chest and asks three questions before touching it.',
+          probe: 'Which question earned the key?',
+          meaning: 'The first minutes are for finding out what the problem is.',
+          next: 'The key opens the lid, and the first answer can be small.',
+        },
+        body: [
+          'Ask before you draw. Three questions are usually enough.',
+          '1. Who uses it, and how much?',
+          '2. What must never go wrong?',
+          '3. What can we leave out today?',
+          '~ Write the three questions for this problem, and an answer to each that shapes the design.',
+        ],
+      },
+      {
+        heading: 'The first honest answer',
+        room: {
+          name: 'Plain table study',
+          setting: 'study',
+          cast: 'leo',
+          action: 'takes three things out of the chest and leaves the rest inside.',
+          probe: 'What could you build with only these three?',
+          meaning: 'A simple answer you can defend is worth more than a large one you cannot.',
+          next: 'The three parts stand on the table, waiting for a push.',
+        },
+        body: [
+          'Give an answer that fits in one minute. Say what it does well, and say out loud that it is the first version.',
+          '~ Write that minute, word for word. Then read it aloud with a clock.',
+          '{{#if level is "advanced"}}~ Add the estimate that shows when this version stops being enough.{{/if}}',
+        ],
+      },
+      {
+        heading: 'The follow-up that finds the gap',
+        room: {
+          name: 'Pushed table workshop',
+          setting: 'workshop',
+          cast: 'ness',
+          with: 'leo',
+          interaction: 'Leo lets the table tip and looks at which leg left the floor.',
+          action: 'pushes one corner of the table with a single finger.',
+          probe: 'Is this an attack, or a hint?',
+          meaning: 'A follow-up points at the exact place where the answer should grow.',
+          next: 'The lifted leg says what to add, and why.',
+        },
+        body: [
+          'Now it comes: “{{follow_up}}”',
+          '~ Say what a weak reply sounds like, and why people give it.',
+          'Repeat the problem in your own words. Name the part of your answer it breaks. Then change only that part.',
+          callout(
+            'myth',
+            'Common trap',
+            'Adding every tool you know at this point. One change with a reason beats five without.',
+          ),
+        ],
+      },
+      {
+        heading: 'The answer you can rebuild',
+        room: {
+          name: 'Empty board gallery',
+          setting: 'gallery',
+          cast: 'leo',
+          with: 'tya',
+          interaction: 'Tya wipes the board clean, and Leo picks up the chalk again.',
+          action: 'draws the whole thing again from the three questions, without looking back.',
+          probe: 'Which line would you draw first?',
+          meaning:
+            'If you can rebuild it from the questions, you understood it. If not, you remembered it.',
+          next: 'The second drawing answers the opening question, because it was built and not recited.',
+        },
+        body: [
+          'Here is the full answer in the order you would say it.',
+          '~ Four to six lines. Each one starts with a reason.',
+          '~ End with what you would check if you had another {{minutes}} minutes.',
+        ],
+      },
+    ],
+    remember: [
+      'Ask three questions before the first box.',
+      'Say the simple answer first, and call it the first version.',
+      'Let the follow-up change one thing, for a reason you can say.',
+    ],
+    tryIt:
+      'Set a timer for {{minutes}} minutes. Answer “{{interview_question}}” out loud, on paper, with this page closed.',
+  }),
+];

@@ -528,7 +528,9 @@ export function ScratchWorkspace({
           hidden={!navOpen}
           {...tourAnchor(TOUR_ANCHORS.scratchNavigator)}
           onKeyDown={(event) => {
-            if (compact && event.key === 'Escape') {
+            // A dialog opened from the navigator reaches here through React, not through the page.
+            const inside = event.currentTarget.contains(event.target as Node);
+            if (compact && inside && event.key === 'Escape') {
               event.stopPropagation();
               setOverlayOpen(false);
             }

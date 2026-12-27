@@ -1,11 +1,15 @@
 """Shared FastAPI health routes and request error monitoring."""
 
+import json
 import logging
 import os
 from collections.abc import Callable
 from typing import Any
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import Response
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +65,24 @@ def reset_error_monitoring_for_tests() -> None:
     """Clears the once-per-process latch above."""
     global _error_monitoring_started
     _error_monitoring_started = False
+
+
+def add_validation_error_handler(app: FastAPI) -> FastAPI:
+    """Answer 422 for every invalid body, in FastAPI's default shape.
+
+    The default handler echoes the rejected input as UTF-8, so a lone surrogate
+    in a JSON string turned the 422 into a 500. ASCII escapes cannot fail.
+    """
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, error: RequestValidationError) -> Response:
+        return Response(
+            json.dumps({"detail": jsonable_encoder(error.errors())}),
+            status_code=422,
+            media_type="application/json",
+        )
+
+    return app
 
 
 def add_liveness_route(

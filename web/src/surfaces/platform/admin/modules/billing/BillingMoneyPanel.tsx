@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangleIcon, HourglassIcon, PiggyBankIcon, ReceiptTextIcon } from 'lucide-react';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
@@ -131,7 +132,7 @@ function MoneyTiles({ ops }: { ops: NonNullable<AdminMetrics['ops']> }) {
           sub={
             refunds.available === false
               ? `Refund ledger unavailable · ${revenue.canceled30d} canceled`
-              : `${refunds.count30d} refunds${nonUsdRefundNote(refunds.nonUsdCount30d)} · ${revenue.canceled30d} canceled`
+              : `${countLabel(refunds.count30d, 'refund')}${nonUsdRefundNote(refunds.nonUsdCount30d)} · ${revenue.canceled30d} canceled`
           }
           icon={ReceiptTextIcon}
           tone="neutral"

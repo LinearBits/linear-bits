@@ -149,7 +149,7 @@ func entitlementGuard(
 				// route that meters it; the handler enforces the amount.
 				offered, err := ents.AllowanceOffered(r.Context(), resolve, opts.Allowance)
 				if err != nil {
-					httputil.WriteErr(w, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
+					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "entitlements temporarily unavailable")
 					return
 				}
 				if offered {

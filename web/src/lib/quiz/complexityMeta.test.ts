@@ -61,4 +61,19 @@ describe('complexityMeta', () => {
     const [, lineTwo] = complexityPopoverLines('time', 'O(n log n) average · O(n²) worst');
     expect(lineTwo).toBe('average · O(n²) worst');
   });
+
+  it('draws a product of two sizes as a steeper curve, whatever they are called', () => {
+    expect(classifyBigO('O(n · d)')).toBe('quadratic');
+    expect(classifyBigO('O(|s| · |t|)')).toBe('quadratic');
+    expect(classifyBigO('O(n·26)')).toBe('linear');
+    expect(classifyBigO('O(n · φ^n)')).toBe('exponential');
+  });
+
+  it('explains a bound however it is written, and describes memory for space', () => {
+    expect(complexityPopoverLines('time', 'O(m * n)')[0]).toBe('Grid fill.');
+    expect(complexityPopoverLines('time', 'O(V + E)')[0]).toBe('Visit every node and edge.');
+    expect(complexityPopoverLines('time', 'O(n³)')[0]).toMatch(/eight times the work/);
+    expect(complexityPopoverLines('space', 'O(1)')[0]).toMatch(/same extra memory/);
+    expect(complexityPopoverLines('space', 'O(h)')[0]).toMatch(/memory grows in step/i);
+  });
 });

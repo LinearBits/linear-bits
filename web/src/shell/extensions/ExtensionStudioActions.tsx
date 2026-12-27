@@ -12,6 +12,7 @@ import {
   type OwnedStudioAction,
 } from '@/lib/extensions/contributions';
 import { closeOverlay, openOverlay, useOverlayParam } from '@/lib/navigation/overlayRoute';
+import { useBackdropDismiss } from '@/lib/utils/useBackdropDismiss';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { ExtensionFrame, useExtensionHostServices } from './ExtensionFrame';
 
@@ -74,6 +75,8 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
     },
   });
 
+  const backdrop = useBackdropDismiss<HTMLDivElement>(() => closeOverlay('extdrawer'));
+
   if (!available.length) return null;
 
   const ActiveComponent = active ? actionComponent(runtime, active) : null;
@@ -105,7 +108,7 @@ export function ExtensionStudioActions({ surface }: { surface: ExtensionStudioSu
         ? createPortal(
             <div
               className="fixed inset-0 z-[75] flex justify-end bg-bg/60 backdrop-blur-sm"
-              onClick={() => closeOverlay('extdrawer')}
+              {...backdrop}
               role="dialog"
               aria-modal="true"
               aria-labelledby={titleId}

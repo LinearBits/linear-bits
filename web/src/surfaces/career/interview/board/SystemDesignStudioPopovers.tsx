@@ -218,6 +218,7 @@ export const SystemQuickInsertPalette: React.FC<SystemQuickInsertPaletteProps> =
           autoFocus
           className="idea-sketch__system-search"
           data-testid="sketch-quick-insert-input"
+          aria-label="Search components and templates"
           placeholder="Type component or template (e.g. Kafka, Redis, Stripe, LLM)..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}

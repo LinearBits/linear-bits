@@ -67,6 +67,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   internal: 'Internal',
   learning: 'Learning',
   interview: 'Interview',
+  scheduling: 'Scheduling',
 };
 
 export function categoryLabel(category: string): string {
@@ -97,6 +98,7 @@ const AUDIENCE_LABELS: Record<string, string> = {
   learner: 'Learners',
   interviewer: 'Interviewers',
   operator: 'Operators',
+  member: 'Members',
 };
 
 /** Names an audience for the filter. Unknown values pass through unchanged. */
@@ -106,7 +108,7 @@ export function audienceLabel(audience: string): string {
 
 /** Which category an in-app group belongs to, for the shared filter. */
 function inAppCategory(group: InAppTemplateGroup): string {
-  return group.audience === 'interviewer' ? 'interview' : 'learning';
+  return group.category ?? (group.audience === 'interviewer' ? 'interview' : 'learning');
 }
 
 function haystackOf(parts: (string | readonly string[] | undefined)[]): string {

@@ -1,9 +1,11 @@
 /** Live polls — composer for the facilitator, big tappable options for everyone, live bars. */
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import {
   BarChart3Icon,
+  BookmarkPlusIcon,
   CheckIcon,
   ClipboardCopyIcon,
+  LayoutTemplateIcon,
   LockIcon,
   PlusIcon,
   Trash2Icon,
@@ -28,10 +30,23 @@ import {
 } from './pollsLogic';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
+import { useToast } from '@linearbits/shared/ui/toast';
+import { lazyTemplates } from '../../templates/lazyTemplates';
+import type { TemplatesMode } from '../../templates/RowTemplates';
+import type { PollPayload } from './pollLibrary';
+
+const PollTemplateDialog = lazyTemplates(() =>
+  import('./PollTemplateDialog').then((module) => module.PollTemplateDialog),
+);
 
 const MAX_QUESTION_LEN = 180;
 // Matches the reducer's cap, so nothing typed is silently cut.
 const MAX_OPTION_LEN = 60;
+
+/** The ones reached for in the middle of a meeting; the rest are a click away. */
+const PINNED_POLLS = POLL_TEMPLATES.filter(
+  (template, index) => POLL_TEMPLATES.findIndex((other) => other.kind === template.kind) === index,
+);
 
 function PollComposer({
   onCreate,
@@ -52,12 +67,34 @@ function PollComposer({
   const [multi, setMulti] = useState(false);
   const [anonymous, setAnonymous] = useState(false);
 
-  const pickTemplate = (next: PollKind) => {
-    const template = POLL_TEMPLATES.find((item) => item.kind === next)!;
-    setKind(next);
-    setQuestion(template.question);
-    setOptions([...template.options]);
-    setMulti(!!template.multi);
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
+  const { push } = useToast();
+  /** What was filled in from a template, to tell it apart from what was typed. */
+  const filled = useRef({
+    question: POLL_TEMPLATES[0]!.question,
+    options: POLL_TEMPLATES[0]!.options,
+  });
+
+  const fill = (next: PollPayload) => {
+    setKind(next.kind);
+    setQuestion(next.question);
+    setOptions([...next.options]);
+    setMulti(next.multi);
+    setAnonymous(next.anonymous);
+  };
+  const start = (next: PollPayload) => {
+    const before: PollPayload = { kind, question, options, multi, anonymous };
+    const typed =
+      (question.trim() !== '' && question !== filled.current.question) ||
+      options.some((option) => option.trim() && !filled.current.options.includes(option));
+    filled.current = { question: next.question, options: next.options };
+    fill(next);
+    if (typed) {
+      push('Replaced the poll you were writing', 'info', {
+        label: 'Undo',
+        onClick: () => fill(before),
+      });
+    }
   };
 
   const valid =
@@ -86,17 +123,45 @@ function PollComposer({
     <div className="tk-card">
       <div className="tk-card-head">
         <h4>New poll</h4>
+        <span className="tk-row" style={{ gap: 4 }}>
+          <Btn size="sm" variant="ghost" onClick={() => setBrowsing('browse')}>
+            <LayoutTemplateIcon size={13} aria-hidden /> More templates
+          </Btn>
+          <Btn
+            size="sm"
+            variant="ghost"
+            disabled={!valid}
+            title={valid ? undefined : 'Write a question and two options first'}
+            onClick={() => setBrowsing('save')}
+          >
+            <BookmarkPlusIcon size={13} aria-hidden /> Save as template
+          </Btn>
+        </span>
       </div>
+      <PollTemplateDialog
+        mode={browsing}
+        current={{ kind, question, options, multi, anonymous }}
+        onUse={start}
+        onClose={() => setBrowsing(null)}
+      />
       <div className="tk-pills" role="radiogroup" aria-label="Poll template">
-        {POLL_TEMPLATES.map((template) => (
+        {PINNED_POLLS.map((template) => (
           <button
             tabIndex={0}
-            key={template.kind}
+            key={template.id}
             type="button"
             role="radio"
             aria-checked={kind === template.kind}
             className={`tk-pill ${kind === template.kind ? 'is-active' : ''}`}
-            onClick={() => pickTemplate(template.kind)}
+            onClick={() =>
+              start({
+                kind: template.kind,
+                question: template.question,
+                options: template.options,
+                multi: !!template.multi,
+                anonymous: template.anonymous ?? anonymous,
+              })
+            }
           >
             {template.label}
           </button>
@@ -114,7 +179,7 @@ function PollComposer({
           className="tk-input"
           value={question}
           maxLength={MAX_QUESTION_LEN}
-          placeholder="What do you want to ask?"
+          placeholder="Should we move the release to Thursday?"
           onChange={(event) => setQuestion(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !isImeComposing(event)) submit();
@@ -129,6 +194,7 @@ function PollComposer({
               <input
                 className="tk-input is-sm"
                 aria-label={`Option ${index + 1}`}
+                placeholder={index === 0 ? 'Yes, move it' : 'No, keep the date'}
                 value={option}
                 maxLength={MAX_OPTION_LEN}
                 onChange={(event) =>

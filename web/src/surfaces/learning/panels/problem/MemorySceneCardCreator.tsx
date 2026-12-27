@@ -12,13 +12,13 @@ import {
   MEMORY_SCENE_TITLE_MAX,
 } from '@/lib/memory/memoryScene';
 import { getSyncStatus, subscribeSyncStatus } from '@/store/persistence/sync';
-import type {
-  MemorySceneColorId,
-  MemorySceneShape,
-  MemorySceneShapeKind,
-  MemorySceneTemplateId,
-} from './studioMemorySceneState';
-import { sceneSyncMessage, type MemorySceneTemplate } from './memorySceneCardCreatorModel';
+import type { MemorySceneTemplateId } from './studioMemorySceneState';
+import {
+  activeStarterId,
+  sceneSyncMessage,
+  type MemorySceneTemplate,
+} from './memorySceneCardCreatorModel';
+import { PATTERN_SCENE_STARTERS, templateShape } from './memorySceneStarters';
 import { useMemorySceneCardCreatorEditor } from './memorySceneCardCreatorEditor';
 import { GUEST_DRAFT_SCOPE } from './memorySceneUnsavedDrafts';
 import { MemorySceneCardCreatorHeader } from './MemorySceneCardCreatorHeader';
@@ -41,28 +41,6 @@ function useSyncStatus() {
   );
   const getSnapshot = useCallback(() => getSyncStatus(runtime), [runtime]);
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
-}
-
-function templateShape(
-  id: string,
-  kind: MemorySceneShapeKind,
-  x: number,
-  y: number,
-  scale: number,
-  color: MemorySceneColorId,
-  rotation = 0,
-  text?: string,
-): MemorySceneShape {
-  return {
-    id,
-    kind,
-    x,
-    y,
-    scale,
-    rotation,
-    color,
-    ...(text ? { text } : {}),
-  };
 }
 
 export const MEMORY_SCENE_TEMPLATES: readonly MemorySceneTemplate[] = [
@@ -137,6 +115,7 @@ export const MEMORY_SCENE_TEMPLATES: readonly MemorySceneTemplate[] = [
       templateShape('label', 'label', 410, 275, 0.78, 'ink', 0, 'LAST SLOT'),
     ],
   },
+  ...PATTERN_SCENE_STARTERS,
 ];
 
 export function MemorySceneCardCreator({
@@ -264,7 +243,7 @@ export function MemorySceneCardCreator({
         <MemorySceneCardCreatorLibrary
           headingId={titleId}
           templates={MEMORY_SCENE_TEMPLATES}
-          activeTemplateId={scene.templateId}
+          activeTemplateId={activeStarterId(scene, MEMORY_SCENE_TEMPLATES)}
           shapeCount={scene.shapes.length}
           onApplyTemplate={editor.applyTemplate}
           onAddShape={editor.addShape}

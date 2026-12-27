@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { keyCapLabel } from '@/lib/utils/keyboard';
 import {
   ShortcutsHelpHost,
   ShortcutsOverlay,
@@ -35,7 +36,7 @@ describe('ShortcutsOverlay', () => {
       ...INTERVIEW_SHORTCUTS,
     ]) {
       expect(html).toContain(shortcut.label);
-      for (const key of shortcut.keys) expect(html).toContain(key);
+      for (const key of shortcut.keys) expect(html).toContain(keyCapLabel(key));
     }
     expect(html).not.toContain('Toggle navigation sidebar');
   });

@@ -39,7 +39,13 @@ def _effective_environment() -> str:
     explicit = os.environ.get("LINEAR_ML_ENVIRONMENT", "").strip()
     if explicit:
         return explicit
-    for var in ("APP_ENV", "GO_ENV", "ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT"):
+    for var in (
+        "APP_ENV",
+        "GO_ENV",
+        "ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT_NAME",
+        "RAILWAY_ENVIRONMENT",
+    ):
         val = os.environ.get(var, "").strip()
         if val.lower() in {"prod", "production"}:
             return "production"

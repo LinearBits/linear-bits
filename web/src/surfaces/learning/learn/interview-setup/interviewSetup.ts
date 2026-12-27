@@ -13,12 +13,12 @@ export function interviewSetupNeeded(profile: LearningProfile): boolean {
   return profile.targetCompanyId === '' && profile.interviewDate === '';
 }
 
-export function formatInterviewDay(iso: string): string | null {
+export function formatInterviewDay(iso: string, locale?: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
   const [year = 0, month = 1, day = 1] = iso.split('-').map(Number);
   const date = new Date(year, month - 1, day);
   if (!Number.isFinite(date.getTime())) return null;
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 }
 
 /**

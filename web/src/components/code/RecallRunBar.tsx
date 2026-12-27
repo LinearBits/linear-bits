@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -96,8 +97,9 @@ function RecallRunOutput({
   /** Null when the draft could not be prepared, so nothing ran. */
   result: RunResult | null;
 }) {
-  const copiedFlash = useTimedKey<true>(COPY_FEEDBACK_MS);
-  const copied = copiedFlash.key !== null;
+  const copyFlash = useTimedKey<'copied' | 'failed'>(COPY_FEEDBACK_MS);
+  const copied = copyFlash.key === 'copied';
+  const copyFailed = copyFlash.key === 'failed';
   const copyText = [result?.error, result?.stdout, result?.stderr].filter(Boolean).join('\n');
 
   return (
@@ -113,10 +115,12 @@ function RecallRunOutput({
           type="button"
           onClick={() => {
             void writeClipboardText(copyText)
-              .then(() => copiedFlash.mark(true))
-              .catch(() => {});
+              .then(() => copyFlash.mark('copied'))
+              .catch(() => copyFlash.mark('failed'));
           }}
-          aria-label={copied ? 'Copied output' : 'Copy output'}
+          aria-label={
+            copied ? 'Copied output' : copyFailed ? 'Could not copy output' : 'Copy output'
+          }
           className="float-right ml-2 inline-flex items-center gap-1 rounded border border-edge/70 bg-panel2/70 px-1.5 py-0.5 text-[10px] font-sans text-ink3 transition hover:text-ink"
         >
           {copied ? (
@@ -124,7 +128,7 @@ function RecallRunOutput({
           ) : (
             <CopyIcon className="h-2.5 w-2.5" />
           )}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'Copied' : copyFailed ? 'Copy failed' : 'Copy'}
         </button>
       ) : null}
       {warning && (
@@ -232,7 +236,9 @@ export function RecallRunBar({
         ? `${Math.round(result.timeMs)}ms`
         : '';
   const playGlyph = <PlayIcon className="h-3 w-3" />;
-  const runLabel = `Run your attempt (⌘⏎)${runLock?.srSuffix ?? ''}`;
+  const runHint = `Run your attempt (${chordHint('⌘⏎')})`;
+  const runLabel = `${runHint}${runLock?.srSuffix ?? ''}`;
+  const lineHint = `ghost the next reference line under your cursor (${chordHint('⌘⌥H')})`;
 
   const output = !outputOpen ? null : prepError ? (
     <RecallRunOutput warning={prepError} result={null} />
@@ -251,7 +257,7 @@ export function RecallRunBar({
           compact ? 'gap-1' : 'gap-1.5',
         )}
       >
-        <Tooltip label={canRun ? 'Run your attempt (⌘⏎)' : blockedReason}>
+        <Tooltip label={canRun ? runHint : blockedReason}>
           <button
             tabIndex={!canRun || running ? -1 : 0}
             type="button"
@@ -339,13 +345,13 @@ export function RecallRunBar({
           </Tooltip>
         )}
         {onHint && (
-          <Tooltip label="Ghost the next reference line under your cursor (⌘⌥H)">
+          <Tooltip label={`G${lineHint.slice(1)}`}>
             <button
               tabIndex={!hintAvailable ? -1 : 0}
               type="button"
               className={cn(BAR_BTN, nodeText['2xs'], 'shrink-0')}
               disabled={!hintAvailable}
-              aria-label="Hint — ghost the next reference line under your cursor (⌘⌥H)"
+              aria-label={`Hint — ${lineHint}`}
               onClick={onHint}
             >
               <LightbulbIcon className="h-3 w-3" />
@@ -354,6 +360,9 @@ export function RecallRunBar({
           </Tooltip>
         )}
       </div>
+      <span role="status" className="sr-only">
+        {running ? 'Running your attempt' : exitLabel ? `Run finished: ${exitLabel}` : ''}
+      </span>
       {portaledOutput}
       {inlineOutput}
     </div>

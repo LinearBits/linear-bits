@@ -49,17 +49,20 @@ export function DojoProgressBar({
   value,
   max,
   className,
+  label = 'Progress',
 }: {
   value: number;
   max: number;
   className?: string;
+  label?: string;
 }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
   return (
     <div
       className={cn('vim-progress-bar', className)}
       role="progressbar"
-      aria-valuenow={value}
+      aria-label={label}
+      aria-valuenow={Math.min(value, max)}
       aria-valuemin={0}
       aria-valuemax={max}
     >

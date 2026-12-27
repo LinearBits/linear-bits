@@ -9,6 +9,7 @@ import {
   distillConciseBullets,
   filterSkillsByDomain,
   masteryLabel,
+  mergeVisibleOrder,
   reorderCategoryIds,
   stripInlineTicks,
   toRunnableScratchLang,
@@ -90,6 +91,11 @@ describe('techPrepModel', () => {
       'frontend',
       'backend',
     ]);
+  });
+
+  it('keeps hidden categories in place when a filtered list is reordered', () => {
+    expect(mergeVisibleOrder(['a', 'b', 'c', 'd'], ['c', 'a'])).toEqual(['c', 'b', 'a', 'd']);
+    expect(mergeVisibleOrder(['a', 'b'], ['new', 'a'])).toEqual(['a', 'b', 'new']);
   });
 
   it('builds escaped printable HTML and Markdown for Study Pack items', () => {

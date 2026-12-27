@@ -89,6 +89,14 @@
       "types": "./dist/feedback/index.d.ts",
       "import": "./dist/feedback/index.js"
     },
+    "./templates": {
+      "types": "./dist/templates/index.d.ts",
+      "import": "./dist/templates/index.js"
+    },
+    "./templates/ui": {
+      "types": "./dist/templates/ui/index.d.ts",
+      "import": "./dist/templates/ui/index.js"
+    },
     "./*.css": "./dist/*.css",
     "./assets/*.json": "./dist/assets/*.json",
     "./*.json": "./dist/*.json",
