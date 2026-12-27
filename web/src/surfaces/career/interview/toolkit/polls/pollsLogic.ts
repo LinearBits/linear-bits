@@ -5,6 +5,8 @@
 import { anonKey, cleanText, isFiniteNumber, isId, isObj, isStringArray } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 
+export { POLL_TEMPLATES } from './pollTemplates';
+
 export type PollKind = 'custom' | 'yesno' | 'fist' | 'confidence' | 'thumbs' | 'hire';
 
 export interface PollOption {
@@ -37,52 +39,10 @@ export interface PollsState {
   activeId: string | null;
 }
 
-export interface PollTemplate {
-  kind: PollKind;
-  label: string;
-  question: string;
-  options: string[];
-  multi?: boolean;
-}
-
-export const POLL_TEMPLATES: PollTemplate[] = [
-  {
-    kind: 'yesno',
-    label: 'Yes / No',
-    question: 'Are we ready to move on?',
-    options: ['Yes', 'No', 'Unsure'],
-  },
-  {
-    kind: 'fist',
-    label: 'Fist of five',
-    question: 'How confident are you in this plan?',
-    options: ['1', '2', '3', '4', '5'],
-  },
-  {
-    kind: 'thumbs',
-    label: 'Thumbs',
-    question: 'Thumbs on the proposal?',
-    options: ['👍 Up', '👎 Down', '🤷 Neutral'],
-  },
-  {
-    kind: 'confidence',
-    label: 'Confidence',
-    question: 'How confident are we in the estimate?',
-    options: ['Low', 'Medium', 'High'],
-  },
-  {
-    kind: 'hire',
-    label: 'Hire call',
-    question: 'Initial hire call for this candidate?',
-    options: ['Strong hire', 'Hire', 'No hire', 'Strong no hire'],
-  },
-  { kind: 'custom', label: 'Custom', question: '', options: ['Option A', 'Option B'] },
-];
-
 const MAX_POLLS = 24;
-const MAX_OPTIONS = 10;
+export const MAX_OPTIONS = 10;
 const MAX_QUESTION = 200;
-const MAX_OPTION = 60;
+export const MAX_OPTION = 60;
 
 export function initialPollsState(): PollsState {
   return { polls: [], activeId: null };
@@ -139,13 +99,17 @@ export type PollsAction =
 
 const KINDS: PollKind[] = ['custom', 'yesno', 'fist', 'confidence', 'thumbs', 'hire'];
 
+export function isPollKind(value: unknown): value is PollKind {
+  return KINDS.includes(value as PollKind);
+}
+
 export function isPollsAction(value: unknown): value is PollsAction {
   if (!isObj(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'create':
       return (
         isId(value.id) &&
-        KINDS.includes(value.kind as PollKind) &&
+        isPollKind(value.kind) &&
         typeof value.question === 'string' &&
         isStringArray(value.options) &&
         typeof value.multi === 'boolean' &&

@@ -25,7 +25,6 @@ import {
 } from 'lucide-react';
 import { formatClock, newId } from '../toolkit/shared';
 import {
-  TIMER_TEMPLATES,
   TIMER_TOOL,
   elapsedMs,
   remainingMs,
@@ -38,6 +37,7 @@ import { useToolkitTool } from '../toolkit/toolkitStore';
 import { useNow } from '../toolkit/useNow';
 import { Btn, DraftInput, RoomStrip } from '../toolkit/ui';
 import { PinToRailButton } from './PinToRailButton';
+import { TimerTemplatePicker } from '../toolkit/timer/TimerTemplatePicker';
 import { cn } from '@/lib/utils/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
 
@@ -259,29 +259,7 @@ export function InterviewStageTimer() {
           <PinToRailButton tool="timer" />
           {canControl ? (
             <>
-              <label className="tk-field" style={{ minWidth: 190 }}>
-                <span className="tk-sr-only">Schedule template</span>
-                <select
-                  className="tk-select"
-                  aria-label="Schedule template"
-                  value={
-                    TIMER_TEMPLATES.some((t) => t.id === state.templateId)
-                      ? state.templateId
-                      : 'custom'
-                  }
-                  onChange={(event) => {
-                    if (event.target.value !== 'custom')
-                      dispatch({ type: 'applyTemplate', templateId: event.target.value });
-                  }}
-                >
-                  {TIMER_TEMPLATES.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.label}
-                    </option>
-                  ))}
-                  <option value="custom">Custom schedule</option>
-                </select>
-              </label>
+              <TimerTemplatePicker state={state} dispatch={dispatch} />
               <Btn aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
                 <PencilIcon size={14} /> {editing ? 'Done editing' : 'Edit stages'}
               </Btn>
@@ -472,7 +450,7 @@ export function InterviewStageTimer() {
               <div className="tk-stage-editor__row">
                 <input
                   className="tk-input is-sm"
-                  placeholder="New stage name…"
+                  placeholder="Test the edge cases"
                   aria-label="New stage name"
                   value={newStageName}
                   onChange={(event) => setNewStageName(event.target.value)}

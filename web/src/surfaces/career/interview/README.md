@@ -397,6 +397,16 @@ candidate under hidden hints exports, outlines and shares memory rooms nameless
 (`withoutRoomHints`). Board templates, `#board=` share links, JSON import/export and a bottom
 outline panel complete the chrome.
 
+Board templates (`ideaBoardPresets.ts`, one data file per group) open in the shared template gallery
+(`IdeaBoardTemplateGallery.tsx`, loaded when first opened): search, groups, stars, recent use and
+the person's own templates, kept in their account library `learn` / `idea-boards`. A pick lands to
+the right of what is on the page as one undo step and never replaces cards. "Save this board" (or
+"Save selection") keeps the current page's sections and cards through `ideaBoardOwnTemplates.ts`:
+owners, statuses, answers, ticks, comments, run output, live-session keys, uploads and private cards
+stay behind, and a board that would pass 24,000 characters is refused with the reason. Template text
+is never filled in with `[[variables]]`, because code cards hold nested lists. A board mode may only
+name templates that exist in `featuredTemplates` (`boardModeRegistry.ts`).
+
 ## Private layers and sharing
 
 What a live session shares: a Yjs room sends its whole document to every peer, so anything private
@@ -473,6 +483,24 @@ sections and cards. Filters, the section and vote guide, and enriched Markdown e
 this shared state. Shared canvas notes use the same block editor in a dialog when Blocks mode is
 selected. Host-only interview scratch notes store block data beside their plain-text projection and
 timestamped entries; quick notes preserve both when they add a timeline observation.
+
+## Lists people add their own templates to
+
+Scorecards, console setups, stage schedules, retro columns, polls, prep objectives, run-of-show
+plans and study session plans all work the same way: built-in ones beside the person's own, with
+search, stars, recent use, edit, duplicate, delete and Undo. `templates/` holds the shared parts
+(`RowTemplates` for lists, `TextTemplates` for text with variables, `lazyTemplates` so a gallery is
+fetched when it is first opened). Own templates sync with the account through
+`useTemplateLibrary('learn', …)` under `interview-rubrics`, `interview-console-profiles`,
+`interview-timers`, `interview-retros`, `interview-polls`, `interview-objectives`,
+`interview-agendas` and `study-plans`. A person's own schedule or columns travel to the room as
+content (`applyStages`, `setColumns`, host only), because nobody else has that template. Console
+setups saved in the browser before this move into the account once, and each stays in the old
+storage key until the account list holds it. A poll about a candidate has the kind `hire`, which
+keeps its result off a board the candidate can see; the editor has a switch for it.
+
+Data files are `xTemplates.ts` and dialogs are `XTemplateDialog.tsx`: two names that differ only in
+case are one file on a Mac.
 
 ## The Session Toolkit
 

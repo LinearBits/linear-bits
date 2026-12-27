@@ -256,7 +256,8 @@ describe('ideas board controls', () => {
     );
   }, 60_000);
 
-  it('uses a problem template and shares card workflow, votes, and the timer', () => {
+  it('uses a problem template and shares card workflow, votes, and the timer', async () => {
+    await import('./IdeaBoardTemplateGallery');
     const doc = new Y.Doc();
     render(
       <YjsCollabProvider
@@ -276,7 +277,8 @@ describe('ideas board controls', () => {
     // Templates live in the top bar (the dock's Arrange menu no longer repeats them).
     fireEvent.click(screen.getByRole('button', { name: 'Board views and templates' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Template gallery' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Use template: Problem solving' }));
+    const gallery = await screen.findByRole('dialog', { name: 'Templates' });
+    fireEvent.click(within(gallery).getByRole('button', { name: 'Problem solving' }));
     expect(
       readIdeaBoard(doc)
         .sections.map((section) => section.title)

@@ -4,15 +4,14 @@ import {
   CheckIcon,
   ClipboardCopyIcon,
   DownloadIcon,
+  LayoutTemplateIcon,
   RotateCcwIcon,
   SaveIcon,
   SparklesIcon,
 } from 'lucide-react';
-import {
-  DEFAULT_RUBRIC_TEMPLATE_ID,
-  RUBRIC_TEMPLATES,
-  type RubricTemplate,
-} from '../console/logic/rubricTemplates';
+import { useRubricTemplate, useRubricTemplates } from '../console/logic/rubricLibrary';
+import { lazyTemplates } from '../templates/lazyTemplates';
+import type { TemplatesMode } from '../templates/RowTemplates';
 import { PanelCalibration } from '../toolkit/calibration/PanelCalibration';
 import { copyText, downloadText } from '../toolkit/shared';
 import { useToolEmbedded } from '../toolkit/toolEmbedding';
@@ -24,6 +23,10 @@ import {
   useScorecardSaveFailed,
   useScorecardSavedAt,
 } from './scorecardDraft';
+
+const RubricTemplates = lazyTemplates(() =>
+  import('../console/RubricTemplates').then((module) => module.RubricTemplates),
+);
 
 const RATING_LEVELS = [
   { score: 1, label: '1 - Poor', desc: 'Significantly below standard' },
@@ -63,10 +66,9 @@ export function InterviewRubricScorecard() {
     return () => window.clearTimeout(timer);
   }, [resetArmed]);
 
-  const activeTemplate: RubricTemplate =
-    RUBRIC_TEMPLATES.find((t) => t.id === selectedTemplateId) ??
-    RUBRIC_TEMPLATES.find((t) => t.id === DEFAULT_RUBRIC_TEMPLATE_ID) ??
-    RUBRIC_TEMPLATES[0]!;
+  const activeTemplate = useRubricTemplate(selectedTemplateId);
+  const rubrics = useRubricTemplates();
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
 
   const handleScore = (criterionLabel: string, score: number) => {
     updateScorecardDraft((draft) => ({ scores: { ...draft.scores, [criterionLabel]: score } }));
@@ -216,7 +218,7 @@ export function InterviewRubricScorecard() {
               <input
                 id={`candidate-name-${candidateId}`}
                 type="text"
-                placeholder="e.g. Alex Chen"
+                placeholder="Alex Chen"
                 value={candidateName}
                 onChange={(e) => updateScorecardDraft({ candidateName: e.target.value })}
               />
@@ -226,7 +228,7 @@ export function InterviewRubricScorecard() {
               <input
                 id={`candidate-role-${candidateId}`}
                 type="text"
-                placeholder="e.g. Senior Frontend Engineer"
+                placeholder="Senior Frontend Engineer"
                 value={candidateRole}
                 onChange={(e) => updateScorecardDraft({ candidateRole: e.target.value })}
               />
@@ -235,15 +237,40 @@ export function InterviewRubricScorecard() {
               <label htmlFor={`rubric-template-${candidateId}`}>Rubric Template</label>
               <select
                 id={`rubric-template-${candidateId}`}
-                value={selectedTemplateId}
+                value={activeTemplate.id}
                 onChange={(e) => updateScorecardDraft({ templateId: e.target.value })}
               >
-                {RUBRIC_TEMPLATES.map((tmpl) => (
-                  <option key={tmpl.id} value={tmpl.id}>
-                    {tmpl.label}
-                  </option>
-                ))}
+                {rubrics.saved.length > 0 ? (
+                  <optgroup label="Yours">
+                    {rubrics.saved.map((tmpl) => (
+                      <option key={tmpl.id} value={tmpl.id}>
+                        {tmpl.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ) : null}
+                <optgroup label="Built in">
+                  {rubrics.builtIn.map((tmpl) => (
+                    <option key={tmpl.id} value={tmpl.id}>
+                      {tmpl.label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
+              <button
+                tabIndex={0}
+                type="button"
+                className="inline-flex min-h-6 items-center gap-1 self-start text-xs text-ink2 underline-offset-2 hover:text-ink hover:underline pointer-coarse:min-h-11"
+                onClick={() => setBrowsing('browse')}
+              >
+                <LayoutTemplateIcon size={13} aria-hidden /> Browse and edit
+              </button>
+              <RubricTemplates
+                mode={browsing}
+                activeId={activeTemplate.id}
+                onUse={(templateId) => updateScorecardDraft({ templateId })}
+                onClose={() => setBrowsing(null)}
+              />
             </div>
           </div>
 
@@ -298,7 +325,8 @@ export function InterviewRubricScorecard() {
                   <input
                     type="text"
                     className="interview-rubric-scorecard__criterion-note"
-                    placeholder={`Notes & evidence on ${criterion.label.toLowerCase()}…`}
+                    aria-label={`Notes on ${criterion.label}`}
+                    placeholder={criterion.lookFor ?? 'What they did or said'}
                     value={criterionNotes[criterion.label] || ''}
                     onChange={(e) => handleCriterionNote(criterion.label, e.target.value)}
                   />
@@ -350,7 +378,7 @@ export function InterviewRubricScorecard() {
                 <textarea
                   id={`strengths-${candidateId}`}
                   rows={2}
-                  placeholder="What did the candidate excel at? Specific examples..."
+                  placeholder="Found the race condition before I pointed at it"
                   value={strengths}
                   onChange={(e) => updateScorecardDraft({ strengths: e.target.value })}
                 />
@@ -360,7 +388,7 @@ export function InterviewRubricScorecard() {
                 <textarea
                   id={`concerns-${candidateId}`}
                   rows={2}
-                  placeholder="Gaps, missing edge cases, or red flags observed..."
+                  placeholder="Did not test the empty list until asked"
                   value={concerns}
                   onChange={(e) => updateScorecardDraft({ concerns: e.target.value })}
                 />
@@ -372,7 +400,7 @@ export function InterviewRubricScorecard() {
                 <textarea
                   id={`summary-${candidateId}`}
                   rows={3}
-                  placeholder="Overall recommendation rationale for the hiring committee..."
+                  placeholder="Hire for the backend role. Strong on design, wants support on frontend work."
                   value={summaryNotes}
                   onChange={(e) => updateScorecardDraft({ summaryNotes: e.target.value })}
                 />

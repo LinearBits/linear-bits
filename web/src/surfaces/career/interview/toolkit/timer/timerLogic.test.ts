@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ToolContext } from '../toolkitStore';
 import {
+  TIMER_TOOL,
   adoptTimer,
   initialTimerState,
   isTimerState,
@@ -34,6 +35,26 @@ describe('timerLogic', () => {
     expect(paused.running).toBe(false);
     expect(paused.remainingMs).toBe(4 * 60_000);
     expect(paused.stageElapsedMs).toBe(60_000);
+  });
+
+  it('runs a schedule only the host has, trimmed to what the timer allows', () => {
+    const stages = [
+      { name: 'Read', minutes: 7.4, description: 'Quietly' },
+      { name: '   ', minutes: 5, description: '' },
+      { name: 'Talk', minutes: 999, description: '' },
+    ];
+    const action = { type: 'applyStages', templateId: 'my-1', stages } as const;
+    const state = reduceTimer(initialTimerState(), action, host());
+    expect(state.templateId).toBe('my-1');
+    expect(state.stages.map(({ id, name, minutes }) => [id, name, minutes])).toEqual([
+      ['my-1-0', 'Read', 7],
+      ['my-1-1', 'Talk', 180],
+    ]);
+    expect(isTimerState(state)).toBe(true);
+    expect(TIMER_TOOL.isAction(action)).toBe(true);
+    expect(TIMER_TOOL.isAction({ ...action, stages: [{ name: 'x' }] })).toBe(false);
+    expect(reduceTimer(state, { ...action, stages: [] }, host())).toBe(state);
+    expect(reduceTimer(state, action, guest())).toBe(state);
   });
 
   it('ignores guests entirely', () => {

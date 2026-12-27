@@ -14,7 +14,7 @@ import { useStudioSessionData, useStudioSessionMeta } from '../StudioSessionProv
 import { hostPanel } from '../hostPanel';
 import { recommendationLabel } from '../interviewDomain';
 import { useConsoleConfig, useFeatureEnabled } from '../consoleConfig';
-import { getRubricTemplate } from '../logic/rubricTemplates';
+import { useRubricTemplate } from '../logic/rubricLibrary';
 import { scoreRubric } from '../logic/scoreRubric';
 import { computeCoverage } from '../logic/questionCoverage';
 import { parseNotes } from '../logic/noteEntries';
@@ -41,9 +41,10 @@ function RecapBody() {
 
   const rubric = useMemo(() => sessionRubric ?? [], [sessionRubric]);
   const questions = useMemo(() => sessionQuestions ?? [], [sessionQuestions]);
+  const template = useRubricTemplate(config.rubricTemplateId);
   const score = useMemo(
-    () => scoreRubric(rubric, templatesEnabled ? getRubricTemplate(config.rubricTemplateId) : null),
-    [rubric, config.rubricTemplateId, templatesEnabled],
+    () => scoreRubric(rubric, templatesEnabled ? template : null),
+    [rubric, template, templatesEnabled],
   );
   const coverage = useMemo(() => computeCoverage(questions), [questions]);
   // From the store's counter, not the array: the beat log is capped, so a long

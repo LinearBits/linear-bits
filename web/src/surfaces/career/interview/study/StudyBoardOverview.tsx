@@ -1,5 +1,14 @@
-import { memo, useState, type FormEvent } from 'react';
-import { CheckIcon, ClipboardListIcon, PlusIcon, SparklesIcon } from 'lucide-react';
+import { memo, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  BookmarkPlusIcon,
+  CheckIcon,
+  ClipboardListIcon,
+  LayoutTemplateIcon,
+  PlusIcon,
+  SparklesIcon,
+} from 'lucide-react';
+import { useToast } from '@linearbits/shared/ui/toast';
+import { Btn } from '@linearbits/design/ui/formControls';
 import type { StudyBoardApi } from './useStudyBoardDocument';
 import { studyBoardViewEqual } from './studyBoardViews';
 import {
@@ -11,6 +20,15 @@ import {
 import { StudyBoardEmpty } from './StudyBoardEmpty';
 import { SharedTextarea } from './SharedTextarea';
 import { StudyConfirmRemove } from './StudyConfirmRemove';
+import { lazyTemplates } from '../templates/lazyTemplates';
+import type { TemplatesMode } from '../templates/RowTemplates';
+import type { StudyPlan } from './StudyPlanDialog';
+
+const StudyPlanDialog = lazyTemplates(() =>
+  import('./StudyPlanDialog').then((module) => module.StudyPlanDialog),
+);
+
+const MAX_BRIEF = 2000;
 
 interface StudyBoardOverviewProps {
   board: StudyBoardApi;
@@ -35,6 +53,29 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
   const now = studyNowProblem(board);
   const next = studyNextProblem(board);
   const seeds = agendaSeedsFromProblems(board.problems, board.agenda);
+  const { push } = useToast();
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
+  const planContext = useMemo(() => ({ problem: now?.title }), [now?.title]);
+  // Undo runs later, on whatever the board holds by then.
+  const latest = useRef(board);
+  latest.current = board;
+
+  const addPlan = ({ goal, steps }: StudyPlan, title: string) => {
+    const before = board.brief;
+    const next = before.trim() ? `${before.trimEnd()}\n\n${goal}` : goal;
+    const writesGoal = goal !== '' && !before.includes(goal) && next.length <= MAX_BRIEF;
+    if (writesGoal) board.updateBrief(next);
+    const added = board.addAgendaItems(steps) ?? [];
+    push(`Added “${title}”`, 'good', {
+      label: 'Undo',
+      onClick: () => {
+        const current = latest.current;
+        for (const id of added) current.removeAgendaItem(id);
+        // Someone may have built on the goal since; their words stay.
+        if (writesGoal && current.brief === next) current.updateBrief(before);
+      },
+    });
+  };
 
   const addItem = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -108,14 +149,40 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
           ) : null}
         </div>
       ) : null}
+      {board.canEdit ? (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <Btn
+            onClick={() => setBrowsing('browse')}
+            icon={<LayoutTemplateIcon aria-hidden="true" className="size-3.5" />}
+          >
+            Start from a plan
+          </Btn>
+          {board.agenda.length > 0 ? (
+            <Btn
+              variant="quiet"
+              onClick={() => setBrowsing('save')}
+              icon={<BookmarkPlusIcon aria-hidden="true" className="size-3.5" />}
+            >
+              Save this plan
+            </Btn>
+          ) : null}
+        </div>
+      ) : null}
+      <StudyPlanDialog
+        mode={browsing}
+        context={planContext}
+        current={{ goal: board.brief, steps: board.agenda.map((item) => item.text) }}
+        onUse={addPlan}
+        onClose={() => setBrowsing(null)}
+      />
       <label className="study-overview__brief">
         <span>Shared brief</span>
         <SharedTextarea
           value={board.brief}
           onCommit={board.updateBrief}
           readOnly={!board.canEdit}
-          maxLength={2000}
-          placeholder="What is the goal of this session? Add context, links, or a question to explore."
+          maxLength={MAX_BRIEF}
+          placeholder="By the end, each of us can write a sliding window from memory."
           aria-label="Shared study board brief"
         />
       </label>
@@ -166,7 +233,7 @@ function StudyBoardOverviewView({ board, onOpenProblems }: StudyBoardOverviewPro
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             maxLength={200}
-            placeholder="Add a step to the agenda"
+            placeholder="Solve Two Sum without notes"
             aria-label="New agenda item"
           />
           <button tabIndex={0} type="submit" disabled={!draft.trim()}>
