@@ -48,7 +48,7 @@ const isCode = (block: ScratchNoteBlock) => block.type === 'code';
  * are: `rows[[0]]` and a JSX `style={{` are not gaps to fill.
  */
 export function fillableScratchTemplate(template: ScratchPadTemplate): ScratchPadTemplate {
-  const { type, codeLang, title, tags, content, blocks } = template.payload;
+  const { type, codeLang, title, content, blocks } = template.payload;
   const note = type === 'markdown';
   return {
     ...template,
