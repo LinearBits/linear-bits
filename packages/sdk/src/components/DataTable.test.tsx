@@ -45,7 +45,7 @@ describe('DataTable cells', () => {
             key: 'actions',
             header: 'Actions',
             headerHidden: true,
-            render: (row) => <button type="button">Request approval of {row.id}</button>,
+            render: (row) => <button tabIndex={0} type="button">Request approval of {row.id}</button>,
           },
         ],
       }),
