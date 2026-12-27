@@ -8,9 +8,10 @@ import {
   ActivityIcon,
 } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
-import { useQueryParam } from '@linearbits/sdk/ui';
 import { computeCanonicalReadiness } from '@/domain/learn/readinessScore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { replaceAppUrl } from '@/lib/navigation/appRoute';
+import { useAppSearch } from '@/lib/navigation/useAppLocation';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useProgress } from '@/store/persistence/progress';
@@ -58,7 +59,19 @@ const SECTIONS: readonly { id: AnalyticsSection; label: string; icon: typeof Lay
   { id: 'suite', label: 'Deep Visualizers', icon: LayersIcon },
   { id: 'pulse', label: 'Ecosystem Pulse', icon: ActivityIcon },
 ];
-const SECTION_IDS = SECTIONS.map((section) => section.id);
+
+// Learn pages run without React Router, so the SDK's `useQueryParam` cannot be used here.
+function useSectionParam(): [AnalyticsSection, (next: AnalyticsSection) => void] {
+  const raw = new URLSearchParams(useAppSearch()).get('section');
+  const active = SECTIONS.find(({ id }) => id === raw)?.id ?? 'suite';
+  const select = (next: AnalyticsSection) => {
+    const url = new URL(window.location.href);
+    if (next === 'suite') url.searchParams.delete('section');
+    else url.searchParams.set('section', next);
+    replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
+  };
+  return [active, select];
+}
 
 export function AnalyticsPage() {
   useDocumentTitle('Learning Analytics & Mastery — LinearBits');
@@ -88,9 +101,7 @@ export function AnalyticsPage() {
   const reviewsVisible = memorization.resolved && memorization.allowed;
   const reviewSrs = reviewsVisible ? srs : undefined;
 
-  const [activeSection, setActiveSection] = useQueryParam<AnalyticsSection>('section', 'suite', {
-    allowed: SECTION_IDS,
-  });
+  const [activeSection, setActiveSection] = useSectionParam();
   const tabsId = useId();
   const tabId = (section: AnalyticsSection) => `${tabsId}-${section}-tab`;
   const panelId = (section: AnalyticsSection) => `${tabsId}-${section}-panel`;
