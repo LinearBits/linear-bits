@@ -156,7 +156,7 @@ func TestDrainOutboundBlocksUntilWritePumpFlushes(t *testing.T) {
 	}
 
 	buf := make([]byte, 4)
-	raw.SetReadDeadline(time.Now().Add(time.Second))
+	_ = raw.SetReadDeadline(time.Now().Add(time.Second))
 	if _, err := io.ReadFull(raw, buf); err != nil {
 		t.Fatalf("expected the queued message to have actually reached the socket: %v", err)
 	}
@@ -180,7 +180,7 @@ func TestCloseDeliversQueuedMessagesBeforeTheCloseFrame(t *testing.T) {
 
 		// Server frames are unmasked, and this one is short: FIN+text, a one-byte
 		// length, the payload. A close frame arriving first has opcode 0x8.
-		raw.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_ = raw.SetReadDeadline(time.Now().Add(2 * time.Second))
 		var head [2]byte
 		if _, err := io.ReadFull(raw, head[:]); err != nil {
 			t.Fatalf("round %d: read frame header: %v", round, err)
