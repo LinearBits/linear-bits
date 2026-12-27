@@ -108,7 +108,7 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                   type="button"
                   aria-label={`Remove column ${column.title || ci + 1}`}
                   onClick={() => removeColumn(ci)}
-                  className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                  className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                 >
                   <Trash2Icon className="w-3 h-3" />
                 </button>
@@ -133,7 +133,7 @@ export const KanbanBlock = ({ block, onUpdate }: KanbanBlockProps) => {
                       type="button"
                       aria-label={`Remove card ${card.title || cardi + 1}`}
                       onClick={() => removeCard(ci, cardi)}
-                      className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                      className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                     >
                       <Trash2Icon className="w-3 h-3" />
                     </button>
@@ -283,7 +283,7 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
                       type="button"
                       aria-label={`Remove column ${col.name || i + 1}`}
                       onClick={() => removeColumn(i)}
-                      className="p-0.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                      className="p-0.5 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                     >
                       <Trash2Icon className="w-3 h-3" />
                     </button>
@@ -331,7 +331,7 @@ export const DatabaseBlock = ({ block, onUpdate }: DatabaseBlockProps) => {
                     type="button"
                     aria-label={`Remove row ${ri + 1}`}
                     onClick={() => removeRow(ri)}
-                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                   >
                     <Trash2Icon className="w-3 h-3" />
                   </button>
@@ -436,7 +436,7 @@ export const AvatarGroupBlock = ({ block, onUpdate }: AvatarGroupBlockProps) => 
               type="button"
               aria-label={`Remove ${avatar.name}`}
               onClick={() => removeAvatar(i)}
-              className="absolute -top-2 -end-2 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all shadow-sm"
+              className="absolute -top-2 -end-2 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all shadow-sm"
             >
               <Trash2Icon className="w-2 h-2 text-white" />
             </button>

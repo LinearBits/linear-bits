@@ -361,7 +361,7 @@ export const CalloutBlock = ({
         onInput={onInput}
         onFocus={onFocus}
       />
-      <div className="absolute end-2 top-2 opacity-0 group-hover/callout:opacity-100 transition-opacity flex gap-0.5 bg-white/90 dark:bg-black/60 p-0.5 rounded-md backdrop-blur-sm shadow-sm">
+      <div className="absolute end-2 top-2 opacity-0 group-hover/callout:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity flex gap-0.5 bg-white/90 dark:bg-black/60 p-0.5 rounded-md backdrop-blur-sm shadow-sm">
         {CALLOUT_TYPES.map((c) => (
           <button
             tabIndex={0}
@@ -376,6 +376,7 @@ export const CalloutBlock = ({
             }
             className={`p-1 rounded-sm transition-all ${calloutType === c.id ? 'bg-slate-200 dark:bg-slate-700 shadow-sm' : 'hover:bg-slate-100 dark:hover:bg-slate-800'}`}
             title={c.label}
+            aria-pressed={calloutType === c.id}
           >
             <c.icon className={`w-3 h-3 ${c.iconColor}`} />
           </button>

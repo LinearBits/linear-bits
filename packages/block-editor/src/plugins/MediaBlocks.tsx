@@ -6,7 +6,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { safeHref, safeSrc } from '../internal/safeUrl';
 import type { BlockComponentProps } from '../types';
-import { readFileAsDataUrl } from '../local';
+import { readFileAsDataUrl, toWebUrlOrWarn } from '../local';
 import { decodeHtmlEntities, escapeHtml, stripHtml } from '../serialize';
 import { UNTRUSTED_FRAME_SANDBOX, safeImageSrc, untrustedFrameSrc } from './embedFrame';
 import {
@@ -37,6 +37,7 @@ const captionText = (content: string | undefined) => decodeHtmlEntities(content 
  */
 export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentProps) => {
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [resizing, setResizing] = useState(false);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -133,6 +134,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
 
   useEffect(() => {
     setLoading(Boolean(imageSrc));
+    setFailed(false);
   }, [imageSrc]);
 
   const altText =
@@ -157,12 +159,13 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
             Upload Image
           </span>
           <span className="text-[11px] text-slate-400 dark:text-slate-500">
-            Drag & drop or click
+            Drag & drop or click · up to 1 MB
           </span>
         </div>
         <input
           type="file"
           accept="image/*"
+          aria-label="Upload image"
           className="absolute inset-0 opacity-0 cursor-pointer"
           onChange={(e) => onImageUpload?.(e)}
         />
@@ -191,18 +194,27 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
             alt={altText}
             loading="lazy"
             onLoad={() => setLoading(false)}
-            onError={() => setLoading(false)}
-            className={`w-full rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-md ${loading ? 'opacity-0' : 'opacity-100'} transition-all duration-300 ${block.props?.rounded ? 'rounded-xl' : ''} ${block.props?.shadow ? 'shadow-xl' : ''} hover:shadow-lg`}
+            onError={() => {
+              setLoading(false);
+              setFailed(true);
+            }}
+            className={`w-full rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-md ${failed ? 'hidden' : ''} ${loading ? 'opacity-0' : 'opacity-100'} transition-all duration-300 ${block.props?.rounded ? 'rounded-xl' : ''} ${block.props?.shadow ? 'shadow-xl' : ''} hover:shadow-lg`}
           />
+          {failed && (
+            <p role="status" className="p-4 text-sm text-slate-600 dark:text-slate-400">
+              This image could not be loaded. Remove it and add it again.
+            </p>
+          )}
           {!loading && (
             <>
               {/* Image toolbar - Compact */}
-              <div className="absolute top-2 end-2 flex gap-0.5 opacity-0 group-hover/image:opacity-100 focus-within:opacity-100 transition-all z-20 bg-white/95 dark:bg-slate-800/95 rounded-lg p-0.5 shadow-lg backdrop-blur-md">
+              <div className="absolute top-2 end-2 flex gap-0.5 opacity-0 group-hover/image:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-all z-20 bg-white/95 dark:bg-slate-800/95 rounded-lg p-0.5 shadow-lg backdrop-blur-md">
                 <button
                   tabIndex={0}
                   onClick={() => onUpdate({ props: { ...block.props, align: 'left' } })}
                   className={`p-1.5 rounded-md transition-all ${alignment === 'left' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                   title="Left"
+                  aria-pressed={alignment === 'left'}
                 >
                   <AlignLeftIcon className="w-3.5 h-3.5" />
                 </button>
@@ -211,6 +223,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
                   onClick={() => onUpdate({ props: { ...block.props, align: 'center' } })}
                   className={`p-1.5 rounded-md transition-all ${alignment === 'center' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                   title="Center"
+                  aria-pressed={alignment === 'center'}
                 >
                   <AlignCenterIcon className="w-3.5 h-3.5" />
                 </button>
@@ -219,6 +232,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
                   onClick={() => onUpdate({ props: { ...block.props, align: 'right' } })}
                   className={`p-1.5 rounded-md transition-all ${alignment === 'right' ? 'bg-blue-500 text-white shadow-sm' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'}`}
                   title="Right"
+                  aria-pressed={alignment === 'right'}
                 >
                   <AlignRightIcon className="w-3.5 h-3.5" />
                 </button>
@@ -241,7 +255,7 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
                 aria-valuemax={100}
                 aria-valuenow={Math.round(width)}
                 aria-valuetext={`${Math.round(width)}%`}
-                className="absolute bottom-2 end-2 cursor-ew-resize touch-none p-1.5 bg-white/95 dark:bg-slate-800/95 rounded-lg shadow-lg opacity-0 group-hover/image:opacity-100 focus-visible:opacity-100 transition-all hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:scale-110 z-20 backdrop-blur-md"
+                className="absolute bottom-2 end-2 cursor-ew-resize touch-none p-1.5 bg-white/95 dark:bg-slate-800/95 rounded-lg shadow-lg opacity-0 group-hover/image:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all hover:bg-blue-50 dark:hover:bg-blue-900/30 hover:scale-110 z-20 backdrop-blur-md"
                 onPointerDown={handlePointerDown}
                 onKeyDown={handleResizeKey}
                 title="Resize"
@@ -276,6 +290,10 @@ export const ImageBlock = ({ block, onUpdate, onImageUpload }: BlockComponentPro
 export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
   // Local state so the URL input doesn't lose its value on parent re-renders
   const [inputUrl, setInputUrl] = React.useState('');
+  const saveUrl = () => {
+    const url = toWebUrlOrWarn(inputUrl);
+    if (url) onUpdate({ props: { ...block.props, url } });
+  };
 
   const getEmbedUrl = (url: string) => {
     if (!url) return '';
@@ -326,7 +344,8 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
   const videoUrl = (block.props?.url as string) || '';
   const providerSrc = getEmbedUrl(videoUrl);
 
-  if (!block.props?.url) {
+  // Older editors stored `#` when the empty field lost focus.
+  if (!block.props?.url || block.props.url === '#') {
     return (
       <div className="flex gap-3 my-3 p-4 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800/30 dark:to-slate-900/30 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 shadow-sm">
         <div className="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 shadow-sm">
@@ -342,18 +361,10 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                const safe = safeHref(inputUrl.trim());
-                if (safe) {
-                  onUpdate({ props: { ...block.props, url: safe } });
-                }
+                saveUrl();
               }
             }}
-            onBlur={() => {
-              const safe = safeHref(inputUrl.trim());
-              if (safe) {
-                onUpdate({ props: { ...block.props, url: safe } });
-              }
-            }}
+            onBlur={saveUrl}
           />
           <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-1">
             YouTube, Vimeo, Loom
@@ -375,7 +386,7 @@ export const VideoBlock = ({ block, onUpdate }: BlockComponentProps) => {
           allow="autoplay; fullscreen; picture-in-picture"
         />
       </div>
-      <div className="absolute top-2 end-2 opacity-0 group-hover/video:opacity-100 transition-all">
+      <div className="absolute top-2 end-2 opacity-0 group-hover/video:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-all">
         <button
           tabIndex={0}
           type="button"
@@ -441,11 +452,14 @@ export const AudioBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             Upload Audio
           </span>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">MP3, WAV, OGG</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            MP3, WAV, OGG · up to 1 MB
+          </p>
         </div>
         <input
           type="file"
           accept="audio/*"
+          aria-label="Upload audio"
           className="absolute inset-0 opacity-0 cursor-pointer"
           onChange={(event) => {
             void handleAudioUpload(event);
@@ -475,7 +489,7 @@ export const AudioBlock = ({ block, onUpdate }: BlockComponentProps) => {
           type="button"
           aria-label="Remove audio"
           onClick={() => onUpdate({ props: {} })}
-          className="p-1.5 opacity-0 group-hover/audio:opacity-100 transition-all hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg"
+          className="p-1.5 opacity-0 group-hover/audio:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all hover:bg-red-100 dark:hover:bg-red-900/30 rounded-lg"
         >
           <Trash2Icon className="w-3.5 h-3.5 text-red-500" />
         </button>
@@ -561,10 +575,13 @@ export const FileBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
             Upload File
           </span>
-          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Any file type</p>
+          <p className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
+            Any file type · up to 1 MB
+          </p>
         </div>
         <input
           type="file"
+          aria-label="Upload file"
           className="absolute inset-0 opacity-0 cursor-pointer"
           onChange={(event) => {
             void handleFileUpload(event);
@@ -588,11 +605,11 @@ export const FileBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </div>
         <div className="text-xs text-slate-500 mt-0.5">
           {block.props?.size
-            ? `${((block.props?.size as number) / 1024).toFixed(2)} KB`
+            ? `${Math.max(0.1, (block.props?.size as number) / 1024).toFixed(1)} KB`
             : 'Unknown size'}
         </div>
       </div>
-      <div className="flex items-center gap-1 opacity-0 group-hover/file:opacity-100 transition-all">
+      <div className="flex items-center gap-1 opacity-0 group-hover/file:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-all">
         {fileHref && fileHref !== '#' ? (
           <a
             href={fileHref}

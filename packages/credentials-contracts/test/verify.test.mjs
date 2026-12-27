@@ -121,3 +121,32 @@ test('the online CLI names an HTTP failure or a credential without a JWS', async
     /no signed JWS \(status revoked\)/,
   );
 });
+
+test('the CLI refuses a revoked credential and a key set entry that is not Ed25519', async (t) => {
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const x = b64url(publicKey.export({ format: 'der', type: 'spki' }).subarray(-32));
+  const evidence = { solved: 1 };
+  const payload = {
+    credentialId: 'cred-2',
+    evidence,
+    evidenceHashHex: createHash('sha256').update(canonicalize(evidence)).digest('hex'),
+    subject: { kind: 'course', id: 'algorithms', contentVersion: '1' },
+    holder: { profileId: 'p' },
+    issuedAt: '2026-12-03T00:00:00Z',
+  };
+  const input = `${b64url(JSON.stringify({ alg: 'EdDSA', kid: 'k' }))}.${b64url(JSON.stringify(payload))}`;
+  const jws = `${input}.${b64url(sign(null, Buffer.from(input), privateKey))}`;
+  const cred = { jws, status: 'revoked', revokedAt: '2026-12-20T00:00:00Z' };
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.ok(!url.includes('test//'), url);
+    return Response.json(url.includes('jwks') ? { keys: [{ kid: 'k', x }] } : cred);
+  });
+  await assert.rejects(
+    runCli(['--api', 'https://api.test/', '--slug', 's']),
+    /revoked on 2026-12-20/,
+  );
+  assert.throws(
+    () => verifyCredentialOffline({ jws, jwks: { keys: [{ kid: 'k', kty: 'RSA' }] } }),
+    /not an Ed25519 key/,
+  );
+});
