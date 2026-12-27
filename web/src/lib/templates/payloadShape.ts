@@ -1,5 +1,6 @@
-/** What a surface's templates are made of, learned from the ones it ships. */
 import { isRecord } from '@/lib/utils/isRecord';
+
+/** What a surface's templates are made of, learned from the ones it ships. */
 interface PayloadShape {
   readonly kinds: ReadonlySet<Kind>;
   /** Keys of an object, and whether every sample has them. */
