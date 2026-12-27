@@ -310,8 +310,8 @@ export const ROUTE_CHROME = {
     'scratch',
     'tech',
   ],
-  immersiveRail: ['animation-hub', 'articles', 'dojo', 'scratch'],
-  hiddenSidebar: ['experiments', 'games', 'learn-memory', 'tech'],
+  immersiveRail: ['animation-hub', 'articles', 'dojo', 'learn-memory', 'scratch'],
+  hiddenSidebar: ['experiments', 'games', 'tech'],
   tabStripFree: [
     'about',
     'admin',

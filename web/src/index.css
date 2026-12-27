@@ -182,7 +182,7 @@ textarea {
   --studio-target-h: 2.75rem;
   --studio-rail-w: 13.5rem;
   --studio-icon-rail-w: 3rem;
-  --studio-nav-font: 0.8125rem;
+  --studio-nav-font: max(12px, 0.8125rem);
   --studio-nav-icon: 1rem;
   --studio-toolbar-h: 2.375rem;
   --studio-tabs-h: 2.125rem;

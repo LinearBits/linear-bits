@@ -66,6 +66,25 @@ function flattenPillMenus(items: readonly NavItem[]): NavItem[] {
   });
 }
 
+/**
+ * Destinations Tech Prep's rail lists itself (`LEARN_RAIL_GROUPS` in linear-erp).
+ * The menu leaves them out wherever that rail stands in for the header pills.
+ */
+export const LEARN_RAIL_NAV_IDS: ReadonlySet<string> = new Set([
+  'my-learning',
+  'courses',
+  'course-map',
+  'library',
+  'tech',
+  'memory',
+  'plans',
+  'dojo',
+  'code-to-pattern',
+  'scratch',
+  'analytics',
+  'certifications',
+]);
+
 /** Registry groups the global sidebar lists (see `AppSidebar`). */
 const SIDEBAR_GROUP_IDS: ReadonlySet<NavGroupId> = new Set<NavGroupId>([
   'practice',

@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Code2Icon, Gamepad2Icon, GraduationCapIcon } from 'lucide-react';
+import { GraduationCapIcon, LayersIcon } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NavItem } from '@/lib/chrome/navTypes';
 import { HeaderQuickActions } from './HeaderQuickActions';
@@ -19,7 +19,6 @@ const state = vi.hoisted(() => ({
   pathname: '/learn/map',
   jobs: true,
   due: 0,
-  sidebar: false,
   resume: null as null | {
     item: { title: string };
     lock: { ariaSuffix: string };
@@ -29,12 +28,11 @@ const state = vi.hoisted(() => ({
   stats: {} as Record<string, { mastered?: boolean; runPassed?: boolean }>,
 }));
 const startReview = vi.hoisted(() => vi.fn(async () => {}));
-const openArcade = vi.hoisted(() => vi.fn());
+const openSwipe = vi.hoisted(() => vi.fn());
 
 vi.mock('@/store/workspace', () => ({ useWorkspaceNavigation: () => nav }));
 vi.mock('@/lib/navigation/useAppLocation', () => ({ useAppPathname: () => state.pathname }));
 vi.mock('@/hooks/useJobsAccess', () => ({ useJobsAccess: () => state.jobs }));
-vi.mock('@/shell/sidebarViewer', () => ({ useSidebarCarriesMap: () => state.sidebar }));
 vi.mock('@/content/catalogStore', () => ({
   useLiveCatalog: () => ({
     items: ['two-sum', 'three-sum', 'lru-cache'].map((id) => ({ id, kind: 'problem', title: id })),
@@ -55,25 +53,20 @@ vi.mock('@/shell/navRegistryContext', () => {
     label,
     icon,
     active: false,
-    onSelect: id === 'dojo' ? openArcade : vi.fn(),
+    onSelect: id === 'swipe' ? openSwipe : vi.fn(),
     ...(menu ? { menu } : {}),
   });
   return {
     useNavRegistry: () => ({
-      primary: [
-        item('plans', 'Practice', GraduationCapIcon, [
-          item('code-to-pattern', 'Code to Pattern', Code2Icon),
-          item('dojo', 'Game Dojos', Gamepad2Icon),
-        ]),
-      ],
+      primary: [item('plans', 'Practice', GraduationCapIcon, [item('swipe', 'Swipe', LayersIcon)])],
       sidebar: [],
       groups: [],
     }),
   };
 });
 
-const names = () =>
-  screen.getAllByRole('button').map((button) => button.getAttribute('aria-label'));
+const openStartMenu = async () =>
+  fireEvent.click(await screen.findByRole('button', { name: 'More to start' }));
 
 describe('HeaderQuickActions', () => {
   beforeEach(() => {
@@ -89,7 +82,6 @@ describe('HeaderQuickActions', () => {
       pathname: '/learn/map',
       jobs: true,
       due: 0,
-      sidebar: false,
       resume: null,
       blocked: new Set(),
       stats: {},
@@ -97,7 +89,7 @@ describe('HeaderQuickActions', () => {
   });
   afterEach(cleanup);
 
-  it('offers resume, review, a random problem and shortcuts in Tech Prep', async () => {
+  it('leads with the problem to resume and keeps due reviews beside it', async () => {
     const open = vi.fn();
     state.resume = { item: { title: 'Two Sum' }, lock: { ariaSuffix: '' }, open };
     state.due = 3;
@@ -107,18 +99,31 @@ describe('HeaderQuickActions', () => {
     expect(open).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Review 3 due cards' }));
     expect(startReview).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole('button', { name: 'Game Dojos' }));
-    expect(openArcade).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Code to Pattern' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Surprise me/ })).toBeNull();
+
+    await openStartMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Swipe/ }));
+    expect(openSwipe).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  it('leaves resume and review to the sidebar while it shows them', async () => {
-    state.resume = { item: { title: 'Two Sum' }, lock: { ariaSuffix: '' }, open: vi.fn() };
-    state.due = 3;
-    state.sidebar = true;
+  it('leads with reviews when nothing is open, without a second Review button', async () => {
+    state.due = 1;
     render(<HeaderQuickActions mode="learn" signedIn />);
-    await screen.findByRole('button', { name: /Surprise me/ });
-    expect(names().some((name) => /^(Resume|Review)/.test(name ?? ''))).toBe(false);
+    expect(await screen.findAllByRole('button', { name: 'Review 1 due card' })).toHaveLength(1);
+  });
+
+  it('shows the timer only while one is set, and resets it from the menu', async () => {
+    render(<HeaderQuickActions mode="learn" signedIn={false} />);
+    await openStartMenu();
+    expect(screen.queryByRole('button', { name: /focus timer/i })).toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Reset timer' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: /45 minutes/ }));
+    expect(screen.getByRole('button', { name: 'Pause focus timer' })).toBeTruthy();
+    await openStartMenu();
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reset timer' }));
+    expect(screen.queryByRole('button', { name: 'Pause focus timer' })).toBeNull();
   });
 
   it('surprises with an unsolved, open problem other than the one on screen', async () => {
@@ -132,15 +137,9 @@ describe('HeaderQuickActions', () => {
   it('drops the random problem in the library, which has its own', async () => {
     Object.assign(nav, { route: 'workspace', hubPage: 'gallery' });
     render(<HeaderQuickActions mode="learn" signedIn={false} />);
-    await screen.findByRole('button', { name: 'Code to Pattern' });
-    expect(screen.queryByRole('button', { name: /Surprise me/ })).toBeNull();
-  });
-
-  it('drops Code to Pattern on Memory pages, which carry it as a tab', async () => {
-    nav.route = 'learn-memory';
-    render(<HeaderQuickActions mode="learn" signedIn={false} />);
-    await screen.findByRole('button', { name: 'Game Dojos' });
-    expect(screen.queryByRole('button', { name: 'Code to Pattern' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Swipe' })).toBeTruthy();
+    await openStartMenu();
+    expect(screen.queryByRole('menuitem', { name: /Surprise me/ })).toBeNull();
   });
 
   it('links Jobs actions in the app, without the page already open', () => {

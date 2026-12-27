@@ -555,24 +555,54 @@ describe('AppHeader', () => {
   });
 
   it('renders a static workspace label beside the brand and launcher with zero center tabs', () => {
+    window.history.replaceState(null, '', '/jobs');
     const { container } = render(
       <AppHeaderProvider>
         <AppHeader
           desktopNavHidden
-          workspaceLabel="Tech Prep"
+          workspaceLabel="Linear Jobs"
           appLauncher={<span data-testid="launcher" />}
         />
         <PageWithHeader title="Two Sum" />
       </AppHeaderProvider>,
     );
-    expect(container.querySelector('.app-header__location')?.textContent).toBe('Tech Prep');
+    expect(container.querySelector('.app-header__location')?.textContent).toBe('Linear Jobs');
     expect(screen.getByTestId('launcher')).toBeTruthy();
     expect(screen.queryByRole('navigation', { name: 'App sections' })).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).toBeNull();
     expect(screen.queryByText('Two Sum')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Switch to dark theme' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: /LinearBits on GitHub/i })).toBeTruthy();
+  });
+
+  it('keeps the Tech Prep header to actions: the rail names the place', () => {
+    window.history.replaceState(null, '', '/learn/map');
+    const { container } = render(
+      <AppHeaderProvider>
+        <AppHeader desktopNavHidden unifiedRail="learn" workspaceLabel="Tech Prep" />
+        <PageWithHeader title="Courses" />
+      </AppHeaderProvider>,
+    );
+    expect(container.querySelector('.app-header__location')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Switch to dark theme' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /LinearBits on GitHub/i })).toBeNull();
+  });
+
+  it('names the page where Tech Prep hides its rail', () => {
+    window.history.replaceState(null, '', '/learn/map');
+    render(
+      <AppHeaderProvider>
+        <AppHeader desktopNavHidden unifiedRail="learn" sidebarHidden workspaceLabel="Tech Prep" />
+        <PageWithHeader title="Two Sum" />
+      </AppHeaderProvider>,
+    );
+    const crumbs = screen.getByRole('navigation', { name: 'Breadcrumb' });
+    expect(within(crumbs).getByRole('link').getAttribute('href')).toBe('/learn');
+    expect(within(crumbs).getByText('Two Sum').getAttribute('aria-current')).toBe('page');
   });
 
   it('puts quick actions, not navigation, in the center of workspace routes', async () => {
+    window.history.replaceState(null, '', '/jobs');
     render(
       <AppHeaderProvider>
         <AppHeader desktopNavHidden workspaceLabel="Linear Jobs" appLauncher={<span />} />
@@ -601,6 +631,8 @@ describe('AppHeader', () => {
   });
 
   it('keeps the plain page label where the header carries no app launcher', () => {
+    window.history.replaceState(null, '', '/admin');
+    navState.route = 'admin';
     const { container } = render(
       <AppHeaderProvider>
         <AppHeader desktopNavHidden workspaceLabel="Admin console" />

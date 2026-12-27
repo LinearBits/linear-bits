@@ -2,6 +2,7 @@ import { lazy, useSyncExternalStore } from 'react';
 import { useDocumentTitle } from '@/hooks/usePageSeo';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { prefetchInterviewAccountGate, prefetchWorkspace } from '@/shell/prefetchRouteChunks';
+import { opensToolsPage } from '@/surfaces/career/interview/board/interviewToolQuery';
 
 const Workspace = lazy(() => prefetchWorkspace().then((m) => ({ default: m.Workspace })));
 const InterviewAccountGate = lazy(() =>
@@ -17,7 +18,9 @@ function readPokerCode(): string | null {
   if (typeof location === 'undefined') return null;
   const params = new URLSearchParams(location.search);
   return (
-    params.get('poker') || (params.get('tool') === 'poker' ? params.get('room') || 'auto' : null)
+    params.get('poker') ||
+    (params.get('tool') === 'poker' ? params.get('room') : null) ||
+    (opensToolsPage(location) ? 'auto' : null)
   );
 }
 

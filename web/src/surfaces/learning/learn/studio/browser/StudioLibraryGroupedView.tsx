@@ -287,17 +287,17 @@ export function StudioLibraryGroupedView({
                 {!blindMode ? (
                   <div className="hidden items-center gap-2 font-mono text-[11px] tabular-nums sm:flex">
                     {group.difficulty.Easy.total > 0 ? (
-                      <span className="text-emerald-600 dark:text-emerald-400">
+                      <span className="text-good">
                         E {group.difficulty.Easy.solved}/{group.difficulty.Easy.total}
                       </span>
                     ) : null}
                     {group.difficulty.Medium.total > 0 ? (
-                      <span className="text-amber-600 dark:text-amber-400">
+                      <span className="text-warn">
                         M {group.difficulty.Medium.solved}/{group.difficulty.Medium.total}
                       </span>
                     ) : null}
                     {group.difficulty.Hard.total > 0 ? (
-                      <span className="text-rose-600 dark:text-rose-400">
+                      <span className="text-bad">
                         H {group.difficulty.Hard.solved}/{group.difficulty.Hard.total}
                       </span>
                     ) : null}
@@ -311,7 +311,7 @@ export function StudioLibraryGroupedView({
                   <div
                     className={cn(
                       'h-full rounded-full transition-all',
-                      pct === 100 ? 'bg-emerald-500' : 'bg-accent',
+                      pct === 100 ? 'bg-good' : 'bg-accent',
                     )}
                     style={{ width: `${pct}%` }}
                   />

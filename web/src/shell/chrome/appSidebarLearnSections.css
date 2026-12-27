@@ -18,6 +18,7 @@
   --tree-indent: 1.1rem;
   --tree-twisty: var(--studio-subrow-h);
   padding: 0;
+  border: 0;
   overflow: visible;
   background: none;
   -webkit-backdrop-filter: none;
@@ -77,7 +78,7 @@
 .app-sidebar--embedded .app-sidebar__group-label {
   color: var(--studio-ink, var(--text-2));
   font-family: var(--mono);
-  font-size: 0.6875rem;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.055em;
 }

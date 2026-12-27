@@ -1,19 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
-import type { ReactElement } from 'react';
-import { MemoryRouter, useLocation } from 'react-router-dom';
-import { render as renderBare, screen, fireEvent, within } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { buildCatalog } from '@/content/catalog';
 import { resetLiveCatalogForTests, setLiveCatalog } from '@/content/catalogStore';
 import { staticCatalog } from '@/content/staticCatalog';
 import { registerCoachHighlights } from '@/store/user-prefs/coachHighlights';
 import { useCollabBridgeStore } from '@/store/collab';
 import { AnalyticsPage } from './AnalyticsPage';
-
-const render = (ui: ReactElement, at = '/learn/analytics') =>
-  renderBare(ui, {
-    wrapper: ({ children }) => <MemoryRouter initialEntries={[at]}>{children}</MemoryRouter>,
-  });
 
 const enterLearn = vi.hoisted(() => vi.fn());
 const enterCourseMap = vi.hoisted(() => vi.fn());
@@ -188,6 +181,7 @@ vi.mock('../dashboard/cloud/DashboardTagCloudWidget', () => ({
 
 describe('AnalyticsPage', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/learn/analytics');
     setLiveCatalog(
       buildCatalog([
         {
@@ -229,19 +223,15 @@ describe('AnalyticsPage', () => {
   });
 
   it('opens the tab in the address and writes the chosen one there', () => {
-    const Where = () => <output>{useLocation().search}</output>;
-    render(
-      <>
-        <AnalyticsPage />
-        <Where />
-      </>,
-      '/learn/analytics?section=pulse',
-    );
+    window.history.replaceState(null, '', '/learn/analytics?section=pulse');
+    render(<AnalyticsPage />);
     const tab = (name: string) => screen.getByRole('tab', { name });
     expect(tab('Ecosystem Pulse').getAttribute('aria-selected')).toBe('true');
     fireEvent.click(tab('Deep Visualizers'));
     expect(tab('Deep Visualizers').getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('status', { name: '' }).textContent).toBe('');
+    expect(window.location.search).toBe('');
+    fireEvent.click(tab('Ecosystem Pulse'));
+    expect(window.location.search).toBe('?section=pulse');
   });
 
   it('renders the header title and KPI cards', () => {

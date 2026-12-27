@@ -15,7 +15,7 @@ describe('ToolsGallery', () => {
     localStorage.clear();
   });
 
-  it('links Planning Poker to the interview board and opens the room tool picked', () => {
+  it('links the session tools to their pages and opens the room tool picked', () => {
     const onOpen = vi.fn();
     render(
       <MemoryRouter>
@@ -28,6 +28,8 @@ describe('ToolsGallery', () => {
     const list = within(screen.getByRole('list', { name: 'Tools' }));
     const poker = list.getByRole('link', { name: /Planning Poker/ });
     expect(poker.getAttribute('href')).toBe('/interview?tool=poker');
+    const retro = list.getByRole('link', { name: /Retro Board/ });
+    expect(retro.getAttribute('href')).toBe('/interview?tool=retro');
     const cards = list.getAllByRole('button');
     expect(cards.map((card) => card.textContent)).toEqual([
       expect.stringContaining('Shared Timer'),
@@ -35,6 +37,5 @@ describe('ToolsGallery', () => {
 
     fireEvent.click(cards[0]!);
     expect(onOpen).toHaveBeenCalledWith('shared-timer');
-    expect(screen.getByRole('list', { name: 'Planned' }).textContent).toContain('Retro Board');
   });
 });

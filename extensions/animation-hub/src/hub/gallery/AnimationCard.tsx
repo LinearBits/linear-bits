@@ -46,10 +46,10 @@ export const AnimationCard = memo(function AnimationCard({
           live={selected || (hoverPreview && hover)}
           className="absolute inset-0"
         />
-        <TierBadge tier={meta.tier} className="absolute start-1.5 top-1.5 backdrop-blur-sm" />
+        <TierBadge tier={meta.tier} className="absolute start-1.5 top-1.5" />
         {meta.difficulty && (
-          <span className="absolute end-1.5 top-1.5">
-            <Chip tone={difficultyTone(meta.difficulty)} className="backdrop-blur-sm">
+          <span className="absolute end-1.5 top-1.5 rounded-md bg-panel">
+            <Chip tone={difficultyTone(meta.difficulty)}>
               {meta.difficulty}
             </Chip>
           </span>

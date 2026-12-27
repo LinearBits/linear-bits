@@ -347,17 +347,9 @@ export function MultiWeekScheduleBuilder({
             </span>
             <span className="font-mono text-ink2">~{totalHours} hrs total</span>
             <span className="font-mono text-ink3">
-              <span className="text-emerald-600 dark:text-emerald-400">
-                {schedule.difficultyCounts.Easy}E
-              </span>{' '}
-              ·{' '}
-              <span className="text-amber-600 dark:text-amber-400">
-                {schedule.difficultyCounts.Medium}M
-              </span>{' '}
-              ·{' '}
-              <span className="text-rose-600 dark:text-rose-400">
-                {schedule.difficultyCounts.Hard}H
-              </span>
+              <span className="text-good">{schedule.difficultyCounts.Easy}E</span> ·{' '}
+              <span className="text-warn">{schedule.difficultyCounts.Medium}M</span> ·{' '}
+              <span className="text-bad">{schedule.difficultyCounts.Hard}H</span>
             </span>
           </div>
           <button
@@ -401,7 +393,7 @@ export function MultiWeekScheduleBuilder({
           </div>
         ) : null}
 
-        {error ? <p className="m-0 text-xs text-rose-500">{error}</p> : null}
+        {error ? <p className="m-0 text-xs text-bad">{error}</p> : null}
 
         <div className="flex flex-wrap items-center gap-2">
           <button

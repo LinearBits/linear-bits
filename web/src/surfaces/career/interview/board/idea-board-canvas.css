@@ -526,6 +526,22 @@
   font-size: 12px;
   line-height: 1.5;
 }
+.idea-board__empty button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding-inline: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.idea-board__empty button:hover {
+  border-color: var(--accent);
+}
 @media (max-width: 699px) {
   .idea-board__empty {
     left: calc((100% + var(--idea-dock-w, 68px) - var(--tool-rail-inset, 0px)) / 2);
@@ -627,12 +643,11 @@
   margin: -10px -8px 0 0;
   padding: 4px 10px;
   border-radius: 8px;
-  background: var(--starter);
+  background: color-mix(in oklab, var(--starter) 88%, white);
   box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--starter) 80%, transparent);
-  color: var(--dojo-skin-white);
+  color: color-mix(in oklab, var(--starter) 18%, black);
   font-size: 13px;
   font-weight: 650;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.2);
 }
 @keyframes idea-starter-float {
   50% {

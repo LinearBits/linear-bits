@@ -6,7 +6,6 @@ import { stripHtml } from './serialize';
 
 interface EditorStatusBarProps {
   blocks?: Block[];
-  isDark?: boolean;
 }
 
 interface BlockTextStats {
@@ -44,7 +43,7 @@ function getBlockTextStats(block: Block): BlockTextStats {
   return entry;
 }
 
-export default function EditorStatusBar({ blocks = [], isDark }: EditorStatusBarProps) {
+export default function EditorStatusBar({ blocks = [] }: EditorStatusBarProps) {
   const stats = useMemo(() => {
     let words = 0;
     let firstNonEmpty = -1;
@@ -89,17 +88,11 @@ export default function EditorStatusBar({ blocks = [], isDark }: EditorStatusBar
   ];
 
   return (
-    <div
-      className={`block-editor-status-bar flex items-center gap-4 px-6 py-1.5 border-t select-none ${
-        isDark ? 'border-slate-800/60 bg-slate-900/40' : 'border-slate-100 bg-slate-50/50'
-      }`}
-    >
+    <div className="block-editor-status-bar flex items-center gap-4 border-t select-none">
       {items.map(({ icon: Icon, label }) => (
         <div
           key={label}
-          className={`flex items-center gap-1.5 text-[10px] font-medium ${
-            isDark ? 'text-slate-500' : 'text-slate-400'
-          }`}
+          className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--text-2)]"
         >
           <Icon className="w-3 h-3" />
           {label}

@@ -125,7 +125,7 @@ export function Card({
             ) : null}
             <div className="min-w-0 space-y-0.5">
               {eyebrow ? (
-                <p className="text-[10px] font-semibold uppercase leading-none tracking-wider text-ink3">
+                <p className="text-[12px] font-semibold uppercase leading-none tracking-wider text-ink3">
                   {eyebrow}
                 </p>
               ) : null}
@@ -175,7 +175,7 @@ export function Badge({ tone = 'neutral', children, className }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-tight',
+        'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[12px] font-medium leading-tight',
         BADGE_TONES[tone],
         className,
       )}
@@ -435,7 +435,7 @@ export function Tabs<Id extends string = string>({
         {item.icon}
         <span>{item.label}</span>
         {item.count !== undefined ? (
-          <span className="rounded-full bg-bg/70 px-1.5 py-0.5 text-[10px] text-ink3">
+          <span className="rounded-full bg-bg/70 px-1.5 py-0.5 text-[12px] text-ink3">
             {item.count}
           </span>
         ) : null}
@@ -525,7 +525,7 @@ export function StatCard({
         <div className="flex items-center gap-1.5">
           <p className="break-words text-xs font-medium text-ink2">{label}</p>
           {!isLoading && delta ? (
-            <Badge tone={delta.tone ?? 'neutral'} className="px-1.5 py-0 text-[10px]">
+            <Badge tone={delta.tone ?? 'neutral'} className="px-1.5 py-0 text-[12px]">
               {delta.value}
             </Badge>
           ) : null}

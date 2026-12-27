@@ -77,6 +77,7 @@ export { PopupMenu } from './PopupMenu';
 export { Segments } from './Segments';
 export type { SegmentOption } from './Segments';
 export { useUnsavedChanges } from './UnsavedChanges';
+export { LeaveGuard } from './UnsavedChanges';
 export { RefreshButton, UpdatedAt } from './RefreshButton';
 export { Timestamp } from './Timestamp';
 export { useQueryParam, useQueryText } from './useQueryParam';

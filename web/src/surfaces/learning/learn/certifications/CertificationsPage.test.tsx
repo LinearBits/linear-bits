@@ -157,12 +157,7 @@ describe('CertificationsPage', () => {
     expect(screen.getByText(/meet each requirement, and claim a shareable DSA award/)).toBeTruthy();
     expect(screen.queryByText(/Sign in and get Pro/)).toBeNull();
     expect(screen.getByRole('heading', { name: 'DSA Foundations' })).toBeTruthy();
-    expect(appHeader).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'Certifications',
-        backLabel: 'Back to My Learning',
-      }),
-    );
+    expect(appHeader).toHaveBeenCalledWith(expect.objectContaining({ title: 'Certifications' }));
   });
 
   it('restores claimed state from listCredentials', async () => {

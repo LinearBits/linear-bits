@@ -33,7 +33,6 @@ import {
   useDojoDialogOpen,
 } from '@/store/dojo/dojoDialogStore';
 import { useDojoShell } from '@/store/dojo/dojoShell';
-import { useOptionalWorkspaceNavigation } from '@/store/workspace';
 import { FeaturePlanGate } from '@/surfaces/learning/learn/premium/FeaturePlanGate';
 import { usePremiumFeature } from '@/surfaces/learning/learn/premium/premiumFeatures';
 import { useEntitlements } from '@/hooks/useEntitlements';
@@ -70,7 +69,6 @@ function readTarget(): DojoHashTarget {
 function DojoHubBrowserPage() {
   const { goHome } = useDojoShell();
   const runtime = useAppRuntime();
-  const appNavigation = useOptionalWorkspaceNavigation();
   const dialogOpen = useDojoDialogOpen();
   const mobile = useDojoMobileViewport();
   const wasOpenRef = useRef(false);
@@ -128,10 +126,7 @@ function DojoHubBrowserPage() {
   usePageSeo(dojoSeo);
   useAppHeader({
     title: DOJO_HUB_TITLE,
-    // The Dojo shell's goHome closes an open game; with none open it only
-    // rewrote this page's own URL, so on the hub itself "Home" did nothing.
-    onBack: dialogOpen || !appNavigation ? goHome : appNavigation.goHome,
-    backLabel: 'Home',
+    ...(dialogOpen ? { onBack: goHome, backLabel: `Back to ${DOJO_HUB_TITLE}` } : {}),
   });
 
   // Hash deep links open every live game in the shared dialog.

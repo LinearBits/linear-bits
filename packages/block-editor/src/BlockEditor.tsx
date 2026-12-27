@@ -751,7 +751,7 @@ export default forwardRef<BlockEditorHandle, BlockEditorProps>(function BlockEdi
 
           {portalHost ? createPortal(overlays, portalHost) : overlays}
         </div>
-        {!hideStatusBar && !compact ? <EditorStatusBar blocks={blocks} isDark={isDark} /> : null}
+        {!hideStatusBar && !compact ? <EditorStatusBar blocks={blocks} /> : null}
       </div>
     </div>
   );

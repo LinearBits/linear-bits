@@ -176,7 +176,7 @@ export function StreakBadgePage() {
                 ) : (
                   <CopyIcon className="size-4 shrink-0" aria-hidden />
                 )}
-                {copied ? 'Copied to Clipboard!' : 'Copy README Markdown'}
+                {copied ? 'Copied' : 'Copy README Markdown'}
               </button>
               <button
                 tabIndex={0}

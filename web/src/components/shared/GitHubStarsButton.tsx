@@ -1,8 +1,6 @@
 import { cn } from '@/lib/utils/cn';
+import { GITHUB_REPO_SLUG } from '@/lib/chrome/githubRepo';
 import './github-stars-button.css';
-
-export const GITHUB_REPO_SLUG = 'LinearBits/linear-bits';
-export const GITHUB_REPO_URL = `https://github.com/${GITHUB_REPO_SLUG}`;
 
 /** Formats a star count in Supabase's compact style (`42`, `1.2K`, `116.1K`, `1.2M`). */
 export function formatGitHubStars(count: number): string {

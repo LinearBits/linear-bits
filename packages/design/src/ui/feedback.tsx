@@ -325,6 +325,7 @@ export function EmptyState({
   illustration,
   layout = 'stacked',
   title,
+  titleAs: Title = 'p',
   hint,
   action,
   className,
@@ -333,6 +334,8 @@ export function EmptyState({
   readonly illustration?: SpotIllustrationName | undefined;
   readonly layout?: 'stacked' | 'inline' | undefined;
   readonly title: string;
+  /** `h1` when this state is the whole page. */
+  readonly titleAs?: 'p' | 'h1' | undefined;
   readonly hint?: string;
   readonly action?: ReactNode;
   readonly className?: string;
@@ -388,11 +391,14 @@ export function EmptyState({
       )}
     >
       {visual}
-      <p
-        className={cx(nodeText.sm, 'design-empty-state__title font-semibold text-balance text-ink')}
+      <Title
+        className={cx(
+          nodeText.sm,
+          'design-empty-state__title m-0 font-semibold text-balance text-ink',
+        )}
       >
         {safeTitle}
-      </p>
+      </Title>
       {safeHint && (
         <p
           className={cx(

@@ -15,18 +15,19 @@
   --as-sim-danger: var(--bad);
   --as-focus: var(--ring, var(--accent));
   --as-cat: var(--as-accent);
-  --as-cat-ink: var(--as-cat);
+  --as-cat-ink: color-mix(in oklab, var(--as-cat) 78%, var(--text));
   --as-art: var(--surface-200, var(--surface-2));
-  --as-card-label-ink: var(--accent-contrast);
+  /* Photo captions and the deep green panels stay dark in both themes, so their inks do not follow it. */
+  --as-card-label-ink: #fbf7ec;
   --as-on-accent: var(--accent-contrast);
-  --as-dark-ink: var(--text);
-  --as-image-ink: var(--accent-contrast);
-  --as-image-accent: var(--brand-300, var(--accent));
-  --as-image-idea: var(--brand-200, var(--accent-bg));
-  --as-reader-idea: var(--brand-200, var(--accent-bg));
-  --as-dark-panel-ink: var(--accent-contrast);
-  --as-dark-panel-muted: var(--foreground-lighter, var(--text-3));
-  --as-dark-panel-eyebrow: var(--brand-300, var(--accent));
+  --as-dark-ink: #14231c;
+  --as-image-ink: #fbf7ec;
+  --as-image-accent: #b9e3c7;
+  --as-image-idea: #dcefe2;
+  --as-reader-idea: #dcefe2;
+  --as-dark-panel-ink: #fbf7ec;
+  --as-dark-panel-muted: #c4d6ca;
+  --as-dark-panel-eyebrow: #b9e3c7;
   --as-code-caption-ink: var(--foreground-lighter, var(--text-3));
   --as-code-control-ink: var(--foreground-light, var(--text-2));
   --as-code-ink: var(--text);
@@ -63,7 +64,8 @@
 .article-studio *::after {
   box-sizing: inherit;
 }
-.article-studio a {
+/* No weight, so a class on the link still picks its color. */
+:where(.article-studio a) {
   color: inherit;
   text-decoration: none;
 }

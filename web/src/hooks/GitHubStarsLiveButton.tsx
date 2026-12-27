@@ -1,8 +1,8 @@
 import {
-  GITHUB_REPO_SLUG,
   GitHubStarsButtonView,
   type GitHubStarsButtonViewProps,
 } from '@/components/shared/GitHubStarsButton';
+import { GITHUB_REPO_SLUG } from '@/lib/chrome/githubRepo';
 import { useGitHubRepoStars } from '@/platform/api/queries/githubStarsQueries';
 
 export type GitHubStarsLiveButtonProps = Omit<GitHubStarsButtonViewProps, 'stars'>;

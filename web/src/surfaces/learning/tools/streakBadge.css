@@ -1,67 +1,61 @@
-/* Streak Badge Generator Tool Styling */
+/* Streak Badge: the page follows the app theme; only the card inside keeps its own colors. */
 .lb-badge-tool-container {
   height: 100%;
   min-height: 0;
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: radial-gradient(circle at 50% 0%, #171f2e 0%, #0b0f17 100%);
-  color: var(--dojo-skin-ink-high, #f8fafc);
-  padding: 3rem 1.5rem;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 2.5rem 1.5rem;
   box-sizing: border-box;
 }
 
 .lb-badge-tool-wrap {
-  max-width: 800px;
+  max-width: 760px;
   margin: 0 auto;
 }
 
 .lb-badge-tool-header {
-  text-align: center;
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.5rem;
 }
 
 .lb-badge-tool-badge {
   display: inline-block;
-  background: rgba(56, 189, 248, 0.15);
-  color: var(--dojo-skin-ice, #38bdf8);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  padding: 0.25rem 0.75rem;
+  margin-bottom: 0.625rem;
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--border);
   border-radius: 999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  margin-bottom: 0.75rem;
+  background: var(--panel);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .lb-badge-tool-title {
-  font-size: 2.25rem;
-  font-weight: 800;
-  margin: 0 0 0.75rem 0;
-  background: linear-gradient(135deg, #ffffff 0%, #94a3b8 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  margin: 0 0 0.375rem;
+  font-size: 1.625rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
 }
 
 .lb-badge-tool-subtitle {
-  color: var(--dojo-skin-ink-muted, #94a3b8);
-  font-size: 1.05rem;
+  max-width: 38rem;
   margin: 0;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
 }
 
 .lb-badge-preview-card {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 20px;
-  padding: clamp(0.875rem, 4vw, 2rem);
-  margin-bottom: 2rem;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  gap: 1.25rem;
+  padding: clamp(0.875rem, 4vw, 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
 }
 
 .lb-badge-svg-render {
@@ -76,12 +70,9 @@
 
 .lb-badge-controls-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
-  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.875rem;
   width: 100%;
-  background: rgba(30, 41, 59, 0.4);
-  padding: clamp(0.75rem, 3vw, 1.5rem);
-  border-radius: 12px;
   box-sizing: border-box;
 }
 
@@ -89,57 +80,57 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 0.4rem;
+  gap: 0.375rem;
 }
 
 .lb-badge-label {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--dojo-skin-slate-light, #cbd5e1);
+  color: var(--text-2);
+  font-size: 0.8125rem;
+  font-weight: 550;
 }
 
 .lb-badge-input,
 .lb-badge-select {
-  background: #0f172a;
-  border: 1px solid #334155;
-  color: var(--dojo-skin-ink-high, #f8fafc);
-  padding: 0.5rem 0.75rem;
   min-width: 0;
-  min-height: 2.75rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.75rem;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  font-size: 0.95rem;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.9375rem;
   font-variant-numeric: tabular-nums;
   outline: none;
 }
 
 .lb-badge-input:focus,
 .lb-badge-select:focus {
-  border-color: var(--dojo-skin-ice, #38bdf8);
+  border-color: var(--accent);
 }
 
 .lb-badge-input:focus-visible,
 .lb-badge-select:focus-visible,
 .lb-badge-btn-primary:focus-visible,
 .lb-badge-btn-secondary:focus-visible {
-  outline: 2px solid var(--dojo-skin-ice, #38bdf8);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
 .lb-badge-copy-section {
-  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  width: 100%;
 }
 
 .lb-badge-code-box {
-  background: #020617;
-  border: 1px solid #1e293b;
-  border-radius: 6px;
   padding: 0.75rem 1rem;
-  font-family: monospace;
-  font-size: 0.85rem;
-  color: var(--dojo-skin-ice, #38bdf8);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono, monospace);
+  font-size: 0.8125rem;
   overflow-x: auto;
   white-space: pre-wrap;
   word-break: break-all;
@@ -156,18 +147,18 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.6rem 1.25rem;
+  min-height: 2.5rem;
+  padding: 0.375rem 1rem;
   border: 1px solid transparent;
   border-radius: 8px;
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .lb-badge-btn-primary {
-  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-  color: var(--dojo-skin-white, #ffffff);
-  transition: opacity 0.2s ease;
+  background: var(--accent);
+  color: var(--accent-contrast);
 }
 
 .lb-badge-btn-primary:hover {
@@ -175,12 +166,20 @@
 }
 
 .lb-badge-btn-secondary {
-  border-color: color-mix(in srgb, var(--dojo-skin-slate-light, #cbd5e1) 27%, transparent);
-  background: color-mix(in srgb, var(--dojo-skin-ice, #38bdf8) 8%, transparent);
-  color: var(--dojo-skin-ink-high, #f8fafc);
-  transition: border-color 0.2s ease;
+  border-color: var(--border);
+  background: var(--panel2);
+  color: var(--text);
 }
 
 .lb-badge-btn-secondary:hover {
-  border-color: var(--dojo-skin-ice, #38bdf8);
+  border-color: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .lb-badge-input,
+  .lb-badge-select,
+  .lb-badge-btn-primary,
+  .lb-badge-btn-secondary {
+    min-height: 2.75rem;
+  }
 }

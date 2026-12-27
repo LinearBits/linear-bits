@@ -375,7 +375,7 @@ export function DataTable<Row>({
                     aria-label="Visible columns"
                     className="absolute end-1 top-full z-20 mt-1 w-44 rounded-lg border border-edge bg-panel p-1.5 text-start shadow-lg"
                   >
-                    <div className="mb-1 flex items-center justify-between px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink3">
+                    <div className="mb-1 flex items-center justify-between px-1.5 py-0.5 text-[12px] font-semibold uppercase tracking-wide text-ink3">
                       <span>Columns</span>
                       {hiddenCols.length > 0 ? (
                         <button
@@ -499,7 +499,9 @@ export function DataTable<Row>({
                         'px-[var(--erp-cell-x,0.625rem)] py-1.5 text-ink2',
                         column.wrap
                           ? 'whitespace-normal break-words'
-                          : 'max-w-[22rem] truncate whitespace-nowrap',
+                          : column.headerHidden
+                            ? 'whitespace-nowrap'
+                            : 'max-w-[22rem] truncate whitespace-nowrap',
                         column.align === 'right' && 'text-end tabular-nums',
                       )}
                     >

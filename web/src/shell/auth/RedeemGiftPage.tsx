@@ -161,12 +161,12 @@ export function RedeemGiftPage() {
   return (
     <AccountRouteFrame>
       {loading ? (
-        <div className="space-y-3" role="status">
+        <div className="space-y-3 text-center" role="status">
           <Loader2Icon className="mx-auto h-8 w-8 animate-spin text-accent" aria-hidden="true" />
           <h1 className="text-lg font-bold">Opening your invitation…</h1>
         </div>
       ) : claimed ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <CheckCircle2Icon className="mx-auto h-8 w-8 text-good" aria-hidden="true" />
           <h1 className="text-lg font-bold">
             {claimed.plan_name} is yours for {claimed.duration_label.replace(/^a /, '')}
@@ -207,7 +207,7 @@ export function RedeemGiftPage() {
           </button>
         </div>
       ) : loadError ? (
-        <div className="space-y-3">
+        <div className="space-y-3 text-center">
           <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
           <h1 className="text-lg font-bold">This invitation isn&rsquo;t available</h1>
           <p role="alert" className="text-sm text-ink3">
@@ -223,7 +223,7 @@ export function RedeemGiftPage() {
           </button>
         </div>
       ) : offer ? (
-        <div className="space-y-4">
+        <div className="space-y-4 text-center">
           <GiftIcon className="mx-auto h-8 w-8 text-accent" aria-hidden="true" />
           <div className="space-y-1">
             <h1 className="text-lg font-bold">

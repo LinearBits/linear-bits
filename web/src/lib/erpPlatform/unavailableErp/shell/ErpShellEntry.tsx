@@ -19,6 +19,8 @@ import {
   type ExtensionAccessState,
 } from '@/lib/extensions/access';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
+import { productModeForPathname } from '@/lib/navigation/productMode';
+import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useIsMobile, useMediaQuery } from '@/lib/utils/useMediaQuery';
 import type { SidebarBehavior } from '@linearbits/design/ui/SidebarControl';
@@ -50,6 +52,8 @@ export function ErpSidebarEntry({
   const [openPopovers, setOpenPopovers] = useState(0);
   const autoCollapse = Boolean(defaultCollapsed) || tablet;
   const open = Boolean(mobileOpen);
+  // The header carries no app switcher on Tech Prep, whose full rail has its own.
+  const switchesApps = productModeForPathname(useAppPathname()) === 'learn';
   const {
     effectiveBehavior,
     isOverlayMode,
@@ -122,6 +126,7 @@ export function ErpSidebarEntry({
         <div ref={panelRef} className="app-header-drawer__panel">
           <div className="app-header-drawer__head">
             <span className="font-semibold">Workspace</span>
+            {switchesApps ? <AppLauncherEntry /> : null}
             <button
               tabIndex={0}
               type="button"
@@ -169,6 +174,7 @@ export function ErpSidebarEntry({
             autoCollapsed={autoCollapse}
             onOpenChange={onPopoverOpenChange}
           />
+          {switchesApps && !collapsed ? <AppLauncherEntry /> : null}
         </footer>
       </aside>
     </div>

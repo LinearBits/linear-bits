@@ -42,6 +42,17 @@ const JAVA_LABELS: Readonly<Record<string, string>> = {
   'array-deque': 'ArrayDeque<Integer>',
 };
 
+/** Go 1.18+: double below 256 elements, then ease toward 1.25x. */
+const grownSliceCap = (cap: number) =>
+  cap === 0 ? 1 : cap < 256 ? cap * 2 : cap + Math.floor((cap + 768) / 4);
+
+/** `java.util.ArrayDeque` since JDK 11: 17 slots, grown whenever the last one fills. */
+function arrayDequeSlots(count: number): number {
+  let slots = 17;
+  while (count >= slots) slots += slots < 64 ? slots + 2 : Math.floor(slots / 2);
+  return slots;
+}
+
 /**
  * Live figures for a toolkit calculator preset; the inputs come from the
  * calculator's schema. The formulas match the course packs' own study-suite
@@ -266,7 +277,7 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
       for (let i = 0; i < appends; i += 1) {
         if (len + 1 > cap) {
           copied += len;
-          cap = cap === 0 ? 1 : cap < 1024 ? cap * 2 : Math.floor(cap * 1.25);
+          cap = grownSliceCap(cap);
           allocs += 1;
         }
         len += 1;
@@ -318,7 +329,7 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
         'int-array': 16 + count * 4,
         'integer-list': 24 + count * (4 + 16),
         'linked-list': 24 + count * (24 + 16),
-        'array-deque': 24 + 2 ** Math.ceil(Math.log2(Math.max(16, count))) * 4 + count * 16,
+        'array-deque': 24 + arrayDequeSlots(count) * 4 + count * 16,
       };
       const base = bytes['int-array']!;
       const chosen = bytes[container] ?? base;
@@ -329,7 +340,8 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
             label: 'Total heap footprint',
             value: `${formatFixed(chosen / 1024, 1)} KB`,
             sub: `${formatNumber(chosen)} bytes for ${countOf(count, 'int')}`,
-            tone: container === 'int-array' ? 'good' : container === 'linked-list' ? 'bad' : 'accent',
+            tone:
+              container === 'int-array' ? 'good' : container === 'linked-list' ? 'bad' : 'accent',
           },
           {
             label: 'Overhead vs int[]',
@@ -352,7 +364,13 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
           ratio: clamp01(size / maxBytes),
           ok: size <= bytes['integer-list']!,
           tone:
-            size === base ? 'good' : size <= bytes['integer-list']! ? 'accent' : size >= maxBytes ? 'bad' : 'warn',
+            size === base
+              ? 'good'
+              : size <= bytes['integer-list']!
+                ? 'accent'
+                : size >= maxBytes
+                  ? 'bad'
+                  : 'warn',
         })),
       };
     }
@@ -399,9 +417,11 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
     }
     case 'python-container-cost': {
       const n = clamp(Math.trunc(num('items', 5000)), 0, 100_000_000);
-      const pops = clamp(Math.trunc(num('frontPops', 1000)), 0, 100_000_000);
+      const askedPops = clamp(Math.trunc(num('frontPops', 1000)), 0, 100_000_000);
+      const pops = Math.min(askedPops, n);
       const lookups = clamp(Math.trunc(num('lookups', 2000)), 0, 100_000_000);
-      const listSteps = pops * (n / 2) + lookups * (n / 2);
+      // Each pop shifts what is left, one item fewer every time.
+      const listSteps = (pops * (2 * n - pops - 1)) / 2 + lookups * (n / 2);
       const dequeSetSteps = pops + lookups;
       const speedup = Math.max(1, Math.round(listSteps / Math.max(1, dequeSetSteps)));
       return {
@@ -409,7 +429,10 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
           {
             label: 'list.pop(0) + `x in list`',
             value: countOf(Math.round(listSteps), 'op'),
-            sub: 'O(N) pointer memmove + linear scan',
+            sub:
+              askedPops > n
+                ? `Stops after ${countOf(n, 'pop')}: the list is empty`
+                : 'O(N) pointer memmove + linear scan',
             tone: speedup > 50 ? 'bad' : 'warn',
           },
           {

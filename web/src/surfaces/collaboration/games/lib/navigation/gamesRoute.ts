@@ -54,6 +54,11 @@ export function planningPokerHref(): string {
   return `${pagePath('interview')}?tool=poker`;
 }
 
+/** The platform's Retro Board, on the same tools surface. */
+export function retroBoardHref(): string {
+  return `${pagePath('interview')}?tool=retro`;
+}
+
 /** The catalog section a screen belongs to. */
 export function entrySection(entry: GamesEntry): GamesSection {
   return entry.screen === 'tools' || entry.screen === 'tool' ? 'tools' : 'games';

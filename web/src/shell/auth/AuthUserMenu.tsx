@@ -40,7 +40,11 @@ import { COMPACT_HEADER_PRIMARY_IDS, useHeaderSmallScreen } from '@/shell/AppHea
 import { formatAuthError } from './formatAuthError';
 import { authStrings as s } from './strings';
 import { useAuth } from '@/platform/session/authContext';
-import { buildAccountMenuSections, type AccountMenuSection } from './accountMenuSections';
+import {
+  buildAccountMenuSections,
+  LEARN_RAIL_NAV_IDS,
+  type AccountMenuSection,
+} from './accountMenuSections';
 import {
   ACCOUNT_SECTION_ICON,
   AccountMenuRow,
@@ -142,7 +146,12 @@ export function AuthUserMenu({
       : compactHeader
         ? nav.primary.filter((item) => COMPACT_HEADER_PRIMARY_IDS.has(item.id))
         : nav.primary;
-    const excludeIds = new Set<string>();
+    const isLearn = productMode === 'learn';
+    // The appearance rows above already switch the theme.
+    const excludeIds = new Set<string>(['theme']);
+    if (isLearn && headerNavHidden) {
+      for (const id of LEARN_RAIL_NAV_IDS) excludeIds.add(id);
+    }
     for (const item of visibleHeaderItems) {
       excludeIds.add(item.id);
       for (const sub of item.menu ?? []) {
@@ -150,7 +159,6 @@ export function AuthUserMenu({
       }
     }
 
-    const isLearn = productMode === 'learn';
     const built = buildAccountMenuSections({
       primary: isLearn
         ? headerNavHidden
@@ -452,7 +460,7 @@ export function AuthUserMenu({
             menuId={menuId}
             open={isOpen('appearance')}
             onToggle={() => toggle('appearance')}
-            compactHeader={compactHeader}
+            compactHeader={compactHeader || (productMode === 'learn' && headerNavHidden)}
             theme={theme}
             setTheme={setTheme}
             palette={palette}

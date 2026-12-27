@@ -166,7 +166,7 @@ describe('route catalog hydration', () => {
   it('uses the rail chrome and mounts sync on the consolidated Memory hub', () => {
     expect(ROUTES['learn-memory'].chrome).toBeUndefined();
     expect(ROUTE_CHROME.unifiedRail).toContain('learn-memory');
-    expect(ROUTE_CHROME.hiddenSidebar).toContain('learn-memory');
+    expect(ROUTE_CHROME.immersiveRail).toContain('learn-memory');
     expect(ROUTES['learn-memory'].sync).toBe(true);
     expect(
       routeFeatureAvailability(ROUTES['learn-memory'], { featureFlags: {} }, true, false),

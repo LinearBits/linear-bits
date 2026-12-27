@@ -1,13 +1,9 @@
 import { lazy, Suspense } from 'react';
 import {
-  formatGitHubStars,
-  GITHUB_REPO_SLUG,
-  GITHUB_REPO_URL,
   GitHubStarsButtonView,
   type GitHubStarsButtonViewProps,
 } from '@/components/shared/GitHubStarsButton';
-
-export { formatGitHubStars, GITHUB_REPO_URL };
+import { GITHUB_REPO_SLUG } from '@/lib/chrome/githubRepo';
 
 const LazyGitHubStarsLiveButton = lazy(() => import('./GitHubStarsLiveButton'));
 
