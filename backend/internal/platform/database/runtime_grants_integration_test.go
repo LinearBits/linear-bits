@@ -12,6 +12,49 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+func TestRuntimeTemplateWritesUsePrivateRevisionChecker(t *testing.T) {
+	owner := scratchDatabase(t, "runtime_revision_test")
+	ctx := context.Background()
+	t.Setenv("PLATFORM_ADMIN_EMAIL", "owner@linearbits.com")
+	if err := Migrate(ctx, owner); err != nil {
+		t.Fatal(err)
+	}
+	role := fmt.Sprintf("runtime_revision_%d", time.Now().UnixNano())
+	ident := pgx.Identifier{role}.Sanitize()
+	if _, err := owner.Exec(ctx, "CREATE ROLE "+ident+" NOLOGIN"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if _, err := owner.Exec(ctx, "DROP OWNED BY "+ident+"; DROP ROLE "+ident); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := grantRuntimeSchemaDMLWithOptions(ctx, owner, role, false); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, "SET LOCAL ROLE "+ident); err != nil {
+		t.Fatal(err)
+	}
+	var directAccess bool
+	if err := tx.QueryRow(ctx, "SELECT has_function_privilege('erp.check_published_revision_reference(text, jsonb)', 'EXECUTE')").Scan(&directAccess); err != nil {
+		t.Fatal(err)
+	}
+	if directAccess {
+		t.Fatal("runtime role can call the private revision checker directly")
+	}
+	if _, err := tx.Exec(ctx, `
+		INSERT INTO erp.platform_logic_templates (id, logic_key, name)
+		VALUES ('runtime-test', 'runtime-test', 'Test')
+		ON CONFLICT (id) DO UPDATE SET name = excluded.name`); err != nil {
+		t.Fatalf("runtime template write: %v", err)
+	}
+}
+
 func TestRuntimeGrantsExcludeArchivesAndCoverFutureObjects(t *testing.T) {
 	owner := scratchDatabase(t, "runtime_grants_test")
 	ctx := context.Background()
