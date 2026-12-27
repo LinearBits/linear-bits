@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import {
   CheckIcon,
   CopyIcon,
@@ -37,6 +37,19 @@ function ResultCopyButton({ text }: { text: string }) {
   );
 }
 
+/** The arguments a tool needs, filled with its defaults or a placeholder of the right type. */
+function argumentsTemplate(tool: McpPlaygroundSource['tools'][number] | undefined): string {
+  const template: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(tool?.inputSchema?.properties ?? {})) {
+    if (v.default !== undefined) template[k] = v.default;
+    else if (tool?.inputSchema?.required?.includes(k)) {
+      template[k] =
+        v.type === 'integer' || v.type === 'number' ? 1 : v.type === 'boolean' ? true : '';
+    }
+  }
+  return JSON.stringify(template, null, 2);
+}
+
 export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
   const [sources, setSources] = useState<McpPlaygroundSource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -56,6 +69,8 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
   const [promptResult, setPromptResult] = useState<McpPlaygroundPromptResult | null>(null);
 
   const [running, setRunning] = useState(false);
+  // Bumped when the choice changes, so a late answer is not shown under another tool.
+  const runSeq = useRef(0);
   const [execError, setExecError] = useState<string | null>(null);
 
   const load = () => {
@@ -77,6 +92,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
           setSelectedSourceId(current.source);
           if (current.tools.length && !current.tools.some((t) => t.name === selectedTool)) {
             setSelectedTool(current.tools[0]!.name);
+            setArgsText(argumentsTemplate(current.tools[0]));
           }
           if (current.resources.length && !resourceUri) {
             setResourceUri(current.resources[0]!.uri);
@@ -115,20 +131,12 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
   );
 
   const handleSelectTool = (name: string) => {
+    runSeq.current += 1;
+    setRunning(false);
     setSelectedTool(name);
     setToolResult(null);
     setExecError(null);
-    const tool = activeSource?.tools.find((t) => t.name === name);
-    const props = tool?.inputSchema?.properties ?? {};
-    const template: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(props)) {
-      if (v.default !== undefined) template[k] = v.default;
-      else if (tool?.inputSchema?.required?.includes(k)) {
-        template[k] =
-          v.type === 'integer' || v.type === 'number' ? 1 : v.type === 'boolean' ? true : '';
-      }
-    }
-    setArgsText(JSON.stringify(template, null, 2));
+    setArgsText(argumentsTemplate(activeSource?.tools.find((t) => t.name === name)));
   };
 
   const runTool = async () => {
@@ -146,6 +154,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
       setExecError(e instanceof Error ? e.message : 'Invalid JSON arguments.');
       return;
     }
+    const seq = ++runSeq.current;
     setRunning(true);
     try {
       const res = await callMcpPlaygroundTool({
@@ -153,11 +162,12 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
         tool: activeTool.name,
         arguments: parsed,
       });
-      setToolResult(res);
+      if (seq === runSeq.current) setToolResult(res);
     } catch (e) {
-      setExecError(e instanceof Error ? e.message : 'Tool call failed.');
+      if (seq === runSeq.current)
+        setExecError(e instanceof Error ? e.message : 'Tool call failed.');
     } finally {
-      setRunning(false);
+      if (seq === runSeq.current) setRunning(false);
     }
   };
 
@@ -165,17 +175,19 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
     if (!activeSource || !resourceUri.trim() || running) return;
     setExecError(null);
     setResourceResult(null);
+    const seq = ++runSeq.current;
     setRunning(true);
     try {
       const res = await readMcpPlaygroundResource({
         source: activeSource.source,
         uri: resourceUri.trim(),
       });
-      setResourceResult(res);
+      if (seq === runSeq.current) setResourceResult(res);
     } catch (e) {
-      setExecError(e instanceof Error ? e.message : 'Resource read failed.');
+      if (seq === runSeq.current)
+        setExecError(e instanceof Error ? e.message : 'Resource read failed.');
     } finally {
-      setRunning(false);
+      if (seq === runSeq.current) setRunning(false);
     }
   };
 
@@ -183,6 +195,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
     if (!activeSource || !activePrompt || running) return;
     setExecError(null);
     setPromptResult(null);
+    const seq = ++runSeq.current;
     setRunning(true);
     try {
       const res = await getMcpPlaygroundPrompt({
@@ -190,11 +203,12 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
         prompt: activePrompt.name,
         arguments: promptArgs,
       });
-      setPromptResult(res);
+      if (seq === runSeq.current) setPromptResult(res);
     } catch (e) {
-      setExecError(e instanceof Error ? e.message : 'Prompt render failed.');
+      if (seq === runSeq.current)
+        setExecError(e instanceof Error ? e.message : 'Prompt render failed.');
     } finally {
-      setRunning(false);
+      if (seq === runSeq.current) setRunning(false);
     }
   };
 
@@ -235,9 +249,13 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               setResourceResult(null);
               setPromptResult(null);
               setExecError(null);
-              if (next?.tools[0]) setSelectedTool(next.tools[0].name);
-              if (next?.resources[0]) setResourceUri(next.resources[0].uri);
-              if (next?.prompts[0]) setSelectedPrompt(next.prompts[0].name);
+              runSeq.current += 1;
+              setRunning(false);
+              setSelectedTool(next?.tools[0]?.name ?? '');
+              setArgsText(argumentsTemplate(next?.tools[0]));
+              setResourceUri(next?.resources[0]?.uri ?? '');
+              setSelectedPrompt(next?.prompts[0]?.name ?? '');
+              setPromptArgs({});
             }}
             className="rounded-md border border-border-control bg-field px-2.5 py-1.5 text-xs text-ink focus:border-border-brand focus:outline-none"
           >
@@ -255,6 +273,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
               tabIndex={0}
               key={t}
               type="button"
+              aria-pressed={tab === t}
               onClick={() => {
                 setTab(t);
                 setExecError(null);
@@ -291,6 +310,7 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                   tabIndex={0}
                   key={tool.name}
                   type="button"
+                  aria-pressed={activeTool?.name === tool.name}
                   onClick={() => handleSelectTool(tool.name)}
                   className={`flex flex-col items-start rounded-md border px-2.5 py-2 text-left text-xs transition-colors ${
                     activeTool?.name === tool.name
@@ -446,7 +466,10 @@ export function McpPlaygroundPanel({ refreshKey }: { refreshKey?: number }) {
                 tabIndex={0}
                 key={pr.name}
                 type="button"
+                aria-pressed={activePrompt?.name === pr.name}
                 onClick={() => {
+                  runSeq.current += 1;
+                  setRunning(false);
                   setSelectedPrompt(pr.name);
                   setPromptArgs({});
                   setPromptResult(null);

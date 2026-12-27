@@ -1,3 +1,4 @@
+import { dayKey } from '@/store/persistence/activity';
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -348,7 +349,7 @@ export function BookingsList({
         {canWrite && bookings.length > 0 ? (
           <ExportMenu
             getRows={exportRows}
-            fileName={`bookings-export-${new Date().toISOString().slice(0, 10)}`}
+            fileName={`bookings-export-${dayKey(new Date())}`}
             accessibleLabel="Export bookings"
             className="self-start sm:self-auto"
           />

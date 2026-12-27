@@ -1,3 +1,4 @@
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useState } from 'react';
 import { PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/shared/formControls';
@@ -43,7 +44,7 @@ export function McpExternalServersPanel({
         name: srvName.trim(),
         endpointUrl: srvUrl.trim(),
         authType: srvAuth,
-        ...(srvSecret.trim() ? { secret: srvSecret.trim() } : {}),
+        ...(srvAuth !== 'none' && srvSecret.trim() ? { secret: srvSecret.trim() } : {}),
         allowInCoach: srvAllowCoach,
       });
       setSrvName('');
@@ -89,8 +90,14 @@ export function McpExternalServersPanel({
     }
   };
 
-  const handleDeleteServer = async (id: string) => {
+  const handleDeleteServer = async (id: string, name: string) => {
     if (readOnly || busyId || syncingId) return;
+    const confirmed = await requestConfirm({
+      title: `Delete ${name}?`,
+      body: 'Its address and saved credentials are removed, and AI Coach loses its tools. This cannot be undone.',
+      confirmLabel: 'Delete server',
+    });
+    if (!confirmed) return;
     setActionError(null);
     setBusyId(id);
     try {
@@ -137,7 +144,10 @@ export function McpExternalServersPanel({
             <select
               aria-label="External MCP server authentication method"
               value={srvAuth}
-              onChange={(e) => setSrvAuth(e.target.value as 'none' | 'bearer' | 'headers')}
+              onChange={(e) => {
+                setSrvAuth(e.target.value as 'none' | 'bearer' | 'headers');
+                setSrvSecret('');
+              }}
               className="rounded-md border border-border-control bg-field px-2.5 py-1.5 text-xs text-ink focus:border-border-brand focus:outline-none"
             >
               <option value="none">No auth</option>
@@ -223,6 +233,7 @@ export function McpExternalServersPanel({
                 <label className="inline-flex items-center gap-1 text-[11px] text-ink2">
                   <input
                     type="checkbox"
+                    aria-label={`${srv.name} enabled`}
                     disabled={readOnly || busyId === srv.id || syncingId === srv.id}
                     checked={srv.enabled}
                     onChange={(e) => {
@@ -234,6 +245,7 @@ export function McpExternalServersPanel({
                 <label className="inline-flex items-center gap-1 text-[11px] text-ink2">
                   <input
                     type="checkbox"
+                    aria-label={`Allow ${srv.name} in AI Coach`}
                     disabled={readOnly || busyId === srv.id || syncingId === srv.id}
                     checked={srv.allowInCoach}
                     onChange={(e) => {
@@ -249,6 +261,7 @@ export function McpExternalServersPanel({
                 <Button
                   variant="ghost"
                   disabled={readOnly || syncingId === srv.id || busyId === srv.id}
+                  aria-label={`Sync ${srv.name}`}
                   onClick={() => void handleSyncServer(srv.id)}
                 >
                   <RefreshCwIcon
@@ -261,7 +274,7 @@ export function McpExternalServersPanel({
                   variant="ghost"
                   disabled={readOnly || busyId === srv.id || syncingId === srv.id}
                   aria-label={`Delete ${srv.name}`}
-                  onClick={() => void handleDeleteServer(srv.id)}
+                  onClick={() => void handleDeleteServer(srv.id, srv.name)}
                 >
                   <Trash2Icon className="size-3.5" aria-hidden />
                 </Button>
@@ -276,10 +289,12 @@ export function McpExternalServersPanel({
 
 export function McpAuditLogPanel({
   entries,
+  loading,
   error,
   onRefresh,
 }: {
   entries: McpAuditEntry[];
+  loading: boolean;
   error?: string | null;
   onRefresh: () => void;
 }) {
@@ -298,12 +313,17 @@ export function McpAuditLogPanel({
         </p>
       ) : null}
       {entries.length === 0 ? (
-        <p className="text-xs text-foreground-lighter">No MCP calls recorded yet.</p>
+        error ? null : (
+          <p role="status" className="text-xs text-foreground-lighter">
+            {loading ? 'Loading activity…' : 'No MCP calls recorded yet.'}
+          </p>
+        )
       ) : (
         <div className="overflow-auto rounded-lg border border-border-default bg-surface-100">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-border-default bg-surface-75 font-mono text-[11px] uppercase text-foreground-lighter">
               <tr>
+                <th className="px-3 py-2">When</th>
                 <th className="px-3 py-2">Direction</th>
                 <th className="px-3 py-2">Actor</th>
                 <th className="px-3 py-2">Target</th>
@@ -314,6 +334,9 @@ export function McpAuditLogPanel({
             <tbody className="divide-y divide-border-muted">
               {entries.map((entry) => (
                 <tr key={entry.id} className="hover:bg-surface-75/60">
+                  <td className="whitespace-nowrap px-3 py-2 text-foreground-light">
+                    {new Date(entry.createdAt).toLocaleString()}
+                  </td>
                   <td className="px-3 py-2 font-mono text-[11px]">{entry.direction}</td>
                   <td className="px-3 py-2">{entry.actorName || '—'}</td>
                   <td className="px-3 py-2 font-mono text-[11px]">

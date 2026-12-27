@@ -57,6 +57,7 @@ export function InterviewRubricScorecard() {
   }, [copied]);
   // Reset wipes an evaluation: the first click arms it for a few seconds.
   const [resetArmed, setResetArmed] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   useEffect(() => {
     if (!resetArmed) return;
     const timer = window.setTimeout(() => setResetArmed(false), 3000);
@@ -105,13 +106,16 @@ export function InterviewRubricScorecard() {
       `# Interview Debrief: ${candidateName.trim() || 'Candidate'}`,
       `**Role:** ${candidateRole.trim() || 'General'}`,
       `**Rubric Template:** ${activeTemplate.label}`,
-      `**Overall Rating:** ${recommendation.label} (${percentage}%)`,
+      scoredCriteriaCount > 0
+        ? `**Overall Rating:** ${recommendation.label} (${percentage}%)`
+        : '**Overall Rating:** Not scored yet',
       '',
       '## Detailed Scores',
       ...activeTemplate.criteria.map((c) => {
-        const sc = scores[c.label] ?? 'Unrated';
+        const score = scores[c.label];
+        const sc = Number.isFinite(score) ? `${score}/4` : 'Unrated';
         const note = criterionNotes[c.label]?.trim();
-        return `- **${c.label}** (Weight: ${c.weight}x): ${sc}/4 ${note ? `\n  - Notes: ${note}` : ''}`;
+        return `- **${c.label}** (Weight: ${c.weight}x): ${sc} ${note ? `\n  - Notes: ${note}` : ''}`;
       }),
       '',
       '## Key Strengths',
@@ -128,7 +132,11 @@ export function InterviewRubricScorecard() {
 
   // The scorecard lives on this device only: the debrief is shared as text
   // (copied or downloaded), never as a link nobody else could open.
-  const copyDebrief = () => void copyText(generateMarkdownDebrief()).then(setCopied);
+  const copyDebrief = () =>
+    void copyText(generateMarkdownDebrief()).then((ok) => {
+      setCopied(ok);
+      setCopyFailed(!ok);
+    });
 
   const resetScorecard = () => {
     if (!resetArmed) {
@@ -200,7 +208,13 @@ export function InterviewRubricScorecard() {
             aria-label="Copy markdown summary to clipboard"
           >
             {copied ? <CheckIcon size={15} /> : <ClipboardCopyIcon size={15} />}
-            <span>{copied ? 'Copied debrief!' : 'Copy debrief'}</span>
+            <span role="status">
+              {copied
+                ? 'Copied debrief!'
+                : copyFailed
+                  ? 'Copy blocked, download it'
+                  : 'Copy debrief'}
+            </span>
           </button>
         </div>
       </header>
