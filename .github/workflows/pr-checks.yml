@@ -227,8 +227,6 @@ jobs:
           revisions: ${{ steps.workspace.outputs.revisions }}
           erp-key: ${{ secrets.ERP_SOURCE_READ_KEY }}
           jobs-key: ${{ secrets.JOBS_SOURCE_READ_KEY }}
-          include-courses: 'false'
-          include-encyclopedia: 'false'
           include-browser-extension: 'false'
           include-memory-language: 'false'
       - name: Install and verify core and animation packages
@@ -236,7 +234,7 @@ jobs:
           LINEARBITS_DEFER_CONTENT_SYNC: '1'
         run: |
           npm ci --no-audit --no-fund
-          npm run build:workspaces -- --if-missing
+          node scripts/ensure-content-sync.mjs
           npm --workspace @linear-anim/animations run check:manifest
           npm run typecheck:shared
           npm run typecheck:realtime
