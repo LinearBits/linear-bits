@@ -166,7 +166,10 @@ test('ERP code behind the shared shell gets its own chunk, apart from the ERP sc
     mkdirSync(modules, { recursive: true });
     const { coreChunkNameForId } = createErpSuiteViteHelpers(modules, undefined, modules);
     assert.equal(coreChunkNameForId(path.join(app, 'kit/entity.ts')), 'erp-shell-core');
-    assert.equal(coreChunkNameForId(path.join(app, 'components/EntityTablePage.tsx')), 'erp-core');
+    assert.equal(coreChunkNameForId(path.join(app, 'components/RefPicker.tsx')), 'erp-core');
+    for (const file of ['components/EntityTablePage.tsx', 'kit/recordTemplates.ts']) {
+      assert.equal(coreChunkNameForId(path.join(app, file)), 'erp-record-screens');
+    }
     assert.equal(
       coreChunkNameForId(path.join(app, 'components/ShareLinkButton.tsx')),
       'erp-records',

@@ -206,6 +206,43 @@ const RECORD_PARTS = new Set(
 );
 
 /**
+ * Record tables and forms, and the parts only they use. Till, design and report
+ * pages show no record form, so these stay out of `erp-core`, which must not import
+ * one of them either.
+ */
+const RECORD_SCREENS = new Set([
+  'components/ColumnMenu.tsx',
+  'components/CustomFields.tsx',
+  'components/DownloadResultsButton.tsx',
+  'components/EditPaginationBar.tsx',
+  'components/EntityDetailBody.tsx',
+  'components/EntityFilterBar.tsx',
+  'components/EntityForm.tsx',
+  'components/EntityFormTemplates.tsx',
+  'components/EntityRevisions.tsx',
+  'components/EntityTablePage.tsx',
+  'components/EntityTableSheets.tsx',
+  'components/EntityTableToolbar.tsx',
+  'components/OperatorSymbolBadge.tsx',
+  'components/RecordLogicDecisionHints.tsx',
+  'components/RelatedRecords.tsx',
+  'components/RowsField.tsx',
+  'components/SmartButtonsBar.tsx',
+  'components/StatusPipeline.tsx',
+  'components/TypedFilterForm.tsx',
+  'components/UnitValuePicker.tsx',
+  'components/entityTablePresentation.tsx',
+  'components/relatedRecordLinks.ts',
+  'components/useEntityRowActions.ts',
+  'components/useEntityTableBulkAndExport.ts',
+  'components/useEntityTableSheetActions.ts',
+  'components/useRecordTemplates.ts',
+  'kit/advancedFields.ts',
+  'kit/recordTemplates.ts',
+  'kit/savedTemplates.ts',
+]);
+
+/**
  * Template galleries, save dialogs and letter tools. Forms and lists reach them
  * through `components/lazyTemplates.ts`; screens built around them import them
  * directly. The same rule holds: nothing in `erp-core` imports one statically.
@@ -398,6 +435,7 @@ export function createErpSuiteViteHelpers(
       if (shellFiles.has(rel)) return 'erp-shell-core';
       if (TEMPLATE_PARTS.has(rel) || rel.startsWith('components/templates/'))
         return 'erp-templates';
+      if (RECORD_SCREENS.has(rel)) return 'erp-record-screens';
       return RECORD_PARTS.has(rel) ? 'erp-records' : 'erp-core';
     }
     return null;
