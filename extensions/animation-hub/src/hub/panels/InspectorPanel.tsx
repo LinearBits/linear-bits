@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { Braces, Bug, PanelsTopLeft, RotateCcw, TriangleAlert, WrapText } from 'lucide-react';
+import { BracesIcon, BugIcon, PanelsTopLeftIcon, RotateCcwIcon, TriangleAlertIcon, WrapTextIcon } from 'lucide-react';
 import { usePreview } from '../preview/PreviewProvider';
 import { useHubPref } from '../model/useHubPref';
 import { formatCount } from '../model/format';
@@ -22,11 +22,11 @@ type InspectorView = (typeof VIEWS)[number];
 const VIEW_OPTIONS: SegmentedOption<InspectorView>[] = [
   {
     value: 'plugin',
-    icon: PanelsTopLeft,
+    icon: PanelsTopLeftIcon,
     label: 'Inspector',
     title: "The animation's own inspector",
   },
-  { value: 'state', icon: Braces, label: 'State', title: 'Raw frame state as JSON' },
+  { value: 'state', icon: BracesIcon, label: 'State', title: 'Raw frame state as JSON' },
 ];
 
 /** Reflects the currently-playing frame — the plugin's own inspector if it has
@@ -61,7 +61,7 @@ export function InspectorPanel() {
   if (!plugin || !frame) {
     return (
       <EmptyState
-        icon={Bug}
+        icon={BugIcon}
         title="Inspector"
         hint="Play an animation to inspect its frame state."
       />
@@ -89,7 +89,7 @@ export function InspectorPanel() {
             )}
             {showState && (
               <IconButton
-                icon={WrapText}
+                icon={WrapTextIcon}
                 label="Wrap long lines"
                 size="xs"
                 active={wrap}
@@ -130,7 +130,7 @@ export function InspectorPanel() {
               fallback={(retry) => (
                 <div role="alert">
                   <EmptyState
-                    icon={TriangleAlert}
+                    icon={TriangleAlertIcon}
                     title="Could not show the animation's inspector."
                     hint="Its raw frame state is still available."
                   >
@@ -138,7 +138,7 @@ export function InspectorPanel() {
                       <Button
                         size="sm"
                         variant="outline"
-                        icon={Braces}
+                        icon={BracesIcon}
                         onClick={() => {
                           landOnState.current = true;
                           setView('state');
@@ -146,7 +146,7 @@ export function InspectorPanel() {
                       >
                         Show state
                       </Button>
-                      <Button size="sm" variant="outline" icon={RotateCcw} onClick={retry}>
+                      <Button size="sm" variant="outline" icon={RotateCcwIcon} onClick={retry}>
                         Try again
                       </Button>
                     </div>

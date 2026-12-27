@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft,
-  ArrowRight,
-  CheckCircle2,
-  ChevronRight,
-  CircleX,
-  RotateCcw,
-  Sparkles,
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckCircle2Icon,
+  ChevronRightIcon,
+  CircleXIcon,
+  RotateCcwIcon,
+  SparklesIcon,
 } from 'lucide-react';
 import type {
   CourseStudyDecisionOption,
@@ -88,9 +88,9 @@ export function DecisionTreeTool({
             return (
               <span key={`${nodeId}-${index}`} className="inline-flex items-center gap-1.5">
                 {index > 0 ? (
-                  <ChevronRight className="size-3.5 text-ink3/60 rtl:-scale-x-100" aria-hidden="true" />
+                  <ChevronRightIcon className="size-3.5 text-ink3/60 rtl:-scale-x-100" aria-hidden="true" />
                 ) : null}
-                <button
+                <button tabIndex={isCurrent ? -1 : 0}
                   type="button"
                   disabled={isCurrent}
                   onClick={() => jumpTo(index)}
@@ -110,9 +110,9 @@ export function DecisionTreeTool({
           })}
           {result ? (
             <span className="inline-flex items-center gap-1.5">
-              <ChevronRight className="size-3.5 text-ink3/60 rtl:-scale-x-100" aria-hidden="true" />
+              <ChevronRightIcon className="size-3.5 text-ink3/60 rtl:-scale-x-100" aria-hidden="true" />
               <span className="inline-flex items-center gap-1 rounded-full border border-good/40 bg-good/12 px-2.5 py-1 text-[11px] font-semibold text-good">
-                <CheckCircle2 className="size-3 shrink-0" aria-hidden="true" />
+                <CheckCircle2Icon className="size-3 shrink-0" aria-hidden="true" />
                 Recommendation
               </span>
             </span>
@@ -129,7 +129,7 @@ export function DecisionTreeTool({
                   aria-hidden="true"
                   className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-good text-[var(--good-contrast)]"
                 >
-                  <Sparkles className="size-4" />
+                  <SparklesIcon className="size-4" />
                 </span>
                 <div className="space-y-0.5">
                   <p className="text-[11px] font-medium text-good">Recommended approach</p>
@@ -168,7 +168,7 @@ export function DecisionTreeTool({
 
             <div className="flex flex-col gap-2">
               {node.options.map((option, index) => (
-                <button
+                <button tabIndex={0}
                   key={index}
                   type="button"
                   onClick={() => choose(option)}
@@ -186,7 +186,7 @@ export function DecisionTreeTool({
                   <span className="min-w-0 flex-1 leading-snug">
                     <StudyText text={option.label} />
                   </span>
-                  <ChevronRight
+                  <ChevronRightIcon
                     className="size-4 shrink-0 text-ink3 transition-transform duration-150 [@media(hover:hover)_and_(pointer:fine)]:group-hover:translate-x-0.5 [@media(hover:hover)_and_(pointer:fine)]:group-hover:text-[var(--accent)] rtl:-scale-x-100"
                     aria-hidden="true"
                   />
@@ -204,11 +204,11 @@ export function DecisionTreeTool({
       {path.length > 1 || result ? (
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="ghost" onClick={back}>
-            <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+            <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
             Back
           </Button>
           <Button size="sm" variant="ghost" onClick={restart}>
-            <RotateCcw className="size-3.5" aria-hidden="true" />
+            <RotateCcwIcon className="size-3.5" aria-hidden="true" />
             Start over
           </Button>
         </div>
@@ -299,7 +299,7 @@ export function MemoryTool({
               disabled={stepIndex === 0}
               onClick={() => stepBy(-1)}
             >
-              <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               Previous step
             </Button>
             <Button
@@ -310,7 +310,7 @@ export function MemoryTool({
               onClick={() => stepBy(1)}
             >
               Next step
-              <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+              <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
             </Button>
           </div>
         ) : null}
@@ -327,7 +327,7 @@ export function MemoryTool({
             const past = idx < stepIndex;
             return (
               <li key={idx} className="shrink-0">
-                <button
+                <button tabIndex={0}
                   type="button"
                   aria-current={active ? 'step' : undefined}
                   onClick={() => goTo(idx)}
@@ -410,7 +410,7 @@ export function MemoryTool({
                           <span className="text-ink2">{frame.value}</span>
                         </span>
                         {frame.targetId ? (
-                          <button
+                          <button tabIndex={0}
                             type="button"
                             onFocus={() => setActiveTarget(frame.targetId ?? null)}
                             onBlur={() => setActiveTarget(null)}
@@ -613,7 +613,7 @@ export function ClinicTool({
                 disabled={drillIndex === 0}
                 onClick={() => stepBy(-1)}
               >
-                <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
               <Button
                 ref={nextRef}
@@ -624,7 +624,7 @@ export function ClinicTool({
                 disabled={drillIndex >= clinic.drills.length - 1}
                 onClick={() => stepBy(1)}
               >
-                <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
             </div>
           </div>
@@ -654,7 +654,7 @@ export function ClinicTool({
             const isPicked = picked === index;
             const correct = Boolean(option.correct);
             return (
-              <button
+              <button tabIndex={0}
                 key={index}
                 type="button"
                 aria-pressed={isPicked}
@@ -682,9 +682,9 @@ export function ClinicTool({
                 >
                   {isPicked ? (
                     correct ? (
-                      <CheckCircle2 className="size-3.5" />
+                      <CheckCircle2Icon className="size-3.5" />
                     ) : (
-                      <CircleX className="size-3.5" />
+                      <CircleXIcon className="size-3.5" />
                     )
                   ) : (
                     CHOICE_LETTERS[index] ?? index + 1

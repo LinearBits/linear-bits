@@ -50,7 +50,7 @@ function DialogHarness({ keys }: { keys: Hotkeys }) {
   useHotkeys(keys);
   return (
     <div role="dialog" aria-modal="true" aria-label="Take theirs">
-      <button type="button">Confirm</button>
+      <button tabIndex={0} type="button">Confirm</button>
     </div>
   );
 }

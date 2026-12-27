@@ -18,9 +18,7 @@ function GreedyIntervalsDojoPageBody() {
       game={game}
       controls={KEY_LEGEND}
       status={
-        <>
-          <DojoBadge tone={booked.length > 0 ? 'good' : 'muted'}>{booked.length} booked</DojoBadge>
-        </>
+        <DojoBadge tone={booked.length > 0 ? 'good' : 'muted'}>{booked.length} booked</DojoBadge>
       }
       board={<ScheduleBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

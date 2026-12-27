@@ -1,4 +1,4 @@
-import { Loader2 } from 'lucide-react';
+import { Loader2Icon } from 'lucide-react';
 import { useHub } from '../model/HubProvider';
 import { formatCount } from '../model/format';
 import { Dot, Kbd } from '../ui/primitives';
@@ -26,7 +26,7 @@ export function BottomBar() {
     <footer className="flex h-7 shrink-0 items-center gap-4 border-t border-edge bg-panel px-3 text-[11px] text-ink3 sm:px-4">
       {building ? (
         <span className="flex shrink-0 items-center gap-1.5 text-accent">
-          <Loader2 className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden />
+          <Loader2Icon className="h-3 w-3 animate-spin motion-reduce:animate-none" aria-hidden />
           Rebuilding…
         </span>
       ) : (

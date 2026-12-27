@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Film, LayoutGrid, List, RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { FilmIcon, LayoutGridIcon, ListIcon, RotateCcwIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { useHubBrowse } from '../model/HubProvider';
 import { useHubPref } from '../model/useHubPref';
 import { formatCount } from '../model/format';
@@ -30,8 +30,8 @@ const VIEWS = ['grid', 'list'] as const;
 type GalleryView = (typeof VIEWS)[number];
 
 const VIEW_OPTIONS: SegmentedOption<GalleryView>[] = [
-  { value: 'grid', icon: LayoutGrid, title: 'Card grid' },
-  { value: 'list', icon: List, title: 'Compact list' },
+  { value: 'grid', icon: LayoutGridIcon, title: 'Card grid' },
+  { value: 'list', icon: ListIcon, title: 'Compact list' },
 ];
 
 const GRID_ONLY = 'Card grid only';
@@ -143,11 +143,11 @@ export function GalleryPanel() {
   } else if (animations.length === 0) {
     body = (
       <EmptyState
-        icon={Film}
+        icon={FilmIcon}
         title="No animations yet"
         hint="Rebuild the catalog once animations exist on disk, then reload."
       >
-        <Button size="sm" variant="outline" icon={RotateCcw} onClick={() => void reload()}>
+        <Button size="sm" variant="outline" icon={RotateCcwIcon} onClick={() => void reload()}>
           Reload catalog
         </Button>
       </EmptyState>
@@ -218,7 +218,7 @@ export function GalleryPanel() {
               value={view}
               onChange={setView}
             />
-            <Menu icon={SlidersHorizontal} label="Gallery options" align="end" width={248}>
+            <Menu icon={SlidersHorizontalIcon} label="Gallery options" align="end" width={248}>
               <MenuLabel>Gallery</MenuLabel>
               <MenuToggle checked={showTags} onChange={setShowTags}>
                 Show tags

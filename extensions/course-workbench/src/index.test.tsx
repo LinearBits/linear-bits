@@ -21,7 +21,7 @@ import {
   type TestPlatformHostOptions,
 } from '@linearbits/sdk/testing';
 import { ModuleScreenScope } from '@linearbits/sdk/ui';
-import { Cpu } from 'lucide-react';
+import { CpuIcon } from 'lucide-react';
 import mod from './module';
 import WorkbenchView from './WorkbenchView';
 import { serializeLog } from './spacedRepetition';
@@ -329,7 +329,7 @@ const PAGE_SCREEN = {
   moduleId: 'course-workbench',
   moduleTitle: 'Course Workbench',
   category: 'Learning',
-  icon: Cpu,
+  icon: CpuIcon,
   hue: 'cyan',
   path: '/erp/course-workbench',
   modulePath: '/erp/course-workbench',
@@ -807,7 +807,7 @@ describe('course-workbench platform module', () => {
           moduleId: 'course-workbench',
           moduleTitle: 'Course Workbench',
           category: 'Learning',
-          icon: Cpu,
+          icon: CpuIcon,
           hue: 'cyan',
           path: '/erp/course-workbench',
           modulePath: '/erp/course-workbench',
@@ -851,7 +851,7 @@ describe('course-workbench platform module', () => {
           moduleId: 'course-workbench',
           moduleTitle: 'Course Workbench',
           category: 'Learning',
-          icon: Cpu,
+          icon: CpuIcon,
           hue: 'cyan',
           path: '/erp/course-workbench',
           modulePath: '/erp/course-workbench',

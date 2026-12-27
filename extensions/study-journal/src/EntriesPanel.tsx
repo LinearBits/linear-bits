@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type Ref } from 'react';
-import { LayoutGrid, List, NotebookPen, SearchX } from 'lucide-react';
+import { LayoutGridIcon, ListIcon, NotebookPenIcon, SearchXIcon } from 'lucide-react';
 import { announce, Badge, Button, cn, EmptyState, Select, Skeleton } from '@linearbits/sdk/ui';
 import { JournalSwitch, SearchField, ViewToggle, type ViewOption } from './controls';
 import { ENTRY_SORTS, visibleEntries, type EntrySort } from './entryView';
@@ -19,8 +19,8 @@ const SORT_OPTIONS: readonly { readonly value: EntrySort; readonly label: string
 ];
 
 const LAYOUTS: readonly ViewOption<EntryLayout>[] = [
-  { id: 'cards', label: 'Cards', icon: LayoutGrid },
-  { id: 'list', label: 'List', icon: List },
+  { id: 'cards', label: 'Cards', icon: LayoutGridIcon },
+  { id: 'list', label: 'List', icon: ListIcon },
 ];
 
 const LAYOUT_IDS = LAYOUTS.map((option) => option.id);
@@ -93,7 +93,7 @@ export function EntriesPanel({
     if (entries.length === 0) {
       return (
         <EmptyState
-          icon={<NotebookPen />}
+          icon={<NotebookPenIcon />}
           title="No journal entries yet"
           hint="Save an invariant here or from the Journal button inside Problem and Lesson Studio."
           action={
@@ -157,7 +157,7 @@ export function EntriesPanel({
         />
         {noMatches ? (
           <EmptyState
-            icon={<SearchX />}
+            icon={<SearchXIcon />}
             title="No matching entries"
             hint={`Nothing matches “${needle}”. Try a shorter search.`}
             action={

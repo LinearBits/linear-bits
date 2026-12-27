@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import { ChevronDown, type LucideIcon } from 'lucide-react';
+import { ChevronDownIcon, type LucideIcon } from 'lucide-react';
 import { useHubPref } from '../model/useHubPref';
 import { formatCount } from '../model/format';
 import { cn } from './cn';
@@ -55,7 +55,7 @@ function FoldableSection({
   return (
     <section className={className}>
       <h3 className="mb-1 flex min-h-5 items-center gap-1.5 px-1">
-        <button
+        <button tabIndex={0}
           type="button"
           aria-expanded={!collapsed}
           aria-controls={bodyId}
@@ -72,7 +72,7 @@ function FoldableSection({
               {marker}
             </span>
           )}
-          <ChevronDown
+          <ChevronDownIcon
             className={cn(
               'ms-auto h-3 w-3 shrink-0 transition-transform motion-reduce:transition-none',
               collapsed && '-rotate-90 rtl:rotate-90',

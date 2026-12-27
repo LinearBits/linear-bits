@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ArrowUpRight, BookOpen, LayoutGrid, Library, List, RotateCcw, SearchX } from 'lucide-react';
+import { ArrowUpRightIcon, BookOpenIcon, LayoutGridIcon, LibraryIcon, ListIcon, RotateCcwIcon, SearchXIcon } from 'lucide-react';
 import {
   usePlatformHost,
   type CourseStudyEncyclopediaEntry,
@@ -35,8 +35,8 @@ const ALL = 'all';
 type TermLayout = 'cards' | 'list';
 
 const LAYOUTS: readonly ViewOption<TermLayout>[] = [
-  { id: 'cards', label: 'Cards', icon: LayoutGrid },
-  { id: 'list', label: 'List', icon: List },
+  { id: 'cards', label: 'Cards', icon: LayoutGridIcon },
+  { id: 'list', label: 'List', icon: ListIcon },
 ];
 
 const LAYOUT_IDS = LAYOUTS.map((option) => option.id);
@@ -76,7 +76,7 @@ function TermItem({
         layout === 'list' && 'flex-row flex-wrap pt-0.5',
       )}
     >
-      <button
+      <button tabIndex={0}
         type="button"
         onClick={() => host.navigate(host.courseStudy.itemPath(term.lessonId))}
         className={cn(
@@ -84,11 +84,11 @@ function TermItem({
           'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-edge/60 bg-panel2/35 px-2 py-1 text-start text-[11px] font-medium leading-snug text-ink2 transition-[background-color,border-color,color,transform] duration-150 hover:border-border-control hover:bg-panel2 hover:text-ink active:scale-[0.98]',
         )}
       >
-        <BookOpen className="mt-0.5 size-3 shrink-0 text-ink3" aria-hidden="true" />
+        <BookOpenIcon className="mt-0.5 size-3 shrink-0 text-ink3" aria-hidden="true" />
         <span className="min-w-0 break-words">Lesson: {term.lessonTitle}</span>
       </button>
       {entry ? (
-        <button
+        <button tabIndex={0}
           type="button"
           onClick={() => host.navigate(entry.path)}
           className={cn(
@@ -96,9 +96,9 @@ function TermItem({
             'inline-flex max-w-full items-start gap-1.5 rounded-lg border border-[var(--accent)]/35 bg-[var(--accent)]/8 px-2 py-1 text-start text-[11px] font-medium leading-snug text-[var(--accent)] transition-[background-color,border-color,transform] duration-150 hover:bg-[var(--accent)]/14 active:scale-[0.98]',
           )}
         >
-          <Library className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+          <LibraryIcon className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
           <span className="min-w-0 break-words">Tech Encyclopedia: {entry.name}</span>
-          <ArrowUpRight className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
+          <ArrowUpRightIcon className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
         </button>
       ) : null}
     </div>
@@ -230,7 +230,7 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
         {headerNode(0)}
         <div className="p-4 sm:p-6">
           <EmptyState
-            icon={<Library />}
+            icon={<LibraryIcon />}
             title="This course has no glossary yet"
             hint="Terms appear here once the course pack exports ./glossary."
           />
@@ -319,7 +319,7 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
                 retryEntries();
               }}
             >
-              <RotateCcw className="size-3.5" aria-hidden="true" />
+              <RotateCcwIcon className="size-3.5" aria-hidden="true" />
               Retry encyclopedia
             </Button>
           </div>
@@ -327,7 +327,7 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
 
         {!terms.length ? (
           <EmptyState
-            icon={<SearchX />}
+            icon={<SearchXIcon />}
             title="No matching terms"
             hint={
               searchedFor.trim()

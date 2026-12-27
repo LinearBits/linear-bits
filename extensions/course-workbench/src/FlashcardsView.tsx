@@ -1,5 +1,5 @@
 import { useCallback, useId, useState } from 'react';
-import { Layers } from 'lucide-react';
+import { LayersIcon } from 'lucide-react';
 import {
   usePlatformHost,
   type CourseStudyEncyclopediaCard,
@@ -105,7 +105,7 @@ export function FlashcardsView({ kit }: { readonly kit: CourseStudyKitInfo }) {
           <NotReady loaded={cards} what="flashcards" onRetry={retry} />
         ) : cards.data.length === 0 ? (
           <EmptyState
-            icon={<Layers />}
+            icon={<LayersIcon />}
             title="This deck has no cards"
             hint={
               deck === 'course'

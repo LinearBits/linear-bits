@@ -39,7 +39,7 @@ export function TagToggle({
   children: ReactNode;
 }) {
   return (
-    <button
+    <button tabIndex={0}
       type="button"
       onClick={onClick}
       title={title}

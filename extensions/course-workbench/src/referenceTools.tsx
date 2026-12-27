@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, SearchX } from 'lucide-react';
+import { ArrowLeftIcon, ArrowRightIcon, SearchXIcon } from 'lucide-react';
 import type {
   CourseStudyComparisonMatrix,
   CourseStudyIdiomTranslator,
@@ -78,7 +78,7 @@ export function ComparisonTool({
 
       {rows.length === 0 ? (
         <EmptyState
-          icon={<SearchX />}
+          icon={<SearchXIcon />}
           title="No matching rows"
           hint="Try clearing the search or choosing another category."
           action={
@@ -210,7 +210,7 @@ export function IdiomsTool({
                 disabled={pairIndex === 0}
                 onClick={() => setPairId(translator.pairs[pairIndex - 1]!.id)}
               >
-                <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
               <Button
                 size="icon"
@@ -220,7 +220,7 @@ export function IdiomsTool({
                 disabled={pairIndex >= translator.pairs.length - 1}
                 onClick={() => setPairId(translator.pairs[pairIndex + 1]!.id)}
               >
-                <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
+                <ArrowRightIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
             </div>
           </div>

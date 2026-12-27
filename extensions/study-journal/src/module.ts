@@ -1,4 +1,4 @@
-import { BookMarked, NotebookPen } from 'lucide-react';
+import { BookMarkedIcon, NotebookPenIcon } from 'lucide-react';
 import { defineModule, moduleHomePath } from '@linearbits/sdk';
 import { STUDY_JOURNAL_FLAG } from './flag';
 import { searchCachedEntries } from './journalClient';
@@ -9,7 +9,7 @@ export default defineModule({
   title: 'Study Journal',
   description:
     'Capture personal invariant notes and problem takeaways synced across Studio and Search.',
-  icon: BookMarked,
+  icon: BookMarkedIcon,
   category: 'Learning',
   order: 75,
   scope: 'both',
@@ -39,7 +39,7 @@ export default defineModule({
     {
       path: '',
       title: 'Study Journal',
-      icon: BookMarked,
+      icon: BookMarkedIcon,
       featureFlag: STUDY_JOURNAL_FLAG,
       load: () => import('./HomePage'),
     },
@@ -50,7 +50,7 @@ export default defineModule({
       title: 'Open Study Journal',
       subtitle: 'Review saved invariants and takeaways',
       keywords: ['journal', 'notes', 'invariant', 'takeaway', 'reflection'],
-      icon: BookMarked,
+      icon: BookMarkedIcon,
       featureFlag: STUDY_JOURNAL_FLAG,
       run: (host) =>
         host.navigate(moduleHomePath('study-journal', { workspaceMode: host.workspace.mode })),
@@ -80,7 +80,7 @@ export default defineModule({
       id: 'ext-study-journal-studio',
       label: 'Journal',
       surfaces: ['problem', 'lesson'],
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       featureFlag: STUDY_JOURNAL_FLAG,
       load: () => import('./StudioJournalDrawer'),
     },
@@ -101,7 +101,7 @@ export default defineModule({
       title: 'Study Journal',
       category: 'Practice',
       modes: ['learn'],
-      icon: NotebookPen,
+      icon: NotebookPenIcon,
       size: { w: 420, estH: 300 },
       tier: 'standard',
       featureFlag: STUDY_JOURNAL_FLAG,
@@ -126,7 +126,7 @@ export default defineModule({
       capabilities: ['Health probe', 'GDPR table coverage'],
       group: 'Platform',
       path: 'ext-study-journal-ops',
-      icon: BookMarked,
+      icon: BookMarkedIcon,
       accent: '#38bdf8',
       load: () => import('./AdminPanel'),
     },

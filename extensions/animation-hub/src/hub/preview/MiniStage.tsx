@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw } from 'lucide-react';
+import { PauseIcon, PlayIcon, RotateCcwIcon } from 'lucide-react';
 import type { AnimationMeta } from '@linear-anim/runtime';
 import { AnimationPoster } from '../gallery/AnimationPoster';
 import { FitBox } from './FitBox';
@@ -48,7 +48,7 @@ export function MiniStage({ meta, className }: { meta: AnimationMeta; className?
 
       {canPlay && (
         <>
-          <button
+          <button tabIndex={0}
             type="button"
             onClick={player.togglePlay}
             aria-label={atEnd ? 'Replay' : player.isPlaying ? 'Pause' : 'Play'}
@@ -67,11 +67,11 @@ export function MiniStage({ meta, className }: { meta: AnimationMeta; className?
               )}
             >
               {atEnd ? (
-                <RotateCcw className="h-5 w-5" aria-hidden />
+                <RotateCcwIcon className="h-5 w-5" aria-hidden />
               ) : player.isPlaying ? (
-                <Pause className="h-5 w-5" aria-hidden />
+                <PauseIcon className="h-5 w-5" aria-hidden />
               ) : (
-                <Play className="h-5 w-5 translate-x-0.5" aria-hidden />
+                <PlayIcon className="h-5 w-5 translate-x-0.5" aria-hidden />
               )}
             </span>
           </button>

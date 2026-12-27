@@ -6,7 +6,7 @@ import { useHubPref } from './useHubPref';
 function View({ label }: { label: string }) {
   const [view, setView] = useHubPref('gallery.view', 'grid', ['grid', 'list'] as const);
   return (
-    <button type="button" onClick={() => setView(view === 'grid' ? 'list' : 'grid')}>
+    <button tabIndex={0} type="button" onClick={() => setView(view === 'grid' ? 'list' : 'grid')}>
       {label}:{view}
     </button>
   );

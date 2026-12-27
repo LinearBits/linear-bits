@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronRight, ListChecks, Terminal } from 'lucide-react';
+import { ChevronRightIcon, ListChecksIcon, TerminalIcon } from 'lucide-react';
 import { useHub } from '../model/HubProvider';
 import { useHubPref } from '../model/useHubPref';
 import { countOf, formatClock, formatCount, formatStamp } from '../model/format';
@@ -50,7 +50,7 @@ export function ConsolePanel() {
   if (!activity.length) {
     return (
       <EmptyState
-        icon={Terminal}
+        icon={TerminalIcon}
         title="Activity"
         hint="Save and Rebuild events show up here with build output."
       />
@@ -86,7 +86,7 @@ export function ConsolePanel() {
       />
       {shown.length === 0 ? (
         <EmptyState
-          icon={ListChecks}
+          icon={ListChecksIcon}
           title="No warnings or failures"
           hint="Every save and rebuild so far went through."
         >
@@ -101,7 +101,7 @@ export function ConsolePanel() {
         >
           {shown.map((e) => (
             <div key={e.id}>
-              <button
+              <button tabIndex={!e.detail ? -1 : 0}
                 type="button"
                 disabled={!e.detail}
                 aria-expanded={e.detail ? expanded === e.id : undefined}
@@ -129,7 +129,7 @@ export function ConsolePanel() {
                   {e.msg}
                 </span>
                 {e.detail && (
-                  <ChevronRight
+                  <ChevronRightIcon
                     aria-hidden
                     className={cn(
                       'mt-0.5 h-3.5 w-3.5 shrink-0 text-ink3 transition-transform motion-reduce:transition-none',

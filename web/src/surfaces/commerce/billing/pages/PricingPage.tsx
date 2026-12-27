@@ -285,12 +285,10 @@ export function PricingPage() {
                 <p className="pxp-lede">{STAFF_ACCESS_LEDE}</p>
               </>
             ) : onPaidPlan ? (
-              <>
-                <h1 id="pricing-page-title">
-                  You&apos;re on {currentPlanName}.
-                  {savedPlan ? <span> Your learning is saved.</span> : null}
-                </h1>
-              </>
+              <h1 id="pricing-page-title">
+                You&apos;re on {currentPlanName}.
+                {savedPlan ? <span> Your learning is saved.</span> : null}
+              </h1>
             ) : (
               <>
                 <h1 id="pricing-page-title">Simple pricing. Start free.</h1>

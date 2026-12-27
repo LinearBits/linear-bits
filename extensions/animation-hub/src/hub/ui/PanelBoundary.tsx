@@ -1,5 +1,5 @@
 import { Component, createRef, type ErrorInfo, type ReactNode } from 'react';
-import { RotateCcw, TriangleAlert } from 'lucide-react';
+import { RotateCcwIcon, TriangleAlertIcon } from 'lucide-react';
 import {
   defaultStaleChunkHandler,
   HubHostContext,
@@ -166,11 +166,11 @@ export class PanelBoundary extends Component<PanelBoundaryProps, PanelBoundarySt
     return (
       <div ref={this.fallbackRef} role="alert" className="h-full min-h-0">
         <EmptyState
-          icon={TriangleAlert}
+          icon={TriangleAlertIcon}
           title={`Could not show ${what}.`}
           hint="The rest of the Hub still works."
         >
-          <Button size="sm" variant="outline" icon={RotateCcw} onClick={this.retry}>
+          <Button size="sm" variant="outline" icon={RotateCcwIcon} onClick={this.retry}>
             Try again
           </Button>
         </EmptyState>

@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ExternalLink, Eye, Lightbulb, RotateCcw } from 'lucide-react';
+import { ExternalLinkIcon, EyeIcon, LightbulbIcon, RotateCcwIcon } from 'lucide-react';
 import { usePlatformHost } from '@linearbits/sdk';
 import {
   Badge,
@@ -311,7 +311,7 @@ export function ReviewSession({
 
               {hinted && current.hint ? (
                 <div className="flex items-start gap-2 rounded-xl border border-warn/35 bg-[var(--tint-amber-bg,var(--warnbg))] px-3.5 py-2.5 text-xs leading-relaxed text-ink">
-                  <Lightbulb className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
+                  <LightbulbIcon className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
                   <p className="min-w-0">
                     <span className="font-semibold text-warn">Hint: </span>
                     <StudyText text={current.hint} />
@@ -371,7 +371,7 @@ export function ReviewSession({
                         aria-keyshortcuts={keys ? 'Space' : undefined}
                         onClick={reveal}
                       >
-                        <Eye className="size-3.5" aria-hidden="true" />
+                        <EyeIcon className="size-3.5" aria-hidden="true" />
                         Show answer
                       </Button>
                       {current.hint && !hinted ? (
@@ -383,7 +383,7 @@ export function ReviewSession({
                             setHinted(true);
                           }}
                         >
-                          <Lightbulb className="size-3.5 text-warn" aria-hidden="true" />
+                          <LightbulbIcon className="size-3.5 text-warn" aria-hidden="true" />
                           Hint
                         </Button>
                       ) : null}
@@ -393,7 +393,7 @@ export function ReviewSession({
 
                 {link ? (
                   <Button variant="quiet" size="sm" onClick={() => host.navigate(link.path)}>
-                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                    <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
                     {link.label}
                   </Button>
                 ) : null}
@@ -440,7 +440,7 @@ export function ReviewSession({
                     setReviewed(0);
                   }}
                 >
-                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  <RotateCcwIcon className="size-3.5" aria-hidden="true" />
                   Practice all cards anyway
                 </Button>
               ) : undefined

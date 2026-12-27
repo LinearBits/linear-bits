@@ -229,13 +229,7 @@ describe('app entity card', () => {
     expect(actions.filter((action) => action.primary).length).toBeLessThanOrEqual(3);
     expect(APP_NODE.href!(makeNote())).toContain('item=arrays-intro');
 
-    render(
-      wrap(
-        <>
-          <IdeaAppEntityPeekHost />
-        </>,
-      ),
-    );
+    render(wrap(<IdeaAppEntityPeekHost />));
     act(() => actions.find((action) => action.id === 'peek')!.run());
     const sheet = await screen.findByTestId('idea-app-peek');
     expect(sheet.textContent).toContain('Arrays: an introduction');

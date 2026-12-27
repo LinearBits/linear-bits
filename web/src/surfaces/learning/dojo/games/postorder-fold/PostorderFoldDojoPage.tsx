@@ -18,11 +18,9 @@ function PostorderFoldDojoPageBody() {
       game={game}
       controls={keyLegendFor(level)}
       status={
-        <>
-          <DojoBadge tone="default">
-            {returnedCount}/{level.nodes.length} returned
-          </DojoBadge>
-        </>
+        <DojoBadge tone="default">
+          {returnedCount}/{level.nodes.length} returned
+        </DojoBadge>
       }
       board={<PostorderFoldBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

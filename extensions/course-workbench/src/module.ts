@@ -1,4 +1,4 @@
-import { Compass, Cpu } from 'lucide-react';
+import { CompassIcon, CpuIcon } from 'lucide-react';
 import { defineModule, moduleHomePath } from '@linearbits/sdk';
 
 const COURSE_WORKBENCH_FLAG = 'ext_course_workbench_enabled';
@@ -9,7 +9,7 @@ export default defineModule({
   title: 'Course Workbench',
   description:
     'Study kits from every installed course pack: interactive tools, spaced-repetition flashcards, a glossary, and a cheatsheet.',
-  icon: Cpu,
+  icon: CpuIcon,
   category: 'Learning',
   order: 76,
   scope: 'both',
@@ -30,7 +30,7 @@ export default defineModule({
     {
       path: '',
       title: 'Course Workbench',
-      icon: Cpu,
+      icon: CpuIcon,
       featureFlag: COURSE_WORKBENCH_FLAG,
       load: () => import('./WorkbenchView'),
     },
@@ -51,7 +51,7 @@ export default defineModule({
         'cheatsheet',
         'encyclopedia',
       ],
-      icon: Compass,
+      icon: CompassIcon,
       featureFlag: COURSE_WORKBENCH_FLAG,
       run: (host) =>
         host.navigate(moduleHomePath('course-workbench', { workspaceMode: host.workspace.mode })),
@@ -62,7 +62,7 @@ export default defineModule({
       id: 'ext-course-workbench-studio',
       label: 'Workbench',
       surfaces: ['problem', 'lesson'],
-      icon: Cpu,
+      icon: CpuIcon,
       featureFlag: COURSE_WORKBENCH_FLAG,
       load: () => import('./WorkbenchView'),
     },
@@ -73,7 +73,7 @@ export default defineModule({
       title: 'Course Workbench',
       category: 'Practice',
       modes: ['learn'],
-      icon: Cpu,
+      icon: CpuIcon,
       size: { w: 460, estH: 420 },
       tier: 'standard',
       featureFlag: COURSE_WORKBENCH_FLAG,

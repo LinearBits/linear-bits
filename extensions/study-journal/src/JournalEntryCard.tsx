@@ -1,4 +1,4 @@
-import { Pencil, Trash2 } from 'lucide-react';
+import { PencilIcon, Trash2Icon } from 'lucide-react';
 import { Badge, Button } from '@linearbits/sdk/ui';
 import { formatDateTime, formatDay, formatNumber } from './format';
 import type { JournalEntry } from './journalClient';
@@ -29,7 +29,7 @@ export function JournalEntryCard({
         title="Edit"
         onClick={onEdit}
       >
-        <Pencil className="size-3.5" aria-hidden />
+        <PencilIcon className="size-3.5" aria-hidden />
       </Button>
       <Button
         variant="quiet"
@@ -39,7 +39,7 @@ export function JournalEntryCard({
         title="Delete"
         onClick={onDelete}
       >
-        <Trash2 className="size-3.5" aria-hidden />
+        <Trash2Icon className="size-3.5" aria-hidden />
       </Button>
     </div>
   );

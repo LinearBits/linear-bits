@@ -1,5 +1,5 @@
 import { Suspense, lazy, type ReactNode } from 'react';
-import { LayoutGrid, FileCode2, Film, Info, Bug, Network, Terminal } from 'lucide-react';
+import { LayoutGridIcon, FileCode2Icon, FilmIcon, InfoIcon, BugIcon, NetworkIcon, TerminalIcon } from 'lucide-react';
 import { registerPanel } from './registry';
 import { GalleryPanel } from './GalleryPanel';
 import { DetailsPanel } from './DetailsPanel';
@@ -36,21 +36,21 @@ function LazyPanel({ children }: { children: ReactNode }) {
 registerPanel({
   id: 'gallery',
   title: 'Gallery',
-  icon: LayoutGrid,
+  icon: LayoutGridIcon,
   description: 'Browse animations as cards',
   render: () => <GalleryPanel />,
 });
 registerPanel({
   id: 'preview',
   title: 'Preview',
-  icon: Film,
+  icon: FilmIcon,
   description: 'Play the selected animation',
   render: () => <PreviewStage />,
 });
 registerPanel({
   id: 'editor',
   title: 'Editor',
-  icon: FileCode2,
+  icon: FileCode2Icon,
   description: 'Edit plugin source',
   render: () => (
     <LazyPanel>
@@ -61,28 +61,28 @@ registerPanel({
 registerPanel({
   id: 'details',
   title: 'Details',
-  icon: Info,
+  icon: InfoIcon,
   description: 'Metadata & tags',
   render: () => <DetailsPanel />,
 });
 registerPanel({
   id: 'inspector',
   title: 'Inspector',
-  icon: Bug,
+  icon: BugIcon,
   description: 'Current frame state',
   render: () => <InspectorPanel />,
 });
 registerPanel({
   id: 'console',
   title: 'Activity',
-  icon: Terminal,
+  icon: TerminalIcon,
   description: 'Save / build log',
   render: () => <ConsolePanel />,
 });
 registerPanel({
   id: 'map',
   title: 'Map',
-  icon: Network,
+  icon: NetworkIcon,
   description: 'Spatial cluster view',
   render: () => (
     <LazyPanel>

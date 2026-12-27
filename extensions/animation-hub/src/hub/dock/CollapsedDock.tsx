@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronUp } from 'lucide-react';
+import { ChevronLeftIcon, ChevronUpIcon } from 'lucide-react';
 import { useDock } from './DockProvider';
 import { focusAfterLayout, tabSelector } from './dockFocus';
 import { SLOT_LABELS, type SlotId } from './dockTypes';
@@ -12,7 +12,7 @@ export function CollapsedRail({ slot }: { slot: SlotId }) {
   return (
     <div className="flex w-9 shrink-0 flex-col items-center gap-1 border-s border-edge bg-panel py-2">
       <IconButton
-        icon={ChevronLeft}
+        icon={ChevronLeftIcon}
         iconClassName="rtl:-scale-x-100"
         label="Expand dock"
         size="xs"
@@ -51,7 +51,7 @@ export function CollapsedBar({ slot }: { slot: SlotId }) {
   return (
     <div className="flex h-8 shrink-0 items-center gap-1 border-t border-edge bg-panel px-2">
       <IconButton
-        icon={ChevronUp}
+        icon={ChevronUpIcon}
         label="Expand dock"
         size="xs"
         data-dock-expand={slot}
@@ -67,7 +67,7 @@ export function CollapsedBar({ slot }: { slot: SlotId }) {
           if (!def) return null;
           const Icon = def.icon;
           return (
-            <button
+            <button tabIndex={0}
               key={pid}
               type="button"
               aria-pressed={pid === s.active}

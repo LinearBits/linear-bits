@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { Plus } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Menu, MenuItem, MenuRadio, MenuToggle } from './Menu';
 
@@ -10,7 +10,7 @@ afterEach(cleanup);
 function renderMenu() {
   return render(
     <>
-      <Menu icon={Plus} label="Add panel">
+      <Menu icon={PlusIcon} label="Add panel">
         <MenuItem>First</MenuItem>
         <MenuItem disabled>Skipped</MenuItem>
         <MenuItem>Last</MenuItem>
@@ -72,7 +72,7 @@ describe('Menu', () => {
     function Toggles() {
       const [on, setOn] = useState(false);
       return (
-        <Menu icon={Plus} label="View options">
+        <Menu icon={PlusIcon} label="View options">
           <MenuItem>Reset</MenuItem>
           <MenuToggle checked={on} onChange={setOn}>
             Show tags
@@ -97,7 +97,7 @@ describe('Menu', () => {
     function Density() {
       const [value, setValue] = useState('comfortable');
       return (
-        <Menu icon={Plus} label="Layout">
+        <Menu icon={PlusIcon} label="Layout">
           {['compact', 'comfortable'].map((option) => (
             <MenuRadio key={option} checked={value === option} onSelect={() => setValue(option)}>
               {option}

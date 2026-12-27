@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
-import { Loader2, type LucideIcon } from 'lucide-react';
+import { Loader2Icon, type LucideIcon } from 'lucide-react';
 import { cn } from './cn';
 
 /** Keyboard focus outline for every custom control in the Hub. */
@@ -68,7 +68,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 ) {
   const busy = loading && !disabled;
   return (
-    <button
+    <button tabIndex={disabled ? -1 : 0}
       ref={ref}
       type="button"
       disabled={disabled}
@@ -85,7 +85,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       onClick={busy ? swallow : onClick}
     >
       {loading ? (
-        <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+        <Loader2Icon className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
       ) : Icon ? (
         <Icon className="h-3.5 w-3.5" aria-hidden />
       ) : null}
@@ -111,7 +111,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 ) {
   const dim = size === 'xs' ? 'h-6 w-6' : size === 'md' ? 'h-9 w-9' : 'h-8 w-8';
   return (
-    <button
+    <button tabIndex={0}
       ref={ref}
       type="button"
       title={label}
@@ -201,7 +201,7 @@ export function Segmented<T extends string>({
         const active = opt.value === value;
         const Icon = opt.icon;
         return (
-          <button
+          <button tabIndex={0}
             key={opt.value}
             type="button"
             title={opt.title ?? opt.label}
@@ -283,7 +283,7 @@ export function Dot({ tone, pulse }: { tone: 'good' | 'warn' | 'bad' | 'ink3'; p
 export function Spinner({ label }: { label?: string }) {
   return (
     <div className="flex items-center gap-2 text-xs text-ink2">
-      <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
+      <Loader2Icon className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden />
       {label}
     </div>
   );

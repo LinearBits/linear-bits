@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type RefObject } from 'react';
-import { ChevronDown, LayoutTemplate } from 'lucide-react';
+import { ChevronDownIcon, LayoutTemplateIcon } from 'lucide-react';
 import { announce, Button, cn, focusRing } from '@linearbits/sdk/ui';
 import type { EntryDraft } from './journalClient';
 import {
@@ -105,9 +105,9 @@ export function EntryTemplatePicker({
             setOpen((value) => !value);
           }}
         >
-          <LayoutTemplate className="size-3.5" aria-hidden />
+          <LayoutTemplateIcon className="size-3.5" aria-hidden />
           Use a template
-          <ChevronDown
+          <ChevronDownIcon
             className={cn(
               'size-3.5 transition-transform motion-reduce:transition-none',
               open && 'rotate-180',
@@ -130,7 +130,7 @@ export function EntryTemplatePicker({
         <ul id={listId} aria-label="Entry templates" className="flex flex-col gap-1">
           {ENTRY_TEMPLATES.map((template) => (
             <li key={template.id}>
-              <button
+              <button tabIndex={0}
                 type="button"
                 onClick={() => pick(template)}
                 className={cn(

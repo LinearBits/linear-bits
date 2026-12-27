@@ -36,7 +36,7 @@ export function createOxlintConfig({ extraIgnores = [], extraRules = {} } = {}) 
       'no-debugger': 'error',
       'no-var': 'error',
       eqeqeq: ['warn', 'smart'],
-      'react/jsx-no-useless-fragment': 'warn',
+      'react/jsx-no-useless-fragment': ['warn', { allowExpressions: true }],
       ...extraRules,
     },
   };

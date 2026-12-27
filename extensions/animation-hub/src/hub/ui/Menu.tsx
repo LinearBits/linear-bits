@@ -210,7 +210,7 @@ export function MenuItem({
   iconClassName?: string | undefined;
 }) {
   return (
-    <button
+    <button tabIndex={disabled ? -1 : 0}
       type="button"
       role="menuitem"
       disabled={disabled}
@@ -257,7 +257,7 @@ export function MenuToggle({
   disabled?: boolean;
 }) {
   return (
-    <button
+    <button tabIndex={disabled ? -1 : 0}
       type="button"
       role="menuitemcheckbox"
       aria-checked={checked}
@@ -297,7 +297,7 @@ export function MenuRadio({
   hint?: ReactNode;
 }) {
   return (
-    <button
+    <button tabIndex={0}
       type="button"
       role="menuitemradio"
       aria-checked={checked}
