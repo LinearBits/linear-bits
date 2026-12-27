@@ -10,13 +10,18 @@ import {
   HelpCircleIcon,
   InfoIcon,
   MessageSquarePlusIcon,
+  MoonIcon,
   NewspaperIcon,
   SignpostIcon,
   SparklesIcon,
+  StarIcon,
+  SunIcon,
   TagsIcon,
   UserIcon,
 } from 'lucide-react';
+import { GITHUB_REPO_URL } from '@/components/shared/GitHubStarsButton';
 import { getCompanyUrl } from '@/lib/appUrls';
+import { productModeForPathname } from '@/lib/navigation/productMode';
 import { requestReferralFocus } from '@/lib/navigation/referralFocus';
 import { openShortcutsHelp } from '@/shell/workspace/shortcutsHelpStore';
 import {
@@ -58,6 +63,9 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     upgradePlanName,
     feedbackOperator,
     tourSurface,
+    pathname,
+    theme,
+    toggleTheme,
     navActive,
     navSelect,
   } = ctx;
@@ -202,14 +210,33 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     });
   }
   const companyUrl = getCompanyUrl();
+  supportItems.push({
+    id: 'shortcuts',
+    label: 'Keyboard shortcuts',
+    icon: HelpCircleIcon,
+    active: false,
+    onSelect: openShortcutsHelp,
+  });
+  // Tech Prep's header leaves these two out; the other products still show them there.
+  if (productModeForPathname(pathname) === 'learn') {
+    supportItems.push(
+      {
+        id: 'theme',
+        label: theme === 'dark' ? 'Light theme' : 'Dark theme',
+        icon: theme === 'dark' ? SunIcon : MoonIcon,
+        active: false,
+        onSelect: toggleTheme,
+      },
+      {
+        id: 'github',
+        label: 'Star on GitHub',
+        icon: StarIcon,
+        active: false,
+        onSelect: () => window.open(GITHUB_REPO_URL, '_blank', 'noopener,noreferrer'),
+      },
+    );
+  }
   supportItems.push(
-    {
-      id: 'shortcuts',
-      label: 'Keyboard shortcuts',
-      icon: HelpCircleIcon,
-      active: false,
-      onSelect: openShortcutsHelp,
-    },
     {
       id: 'about',
       label: 'About',

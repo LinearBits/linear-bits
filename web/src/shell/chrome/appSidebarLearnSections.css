@@ -18,6 +18,7 @@
   --tree-indent: 1.1rem;
   --tree-twisty: var(--studio-subrow-h);
   padding: 0;
+  border: 0;
   overflow: visible;
   background: none;
   -webkit-backdrop-filter: none;

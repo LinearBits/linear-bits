@@ -111,6 +111,123 @@
   block-size: 0.75rem;
 }
 
+/* Tech Prep: one split button, then whatever is waiting on the learner. */
+
+.app-header-quick[data-mode='learn'] {
+  justify-content: flex-start;
+  gap: 0.375rem;
+}
+
+.app-header-start {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  border: 1px solid var(--border-default, var(--border));
+  border-radius: var(--studio-control);
+  background: var(--panel, var(--surface));
+}
+
+.app-header-start .app-header-quick__btn {
+  block-size: calc(var(--app-header-control) - 2px);
+  color: var(--ink, var(--text));
+}
+
+.app-header-start .app-header-quick__icon {
+  color: var(--accent);
+}
+
+.app-header-start .app-header-quick__detail {
+  max-inline-size: 14rem;
+  color: var(--ink2, var(--text-2));
+  font-weight: 450;
+}
+
+.app-header-start .app-header-quick__caret {
+  border-inline-start: 1px solid var(--border-default, var(--border));
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.app-header-start__focus {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem 0.625rem 0.375rem;
+}
+
+.app-header-start__focus:not(:first-child) {
+  border-block-start: 1px solid var(--border-muted, var(--border));
+}
+
+.app-header-start__focus-label,
+.app-header-start__reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--ink2, var(--text-2));
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.app-header-start__presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.app-header-start__preset,
+.app-header-start__reset {
+  min-block-size: var(--studio-subrow-h);
+  border-radius: var(--studio-control);
+  cursor: pointer;
+}
+
+.app-header-start__preset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 1px solid var(--border-default, var(--border));
+  color: var(--ink, var(--text));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-header-start__preset[data-active] {
+  border-color: color-mix(in oklab, var(--accent) 45%, var(--border));
+  background: color-mix(in oklab, var(--accent) 10%, transparent);
+}
+
+.app-header-start__reset {
+  align-self: flex-start;
+  padding-inline: 0.375rem;
+  margin-inline-start: -0.375rem;
+}
+
+.app-header-start__preset:hover,
+.app-header-start__reset:hover {
+  background: var(--panel2, var(--surface-2));
+  color: var(--ink, var(--text));
+}
+
+.app-header-start__preset:focus-visible,
+.app-header-start__reset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app-header-start__focus svg {
+  inline-size: 0.8125rem;
+  block-size: 0.8125rem;
+}
+
+@media (pointer: coarse) {
+  .app-header-start__preset,
+  .app-header-start__reset {
+    min-block-size: 2.75rem;
+  }
+}
+
 @container header-quick (max-width: 46rem) {
   .app-header-quick__btn[data-rank='secondary'] .app-header-quick__label {
     display: none;

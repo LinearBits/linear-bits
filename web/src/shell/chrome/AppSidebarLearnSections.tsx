@@ -104,18 +104,21 @@ function useSidebarTree() {
 type SidebarGroups = ReturnType<typeof useSidebarTree>['treeGroups'];
 
 /**
- * Learn's sidebar body: jump back in (Continue, due reviews, My Scratch), the
- * open problem's topic, a compact collapsed-by-default Courses & tracks
- * disclosure, and Study tools / Explore. Help & support lives in the compact
- * footer `?` popover instead of consuming scrolling rows.
+ * Learn's sidebar body under the rail's destinations: the open problem's topic,
+ * a compact collapsed-by-default Courses & tracks disclosure, and Explore. The
+ * drawer adds Continue and due reviews, which the header offers everywhere else.
+ * Help & support lives in the compact footer `?` popover.
  */
 function LearnSidebarSections({
   rail,
   showExpanded,
   filter = '',
   trailingGroups,
+  jumpBack = false,
 }: {
   rail: boolean;
+  /** Continue and due reviews: the header's Start button carries them where it is on screen. */
+  jumpBack?: boolean;
   /** The context block renders its rows only while the panel is wide. */
   showExpanded: boolean;
   filter?: string;
@@ -235,15 +238,21 @@ function LearnSidebarSections({
           visible={showExpanded}
         />
       ) : null}
-      <div className="app-sidebar__quick" role="group" aria-label="Jump back in">
-        <ContinueRow rail={rail} />
-        <ReviewsSection rail={rail} />
-        {quickItems.map((item) => (
-          <TreeNode key={item.id} depth={0}>
-            <NavRow item={item} rail={rail} />
-          </TreeNode>
-        ))}
-      </div>
+      {jumpBack || quickItems.length > 0 ? (
+        <div className="app-sidebar__quick" role="group" aria-label="Jump back in">
+          {jumpBack ? (
+            <>
+              <ContinueRow rail={rail} />
+              <ReviewsSection rail={rail} />
+            </>
+          ) : null}
+          {quickItems.map((item) => (
+            <TreeNode key={item.id} depth={0}>
+              <NavRow item={item} rail={rail} />
+            </TreeNode>
+          ))}
+        </div>
+      ) : null}
       {trackSections.length > 0 && (
         <SidebarSection
           id="courses-tracks"
@@ -313,8 +322,8 @@ function LearnSidebarSections({
 /**
  * Learn's compact sidebar body inside the unified rail on Learn routes.
  * Help & Support now docks in the unified footer `?` popover (`ErpSidebarHelpPopover`),
- * so this section stays sleek and focused on Continue, Reviews, active Problem
- * Context, and the collapsed-by-default Courses & tracks disclosure.
+ * so this section stays focused on the active problem context and the
+ * collapsed-by-default Courses & tracks disclosure. `onNavigate` marks the drawer.
  */
 export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => void }) {
   const { density } = useWorkspaceAppearance();
@@ -338,7 +347,7 @@ export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => voi
       onClickCapture={closeOnDestination}
       className="app-sidebar app-sidebar__nav app-sidebar--embedded flex flex-col"
     >
-      <LearnSidebarSections rail={false} showExpanded />
+      <LearnSidebarSections rail={false} showExpanded jumpBack={Boolean(onNavigate)} />
     </div>
   );
 }

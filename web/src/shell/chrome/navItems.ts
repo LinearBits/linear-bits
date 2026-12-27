@@ -28,7 +28,7 @@ import {
   prefetchMemoryHubPage,
   prefetchWorkspaceRoute,
 } from '@/shell/prefetchRouteChunks';
-import { useWorkspaceNavigation } from '@/store/workspace';
+import { useWorkspaceAppearance, useWorkspaceNavigation } from '@/store/workspace';
 import { LibraryIcon } from './HeaderWayfindingIcons';
 import { useOptimisticNavKey } from './useOptimisticNavKey';
 import { settledNavIdForRoute, type NavBuildContext } from './navSettledId';
@@ -68,6 +68,7 @@ export function useNavItems(): NavRegistry {
     navigateToAppUrl,
   } = useWorkspaceNavigation();
 
+  const { theme, setTheme } = useWorkspaceAppearance();
   const gate = useFeatureGate();
   const { config: siteConfig, configTrusted: siteConfigTrusted } = useSiteConfig();
   const extensionNavEntries = useLoadedExtensionNavItems();
@@ -286,6 +287,8 @@ export function useNavItems(): NavRegistry {
       feedbackOperator,
       tourSurface,
       pathname,
+      theme,
+      toggleTheme: () => setTheme(theme === 'dark' ? 'light' : 'dark'),
       siteConfig,
       siteConfigTrusted,
       navActive,
@@ -360,9 +363,11 @@ export function useNavItems(): NavRegistry {
     route,
     selectForce,
     selectForceImmediate,
+    setTheme,
     signedIn,
     siteConfig,
     siteConfigTrusted,
+    theme,
     tourSurface,
     upgradeable,
     upgradePlanName,

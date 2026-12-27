@@ -317,7 +317,7 @@ describe('AuthUserMenu account destinations', () => {
     expect(screen.queryByRole('button', { name: 'Problems' })).toBeNull();
   });
 
-  it('lists every header destination, menu rows included, while a rail hides the pills', () => {
+  it('leaves the pages the Tech Prep rail lists to the rail, and keeps the theme here', () => {
     const runtime = createTestRuntime();
     setHeaderNavHidden(true, runtime);
     try {
@@ -327,10 +327,11 @@ describe('AuthUserMenu account destinations', () => {
           <AuthUserMenu open onClose={() => {}} anchorRef={anchorRef} />
         </RuntimeProvider>,
       );
-      openSubmenu('Study tools');
-      expect(screen.getByRole('button', { name: 'My Learning' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Courses' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Problems' })).toBeTruthy();
+      openSubmenu('Appearance');
+      expect(screen.getByRole('button', { name: 'Dark' })).toBeTruthy();
+      for (const name of ['My Learning', 'Courses', 'Problems']) {
+        expect(screen.queryByRole('button', { name })).toBeNull();
+      }
     } finally {
       setHeaderNavHidden(false, runtime);
     }

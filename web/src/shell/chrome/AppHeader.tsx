@@ -111,7 +111,7 @@ export function AppHeader({
   /** The app switcher, beside the brand on pages that carry the workspace rail. */
   appLauncher?: ReactNode;
 }) {
-  const { onBack, backLabel, variant = 'full' } = useAppHeaderState();
+  const { title, onBack, backLabel, variant = 'full' } = useAppHeaderState();
   const { setActionsHost } = useAppHeaderActionHostRefs();
   const coachDrawer = useAiCoachDrawerState();
   const nav = useNavRegistry();
@@ -127,6 +127,9 @@ export function AppHeader({
   const searchEnabled = useFeatureGate()(['global_search']);
   const inErpRoute = productMode === 'erp';
   const inJobsRoute = productMode === 'jobs';
+  // Tech Prep's rail names the product and each page carries its own title, so the
+  // header repeats neither: it holds what to do next and the few standing tools.
+  const learnWorkspace = desktopNavHidden && productMode === 'learn' && route !== 'admin';
 
   useEffect(() => {
     if (isExplicitModePathname(pathname)) {
@@ -164,6 +167,7 @@ export function AppHeader({
   const isLanding = route === 'home' || route === undefined;
   // The brand is the company front door at '/' for everyone; Learn's landing is '/home'.
   const frontDoorHref = `${getAppBasePath()}/`;
+  const learnHomeHref = `${getAppBasePath()}/learn`;
   const atFrontDoor = (pathname.replace(/\/+$/, '') || '/') === (getAppBasePath() || '/');
   const isMarketingSurface = isLanding || (route ? MARKETING_ROUTES.has(route) : false);
   const showGuestCta = isMarketingSurface && !signedIn && productMode === 'learn';
@@ -191,6 +195,7 @@ export function AppHeader({
         data-chrome-density="ultra"
         data-variant={variant}
         data-workspace={staticWorkspaceLabel ? '' : undefined}
+        data-learn={learnWorkspace ? '' : undefined}
       >
         <div className="app-header__inner">
           <div className="app-header__left">
@@ -244,7 +249,31 @@ export function AppHeader({
               {appLauncher}
             </div>
 
-            {!onBack && staticWorkspaceLabel && (
+            {!onBack && learnWorkspace && sidebarHidden && !isPhone && (
+              <nav aria-label="Breadcrumb" className="app-header__crumbs">
+                <a
+                  href={learnHomeHref}
+                  className="app-header__crumb"
+                  onClick={(event) => {
+                    if (!isPlainLeftClick(event)) return;
+                    event.preventDefault();
+                    navigateToAppUrl(learnHomeHref);
+                  }}
+                >
+                  {staticWorkspaceLabel ?? 'Tech Prep'}
+                </a>
+                {title && (
+                  <>
+                    <span className="studio-path-divider" aria-hidden="true" />
+                    <span className="app-header__location" aria-current="page" title={title}>
+                      {title}
+                    </span>
+                  </>
+                )}
+              </nav>
+            )}
+
+            {!onBack && staticWorkspaceLabel && !learnWorkspace && (
               <>
                 {appLauncher ? <span className="studio-path-divider" aria-hidden="true" /> : null}
                 <span className="app-header__location" title={staticWorkspaceLabel}>
@@ -313,7 +342,7 @@ export function AppHeader({
                   <SearchTrigger onOpen={openSearchFromHeader} className="app-header__search" />
                 ))}
 
-              {showDesktopTools && (
+              {showDesktopTools && !learnWorkspace && (
                 <button
                   tabIndex={0}
                   type="button"
@@ -330,12 +359,17 @@ export function AppHeader({
                 </button>
               )}
 
-              {showDesktopTools && <GitHubStarsButton compact iconOnly={isNarrowControls} />}
+              {showDesktopTools && !learnWorkspace && (
+                <GitHubStarsButton compact iconOnly={isNarrowControls} />
+              )}
 
               {/* Keyed by account: a direct A→B switch kept A's badge and preferences. */}
               {!inErpRoute && !inJobsRoute && route !== 'admin' && (
                 <Suspense fallback={null}>
-                  <CollabHeaderCapsule compact={isPhone} />
+                  <CollabHeaderCapsule
+                    compact={isPhone || learnWorkspace}
+                    {...(learnWorkspace ? { className: 'app-header__collab' } : {})}
+                  />
                 </Suspense>
               )}
 

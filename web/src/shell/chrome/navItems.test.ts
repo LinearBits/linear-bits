@@ -92,8 +92,10 @@ function signIn() {
   mockAuth.profile = { id: 'u1' };
 }
 
+const appearance = vi.hoisted(() => ({ theme: 'dark', setTheme: vi.fn() }));
 vi.mock('@/store/workspace', () => ({
   useWorkspaceNavigation: () => nav,
+  useWorkspaceAppearance: () => appearance,
 }));
 
 vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
@@ -582,9 +584,29 @@ describe('useNavItems', () => {
       'feedback',
       'page-tour',
       'shortcuts',
+      'theme',
+      'github',
       'about',
       'company',
     ]);
+  });
+
+  it('keeps the theme and GitHub in Help on Tech Prep pages only', () => {
+    const support = (path: string) => {
+      window.history.replaceState(null, '', path);
+      const { result, unmount } = renderHook(() => useNavItems());
+      const items = result.current.groups.find((group) => group.id === 'support')?.items ?? [];
+      unmount();
+      return items;
+    };
+    const theme = support('/learn').find((item) => item.id === 'theme');
+    expect(theme?.label).toBe('Light theme');
+    act(() => theme?.onSelect());
+    expect(appearance.setTheme).toHaveBeenCalledWith('light');
+    const jobs = support('/jobs').map((item) => item.id);
+    window.history.replaceState(null, '', '/');
+    expect(jobs).not.toContain('theme');
+    expect(jobs).not.toContain('github');
   });
 
   it('hides Experiments Lab from customer nav outside local development', () => {
@@ -922,6 +944,8 @@ describe('useNavItems', () => {
           'replay-walkthrough',
           'page-tour',
           'shortcuts',
+          'theme',
+          'github',
           'about',
           'company',
         ]);
@@ -950,6 +974,8 @@ describe('useNavItems', () => {
         'replay-walkthrough',
         'page-tour',
         'shortcuts',
+        'theme',
+        'github',
         'about',
         'company',
       ]);
