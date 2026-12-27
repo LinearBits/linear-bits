@@ -5,6 +5,7 @@
  * templates and quick-insert highlights). Guests never receive the host's private
  * dock contents.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useEffect, useState } from 'react';
 import {
   BOARD_MODES,
@@ -18,25 +19,15 @@ function storageKey(boardKey: string): string {
 }
 
 function readStoredMode(boardKey: string, fallback: BoardModeId): BoardModeId {
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const raw = window.localStorage.getItem(storageKey(boardKey));
-    if (raw && BOARD_MODES.some((m) => m.id === raw)) {
-      return raw as BoardModeId;
-    }
-  } catch {
-    // LocalStorage access may fail in restricted contexts.
+  const raw = safeLocal.getItem(storageKey(boardKey));
+  if (raw && BOARD_MODES.some((m) => m.id === raw)) {
+    return raw as BoardModeId;
   }
   return fallback;
 }
 
 function persistMode(boardKey: string, modeId: BoardModeId): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(storageKey(boardKey), modeId);
-  } catch {
-    // Ignore storage quota errors.
-  }
+  safeLocal.setItem(storageKey(boardKey), modeId);
 }
 
 export interface UseBoardModeOptions {

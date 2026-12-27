@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useQuery } from '@tanstack/react-query';
 import { queryClient } from '../query/queryClient';
 
@@ -10,10 +11,9 @@ interface StarCacheEntry {
 }
 
 function readSessionStars(repo: string, now: number): number | null {
+  const raw = safeSession.getItem(`${SESSION_KEY_PREFIX}${repo}`);
+  if (!raw) return null;
   try {
-    if (typeof window === 'undefined' || !window.sessionStorage) return null;
-    const raw = window.sessionStorage.getItem(`${SESSION_KEY_PREFIX}${repo}`);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<StarCacheEntry>;
     if (
       typeof parsed.count === 'number' &&
@@ -29,14 +29,8 @@ function readSessionStars(repo: string, now: number): number | null {
 }
 
 function writeSessionStars(repo: string, count: number, now: number): void {
-  try {
-    if (typeof window !== 'undefined' && window.sessionStorage) {
-      const entry: StarCacheEntry = { count, fetchedAt: now };
-      window.sessionStorage.setItem(`${SESSION_KEY_PREFIX}${repo}`, JSON.stringify(entry));
-    }
-  } catch {
-    // Ignore storage quota / privacy errors.
-  }
+  const entry: StarCacheEntry = { count, fetchedAt: now };
+  safeSession.setItem(`${SESSION_KEY_PREFIX}${repo}`, JSON.stringify(entry));
 }
 
 export function useGitHubRepoStars(repo: string, enabled = true): number | null {

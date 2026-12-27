@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useId, useMemo, useState } from 'react';
 import { ChevronDownIcon, StarIcon, TrophyIcon } from 'lucide-react';
 import { ProgressRingSvg } from '@linearbits/design/components';
@@ -9,11 +10,7 @@ import type { DojoGameStats } from './useDojoHubStats';
 const DOJO_LB_OPEN_KEY = 'lb:dojo-lb-open';
 
 function readDojoLeaderboardOpen(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(DOJO_LB_OPEN_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeLocal.getItem(DOJO_LB_OPEN_KEY) === '1';
 }
 
 /** This-device weekly ranking by module completion % (anonymous-friendly, collapsed by default). */
@@ -30,11 +27,7 @@ export function DojoDeviceLeaderboard({
   const toggleOpen = () => {
     const next = !open;
     setOpen(next);
-    try {
-      window.localStorage.setItem(DOJO_LB_OPEN_KEY, next ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocal.setItem(DOJO_LB_OPEN_KEY, next ? '1' : '0');
   };
 
   if (!ranked.length) return null;

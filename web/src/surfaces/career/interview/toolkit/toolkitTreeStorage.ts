@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
@@ -122,9 +123,10 @@ function storageKey(scope: ToolkitLocalScope | null): string {
 }
 
 function readJsonTree(key: string): Record<string, unknown> {
+  const raw = safeLocal.getItem(key);
+  if (!raw) return {};
   try {
-    const raw = localStorage.getItem(key);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    const parsed: unknown = JSON.parse(raw);
     return isObj(parsed) ? parsed : {};
   } catch {
     return {};
@@ -182,28 +184,24 @@ export function writeStored(
   scope: ToolkitLocalScope | null = null,
   slot?: string,
 ): void {
-  try {
-    if (!scope) {
-      localStorage.setItem(storageKey(null), JSON.stringify(tree));
-      return;
-    }
-    const scopedCommit = slot !== undefined && scope.slots.includes(slot);
-    if (slot === undefined || scopedCommit) {
-      const own: Record<string, unknown> = {};
-      for (const key of scope.slots) if (key in tree) own[key] = tree[key];
-      localStorage.setItem(storageKey(scope), JSON.stringify(own));
-    }
-    if (scopedCommit) return;
-    const stored = readJsonTree(storageKey(null));
-    const shared: Record<string, unknown> = { ...tree };
-    for (const key of scope.slots) {
-      if (key in stored) shared[key] = stored[key];
-      else delete shared[key];
-    }
-    localStorage.setItem(storageKey(null), JSON.stringify(shared));
-  } catch {
-    // persistence is best-effort
+  if (!scope) {
+    safeLocal.setItem(storageKey(null), JSON.stringify(tree));
+    return;
   }
+  const scopedCommit = slot !== undefined && scope.slots.includes(slot);
+  if (slot === undefined || scopedCommit) {
+    const own: Record<string, unknown> = {};
+    for (const key of scope.slots) if (key in tree) own[key] = tree[key];
+    safeLocal.setItem(storageKey(scope), JSON.stringify(own));
+  }
+  if (scopedCommit) return;
+  const stored = readJsonTree(storageKey(null));
+  const shared: Record<string, unknown> = { ...tree };
+  for (const key of scope.slots) {
+    if (key in stored) shared[key] = stored[key];
+    else delete shared[key];
+  }
+  safeLocal.setItem(storageKey(null), JSON.stringify(shared));
 }
 
 /** The room's view of a tree: every slot through its tool's `publish` projection. */

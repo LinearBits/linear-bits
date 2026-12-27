@@ -14,6 +14,7 @@
 
 import {
   eachStorageKey,
+  safeLocal,
   safeLocalStorage,
   safeSessionStorage,
 } from '@/lib/persistence/safeStorage';
@@ -551,22 +552,14 @@ export function requestAccountCleanup(
     if (state) state.keepUnsentSyncWrites = false;
     announceAccountStateCleared();
   }
-  try {
-    localStorage.setItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP, '1');
-  } catch {
-    // Storage may be unavailable (private mode) — best effort.
-  }
+  safeLocal.setItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP, '1');
 }
 
 /** Read-and-clear the deferred-cleanup marker. */
 export function consumePendingAccountCleanup(): boolean {
-  try {
-    const pending = localStorage.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP) === '1';
-    if (pending) localStorage.removeItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP);
-    return pending;
-  } catch {
-    return false;
-  }
+  const pending = safeLocal.getItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP) === '1';
+  if (pending) safeLocal.removeItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP);
+  return pending;
 }
 
 /** Test helper. */
@@ -577,9 +570,5 @@ export function resetAccountCleanupGateForTests(runtime: AppRuntime = currentApp
     state.prepareCleanup = null;
     state.keepUnsentSyncWrites = false;
   }
-  try {
-    localStorage.removeItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP);
-  } catch {
-    // ignore
-  }
+  safeLocal.removeItem(STORAGE_KEYS.PENDING_ACCOUNT_CLEANUP);
 }

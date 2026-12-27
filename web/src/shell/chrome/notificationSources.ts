@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { queryClient } from '@/platform/api/query/queryClient';
@@ -216,17 +217,9 @@ export function useNotificationSources(open: boolean, mode: ActiveProductMode = 
 const NOTIF_PREVIEWS_KEY = 'lb:notif-previews';
 
 export function readNotificationPreviews(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(NOTIF_PREVIEWS_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeLocal.getItem(NOTIF_PREVIEWS_KEY) === '1';
 }
 
 export function writeNotificationPreviews(next: boolean): void {
-  try {
-    window.localStorage.setItem(NOTIF_PREVIEWS_KEY, next ? '1' : '0');
-  } catch {
-    // The preview control also works without storage.
-  }
+  safeLocal.setItem(NOTIF_PREVIEWS_KEY, next ? '1' : '0');
 }

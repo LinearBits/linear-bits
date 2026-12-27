@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { currentAccountSession, registerAccountSessionReset } from '@/lib/session/accountSession';
 import { onAccountStateCleared } from '@/lib/session/accountStateCleared';
@@ -86,10 +87,9 @@ function normalizeRecord(raw: StudyListRecord): StudyListRecord {
 }
 
 function readLocalLists(): StudyListRecord[] {
-  if (typeof localStorage === 'undefined') return [];
+  const raw = safeLocal.getItem(LOCAL_STORAGE_KEY);
+  if (!raw) return [];
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
-    if (!raw) return [];
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed
@@ -104,12 +104,7 @@ function readLocalLists(): StudyListRecord[] {
 }
 
 function writeLocalLists(lists: readonly StudyListRecord[]): void {
-  if (typeof localStorage === 'undefined') return;
-  try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lists));
-  } catch {
-    // Ignore quota errors in private browsing.
-  }
+  safeLocal.setItem(LOCAL_STORAGE_KEY, JSON.stringify(lists));
 }
 
 function makeLocalId(): string {

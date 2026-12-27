@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { decodeRoutePart, getHashBody, readCurrentPage, writeAppUrl } from './appRoute';
 
 /** Parsed Practice deep-link from the URL hash. */
@@ -54,22 +55,13 @@ export function writePlansHash(planId?: string | null, opts?: { replace?: boolea
 const KEEP_PLANS_HASH_KEY = 'linearbits:keep-plans-hash';
 
 export function armKeepPlansHash(): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(KEEP_PLANS_HASH_KEY, '1');
-  } catch {
-    // Storage unavailable (private mode / restricted iframe).
-  }
+  safeSession.setItem(KEEP_PLANS_HASH_KEY, '1');
 }
 
 export function takeKeepPlansHash(): boolean {
-  try {
-    if (typeof sessionStorage === 'undefined') return false;
-    const next = sessionStorage.getItem(KEEP_PLANS_HASH_KEY) === '1';
-    if (next) sessionStorage.removeItem(KEEP_PLANS_HASH_KEY);
-    return next;
-  } catch {
-    return false;
-  }
+  const next = safeSession.getItem(KEEP_PLANS_HASH_KEY) === '1';
+  if (next) safeSession.removeItem(KEEP_PLANS_HASH_KEY);
+  return next;
 }
 
 export function readPlanTarget() {

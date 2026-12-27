@@ -3,6 +3,7 @@
  * jumps to the next unfinished card, then one tiny chip per pin. Keys 1–9
  * mirror the chip order.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react';
 import type { IdeaNote } from './ideaBoardDocument';
@@ -22,19 +23,11 @@ const RING_R = 7;
 const RING_C = 2 * Math.PI * RING_R;
 
 function readCollapsed(): boolean {
-  try {
-    return localStorage.getItem(COLLAPSED_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeLocal.getItem(COLLAPSED_KEY) === '1';
 }
 
 function writeCollapsed(value: boolean) {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, value ? '1' : '0');
-  } catch {
-    // Private mode: the tray just opens next time.
-  }
+  safeLocal.setItem(COLLAPSED_KEY, value ? '1' : '0');
 }
 
 export function truncateTitle(title: string, max = TITLE_MAX): string {

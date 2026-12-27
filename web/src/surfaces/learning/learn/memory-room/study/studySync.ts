@@ -15,6 +15,7 @@
  * ordered against an edit made on another device instead of being undone by
  * it. Drill scores are immutable observations and simply union.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useSyncExternalStore } from 'react';
 import type { SyncStore } from '@/store/createSyncStore';
 import { SYNC_OK, type SyncResult } from '@/lib/network/syncResult';
@@ -104,10 +105,9 @@ function emptyMeta(): StudySyncMeta {
 }
 
 function readMeta(): StudySyncMeta {
+  const raw = safeSession.getItem(STUDY_SYNC_META_KEY);
+  if (!raw) return emptyMeta();
   try {
-    if (typeof sessionStorage === 'undefined') return emptyMeta();
-    const raw = sessionStorage.getItem(STUDY_SYNC_META_KEY);
-    if (!raw) return emptyMeta();
     const parsed = JSON.parse(raw) as Partial<StudySyncMeta> | null;
     const scope = learningEventQueueScope();
     if (!parsed || typeof parsed !== 'object' || parsed.scope !== scope) return emptyMeta();
@@ -127,13 +127,7 @@ function readMeta(): StudySyncMeta {
 }
 
 function writeMeta(meta: StudySyncMeta): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem(STUDY_SYNC_META_KEY, JSON.stringify(meta));
-    }
-  } catch {
-    // Private mode or full sessionStorage: server merges are idempotent.
-  }
+  safeSession.setItem(STUDY_SYNC_META_KEY, JSON.stringify(meta));
 }
 
 function notifySavedListeners(): void {

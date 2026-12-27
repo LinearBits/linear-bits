@@ -1,3 +1,5 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
+
 /**
  * "Invite friends" lands on the referral card inside Profile → Account.
  *
@@ -17,21 +19,12 @@ const EVENT = 'linearbits:referral-focus';
 const STORAGE_KEY = 'linearbits:referral-focus';
 
 function readStoredFocus(): boolean {
-  try {
-    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeSession.getItem(STORAGE_KEY) === '1';
 }
 
 function writeStoredFocus(value: boolean): void {
-  try {
-    if (typeof sessionStorage === 'undefined') return;
-    if (value) sessionStorage.setItem(STORAGE_KEY, '1');
-    else sessionStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Storage unavailable.
-  }
+  if (value) safeSession.setItem(STORAGE_KEY, '1');
+  else safeSession.removeItem(STORAGE_KEY);
 }
 
 /** Ask the referral card to scroll into view and take focus on its next paint. */

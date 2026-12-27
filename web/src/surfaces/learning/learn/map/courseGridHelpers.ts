@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { readReducedMotion } from '@/lib/utils/useReducedMotion';
 import { DIFFICULTIES } from '@/content/difficultyTint';
 import type { Difficulty } from '@/content/types';
@@ -36,9 +37,9 @@ export interface SavedScroll {
  * unknown fields) loads cleanly.
  */
 export function readSavedFacets(scopeKey: string): BoardFacets {
+  const raw = safeSession.getItem(facetsKey(scopeKey));
+  if (!raw) return EMPTY_FACETS;
   try {
-    const raw = sessionStorage.getItem(facetsKey(scopeKey));
-    if (!raw) return EMPTY_FACETS;
     const saved = JSON.parse(raw) as Partial<BoardFacets>;
     return {
       status: BOARD_STATUS_FACETS.some((f) => f.id === saved.status)

@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRightIcon,
@@ -27,20 +28,13 @@ const EXT_DENSITY_KEY = 'lb:ext-catalog-density';
 const EXT_COLLAPSED_KEY = 'lb:ext-collapsed-cats';
 
 function readCatalogDensity(): CatalogDensity {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(EXT_DENSITY_KEY) === 'cards'
-      ? 'cards'
-      : 'compact';
-  } catch {
-    return 'compact';
-  }
+  return safeLocal.getItem(EXT_DENSITY_KEY) === 'cards' ? 'cards' : 'compact';
 }
 
 function readCollapsedCategories(): readonly string[] {
+  const raw = safeLocal.getItem(EXT_COLLAPSED_KEY);
+  if (!raw) return [];
   try {
-    const raw =
-      typeof window !== 'undefined' ? window.localStorage.getItem(EXT_COLLAPSED_KEY) : null;
-    if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
   } catch {
@@ -195,22 +189,14 @@ export default function ExtensionsCatalogView({
   const searchRef = useRef<HTMLInputElement>(null);
   const setDensity = (next: CatalogDensity) => {
     setViewMode(next);
-    try {
-      window.localStorage.setItem(EXT_DENSITY_KEY, next);
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocal.setItem(EXT_DENSITY_KEY, next);
   };
   const toggleCategory = (category: string) => {
     const next = collapsedCats.includes(category)
       ? collapsedCats.filter((c) => c !== category)
       : [...collapsedCats, category];
     setCollapsedCats(next);
-    try {
-      window.localStorage.setItem(EXT_COLLAPSED_KEY, JSON.stringify(next));
-    } catch {
-      // Categories can also collapse without storage.
-    }
+    safeLocal.setItem(EXT_COLLAPSED_KEY, JSON.stringify(next));
   };
   const allItems = useMemo(() => buildCatalogItems(), []);
 

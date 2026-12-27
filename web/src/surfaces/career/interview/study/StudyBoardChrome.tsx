@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
@@ -75,20 +76,12 @@ export function StudyBoardChrome({
   const confirmCloseButton = useRef<HTMLButtonElement>(null);
   const closeBoardButton = useRef<HTMLButtonElement>(null);
   const [workspaceOpen, setWorkspaceOpen] = useState(true);
-  const [workspacePinned, setWorkspacePinned] = useState(() => {
-    try {
-      return window.localStorage.getItem(DESK_PIN_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  const [workspacePinned, setWorkspacePinned] = useState(
+    () => safeLocal.getItem(DESK_PIN_KEY) === 'true',
+  );
   const [mobilePane, setMobilePane] = useState<'board' | 'workspace'>('board');
   useEffect(() => {
-    try {
-      window.localStorage.setItem(DESK_PIN_KEY, String(workspacePinned));
-    } catch {
-      // A private browsing session can still pin for the current visit.
-    }
+    safeLocal.setItem(DESK_PIN_KEY, String(workspacePinned));
   }, [workspacePinned]);
   const toggleWorkspace = () => {
     setWorkspaceOpen((open) => !open);

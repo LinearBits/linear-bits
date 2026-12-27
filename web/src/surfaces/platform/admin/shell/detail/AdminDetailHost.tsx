@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import {
   useCallback,
   useEffect,
@@ -24,12 +25,8 @@ function widthLimit() {
 }
 
 function readWidth(): number {
-  try {
-    const stored = Number(window.localStorage.getItem(WIDTH_KEY));
-    if (Number.isFinite(stored) && stored >= MIN_WIDTH && stored <= MAX_WIDTH) return stored;
-  } catch {
-    // Storage blocked: the default width is fine.
-  }
+  const stored = Number(safeLocal.getItem(WIDTH_KEY));
+  if (Number.isFinite(stored) && stored >= MIN_WIDTH && stored <= MAX_WIDTH) return stored;
   return DEFAULT_WIDTH;
 }
 
@@ -154,11 +151,7 @@ function AdminDetailSidebar({ spec, onClose }: { spec: AdminDetailSpec; onClose:
   const commitWidth = (value: number) => {
     const next = Math.min(maxWidth, Math.max(MIN_WIDTH, Math.round(value)));
     setWidth(next);
-    try {
-      window.localStorage.setItem(WIDTH_KEY, String(next));
-    } catch {
-      // Storage can be blocked.
-    }
+    safeLocal.setItem(WIDTH_KEY, String(next));
   };
 
   const startResize = (event: ReactPointerEvent<HTMLDivElement>) => {

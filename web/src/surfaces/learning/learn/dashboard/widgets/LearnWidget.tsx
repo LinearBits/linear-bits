@@ -1,13 +1,10 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useId, useState, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
 function readWidgetFold(id: string): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(`lb:lw-fold:${id}`) === '1';
-  } catch {
-    return false;
-  }
+  return safeLocal.getItem(`lb:lw-fold:${id}`) === '1';
 }
 
 interface LearnWidgetBase {
@@ -85,11 +82,7 @@ export function LearnWidget({
   const toggleFold = () => {
     const next = !folded;
     setFolded(next);
-    try {
-      window.localStorage.setItem(`lb:lw-fold:${id}`, next ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocal.setItem(`lb:lw-fold:${id}`, next ? '1' : '0');
   };
 
   return (

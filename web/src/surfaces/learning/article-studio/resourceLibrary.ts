@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { apiUrl } from '@linearbits/shared/api/request';
 import {
   FREE_RESOURCES,
@@ -112,9 +113,9 @@ function resourceFromWire(raw: ResourceWire): FreeResource | null {
 }
 
 function readCache(): FreeResource[] | null {
+  const raw = safeLocal.getItem(LOCAL_KEY);
+  if (!raw) return null;
   try {
-    const raw = window.localStorage.getItem(LOCAL_KEY);
-    if (!raw) return null;
     const parsed = JSON.parse(raw) as { resources?: ResourceWire[] };
     if (!Array.isArray(parsed.resources)) return null;
     const resources = parsed.resources
@@ -131,11 +132,7 @@ export function cachedResourceLibrary(): FreeResource[] {
 }
 
 export function rememberResourceLibrary(resources: readonly FreeResource[]) {
-  try {
-    window.localStorage.setItem(LOCAL_KEY, JSON.stringify({ resources }));
-  } catch {
-    // Private mode can refuse storage. The open page still has the list.
-  }
+  safeLocal.setItem(LOCAL_KEY, JSON.stringify({ resources }));
 }
 
 async function readBody(res: Response): Promise<Record<string, unknown> | null> {

@@ -7,6 +7,7 @@ import {
   RotateCcwIcon,
 } from 'lucide-react';
 import type { Player } from '@/core/usePlayer';
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { cn } from '@/lib/utils/cn';
 import {
   isTransportSpaceActivator,
@@ -26,22 +27,12 @@ function capitalize(word: string): string {
 }
 
 function storedPace(): 'slow' | 'normal' | null {
-  if (typeof sessionStorage === 'undefined') return null;
-  try {
-    const value = sessionStorage.getItem(PACE_KEY);
-    return value === 'slow' || value === 'normal' ? value : null;
-  } catch {
-    return null;
-  }
+  const value = safeSession.getItem(PACE_KEY);
+  return value === 'slow' || value === 'normal' ? value : null;
 }
 
 function rememberPace(pace: 'slow' | 'normal') {
-  if (typeof sessionStorage === 'undefined') return;
-  try {
-    sessionStorage.setItem(PACE_KEY, pace);
-  } catch {
-    // Private browsing can reject storage; the button still changes this player.
-  }
+  safeSession.setItem(PACE_KEY, pace);
 }
 
 /**
