@@ -239,7 +239,7 @@ const (
 	metaPromoTrialDays = "promo_trial_days"
 )
 
-func decoratePromoCheckout(params *stripe.CheckoutSessionParams, promo *PromoCode, interval string, trialDays int) {
+func decoratePromoCheckout(params *stripe.CheckoutSessionCreateParams, promo *PromoCode, interval string, trialDays int) {
 	if promo == nil {
 		return
 	}
@@ -247,7 +247,7 @@ func decoratePromoCheckout(params *stripe.CheckoutSessionParams, promo *PromoCod
 		params.Metadata = map[string]string{}
 	}
 	if params.SubscriptionData == nil {
-		params.SubscriptionData = &stripe.CheckoutSessionSubscriptionDataParams{}
+		params.SubscriptionData = &stripe.CheckoutSessionCreateSubscriptionDataParams{}
 	}
 	if params.SubscriptionData.Metadata == nil {
 		params.SubscriptionData.Metadata = map[string]string{}

@@ -373,16 +373,15 @@ func (h *Handler) applySaveOfferCoupon(ctx context.Context, profileID, subscript
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
 	params := saveOfferSubscriptionParams(h.saveOfferCoupon)
-	params.Context = sctx
 	params.SetIdempotencyKey("save-offer:" + strings.TrimSpace(profileID) + ":" + strings.TrimSpace(subscriptionID))
-	_, err := h.stripe.subscriptions.Update(subscriptionID, params)
+	_, err := h.stripe.client.V1Subscriptions.Update(sctx, subscriptionID, params)
 	return err
 }
 
-func saveOfferSubscriptionParams(coupon string) *stripe.SubscriptionParams {
-	return &stripe.SubscriptionParams{
+func saveOfferSubscriptionParams(coupon string) *stripe.SubscriptionUpdateParams {
+	return &stripe.SubscriptionUpdateParams{
 		CancelAtPeriodEnd: stripe.Bool(false),
-		Discounts:         []*stripe.SubscriptionDiscountParams{{Coupon: stripe.String(coupon)}},
+		Discounts:         []*stripe.SubscriptionUpdateDiscountParams{{Coupon: stripe.String(coupon)}},
 	}
 }
 

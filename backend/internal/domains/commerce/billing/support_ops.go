@@ -122,19 +122,20 @@ func (h *Handler) handleAdminPayments(w http.ResponseWriter, r *http.Request) {
 	sctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
 	params := &stripe.ChargeListParams{Customer: stripe.String(state.StripeCustomerID)}
-	params.Context = sctx
 	const paymentPageSize = 20
 	params.Limit = stripe.Int64(paymentPageSize)
-	iter := h.stripe.charges.List(params)
 	payments := make([]paymentView, 0, paymentPageSize)
 	// The SDK iterator auto-pages past Limit; stop at one page so a customer
 	// with years of renewals does not pull every charge on each panel open.
-	for len(payments) < paymentPageSize && iter.Next() {
-		payments = append(payments, chargeToView(iter.Charge()))
-	}
-	if err := iter.Err(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read payment history")
-		return
+	for ch, err := range h.stripe.client.V1Charges.List(sctx, params) {
+		if err != nil {
+			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read payment history")
+			return
+		}
+		payments = append(payments, chargeToView(ch))
+		if len(payments) >= paymentPageSize {
+			break
+		}
 	}
 	httputil.WriteJSON(w, http.StatusOK, adminPaymentsResponse{
 		Payments:         payments,
@@ -235,8 +236,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 
 	sctx, cancel := boundStripeContext(context.WithoutCancel(r.Context()))
 	defer cancel()
-	params := &stripe.RefundParams{Charge: stripe.String(ch.ID), Amount: stripe.Int64(amount)}
-	params.Context = sctx
+	params := &stripe.RefundCreateParams{Charge: stripe.String(ch.ID), Amount: stripe.Int64(amount)}
 	if body.Reason != "" {
 		params.Reason = stripe.String(body.Reason)
 	}
@@ -246,7 +246,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 	// or a retried request cannot refund the same money twice.
 	params.SetIdempotencyKey(refundIdempotencyKey(r, ch.ID, amount))
 
-	created, err := h.stripe.refunds.New(params)
+	created, err := h.stripe.client.V1Refunds.Create(sctx, params)
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "refund failed at stripe")
 		return
@@ -338,19 +338,15 @@ func (h *Handler) handleAdminCancelSubscription(w http.ResponseWriter, r *http.R
 	)
 	switch {
 	case body.Resume:
-		resumeParams := &stripe.SubscriptionParams{CancelAtPeriodEnd: stripe.Bool(false)}
-		resumeParams.Context = sctx
-		sub, err = h.stripe.subscriptions.Update(subID, resumeParams)
+		resumeParams := &stripe.SubscriptionUpdateParams{CancelAtPeriodEnd: stripe.Bool(false)}
+		sub, err = h.stripe.client.V1Subscriptions.Update(sctx, subID, resumeParams)
 		action = "resumed"
 	case body.Immediate:
-		cancelParams := &stripe.SubscriptionCancelParams{}
-		cancelParams.Context = sctx
-		sub, err = h.stripe.subscriptions.Cancel(subID, cancelParams)
+		sub, err = h.stripe.client.V1Subscriptions.Cancel(sctx, subID, &stripe.SubscriptionCancelParams{})
 		action = "canceled immediately"
 	default:
-		periodEndParams := &stripe.SubscriptionParams{CancelAtPeriodEnd: stripe.Bool(true)}
-		periodEndParams.Context = sctx
-		sub, err = h.stripe.subscriptions.Update(subID, periodEndParams)
+		periodEndParams := &stripe.SubscriptionUpdateParams{CancelAtPeriodEnd: stripe.Bool(true)}
+		sub, err = h.stripe.client.V1Subscriptions.Update(sctx, subID, periodEndParams)
 		action = "set to cancel at period end"
 	}
 	if err != nil {
@@ -460,18 +456,17 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 	newEnd := base.AddDate(0, 0, body.Days)
 
 	sctx, cancel := boundStripeContext(context.WithoutCancel(r.Context()))
-	updateParams := &stripe.SubscriptionParams{
+	updateParams := &stripe.SubscriptionUpdateParams{
 		TrialEnd: stripe.Int64(newEnd.Unix()),
 		// Without this, moving trial_end on an active subscription can bill a
 		// proration immediately — the opposite of the goodwill intended.
 		ProrationBehavior: stripe.String("none"),
 	}
-	updateParams.Context = sctx
 	if opRef != "" {
 		updateParams.AddMetadata(trialExtensionRefKey, opRef)
 		updateParams.SetIdempotencyKey(opRef)
 	}
-	sub, err := h.stripe.subscriptions.Update(subID, updateParams)
+	sub, err := h.stripe.client.V1Subscriptions.Update(sctx, subID, updateParams)
 	cancel()
 	if err != nil {
 		// Two requests with one key raced and computed trial ends a second

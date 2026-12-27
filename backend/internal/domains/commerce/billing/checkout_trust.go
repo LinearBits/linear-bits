@@ -43,20 +43,20 @@ func stripeTermsConsentEnabled() bool {
 	return ct.AutomaticTax
 }
 
-func decorateCheckoutTrust(params *stripe.CheckoutSessionParams) {
+func decorateCheckoutTrust(params *stripe.CheckoutSessionCreateParams) {
 	if params == nil {
 		return
 	}
 	if stripeAutomaticTaxEnabled() {
-		params.AutomaticTax = &stripe.CheckoutSessionAutomaticTaxParams{Enabled: stripe.Bool(true)}
+		params.AutomaticTax = &stripe.CheckoutSessionCreateAutomaticTaxParams{Enabled: stripe.Bool(true)}
 		// Stripe Tax needs an address on an existing Customer; ensureCustomer
 		// creates them with none, so let Checkout save the one it collects.
 		if params.Customer != nil && params.CustomerUpdate == nil {
-			params.CustomerUpdate = &stripe.CheckoutSessionCustomerUpdateParams{Address: stripe.String("auto")}
+			params.CustomerUpdate = &stripe.CheckoutSessionCreateCustomerUpdateParams{Address: stripe.String("auto")}
 		}
 	}
 	if stripeTermsConsentEnabled() {
-		params.ConsentCollection = &stripe.CheckoutSessionConsentCollectionParams{
+		params.ConsentCollection = &stripe.CheckoutSessionCreateConsentCollectionParams{
 			TermsOfService: stripe.String("required"),
 		}
 	}

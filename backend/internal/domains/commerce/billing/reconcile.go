@@ -178,9 +178,7 @@ func (h *Handler) reconcileOne(ctx context.Context, row StaleSubscription) error
 	readAt := time.Now()
 
 	sctx, cancel := boundStripeContext(ctx)
-	params := &stripe.SubscriptionParams{}
-	params.Context = sctx
-	sub, err := h.stripe.subscriptions.Get(row.SubscriptionID, params)
+	sub, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, row.SubscriptionID, &stripe.SubscriptionRetrieveParams{})
 	cancel()
 	if err != nil {
 		// A subscription Stripe no longer knows about is the strongest possible
@@ -289,9 +287,7 @@ func (h *Handler) clearMissingSubscription(ctx context.Context, row StaleSubscri
 		return errors.New("no stripe customer on file to confirm the subscription is gone")
 	}
 	sctx, cancel := boundStripeContext(ctx)
-	params := &stripe.CustomerParams{}
-	params.Context = sctx
-	_, err = h.stripe.customers.Get(customerID, params)
+	_, err = h.stripe.client.V1Customers.Retrieve(sctx, customerID, &stripe.CustomerRetrieveParams{})
 	cancel()
 	if err != nil {
 		if stripeNotFound(err) {

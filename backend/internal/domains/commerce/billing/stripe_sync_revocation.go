@@ -276,9 +276,7 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 		// uses) be the single writer of the resulting local state; the eventual
 		// customer.subscription.deleted webhook reconciles idempotently.
 		sctx, cancel := boundStripeContext(r.Context())
-		cancelParams := &stripe.SubscriptionCancelParams{}
-		cancelParams.Context = sctx
-		sub, err := h.stripe.subscriptions.Cancel(subID, cancelParams)
+		sub, err := h.stripe.client.V1Subscriptions.Cancel(sctx, subID, &stripe.SubscriptionCancelParams{})
 		cancel()
 		if err != nil {
 			// Stripe refuses to cancel an ended subscription. One the customer
@@ -530,17 +528,14 @@ func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (st
 	listParams := &stripe.CheckoutSessionListParams{
 		PaymentIntent: stripe.String(ch.PaymentIntent.ID),
 	}
-	listParams.Context = sessionCtx
-	iter := h.stripe.checkoutSessions.List(listParams)
-	for iter.Next() {
-		s := iter.CheckoutSession()
+	for s, err := range h.stripe.client.V1CheckoutSessions.List(sessionCtx, listParams) {
+		if err != nil {
+			return "", "", fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
+		}
 		if s != nil && s.Subscription != nil && s.Subscription.ID != "" {
 			slog.Info("billing: resolved charge subscription via checkout session", "charge", ch.ID)
 			return s.Subscription.ID, stripe.InvoiceBillingReasonSubscriptionCreate, nil
 		}
-	}
-	if err := iter.Err(); err != nil {
-		return "", "", fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
 	}
 
 	// Independent bound from the session.List call above (not shared): time
@@ -552,10 +547,10 @@ func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (st
 			PaymentIntent: stripe.String(ch.PaymentIntent.ID),
 		},
 	}
-	invoiceListParams.Context = invoiceCtx
-	invoiceIter := h.stripe.invoicePayments.List(invoiceListParams)
-	for invoiceIter.Next() {
-		ip := invoiceIter.InvoicePayment()
+	for ip, err := range h.stripe.client.V1InvoicePayments.List(invoiceCtx, invoiceListParams) {
+		if err != nil {
+			return "", "", fmt.Errorf("list invoice payments for charge %s: %w", ch.ID, err)
+		}
 		if ip == nil || ip.Invoice == nil || ip.Invoice.ID == "" {
 			continue
 		}
@@ -569,9 +564,6 @@ func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (st
 			slog.Info("billing: resolved charge subscription via invoice payment", "charge", ch.ID)
 			return subID, inv.BillingReason, nil
 		}
-	}
-	if err := invoiceIter.Err(); err != nil {
-		return "", "", fmt.Errorf("list invoice payments for charge %s: %w", ch.ID, err)
 	}
 	// Neither path found a subscription — normal for a one-time add-on or
 	// credit-pack charge, not worth a warning on its own.

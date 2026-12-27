@@ -69,9 +69,7 @@ func (h *Handler) handleAdminResync(w http.ResponseWriter, r *http.Request) {
 	}
 	sctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	getParams := &stripe.SubscriptionParams{}
-	getParams.Context = sctx
-	sub, err := h.stripe.subscriptions.Get(subID, getParams)
+	sub, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, subID, &stripe.SubscriptionRetrieveParams{})
 	if err != nil {
 		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "stripe fetch failed")
 		return
@@ -112,9 +110,7 @@ func (h *Handler) resolveResyncSubscriptionID(r *http.Request, state *BillingSta
 	if csID := strings.TrimSpace(body.CheckoutSessionID); csID != "" {
 		sctx, cancel := boundStripeContext(r.Context())
 		defer cancel()
-		getParams := &stripe.CheckoutSessionParams{}
-		getParams.Context = sctx
-		sess, err := h.stripe.checkoutSessions.Get(csID, getParams)
+		sess, err := h.stripe.client.V1CheckoutSessions.Retrieve(sctx, csID, &stripe.CheckoutSessionRetrieveParams{})
 		if err != nil {
 			return "", &stripeFetchError{msg: "checkout session fetch failed", err: err}
 		}
@@ -223,13 +219,15 @@ func (h *Handler) firstActiveSubscriptionID(r *http.Request, customerID string) 
 			Customer: stripe.String(customerID),
 			Status:   stripe.String(status),
 		}
-		params.Context = sctx
 		params.Limit = stripe.Int64(10)
 		params.AddExpand("data.items.data.price")
-		iter := h.stripe.subscriptions.List(params)
 		var fallback string
-		for iter.Next() {
-			sub := iter.Subscription()
+		for sub, err := range h.stripe.client.V1Subscriptions.List(sctx, params) {
+			if err != nil {
+				slog.Warn("billing: list customer subscriptions failed",
+					"customer", customerID, "status", status, "error", err)
+				break
+			}
 			if sub == nil || strings.TrimSpace(sub.ID) == "" {
 				continue
 			}
@@ -239,10 +237,6 @@ func (h *Handler) firstActiveSubscriptionID(r *http.Request, customerID string) 
 			if fallback == "" {
 				fallback = sub.ID
 			}
-		}
-		if err := iter.Err(); err != nil {
-			slog.Warn("billing: list customer subscriptions failed",
-				"customer", customerID, "status", status, "error", err)
 		}
 		return fallback
 	}

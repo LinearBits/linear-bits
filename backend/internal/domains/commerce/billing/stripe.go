@@ -148,10 +148,10 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 	successURL = textutil.FirstNonEmpty(successURL, h.appURL+"/subscribed?billing=success")
 	successURL = appendCheckoutSessionID(successURL)
 
-	params := &stripe.CheckoutSessionParams{
+	params := &stripe.CheckoutSessionCreateParams{
 		Mode:     stripe.String(string(stripe.CheckoutSessionModeSubscription)),
 		Customer: stripe.String(customerID),
-		LineItems: []*stripe.CheckoutSessionLineItemParams{
+		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{
 			{Price: stripe.String(priceID), Quantity: stripe.Int64(1)},
 		},
 		ClientReferenceID: stripe.String(p.ID),
@@ -160,7 +160,7 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 			"plan_id":    planID,
 			"price_book": priceBook,
 		},
-		SubscriptionData: &stripe.CheckoutSessionSubscriptionDataParams{
+		SubscriptionData: &stripe.CheckoutSessionCreateSubscriptionDataParams{
 			Metadata: map[string]string{
 				"profile_id": p.ID,
 				"plan_id":    planID,
@@ -168,7 +168,7 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 			},
 		},
 		BillingAddressCollection: stripe.String(string(stripe.CheckoutSessionBillingAddressCollectionAuto)),
-		CustomerUpdate: &stripe.CheckoutSessionCustomerUpdateParams{
+		CustomerUpdate: &stripe.CheckoutSessionCreateCustomerUpdateParams{
 			Address: stripe.String("auto"),
 			Name:    stripe.String("auto"),
 		},
@@ -182,7 +182,7 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 		params.Metadata["campaign"] = campaign
 		params.SubscriptionData.Metadata["campaign"] = campaign
 	}
-	params.AdaptivePricing = &stripe.CheckoutSessionAdaptivePricingParams{Enabled: stripe.Bool(priceBook == PriceBookAccess)}
+	params.AdaptivePricing = &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(priceBook == PriceBookAccess)}
 	decorateCheckoutTrust(params)
 	// One trial per customer: check both local subscription history and Stripe
 	// whenever the cycle advertises a trial or a new-customers-only code applies.
@@ -227,8 +227,7 @@ func (h *Handler) createPlanCheckoutSession(r *http.Request, p *identitykit.Prof
 	}
 
 	cctx, cancel := boundStripeContext(r.Context())
-	params.Context = cctx
-	sess, err := h.stripe.checkoutSessions.New(params)
+	sess, err := h.stripe.client.V1CheckoutSessions.Create(cctx, params)
 	cancel()
 	if err != nil {
 		h.releasePromoReservation(r.Context(), promoRedemptionID)
@@ -283,16 +282,23 @@ func (h *Handler) expireOlderPlanCheckouts(ctx context.Context, customerID strin
 		Customer: stripe.String(customerID),
 		Status:   stripe.String(string(stripe.CheckoutSessionStatusOpen)),
 	}
-	params.Context = lctx
 	params.Limit = stripe.Int64(openPlanCheckoutScan)
 	var older []string
-	iter := h.stripe.checkoutSessions.List(params)
-	for seen := 0; seen < openPlanCheckoutScan && iter.Next(); seen++ {
-		if s := iter.CheckoutSession(); olderOpenPlanCheckout(s, keep) {
+	var err error
+	seen := 0
+	for s, listErr := range h.stripe.client.V1CheckoutSessions.List(lctx, params) {
+		if listErr != nil {
+			err = listErr
+			break
+		}
+		if olderOpenPlanCheckout(s, keep) {
 			older = append(older, s.ID)
 		}
+		seen++
+		if seen >= openPlanCheckoutScan {
+			break
+		}
 	}
-	err := iter.Err()
 	cancel()
 	if err != nil {
 		slog.Warn("billing: list open plan checkouts failed; relying on the duplicate alert",
@@ -300,9 +306,7 @@ func (h *Handler) expireOlderPlanCheckouts(ctx context.Context, customerID strin
 	}
 	for _, id := range older {
 		ectx, cancel := boundStripeContext(ctx)
-		params := &stripe.CheckoutSessionExpireParams{}
-		params.Context = ectx
-		if _, err := h.stripe.checkoutSessions.Expire(id, params); err != nil {
+		if _, err := h.stripe.client.V1CheckoutSessions.Expire(ectx, id, &stripe.CheckoutSessionExpireParams{}); err != nil {
 			// Completed or expired in the meantime: Stripe refuses, and a
 			// completed one is what the duplicate alert exists for.
 			slog.Info("billing: could not expire an older plan checkout",

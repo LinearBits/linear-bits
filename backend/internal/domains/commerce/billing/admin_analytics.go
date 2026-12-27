@@ -111,7 +111,7 @@ where exists (
 	return n, err
 }
 
-// ProActivatedAtMap returns profile_id -> all pro trialing/active/comp event timestamps (for acquisition filtering).
+// ProEventTimesByProfiles returns profile_id -> all pro trialing/active/comp event timestamps (for acquisition filtering).
 func ProEventTimesByProfiles(ctx context.Context, q AdminQueryer, profileIDs []string) (map[string][]time.Time, error) {
 	out := map[string][]time.Time{}
 	if len(profileIDs) == 0 {

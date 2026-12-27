@@ -196,9 +196,7 @@ func (h *Handler) attachPromoSession(ctx context.Context, id, sessionID string) 
 				continue
 			}
 			sctx, cancel := boundStripeContext(ctx)
-			params := &stripe.CheckoutSessionExpireParams{}
-			params.Context = sctx
-			if _, err := h.stripe.checkoutSessions.Expire(old, params); err != nil {
+			if _, err := h.stripe.client.V1CheckoutSessions.Expire(sctx, old, &stripe.CheckoutSessionExpireParams{}); err != nil {
 				slog.Info("billing: could not expire superseded promo checkout",
 					"session", old, "error", err)
 			}

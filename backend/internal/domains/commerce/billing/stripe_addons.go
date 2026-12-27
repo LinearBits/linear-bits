@@ -178,9 +178,7 @@ func (h *Handler) attachAddonInStripe(r *http.Request, p *identitykit.Profile, o
 	// Re-check the live subscription first: a stale local row (or a duplicate
 	// submit) must update the item that is already billing rather than attach a
 	// second one.
-	getParams := &stripe.SubscriptionParams{}
-	getParams.Context = getCtx
-	sub, err := h.stripe.subscriptions.Get(subscriptionID, getParams)
+	sub, err := h.stripe.client.V1Subscriptions.Retrieve(getCtx, subscriptionID, &stripe.SubscriptionRetrieveParams{})
 	if err != nil {
 		return nil, err
 	}
@@ -199,35 +197,40 @@ func (h *Handler) attachAddonInStripe(r *http.Request, p *identitykit.Profile, o
 		// the paid period; adding it back keeps it running.
 		resumeCtx, resumeCancel := boundStripeContext(r.Context())
 		defer resumeCancel()
-		resumeParams := &stripe.SubscriptionParams{CancelAtPeriodEnd: stripe.Bool(false)}
-		resumeParams.Context = resumeCtx
-		if _, err := h.stripe.subscriptions.Update(subscriptionID, resumeParams); err != nil {
+		resumeParams := &stripe.SubscriptionUpdateParams{CancelAtPeriodEnd: stripe.Bool(false)}
+		if _, err := h.stripe.client.V1Subscriptions.Update(resumeCtx, subscriptionID, resumeParams); err != nil {
 			return nil, err
 		}
 	}
 	writeCtx, writeCancel := boundStripeContext(r.Context())
 	defer writeCancel()
-	params := &stripe.SubscriptionItemParams{
-		Quantity: stripe.Int64(int64(quantity)),
+	metadata := map[string]string{
+		"offer_id":   offer.ID,
+		"profile_id": p.ID,
 	}
-	params.Context = writeCtx
-	params.AddMetadata("offer_id", offer.ID)
-	params.AddMetadata("profile_id", p.ID)
 
 	var item *stripe.SubscriptionItem
 	if existingAtPrice != nil {
-		item, err = h.stripe.subscriptionItems.Update(existingAtPrice.ID, params)
+		updateParams := &stripe.SubscriptionItemUpdateParams{
+			Quantity: stripe.Int64(int64(quantity)),
+			Metadata: metadata,
+		}
+		item, err = h.stripe.client.V1SubscriptionItems.Update(writeCtx, existingAtPrice.ID, updateParams)
 	} else {
-		params.Subscription = stripe.String(subscriptionID)
-		params.Price = stripe.String(priceID)
-		params.SetIdempotencyKey(addonIdempotencyKey(
+		createParams := &stripe.SubscriptionItemCreateParams{
+			Subscription: stripe.String(subscriptionID),
+			Price:        stripe.String(priceID),
+			Quantity:     stripe.Int64(int64(quantity)),
+			Metadata:     metadata,
+		}
+		createParams.SetIdempotencyKey(addonIdempotencyKey(
 			p.ID,
 			offer.ID,
 			subscriptionID,
 			quantity,
 			time.Now(),
 		))
-		item, err = h.stripe.subscriptionItems.New(params)
+		item, err = h.stripe.client.V1SubscriptionItems.Create(writeCtx, createParams)
 	}
 	if err != nil {
 		return nil, err
@@ -323,9 +326,7 @@ func (s *stripeAPI) removeStripeAddonItem(ctx context.Context, itemID string) (a
 	// whole subscription has to end instead, or removal fails forever.
 	getCtx, getCancel := boundStripeContext(ctx)
 	defer getCancel()
-	getParams := &stripe.SubscriptionItemParams{}
-	getParams.Context = getCtx
-	live, err := s.subscriptionItems.Get(itemID, getParams)
+	live, err := s.client.V1SubscriptionItems.Retrieve(getCtx, itemID, &stripe.SubscriptionItemRetrieveParams{})
 	if stripeNotFound(err) {
 		// Already gone at Stripe (removed in the portal or with its subscription):
 		// the local row must still be cancellable, or the addon stays stuck active.
@@ -351,9 +352,8 @@ func (s *stripeAPI) removeStripeAddonItem(ctx context.Context, itemID string) (a
 			}
 			updCtx, updCancel := boundStripeContext(ctx)
 			defer updCancel()
-			params := &stripe.SubscriptionParams{CancelAtPeriodEnd: stripe.Bool(true)}
-			params.Context = updCtx
-			if _, err := s.subscriptions.Update(subID, params); err != nil {
+			params := &stripe.SubscriptionUpdateParams{CancelAtPeriodEnd: stripe.Bool(true)}
+			if _, err := s.client.V1Subscriptions.Update(updCtx, subID, params); err != nil {
 				return false, err
 			}
 			return true, nil
@@ -361,9 +361,7 @@ func (s *stripeAPI) removeStripeAddonItem(ctx context.Context, itemID string) (a
 	}
 	delCtx, delCancel := boundStripeContext(ctx)
 	defer delCancel()
-	delParams := &stripe.SubscriptionItemParams{}
-	delParams.Context = delCtx
-	_, err = s.subscriptionItems.Del(itemID, delParams)
+	_, err = s.client.V1SubscriptionItems.Delete(delCtx, itemID, &stripe.SubscriptionItemDeleteParams{})
 	if stripeNotFound(err) {
 		return false, nil
 	}
@@ -394,9 +392,7 @@ func (h *Handler) fulfillAddonCheckoutSession(r *http.Request, profileID string,
 	}
 	sctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	getParams := &stripe.SubscriptionParams{}
-	getParams.Context = sctx
-	sub, err := h.stripe.subscriptions.Get(sess.Subscription.ID, getParams)
+	sub, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, sess.Subscription.ID, &stripe.SubscriptionRetrieveParams{})
 	if err != nil {
 		return err
 	}

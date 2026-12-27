@@ -156,10 +156,10 @@ func (s *stripeAPI) findFrozenPortalConfiguration(ctx context.Context, liveID, f
 	params.Limit = stripe.Int64(100)
 	ctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params.Context = ctx
-	iter := s.portalConfigurations.List(params)
-	for iter.Next() {
-		candidate := iter.BillingPortalConfiguration()
+	for candidate, err := range s.client.V1BillingPortalConfigurations.List(ctx, params) {
+		if err != nil {
+			return "", err
+		}
 		if candidate == nil || candidate.Metadata[frozenPortalSourceMetadataKey] != liveID ||
 			candidate.Metadata[frozenPortalFingerprintMetadataKey] != fingerprint {
 			continue
@@ -171,9 +171,6 @@ func (s *stripeAPI) findFrozenPortalConfiguration(ctx context.Context, liveID, f
 		}
 		return candidate.ID, nil
 	}
-	if err := iter.Err(); err != nil {
-		return "", err
-	}
 	return "", nil
 }
 
@@ -184,11 +181,10 @@ func (s *stripeAPI) deactivatePortalConfiguration(ctx context.Context, configura
 	if configuration == nil || strings.TrimSpace(configuration.ID) == "" {
 		return
 	}
-	params := &stripe.BillingPortalConfigurationParams{Active: stripe.Bool(false)}
+	params := &stripe.BillingPortalConfigurationUpdateParams{Active: stripe.Bool(false)}
 	ctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params.Context = ctx
-	if _, err := s.portalConfigurations.Update(configuration.ID, params); err != nil {
+	if _, err := s.client.V1BillingPortalConfigurations.Update(ctx, configuration.ID, params); err != nil {
 		slog.Warn("billing: could not deactivate an unusable frozen portal configuration",
 			"configuration", configuration.ID, "error", err)
 	}
@@ -197,7 +193,7 @@ func (s *stripeAPI) deactivatePortalConfiguration(ctx context.Context, configura
 func (s *stripeAPI) createFrozenPortalConfiguration(
 	ctx context.Context, live *stripe.BillingPortalConfiguration,
 ) (*stripe.BillingPortalConfiguration, error) {
-	cancel := &stripe.BillingPortalConfigurationFeaturesSubscriptionCancelParams{
+	cancel := &stripe.BillingPortalConfigurationCreateFeaturesSubscriptionCancelParams{
 		Enabled: stripe.Bool(true),
 	}
 	// Cancellation must behave identically to the unfrozen portal, so carry the
@@ -214,18 +210,17 @@ func (s *stripeAPI) createFrozenPortalConfiguration(
 			for _, option := range reason.Options {
 				options = append(options, stripe.String(string(option)))
 			}
-			cancel.CancellationReason = &stripe.BillingPortalConfigurationFeaturesSubscriptionCancelCancellationReasonParams{
+			cancel.CancellationReason = &stripe.BillingPortalConfigurationCreateFeaturesSubscriptionCancelCancellationReasonParams{
 				Enabled: stripe.Bool(true), Options: options,
 			}
 		}
 	}
-	params := &stripe.BillingPortalConfigurationParams{
-		Active: stripe.Bool(true),
-		Features: &stripe.BillingPortalConfigurationFeaturesParams{
-			InvoiceHistory:      &stripe.BillingPortalConfigurationFeaturesInvoiceHistoryParams{Enabled: stripe.Bool(true)},
-			PaymentMethodUpdate: &stripe.BillingPortalConfigurationFeaturesPaymentMethodUpdateParams{Enabled: stripe.Bool(true)},
+	params := &stripe.BillingPortalConfigurationCreateParams{
+		Features: &stripe.BillingPortalConfigurationCreateFeaturesParams{
+			InvoiceHistory:      &stripe.BillingPortalConfigurationCreateFeaturesInvoiceHistoryParams{Enabled: stripe.Bool(true)},
+			PaymentMethodUpdate: &stripe.BillingPortalConfigurationCreateFeaturesPaymentMethodUpdateParams{Enabled: stripe.Bool(true)},
 			SubscriptionCancel:  cancel,
-			SubscriptionUpdate:  &stripe.BillingPortalConfigurationFeaturesSubscriptionUpdateParams{Enabled: stripe.Bool(false)},
+			SubscriptionUpdate:  &stripe.BillingPortalConfigurationCreateFeaturesSubscriptionUpdateParams{Enabled: stripe.Bool(false)},
 		},
 		Metadata: map[string]string{
 			frozenPortalSourceMetadataKey:      live.ID,
@@ -240,7 +235,7 @@ func (s *stripeAPI) createFrozenPortalConfiguration(
 		for _, update := range live.Features.CustomerUpdate.AllowedUpdates {
 			allowed = append(allowed, stripe.String(string(update)))
 		}
-		params.Features.CustomerUpdate = &stripe.BillingPortalConfigurationFeaturesCustomerUpdateParams{
+		params.Features.CustomerUpdate = &stripe.BillingPortalConfigurationCreateFeaturesCustomerUpdateParams{
 			Enabled: stripe.Bool(true), AllowedUpdates: allowed,
 		}
 	}
@@ -248,7 +243,7 @@ func (s *stripeAPI) createFrozenPortalConfiguration(
 	// the live configuration's keeps the frozen portal visually identical and
 	// removes that dependency.
 	if live.BusinessProfile != nil {
-		profileParams := &stripe.BillingPortalConfigurationBusinessProfileParams{}
+		profileParams := &stripe.BillingPortalConfigurationCreateBusinessProfileParams{}
 		if live.BusinessProfile.Headline != "" {
 			profileParams.Headline = stripe.String(live.BusinessProfile.Headline)
 		}
@@ -265,8 +260,7 @@ func (s *stripeAPI) createFrozenPortalConfiguration(
 	}
 	bound, release := boundStripeContext(ctx)
 	defer release()
-	params.Context = bound
-	return s.portalConfigurations.New(params)
+	return s.client.V1BillingPortalConfigurations.Create(bound, params)
 }
 
 // validateFrozenPortalConfiguration is the mirror of validatePortalPriceIsolation:

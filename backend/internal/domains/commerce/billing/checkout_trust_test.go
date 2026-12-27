@@ -12,14 +12,14 @@ import (
 func TestCheckoutTrustDecorationsFollowTheEnvSwitches(t *testing.T) {
 	t.Setenv(envStripeAutomaticTax, "")
 	t.Setenv(envStripeTermsConsent, "")
-	params := &stripe.CheckoutSessionParams{}
+	params := &stripe.CheckoutSessionCreateParams{}
 	decorateCheckoutTrust(params)
 	if params.AutomaticTax != nil || params.ConsentCollection != nil {
 		t.Fatal("nothing may be added before the owner flips the switches")
 	}
 
 	t.Setenv(envStripeAutomaticTax, "true")
-	params = &stripe.CheckoutSessionParams{}
+	params = &stripe.CheckoutSessionCreateParams{}
 	decorateCheckoutTrust(params)
 	if params.AutomaticTax == nil || !*params.AutomaticTax.Enabled {
 		t.Fatal("STRIPE_AUTOMATIC_TAX=true must enable automatic tax")
@@ -29,7 +29,7 @@ func TestCheckoutTrustDecorationsFollowTheEnvSwitches(t *testing.T) {
 	}
 
 	t.Setenv(envStripeTermsConsent, "false")
-	params = &stripe.CheckoutSessionParams{}
+	params = &stripe.CheckoutSessionCreateParams{}
 	decorateCheckoutTrust(params)
 	if params.AutomaticTax == nil || params.ConsentCollection != nil {
 		t.Fatal("STRIPE_TERMS_CONSENT=false keeps consent off while tax stays on")
@@ -37,7 +37,7 @@ func TestCheckoutTrustDecorationsFollowTheEnvSwitches(t *testing.T) {
 
 	t.Setenv(envStripeAutomaticTax, "")
 	t.Setenv(envStripeTermsConsent, "true")
-	params = &stripe.CheckoutSessionParams{}
+	params = &stripe.CheckoutSessionCreateParams{}
 	decorateCheckoutTrust(params)
 	if params.AutomaticTax != nil || params.ConsentCollection == nil {
 		t.Fatal("STRIPE_TERMS_CONSENT=true collects consent without tax")
@@ -77,29 +77,29 @@ func TestAutomaticTaxLetsCheckoutSaveTheAddressOnAnExistingCustomer(t *testing.T
 	t.Setenv(envStripeTermsConsent, "")
 	// Offer and add-on Checkout pass a Customer created without an address;
 	// Stripe Tax refuses such a session unless customer_update.address=auto.
-	params := &stripe.CheckoutSessionParams{Customer: stripe.String("cus_1")}
+	params := &stripe.CheckoutSessionCreateParams{Customer: stripe.String("cus_1")}
 	decorateCheckoutTrust(params)
 	if params.CustomerUpdate == nil || params.CustomerUpdate.Address == nil || *params.CustomerUpdate.Address != "auto" {
 		t.Fatalf("customer_update.address must be auto with automatic tax, got %+v", params.CustomerUpdate)
 	}
 
 	// The plan Checkout's own CustomerUpdate is kept as is.
-	planUpdate := &stripe.CheckoutSessionCustomerUpdateParams{Address: stripe.String("auto"), Name: stripe.String("auto")}
-	params = &stripe.CheckoutSessionParams{Customer: stripe.String("cus_1"), CustomerUpdate: planUpdate}
+	planUpdate := &stripe.CheckoutSessionCreateCustomerUpdateParams{Address: stripe.String("auto"), Name: stripe.String("auto")}
+	params = &stripe.CheckoutSessionCreateParams{Customer: stripe.String("cus_1"), CustomerUpdate: planUpdate}
 	decorateCheckoutTrust(params)
 	if params.CustomerUpdate != planUpdate {
 		t.Fatal("an existing CustomerUpdate must not be replaced")
 	}
 
 	// Without a Customer there is nothing to update.
-	params = &stripe.CheckoutSessionParams{}
+	params = &stripe.CheckoutSessionCreateParams{}
 	decorateCheckoutTrust(params)
 	if params.CustomerUpdate != nil {
 		t.Fatal("no CustomerUpdate without a Customer")
 	}
 
 	t.Setenv(envStripeAutomaticTax, "")
-	params = &stripe.CheckoutSessionParams{Customer: stripe.String("cus_1")}
+	params = &stripe.CheckoutSessionCreateParams{Customer: stripe.String("cus_1")}
 	decorateCheckoutTrust(params)
 	if params.CustomerUpdate != nil {
 		t.Fatal("tax off must leave CustomerUpdate alone")

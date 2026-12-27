@@ -75,12 +75,12 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 		"offer_id":   offer.ID,
 		"quantity":   fmt.Sprintf("%d", quantity),
 	}
-	params := &stripe.CheckoutSessionParams{
+	params := &stripe.CheckoutSessionCreateParams{
 		Mode:       stripe.String(string(mode)),
 		Customer:   stripe.String(customerID),
 		SuccessURL: stripe.String(successURL),
 		CancelURL:  stripe.String(cancelURL),
-		LineItems: []*stripe.CheckoutSessionLineItemParams{
+		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{
 			{Price: stripe.String(priceID), Quantity: stripe.Int64(int64(quantity))},
 		},
 		ClientReferenceID: stripe.String(p.ID),
@@ -88,7 +88,7 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 	}
 	if offer.Kind == entitlementkit.OfferAddonRecurring {
 		params.Mode = stripe.String(string(stripe.CheckoutSessionModeSubscription))
-		params.SubscriptionData = &stripe.CheckoutSessionSubscriptionDataParams{
+		params.SubscriptionData = &stripe.CheckoutSessionCreateSubscriptionDataParams{
 			Metadata: meta,
 		}
 	}
@@ -98,8 +98,7 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 	}
 	cctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	params.Context = cctx
-	sess, err := h.stripe.checkoutSessions.New(params)
+	sess, err := h.stripe.client.V1CheckoutSessions.Create(cctx, params)
 	if err != nil {
 		return "", "", err
 	}
@@ -302,7 +301,7 @@ func (h *Handler) createPortalSession(r *http.Request, p *identitykit.Profile, r
 	if !h.portalConfiguredForState(r.Context(), state) {
 		return "", ErrBillingNotConfigured
 	}
-	params := &stripe.BillingPortalSessionParams{
+	params := &stripe.BillingPortalSessionCreateParams{
 		Customer:  stripe.String(state.StripeCustomerID),
 		ReturnURL: stripe.String(textutil.FirstNonEmpty(returnURL, h.appURL+"/profile")),
 	}
@@ -360,8 +359,7 @@ func (h *Handler) createPortalSession(r *http.Request, p *identitykit.Profile, r
 	}
 	pctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	params.Context = pctx
-	sess, err := h.stripe.portalSessions.New(params)
+	sess, err := h.stripe.client.V1BillingPortalSessions.Create(pctx, params)
 	if err != nil {
 		return "", err
 	}
@@ -409,12 +407,11 @@ func (h *Handler) ensureCustomer(r *http.Request, p *identitykit.Profile) (strin
 	if state != nil && state.StripeCustomerID != "" {
 		return state.StripeCustomerID, nil
 	}
-	params := &stripe.CustomerParams{
+	params := &stripe.CustomerCreateParams{
 		Metadata: map[string]string{"profile_id": p.ID},
 	}
 	cctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	params.Context = cctx
 	if p.Email != "" {
 		params.Email = stripe.String(p.Email)
 	}
@@ -422,7 +419,7 @@ func (h *Handler) ensureCustomer(r *http.Request, p *identitykit.Profile) (strin
 		params.Name = stripe.String(p.DisplayName)
 	}
 	params.SetIdempotencyKey(stripeCustomerIdempotencyKey(p.ID))
-	c, err := h.stripe.customers.New(params)
+	c, err := h.stripe.client.V1Customers.Create(cctx, params)
 	if err != nil {
 		return "", err
 	}
