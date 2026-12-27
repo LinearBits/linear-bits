@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiCoachDrawer } from './AiCoachDrawer';
+import { resetTemplateLibrariesForTests } from '@/lib/templates';
 import { closeAiCoachDrawer, openAiCoachDrawer } from '@/store/study/aiCoachDrawerStore';
 
 vi.mock('@/platform/session/authContext', () => ({
@@ -343,5 +344,159 @@ describe('AiCoachDrawer', () => {
     expect((screen.getByPlaceholderText(/Ask about lessons/i) as HTMLTextAreaElement).value).toBe(
       'Walk me through Two Sum',
     );
+  });
+
+  describe('server prompts', () => {
+    const names = {
+      learn: ['continue_learning', 'debug_problem', 'build_study_plan', 'recall_quiz'],
+      jobs: ['plan_job_search', 'find_roles', 'draft_follow_up'],
+      erp: ['daily_business_check', 'overdue_invoices', 'low_stock_reorder'],
+    };
+    const buttons = (area: string) =>
+      within(screen.getByRole('group', { name: area }))
+        .getAllByRole('button')
+        .map((button) => button.textContent);
+
+    beforeEach(async () => {
+      const status = await mockGetStatus();
+      mockGetStatus.mockResolvedValue({
+        ...status,
+        // The server's order: every Learn prompt comes before the first Jobs one.
+        prompts: Object.values(names)
+          .flat()
+          .map((name) => ({
+            source: 'linearbits',
+            serverName: 'LinearBits',
+            name,
+            title: name,
+            description: `About ${name}.`,
+          })),
+      });
+    });
+
+    it('shows two for each area, the current one first, and the rest on request', async () => {
+      openAiCoachDrawer({ context: { contextKind: 'jobs' } });
+      render(<AiCoachDrawer />);
+      expect(await screen.findByRole('group', { name: 'Jobs' })).toBeTruthy();
+      expect(buttons('Learn')).toEqual(names.learn.slice(0, 2));
+      expect(buttons('Jobs')).toEqual(names.jobs.slice(0, 2));
+      expect(buttons('Business')).toEqual(names.erp.slice(0, 2));
+      expect(screen.getAllByRole('group')[0]).toBe(screen.getByRole('group', { name: 'Jobs' }));
+
+      const more = screen.getByRole('button', { name: 'More prompts (4)' });
+      expect(more.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.click(more);
+      expect(buttons('Learn')).toEqual(names.learn);
+      expect(buttons('Jobs')).toEqual(names.jobs);
+      expect(buttons('Business')).toEqual(names.erp);
+      fireEvent.click(screen.getByRole('button', { name: 'Fewer prompts' }));
+      expect(buttons('Business')).toHaveLength(2);
+    });
+
+    it('sends one from another area at once', async () => {
+      openAiCoachDrawer({ context: { contextKind: 'learn' } });
+      render(<AiCoachDrawer />);
+      fireEvent.click(await screen.findByRole('button', { name: 'overdue_invoices' }));
+      await waitFor(() => expect(mockStreamMessage).toHaveBeenCalledOnce());
+      expect(mockStreamMessage.mock.calls[0]?.[0]).toMatchObject({
+        content: 'Use the MCP prompt "overdue_invoices" to help me: About overdue_invoices.',
+      });
+    });
+  });
+
+  describe('prompt library', () => {
+    const message = () => screen.getByLabelText<HTMLTextAreaElement>('Message to AI Coach');
+    const openLibrary = async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Prompts' }));
+      return screen.findByRole('dialog', { name: 'Start from a prompt' });
+    };
+
+    // Loaded on demand; a cold import on a busy machine outlasts the default wait.
+    beforeAll(async () => {
+      await import('./prompts/CoachPromptDialog');
+    }, 60_000);
+
+    beforeEach(() => {
+      resetTemplateLibrariesForTests();
+      openAiCoachDrawer({ context: { contextKind: 'general' } });
+    });
+
+    it('fills a prompt into the message and leaves sending to the person', async () => {
+      render(<AiCoachDrawer />);
+      const library = await openLibrary();
+      fireEvent.click(within(library).getByRole('button', { name: /^Quiz me/ }));
+      fireEvent.click(screen.getByRole('button', { name: 'Put in message' }));
+      expect(document.activeElement).toBe(screen.getByLabelText(/^Topic/));
+
+      fireEvent.change(screen.getByLabelText(/^Topic/), { target: { value: 'heaps' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Hard' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Put in message' }));
+
+      expect(screen.queryByRole('dialog', { name: 'Quiz me, one question at a time' })).toBeNull();
+      expect(message().value).toMatch(/^Quiz me on heaps with 5 questions at hard difficulty\./);
+      await waitFor(() => expect(document.activeElement).toBe(message()));
+      expect(mockCreateThread).not.toHaveBeenCalled();
+      expect(mockStreamMessage).not.toHaveBeenCalled();
+    });
+
+    it('keeps what is already typed, and closing with Escape keeps the coach open', async () => {
+      render(<AiCoachDrawer />);
+      fireEvent.change(message(), { target: { value: 'I have ten minutes.' } });
+      const library = await openLibrary();
+      fireEvent.keyDown(within(library).getByLabelText('Search prompts'), { key: 'Escape' });
+      expect(screen.queryByRole('dialog', { name: 'Start from a prompt' })).toBeNull();
+      expect(screen.getByTestId('ai-coach-drawer')).toBeTruthy();
+
+      const again = await openLibrary();
+      fireEvent.click(within(again).getByRole('button', { name: /^Give me a picture/ }));
+      fireEvent.change(screen.getByLabelText(/^Topic/), { target: { value: 'union find' } });
+      expect(screen.getByText(/goes below what you have typed/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Put in message' }));
+      expect(message().value).toMatch(/^I have ten minutes\.\n\nHelp me remember union find\./);
+    });
+
+    it('fills the topic from the lesson the coach was opened on', async () => {
+      openAiCoachDrawer({
+        context: { contextKind: 'learn', contextItemId: 'heap-basics', label: 'Heap basics' },
+      });
+      render(<AiCoachDrawer />);
+      const library = await openLibrary();
+      fireEvent.click(within(library).getByRole('button', { name: /^Explain it simply/ }));
+      expect(screen.getByLabelText(/^Topic/)).toHaveProperty('value', 'Heap basics');
+      expect(screen.getByText('From what you have open')).toBeTruthy();
+    });
+
+    it('will not build a message the coach would refuse', async () => {
+      render(<AiCoachDrawer />);
+      const library = await openLibrary();
+      fireEvent.click(within(library).getByRole('button', { name: /^Work out the time/ }));
+      fireEvent.change(screen.getByLabelText(/^Your code/), {
+        target: { value: 'é'.repeat(4000) },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Put in message' }));
+      expect(screen.getByRole('alert').textContent).toMatch(/up to 8,000 characters/);
+      expect(message().value).toBe('');
+    });
+
+    it('saves a typed message as a prompt and offers it beside the built-in ones', async () => {
+      render(<AiCoachDrawer />);
+      expect(screen.queryByRole('button', { name: 'Save as prompt' })).toBeNull();
+      fireEvent.change(message(), { target: { value: 'Give me one riddle about {{topic}}.' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save as prompt' }));
+      const editor = await screen.findByRole('dialog', { name: 'Save as prompt' });
+      fireEvent.change(within(editor).getByLabelText(/^Name/), { target: { value: 'Riddle me' } });
+      fireEvent.click(within(editor).getByRole('button', { name: 'Save template' }));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: 'Save as prompt' })).toBeNull(),
+      );
+
+      fireEvent.change(message(), { target: { value: '' } });
+      const library = await openLibrary();
+      fireEvent.click(within(library).getByRole('button', { name: /^Yours/ }));
+      fireEvent.click(within(library).getByRole('button', { name: /^Riddle me/ }));
+      fireEvent.change(screen.getByLabelText(/^Topic/), { target: { value: 'recursion' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Put in message' }));
+      expect(message().value).toBe('Give me one riddle about recursion.');
+    });
   });
 });

@@ -1,10 +1,12 @@
 import type { RefObject } from 'react';
 import {
+  BookmarkPlusIcon,
   BotIcon,
   PlusIcon,
   SendIcon,
   SettingsIcon,
   SquareIcon,
+  TextSearchIcon,
   WrenchIcon,
   XIcon,
 } from 'lucide-react';
@@ -35,6 +37,9 @@ export function defaultContextForPath(pathname: string): AiCoachContextKind {
   return 'general';
 }
 
+const PROMPT_BUTTON =
+  'inline-flex min-h-7 items-center gap-1.5 rounded-md border border-edge bg-panel2/60 px-2 text-[12px] text-ink2 transition hover:border-accent/50 hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent';
+
 export function AiCoachDrawerComposer({
   inputRef,
   draft,
@@ -45,6 +50,8 @@ export function AiCoachDrawerComposer({
   onDraftChange,
   onSend,
   onStop,
+  onOpenPrompts,
+  onSavePrompt,
 }: {
   inputRef: RefObject<HTMLTextAreaElement | null>;
   draft: string;
@@ -55,9 +62,39 @@ export function AiCoachDrawerComposer({
   onDraftChange: (next: string) => void;
   onSend: () => void;
   onStop: () => void;
+  onOpenPrompts: () => void;
+  onSavePrompt: () => void;
 }) {
+  // A prompt from the library runs to a dozen lines; show enough of it to edit.
+  const rows = Math.min(9, Math.max(2, draft.split('\n').length));
   return (
     <footer className="border-t border-edge bg-panel px-3 py-2.5">
+      {signedIn ? (
+        <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={onOpenPrompts}
+            aria-haspopup="dialog"
+            className={PROMPT_BUTTON}
+          >
+            <TextSearchIcon className="size-3.5" aria-hidden="true" />
+            Prompts
+          </button>
+          {draft.trim() ? (
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={onSavePrompt}
+              aria-haspopup="dialog"
+              className={PROMPT_BUTTON}
+            >
+              <BookmarkPlusIcon className="size-3.5" aria-hidden="true" />
+              Save as prompt
+            </button>
+          ) : null}
+        </div>
+      ) : null}
       <div className="mb-2 flex items-center justify-between gap-2 text-2xs">
         <label className="inline-flex cursor-pointer items-center gap-1.5 text-ink2">
           <input
@@ -73,7 +110,8 @@ export function AiCoachDrawerComposer({
       <div className="flex items-end gap-2">
         <textarea
           ref={inputRef}
-          rows={2}
+          rows={rows}
+          aria-label="Message to AI Coach"
           value={draft}
           disabled={!signedIn}
           onChange={(e) => onDraftChange(e.target.value)}
@@ -88,7 +126,7 @@ export function AiCoachDrawerComposer({
               ? 'Ask about lessons, code, Jobs pipeline, ERP records, or MCP tools…'
               : 'Sign in to start chatting'
           }
-          className="min-h-[42px] max-h-32 flex-1 resize-none rounded-lg border border-edge bg-panel2/60 px-3 py-2 text-xs text-ink placeholder:text-ink3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-60"
+          className="min-h-[42px] max-h-44 flex-1 resize-none rounded-lg border border-edge bg-panel2/60 px-3 py-2 text-xs text-ink placeholder:text-ink3 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent disabled:opacity-60"
         />
         {sending ? (
           <button
