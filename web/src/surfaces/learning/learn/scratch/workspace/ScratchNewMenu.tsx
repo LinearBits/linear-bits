@@ -1,19 +1,16 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BookOpenIcon,
   ChevronDownIcon,
   Code2Icon,
   FileTextIcon,
+  LayoutTemplateIcon,
   PencilIcon,
   PlusIcon,
   SearchIcon,
   SparklesIcon,
 } from 'lucide-react';
-import {
-  confirmGuestScratchScope,
-  createScratch,
-  setVisitScratchNote,
-} from '@/store/persistence/multiScratchStore';
+import { createScratch } from '@/store/persistence/multiScratchStore';
 import {
   BLANK_CODE_STARTERS,
   BLANK_MARKDOWN_TEMPLATE,
@@ -27,15 +24,20 @@ import {
   toScratchOptionsFromStub,
   type CanonicalInterviewStub,
 } from '@/store/persistence/canonicalInterviewStubs';
-import { blocksJsonFromMarkdown } from '@/store/persistence/scratchNoteBlocks';
 import { cn } from '@/lib/utils/cn';
-import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import {
   PRO_LOCK_HOST,
   PRO_LOCK_SR_SUFFIX,
   ProLockBadge,
   ProLockGlyph,
 } from '@linearbits/design/components/ProLockBadge';
+import { useCreateScratchPad } from '../templates/useCreateScratchPad';
+
+const ScratchTemplateGallery = lazy(() =>
+  import('../templates/ScratchTemplateGallery').then((module) => ({
+    default: module.ScratchTemplateGallery,
+  })),
+);
 
 function difficultyColor(diff: string) {
   switch (diff) {
@@ -113,11 +115,9 @@ export function ScratchNewMenu({
   /** An icon-only trigger. */
   compact?: boolean;
 }) {
-  const { canSave, needsSignIn, planUnresolved, requireAccount } = usePersonalizationAccess();
-  const guest = needsSignIn && !planUnresolved;
-  const canSaveNote = canSave;
-  const noteLocked = !canSaveNote && !planUnresolved;
+  const { noteLocked, createPad } = useCreateScratchPad(pane);
   const [open, setOpen] = useState(false);
+  const [galleryOpen, setGalleryOpen] = useState(false);
   const [templateTab, setTemplateTab] = useState<TemplateTab>('blank');
   const [canonicalSearch, setCanonicalSearch] = useState('');
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -180,9 +180,11 @@ export function ScratchNewMenu({
     setOpen(false);
     onCreated?.(id);
   };
-  const askForNotes = () => {
-    setOpen(false);
-    requireAccount();
+  const createFrom = (seed: Parameters<typeof createPad>[0]) => {
+    const id = createPad(seed);
+    if (id !== null) finish(id);
+    // The sign-in it asked for takes the menu's place.
+    else if (noteLocked) setOpen(false);
   };
 
   const createBlankCode = (choice: (typeof BLANK_CODE_CHOICES)[number]) => {
@@ -202,55 +204,12 @@ export function ScratchNewMenu({
   };
 
   const createBlank = (type: Exclude<ScratchType, 'code'>) => {
-    if (type === 'whiteboard') {
-      const created = createScratch(
-        { title: 'New Whiteboard', type: 'whiteboard', content: BLANK_WHITEBOARD_TEMPLATE.content },
-        placement,
-      );
-      finish(created.id);
-    } else {
-      if (noteLocked) {
-        askForNotes();
-        return;
-      }
-      if (guest && !confirmGuestScratchScope()) return;
-      const created = createScratch(
-        {
-          title: 'New Note',
-          type: 'markdown',
-          content: canSaveNote ? BLANK_MARKDOWN_TEMPLATE.content : '',
-        },
-        placement,
-      );
-      if (!canSaveNote) {
-        setVisitScratchNote(created.id, blocksJsonFromMarkdown(BLANK_MARKDOWN_TEMPLATE.content));
-      }
-      finish(created.id);
-    }
-  };
-
-  const createFromTemplate = (templateId: string) => {
-    const tmpl = SCRATCH_TEMPLATES.find((t) => t.id === templateId);
-    if (!tmpl) return;
-    if (tmpl.type === 'markdown' && noteLocked) {
-      askForNotes();
-      return;
-    }
-    if (tmpl.type === 'markdown' && guest && !confirmGuestScratchScope()) return;
-    const created = createScratch(
-      {
-        title: tmpl.title,
-        type: tmpl.type,
-        codeLang: tmpl.codeLang,
-        tags: [...tmpl.tags],
-        content: tmpl.type === 'markdown' && !canSaveNote ? '' : tmpl.content,
-      },
-      placement,
-    );
-    if (tmpl.type === 'markdown' && !canSaveNote) {
-      setVisitScratchNote(created.id, blocksJsonFromMarkdown(tmpl.content));
-    }
-    finish(created.id);
+    const template = type === 'whiteboard' ? BLANK_WHITEBOARD_TEMPLATE : BLANK_MARKDOWN_TEMPLATE;
+    createFrom({
+      ...template,
+      tags: [],
+      title: type === 'whiteboard' ? 'New Whiteboard' : 'New Note',
+    });
   };
 
   const createFromCanonical = (stub: CanonicalInterviewStub, lang: ScratchLang) => {
@@ -440,7 +399,7 @@ export function ScratchNewMenu({
                     key={tmpl.id}
                     type="button"
                     className="flex w-full flex-col items-start rounded-lg px-2.5 py-1.5 text-left hover:bg-accent/15 focus-visible:bg-accent/15 focus-visible:outline-none"
-                    onClick={() => createFromTemplate(tmpl.id)}
+                    onClick={() => createFrom(tmpl)}
                   >
                     <span
                       className={cn(
@@ -460,6 +419,21 @@ export function ScratchNewMenu({
                   </button>
                 );
               })}
+              <button
+                tabIndex={0}
+                type="button"
+                aria-haspopup="dialog"
+                className={cn(itemClass, 'mt-1 border-t border-edge/50 font-medium text-accent')}
+                onClick={() => {
+                  setOpen(false);
+                  // The gallery gives focus back to the button that stays on screen.
+                  triggerRef.current?.focus();
+                  setGalleryOpen(true);
+                }}
+              >
+                <LayoutTemplateIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                Browse all templates and your own
+              </button>
             </div>
           ) : null}
 
@@ -525,6 +499,21 @@ export function ScratchNewMenu({
             </div>
           ) : null}
         </div>
+      ) : null}
+      {galleryOpen ? (
+        <Suspense
+          fallback={
+            <span role="status" className="sr-only">
+              Loading templates
+            </span>
+          }
+        >
+          <ScratchTemplateGallery
+            pane={pane}
+            onCreated={finish}
+            onClose={() => setGalleryOpen(false)}
+          />
+        </Suspense>
       ) : null}
     </>
   );

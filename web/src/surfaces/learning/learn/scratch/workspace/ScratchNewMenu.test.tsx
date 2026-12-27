@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { resetTemplateLibrariesForTests, templateLibrary } from '@/lib/templates';
 import {
   getMultiScratches,
   getVisitScratchNote,
@@ -88,5 +89,91 @@ describe('ScratchNewMenu Pro locks', () => {
     expect(plainTextFromNoteBlocks(note!.content)).toBe('');
     expect(getVisitScratchNote(note!.id)).not.toBe('');
     expect(access.requireAccount).not.toHaveBeenCalled();
+  });
+});
+
+describe('ScratchNewMenu template gallery', () => {
+  // Loaded on demand; a cold import on a busy machine outlasts the default wait.
+  beforeAll(async () => {
+    await import('../templates/ScratchTemplateGallery');
+  }, 60_000);
+
+  beforeEach(() => {
+    localStorage.clear();
+    resetMultiScratchesForTests();
+    resetTemplateLibrariesForTests();
+    Object.assign(access, {
+      canSave: true,
+      needsSignIn: false,
+      pending: false,
+      planUnresolved: false,
+    });
+    access.requireAccount.mockClear();
+  });
+
+  async function openGallery() {
+    openMenu();
+    fireEvent.click(screen.getByRole('button', { name: 'Reference' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Browse all templates/ }));
+    return screen.findByRole('dialog', { name: 'Pad templates' });
+  }
+
+  it('fills a note and opens it as a new pad beside the others', async () => {
+    const gallery = await openGallery();
+    const before = getMultiScratches().length;
+    fireEvent.click(within(gallery).getByRole('button', { name: /^Problem write-up/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create note' }));
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: /^Problem/ }));
+    expect(getMultiScratches()).toHaveLength(before);
+
+    fireEvent.change(screen.getByRole('textbox', { name: /^Problem/ }), {
+      target: { value: 'Two Sum' },
+    });
+    fireEvent.change(screen.getByLabelText(/^Pattern/, { selector: 'input' }), {
+      target: { value: 'Hash map' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create note' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(getMultiScratches()).toHaveLength(before + 1);
+    const made = getMultiScratches().find((item) => item.title === 'Two Sum');
+    expect(made?.noteFormat).toBe('blocks');
+    expect(plainTextFromNoteBlocks(made!.content)).toMatch(/The sign that points to Hash map/);
+  });
+
+  it('opens a drawn board in one press', async () => {
+    const gallery = await openGallery();
+    fireEvent.click(within(gallery).getByRole('button', { name: /^Recursion tree/ }));
+    const made = getMultiScratches().find((item) => item.title === 'Recursion tree');
+    expect(made?.type).toBe('whiteboard');
+    expect(JSON.parse(made!.content).sysElements).toHaveLength(11);
+  });
+
+  it('asks for an account before it makes a locked note', async () => {
+    access.canSave = false;
+    const gallery = await openGallery();
+    const before = getMultiScratches().length;
+    fireEvent.click(within(gallery).getByRole('button', { name: /^Weekly review/ }));
+    expect(access.requireAccount).toHaveBeenCalledOnce();
+    expect(getMultiScratches()).toHaveLength(before);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('lists a saved pad under Yours', async () => {
+    templateLibrary('learn', 'scratch').save({
+      title: 'My runner',
+      category: 'code',
+      payload: {
+        type: 'code',
+        codeLang: 'go',
+        title: 'Runner',
+        tags: [],
+        content: 'package main // {{kept}}',
+      },
+    });
+    const gallery = await openGallery();
+    fireEvent.click(within(gallery).getByRole('button', { name: /^Yours/ }));
+    fireEvent.click(within(gallery).getByRole('button', { name: /^My runner/ }));
+    const made = getMultiScratches().find((item) => item.title === 'Runner');
+    expect(made).toMatchObject({ codeLang: 'go', content: 'package main // {{kept}}' });
   });
 });

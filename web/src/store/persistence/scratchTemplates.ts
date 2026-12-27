@@ -119,7 +119,7 @@ func main() {
   {
     id: 'system-design',
     title: 'System Design Canvas',
-    description: 'System design whiteboard for data pipelines, microservices, and storage layers',
+    description: 'An empty board with shapes for services, storage and queues',
     type: 'whiteboard',
     codeLang: 'typescript',
     tags: ['system-design', 'architecture'],
@@ -132,34 +132,41 @@ func main() {
     type: 'markdown',
     codeLang: 'typescript',
     tags: ['cheatsheet', 'big-o', 'math'],
-    content: `# ⚡ Complexity & Math Reference
+    content: `# Complexity & Math Reference
 
-### Common Big-O Runtimes
-| Notation | Name | Typical Pattern |
-| :--- | :--- | :--- |
-| **O(1)** | Constant | Hash map lookup, array indexing, math formulas |
-| **O(log N)** | Logarithmic | Binary search, binary heap operations, divide-and-conquer |
-| **O(N)** | Linear | Array scans, sliding window, two-pointer traversals |
-| **O(N log N)** | Linearithmic | Merge sort, heap sort, quick sort (average) |
-| **O(N²)** | Quadratic | Nested loop comparisons, pairwise combinations |
-| **O(2ᴺ)** | Exponential | Generating power sets, brute-force recursion |
-| **O(N!)** | Factorial | Generating all permutations |
+## Common Big-O Runtimes
+- O(1), constant: a hash map lookup, an array index, a formula
+- O(log N), logarithmic: binary search, adding to or removing from a heap
+- O(N), linear: one pass over an array, a sliding window, two pointers
+- O(N log N): merge sort, heap sort, quick sort on average
+- O(N²), quadratic: a loop inside a loop, every pair
+- O(2ᴺ), exponential: every subset, recursion without saved answers
+- O(N!), factorial: every order of N items
 
-### Master Theorem for Recurrences
-For recurrences of the form:
+## Largest input that usually fits in one second
+- O(N!): about 10
+- O(2ᴺ): about 20
+- O(N²): a few thousand
+- O(N log N): about a million
+
+## Master Theorem
+For work that splits like this:
 \`\`\`
 T(N) = a * T(N/b) + O(N^d)
 \`\`\`
-- If **d < log_b(a)**: \`T(N) = O(N^(log_b a))\` (leaves work dominates)
-- If **d = log_b(a)**: \`T(N) = O(N^d * log N)\` (work split evenly across levels)
-- If **d > log_b(a)**: \`T(N) = O(N^d)\` (root work dominates)
+- d is less than log_b(a): T(N) = O(N^(log_b a)). The last level does most of the work.
+- d equals log_b(a): T(N) = O(N^d * log N). Every level does the same work.
+- d is more than log_b(a): T(N) = O(N^d). The first call does most of the work.
 
-### Space & Array Formulas
-- Midpoint overflow prevention: \`mid = left + Math.floor((right - left) / 2)\`
-- 1D index from 2D coordinates: \`index = row * cols + col\`
-- 2D coordinates from 1D index: \`row = Math.floor(index / cols)\`, \`col = index % cols\`
-- Bitwise odd check: \`(x & 1) === 1\`
-- Bitwise power-of-two check: \`x > 0 && (x & (x - 1)) === 0\`
+## Formulas to copy
+\`\`\`
+mid   = left + (right - left) / 2     // no overflow
+index = row * cols + col              // grid to list
+row   = index / cols                  // list to grid, whole number
+col   = index % cols
+odd   = (x & 1) == 1
+power = x > 0 && (x & (x - 1)) == 0   // power of two
+\`\`\`
 `,
   },
   {
@@ -169,34 +176,34 @@ T(N) = a * T(N/b) + O(N^d)
     type: 'markdown',
     codeLang: 'typescript',
     tags: ['checklist', 'interview-prep'],
-    content: `# 🛡️ Coding Interview Edge-Case Checklist
+    content: `# Coding Interview Edge-Case Checklist
 
-Run your thoughts against these scenarios before hitting submit:
+Go through these before you submit.
 
-### Numbers & Arithmetic
-- [ ] Zero (\`0\`), negative integers, non-integer or decimal edge cases
-- [ ] Integer bounds & overflow (\`2^31 - 1\`, \`-2^31\`)
-- [ ] Even vs odd array sizes
-- [ ] Single-element or two-element inputs
+## Numbers
+- [ ] Zero, negative numbers, and decimals if they are allowed
+- [ ] The largest and smallest whole number: 2^31 - 1 and -2^31
+- [ ] Dividing by zero, and rounding a negative number
 
-### Strings & Arrays
-- [ ] Empty input (\`[]\` or \`""\`)
-- [ ] All elements identical (\`[5, 5, 5, 5]\` or \`"aaaa"\`)
-- [ ] Already sorted ascending / descending
-- [ ] Duplicate elements and tie-breaking
-- [ ] Characters with case sensitivity, punctuation, spaces, unicode
+## Strings and arrays
+- [ ] Empty input: [] or ""
+- [ ] One item, then two items
+- [ ] Every item the same: [5, 5, 5, 5] or "aaaa"
+- [ ] Already sorted, in both directions
+- [ ] Repeated values, and which one wins a tie
+- [ ] Upper and lower case, spaces, punctuation, accents
 
-### Trees & Graphs
-- [ ] Null / empty tree root (\`root === null\`)
-- [ ] Single node tree
-- [ ] Left-skewed or right-skewed degenerate linked-list tree
-- [ ] Disconnected components in graph
-- [ ] Cyclic structures or self-loops
+## Trees and graphs
+- [ ] No root at all
+- [ ] A single node
+- [ ] A tree that is one long line
+- [ ] Parts that are not connected
+- [ ] A cycle, or a node that points to itself
 
-### Two Pointers & Sliding Window
-- [ ] Left and right pointers crossing or landing on the same element
-- [ ] Shrinking window conditions on off-by-one indices
-- [ ] Subarray/substring entire length vs 1-length
+## Pointers and windows
+- [ ] Both pointers on the same item
+- [ ] The window covers everything
+- [ ] The window is empty after it shrinks
 `,
   },
 ] as const;

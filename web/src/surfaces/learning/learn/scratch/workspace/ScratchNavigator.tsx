@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useToast } from '@linearbits/shared/ui/toast';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { SearchIcon, SparklesIcon } from 'lucide-react';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
@@ -34,6 +35,10 @@ import {
 import { NavRow, TYPE_FILTERS, TYPE_ORDER, matchesQuery, type TypeFilter } from './ScratchNavRow';
 import { ScratchNavPadGroups } from './ScratchNavPadGroups';
 
+const SaveScratchPad = lazy(() =>
+  import('../templates/SaveScratchTemplate').then((module) => ({ default: module.SaveScratchPad })),
+);
+
 /**
  * The workspace's switcher: every library view (bookmarks, tags, problem
  * notes, memory rooms, comments) and every pad (notes, code, whiteboards) in
@@ -55,6 +60,7 @@ export function ScratchNavigator({
   onNavigate?: () => void;
 }) {
   const { openTab, openTabToSide, showToast, openImport, setFocusedPane } = useScratchActions();
+  const toast = useToast();
   const marks = useScratchMarksState();
   const focusedPane = useScratchFocusedPane();
   const scratches = useMultiScratches();
@@ -82,6 +88,7 @@ export function ScratchNavigator({
   const [recoverableLegacyCount, setRecoverableLegacyCount] = useState(
     getRecoverableLegacyScratchCount,
   );
+  const [templatePad, setTemplatePad] = useState<ScratchItem | null>(null);
   const renameSettledRef = useRef(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -246,6 +253,21 @@ export function ScratchNavigator({
     else {
       const at = ordered.findIndex((item) => item.id === openMenu.scratch.id);
       focusTabSoon((ordered[at + 1] ?? ordered[at - 1])?.id);
+    }
+  };
+
+  const saveAsTemplate = async (pad: ScratchItem) => {
+    try {
+      const { scratchTemplateProblem } = await import('../templates/scratchTemplateModel');
+      const problem = scratchTemplateProblem(pad);
+      if (problem) {
+        toast.push(problem, 'bad');
+        return;
+      }
+      // The closing menu gives focus back to the row on this frame; the dialog returns it there.
+      window.requestAnimationFrame(() => setTemplatePad(pad));
+    } catch {
+      toast.push('Could not open the template dialog. Check your connection and try again.', 'bad');
     }
   };
 
@@ -465,7 +487,17 @@ export function ScratchNavigator({
           onStartRename={startRename}
           onShowToast={showToast}
           onToggleArchived={() => toggleArchived(contextMenu.scratch)}
+          onSaveTemplate={(pad) => void saveAsTemplate(pad)}
         />
+      ) : null}
+      {templatePad ? (
+        <Suspense fallback={null}>
+          <SaveScratchPad
+            pad={templatePad}
+            onSaved={(title) => showToast(`Saved “${title}” to your templates`)}
+            onClose={() => setTemplatePad(null)}
+          />
+        </Suspense>
       ) : null}
     </nav>
   );
