@@ -27,10 +27,7 @@ var ErrFileNotFound = errors.New("storage: object not found")
 
 // Config is the Jobs deployment configuration passed from Pad's config.
 type Config struct {
-	IngestEnabled        bool
-	ITOnly               bool
-	PriorityAlertSources []string
-	HostManagedMCP       bool
+	HostManagedMCP bool
 }
 
 // FileReader grants only object reads to a subsystem.
@@ -50,13 +47,6 @@ type FileStore interface {
 	FileReader
 	Upload(ctx context.Context, key string, reader io.Reader, contentType string) (string, error)
 	Delete(ctx context.Context, key string) error
-}
-
-// Embedder computes dense vectors for semantic job matching.
-type Embedder interface {
-	Enabled() bool
-	Embed(ctx context.Context, input []string) ([][]float64, error)
-	EmbeddingModel() string
 }
 
 // AdminAuditor records privileged Jobs admin mutations in Pad's audit log.
@@ -108,7 +98,6 @@ type Runtime interface {
 	Register(mux httproute.Router)
 	SetFeatureGate(flags FeatureGate)
 	SetFileStore(store FileStore)
-	SetEmbeddingClient(embedding Embedder)
 	SetERPHiring(port ERPHiring)
 	HandleERPEvent(ctx context.Context, eventType, tenantID, entityID string)
 	ReconcileERPHiring(ctx context.Context)

@@ -403,7 +403,7 @@ test('the audit runs the full ML test target with disposable environments and ca
 });
 
 test('the package-integrity staging contract is part of the full audit', () => {
-  assert.match(source, /run_isolated make -C "\$ROOT" learn-stage-check/);
+  assert.match(source, /run_isolated make -C "\$ROOT" app-stage-check/);
   assert.match(source, /printf 'PAD_EXTENSION_CATALOG=%q\\n' "\$BACKEND_DIR\/packs\/catalog.json"/);
 });
 

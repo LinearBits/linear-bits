@@ -1368,13 +1368,6 @@
       "request": "90-contract-surface/billing/get-api-billing-catalog-363ee1a1.bru"
     },
     {
-      "method": "GET",
-      "pattern": "/api/billing/catalog/v2",
-      "concretePath": "/api/billing/catalog/v2",
-      "source": "internal/domains/commerce/billing/engine_api.go:22",
-      "request": "90-contract-surface/billing/get-api-billing-catalog-v2-ed520625.bru"
-    },
-    {
       "method": "POST",
       "pattern": "/api/billing/checkout",
       "concretePath": "/api/billing/checkout",

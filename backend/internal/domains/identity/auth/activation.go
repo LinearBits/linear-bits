@@ -74,7 +74,7 @@ func (s *Handler) issueActivation(ctx context.Context, p *identitykit.Profile) e
 	if base == "" {
 		// The link is the entire message. Sending mail whose only button goes
 		// nowhere trains people to ignore activation mail.
-		slog.Warn("auth: activation skipped — APP_BASE_URL unset", "profile", p.ID)
+		slog.Warn("auth: activation skipped — APP_URL unset", "profile", p.ID)
 		return errActivationUnavailable
 	}
 	raw, err := randomURLToken(32)

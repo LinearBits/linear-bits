@@ -105,33 +105,8 @@ func TestApplyCreditPackCheckoutSessionMissingProfileID(t *testing.T) {
 	}
 }
 
-func TestCreditPackCatalogRespectsConfiguredPriceIDs(t *testing.T) {
-	packs := CreditPackCatalog("price_50")
-	if len(packs) != 1 {
-		t.Fatalf("expected 1 pack, got %d", len(packs))
-	}
-	pack := packs[0]
-	if pack.ID != "pack_50" {
-		t.Fatalf("pack id = %q, want pack_50", pack.ID)
-	}
-	if pack.Credits != 50 {
-		t.Fatalf("pack credits = %d, want 50", pack.Credits)
-	}
-	if pack.PriceCents != 500 {
-		t.Fatalf("pack price_cents = %d, want 500", pack.PriceCents)
-	}
-	if pack.PriceID != "price_50" {
-		t.Fatalf("pack priceID = %q, want price_50", pack.PriceID)
-	}
-	// An unconfigured pack (no price ID) is not purchasable.
-	if got := CreditPackCatalog("")[0].PriceID; got != "" {
-		t.Fatalf("unconfigured pack priceID = %q, want empty", got)
-	}
-}
-
 func TestRetiredApplyCreditPackIsNotAdvertisedOrSold(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
-	h.creditPack50 = "price_retired_pack"
 	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)

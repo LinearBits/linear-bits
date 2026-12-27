@@ -82,9 +82,6 @@ import {
   type ShellBlock,
 } from './buildSeoAssetsShellBase.mts';
 
-/** Unused per-route H1 override map kept empty for shared shell builder. */
-const ROUTE_H1: Partial<Record<SeoRoute['key'], string>> = {};
-
 export type TrackCourseEntry = Readonly<{
   course: Course;
   topics: readonly Course[];
@@ -354,7 +351,7 @@ function routeTableShells(
         ctx.origin,
         route,
         routeBlocks[route.key]?.() ?? [],
-        ROUTE_H1[route.key],
+        undefined,
         routeExtraNodes[route.key]?.(),
       );
     }

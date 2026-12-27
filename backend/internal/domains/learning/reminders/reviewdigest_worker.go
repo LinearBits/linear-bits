@@ -61,7 +61,7 @@ func reviewDigestConfigFromEnv(baseURL string) reviewDigestConfig {
 		UnsubscribeBaseURL: config.LoadOrigins().APIPublicURL,
 	}
 	if cfg.BaseURL == "" {
-		cfg.BaseURL = strings.TrimSpace(firstNonEmptyEnv("APP_BASE_URL", "APP_URL"))
+		cfg.BaseURL = strings.TrimSpace(firstNonEmptyEnv("APP_URL", "PUBLIC_APP_URL", "APP_BASE_URL"))
 	}
 	// The window is a half-open range of local hours and must not cross local
 	// midnight: withinSendWindow does not wrap, so an unclamped 22:00 + 3h would

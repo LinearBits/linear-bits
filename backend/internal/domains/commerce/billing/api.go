@@ -62,7 +62,6 @@ type Handler struct {
 	countryPriceBookLookup func(context.Context, string, string) bool
 	accessReadiness        *regionalAccessReadinessCache
 	frozenPortal           *frozenPortalCache
-	creditPack50           string
 	appURL                 string
 	allowedOrigins         []string
 	// saveOfferCoupon is the Stripe coupon a cancelling member may accept;
@@ -120,7 +119,6 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config, o
 		frozenPortal:          &frozenPortalCache{},
 		saveOfferLocks:        &profileLockSet{},
 		addonLocks:            &profileLockSet{},
-		creditPack50:          cfg.StripePriceIDCreditsPack50,
 		appURL:                cfg.AppURL,
 		allowedOrigins:        append([]string{}, cfg.AllowedOrigins...),
 		saveOfferCoupon:       cfg.StripeSaveOfferCoupon,
@@ -188,11 +186,6 @@ func (h *Handler) portalConfiguredForState(ctx context.Context, state *BillingSt
 // WebhookEnabled reports whether webhook signature verification is configured.
 func (h *Handler) WebhookEnabled() bool {
 	return h != nil && h.whSec != ""
-}
-
-// creditPackCatalog resolves the credit-pack price ID configured on this handler.
-func (h *Handler) creditPackCatalog() []CreditPack {
-	return CreditPackCatalog(h.creditPack50)
 }
 
 // Register mounts the billing surface.

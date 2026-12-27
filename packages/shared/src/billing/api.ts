@@ -10,7 +10,6 @@ import type {
   BillingCatalog,
   BillingMe,
   CheckoutSession,
-  CreditPack,
   PlanId,
   BillingInterval,
   BillingPriceBook,
@@ -85,16 +84,6 @@ export async function fetchBillingPurchases(): Promise<Array<Record<string, unkn
   return res.data.purchases;
 }
 
-export async function fetchCreditPacks(): Promise<CreditPack[]> {
-  const res = requireDocument(
-    await platformFetchStatus<{ packs: CreditPack[] }>('/api/billing/credits/packs'),
-    ['packs'],
-  );
-  if (!res.ok) throw new Error(res.error);
-  if (!Array.isArray(res.data.packs)) throw new Error(EMPTY_RESPONSE_ERROR_MESSAGE);
-  return res.data.packs;
-}
-
 export async function startCheckout(
   planId: PlanId | 'starter' | 'pro',
   interval: BillingInterval = 'month',
@@ -140,23 +129,6 @@ export async function startOfferCheckout(
       quantity,
       success_url: urls?.success_url ?? `${origin}/profile?billing=success`,
       cancel_url: urls?.cancel_url ?? `${origin}/profile?billing=cancel`,
-    }),
-  });
-}
-
-export async function startCreditPackCheckout(
-  packId: string,
-  urls?: { success_url?: string; cancel_url?: string },
-  idempotencyKey?: string,
-): Promise<FetchResult<CheckoutSession>> {
-  const origin = typeof location !== 'undefined' ? location.origin : '';
-  return platformFetchStatus<CheckoutSession>('/api/billing/credits/checkout', {
-    method: 'POST',
-    headers: { 'Idempotency-Key': checkoutAttemptKeyForRequest(idempotencyKey) },
-    body: JSON.stringify({
-      packId,
-      success_url: urls?.success_url ?? `${origin}/hub?credits=success`,
-      cancel_url: urls?.cancel_url ?? `${origin}/hub?credits=cancel`,
     }),
   });
 }

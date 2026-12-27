@@ -58,7 +58,6 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
   {
     scope: 'jobs:read',
     tools: [
-      'search_jobs',
       'get_job',
       'list_matches',
       'list_applications',
@@ -83,7 +82,6 @@ const FALLBACK_TOOLS_BY_SCOPE: ReadonlyArray<{ scope: string; tools: readonly st
     tools: [
       'save_job',
       'decide_match',
-      'set_autopilot',
       'update_application_note',
       'create_application',
       'update_application',

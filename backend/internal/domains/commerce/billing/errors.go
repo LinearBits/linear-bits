@@ -18,10 +18,6 @@ var (
 	// ErrCycleNotConfigured rejects a checkout for a cycle the plan does not sell
 	// (no resolvable Stripe price) — never silently bill a different cycle.
 	ErrCycleNotConfigured = errors.New("this billing cycle is not available for this plan")
-	// ErrAnnualBillingNotConfigured is the pre-plan_prices name for
-	// ErrCycleNotConfigured. Kept as an alias so callers matching on it — and
-	// any client parsing the old message — keep working for one release.
-	ErrAnnualBillingNotConfigured = ErrCycleNotConfigured
 	// ErrInvalidInterval rejects an interval outside week/month/year.
 	ErrInvalidInterval = errors.New("interval must be week, month, or year")
 	// ErrInvalidCheckoutUIMode rejects an unknown checkout ui_mode value.

@@ -43,12 +43,10 @@ export {
   fetchBillingMe,
   fetchBillingPurchases,
   fetchBillingUsage,
-  fetchCreditPacks,
   isBillingMeHidden,
   openBillingPortal,
   removeBillingAddon,
   startCheckout,
-  startCreditPackCheckout,
   startOfferCheckout,
 } from './api';
 export type { BillingMeHidden, BillingMeterMeta, BillingUsageResponse } from './api';

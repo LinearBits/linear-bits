@@ -19,7 +19,6 @@ import (
 
 func (h *Handler) registerEngineRoutes(mux httproute.Router) {
 	mux.HandleFunc("GET /api/billing/catalog", h.handleEngineCatalog)
-	mux.HandleFunc("GET /api/billing/catalog/v2", h.handleEngineCatalog) // alias
 	mux.HandleFunc("GET /api/billing/me", h.handleBillingMe)
 	mux.HandleFunc("GET /api/billing/usage", h.handleBillingUsage)
 	mux.HandleFunc("GET /api/billing/purchases", h.handleBillingPurchases)

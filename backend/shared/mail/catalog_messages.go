@@ -10,7 +10,7 @@ var messageSpecs = []MessageSpec{
 		Trigger:    "POST /api/auth/forgot-password — someone asks to recover an account.",
 		Subject:    "Reset your password",
 		SourcePath: "internal/domains/identity/auth/password_reset.go",
-		Notes:      "Carries a one-time credential-bearing link. Skipped entirely when APP_BASE_URL is unset, and the minted token is invalidated if the send fails. The endpoint answers identically whether or not the address exists, so a delivery failure is invisible to the requester.",
+		Notes:      "Carries a one-time credential-bearing link. Skipped entirely when APP_URL is unset, and the minted token is invalidated if the send fails. The endpoint answers identically whether or not the address exists, so a delivery failure is invisible to the requester.",
 		sample: PasswordResetData{
 			ResetURL:  "https://linearbits.com/reset-password?token=sample-token",
 			UserName:  "Ada",
@@ -79,7 +79,7 @@ var messageSpecs = []MessageSpec{
 		Trigger:    "A brand-new account with an email address: password sign-up (POST /api/auth/signup) and a Google or GitHub sign-in that CREATED the account rather than signing into or linking an existing one.",
 		Subject:    "Welcome to LinearBits",
 		SourcePath: "internal/domains/identity/auth/password_reset.go",
-		Notes:      "Phone and wallet sign-ups carry no address and get nothing; an OAuth provider that did not verify an email is treated the same. \"Created\" is the server's word (resolveIdentityTx), so linking a second provider to an existing account never re-welcomes it. Sent on a background goroutine and best-effort: a failure is logged and swallowed so it can never fail the sign-up. The action button appears only when the mail service resolved an app URL (APP_BASE_URL, falling back to APP_URL) and points at /learn/memory/rooms with utm_campaign=email_drip.",
+		Notes:      "Phone and wallet sign-ups carry no address and get nothing; an OAuth provider that did not verify an email is treated the same. \"Created\" is the server's word (resolveIdentityTx), so linking a second provider to an existing account never re-welcomes it. Sent on a background goroutine and best-effort: a failure is logged and swallowed so it can never fail the sign-up. The action button appears only when the mail service resolved an app URL (APP_URL, falling back to PUBLIC_APP_URL then APP_BASE_URL) and points at /learn/memory/rooms with utm_campaign=email_drip.",
 		sample: NotificationData{
 			Label:     "Welcome",
 			Preheader: "Visualize algorithms frame by frame, run code in your browser, and start your first interview drill.",

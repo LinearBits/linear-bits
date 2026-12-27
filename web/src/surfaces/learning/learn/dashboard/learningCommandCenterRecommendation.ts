@@ -5,7 +5,7 @@ import type { Item } from '@/content/types';
 import { selectLearningRecommendation } from '@/domain/learn/recommendations';
 import { buildRecommendationSignals } from '@/domain/learn/recommendationSignals';
 import { useServerRecommendations } from '@/hooks/useServerRecommendations';
-import { useSkillMasteryMap } from '@/hooks/useSkillMastery';
+import { useSkillMastery } from '@/hooks/useSkillMastery';
 import { track } from '@/lib/analytics/track';
 import type { ProgressData, SrsCard } from '@/store/persistence';
 import { recordLearningEvent } from '@/store/persistence/learningEventQueue';
@@ -47,7 +47,8 @@ export function useCommandCenterRecommendation({
     accountId: string | null;
     id: string;
   } | null>(null);
-  const skillMastery = useSkillMasteryMap();
+  const { mastery, loading: masteryLoading } = useSkillMastery();
+  const skillMastery = masteryLoading ? undefined : mastery;
   const { recommendations: serverRecommendations } = useServerRecommendations();
   // The catalog walk is split from the cheap assembly so a review coming due, a
   // mission change or a profile edit does not walk every item again.

@@ -18,8 +18,7 @@
 //   - internal/transport               -> edge
 //   - internal/archtest                -> test-only
 //
-// frozenPlatformToDomain is EMPTY. frozenDomainEdges lists the cross-domain
-// imports that remain, each with the reason beside it; the list only shrinks.
+// frozenPlatformToDomain and frozenDomainEdges are EMPTY.
 package archtest
 
 import (

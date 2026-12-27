@@ -123,7 +123,3 @@ def encode_texts(
     if chosen == "hashing":
         return hashing_embed(texts, dim=space.dim)
     raise RuntimeError("Local sentence transformer models have been retired")
-
-
-def clear_embedding_cache() -> None:
-    """Compatibility hook for callers that previously cleared local models."""

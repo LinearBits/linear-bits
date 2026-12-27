@@ -54,7 +54,7 @@ export const PRODUCT_APPS: readonly ProductApp[] = [
     id: 'memory',
     label: 'Memory Palaces',
     blurb: 'Walkable memory palaces',
-    homePath: '/erp/palaces',
+    homePath: '/learn/memory/worlds',
     url: rootAware(memoryAppUrl),
   },
 ];

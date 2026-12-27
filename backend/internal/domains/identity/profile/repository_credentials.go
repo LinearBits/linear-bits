@@ -140,7 +140,7 @@ func (r *Repository) OpenAIKeyStatus(ctx context.Context, profileID string) (Ope
 	}
 	return OpenAIKeyIntegrationStatus{
 		Configured: true,
-		Hint:       crypto.OpenAIKeyHint(key),
+		Hint:       crypto.SecretHint(key),
 	}, nil
 }
 

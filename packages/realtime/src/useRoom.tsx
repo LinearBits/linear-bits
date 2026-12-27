@@ -798,7 +798,4 @@ export function useGameRoom(): GameRoomApi {
   return ctx;
 }
 
-/** Alias for {@link useGameRoom} — preferred in new canvas/collab code. */
-export const useRoom = useGameRoom;
-
 export type RoomApi = GameRoomApi;

@@ -216,7 +216,7 @@ func (h *Handler) inviteCompByEmail(
 	base := strings.TrimRight(mailer.AppBaseURL(), "/")
 	if base == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable,
-			"APP_BASE_URL is unset, so the redemption link would go nowhere.")
+			"APP_URL is unset, so the redemption link would go nowhere.")
 		return
 	}
 	raw, err := newCompToken()
@@ -307,7 +307,7 @@ func (h *Handler) handleResendComp(w http.ResponseWriter, r *http.Request) {
 	base := strings.TrimRight(mailer.AppBaseURL(), "/")
 	if base == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable,
-			"APP_BASE_URL is unset, so the redemption link would go nowhere.")
+			"APP_URL is unset, so the redemption link would go nowhere.")
 		return
 	}
 	res, err := h.resendCompTx(r.Context(), actor, r, mailer, base, id, compResendRef(actor, r))

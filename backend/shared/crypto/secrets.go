@@ -357,9 +357,6 @@ func SecretHint(key string) string {
 	return string(runes[len(runes)-4:])
 }
 
-// OpenAIKeyHint is retained for the legacy OpenAI-only integration response.
-func OpenAIKeyHint(key string) string { return SecretHint(key) }
-
 // ValidateProviderAPIKey performs provider-neutral safety checks before a
 // credential is encrypted. Provider keys are opaque and their prefixes can
 // change, so validation deliberately avoids brittle vendor-specific formats.

@@ -27,7 +27,9 @@ vi.mock('@/surfaces/learning/learn/marks/useProblemMarksAccount', () => ({
 vi.mock('@/hooks/useServerRecommendations', () => ({
   useServerRecommendations: () => ({ recommendations: [recommendation], status: 'ready' }),
 }));
-vi.mock('@/hooks/useSkillMastery', () => ({ useSkillMasteryMap: () => ({}) }));
+vi.mock('@/hooks/useSkillMastery', () => ({
+  useSkillMastery: () => ({ mastery: {}, loading: false, failed: false }),
+}));
 vi.mock('@/domain/learn/recommendationSignals', () => ({
   buildRecommendationSignals: () => ({}),
 }));

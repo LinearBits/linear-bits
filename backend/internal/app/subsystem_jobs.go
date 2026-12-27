@@ -247,10 +247,7 @@ func openJobsSubsystem(
 		},
 	}
 	rt, err := jobcontract.Open(deps, jobcontract.Config{
-		IngestEnabled:        cfg.JobsIngestEnabled,
-		ITOnly:               cfg.JobsITOnly,
-		PriorityAlertSources: cfg.JobsPriorityAlertSources,
-		HostManagedMCP:       true,
+		HostManagedMCP: true,
 	})
 	if err != nil {
 		if requested || !errors.Is(err, jobcontract.ErrNotCompiled) {

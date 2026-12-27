@@ -145,12 +145,12 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 	}
 	onlyLearn := grant("learn:read")
 	tools := toolNames(onlyLearn)
-	if !tools["search_learning"] || tools["search_jobs"] || tools["search_erp"] {
+	if !tools["search_learning"] || tools["list_applications"] || tools["search_erp"] {
 		t.Fatal("Learn grant crossed product boundaries")
 	}
 	all := grant("jobs:read learn:read workspace:read erp:read")
 	tools = toolNames(all)
-	for _, name := range []string{"search_learning", "search_workspace", "search_jobs", "list_erp_workspaces", "search_erp"} {
+	for _, name := range []string{"search_learning", "search_workspace", "list_applications", "list_erp_workspaces", "search_erp"} {
 		if !tools[name] {
 			t.Fatalf("missing tool %s", name)
 		}

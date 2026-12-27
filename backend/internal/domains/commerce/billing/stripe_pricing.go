@@ -44,15 +44,6 @@ func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Pro
 	}
 	priceID := strings.TrimSpace(offer.StripePriceID)
 	if priceID == "" {
-		// Legacy env-backed pack alias
-		for _, cp := range h.creditPackCatalog() {
-			if cp.ID == offerID && cp.PriceID != "" {
-				priceID = cp.PriceID
-				break
-			}
-		}
-	}
-	if priceID == "" {
 		return "", "", ErrInvalidCreditPack
 	}
 	quantity = boundOfferQuantity(quantity, offer.MaxQuantity)

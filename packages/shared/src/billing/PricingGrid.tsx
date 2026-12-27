@@ -3,7 +3,13 @@ import { fetchBillingCatalog } from './api';
 import { planDisplayName } from './helpers';
 import { formatMinorAmount } from './money';
 import { useUpgrade } from './hooks';
-import { isBillingPriceBook, type BillingPlan, type BillingPriceBook, type PlanId } from './types';
+import {
+  isBillingPriceBook,
+  type BillingInterval,
+  type BillingPlan,
+  type BillingPriceBook,
+  type PlanId,
+} from './types';
 import { billingAmount, billingButton, billingCard } from './billingStyles';
 
 const CYCLE_SUFFIX: Record<string, string> = { week: 'wk', month: 'mo', year: 'yr' };
@@ -13,12 +19,6 @@ function formatPrice(cents: number, interval = 'month', currency?: string): stri
   const amount = formatMinorAmount(cents, currency, { trimWhole: true });
   return `${amount}/${CYCLE_SUFFIX[interval] ?? 'mo'}`;
 }
-
-// Canonical cycle type lives in ./types (weekly is sold too). Imported for local
-// use and re-exported so existing importers of this module keep resolving it.
-import type { BillingInterval } from './types';
-
-export type { BillingInterval };
 
 export type PricingGridProps = {
   /** Highlight a plan (e.g. min plan for a feature). */
