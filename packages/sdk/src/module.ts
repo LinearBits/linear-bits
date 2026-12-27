@@ -354,8 +354,12 @@ export interface EntitySurface {
   readonly backendModules?: readonly string[] | undefined;
   /** Quick-fill form presets shown on new-record forms. */
   readonly presets?: readonly EntityFormPreset[] | undefined;
+  /** Presets kept in their own chunk and read when a create form opens. Use it for more than a few. */
+  readonly loadPresets?: (() => Promise<readonly EntityFormPreset[]>) | undefined;
   /** One-click starter templates installable into this entity table. */
   readonly starterTemplates?: readonly EntityStarterTemplate[] | undefined;
+  /** Starters kept in their own chunk and read when their gallery opens. */
+  readonly loadStarterTemplates?: (() => Promise<readonly EntityStarterTemplate[]>) | undefined;
 }
 
 export type LazyComponentModule<P = Record<string, never>> = {
