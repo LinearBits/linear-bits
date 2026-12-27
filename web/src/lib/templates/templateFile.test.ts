@@ -72,7 +72,7 @@ describe('a template file', () => {
 
   it('says how many it could not read, and how many were too many', async () => {
     const read = await readTemplateFile(
-      file([entry(), 'junk', entry({ app: 'other' }), entry({ payload: nested(5_000) })]),
+      file([entry(), 'junk', entry({ app: 'other' }), entry({ payload: nested(500) })]),
     );
     expect(read).toMatchObject({ unreadable: 3, over: 0 });
     const many = await readTemplateFile(

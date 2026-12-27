@@ -483,6 +483,8 @@ register(
     'TestCompanyDirectoryKeepsMislinkedFeedBoardsApart',
     'TestCompanyListRetainsPausedBoardCoverage',
     'TestMockInterviewLifecycle',
+    'TestOfferExpiryAndRoundDateCanBeCleared',
+    'TestCreateCoverLetterOnlyLinksJobsTheMemberMaySee',
     'TestProfileAndPreferenceExtrasRoundTrip',
     'TestReviewHardeningRepository',
     'TestSearchRolesSplitPreferencesAndTagApplications',
@@ -794,6 +796,7 @@ register(hermetic, 'github.com/LinearBits/linear-job/resume', 'TEST_DATABASE_URL
   'TestSnapshotRenameKeepsKindAndNote',
   'TestResumeVariantCapAndClampedFields',
   'TestStaleResumeSaveIsRefused',
+  'TestCustomizeLinksOnlyJobsTheMemberMaySee',
 ]);
 
 // The embedded ERP (backend/erp) runs inside this module. Its integration suite needs a database
