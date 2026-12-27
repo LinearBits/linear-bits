@@ -62,7 +62,7 @@ function GuideExample({ skill, example }: { skill: TechSkillDef; example: TechGu
             tabIndex={0}
             type="button"
             aria-label={`Copy ${example.title}`}
-            onClick={() => copy(example.code)}
+            onClick={() => void copy(example.code)}
           >
             {copied ? (
               <CheckIcon className="size-3.5" aria-hidden />
