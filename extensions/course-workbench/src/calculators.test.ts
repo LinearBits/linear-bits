@@ -56,7 +56,7 @@ describe('toolkit calculator presets', () => {
         { items: 5000, frontPops: 1000, lookups: 2000 },
         'Algorithmic speedup',
       ),
-    ).toBe('2,500x faster');
+    ).toBe('3,167x faster');
   });
 
   it('agrees counted nouns with their counts', () => {
@@ -101,8 +101,28 @@ describe('toolkit calculator presets', () => {
     );
     const growth = evaluateCalculator('go-slice-growth', { appends: 1025, initialCap: 0 });
     expect(growth.metrics.find((entry) => entry.label === 'Final slice header')?.sub).toBe(
-      `Slack slots: ${formatNumber(255)}`,
+      `Slack slots: ${formatNumber(207)}`,
     );
+  });
+
+  it('sizes an ArrayDeque the way the JDK grows it', () => {
+    const deque = (count: number) =>
+      evaluateCalculator('java-memory-layout', { count, container: 'array-deque' }).metrics[0]?.sub;
+    expect(deque(16)).toBe(`${formatNumber(24 + 17 * 4 + 16 * 16)} bytes for 16 ints`);
+    expect(deque(17)).toBe(`${formatNumber(24 + 36 * 4 + 17 * 16)} bytes for 17 ints`);
+    expect(deque(10_000)).toBe(
+      `${formatNumber(24 + 14_310 * 4 + 160_000)} bytes for ${formatNumber(10_000)} ints`,
+    );
+  });
+
+  it('stops popping when the list is empty', () => {
+    const [list] = evaluateCalculator('python-container-cost', {
+      items: 500,
+      frontPops: 5000,
+      lookups: 0,
+    }).metrics;
+    expect(list?.value).toBe(`${formatNumber((500 * 499) / 2)} ops`);
+    expect(list?.sub).toBe('Stops after 500 pops: the list is empty');
   });
 
   it('returns no figures for a preset it does not know', () => {
@@ -131,7 +151,10 @@ describe('toolkit calculator presets', () => {
       ['ds-operations', { elements: 1e12, loadFactor: 0, heapNode: -5 }],
       ['ds-operations', { elements: -10, loadFactor: 150, heapNode: 1e9 }],
       ['system-capacity', { dauMillions: -5, readsPerDay: -1, writesPerDay: -1, payloadKb: -1 }],
-      ['system-capacity', { dauMillions: 1e9, readsPerDay: 1e9, writesPerDay: 1e9, payloadKb: 1e9 }],
+      [
+        'system-capacity',
+        { dauMillions: 1e9, readsPerDay: 1e9, writesPerDay: 1e9, payloadKb: 1e9 },
+      ],
       ['sla-availability', { syncHops: -5, serviceNines: 150 }],
       ['sla-availability', { syncHops: 1e9, serviceNines: -10, redundancy: 'active-active' }],
       ['go-slice-growth', { appends: 1e9, initialCap: -5 }],

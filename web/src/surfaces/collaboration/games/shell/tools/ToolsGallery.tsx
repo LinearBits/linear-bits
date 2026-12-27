@@ -88,7 +88,9 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
                       </span>
                       <span
                         className="erp-num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[length:var(--fs-2xs)] font-black text-white"
-                        style={{ backgroundColor: tool.accent }}
+                        style={{
+                          backgroundColor: `color-mix(in oklab, ${tool.accent} 70%, black)`,
+                        }}
                       >
                         <UsersIcon aria-hidden="true" className="h-3 w-3" />
                         {tool.minTeam}+
@@ -98,7 +100,7 @@ export function ToolsGallery({ onOpen }: { onOpen: (tool: ToolId) => void }) {
                     <p className="text-sm font-medium leading-6 text-ink2">{copy.desc}</p>
                     <span
                       className="mt-auto inline-flex items-center gap-1.5 pt-1 text-sm font-black transition-all group-hover:gap-2.5 motion-reduce:transition-none"
-                      style={{ color: tool.accent }}
+                      style={{ color: `color-mix(in oklab, ${tool.accent} 45%, var(--text))` }}
                     >
                       {copy.cta}
                       <ArrowRightIcon aria-hidden="true" className="h-4 w-4 rtl:-scale-x-100" />
