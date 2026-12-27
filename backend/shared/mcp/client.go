@@ -428,27 +428,44 @@ func (c *Client) Discover(ctx context.Context) (*DiscoverResult, error) {
 			seenCursors[out.NextCursor] = struct{}{}
 			cursor = out.NextCursor
 		}
-		if raw, err := c.doRPC(ctx, nextID, "resources/templates/list", map[string]any{}); err == nil {
-			nextID++
-			var out struct {
-				ResourceTemplates []ResourceTemplate `json:"resourceTemplates"`
-			}
-			if json.Unmarshal(raw, &out) == nil {
-				res.ResourceTemplates = out.ResourceTemplates
-			}
-		}
+		res.ResourceTemplates = listOptional[ResourceTemplate](ctx, c, &nextID, "resources/templates/list", "resourceTemplates")
 	}
 	if _, hasPrompts := res.Capabilities["prompts"]; hasPrompts {
-		if raw, err := c.doRPC(ctx, nextID, "prompts/list", map[string]any{}); err == nil {
-			var out struct {
-				Prompts []Prompt `json:"prompts"`
-			}
-			if json.Unmarshal(raw, &out) == nil {
-				res.Prompts = out.Prompts
-			}
-		}
+		res.Prompts = listOptional[Prompt](ctx, c, &nextID, "prompts/list", "prompts")
 	}
 	return res, nil
+}
+
+// listOptional reads every page of an optional listing. A page that fails ends
+// the listing with what was read so far: discovery still succeeds without it.
+func listOptional[T any](ctx context.Context, c *Client, nextID *int, method, field string) []T {
+	const maxItems = 1000
+	items := []T{}
+	params := map[string]any{}
+	seen := map[string]bool{}
+	for page := 0; page < maxDiscoveryPages; page++ {
+		raw, err := c.doRPC(ctx, *nextID, method, params)
+		*nextID++
+		if err != nil {
+			return items
+		}
+		var out map[string]json.RawMessage
+		var batch []T
+		if json.Unmarshal(raw, &out) != nil || json.Unmarshal(out[field], &batch) != nil {
+			return items
+		}
+		items = append(items, batch...)
+		if len(items) >= maxItems {
+			return items[:maxItems]
+		}
+		var cursor string
+		if json.Unmarshal(out["nextCursor"], &cursor) != nil || cursor == "" || seen[cursor] {
+			return items
+		}
+		seen[cursor] = true
+		params = map[string]any{"cursor": cursor}
+	}
+	return items
 }
 
 // CallTool initializes (if needed) and calls a single tool on the remote MCP server.

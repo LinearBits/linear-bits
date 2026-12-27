@@ -68,6 +68,7 @@ export const ButtonBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <button
             tabIndex={0}
             key={s}
+            aria-pressed={style === s}
             onClick={() => onUpdate({ props: { ...block.props, style: s } })}
             className={`px-2.5 py-1 rounded-md capitalize font-medium transition-all ${
               style === s
@@ -101,9 +102,11 @@ export const RatingBlock = ({ block, onUpdate }: BlockComponentProps) => {
             tabIndex={0}
             key={i}
             type="button"
-            aria-label={`Rate ${i + 1} of ${maxRating}`}
+            aria-label={`Rate ${i + 1} of ${maxRating}${rating === i + 1 ? ', press to clear' : ''}`}
             aria-pressed={i < rating}
-            onClick={() => onUpdate({ props: { ...block.props, rating: i + 1 } })}
+            onClick={() =>
+              onUpdate({ props: { ...block.props, rating: rating === i + 1 ? 0 : i + 1 } })
+            }
             className="p-0.5 hover:scale-110 transition-all active:scale-95"
           >
             <StarIcon
@@ -207,7 +210,7 @@ export const StepsBlock = ({ block, onUpdate }: BlockComponentProps) => {
                     type="button"
                     aria-label={`Remove step ${i + 1}`}
                     onClick={() => removeStep(i)}
-                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                    className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
                   >
                     <Trash2Icon className="w-3 h-3" />
                   </button>
@@ -294,7 +297,7 @@ export const TimelineBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 type="button"
                 aria-label={`Remove timeline item ${i + 1}`}
                 onClick={() => removeItem(i)}
-                className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all ms-auto"
+                className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all ms-auto"
               >
                 <Trash2Icon className="w-3 h-3" />
               </button>

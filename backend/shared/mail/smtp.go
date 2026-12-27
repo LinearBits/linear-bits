@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 const maxSMTPDeadline = 15 * time.Second
@@ -159,6 +160,19 @@ func (s *SMTPSender) send(ctx context.Context, m Message) error {
 	return nil
 }
 
+// headerAddress encodes a display name that is not plain ASCII; raw UTF-8 in
+// an address header is refused or garbled by servers without SMTPUTF8.
+func headerAddress(value string) string {
+	if strings.IndexFunc(value, func(r rune) bool { return r > unicode.MaxASCII }) < 0 {
+		return value
+	}
+	address, err := mail.ParseAddress(value)
+	if err != nil {
+		return value
+	}
+	return address.String()
+}
+
 // buildSMTPMessage writes an RFC 5322 message. The subject is RFC 2047
 // encoded (subjects carry em dashes and accented names), both bodies are
 // quoted-printable (the HTML has style lines far past SMTP's 998-octet limit,
@@ -170,8 +184,8 @@ func buildSMTPMessage(from, to, subject, htmlBody, textBody, listUnsubscribeURL,
 		return "", err
 	}
 	headers := []string{
-		"From: " + from,
-		"To: " + to,
+		"From: " + headerAddress(from),
+		"To: " + headerAddress(to),
 		"Subject: " + mime.QEncoding.Encode("utf-8", subject),
 		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
 		"Message-ID: " + newMessageID(from),

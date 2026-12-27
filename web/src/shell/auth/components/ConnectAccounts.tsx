@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { KeyRoundIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { formatAuthError } from '../formatAuthError';
@@ -63,19 +63,19 @@ export function ConnectAccounts({
 
   const normalizedPhone = phone.trim().replace(/[\s().-]/g, '');
 
-  const submitPhoneLink = async () => {
+  const submitPhoneLink = async (resend = false) => {
     onError(null);
     if (!otpChallenge && !PHONE_RE.test(normalizedPhone)) {
       onError(s.invalidPhone);
       return;
     }
-    if (otpChallenge && !OTP_RE.test(otpCode.trim())) {
+    if (otpChallenge && !resend && !OTP_RE.test(otpCode.trim())) {
       onError(s.invalidCode);
       return;
     }
     setBusy(true);
     try {
-      if (!otpChallenge) {
+      if (!otpChallenge || resend) {
         const result = await startPhoneOtp(normalizedPhone, phoneChannel);
         if (result.error || !result.challengeId) {
           onError(formatAuthError(result.error ?? 'Unable to send a verification code.'));
@@ -98,6 +98,11 @@ export function ConnectAccounts({
     } finally {
       setBusy(false);
     }
+  };
+
+  const onPhoneFormSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!busy) void submitPhoneLink();
   };
 
   const startProvider = (start: () => { error?: string }) => () => {
@@ -168,7 +173,7 @@ export function ConnectAccounts({
               {s.phoneConnected}
             </p>
           ) : otpChallenge ? (
-            <div className="space-y-2">
+            <form className="space-y-2" onSubmit={onPhoneFormSubmit}>
               <p className="text-xs text-ink3">
                 {s.codeSentTo} <span className="font-semibold text-ink">{phone}</span>{' '}
                 {s.viaChannel[phoneChannel]}.
@@ -191,9 +196,8 @@ export function ConnectAccounts({
               <div className="flex items-center gap-2">
                 <button
                   tabIndex={0}
-                  type="button"
+                  type="submit"
                   disabled={busy || !OTP_RE.test(otpCode.trim())}
-                  onClick={() => void submitPhoneLink()}
                   className="min-h-8 flex-1 rounded-lg bg-accent px-2.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {busy ? s.verifyingCode : s.verifyAndConnect}
@@ -212,9 +216,18 @@ export function ConnectAccounts({
                   {s.changePhone}
                 </button>
               </div>
-            </div>
+              <button
+                tabIndex={busy ? -1 : 0}
+                type="button"
+                disabled={busy}
+                onClick={() => void submitPhoneLink(true)}
+                className="min-h-8 rounded-lg px-2 text-xs font-medium text-ink3 hover:bg-panel disabled:opacity-50"
+              >
+                {s.resendCode}
+              </button>
+            </form>
           ) : (
-            <div className="space-y-2">
+            <form className="space-y-2" onSubmit={onPhoneFormSubmit}>
               <p className="text-xs text-ink3">{s.connectPhoneHint}</p>
               <AuthField
                 id={phoneId}
@@ -254,14 +267,13 @@ export function ConnectAccounts({
               ) : null}
               <button
                 tabIndex={0}
-                type="button"
+                type="submit"
                 disabled={busy || !PHONE_RE.test(normalizedPhone)}
-                onClick={() => void submitPhoneLink()}
                 className="min-h-8 w-full rounded-lg bg-accent px-2.5 text-xs font-semibold text-[var(--accent-contrast)] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy ? s.sendingCode : s.sendCode}
               </button>
-            </div>
+            </form>
           )}
         </div>
       ) : null}

@@ -188,7 +188,7 @@ func (h *Handler) handleInterviewSessionPatch(w http.ResponseWriter, r *http.Req
 	// Notes are the only large field; the cap leaves room for them JSON-escaped.
 	var raw json.RawMessage
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4*maxInterviewOpsNotes)).Decode(&raw); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "the notes are too long to save")
 		return
 	}
 	patch, err := parseInterviewSessionPatch(def, raw)

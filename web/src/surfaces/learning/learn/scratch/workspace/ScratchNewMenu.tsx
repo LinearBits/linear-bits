@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BookOpenIcon,
@@ -341,7 +342,7 @@ export function ScratchNewMenu({
               </span>
             </span>
             <span className="rounded bg-accent/20 px-1.5 py-0.5 font-mono text-3xs text-accent">
-              ⌘I
+              {chordHint('⌘I')}
             </span>
           </button>
 

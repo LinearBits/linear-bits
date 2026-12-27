@@ -261,6 +261,7 @@ export function ProfilesSection() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !isImeComposing(e)) saveProfile();
             }}
+            aria-label="Profile name"
             placeholder="Profile name…"
             className={cn(
               'h-8 min-w-0 flex-1 rounded-md border border-edge bg-secondary px-2 text-ink outline-none placeholder:text-muted-foreground focus:border-[var(--focus-ring)]',

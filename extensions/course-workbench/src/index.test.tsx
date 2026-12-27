@@ -992,6 +992,25 @@ describe('course-workbench platform module', () => {
     fireEvent.click(next);
     expect(screen.getByText('Step 2 of 2: Append')).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Previous step' }));
+
+    const first = within(screen.getByRole('list', { name: 'Execution steps' })).getAllByRole(
+      'button',
+    )[0]!;
+    first.focus();
+    fireEvent.click(first);
+    expect(screen.getByText(/^Step 1 of 2/)).toBeTruthy();
+    expect(document.activeElement).toBe(first);
+  });
+
+  it('brings a deck left open overnight to the new day', async () => {
+    renderWorkbench({ initialState: { 'last-tab': 'flashcards' } });
+    await screen.findByText('When are defer arguments evaluated?');
+    fireEvent.click(screen.getByRole('button', { name: 'Show answer' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Good · 1 day' }));
+    expect(screen.getByText('0 due')).toBeTruthy();
+    vi.setSystemTime(new Date(NOW).getTime() + 86_400_000);
+    fireEvent(document, new Event('visibilitychange'));
+    expect(screen.getByText('1 due')).toBeTruthy();
   });
 
   it('leads its module page with an h1 and keeps drawer headings under the drawer', async () => {

@@ -517,7 +517,7 @@ describe('IdeaBoardCollabOverlay', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Delete thread' }));
     expect(readComments(doc)).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: /Delete thread and 1 replies/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Delete thread and 1 reply/ }));
     expect(readComments(doc)).toHaveLength(0);
   });
 

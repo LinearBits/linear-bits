@@ -1,3 +1,4 @@
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 import { utf8Bytes } from '@/store/persistence/sync/requestBudget';
@@ -68,13 +69,7 @@ export function exportScratchFile(
 function triggerFileDownload(filename: string, content: string, mimeType: string): boolean {
   if (typeof document === 'undefined') return false;
   try {
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadBlob(filename, new Blob([content], { type: mimeType }));
     return true;
   } catch {
     return false;

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiCoachDrawer } from './AiCoachDrawer';
 import { closeAiCoachDrawer, openAiCoachDrawer } from '@/store/study/aiCoachDrawerStore';
@@ -26,13 +26,14 @@ const mockCreateThread = vi.fn();
 const mockGetThread = vi.fn();
 const mockStreamMessage = vi.fn();
 const mockConfirmTool = vi.fn();
+const mockDeleteThread = vi.fn();
 
 vi.mock('@/platform/api/aiCoachChatApi', () => ({
   getAiCoachStatus: (...args: unknown[]) => mockGetStatus(...args),
   listAiCoachThreads: (...args: unknown[]) => mockListThreads(...args),
   createAiCoachThread: (...args: unknown[]) => mockCreateThread(...args),
   getAiCoachThread: (...args: unknown[]) => mockGetThread(...args),
-  deleteAiCoachThread: vi.fn(),
+  deleteAiCoachThread: (...args: unknown[]) => mockDeleteThread(...args),
   streamAiCoachMessage: (...args: unknown[]) => mockStreamMessage(...args),
   confirmAiCoachTool: (...args: unknown[]) => mockConfirmTool(...args),
 }));
@@ -343,5 +344,96 @@ describe('AiCoachDrawer', () => {
     expect((screen.getByPlaceholderText(/Ask about lessons/i) as HTMLTextAreaElement).value).toBe(
       'Walk me through Two Sum',
     );
+  });
+
+  const savedThread = {
+    id: 'saved-1',
+    title: 'Saved conversation',
+    contextKind: 'learn',
+    createdAt: '2026-12-26T12:00:00Z',
+    updatedAt: '2026-12-26T12:00:00Z',
+  };
+
+  it('asks before it deletes a conversation', async () => {
+    mockListThreads.mockResolvedValue([savedThread]);
+    mockGetThread.mockResolvedValue({ thread: savedThread, messages: [] });
+    mockDeleteThread.mockResolvedValue(undefined);
+    const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.stubGlobal('confirm', confirm);
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select conversation' }), {
+      target: { value: 'saved-1' },
+    });
+    const remove = await screen.findByRole('button', { name: 'Delete conversation' });
+
+    fireEvent.click(remove);
+    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    expect(mockDeleteThread).not.toHaveBeenCalled();
+
+    await act(async () => {});
+    fireEvent.click(remove);
+    await waitFor(() => expect(mockDeleteThread).toHaveBeenCalledWith('saved-1'));
+    vi.unstubAllGlobals();
+  });
+
+  it('puts the text back when the server refuses the message', async () => {
+    mockListThreads.mockResolvedValue([savedThread]);
+    mockGetThread.mockResolvedValue({ thread: savedThread, messages: [] });
+    mockStreamMessage.mockRejectedValue(new Error('Daily AI Coach limit reached on your plan.'));
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select conversation' }), {
+      target: { value: 'saved-1' },
+    });
+    await screen.findByRole('button', { name: 'Delete conversation' });
+    const box = screen.getByRole('textbox', { name: 'Message to AI Coach' }) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'Explain two pointers' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+
+    expect((await screen.findByRole('alert')).textContent).toContain('Daily AI Coach limit');
+    await waitFor(() => expect(box.value).toBe('Explain two pointers'));
+  });
+
+  it('puts a repeated message back when only the earlier one was saved', async () => {
+    const earlier = {
+      id: 'm1',
+      threadId: 'saved-1',
+      seq: 1,
+      role: 'user',
+      content: 'continue',
+      createdAt: '2026-12-26T12:00:00Z',
+    };
+    mockListThreads.mockResolvedValue([savedThread]);
+    mockGetThread.mockResolvedValue({ thread: savedThread, messages: [earlier] });
+    mockStreamMessage.mockRejectedValue(new Error('Daily AI Coach limit reached on your plan.'));
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Select conversation' }), {
+      target: { value: 'saved-1' },
+    });
+    await screen.findByText('continue');
+    const box = screen.getByRole('textbox', { name: 'Message to AI Coach' }) as HTMLTextAreaElement;
+    fireEvent.change(box, { target: { value: 'continue' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await screen.findByRole('alert');
+    await waitFor(() => expect(box.value).toBe('continue'));
+  });
+
+  it('keeps text typed while a new conversation was being created', async () => {
+    let refuse: (reason: Error) => void = () => {};
+    mockCreateThread.mockReturnValue(new Promise((_, reject) => (refuse = reject)));
+    openAiCoachDrawer();
+    render(<AiCoachDrawer />);
+    const box = (await screen.findByRole('textbox', {
+      name: 'Message to AI Coach',
+    })) as HTMLTextAreaElement;
+    await waitFor(() => expect(box.disabled).toBe(false));
+    fireEvent.change(box, { target: { value: 'first' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    await waitFor(() => expect(mockCreateThread).toHaveBeenCalled());
+    fireEvent.change(box, { target: { value: 'second thought' } });
+    await act(async () => refuse(new Error('Offline')));
+    expect(box.value).toBe('second thought');
   });
 });

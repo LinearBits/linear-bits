@@ -31,8 +31,9 @@ export const JsonBlock = memo(function JsonBlock({
   variant = 'panel',
   className,
 }: JsonBlockProps) {
-  const copiedFlash = useTimedKey<true>(COPY_FEEDBACK_MS);
-  const copied = copiedFlash.key !== null;
+  const copyFlash = useTimedKey<'copied' | 'failed'>(COPY_FEEDBACK_MS);
+  const copied = copyFlash.key === 'copied';
+  const copyFailed = copyFlash.key === 'failed';
   const text = useMemo(() => formatJsonDisplay(value), [value]);
   const highlighted = useMemo(() => (text ? highlightJson(text) : null), [text]);
   if (!text) return null;
@@ -60,10 +61,10 @@ export const JsonBlock = memo(function JsonBlock({
           type="button"
           onClick={() => {
             void writeClipboardText(text)
-              .then(() => copiedFlash.mark(true))
-              .catch(() => {});
+              .then(() => copyFlash.mark('copied'))
+              .catch(() => copyFlash.mark('failed'));
           }}
-          aria-label={copied ? 'Copied JSON' : 'Copy JSON'}
+          aria-label={copied ? 'Copied JSON' : copyFailed ? 'Could not copy JSON' : 'Copy JSON'}
           className="nodrag absolute right-1.5 top-1.5 z-10 inline-flex items-center gap-1 rounded border border-edge/70 bg-panel/90 px-1.5 py-0.5 text-[10px] font-medium text-ink3 opacity-0 shadow-theme-xs backdrop-blur-sm transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink"
         >
           {copied ? (
@@ -71,7 +72,7 @@ export const JsonBlock = memo(function JsonBlock({
           ) : (
             <CopyIcon className="h-2.5 w-2.5" aria-hidden="true" />
           )}
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? 'Copied' : copyFailed ? 'Copy failed' : 'Copy'}
         </button>
         {pre}
       </div>

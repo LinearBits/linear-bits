@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -144,16 +145,20 @@ type updateAnalyticsIntegrationInput struct {
 	Notes            string  `json:"notes"`
 }
 
-func (in *updateAnalyticsIntegrationInput) normalizeAndValid() bool {
+// normalize trims the input and returns what is wrong with it, or "".
+func (in *updateAnalyticsIntegrationInput) normalize() string {
 	in.PublicIdentifier = strings.TrimSpace(in.PublicIdentifier)
 	in.Notes = strings.TrimSpace(in.Notes)
-	if len(in.PublicIdentifier) > 120 || len(in.Notes) > 500 {
-		return false
+	if utf8.RuneCountInString(in.PublicIdentifier) > 120 {
+		return "public_identifier must be at most 120 characters"
+	}
+	if utf8.RuneCountInString(in.Notes) > 500 {
+		return "notes must be at most 500 characters"
 	}
 	if in.SampleRate < 0 || in.SampleRate > 1 {
-		return false
+		return "sample_rate must be between 0 and 1"
 	}
-	return true
+	return ""
 }
 
 func (h *Handler) handleUpdateAnalyticsIntegration(w http.ResponseWriter, r *http.Request) {
@@ -169,12 +174,16 @@ func (h *Handler) handleUpdateAnalyticsIntegration(w http.ResponseWriter, r *htt
 	var in updateAnalyticsIntegrationInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || !in.normalizeAndValid() {
+	if err := dec.Decode(&in); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid integration payload")
 		return
 	}
 	if err := dec.Decode(new(any)); err != io.EOF {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid integration payload")
+		return
+	}
+	if fault := in.normalize(); fault != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, fault)
 		return
 	}
 
@@ -210,30 +219,31 @@ type createAlertRuleInput struct {
 	Enabled     bool    `json:"enabled"`
 }
 
-func (in *createAlertRuleInput) normalizeAndValid() bool {
+// normalize trims the input and returns what is wrong with it, or "".
+func (in *createAlertRuleInput) normalize() string {
 	in.RuleKey = strings.TrimSpace(in.RuleKey)
 	in.Title = strings.TrimSpace(in.Title)
 	in.MetricKey = strings.TrimSpace(in.MetricKey)
 	if !alertRuleKeyPattern.MatchString(in.RuleKey) || !alertRuleKeyPattern.MatchString(in.MetricKey) {
-		return false
+		return "rule_key and metric_key must match " + alertRuleKeyPattern.String()
 	}
-	if len(in.Title) == 0 || len(in.Title) > 140 {
-		return false
+	if n := utf8.RuneCountInString(in.Title); n == 0 || n > 140 {
+		return "title must be 1 to 140 characters"
 	}
 	switch in.Comparator {
 	case "lt", "lte", "gt", "gte":
 	default:
-		return false
+		return "comparator must be lt, lte, gt or gte"
 	}
 	switch in.Severity {
 	case "info", "warn", "critical":
 	default:
-		return false
+		return "severity must be info, warn or critical"
 	}
 	if in.WindowHours < 1 || in.WindowHours > 720 {
-		return false
+		return "window_hours must be 1 to 720"
 	}
-	return true
+	return ""
 }
 
 func (h *Handler) handleCreateAnalyticsAlertRule(w http.ResponseWriter, r *http.Request) {
@@ -244,12 +254,16 @@ func (h *Handler) handleCreateAnalyticsAlertRule(w http.ResponseWriter, r *http.
 	var in createAlertRuleInput
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&in); err != nil || !in.normalizeAndValid() {
+	if err := dec.Decode(&in); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid alert rule")
 		return
 	}
 	if err := dec.Decode(new(any)); err != io.EOF {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid alert rule")
+		return
+	}
+	if fault := in.normalize(); fault != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, fault)
 		return
 	}
 

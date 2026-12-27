@@ -1,13 +1,16 @@
 import { codeFolding, foldEffect, foldService, foldState, unfoldAll } from '@codemirror/language';
 import type { EditorState, Extension } from '@codemirror/state';
 import type { Command, EditorView } from '@codemirror/view';
-import { styleLangFromId } from './styleFormat';
+import { styleLangFromId } from './styleLiterals';
 
 export type SectionFoldRange = { from: number; to: number };
 
 const GO_HEADER = /^(func|type)\s/;
-const JS_HEADER = /^(export\s+)?(async\s+)?function\s|^class\s/;
-const PY_HEADER = /^def\s|^class\s/;
+const JS_HEADER =
+  /^(export\s+)?(default\s+)?(async\s+)?function[\s*]|^(export\s+)?(default\s+)?(abstract\s+)?class\s|^(export\s+)?(const|let|var)\s+\w+\s*=\s*(async\s*)?(\([^)]*\)|\w+)\s*=>\s*\{/;
+const PY_HEADER = /^(async\s+)?def\s|^class\s/;
+const JAVA_TYPE_HEADER =
+  /^((public|private|protected|static|final|abstract|sealed)\s+)*(class|interface|enum|record)\s/;
 const JAVA_HEADER = /^(public|private|protected)?\s*(static\s+)?[\w<>,\[\]\s]+\s+\w+\s*\(/;
 
 function leadingIndent(line: string): string {
@@ -37,7 +40,7 @@ function isSectionHeader(line: string, lang?: string): boolean {
     case 'python':
       return PY_HEADER.test(t);
     case 'java':
-      return JAVA_HEADER.test(t) || /^class\s/.test(t);
+      return JAVA_HEADER.test(t) || JAVA_TYPE_HEADER.test(t);
     default:
       return /^(func|function|def|class)\s/.test(t);
   }

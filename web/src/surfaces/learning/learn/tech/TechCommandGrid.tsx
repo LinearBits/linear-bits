@@ -16,6 +16,7 @@ import type { TechPrepController } from './useTechPrepController';
 import {
   applyCategoryOrder,
   filterSkillsByDomain,
+  mergeVisibleOrder,
   reorderCategoryIds,
   TECH_DOMAIN_PRESETS,
   type TechDomainPresetId,
@@ -130,6 +131,14 @@ export function TechCommandGrid({
     return list;
   }, [filteredSkills, flatSort, controller.statsBySkill]);
 
+  const saveVisibleOrder = (visibleIds: readonly string[]) => {
+    const everyGroup = categories.map((category) => ({ category, items: [] }));
+    const fullOrder = applyCategoryOrder(everyGroup, controller.categoryOrder).map(
+      (group) => group.category.id,
+    );
+    controller.setCategoryOrder(mergeVisibleOrder(fullOrder, visibleIds));
+  };
+
   const moveCategory = (catId: string, delta: -1 | 1) => {
     const currentIds = orderedGroups
       .map((g) => g.category?.id)
@@ -137,7 +146,7 @@ export function TechCommandGrid({
     const idx = currentIds.indexOf(catId);
     const targetIdx = idx + delta;
     if (idx < 0 || targetIdx < 0 || targetIdx >= currentIds.length) return;
-    controller.setCategoryOrder(reorderCategoryIds(currentIds, catId, currentIds[targetIdx]!));
+    saveVisibleOrder(reorderCategoryIds(currentIds, catId, currentIds[targetIdx]!));
   };
 
   const handleDropCategory = (targetCatId: string) => {
@@ -148,7 +157,7 @@ export function TechCommandGrid({
     const currentIds = orderedGroups
       .map((g) => g.category?.id)
       .filter((id): id is string => Boolean(id));
-    controller.setCategoryOrder(reorderCategoryIds(currentIds, dragCategoryId, targetCatId));
+    saveVisibleOrder(reorderCategoryIds(currentIds, dragCategoryId, targetCatId));
     setDragCategoryId(null);
   };
 

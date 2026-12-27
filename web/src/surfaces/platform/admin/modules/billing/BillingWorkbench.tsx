@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CreditCardIcon, DownloadIcon, RefreshCwIcon, UserRoundIcon } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
@@ -200,7 +201,7 @@ export function BillingWorkbench() {
       toast(
         capped
           ? `Exported the first ${all.length.toLocaleString()} of ${count.toLocaleString()} subscribers (cap ${SUBSCRIBER_EXPORT_CAP.toLocaleString()}). Narrow the filter for the rest.`
-          : `Exported ${all.length.toLocaleString()} subscribers`,
+          : `Exported ${all.length.toLocaleString()} ${plural(all.length, 'subscriber')}`,
         capped ? 'info' : 'good',
       );
     } catch (err) {

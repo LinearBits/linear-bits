@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
+import { get } from 'node:http';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -49,6 +50,13 @@ test('serves committed keys offline without the Memory Language checkout and pre
     assert.ok(Number(response.headers.get('content-length')) > 0);
   }
   assert.equal((await fetch(base + '/catalog/unknown.webp')).status, 404);
+  // `//` is not a URL; it must cost one request, not the server.
+  const { port } = new URL(base);
+  const malformed = await new Promise((resolve, reject) => {
+    get({ host: '127.0.0.1', port, path: '//' }, resolve).on('error', reject);
+  });
+  malformed.resume();
+  assert.equal(malformed.statusCode, 400);
   const local = path.join(
     env.MEMORY_LANGUAGE_DIR,
     'assets/memory-scene-previews',

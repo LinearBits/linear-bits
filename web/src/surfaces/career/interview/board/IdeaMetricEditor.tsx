@@ -1,3 +1,4 @@
+import { isImeComposing } from '@/lib/utils/keyboard';
 import {
   useEffect,
   useMemo,
@@ -75,6 +76,7 @@ export function MetricEditor({ note, board, setEditing }: IdeaNodeBodyProps) {
     focusCard(target);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (isImeComposing(event)) return;
     const field = event.target as HTMLElement;
     if (
       event.key === 'Escape' ||

@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { NotebookPenIcon, ShapesIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { openQuickScratch } from '@/store/learn/quickScratchStore';
@@ -41,7 +42,7 @@ export function ProblemScratchButton({
   };
 
   const label = 'Scratchpad';
-  const title = `Open Scratchpad for ${itemTitle || itemId} (⌘⇧S)`;
+  const title = `Open Scratchpad for ${itemTitle || itemId} (${chordHint('⌘⇧S')})`;
 
   if (variant === 'crumb') {
     return (

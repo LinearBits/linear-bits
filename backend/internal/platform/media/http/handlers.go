@@ -191,7 +191,7 @@ func (h *Handler) ServeSignedPrivate(w http.ResponseWriter, r *http.Request) {
 	now := time.Now().Unix()
 	previousNotAfter, err := h.cfg.PreviousSigningSecretNotAfter(now)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusInternalServerError, "signing configuration invalid")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "signing configuration invalid")
 		return
 	}
 
@@ -205,7 +205,7 @@ func (h *Handler) ServeSignedPrivate(w http.ResponseWriter, r *http.Request) {
 		sig,
 	)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusInternalServerError, "signature check failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "signature check failed")
 		return
 	}
 	if !valid {

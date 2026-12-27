@@ -1,5 +1,6 @@
 """Artifact-free extraction of job requirements, skills, and summaries."""
 
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -21,11 +22,16 @@ VALID_KINDS = frozenset(
 )
 
 _MIN_STRUCTURED_CHARS = 400
+# "master" and "degree" alone also match mastery, scrum master, and "high degree of".
+_EDUCATION_RE = re.compile(
+    r"\bbachelor|\bmaster(?:['\u2019]s|s\b|\s+(?:of|degree|in)\b)|\bph\.?d\b"
+    r"|\bdegrees?\b(?!\s+of\b)|\bb\.s\.|\bm\.s\."
+)
 
 
 def _kind_for(label: str, aliases: list[str]) -> str:
     lowered = label.lower()
-    if any(term in lowered for term in ("bachelor", "master", "phd", "degree", "b.s.", "m.s.")):
+    if _EDUCATION_RE.search(lowered):
         return "education"
     if any(term in lowered for term in ("certifi", "licence", "license", "pmp", "cissp")):
         return "certification"
@@ -56,7 +62,12 @@ def build_digest(
     text = raw_text or ""
     if not text.strip():
         raise ValueError("text is required")
-    if len(text.encode("utf-8", "surrogatepass")) > 256 * 1024:
+    # Lines are echoed back; a lone surrogate would fail the response encode (500).
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("text must be valid Unicode") from None
+    if len(text.encode("utf-8")) > 256 * 1024:
         raise ValueError(f"text exceeds {256 * 1024} bytes")
     max_sentences = payload.get("maxSentences")
     if max_sentences is None:

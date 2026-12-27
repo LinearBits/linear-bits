@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, type RefObjec
 import { useQuery } from '@tanstack/react-query';
 import { LoadingLine } from '@linearbits/design/ui/ChromePolish';
 import { queryClient } from '@/platform/api/query/queryClient';
+import { cn } from '@/lib/utils/cn';
+import { chromeText } from '@/shell/chromeUi';
 import { SearchCategoryFilter, matchesSearchScope, type SearchScope } from './SearchCategoryFilter';
 import './commandPalette.css';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
@@ -15,6 +17,7 @@ import {
   type SearchHit,
   type SearchSection,
 } from '@/lib/search';
+import { useBackdropDismiss } from '@/lib/utils/useBackdropDismiss';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { searchServer } from '@/platform/api/searchApi';
 import { isFeatureEnabled } from '@/lib/siteConfig';
@@ -203,7 +206,8 @@ export function GlobalSearchDialog({
       queryKey: ['search', 'server', serverAudience, productMode, serverQuery],
       queryFn: ({ signal }) =>
         searchServer(serverQuery, 20, signal, { scope: productMode }).then((result) => {
-          if (!result.ok) return EMPTY_SERVER_HITS;
+          // An empty list here read as "No matching results" for work that exists.
+          if (!result.ok) throw new Error(result.error);
           const hits = (result.data ?? []).filter(isUnifiedServerHit).map(serverHitToSearchHit);
           return hits.length > 0 ? hits : EMPTY_SERVER_HITS;
         }),
@@ -218,6 +222,7 @@ export function GlobalSearchDialog({
     canSearchAccount &&
     query.length >= 2 &&
     (query !== serverQuery || serverSearchQuery.isFetching);
+  const accountSearchFailed = canQueryServer && !serverLoading && serverSearchQuery.isError;
   const listboxId = useId();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -228,6 +233,8 @@ export function GlobalSearchDialog({
     initialFocusSelector: 'input[role="combobox"], input',
     ...(returnFocus ? { restoreFocusRef: returnFocus } : {}),
   });
+
+  const backdrop = useBackdropDismiss<HTMLDivElement>(onClose);
 
   // Reset query when opened.
   useEffect(() => {
@@ -479,7 +486,7 @@ export function GlobalSearchDialog({
   return (
     <div
       className="command-palette-overlay fixed inset-0 z-[80] grid place-items-start justify-items-center overflow-y-auto overscroll-contain px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:pt-[10dvh]"
-      onClick={onClose}
+      {...backdrop}
       role="dialog"
       aria-labelledby={titleId}
       aria-modal="true"
@@ -530,8 +537,29 @@ export function GlobalSearchDialog({
             ? `${countLabel(visibleHits.length, 'result')} available`
             : searchPending
               ? 'Searching'
-              : 'No matching results'}
+              : query
+                ? 'No matching results'
+                : ''}
         </div>
+        {accountSearchFailed ? (
+          <p
+            role="status"
+            className={cn(
+              'flex items-center justify-between gap-2 border-b border-edge px-3 py-1.5 text-ink3',
+              chromeText.sm,
+            )}
+          >
+            <span>We could not search your saved work.</span>
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => void serverSearchQuery.refetch()}
+              className="shrink-0 font-medium text-accent hover:underline"
+            >
+              Try again
+            </button>
+          </p>
+        ) : null}
         <GlobalSearchResults
           listboxId={listboxId}
           visibleHits={visibleHits}

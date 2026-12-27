@@ -89,3 +89,14 @@ func TestCanceledRequestDoesNotEmitServerErrorOrResponse(t *testing.T) {
 		t.Fatal("an internal cancellation must remain a server failure")
 	}
 }
+
+func TestWriteJSONReportsAnUnencodableValue(t *testing.T) {
+	var logs bytes.Buffer
+	previous := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(previous) })
+	WriteJSON(httptest.NewRecorder(), http.StatusOK, map[string]any{"bad": make(chan int)})
+	if !strings.Contains(logs.String(), "could not be encoded") {
+		t.Fatalf("logs = %q, want the encoding fault", logs.String())
+	}
+}

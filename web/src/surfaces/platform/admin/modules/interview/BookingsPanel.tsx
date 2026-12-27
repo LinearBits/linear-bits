@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DownloadIcon, Loader2Icon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import { downloadCsv } from '@admin/lib/csv';
@@ -357,7 +358,9 @@ export function BookingsPanel({
           </button>
         </form>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[11px] tabular-nums text-ink3">{total} bookings</span>
+          <span className="text-[11px] tabular-nums text-ink3">
+            {total.toLocaleString()} {plural(total, 'booking')}
+          </span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               tabIndex={0}

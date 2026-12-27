@@ -184,6 +184,7 @@ export function SidebarTabBar<T extends string>({
           type="button"
           onClick={() => onTab(t.id)}
           title={t.label}
+          aria-pressed={active === t.id}
           className={cn(
             'sidebar-tab-bar__button flex min-h-[var(--row)] items-center justify-center gap-0.5 py-0 transition-colors',
             active === t.id

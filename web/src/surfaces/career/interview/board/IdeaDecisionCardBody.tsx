@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useEffect, useRef, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CheckIcon } from 'lucide-react';
@@ -98,7 +99,7 @@ function DecisionOptionsEditor(props: IdeaNodeBodyProps) {
         }}
       />
       <small className="idea-text__hint">
-        One option per line (up to {MAX_OPTIONS}) · ⌘⏎ to finish
+        One option per line (up to {MAX_OPTIONS}) · {chordHint('⌘⏎')} to finish
       </small>
       <IdeaRichInlineEditor {...props} autoFocus={false} placeholder="Why this decision…" />
     </div>

@@ -29,7 +29,10 @@ export function downloadCsv(
   const lines = rows.map((row) =>
     fields.map((f) => escapeCsvCell(formatPlainValue(f, row, refLabels))).join(','),
   );
-  const blob = new Blob([[header, ...lines].join('\n')], { type: 'text/csv;charset=utf-8' });
+  // Excel reads a CSV as UTF-8 only when it starts with a byte order mark.
+  const blob = new Blob(['\uFEFF', [header, ...lines].join('\n')], {
+    type: 'text/csv;charset=utf-8',
+  });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

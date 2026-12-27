@@ -223,3 +223,16 @@ def test_retired_news_engines_cannot_load():
         embed.real_embedder()
     with pytest.raises(RuntimeError, match="retired"):
         sentiment.real_scorer()
+
+
+def test_lone_surrogates_are_422_not_500():
+    client = _client()
+    for path, body in (
+        ("/predict/embed", b'{"texts": ["\\ud800"]}'),
+        ("/predict/sentiment", b'{"texts": ["\\ud800"]}'),
+        ("/predict/rank", b'{"candidates": [{"story_id": "\\ud800"}]}'),
+        ("/predict/rank", b'{"request_id": "\\ud800", "candidates": []}'),
+    ):
+        response = client.post(path, content=body, headers={"Content-Type": "application/json"})
+        assert response.status_code == 422, path
+        assert response.json()["detail"]

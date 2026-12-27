@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -417,7 +418,7 @@ function JobDescriptionInsightsContent() {
               <span className={cn('font-mono font-bold text-ink', chromeText.xs)}>
                 {match
                   ? `${match.score ?? 0}% (${match.matchedSkills?.length ?? 0} matched)`
-                  : `${activeResume.skills?.length ?? 0} skills`}
+                  : countLabel(activeResume.skills?.length ?? 0, 'skill')}
               </span>
             </div>
           </div>

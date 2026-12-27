@@ -20,7 +20,11 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 	}
 	var input studioCreateScriptInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid script payload")
+		writeStudioDecodeError(w, err, "invalid script payload")
+		return
+	}
+	if input.LeetcodeNumber != nil && !validLeetcodeNumber(*input.LeetcodeNumber) {
+		httputil.WriteErr(w, http.StatusBadRequest, leetcodeNumberRule)
 		return
 	}
 	now := time.Now().UTC()
@@ -129,41 +133,41 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 	}
 
 	var input struct {
-		Title               *string                `json:"title"`
-		CategoryID          *string                `json:"categoryId"`
-		Series              *string                `json:"series"`
-		Pattern             *string                `json:"pattern"`
-		Difficulty          *string                `json:"difficulty"`
-		LeetcodeNumber      json.RawMessage        `json:"leetcodeNumber"`
-		ProductionStatus    *string                `json:"productionStatus"`
-		IsBookmarked        *bool                  `json:"isBookmarked"`
-		IsPinned            *bool                  `json:"isPinned"`
-		IsFeatured          *bool                  `json:"isFeatured"`
-		IsStaged            *bool                  `json:"isStaged"`
-		StagedNote          *string                `json:"stagedNote"`
-		IsArchived          *bool                  `json:"isArchived"`
-		KeyConcept          *string                `json:"keyConcept"`
-		ThumbnailIdea       *string                `json:"thumbnailIdea"`
-		YouTubeDesc         *string                `json:"youtubeDesc"`
-		EstimatedMinutes    *int                   `json:"estimatedMinutes"`
-		VisualCues          json.RawMessage        `json:"visualCues"`
-		Slides              json.RawMessage        `json:"slides"`
-		Review              json.RawMessage        `json:"review"`
-		Retakes             *[]YouTubeScriptRetake `json:"retakes"`
-		Transcript          *string                `json:"transcript"`
-		Blocks              json.RawMessage        `json:"blocks"`
-		Chapters            json.RawMessage        `json:"chapters"`
-		CreateNewVersion    bool                   `json:"createNewVersion"`
-		VersionLabel        string                 `json:"versionLabel"`
-		Stage               string                 `json:"stage"`
-		Notes               *string                `json:"notes"`
-		ActiveVersionNumber *int                   `json:"activeVersionNumber"`
-		ActiveVersionID     *string                `json:"activeVersionId"`
+		Title               *string                 `json:"title"`
+		CategoryID          *string                 `json:"categoryId"`
+		Series              *string                 `json:"series"`
+		Pattern             *string                 `json:"pattern"`
+		Difficulty          *string                 `json:"difficulty"`
+		LeetcodeNumber      json.RawMessage         `json:"leetcodeNumber"`
+		ProductionStatus    *string                 `json:"productionStatus"`
+		IsBookmarked        *bool                   `json:"isBookmarked"`
+		IsPinned            *bool                   `json:"isPinned"`
+		IsFeatured          *bool                   `json:"isFeatured"`
+		IsStaged            *bool                   `json:"isStaged"`
+		StagedNote          *string                 `json:"stagedNote"`
+		IsArchived          *bool                   `json:"isArchived"`
+		KeyConcept          *string                 `json:"keyConcept"`
+		ThumbnailIdea       *string                 `json:"thumbnailIdea"`
+		YouTubeDesc         *string                 `json:"youtubeDesc"`
+		EstimatedMinutes    *int                    `json:"estimatedMinutes"`
+		VisualCues          json.RawMessage         `json:"visualCues"`
+		Slides              json.RawMessage         `json:"slides"`
+		Review              json.RawMessage         `json:"review"`
+		Retakes             *[]YouTubeScriptRetake  `json:"retakes"`
+		Transcript          *string                 `json:"transcript"`
+		Blocks              json.RawMessage         `json:"blocks"`
+		Chapters            json.RawMessage         `json:"chapters"`
+		CreateNewVersion    bool                    `json:"createNewVersion"`
+		VersionLabel        string                  `json:"versionLabel"`
+		Stage               string                  `json:"stage"`
+		Notes               *string                 `json:"notes"`
+		ActiveVersionNumber *int                    `json:"activeVersionNumber"`
+		ActiveVersionID     *string                 `json:"activeVersionId"`
 		Tags                *[]studioScriptTagInput `json:"tags"`
 		ExpectedUpdatedAt   string                  `json:"expectedUpdatedAt"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid update payload")
+		writeStudioDecodeError(w, err, "invalid update payload")
 		return
 	}
 	expected, err := parseStudioExpectedUpdatedAt(input.ExpectedUpdatedAt)
@@ -228,8 +232,8 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 				existing.LeetcodeNumber = nil
 			} else {
 				var n int
-				if err := json.Unmarshal(input.LeetcodeNumber, &n); err != nil {
-					return nil, studioInputError{"leetcodeNumber must be a whole number or null"}
+				if err := json.Unmarshal(input.LeetcodeNumber, &n); err != nil || !validLeetcodeNumber(n) {
+					return nil, studioInputError{leetcodeNumberRule}
 				}
 				existing.LeetcodeNumber = &n
 			}
@@ -300,9 +304,17 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 
 		if hasVersionMutation {
 			if input.CreateNewVersion || len(existing.Versions) == 0 {
-				txText := derefStr(input.Transcript)
-				if input.Transcript == nil && len(existing.Versions) > 0 {
-					txText = existing.Versions[len(existing.Versions)-1].Transcript
+				// What the request leaves out comes from the version being
+				// edited, which need not be the newest one.
+				txText, blocks, chapters := derefStr(input.Transcript), input.Blocks, input.Chapters
+				if base := activeScriptVersion(existing); base != nil && input.Transcript == nil {
+					txText = base.Transcript
+					if len(blocks) == 0 {
+						blocks = base.BlocksJSON
+					}
+					if len(chapters) == 0 {
+						chapters = base.ChaptersJSON
+					}
 				}
 				words := countSpokenWords(txText)
 				estSec := estimateSecondsFromWords(words)
@@ -333,8 +345,8 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 					EstSeconds:     estSec,
 					SpokenWords:    words,
 					Transcript:     txText,
-					BlocksJSON:     normalizeJSONOrDefault(input.Blocks, "[]"),
-					ChaptersJSON:   normalizeJSONOrDefault(input.Chapters, "[]"),
+					BlocksJSON:     cloneRawMessage(normalizeJSONOrDefault(blocks, "[]")),
+					ChaptersJSON:   cloneRawMessage(normalizeJSONOrDefault(chapters, "[]")),
 					Notes:          strings.TrimSpace(derefStr(input.Notes)),
 					CreatedAt:      now,
 				}

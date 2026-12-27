@@ -1,5 +1,5 @@
 import { CopyIcon, StickyNoteIcon, Trash2Icon } from 'lucide-react';
-import { isImeComposing } from '@/lib/utils/keyboard';
+import { isImeComposing, chordHint } from '@/lib/utils/keyboard';
 import { SKETCH_WIDTH, type SketchBox } from '../ideaSketchStrokes';
 import {
   hasSystemNodeAnnotations,
@@ -215,7 +215,7 @@ export function IdeaCardSelectionHud({
         type="button"
         className="idea-sketch__hud-btn"
         aria-label="Duplicate selection"
-        title="Duplicate selection (⌘D)"
+        title={`Duplicate selection (${chordHint('⌘D')})`}
         onClick={onDuplicate}
       >
         <CopyIcon size={11} style={{ display: 'inline', marginRight: 3 }} />
@@ -443,6 +443,7 @@ export function IdeaCardInlineInputs({
         <input
           autoFocus
           className="idea-sketch__label-input nodrag"
+          aria-label="Shape label"
           value={editingElement.label}
           onChange={(e) => onChangeEditingLabel(e.target.value)}
           onKeyDown={(e) => {

@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2Icon, CircleIcon, CircleDotIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -89,6 +90,9 @@ export function SkillRoadmapView({
     }
     return { itemsByCategory: map, solvedIds: solved, attemptedIds: attempted };
   }, [catalog, learningStateFor]);
+
+  // A custom list is chosen in the select, so no tab matches it.
+  const sheetTabSelected = SHEET_OPTIONS.some((opt) => opt.id === sheetFilter);
 
   const sheetItemIds = useMemo<ReadonlySet<string> | null>(() => {
     if (sheetFilter === 'all') return null;
@@ -239,10 +243,13 @@ export function SkillRoadmapView({
             className="flex flex-wrap items-center gap-1"
             role="tablist"
             aria-label="Roadmap sheet filter"
+            onKeyDown={(event) =>
+              rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })
+            }
           >
-            {SHEET_OPTIONS.map((opt) => (
+            {SHEET_OPTIONS.map((opt, index) => (
               <button
-                tabIndex={0}
+                tabIndex={opt.id === sheetFilter || (index === 0 && !sheetTabSelected) ? 0 : -1}
                 key={opt.id}
                 type="button"
                 role="tab"

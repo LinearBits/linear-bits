@@ -202,3 +202,17 @@ func TestMemberYouTubeStudioCapIsNotAConflict(t *testing.T) {
 		t.Fatalf("create at the cap status=%d body=%s, want 422 limit reached", got.Code, got.Body.String())
 	}
 }
+
+func TestMemberScriptTooLargeIsNotCalledInvalid(t *testing.T) {
+	h := &Handler{auth: bookAuth{profile: &identitykit.Profile{ID: "p1", AdminRole: "owner"}}, memberYouTubeStore: memberYouTubeDB{}}
+	for _, size := range []int{maxMemberScriptBytes + 100, maxMemberScriptBytes + 8192} {
+		body := `{"revision":0,"script":"` + strings.Repeat("a", size) + `"}`
+		req := httptest.NewRequest(http.MethodPut, "/api/studio/youtube/scripts/s1", strings.NewReader(body))
+		req.SetPathValue("id", "s1")
+		rec := httptest.NewRecorder()
+		h.handleMemberYouTubeScript(rec, req)
+		if rec.Code != http.StatusRequestEntityTooLarge {
+			t.Fatalf("size %d: status = %d %s, want 413", size, rec.Code, rec.Body.String())
+		}
+	}
+}

@@ -8,6 +8,7 @@ import type { PricingModel, PricingPlan } from '../catalog/pricingCatalog';
 import { EmbeddedCheckoutProvider } from './EmbeddedCheckoutProvider';
 import { PremiumUpgradeDialog } from './PremiumUpgradeDialog';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
+import { formatInterviewDay } from '@/surfaces/learning/learn/interview-setup/interviewSetup';
 
 const billing = vi.hoisted(() => ({ meError: false }));
 const learnProfile = vi.hoisted(() => ({ profile: null as unknown }));
@@ -257,7 +258,7 @@ describe('PremiumUpgradeDialog flow', () => {
     );
     expect(
       screen.getByText(
-        'Use hosted verification while you prepare for your Google interview on 12 Mar.',
+        `Use hosted verification while you prepare for your Google interview on ${formatInterviewDay('2026-03-12')}.`,
       ),
     ).toBeTruthy();
   });

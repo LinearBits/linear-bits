@@ -327,6 +327,10 @@ export function NotificationCenter({
   const handleOpenItem = async (item: UnifiedNotification, button: HTMLButtonElement) => {
     if (markingId || busyAll) return;
     setReadError(undefined);
+    if (item.actionUrl) {
+      setOpen(false);
+      onNavigate(item.actionUrl);
+    }
     if (!item.isRead) {
       setMarkingId(item.id);
       const res = await markNotificationRead(item.id).catch(() => null);
@@ -361,10 +365,6 @@ export function NotificationCenter({
           message: 'This notification couldn’t be marked as read. Try again.',
         });
       }
-    }
-    if (item.actionUrl) {
-      setOpen(false);
-      onNavigate(item.actionUrl);
     }
   };
 

@@ -42,6 +42,14 @@ const JAVA_LABELS: Readonly<Record<string, string>> = {
   'array-deque': 'ArrayDeque<Integer>',
 };
 
+function readWriteRatio(reads: number, writes: number): string {
+  if (!writes) return reads ? 'Read only' : 'No traffic';
+  if (!reads) return 'Write only';
+  return reads >= writes
+    ? `Read:write = ${formatNumber(Math.round(reads / writes))}:1`
+    : `Read:write = 1:${formatNumber(Math.round(writes / reads))}`;
+}
+
 /** Go 1.18+: double below 256 elements, then ease toward 1.25x. */
 const grownSliceCap = (cap: number) =>
   cap === 0 ? 1 : cap < 256 ? cap * 2 : cap + Math.floor((cap + 768) / 4);
@@ -107,6 +115,7 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
       const alpha = count / buckets;
       const probes = 0.5 * (1 + 1 / Math.max(0.05, 1 - alpha));
       const heap = clamp(Math.trunc(num('heapNode', 3)), 0, count - 1);
+      const heapChild = (index: number) => (index < count ? String(index) : 'none');
       const bstLevels = Math.ceil(Math.log2(count + 1));
       return {
         metrics: [
@@ -124,7 +133,7 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
           },
           {
             label: `Heap node [${heap}] family`,
-            value: `L=${2 * heap + 1}, R=${2 * heap + 2}`,
+            value: `L=${heapChild(2 * heap + 1)}, R=${heapChild(2 * heap + 2)}`,
             sub: heap > 0 ? `Parent=${Math.floor((heap - 1) / 2)}` : 'Root node (no parent)',
           },
           {
@@ -174,7 +183,7 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
           {
             label: 'Avg / peak read QPS',
             value: `${formatNumber(readQps)} / ${formatNumber(peakReadQps)}`,
-            sub: `Read:write = ${Math.round(reads / Math.max(1, writes))}:1`,
+            sub: readWriteRatio(reads, writes),
             tone: peakReadQps >= 80_000 ? 'warn' : 'accent',
           },
           {
@@ -386,7 +395,9 @@ export function evaluateCalculator(preset: string, values: CalculatorValues): Ca
       const x0 = clamp(num('x0', 1), -1_000, 1_000);
       const h = clamp(num('h', 0.5), -1_000, 1_000);
       const bars = clamp(Math.round(num('riemannN', 8)), 2, 10_000);
-      const secant = (chosen.f(x0 + h) - chosen.f(x0)) / (h || 0.0001);
+      // At h = 0 the secant is the tangent, so take it over a step too small to see.
+      const step = h || 0.0001;
+      const secant = (chosen.f(x0 + step) - chosen.f(x0)) / step;
       const exact = chosen.df(x0);
       const dx = 2 / bars;
       let riemann = 0;

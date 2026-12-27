@@ -32,7 +32,9 @@ export function Toggle({
           {label}
         </span>
         {hint && (
-          <span className={cn(chromeText.sm, 'chrome-hint block truncate text-ink3')}>{hint}</span>
+          <span className={cn(chromeText.sm, 'chrome-hint block truncate text-ink3')} title={hint}>
+            {hint}
+          </span>
         )}
       </span>
       <Switch.Root

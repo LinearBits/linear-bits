@@ -45,6 +45,7 @@ func (s *Service) CoachToolCatalog(ctx context.Context, p *identitykit.Profile) 
 	}
 	servers, err := s.store.ListEnabledCoachServers(ctx, p.ID)
 	if err != nil {
+		slog.Warn("mcp: coach tools are missing the member's external servers", "profile_id", p.ID, "error", err)
 		return out, nil
 	}
 	for _, srv := range servers {

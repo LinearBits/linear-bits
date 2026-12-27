@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import type {
   CSSProperties,
   ComponentType,
@@ -119,12 +120,17 @@ export function IdeaBoardToolRailDockInner({
       onDoubleClick={stopCanvas}
     >
       <header className="idea-board-edge-dock__head">
-        <div role="tablist" aria-label="Board dock tabs" className="canvas-edge-dock__tabs">
+        <div
+          role="tablist"
+          aria-label="Board dock tabs"
+          onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+          className="canvas-edge-dock__tabs"
+        >
           {dockTabs.map((tab) => {
             const Icon = tab.icon;
             return (
               <button
-                tabIndex={0}
+                tabIndex={activeTab === tab.id ? 0 : -1}
                 key={tab.id}
                 type="button"
                 role="tab"

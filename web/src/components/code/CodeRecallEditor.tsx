@@ -227,6 +227,7 @@ export function CodeRecallEditor({
       doc: referenceRef.current,
       extensions: [
         comps.readOnly.of(referencePaneReadOnly),
+        EditorView.contentAttributes.of({ 'aria-label': 'Reference solution' }),
         // Line numbers before the fold gutter (matches the plain Studio editor's column
         // order — @codemirror/view lays out gutters in extension-priority order).
         comps.lineNumA.of(lineNumberExtensions(showLineNumbersRef.current)),
@@ -245,6 +246,7 @@ export function CodeRecallEditor({
       doc: draftRef.current,
       extensions: [
         comps.vim.of(vimExtensions(vimRef.current ?? false)),
+        EditorView.contentAttributes.of({ 'aria-label': 'Your attempt' }),
         // Holding ⌘⏎ must run once, not once per auto-repeat.
         ignoreHeldRunChord,
         Prec.high(

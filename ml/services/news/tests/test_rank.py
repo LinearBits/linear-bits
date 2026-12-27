@@ -191,3 +191,13 @@ def test_impression_features_reject_non_exact_schema(impressions):
     )
     assert response.status_code == 422
     assert store.records == []
+
+
+def test_oversized_integer_feature_does_not_fail_the_slate():
+    response = _client().post(
+        "/predict/rank",
+        content=b'{"candidates": [{"story_id": "a", "affinity": 1' + b"0" * 400 + b"}]}",
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 200
+    assert response.json()["ranked"][0]["story_id"] == "a"

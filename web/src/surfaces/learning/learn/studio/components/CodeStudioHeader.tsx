@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { Fragment } from 'react';
 import { KeyboardIcon, RotateCcwIcon, SkipForwardIcon, WrapTextIcon } from 'lucide-react';
 import { nodeIconGlyph, PanelHeaderAction, PanelHeaderMenu } from '@/surfaces/collaboration/canvas';
@@ -135,7 +136,7 @@ export function CodeStudioToolbar() {
 
   const structureOverflow = [
     {
-      label: editorPrefs.vim ? 'Disable Vim (⌘⌥V)' : 'Enable Vim (⌘⌥V)',
+      label: `${editorPrefs.vim ? 'Disable' : 'Enable'} Vim (${chordHint('⌘⌥V')})`,
       icon: <KeyboardIcon className={nodeIconGlyph} />,
       onClick: () => setEditorPrefs({ vim: !editorPrefs.vim }),
     },

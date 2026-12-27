@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ExternalLink, Eye, Lightbulb, RotateCcw } from 'lucide-react';
 import { usePlatformHost } from '@linearbits/sdk';
 import {
@@ -76,7 +76,7 @@ export function ReviewSession({
   const { state } = host;
   const ids = useMemo(() => cards.map((card) => card.id), [cards]);
   const byId = useMemo(() => new Map(cards.map((card) => [card.id, card])), [cards]);
-  const [day] = useState(dayNumber);
+  const [day, setDay] = useState(dayNumber);
   const [log, setLog] = useState<ReviewLog>(() =>
     readLog(state.getLocal<unknown>(storageKey, null)),
   );
@@ -84,6 +84,7 @@ export function ReviewSession({
   const [reviewed, setReviewed] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [hinted, setHinted] = useState(false);
+  const answerId = useId();
   const started = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const showRef = useRef<HTMLButtonElement>(null);
@@ -117,6 +118,13 @@ export function ReviewSession({
     [state, storageKey, ids, day],
   );
 
+  // A tab left open overnight comes back to today's cards.
+  useEffect(() => {
+    const refresh = () => setDay(dayNumber());
+    document.addEventListener('visibilitychange', refresh);
+    return () => document.removeEventListener('visibilitychange', refresh);
+  }, []);
+
   const current = queue[0] === undefined ? undefined : byId.get(queue[0]);
   const { studied, due, nextDue, boxCounts } = useMemo(() => {
     const boxes = [0, 0, 0, 0, 0, 0];
@@ -141,10 +149,12 @@ export function ReviewSession({
 
   const grade = (result: Grade) => {
     if (!current) return;
+    const today = dayNumber();
+    setDay(today);
     keepFocus('show');
     started.current = true;
     const next = pruneLog(
-      { ...log, [current.id]: schedule(log[current.id], result, day, Date.now()) },
+      { ...log, [current.id]: schedule(log[current.id], result, today, Date.now()) },
       new Set(ids),
     );
     setLog(next);
@@ -312,7 +322,7 @@ export function ReviewSession({
               {revealed ? (
                 <div className="flex flex-col gap-1.5 border-t border-edge/70 pt-4">
                   <p className="text-[11px] font-semibold text-[var(--accent)]">Answer</p>
-                  <div className="max-w-[64ch] text-[14px] leading-relaxed text-ink2">
+                  <div id={answerId} className="max-w-[64ch] text-[14px] leading-relaxed text-ink2">
                     <StudyText text={current.back} />
                   </div>
                 </div>
@@ -336,6 +346,7 @@ export function ReviewSession({
                       <Button
                         key="good"
                         ref={goodRef}
+                        aria-describedby={answerId}
                         variant="ghost"
                         aria-keyshortcuts={keys ? '2' : undefined}
                         onClick={() => grade('good')}

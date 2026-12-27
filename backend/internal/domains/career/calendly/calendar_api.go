@@ -176,7 +176,7 @@ func (h *Handler) handleCalendarConnect(w http.ResponseWriter, r *http.Request) 
 	verifier := oauth2.GenerateVerifier()
 	verifierEnc, err := sharedcrypto.EncryptSecretScoped(verifier, calendarStateScope(ownerID, provider.ID(), state))
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption not configured")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "secret encryption not configured")
 		return
 	}
 	expiresAt := time.Now().UTC().Add(connectkit.StateTTL)

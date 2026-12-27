@@ -3,9 +3,13 @@ package youtubestudio
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 type studioScriptTagInput struct {
@@ -122,6 +126,43 @@ func setScriptActiveVersion(rec *YouTubeScriptRecord, id *string, number *int) e
 	}
 	return studioInputError{"the active version is not a saved version of this script"}
 }
+
+const studioTooLargeMessage = "this is too large to save; shorten it or remove embedded images and try again"
+
+// writeStudioDecodeError answers 413 for a body over the limit, which the
+// writer can fix, and 400 with invalidMsg for anything else.
+func writeStudioDecodeError(w http.ResponseWriter, err error, invalidMsg string) {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, studioTooLargeMessage)
+		return
+	}
+	httputil.WriteErr(w, http.StatusBadRequest, invalidMsg)
+}
+
+// activeScriptVersion is the version an edit starts from: the active one, or
+// the newest when the active pointer names none.
+func activeScriptVersion(rec *YouTubeScriptRecord) *YouTubeScriptVersion {
+	if len(rec.Versions) == 0 {
+		return nil
+	}
+	for i := range rec.Versions {
+		if rec.Versions[i].ID == rec.ActiveVersionID {
+			return &rec.Versions[i]
+		}
+	}
+	for i := range rec.Versions {
+		if rec.Versions[i].VersionNumber == rec.ActiveVersionNumber {
+			return &rec.Versions[i]
+		}
+	}
+	return &rec.Versions[len(rec.Versions)-1]
+}
+
+const leetcodeNumberRule = "leetcodeNumber must be a whole number from 0 to 100000, or null"
+
+// validLeetcodeNumber keeps the number inside its integer column.
+func validLeetcodeNumber(n int) bool { return n >= 0 && n <= 100_000 }
 
 func derefStr(s *string) string {
 	if s == nil {

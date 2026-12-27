@@ -13,7 +13,12 @@ function formatCompactTime(iso: string): string {
   if (diffHr < 24) return `${diffHr}h`;
   const diffDays = Math.floor(diffHr / 24);
   if (diffDays < 30) return `${diffDays}d`;
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const date = new Date(ts);
+  return date.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+  });
 }
 
 export function NotificationItemRow({

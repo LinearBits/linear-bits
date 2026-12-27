@@ -254,7 +254,7 @@ func (s *Handler) handleResendActivation(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err := s.issueActivation(r.Context(), p); err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "activation email is temporarily unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "activation email is temporarily unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, activationResendResponse{OK: true})

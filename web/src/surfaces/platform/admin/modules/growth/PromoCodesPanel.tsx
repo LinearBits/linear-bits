@@ -1,3 +1,4 @@
+import { plural } from '@/lib/utils/plural';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
@@ -469,7 +470,7 @@ function PromoRedemptions({ code }: { code: PromoCode }) {
       toast(
         res.data.capped
           ? `Exported the first ${res.data.rows.length.toLocaleString()} of ${res.data.total.toLocaleString()} redemptions`
-          : `Exported ${res.data.rows.length.toLocaleString()} redemptions`,
+          : `Exported ${res.data.rows.length.toLocaleString()} ${plural(res.data.rows.length, 'redemption')}`,
         res.data.capped ? 'info' : 'good',
       );
     } finally {

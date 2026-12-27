@@ -708,6 +708,19 @@ describe('GlobalSearchDialog', () => {
       },
     );
 
+    it('says saved work could not be searched, and tries again on request', async () => {
+      vi.mocked(searchServer).mockResolvedValueOnce({ ok: false, status: 503, error: 'down' });
+      serverState.hits = [{ kind: 'plan', id: 'plan-1', title: 'Roadmap sprint', score: 90 }];
+      render(<GlobalSearchDialog open onClose={mocks.onClose} workspaceExtras={false} />);
+
+      await typeQuery('roadmap');
+      expect(await screen.findByText('We could not search your saved work.')).toBeTruthy();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('Roadmap sprint')).toBeTruthy();
+      expect(screen.queryByText('We could not search your saved work.')).toBeNull();
+    });
+
     it('hides results from the previous query while the next request is pending', async () => {
       serverState.hits = [{ kind: 'plan', id: 'plan-1', title: 'Roadmap sprint', score: 90 }];
       render(<GlobalSearchDialog open onClose={mocks.onClose} workspaceExtras={false} />);

@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { SendIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 
@@ -24,12 +25,14 @@ export function ChatComposer({
   inputClassName,
   buttonClassName,
 }: ChatComposerProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const nearLimit = value.length >= Math.floor(maxLength * 0.75);
   const atWarningLimit = value.length >= Math.floor(maxLength * 0.9);
 
   return (
     <div className={cn('chat-composer flex items-center gap-1.5', className)}>
       <input
+        ref={inputRef}
         value={value}
         onChange={(e) => onChange(e.target.value.slice(0, maxLength))}
         onKeyDown={(e) => {
@@ -63,7 +66,11 @@ export function ChatComposer({
       <button
         tabIndex={0}
         type="button"
-        onClick={onSubmit}
+        onClick={() => {
+          onSubmit();
+          // Sending empties the field, which disables this button under the focus.
+          inputRef.current?.focus();
+        }}
         disabled={!value.trim()}
         title={`${sendLabel} (Enter)`}
         className={cn(

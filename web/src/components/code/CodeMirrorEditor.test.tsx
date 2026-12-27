@@ -2,12 +2,17 @@
  * @vitest-environment happy-dom
  */
 import { describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { undo } from '@codemirror/commands';
 import type { EditorView } from '@codemirror/view';
 import { CodeMirrorEditor } from './CodeMirrorEditor';
 
 describe('CodeMirrorEditor', () => {
+  it('names its text field', () => {
+    render(<CodeMirrorEditor value="x" />);
+    expect(screen.getByRole('textbox', { name: 'Code editor' })).toBeTruthy();
+  });
+
   it('applies a new external buffer without emitting an edit or adding it to undo', () => {
     const onChange = vi.fn();
     const onView = vi.fn<(view: EditorView | null) => void>();

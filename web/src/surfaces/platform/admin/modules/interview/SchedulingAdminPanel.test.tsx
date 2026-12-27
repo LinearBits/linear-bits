@@ -293,7 +293,7 @@ describe('SchedulingAdminPanel', () => {
       .getByRole('button', { name: /Rescheduled system design interview/ })
       .closest('tr');
     expect(within(savedRow as HTMLTableRowElement).getByText('confirmed')).toBeTruthy();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
     expect(
       (screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement).value,
     ).toBe('');
@@ -352,7 +352,7 @@ describe('SchedulingAdminPanel', () => {
       within(savedButton.closest('tr') as HTMLTableRowElement).getByText('confirmed'),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Saved reschedule response/ })).toBeNull();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
@@ -425,7 +425,7 @@ describe('SchedulingAdminPanel', () => {
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     const newerRow = screen.getByRole('button', { name: /Newer server booking/ }).closest('tr');
     expect(within(newerRow as HTMLTableRowElement).getByText('confirmed')).toBeTruthy();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(vi.mocked(listAdminBookings)).toHaveBeenCalledTimes(3));
@@ -445,7 +445,7 @@ describe('SchedulingAdminPanel', () => {
     );
     expect(screen.queryByRole('button', { name: /Newer server booking/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Action response booking/ })).toBeNull();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
   });
 
   it('lets a valid server timestamp advance a saved floor with an invalid timestamp', async () => {
@@ -515,7 +515,7 @@ describe('SchedulingAdminPanel', () => {
       validLocalStart,
     );
     expect(screen.queryByRole('button', { name: /Valid timestamp server booking/ })).toBeNull();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
   });
 
   it('trusts server query semantics when reconciling a newer booking', async () => {
@@ -578,7 +578,7 @@ describe('SchedulingAdminPanel', () => {
     expect((screen.getByLabelText('New start time') as HTMLInputElement).value).toBe(
       newerLocalStart,
     );
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Query action response/ })).toBeNull();
     expect(vi.mocked(listAdminBookings).mock.calls.at(-1)?.[0].query).toBe(
       'external-provider-alias',
@@ -659,7 +659,7 @@ describe('SchedulingAdminPanel', () => {
       savedLocalStart,
     );
     expect(screen.queryByRole('button', { name: /Action response metadata/ })).toBeNull();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
     expect(
       (screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement).value,
     ).toBe('');
@@ -682,7 +682,7 @@ describe('SchedulingAdminPanel', () => {
     expect((screen.getByLabelText('New start time') as HTMLInputElement).value).toBe(
       savedLocalStart,
     );
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
   });
 
@@ -756,7 +756,7 @@ describe('SchedulingAdminPanel', () => {
       newerLocalStart,
     );
     expect((screen.getByLabelText('Status') as HTMLSelectElement).value).toBe('');
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
     await waitFor(() => expect(vi.mocked(listAdminBookings)).toHaveBeenCalledTimes(4));
@@ -773,7 +773,7 @@ describe('SchedulingAdminPanel', () => {
       newerLocalStart,
     );
     expect(screen.queryByRole('button', { name: /Superseding request result/ })).toBeNull();
-    expect(screen.getByText('1 bookings')).toBeTruthy();
+    expect(screen.getByText('1 booking')).toBeTruthy();
   });
 
   it('retains independent action floors for two bookings', async () => {

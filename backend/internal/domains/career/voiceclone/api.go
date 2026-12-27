@@ -267,6 +267,12 @@ func publicWorkerError(err error) string {
 	if errors.Is(err, ErrModelNotReady) {
 		return "Voice model not ready"
 	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "Voice processing took too long. Try again."
+	}
+	if errors.Is(err, context.Canceled) {
+		return "Voice processing was interrupted. Try again."
+	}
 	message := strings.Join(strings.Fields(strings.TrimSpace(err.Error())), " ")
 	if message == "" {
 		message = "Voice generation failed"

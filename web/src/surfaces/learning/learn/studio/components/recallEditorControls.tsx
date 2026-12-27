@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import type { Dispatch, MutableRefObject, SetStateAction } from 'react';
 import type { EditorView } from '@codemirror/view';
 import {
@@ -62,7 +63,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
   const { formatBothRef, foldBothRef, lang } = ctx;
   return [
     {
-      label: 'Format both panes (⌘⇧F)',
+      label: `Format both panes (${chordHint('⌘⇧F')})`,
       icon: <TextQuoteIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const formatBoth = formatBothRef?.current;
@@ -72,7 +73,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
       },
     },
     {
-      label: 'Auto-select and indent (⌘⇧I)',
+      label: `Auto-select and indent (${chordHint('⌘⇧I')})`,
       icon: <AlignVerticalSpaceAroundIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const view = draftView(ctx);
@@ -80,7 +81,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
       },
     },
     {
-      label: 'Align selection on = (⌘⌥A)',
+      label: `Align selection on = (${chordHint('⌘⌥A')})`,
       icon: <AlignCenterHorizontalIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const view = draftView(ctx);
@@ -88,7 +89,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
       },
     },
     {
-      label: 'Collapse sections (⌘⌥[)',
+      label: `Collapse sections (${chordHint('⌘⌥[')})`,
       icon: <ChevronsDownUpIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const foldBoth = foldBothRef?.current;
@@ -98,7 +99,7 @@ export function formatMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[] 
       },
     },
     {
-      label: 'Expand all sections (⌘⌥])',
+      label: `Expand all sections (${chordHint('⌘⌥]')})`,
       icon: <ChevronsUpDownIcon className={MENU_ICON_CLASS} />,
       onClick: () => {
         const foldBoth = foldBothRef?.current;
@@ -235,7 +236,7 @@ export function sessionMenuItems(ctx: RecallMenuContext): RecallEditorMenuItem[]
 
   if (persistDraft) {
     items.push({
-      label: `Clear draft (${CLEAR_DRAFT_CHORD_LABEL})`,
+      label: `Clear draft (${chordHint(CLEAR_DRAFT_CHORD_LABEL)})`,
       icon: <RotateCcwIcon className={MENU_ICON_CLASS} />,
       onClick: () => clearRecallDraft(draftView(ctx), persistDraft, pushToast, currentPersistDraft),
     });

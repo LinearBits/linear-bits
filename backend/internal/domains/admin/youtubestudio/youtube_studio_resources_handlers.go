@@ -25,7 +25,7 @@ func (h *Handler) handleYouTubeStudioSeedResources(w http.ResponseWriter, r *htt
 	if h.dbAvailable() {
 		list, seededAt, applied, dbErr := h.seedResourcesDB(r.Context(), items)
 		if dbErr != nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "could not save the library")
+			httputil.LogAndWriteErrForRequest(w, r, dbErr, http.StatusServiceUnavailable, "could not save the library")
 			return
 		}
 		if applied {
@@ -115,7 +115,7 @@ func (h *Handler) handleYouTubeStudioCreateResource(w http.ResponseWriter, r *ht
 	}
 	var input resourceWrite
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid link")
+		writeStudioDecodeError(w, err, "invalid link")
 		return
 	}
 	input.ID = ""
@@ -136,7 +136,7 @@ func (h *Handler) handleYouTubeStudioCreateResource(w http.ResponseWriter, r *ht
 		saved, err = upsertResourceMem(rec, true, nil, nil)
 	}
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "could not save the link")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "could not save the link")
 		return
 	}
 	if persisted == "database" {
@@ -156,7 +156,7 @@ func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *ht
 	}
 	var input resourceWrite
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid link")
+		writeStudioDecodeError(w, err, "invalid link")
 		return
 	}
 	input.ID = r.PathValue("id")
@@ -182,7 +182,7 @@ func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *ht
 		return
 	}
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "could not save the link")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "could not save the link")
 		return
 	}
 	if persisted == "database" {
@@ -218,7 +218,7 @@ func (h *Handler) handleYouTubeStudioDeleteResource(w http.ResponseWriter, r *ht
 	if h.dbAvailable() {
 		removed, err := h.deleteResourceDB(r.Context(), id)
 		if err != nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "could not remove the link")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "could not remove the link")
 			return
 		}
 		if !removed {

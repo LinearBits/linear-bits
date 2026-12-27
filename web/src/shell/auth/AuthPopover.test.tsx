@@ -209,7 +209,15 @@ describe('AuthPopover sign-in methods', () => {
     );
     // The code field appears a render after the request resolves, so wait for the
     // field itself rather than assuming the call and the re-render land together.
-    fireEvent.change(await screen.findByLabelText('Verification code'), {
+    await screen.findByLabelText('Verification code');
+    fireEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
+    await waitFor(() => expect(auth.startPhoneOtp).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Send a new code' }).hasAttribute('disabled')).toBe(
+        false,
+      ),
+    );
+    fireEvent.change(screen.getByLabelText('Verification code'), {
       target: { value: '1234567890' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Verify and connect' }));
@@ -524,6 +532,24 @@ describe('AuthPopover sign-in methods', () => {
 
     await waitFor(() => expect(auth.verifyPhoneOtp).toHaveBeenCalledWith('challenge-1', '123456'));
     expect(auth.verifyPhoneOtp).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends a new code without going back to the number', async () => {
+    render(<AuthPopover open onOpenChange={vi.fn()} />);
+    showMoreOptions();
+    fireEvent.click(screen.getByRole('tab', { name: 'Phone' }));
+    fireEvent.change(screen.getByLabelText('Phone number'), {
+      target: { value: '+15551234567' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send code' }));
+    const code = await screen.findByLabelText('Verification code');
+    fireEvent.change(code, { target: { value: '1234' } });
+
+    auth.startPhoneOtp.mockResolvedValue({ challengeId: 'challenge-2', expiresIn: 300 });
+    fireEvent.click(screen.getByRole('button', { name: 'Send a new code' }));
+    await waitFor(() => expect((code as HTMLInputElement).value).toBe(''));
+    fireEvent.change(code, { target: { value: '654321' } });
+    await waitFor(() => expect(auth.verifyPhoneOtp).toHaveBeenCalledWith('challenge-2', '654321'));
   });
 
   it('does not verify the code twice when Enter beats the auto-submit', async () => {

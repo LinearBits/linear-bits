@@ -1,3 +1,6 @@
+import { isEditableTarget } from '@/lib/utils/keyboard';
+import { countLabel } from '@/lib/utils/plural';
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2Icon,
@@ -10,6 +13,7 @@ import {
 import flashcardsData from '@linearbits/encyclopedia/flashcards.json';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import { buildSkillQuizQuestions } from './techPrepModel';
+import { controlOwnsPress } from './practiceKeys';
 import { TechProUpgradeBanner } from './TechSkillDrills';
 import type { TechPrepController } from './useTechPrepController';
 
@@ -115,13 +119,9 @@ export function TechQuizAndFlashcardsPanel({
   useEffect(() => {
     if (subMode !== 'quiz' || finished || !currentQuestion) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      ) {
-        return;
-      }
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (isEditableTarget(event.target)) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (!answered && ['1', '2', '3', '4'].includes(event.key)) {
         const idx = Number(event.key) - 1;
         if (idx < currentQuestion.options.length) {
@@ -131,7 +131,7 @@ export function TechQuizAndFlashcardsPanel({
       } else if (!answered && (event.key === 'd' || event.key === 'D')) {
         event.preventDefault();
         markDontKnow();
-      } else if (answered && event.key === 'Enter') {
+      } else if (answered && event.key === 'Enter' && !controlOwnsPress(event.target)) {
         event.preventDefault();
         goNextQuestion();
       }
@@ -153,13 +153,10 @@ export function TechQuizAndFlashcardsPanel({
   useEffect(() => {
     if (subMode !== 'flashcards' || !activeCard) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      ) {
-        return;
-      }
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+      // Space on a focused control, such as a rating, presses that control.
+      if (controlOwnsPress(event.target)) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
       if (event.code === 'Space') {
         event.preventDefault();
         setFlipped((f) => !f);
@@ -187,9 +184,14 @@ export function TechQuizAndFlashcardsPanel({
   return (
     <div className="space-y-4">
       <div className="tech-subbar">
-        <div className="tech-depth-pills" role="tablist" aria-label="Drill mode">
+        <div
+          className="tech-depth-pills"
+          role="tablist"
+          aria-label="Drill mode"
+          onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
+        >
           <button
-            tabIndex={0}
+            tabIndex={subMode === 'quiz' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={subMode === 'quiz'}
@@ -201,7 +203,7 @@ export function TechQuizAndFlashcardsPanel({
             {lockedCount > 0 && controller.proDrillsLocked ? ` + ${lockedCount} Pro` : ''})
           </button>
           <button
-            tabIndex={0}
+            tabIndex={subMode === 'flashcards' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={subMode === 'flashcards'}
@@ -244,7 +246,7 @@ export function TechQuizAndFlashcardsPanel({
                 className="tech-header-action"
                 onClick={() => setSubMode('flashcards')}
               >
-                Drill {skillCards.length} flashcards →
+                Drill {countLabel(skillCards.length, 'flashcard')} →
               </button>
             </div>
             {lockedCount > 0 && controller.proDrillsLocked ? (
@@ -260,7 +262,14 @@ export function TechQuizAndFlashcardsPanel({
         ) : currentQuestion ? (
           <div className="tech-quiz-stage">
             <div className="tech-quiz-progress">
-              <div className="tech-quiz-progress__track">
+              <div
+                className="tech-quiz-progress__track"
+                role="progressbar"
+                aria-label="Quiz progress"
+                aria-valuemin={0}
+                aria-valuemax={accessibleQuestions.length}
+                aria-valuenow={qIndex + (answered ? 1 : 0)}
+              >
                 <div
                   className="tech-quiz-progress__fill"
                   style={{

@@ -1,6 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
+import type { DragOverEvent } from '@dnd-kit/core';
 import { act, renderHook } from '@testing-library/react';
 import { createElement, createRef, StrictMode, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -160,5 +161,43 @@ describe('useReassembleLogic mistakes', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe('useReassembleLogic keyboard and drag', () => {
+  it('leaves browser shortcuts alone and lights the solution only under the block', () => {
+    const root = document.createElement('div');
+    const { result } = renderHook(() =>
+      useReassembleLogic({
+        pieces: PIECES,
+        initialTrayIds: ['b', 'a'],
+        onComplete: vi.fn(),
+        rootRef: { current: root },
+        assembledRef: createRef<HTMLDivElement>(),
+      }),
+    );
+    const press = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { ...init, cancelable: true });
+      act(() => void root.dispatchEvent(event));
+      return event.defaultPrevented;
+    };
+    expect(press({ key: 'b', metaKey: true })).toBe(false);
+    expect(press({ key: 'h', ctrlKey: true })).toBe(false);
+    expect(press({ key: '1', metaKey: true })).toBe(false);
+    expect(result.current.showOverview || result.current.showHint).toBe(false);
+    expect(press({ key: 'h' })).toBe(true);
+    expect(result.current.showHint).toBe(true);
+
+    const over = (id: string | null) =>
+      act(() =>
+        result.current.onDndDragOver({ over: id ? { id } : null } as unknown as DragOverEvent),
+      );
+    over('assembled-drop');
+    expect(result.current.dragOver).toBe(true);
+    over(null);
+    expect(result.current.dragOver).toBe(false);
+    over('assembled-drop');
+    act(() => result.current.onDndDragCancel());
+    expect(result.current.dragOver).toBe(false);
   });
 });

@@ -267,9 +267,30 @@ func performSignedS3Request(ctx context.Context, client *http.Client, method, ta
 	defer response.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 8*1024))
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return fmt.Errorf("S3 connection test failed (%d)", response.StatusCode)
+		return s3StatusError(response.StatusCode)
 	}
 	return nil
+}
+
+// s3StatusError is the bucket's own refusal of a request.
+type s3StatusError int
+
+func (e s3StatusError) Error() string { return fmt.Sprintf("S3 connection test failed (%d)", int(e)) }
+
+// s3TestProblem tells the owner which setting to look at after a failed test.
+func s3TestProblem(err error) string {
+	var status s3StatusError
+	if errors.As(err, &status) {
+		switch int(status) {
+		case http.StatusUnauthorized, http.StatusForbidden:
+			return "S3 connection test failed: the access key was refused, or it may not write and delete in this bucket"
+		case http.StatusNotFound:
+			return "S3 connection test failed: no such bucket at this endpoint"
+		case http.StatusMovedPermanently, http.StatusTemporaryRedirect, http.StatusBadRequest:
+			return "S3 connection test failed: check the region and the endpoint"
+		}
+	}
+	return "S3 connection test failed"
 }
 
 func testS3Connection(ctx context.Context, config s3StorageConfig, credential s3CredentialPayload) error {

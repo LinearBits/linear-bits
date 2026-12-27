@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import {
   BookmarkBlock,
   EmbedBlock,
+  MapBlock,
   MermaidBlock,
   PDFBlock,
   pdfSourceOf,
@@ -27,7 +28,7 @@ describe('embed block URLs', () => {
     const { container } = render(
       <EmbedBlock block={block({ url: 'javascript:alert(1)' })} onUpdate={vi.fn()} />,
     );
-    expect(container.querySelector('iframe')?.hasAttribute('src')).toBe(false);
+    expect(container.querySelector('iframe')).toBeNull();
   });
 
   it('frames another site in a sandbox, and never the app itself', () => {
@@ -50,7 +51,7 @@ describe('embed block URLs', () => {
         onUpdate={vi.fn()}
       />,
     );
-    expect(container.querySelector('iframe')?.hasAttribute('src')).toBe(false);
+    expect(container.querySelector('iframe')).toBeNull();
   });
 
   it('rejects a pasted javascript: URL and normalises a bare host to https', () => {
@@ -272,5 +273,47 @@ describe('Mermaid block', () => {
     expect((screen.getByPlaceholderText('graph TD...') as HTMLTextAreaElement).value).toBe(
       'graph TD\n  X --> Y',
     );
+  });
+});
+
+describe('link fields', () => {
+  it('saves on leaving the field, keeps a port, and says why a link was refused', () => {
+    const push = vi.spyOn(toastBridge, 'pushAppToast').mockImplementation(() => {});
+    const onUpdate = vi.fn();
+    render(<BookmarkBlock block={block({})} onUpdate={onUpdate} />);
+    const field = screen.getByLabelText('Bookmark URL') as HTMLInputElement;
+    field.value = 'javascript:alert(1)';
+    fireEvent.blur(field);
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledTimes(1);
+    field.value = 'example.com:8080/docs';
+    fireEvent.blur(field);
+    expect(onUpdate.mock.calls[0]![0].props.url).toBe('https://example.com:8080/docs');
+    push.mockRestore();
+  });
+
+  it('explains a page that cannot be framed', () => {
+    render(<EmbedBlock block={block({ url: window.location.href })} onUpdate={vi.fn()} />);
+    expect(screen.getByText(/can’t be shown inside a note/)).toBeTruthy();
+  });
+
+  it('does not map an address of only spaces', () => {
+    const onUpdate = vi.fn();
+    render(<MapBlock block={block({})} onUpdate={onUpdate} />);
+    const field = screen.getByLabelText('Map address') as HTMLInputElement;
+    field.value = '   ';
+    fireEvent.keyDown(field, { key: 'Enter' });
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
+
+  it('says where a social link opens', () => {
+    render(
+      <SocialEmbedBlock
+        block={block({ url: 'https://x.com/a', platform: 'twitter' })}
+        onUpdate={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Opens on Twitter/X')).toBeTruthy();
+    expect(screen.queryByText(/In production/)).toBeNull();
   });
 });

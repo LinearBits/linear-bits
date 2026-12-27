@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	content "github.com/LinearBits/linear-bits/internal/platform/contentmodel"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -251,7 +252,7 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusForbidden, "content editor required")
 		return
 	}
-	if len(body.Prompt) > 2000 || strings.ContainsRune(body.Prompt, 0) {
+	if utf8.RuneCountInString(body.Prompt) > 2000 || strings.ContainsRune(body.Prompt, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "prompt may contain at most 2000 characters")
 		return
 	}

@@ -88,7 +88,9 @@ export function verifyCredentialOffline({ jws, jwks, anchor = null }) {
 
   const jwk = (jwks?.keys || []).find((k) => k.kid === header.kid);
   if (!jwk) throw new Error(`no JWK for kid ${header.kid}`);
-  const pub = ed25519PublicKeyFromRaw(b64urlToBuf(jwk.x));
+  const rawKey = b64urlToBuf(String(jwk.x ?? ''));
+  if (rawKey.length !== 32) throw new Error(`the JWK for kid ${header.kid} is not an Ed25519 key`);
+  const pub = ed25519PublicKeyFromRaw(rawKey);
   const signingInput = Buffer.from(`${parts[0]}.${parts[1]}`, 'ascii');
   if (!edVerify(null, signingInput, pub, signature)) {
     throw new Error('Ed25519 signature does not verify');
@@ -108,7 +110,7 @@ function parseArg(argv, name, fallback) {
 }
 
 async function loadFromArgs(argv) {
-  const api = parseArg(argv, 'api');
+  const api = parseArg(argv, 'api')?.replace(/\/+$/, '');
   const slug = parseArg(argv, 'slug');
   const jwsFile = parseArg(argv, 'jws-file');
   const jwksFile = parseArg(argv, 'jwks-file');
@@ -117,7 +119,13 @@ async function loadFromArgs(argv) {
     // A 404, an outage page or a revoked credential otherwise surfaced as
     // "malformed compact JWS" or a JSON parse error.
     const getJson = async (url) => {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(15_000) }).catch((error) => {
+        throw new Error(
+          error?.name === 'TimeoutError'
+            ? `GET ${url} did not answer within 15 seconds`
+            : `GET ${url} failed: ${error?.cause?.message ?? error?.message ?? error}`,
+        );
+      });
       if (!res.ok) throw new Error(`GET ${url} returned HTTP ${res.status}`);
       return res.json();
     };
@@ -151,6 +159,13 @@ export async function runCli(argv = process.argv.slice(2)) {
     jwks,
     anchor: cred?.anchor ?? null,
   });
+
+  // The signature outlives a revocation, so a downloaded credential still verifies.
+  if (cred?.status === 'revoked') {
+    throw new Error(
+      `credential was revoked${cred.revokedAt ? ` on ${cred.revokedAt}` : ''}; its signature is genuine but it no longer counts`,
+    );
+  }
 
   let anchorLine = '  anchor:    none';
   if (cred?.anchor) {

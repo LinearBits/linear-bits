@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   BookmarkPlusIcon,
   BugIcon,
@@ -255,7 +256,7 @@ export function ScratchWorkspaceToolbar({
                 <PlayIcon className="h-3.5 w-3.5 fill-current" aria-hidden />
               </ProLockGlyph>
               Run
-              <kbd>⌘↵</kbd>
+              <kbd>{chordHint('⌘↵')}</kbd>
               {runCost ? (
                 <span className="tabular-nums opacity-80" aria-hidden>
                   {runCostValue}

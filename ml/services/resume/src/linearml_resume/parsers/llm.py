@@ -36,6 +36,7 @@ from .llm_support import (
     _PinnedHTTPSConnection,
     _request_payload,
     _response_content,
+    _response_truncated,
 )
 
 __all__ = [
@@ -68,7 +69,13 @@ def _resolve_host_ips(
     return _DNS_RESOLVER.resolve(hostname, timeout_seconds)
 
 
-def validate_base_url(value: str, provider: str, *, environment: str | None = None) -> str:
+def validate_base_url(
+    value: str,
+    provider: str,
+    *,
+    environment: str | None = None,
+    require_dns: bool = True,
+) -> str:
     normalized = value.strip().rstrip("/") or _DEFAULT_URLS[provider]
     parsed = urlsplit(normalized)
     if (
@@ -97,6 +104,10 @@ def validate_base_url(value: str, provider: str, *, environment: str | None = No
         # Preserve localhost short-circuit for offline DX when DNS is unavailable.
         if allow_loopback and (hostname == "localhost" or hostname.endswith(".localhost")):
             return normalized
+        # A saved provider was checked when it was added, and every request
+        # checks its address again, so a DNS outage must not stop startup.
+        if not require_dns:
+            return normalized
         raise
     if any(_ip_is_blocked(ip, allow_loopback=allow_loopback) for ip in ips):
         raise ValueError("baseUrl must not target private, link-local, or metadata addresses")
@@ -105,7 +116,9 @@ def validate_base_url(value: str, provider: str, *, environment: str | None = No
     return normalized
 
 
-def validate_config(config: LLMConfig, *, environment: str | None = None) -> LLMConfig:
+def validate_config(
+    config: LLMConfig, *, environment: str | None = None, require_dns: bool = True
+) -> LLMConfig:
     slug = config.slug.strip().lower()
     if not _SLUG.fullmatch(slug):
         raise ValueError("slug must be a lowercase identifier")
@@ -137,7 +150,12 @@ def validate_config(config: LLMConfig, *, environment: str | None = None) -> LLM
         name=name,
         model=model,
         api_key=credential,
-        base_url=validate_base_url(config.base_url, config.provider, environment=environment),
+        base_url=validate_base_url(
+            config.base_url,
+            config.provider,
+            environment=environment,
+            require_dns=require_dns,
+        ),
         options=options,
     )
 
@@ -183,6 +201,7 @@ class LLMConfigStore:
                         ),
                     ),
                     environment=self.environment,
+                    require_dns=False,
                 )
                 if config.slug in configs:
                     raise ValueError("LLM configuration contains duplicate slugs")
@@ -331,7 +350,9 @@ def _default_transport(request: Request, timeout: float) -> dict[str, Any]:
             if 300 <= response.status < 400:
                 raise LLMProviderError("LLM provider redirects are not allowed")
             if not 200 <= response.status < 300:
-                raise LLMProviderError("LLM provider rejected the request")
+                raise LLMProviderError(
+                    f"LLM provider rejected the request (HTTP {response.status})"
+                )
             body = response.read(_MAX_PROVIDER_RESPONSE_BYTES + 1)
             if len(body) > _MAX_PROVIDER_RESPONSE_BYTES:
                 raise LLMResponseError("LLM provider response is too large")
@@ -400,6 +421,10 @@ class LLMResumeParser(ResumeParser):
         try:
             raw_resume = json.loads(content)
         except json.JSONDecodeError as error:
+            if _response_truncated(self.config.provider, response):
+                raise LLMResponseError(
+                    "LLM response was cut off; raise max_tokens for this configuration"
+                ) from error
             raise LLMResponseError("LLM response is not valid JSON") from error
         resume = _normalize_resume(raw_resume)
         resume_fields: Mapping[str, Any] = resume

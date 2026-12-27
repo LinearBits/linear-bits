@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { BookmarkIcon, BookmarkCheckIcon, GraduationCapIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
@@ -200,10 +201,11 @@ const ProblemPageShell = memo(function ProblemPageShell({
         <div
           role="tablist"
           aria-label="Problem views"
+          onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
           className="flex shrink-0 items-center gap-1 border-b border-edge bg-panel/85 px-3 py-1.5 backdrop-blur"
         >
           <button
-            tabIndex={0}
+            tabIndex={mobileTab === 'statement' ? 0 : -1}
             type="button"
             role="tab"
             aria-selected={mobileTab === 'statement'}
@@ -219,7 +221,7 @@ const ProblemPageShell = memo(function ProblemPageShell({
           </button>
           {hasBoard ? (
             <button
-              tabIndex={0}
+              tabIndex={mobileTab === 'visualize' ? 0 : -1}
               type="button"
               role="tab"
               aria-selected={mobileTab === 'visualize'}
@@ -236,7 +238,7 @@ const ProblemPageShell = memo(function ProblemPageShell({
           ) : null}
           {hasSource ? (
             <button
-              tabIndex={0}
+              tabIndex={mobileTab === 'code' ? 0 : -1}
               type="button"
               role="tab"
               aria-selected={mobileTab === 'code'}

@@ -46,7 +46,7 @@ class CopyCodeButton {
     // Keep the editor's focus and selection: the click copies, it does not move the caret.
     button.addEventListener('mousedown', (event) => event.preventDefault());
     button.addEventListener('click', () => void this.copy());
-    this.render(false);
+    this.render('idle');
     this.sync();
     view.dom.appendChild(button);
   }
@@ -64,22 +64,26 @@ class CopyCodeButton {
     this.button.hidden = this.view.state.doc.length === 0;
   }
 
-  private render(copied: boolean): void {
+  private render(state: 'idle' | 'copied' | 'failed'): void {
+    const copied = state === 'copied';
     const label = document.createElement('span');
-    label.textContent = copied ? 'Copied' : 'Copy';
+    label.textContent = copied ? 'Copied' : state === 'failed' ? 'Copy failed' : 'Copy';
     this.button.replaceChildren(icon(copied ? CHECK_ICON : COPY_ICON), label);
-    this.button.setAttribute('aria-label', copied ? 'Code copied' : 'Copy code');
+    this.button.setAttribute(
+      'aria-label',
+      copied ? 'Code copied' : state === 'failed' ? 'Could not copy code' : 'Copy code',
+    );
     this.button.toggleAttribute('data-copied', copied);
   }
 
   private async copy(): Promise<void> {
     const ok = await copyText(this.view.state.doc.toString());
-    if (!ok || !this.button.isConnected) return;
-    this.render(true);
+    if (!this.button.isConnected) return;
+    this.render(ok ? 'copied' : 'failed');
     if (this.timer !== null) window.clearTimeout(this.timer);
     this.timer = window.setTimeout(() => {
       this.timer = null;
-      this.render(false);
+      this.render('idle');
     }, COPIED_MS);
   }
 }

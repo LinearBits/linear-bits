@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { runBuild } from './saveApi';
+import { fetchAnimations, runBuild } from './saveApi';
 
 function respond(status: number, body: unknown) {
   return vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -46,4 +46,19 @@ describe('runBuild', () => {
 
     await expect(runBuild('')).rejects.toThrow('401');
   });
+});
+
+it('says the save server did not answer when a request runs out of time', async () => {
+  const limit = new AbortController();
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(limit.signal);
+  vi.stubGlobal('fetch', (_url: string, init: RequestInit) => {
+    return new Promise((_resolve, reject) => {
+      init.signal!.addEventListener('abort', () => reject(new DOMException('', 'TimeoutError')));
+    });
+  });
+  const pending = expect(fetchAnimations('http://save')).rejects.toThrow(/did not answer in time/);
+  limit.abort();
+  await pending;
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });

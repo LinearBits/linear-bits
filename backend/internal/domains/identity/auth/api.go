@@ -410,6 +410,7 @@ func (s *Handler) maybePromotePlatformAdmin(ctx context.Context, email string) {
 		return
 	}
 	if _, err := s.profiles.PromoteAdmin(ctx, email); err != nil {
+		slog.Error("auth: platform admin promotion failed; the account keeps member access", "error", err)
 		return
 	}
 	if p, _, err := s.profiles.ProfileByEmail(ctx, email); err == nil && p != nil {

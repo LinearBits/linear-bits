@@ -32,7 +32,7 @@ func (h *Handler) handleUploadErrorSourceMap(w http.ResponseWriter, r *http.Requ
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 8<<20))
 	if err != nil {
-		httputil.WriteErr(w, 413, "source map exceeds 8 MiB")
+		httputil.WriteDecodeErr(w, err, "the source map upload was cut short; try again", "source map exceeds 8 MiB")
 		return
 	}
 	var header struct {

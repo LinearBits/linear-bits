@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
@@ -156,7 +157,7 @@ func normalizeAssignmentInput(input AssignmentInput, creating bool) (AssignmentI
 			return AssignmentInput{}, errors.New("invalid learnerId")
 		}
 	}
-	if input.Title == "" || len(input.Title) > 300 {
+	if input.Title == "" || utf8.RuneCountInString(input.Title) > 300 {
 		return AssignmentInput{}, errors.New("title must contain 1 to 300 characters")
 	}
 	if strings.ContainsRune(input.Title, 0) {
@@ -251,7 +252,7 @@ func (h *Handler) validateAssignmentCatalogItems(ctx context.Context, itemIDs []
 
 func normalizeCoachingNoteBody(body string) (string, error) {
 	body = strings.TrimSpace(body)
-	if body == "" || len(body) > 5000 {
+	if body == "" || utf8.RuneCountInString(body) > 5000 {
 		return "", errors.New("coaching note must contain 1 to 5000 characters")
 	}
 	if strings.ContainsRune(body, 0) {

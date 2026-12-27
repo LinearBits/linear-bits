@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import {
   memo,
   useEffect,
@@ -276,7 +277,7 @@ function ThreadView({
               className="idea-collab__icon-btn"
               aria-label={
                 deleteArmed
-                  ? `Delete thread and ${thread.replies.length} replies for everyone?`
+                  ? `Delete thread and ${countLabel(thread.replies.length, 'reply', 'replies')} for everyone?`
                   : 'Delete thread'
               }
               title={deleteArmed ? 'Click again to delete for everyone' : 'Delete thread'}

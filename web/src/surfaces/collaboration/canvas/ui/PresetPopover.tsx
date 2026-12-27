@@ -233,6 +233,7 @@ export function PresetPopover({
                           if (e.key === 'Enter') handleConfirmSave();
                           if (e.key === 'Escape') setSavingCustom(false);
                         }}
+                        aria-label="Preset name"
                         placeholder="Preset name…"
                         className={cn(
                           'h-7 min-w-0 flex-1 rounded border border-edge bg-panel2 px-2 text-ink outline-none placeholder:text-ink3 focus:border-accent',

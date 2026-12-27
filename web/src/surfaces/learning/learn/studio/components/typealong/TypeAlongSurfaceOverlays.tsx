@@ -92,7 +92,7 @@ export function TypeAlongSurfaceOverlays({
             <span className="tal-start__title">Start typing</span>
             <span className="tal-start__meta">
               {lang && <span className="tal-start__lang">{lang}</span>}
-              <span>{lineCount} lines</span>
+              <span>{countLabel(lineCount, 'line')}</span>
               {sectionCount > 1 && <span>· {countLabel(sectionCount, 'section')}</span>}
             </span>
             <span className="tal-start__hint">

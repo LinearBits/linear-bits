@@ -251,7 +251,7 @@ func (h *Handler) handleYouTubeStudio(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "studio file unavailable")
 			return
 		}
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio unavailable on this server")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "studio unavailable on this server")
 		return
 	}
 	defer file.Close()

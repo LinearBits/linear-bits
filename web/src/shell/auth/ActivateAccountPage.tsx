@@ -4,6 +4,7 @@ import { platformAuthRequest } from '@linearbits/shared';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useAuth } from '@/platform/session/authContext';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { AccountRouteFrame } from './AccountRouteFrame';
 import { useOneTimeToken } from './oneTimeToken';
 import {
@@ -53,6 +54,7 @@ export function ActivateAccountPage() {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [resent, setResent] = useState(false);
   const [resending, setResending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const requestIdRef = useRef(0);
   const resendRequestIdRef = useRef(0);
   // The activation token is single-use, so what starts the request must be the
@@ -103,7 +105,12 @@ export function ActivateAccountPage() {
         if (requestId !== requestIdRef.current) return;
         setState(thrownState(err, 'Could not activate this account.'));
       });
-  }, [routeActive, token]);
+  }, [routeActive, token, attempt]);
+
+  const retryActivation = useCallback(() => {
+    startedTokenRef.current = null;
+    setAttempt((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     resendRequestIdRef.current += 1;
@@ -179,9 +186,23 @@ export function ActivateAccountPage() {
           <p role="alert" className="text-sm text-ink3">
             {state.message}
           </p>
-          {signedIn && !alreadyVerified ? (
+          {token && state.cause !== 'client' ? (
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={retryActivation}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl border border-edge px-4 text-sm font-semibold text-ink2 hover:border-accent/50 hover:text-accent"
+            >
+              Try this link again
+            </button>
+          ) : null}
+          {signedIn && alreadyVerified ? (
+            <p className="text-xs text-ink3">
+              This account&rsquo;s email is already confirmed, so you don&rsquo;t need a new link.
+            </p>
+          ) : signedIn ? (
             resent ? (
-              <p className="text-sm text-good">
+              <p role="status" className="text-sm text-good">
                 Sent. Check your inbox for a fresh activation link.
               </p>
             ) : (
@@ -201,11 +222,20 @@ export function ActivateAccountPage() {
               </button>
             )
           ) : (
-            // Not signed in, so there is no account to resend for. Say what
-            // to do rather than offering a button that cannot work.
-            <p className="text-xs text-ink3">
-              Sign in first, then request a new activation email from your account.
-            </p>
+            // Not signed in, so there is no account to resend for yet.
+            <>
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => openAuthDialog({ tab: 'login', source: 'activate-account' })}
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast"
+              >
+                Sign in
+              </button>
+              <p className="text-xs text-ink3">
+                Sign in first, then request a new activation email from your account.
+              </p>
+            </>
           )}
           <button
             tabIndex={0}
@@ -239,7 +269,9 @@ export function ActivateAccountPage() {
           </p>
           {signedIn ? (
             resent ? (
-              <p className="text-sm text-good">Sent — check your inbox.</p>
+              <p role="status" className="text-sm text-good">
+                Sent — check your inbox.
+              </p>
             ) : (
               <button
                 tabIndex={resending ? -1 : 0}

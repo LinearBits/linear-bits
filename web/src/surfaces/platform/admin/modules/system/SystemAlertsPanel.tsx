@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { BellIcon, CheckIcon, Loader2Icon } from 'lucide-react';
 import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
@@ -319,7 +320,7 @@ export function AlertsPanel({ reload, onRetry }: { reload: number; onRetry: () =
         onClose={() => update({ open: null }, false)}
         icon={BellIcon}
         title={open ? open.key : 'Alert'}
-        {...(open ? { description: `Fired ${open.fire_count} times` } : {})}
+        {...(open ? { description: `Fired ${countLabel(open.fire_count, 'time')}` } : {})}
       >
         {open ? (
           <DetailList

@@ -257,6 +257,7 @@ export function RecordingDeckTabs({
                 key={w}
                 type="button"
                 className={strokeWidth === w ? 'is-active' : ''}
+                aria-pressed={strokeWidth === w}
                 onClick={() => setStrokeWidth(w)}
               >
                 {lbl}
@@ -269,6 +270,7 @@ export function RecordingDeckTabs({
                 key={st}
                 type="button"
                 className={strokeStyle === st ? 'is-active' : ''}
+                aria-pressed={strokeStyle === st}
                 onClick={() => setStrokeStyle(st)}
               >
                 {st}
@@ -283,6 +285,7 @@ export function RecordingDeckTabs({
                 key={st}
                 type="button"
                 className={tool === 'stamp' && activeStamp === st ? 'is-active' : ''}
+                aria-pressed={tool === 'stamp' && activeStamp === st}
                 onClick={() => runCommand({ type: 'stamp-char', stamp: st })}
                 aria-label={`Stamp ${st}`}
               >
@@ -393,6 +396,7 @@ export function RecordingDeckTabs({
                 key={sc}
                 type="button"
                 className={zoom?.scale === sc ? 'is-active' : ''}
+                aria-pressed={zoom?.scale === sc}
                 onClick={() => applyQuickZoom(sc)}
               >
                 {sc}×
@@ -405,6 +409,7 @@ export function RecordingDeckTabs({
                 key={g}
                 type="button"
                 className={gridMode === g ? 'is-active' : ''}
+                aria-pressed={gridMode === g}
                 onClick={() => setGridMode(g)}
               >
                 {g}
@@ -419,6 +424,7 @@ export function RecordingDeckTabs({
                 key={sf}
                 type="button"
                 className={safeFrame === sf ? 'is-active' : ''}
+                aria-pressed={safeFrame === sf}
                 onClick={() => setSafeFrame(sf)}
               >
                 {sf}
@@ -431,6 +437,7 @@ export function RecordingDeckTabs({
                 key={sh}
                 type="button"
                 className={spotlightShape === sh ? 'is-active' : ''}
+                aria-pressed={spotlightShape === sh}
                 onClick={() => setSpotlightShape(sh)}
               >
                 {sh}
@@ -528,6 +535,7 @@ export function RecordingDeckTabs({
                 key={pf}
                 type="button"
                 className={pageFilter === pf ? 'is-active' : ''}
+                aria-pressed={pageFilter === pf}
                 onClick={() => setPageFilter(pf)}
               >
                 {pf}
@@ -556,6 +564,7 @@ export function RecordingDeckTabs({
                 key={bm}
                 type="button"
                 className={boardMode === bm ? 'is-active' : ''}
+                aria-pressed={boardMode === bm}
                 onClick={() => setBoardMode(bm)}
               >
                 {lbl}
@@ -651,6 +660,7 @@ export function RecordingDeckTabs({
               tabIndex={0}
               type="button"
               className={timerVisible ? 'is-active' : ''}
+              aria-pressed={timerVisible}
               onClick={() => setTimerVisible((v) => !v)}
             >
               {timerVisible ? 'Hide Timer' : 'Show Timer'}
@@ -721,6 +731,7 @@ export function RecordingDeckTabs({
                 key={pos}
                 type="button"
                 className={dockPosition === pos ? 'is-active' : ''}
+                aria-pressed={dockPosition === pos}
                 onClick={() => setDockPosition(pos)}
               >
                 {lbl}

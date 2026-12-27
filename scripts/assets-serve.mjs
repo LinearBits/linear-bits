@@ -66,7 +66,10 @@ function send(res, status, body, headers = {}) {
 async function proxyProd(req, res, pathname) {
   const upstream = `${PROD_BASE}${pathname}`;
   try {
-    const remote = await fetch(upstream, { method: req.method === 'HEAD' ? 'HEAD' : 'GET' });
+    const remote = await fetch(upstream, {
+      method: req.method === 'HEAD' ? 'HEAD' : 'GET',
+      signal: AbortSignal.timeout(30_000),
+    });
     const headers = { ...CORS };
     const ct = remote.headers.get('content-type');
     const cc = remote.headers.get('cache-control');
@@ -186,7 +189,12 @@ const server = createServer((req, res) => {
       return;
     }
     send(res, 404, 'Catalog asset unavailable locally');
-  })();
+  })().catch((err) => {
+    // Without this, one malformed URL or unreadable file ended the process.
+    console.error(`[assets-serve] ${req.method} ${req.url}: ${err instanceof Error ? err.message : String(err)}`);
+    if (res.headersSent) res.destroy();
+    else send(res, err?.code === 'ERR_INVALID_URL' ? 400 : 500, 'Request failed');
+  });
 });
 
 server.listen(PORT, '127.0.0.1', () => {

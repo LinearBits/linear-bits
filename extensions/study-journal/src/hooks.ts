@@ -9,6 +9,7 @@ import {
   type JournalEntry,
   type JournalHost,
   type JournalSyncMode,
+  type SaveInput,
 } from './journalClient';
 
 /**
@@ -52,12 +53,12 @@ export function usePref<T extends string | boolean>(
   return [value, update];
 }
 
-type SaveInput = Parameters<typeof saveJournalEntryWithSync>[1];
+type SavedEntry = Awaited<ReturnType<typeof saveJournalEntryWithSync>>;
 
 /** Saves an entry once at a time; a failed save is reported and resolves to null. */
 export function useSaveEntry(): {
   readonly saving: boolean;
-  readonly save: (input: SaveInput) => Promise<JournalEntry | null>;
+  readonly save: (input: SaveInput) => Promise<SavedEntry | null>;
   readonly lastSyncMode: JournalSyncMode | null;
 } {
   const { notify } = usePlatformHost();
@@ -70,7 +71,7 @@ export function useSaveEntry(): {
       try {
         const result = await saveJournalEntryWithSync(journal, input);
         setLastSyncMode(result.syncMode);
-        return result.entry;
+        return result;
       } catch (error) {
         const message = refusedForItemId(error, input.itemId)
           ? `Could not save the Study Journal entry: “${input.itemId.trim()}” is not a journal ID. Use letters, digits, “.”, “_”, “:” or “-”, starting with a letter or digit.`

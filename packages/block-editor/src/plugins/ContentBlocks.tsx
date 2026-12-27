@@ -4,11 +4,12 @@
  * Banner, Card, Highlight, Testimonial, Gallery, Comparison
  */
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/table';
 import type { BlockComponentProps } from '../types';
 import { EditableContent } from '../EditableContent';
 import { readFileAsDataUrl } from '../local';
+import { pushAppToast } from '../toast';
 import { safeImageSrc } from './embedFrame';
 import {
   AlertTriangleIcon,
@@ -99,6 +100,7 @@ export const BannerBlock = ({
           <button
             tabIndex={0}
             key={t}
+            aria-pressed={type === t}
             onClick={() => onUpdate({ props: { ...block.props, type: t } })}
             className={`px-2 py-0.5 text-[11px] rounded-md capitalize font-medium transition-all ${
               type === t
@@ -205,6 +207,7 @@ export const HighlightBlock = ({
             onClick={() => onUpdate({ props: { ...block.props, color: c } })}
             className={`w-4 h-4 rounded-full ${colorDots[c]} transition-all ${color === c ? 'ring-2 ring-offset-2 ring-slate-400 dark:ring-slate-600 scale-110' : 'opacity-50 hover:opacity-100'}`}
             title={c.charAt(0).toUpperCase() + c.slice(1)}
+            aria-pressed={color === c}
           />
         ))}
       </div>
@@ -257,17 +260,29 @@ export const TestimonialBlock = ({ block, onUpdate }: BlockComponentProps) => {
  */
 export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
   const [uploading, setUploading] = useState(false);
+  const propsRef = useRef(block.props);
+  propsRef.current = block.props;
   const images = Array.isArray(block.props?.images) ? (block.props.images as string[]) : [];
   const columns = (block.props?.columns as number) || 3;
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const fileList = e.target?.files;
     const files = fileList ? Array.from(fileList) : [];
+    // Reset so choosing the same picture again still fires.
+    if (e.target) e.target.value = '';
     if (!files.length) return;
 
     // Client-side MIME type guard — the 'accept' attribute is advisory only;
     // validate the actual file type before reading.
     const imageFiles = files.filter((f) => f.type.startsWith('image/'));
+    if (imageFiles.length < files.length) {
+      pushAppToast(
+        imageFiles.length
+          ? 'Some files were not pictures and were left out.'
+          : 'That file is not a picture.',
+        'bad',
+      );
+    }
     if (!imageFiles.length) return;
 
     setUploading(true);
@@ -276,7 +291,12 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
       const newImages = await Promise.all(
         imageFiles.map((file) => readFileAsDataUrl(file).catch(() => null)),
       );
-      onUpdate({ props: { ...block.props, images: [...images, ...newImages.filter(Boolean)] } });
+      const added = newImages.filter(Boolean);
+      if (!added.length) return;
+      // A picture removed while these were read stays removed.
+      const latest = propsRef.current;
+      const kept = Array.isArray(latest?.images) ? latest.images : [];
+      onUpdate({ props: { ...latest, images: [...kept, ...added] } });
     } catch (error) {
       console.error('ContentBlocks.handleUpload', error);
     } finally {
@@ -298,6 +318,8 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <button
             tabIndex={0}
             key={c}
+            aria-label={`${c} columns`}
+            aria-pressed={columns === c}
             onClick={() => onUpdate({ props: { ...block.props, columns: c } })}
             className={`w-6 h-6 text-xs font-semibold rounded-md transition-all ${
               columns === c
@@ -327,13 +349,13 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
               type="button"
               aria-label={`Remove image ${i + 1}`}
               onClick={() => removeImage(i)}
-              className="absolute top-1.5 end-1.5 p-1 bg-red-500/90 backdrop-blur-sm text-white rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-md"
+              className="absolute top-1.5 end-1.5 p-1 bg-red-500/90 backdrop-blur-sm text-white rounded-full opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all hover:bg-red-600 shadow-md"
             >
               <Trash2Icon className="w-3 h-3" />
             </button>
           </div>
         ))}
-        <label className="aspect-square border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-center cursor-pointer hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-all">
+        <label className="aspect-square border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl flex items-center justify-center cursor-pointer focus-within:ring-2 focus-within:ring-blue-500 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/30 dark:hover:bg-blue-900/10 transition-all">
           {uploading ? (
             <Loader2Icon className="w-5 h-5 animate-spin text-slate-400" />
           ) : (
@@ -348,7 +370,8 @@ export const GalleryBlock = ({ block, onUpdate }: BlockComponentProps) => {
             type="file"
             accept="image/*"
             multiple
-            className="hidden"
+            aria-label="Add pictures"
+            className="sr-only"
             onChange={(event) => {
               void handleUpload(event);
             }}
@@ -449,6 +472,9 @@ export const ComparisonBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 >
                   <button
                     tabIndex={0}
+                    type="button"
+                    aria-label={`${item.name || `Option ${ii + 1}`} has ${feature || `feature ${fi + 1}`}`}
+                    aria-pressed={(item.features || []).includes(fi)}
                     onClick={() => toggleFeature(ii, fi)}
                     className={`w-7 h-7 rounded-full flex items-center justify-center transition-all shadow-sm ${
                       (item.features || []).includes(fi)

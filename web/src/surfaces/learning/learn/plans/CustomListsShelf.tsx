@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { navigateToAppUrl } from '@/lib/navigation/appRoute';
-import { writeClipboardText } from '@/platform/clipboard';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
+import { useToast } from '@/shell/ToastProvider';
 import { cn } from '@/lib/utils/cn';
 import { studioChrome } from '@/shell/studioChrome';
 import {
@@ -52,7 +53,8 @@ export function CustomListsShelf() {
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { copiedKey: copiedId, copy: copyWithFeedback } = useKeyedCopyFeedback<string>(1600);
+  const { push: pushToast } = useToast();
 
   const handleCreate = async (e: FormEvent) => {
     e.preventDefault();
@@ -131,12 +133,8 @@ export function CustomListsShelf() {
   };
 
   const copyList = async (list: StudyListRecord) => {
-    try {
-      await writeClipboardText(exportStudyListJson(list));
-      setCopiedId(list.id);
-      window.setTimeout(() => setCopiedId((cur) => (cur === list.id ? null : cur)), 1600);
-    } catch {
-      // Clipboard unavailable
+    if (!(await copyWithFeedback(list.id, exportStudyListJson(list)))) {
+      pushToast("Couldn't copy to the clipboard.", 'bad');
     }
   };
 
@@ -329,6 +327,11 @@ export function CustomListsShelf() {
                         type="button"
                         onClick={() => void copyList(list)}
                         title="Copy list JSON to share"
+                        aria-label={
+                          copiedId === list.id
+                            ? `Copied ${list.title}`
+                            : `Copy ${list.title} as JSON`
+                        }
                         className="rounded-md border border-edge p-1 text-ink3 transition hover:bg-panel2 hover:text-ink"
                       >
                         {copiedId === list.id ? (

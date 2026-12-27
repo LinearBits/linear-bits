@@ -68,7 +68,13 @@ class RankPredictor:
             if not isinstance(cand, dict):
                 raise ValueError(f"candidate {i} must be an object")
             rows.append(candidate_features(cand))
-            ids.append(str(cand.get("story_id") or ""))
+            story_id = str(cand.get("story_id") or "")
+            # The id is echoed back; a lone surrogate would fail the response encode (500).
+            try:
+                story_id.encode("utf-8")
+            except UnicodeEncodeError:
+                raise ValueError(f"candidate {i} 'story_id' must be valid Unicode") from None
+            ids.append(story_id)
 
         scores = heuristic_scores(np.asarray(rows, dtype=float))
         ordered = sorted(

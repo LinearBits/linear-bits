@@ -119,6 +119,7 @@ export function ReassemblePane({
     onDndDragStart,
     onDndDragOver,
     onDndDragEnd,
+    onDndDragCancel,
   } = useReassembleLogic({
     pieces,
     variant,
@@ -279,7 +280,11 @@ export function ReassemblePane({
 
   const trayZone = (
     <div className="reassemble-tray-wrap">
-      {showHint && expected && <div className="hint-line">next: {expected.role}</div>}
+      {showHint && expected && (
+        <div role="status" className="hint-line">
+          next: {expected.role}
+        </div>
+      )}
       <div
         ref={trayRef}
         className={cn('tray tray-grid', mobileWrap && 'tray-grid-balanced')}
@@ -345,7 +350,7 @@ export function ReassemblePane({
             >
               <LightbulbIcon className="h-3.5 w-3.5" />
             </BarIconButton>
-            <BarIconButton title="Shuffle (R)" onClick={reset}>
+            <BarIconButton title="Start over with a new shuffle (R)" onClick={reset}>
               <RotateCcwIcon className="h-3.5 w-3.5" />
             </BarIconButton>
             {variant !== 'mobile' && (
@@ -375,7 +380,7 @@ export function ReassemblePane({
                       <kbd>Esc</kbd> close blueprint
                     </div>
                     <div className="cheat-row">
-                      <kbd>R</kbd> shuffle tray
+                      <kbd>R</kbd> start over
                     </div>
                     <div className="cheat-row">Click or drag to place</div>
                   </div>
@@ -477,6 +482,7 @@ export function ReassemblePane({
           onDragStart={onDndDragStart}
           onDragOver={onDndDragOver}
           onDragEnd={onDndDragEnd}
+          onDragCancel={onDndDragCancel}
         >
           {content}
         </DndContext>

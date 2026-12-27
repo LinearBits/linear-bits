@@ -601,4 +601,24 @@ describe('EntityTablePage', () => {
         .getAttribute('aria-required'),
     ).toBeNull();
   });
+
+  it('goes back a page when the last record on the last page is gone', async () => {
+    const list = vi.fn(async ({ page = 1 }: { page?: number }) => {
+      const all = [{ id: 'n1', title: 'First note', status: 'open' }];
+      const items = page === 1 ? all : [];
+      return {
+        items,
+        total: page === 1 && list.mock.calls.length === 1 ? 2 : 1,
+        page,
+        size: 1,
+        hasMore: false,
+      };
+    });
+    const api = { entity: 'Note', list } as never;
+    render(<EntityTablePage surface={notesSurface} api={api} pageSize={1} />);
+    await screen.findByText('First note');
+    fireEvent.click(screen.getByRole('button', { name: /next/i }));
+    await waitFor(() => expect(list).toHaveBeenCalledTimes(3));
+    expect(await screen.findByText('First note')).toBeTruthy();
+  });
 });

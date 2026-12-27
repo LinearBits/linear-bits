@@ -77,6 +77,7 @@ type chatResponse struct {
 		Message struct {
 			Content string `json:"content"`
 		} `json:"message"`
+		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
 	Error *struct {
 		Message string `json:"message"`
@@ -117,9 +118,15 @@ func (c *Client) completeTextBounded(ctx context.Context, system, userPrompt str
 		return "", fmt.Errorf("%s returned an error response", c.provider)
 	}
 	if len(out.Choices) == 0 {
-		return "", fmt.Errorf("openai: empty response")
+		return "", fmt.Errorf("%s: empty response", c.provider)
 	}
-	return strings.TrimSpace(out.Choices[0].Message.Content), nil
+	text := strings.TrimSpace(out.Choices[0].Message.Content)
+	if text == "" {
+		// A reasoning model that spends its whole budget thinking answers with
+		// nothing; saved as a success it became a blank letter.
+		return "", c.emptyReplyError(out.Choices[0].FinishReason)
+	}
+	return text, nil
 }
 
 // CompleteJSON sends a structured-JSON prompt using the provider's native
@@ -258,13 +265,20 @@ func (c *Client) completeJSONWithCache(
 	if out.Error != nil && out.Error.Message != "" {
 		return JSONResult{}, fmt.Errorf("%s returned an error response", c.provider)
 	}
-	if len(out.Choices) == 0 || out.Choices[0].Message.Content == "" {
-		return JSONResult{}, fmt.Errorf("openai: empty response")
+	if len(out.Choices) == 0 {
+		return JSONResult{}, fmt.Errorf("%s: empty response", c.provider)
+	}
+	finishReason := out.Choices[0].FinishReason
+	if out.Choices[0].Message.Content == "" {
+		return JSONResult{}, c.emptyReplyError(finishReason)
 	}
 
 	content := strings.TrimSpace(out.Choices[0].Message.Content)
 	content = stripMarkdownJSONFence(content)
 	if err := validateJSONSchema([]byte(content), schema); err != nil {
+		if replyTruncated(finishReason) {
+			return JSONResult{}, fmt.Errorf("%s cut the %s reply off at the %d-token limit: %w", c.provider, schemaName, maxTokens, err)
+		}
 		return JSONResult{}, fmt.Errorf("%s returned JSON that does not match %s: %w", c.provider, schemaName, err)
 	}
 	result := JSONResult{Raw: json.RawMessage(content)}
@@ -274,6 +288,19 @@ func (c *Client) completeJSONWithCache(
 		result.CachedPromptTokens = out.Usage.cachedPromptTokens()
 	}
 	return result, nil
+}
+
+// replyTruncated reports a reply the provider cut at the output limit: OpenAI
+// says "length", Anthropic "max_tokens".
+func replyTruncated(finishReason string) bool {
+	return finishReason == "length" || finishReason == "max_tokens"
+}
+
+func (c *Client) emptyReplyError(finishReason string) error {
+	if replyTruncated(finishReason) {
+		return fmt.Errorf("%s spent its whole token limit without writing a reply", c.provider)
+	}
+	return fmt.Errorf("%s: empty response", c.provider)
 }
 
 func stripMarkdownJSONFence(s string) string {

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -296,8 +297,8 @@ func decodeBody(r *http.Request, v any) error {
 
 func clampStr(s string, max int) string {
 	s = strings.TrimSpace(s)
-	if len(s) > max {
-		s = strings.ToValidUTF8(s[:max], "")
+	if utf8.RuneCountInString(s) > max {
+		s = string([]rune(s)[:max])
 	}
 	return s
 }

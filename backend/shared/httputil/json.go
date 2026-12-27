@@ -14,7 +14,18 @@ import (
 func WriteJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(v)
+	if err := json.NewEncoder(w).Encode(v); err != nil && isEncodeFault(err) {
+		slog.Error("http response could not be encoded; the client got an empty body", "status", status, "error", err)
+	}
+}
+
+// isEncodeFault separates a value json cannot encode, which is a server bug,
+// from a write to a client that has gone away.
+func isEncodeFault(err error) bool {
+	var unsupportedType *json.UnsupportedTypeError
+	var unsupportedValue *json.UnsupportedValueError
+	var marshaler *json.MarshalerError
+	return errors.As(err, &unsupportedType) || errors.As(err, &unsupportedValue) || errors.As(err, &marshaler)
 }
 
 // WriteErr sends a simple JSON error object.

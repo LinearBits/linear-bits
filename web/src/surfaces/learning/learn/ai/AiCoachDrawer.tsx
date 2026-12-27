@@ -1,3 +1,4 @@
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2Icon, Trash2Icon } from 'lucide-react';
 import {
@@ -23,6 +24,7 @@ import {
   consumeAiCoachDraftPrompt,
   useAiCoachDrawerState,
 } from '@/store/study/aiCoachDrawerStore';
+import { useCoachDrawerDismissal } from './useCoachDrawerDismissal';
 import { useMcpToolsPref } from './useMcpToolsPref';
 import {
   AiCoachDrawerComposer,
@@ -67,6 +69,7 @@ export function AiCoachDrawer() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const loadSeqRef = useRef(0);
+  const deletingRef = useRef(false);
   const activeThreadIdRef = useRef<string | null>(null);
   const optimisticIdRef = useRef<string | null>(null);
   const lastFreshNonceRef = useRef(drawer.freshNonce);
@@ -81,18 +84,7 @@ export function AiCoachDrawer() {
     return { contextKind: defaultContextForPath(pathname) };
   }, [drawer.activeContext, pathname]);
 
-  // Escape closes the open drawer (Cmd/Ctrl+J toggle lives once in App.tsx).
-  useEffect(() => {
-    if (!drawer.open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeAiCoachDrawer();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [drawer.open]);
+  useCoachDrawerDismissal(drawer.open);
 
   // Prefill prompt passed from "Open in Coach chat" handoffs.
   useEffect(() => {
@@ -142,9 +134,11 @@ export function AiCoachDrawer() {
       if (loadSeqRef.current !== seq) return;
       setActiveThread(detail.thread);
       setMessages(detail.messages);
+      return detail.messages;
     } catch {
       // Keep current view if refresh fails.
     }
+    return null;
   }, []);
 
   const loadStatusAndThreads = useCallback(async () => {
@@ -227,16 +221,26 @@ export function AiCoachDrawer() {
   };
 
   const handleDeleteThread = async (id: string) => {
+    if (deletingRef.current) return;
+    deletingRef.current = true;
     try {
+      const confirmed = await requestConfirm({
+        title: 'Delete conversation?',
+        body: 'This conversation and its answers are deleted. This cannot be undone.',
+        confirmLabel: 'Delete conversation',
+      });
+      if (!confirmed) return;
       await deleteAiCoachThread(id);
       const next = threads.filter((t) => t.id !== id);
-      setThreads(next);
-      if (activeThread?.id === id) {
+      setThreads((prev) => prev.filter((t) => t.id !== id));
+      if (activeThreadIdRef.current === id) {
         if (next.length > 0) await selectThread(next[0]!.id);
         else startNewThread();
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not delete conversation.');
+    } finally {
+      deletingRef.current = false;
     }
   };
 
@@ -307,6 +311,11 @@ export function AiCoachDrawer() {
     const seq = loadSeqRef.current;
     let thread = activeThread;
     let optId: string | null = null;
+    // The learner may repeat a message ("continue"), so its text alone does not show it was saved.
+    const isSameQuestion = (m: AiCoachMessage) => m.role === 'user' && m.content === content;
+    const askedBefore = messages.filter(
+      (m) => isSameQuestion(m) && !m.id.startsWith('opt-'),
+    ).length;
     try {
       if (!thread) {
         thread = await createAiCoachThread({
@@ -316,6 +325,9 @@ export function AiCoachDrawer() {
             : {}),
           ...(resolvedContext.contextMeta ? { contextMeta: resolvedContext.contextMeta } : {}),
         });
+        if (controller.signal.aborted) {
+          throw new DOMException('Stopped before the message was sent', 'AbortError');
+        }
         setActiveThread(thread);
         activeThreadIdRef.current = thread.id;
         setThreads((prev) => [thread!, ...prev]);
@@ -352,9 +364,14 @@ export function AiCoachDrawer() {
         setError(e instanceof Error ? e.message : 'Could not send message.');
       }
       if (thread && optId) {
-        await reloadThread(thread.id, seq);
+        const saved = await reloadThread(thread.id, seq);
+        // The server refused the message before saving it (a daily limit, say):
+        // the reload dropped it from the view, so put the text back.
+        if (saved && !textOverride && saved.filter(isSameQuestion).length <= askedBefore) {
+          setDraft((current) => current || content);
+        }
       } else if (!textOverride) {
-        setDraft(content);
+        setDraft((current) => current || content);
       }
       optimisticIdRef.current = null;
     } finally {
@@ -525,9 +542,10 @@ export function AiCoachDrawer() {
         {sending || streamText || liveSteps.length || runningTools.length ? (
           <div className="flex justify-start">
             <div className="w-full max-w-[96%] rounded-xl border border-edge/80 bg-panel2/60 px-3 py-2.5">
-              <div className="mb-1 flex items-center gap-1.5 text-2xs text-ink3">
+              <div role="status" className="mb-1 flex items-center gap-1.5 text-2xs text-ink3">
                 <Loader2Icon className="size-3.5 animate-spin text-accent" aria-hidden="true" />
                 <span className="font-medium text-ink2">AI Coach</span>
+                <span className="sr-only">is answering</span>
               </div>
               {streamText ? <AiCoachMessageContent content={streamText} /> : null}
               <AiCoachToolTraceList steps={liveSteps} running={runningTools} />
@@ -548,7 +566,10 @@ export function AiCoachDrawer() {
         ) : null}
 
         {error ? (
-          <div className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad">
+          <div
+            role="alert"
+            className="rounded-md border border-bad/40 bg-bad/10 px-3 py-2 text-xs text-bad"
+          >
             {error}
           </div>
         ) : null}

@@ -1,3 +1,4 @@
+import { ConfirmDialog } from '@admin/shell/overlays';
 import { useState } from 'react';
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
@@ -33,6 +34,7 @@ export function ProductUpdateStarterEditor({
   const [bodyTemplate, setBodyTemplate] = useState('');
   const [sortOrder, setSortOrder] = useState(100);
   const [busy, setBusy] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<ProductUpdateStarter | null>(null);
   const [error, setError] = useState('');
 
   const startNew = () => {
@@ -65,6 +67,10 @@ export function ProductUpdateStarterEditor({
       setError('ID must use lowercase letters, numbers, hyphens, or underscores.');
       return;
     }
+    if (!editingId && starters.some((starter) => starter.id === resolvedId)) {
+      setError(`A template with the ID "${resolvedId}" already exists. Choose another ID.`);
+      return;
+    }
     setBusy(true);
     setError('');
     const result = await platformFetchStatus(
@@ -89,19 +95,15 @@ export function ProductUpdateStarterEditor({
     await onSaved();
   };
 
+  /** Throws on failure: the dialog shows the message next to its button. */
   const remove = async (targetId: string) => {
     setBusy(true);
-    setError('');
     const result = await platformFetchStatus(
       `/api/admin/engagement/product-updates/starters/${encodeURIComponent(targetId)}`,
       { method: 'DELETE' },
     );
     setBusy(false);
-    if (!result.ok) {
-      setError(result.error);
-      return;
-    }
-    if (editingId === targetId) setOpen(false);
+    if (!result.ok) throw new Error(result.error);
     await onSaved();
   };
 
@@ -132,7 +134,6 @@ export function ProductUpdateStarterEditor({
                 maxLength={80}
                 onChange={(e) => {
                   setLabel(e.target.value);
-                  if (!editingId && !id) setId(slugifyId(e.target.value));
                 }}
                 className={cn(inputCls, 'mt-1 block')}
               />
@@ -163,6 +164,7 @@ export function ProductUpdateStarterEditor({
               Template ID
               <input
                 value={id}
+                placeholder={slugifyId(label)}
                 maxLength={80}
                 onChange={(e) => setId(e.target.value)}
                 className={cn(inputCls, 'mt-1 block font-mono')}
@@ -236,7 +238,7 @@ export function ProductUpdateStarterEditor({
                 tabIndex={0}
                 disabled={busy}
                 aria-label={`Delete ${starter.label} template`}
-                onClick={() => void remove(starter.id)}
+                onClick={() => setPendingDelete(starter)}
                 className="hover:text-bad"
               >
                 <Trash2Icon className="h-2.5 w-2.5" aria-hidden="true" />
@@ -245,6 +247,17 @@ export function ProductUpdateStarterEditor({
           ))}
         </div>
       )}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onClose={() => setPendingDelete(null)}
+        title={`Delete the ${pendingDelete?.label ?? ''} template?`}
+        description="It is removed for every operator. This cannot be undone."
+        confirmLabel="Delete template"
+        destructive
+        onConfirm={async () => {
+          if (pendingDelete) await remove(pendingDelete.id);
+        }}
+      />
     </div>
   );
 }

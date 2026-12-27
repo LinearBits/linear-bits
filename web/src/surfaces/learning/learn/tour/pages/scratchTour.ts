@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { TOUR_ANCHORS } from '../tourAnchors';
 import type { PageTour } from '../tourScript';
 
@@ -48,7 +49,7 @@ export const SCRATCH_TOUR: PageTour = {
       kicker: 'Import and backups',
       title: 'Bring code in, keep a copy',
       body: [
-        'This menu imports code into a pad (⌘I does the same), exports every pad to a backup file, and restores pads from one.',
+        `This menu imports code into a pad (${chordHint('⌘I')} does the same), exports every pad to a backup file, and restores pads from one.`,
       ],
       primaryLabel: 'Done',
     },

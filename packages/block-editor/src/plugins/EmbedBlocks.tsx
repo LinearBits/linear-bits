@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { safeHref, safeSrc } from '../internal/safeUrl';
 import { pushAppToast } from '../toast';
-import { readFileAsDataUrl } from '../local';
+import { readFileAsDataUrl, toWebUrlOrWarn } from '../local';
 import type { BlockComponentProps } from '../types';
 import { UNTRUSTED_FRAME_SANDBOX, revokeEmbedBlob, untrustedFrameSrc } from './embedFrame';
 
@@ -90,6 +90,7 @@ export const MermaidBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </div>
         <textarea
           className="w-full p-4 bg-slate-900 text-slate-100 font-mono text-sm min-h-[180px] focus:outline-none placeholder:text-slate-500"
+          aria-label="Mermaid diagram code"
           value={code ?? ''}
           onChange={(e) => {
             setCode(e.target.value);
@@ -122,7 +123,7 @@ export const MermaidBlock = ({ block, onUpdate }: BlockComponentProps) => {
           <GitBranchIcon className="w-8 h-8 text-teal-500 mx-auto mb-2" />
           <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">Click to edit</p>
           <pre className="text-[11px] text-slate-400 dark:text-slate-500 mt-2 text-left max-w-xs mx-auto overflow-hidden font-mono">
-            {block.content?.substring(0, 100)}...
+            {code.length > 100 ? `${code.slice(0, 100)}…` : code}
           </pre>
         </div>
       </div>
@@ -137,7 +138,7 @@ export const BookmarkBlock = ({ block, onUpdate }: BlockComponentProps) => {
   // Notes link private and unlisted pages, so a bookmark never sends its URL to
   // a third-party unfurl or favicon service; it shows what the link itself says.
   const handleUrlSubmit = (raw: string) => {
-    const url = toWebUrl(raw);
+    const url = toWebUrlOrWarn(raw);
     if (!url) return;
     onUpdate({
       props: {
@@ -160,6 +161,7 @@ export const BookmarkBlock = ({ block, onUpdate }: BlockComponentProps) => {
             <BookmarkIcon className="w-5 h-5 text-slate-400" />
           </div>
           <input
+            aria-label="Bookmark URL"
             className="flex-1 bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium text-slate-700 dark:text-slate-300"
             placeholder="Paste URL..."
             onKeyDown={(e) => {
@@ -168,6 +170,7 @@ export const BookmarkBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 handleUrlSubmit(e.currentTarget.value);
               }
             }}
+            onBlur={(e) => handleUrlSubmit(e.currentTarget.value)}
           />
         </div>
       </div>
@@ -232,6 +235,10 @@ export const BookmarkBlock = ({ block, onUpdate }: BlockComponentProps) => {
  * Generic Embed Block (iframe)
  */
 export const EmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
+  const saveUrl = (raw: string) => {
+    const url = toWebUrlOrWarn(raw);
+    if (url) onUpdate({ props: { ...block.props, url } });
+  };
   if (!block.props?.url) {
     return (
       <div
@@ -243,15 +250,16 @@ export const EmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
             <CodeIcon className="w-5 h-5 text-slate-400" />
           </div>
           <input
+            aria-label="Embed URL"
             className="flex-1 bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium text-slate-700 dark:text-slate-300"
             placeholder="Paste URL..."
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                const url = toWebUrl(e.currentTarget.value);
-                if (url) onUpdate({ props: { ...block.props, url } });
+                saveUrl(e.currentTarget.value);
               }
             }}
+            onBlur={(e) => saveUrl(e.currentTarget.value)}
           />
         </div>
       </div>
@@ -265,13 +273,19 @@ export const EmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
       className="my-3 rounded-lg overflow-hidden border border-slate-200/50 dark:border-slate-700/50 shadow-md"
       contentEditable={false}
     >
-      <iframe
-        src={embedUrl ?? undefined}
-        className="w-full border-none"
-        style={{ height: (block.props?.height as number) || 400 }}
-        sandbox={UNTRUSTED_FRAME_SANDBOX}
-        title="Embed"
-      />
+      {embedUrl ? (
+        <iframe
+          src={embedUrl}
+          className="w-full border-none"
+          style={{ height: (block.props?.height as number) || 400 }}
+          sandbox={UNTRUSTED_FRAME_SANDBOX}
+          title={`Embedded page from ${new URL(embedUrl).hostname}`}
+        />
+      ) : (
+        <p className="p-4 text-sm text-slate-600 dark:text-slate-400">
+          This link can’t be shown inside a note. Use a public page from another site.
+        </p>
+      )}
     </div>
   );
 };
@@ -504,6 +518,10 @@ export const PDFBlock = ({ block, onUpdate }: BlockComponentProps) => {
  * Social Embed Block
  */
 export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
+  const saveUrl = (raw: string) => {
+    const url = toWebUrlOrWarn(raw);
+    if (url) onUpdate({ props: { ...block.props, url } });
+  };
   const platforms = [
     { id: 'twitter', name: 'Twitter/X', icon: MessageSquareIcon, color: 'text-sky-500' },
     { id: 'youtube', name: 'YouTube', icon: VideoIcon, color: 'text-red-500' },
@@ -511,6 +529,8 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
     { id: 'linkedin', name: 'LinkedIn', icon: BriefcaseIcon, color: 'text-blue-600' },
     { id: 'facebook', name: 'Facebook', icon: UsersIcon, color: 'text-blue-500' },
   ];
+
+  const platform = platforms.find((p) => p.id === block.props?.platform);
 
   if (!block.props?.url) {
     return (
@@ -542,12 +562,18 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </div>
         <input
           className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-500 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium"
+          aria-label="Post URL"
           placeholder="Paste URL..."
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault();
-              const url = toWebUrl(e.currentTarget.value);
-              if (url) onUpdate({ props: { ...block.props, url } });
+              saveUrl(e.currentTarget.value);
+            }
+          }}
+          onBlur={(e) => {
+            // Picking a platform is still filling in the block.
+            if (!e.currentTarget.parentElement?.contains(e.relatedTarget)) {
+              saveUrl(e.currentTarget.value);
             }
           }}
         />
@@ -560,7 +586,7 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
       className="my-3 p-4 bg-white dark:bg-slate-900/50 rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-md"
       contentEditable={false}
     >
-      <div className="flex items-center gap-2 mb-3 text-xs text-slate-500 dark:text-slate-400">
+      <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
         <ExternalLinkIcon className="w-3 h-3 shrink-0" />
         <a
           href={safeHref(block.props?.url)}
@@ -571,10 +597,9 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
           {block.props?.url as string}
         </a>
       </div>
-      <div className="text-center py-8 text-slate-400">
-        <p className="text-sm font-medium">Social embed preview</p>
-        <p className="text-xs mt-2">(In production, shows the actual embed)</p>
-      </div>
+      <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+        {platform ? `Opens on ${platform.name}` : 'Opens the post in a new tab'}
+      </p>
     </div>
   );
 };
@@ -583,6 +608,10 @@ export const SocialEmbedBlock = ({ block, onUpdate }: BlockComponentProps) => {
  * Map Block
  */
 export const MapBlock = ({ block, onUpdate }: BlockComponentProps) => {
+  const saveAddress = (raw: string) => {
+    const address = raw.trim();
+    if (address) onUpdate({ props: { ...block.props, address } });
+  };
   if (!block.props?.address) {
     return (
       <div
@@ -595,13 +624,15 @@ export const MapBlock = ({ block, onUpdate }: BlockComponentProps) => {
           </div>
           <input
             className="flex-1 bg-transparent border-none text-sm focus:ring-0 placeholder:text-slate-400 dark:placeholder:text-slate-600 font-medium text-slate-700 dark:text-slate-300"
+            aria-label="Map address"
             placeholder="Enter address..."
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                onUpdate({ props: { ...block.props, address: e.currentTarget.value } });
+                saveAddress(e.currentTarget.value);
               }
             }}
+            onBlur={(e) => saveAddress(e.currentTarget.value)}
           />
         </div>
       </div>
@@ -629,7 +660,7 @@ export const MapBlock = ({ block, onUpdate }: BlockComponentProps) => {
         sandbox="allow-scripts allow-same-origin allow-popups"
         referrerPolicy="no-referrer"
         allowFullScreen
-        title="Map"
+        title={`Map of ${block.props?.address as string}`}
       />
     </div>
   );

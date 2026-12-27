@@ -1,3 +1,5 @@
+import { dayKey } from '@/store/persistence/activity';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 import { readStorageText, removeStorageValue, writeStorageText } from '@/store/persistence';
 import {
@@ -49,17 +51,7 @@ export function exportProgress(): void {
     entries: collectProgressEntries(),
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  try {
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `dojo-progress-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-  } finally {
-    // Revoking in the same task can cancel the download before the browser
-    // has read the blob (Firefox, older Safari); let the click dispatch first.
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+  downloadBlob(`dojo-progress-${dayKey(new Date())}.json`, blob);
 }
 
 export function applyImportedProgress(entries: Record<string, unknown>): number {

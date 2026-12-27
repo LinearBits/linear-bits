@@ -133,7 +133,7 @@ func (h *Handler) handleUploadLessonMedia(w http.ResponseWriter, r *http.Request
 	r.Body = http.MaxBytesReader(w, r.Body, limit)
 	file, err := os.CreateTemp("", "linear-pad-lesson-media-*")
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "media upload unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "media upload unavailable")
 		return
 	}
 	defer os.Remove(file.Name())
@@ -153,7 +153,7 @@ func (h *Handler) handleUploadLessonMedia(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "media upload unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "media upload unavailable")
 		return
 	}
 	header := make([]byte, min(n, 4096))
@@ -166,12 +166,12 @@ func (h *Handler) handleUploadLessonMedia(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "media upload unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "media upload unavailable")
 		return
 	}
 	fileName := uuid.NewString() + format.ext
 	if _, err := h.lessonMediaStore.Upload(r.Context(), "public/"+fileName, file, format.mime); err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "media upload failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "media upload failed")
 		return
 	}
 	h.recordAudit(r.Context(), actor, r, auditEntry{
