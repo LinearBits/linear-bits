@@ -4,6 +4,7 @@ import { MessageSquarePlusIcon, XIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
+import { chordHint } from '@/lib/utils/keyboard';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL } from '@/components/shared/nodeui';
 import { useCanvasCollab } from './CanvasCollabProvider';
@@ -186,7 +187,7 @@ export const CommentLayer = memo(function CommentLayer({
               }
               if (e.key === 'Escape') setDraft(null);
             }}
-            placeholder="Leave a comment… (⌘⏎ to post)"
+            placeholder={`Leave a comment… (${chordHint('⌘⏎')} to post)`}
             className={cn(
               'comment-composer__textarea h-16 w-full resize-none bg-panel px-2 py-1.5 text-ink outline-none placeholder:text-ink3',
               chromeText.sm,
