@@ -15,6 +15,7 @@ export {
   isTemplateFilter,
   isoDay,
   parseIsoDay,
+  resolveDynamicText,
   resolveDynamicValue,
   type TemplateFormatOptions,
 } from './format';

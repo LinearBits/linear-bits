@@ -6,6 +6,7 @@ import {
   renderTemplate,
   renderTemplatePayload,
   renderTemplateSegments,
+  resolveDynamicText,
   resolveDynamicValue,
   resolveTemplateValues,
   searchTemplates,
@@ -224,6 +225,42 @@ describe('moving defaults', () => {
 
   it('keeps the last day of a short month', () => {
     expect(resolveDynamicValue('@today+1m', { now: new Date(2027, 0, 31) })).toBe('2027-02-28');
+  });
+});
+
+describe('moving dates with a time, and inside text', () => {
+  it('finds the edges of periods, with an offset applied first', () => {
+    const now = new Date(2026, 11, 26, 9, 30);
+    const at = (value: string, weekStartsOn?: number) =>
+      resolveDynamicValue(value, { now, weekStartsOn });
+    expect([at('@weekStart'), at('@weekEnd')]).toEqual(['2026-12-21', '2026-12-27']);
+    expect([at('@weekStart', 6), at('@weekEnd', 6)]).toEqual(['2026-12-26', '2027-01-01']);
+    expect([at('@quarterStart'), at('@quarterEnd')]).toEqual(['2026-10-01', '2026-12-31']);
+    expect([at('@yearStart'), at('@yearEnd')]).toEqual(['2026-01-01', '2026-12-31']);
+    expect([at('@monthStart+1m'), at('@monthEnd+2m')]).toEqual(['2027-01-01', '2027-02-28']);
+    expect(at('@quarterEnd-3m')).toBe('2026-09-30');
+    expect([at('@month+1m'), at('@quarter+3m'), at('@year+1y')]).toEqual([
+      'January 2027',
+      'Q1 2027',
+      '2027',
+    ]);
+    expect(at('@decade')).toBe('@decade');
+  });
+
+  it('adds a clock time to a day', () => {
+    const now = new Date(2026, 11, 26, 9, 30);
+    expect(resolveDynamicValue('@today+1dT09:00', { now })).toBe('2026-12-27T09:00');
+    expect(resolveDynamicValue('@next:mondayT08:15', { now })).toBe('2026-12-28T08:15');
+    expect(resolveDynamicValue('@monthT08:15', { now })).toBe('@monthT08:15');
+    expect(resolveDynamicValue('@today+1dT29:00', { now })).toBe('@today+1dT29:00');
+  });
+
+  it('fills moving dates in a longer text and leaves named variables', () => {
+    const now = new Date(2026, 11, 26, 9, 30);
+    expect(resolveDynamicText('Count {{@month}} for {{customer}} {{ @year }}', { now })).toBe(
+      'Count December 2026 for {{customer}} 2026',
+    );
+    expect(resolveDynamicText('Ask {{@nobody}}', { now })).toBe('Ask {{@nobody}}');
   });
 });
 

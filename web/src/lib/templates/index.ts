@@ -9,3 +9,4 @@ export {
 } from './templateLibrary';
 export { TEMPLATE_LIMIT, type TemplateLibraryState } from './templateLibraryState';
 export { useTemplateLibrary, type TemplateLibraryView } from './useTemplateLibrary';
+export { useTemplateGalleryActions } from './useTemplateGalleryActions';

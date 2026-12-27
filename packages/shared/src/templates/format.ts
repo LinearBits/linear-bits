@@ -6,6 +6,8 @@ export interface TemplateFormatOptions {
   /** ISO 4217 code used for `money` values that do not name their own currency. */
   readonly currency?: string | undefined;
   readonly now?: Date | undefined;
+  /** 0 for Sunday, 1 for Monday (the default), 6 for Saturday. */
+  readonly weekStartsOn?: number | undefined;
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -55,16 +57,37 @@ function shiftDate(from: Date, amount: number, unit: string): Date {
   return date;
 }
 
+/** The first and last day of the week, month, quarter or year around `at`. */
+function periodDay(at: Date, period: string, edge: string, weekStartsOn: number): Date {
+  const [year, month] = [at.getFullYear(), at.getMonth()];
+  if (period === 'week') {
+    const start = shiftDate(at, -((at.getDay() - weekStartsOn + 7) % 7), 'd');
+    return edge === 'Start' ? start : shiftDate(start, 6, 'd');
+  }
+  const months = period === 'month' ? 1 : period === 'quarter' ? 3 : 12;
+  const first = month - (month % months);
+  return edge === 'Start' ? new Date(year, first, 1) : new Date(year, first + months, 0);
+}
+
 /**
- * Work out a default such as `@today`, `@today+7d`, `@today+3b` (working days),
- * `@today-1m`, `@next:monday`, `@monthStart`, `@monthEnd`, `@month`, `@year`,
- * `@quarter`, `@now` or `@now+30`. Anything else is already the value.
+ * Work out a moving value:
+ * - a day: `@today`, `@tomorrow`, `@next:monday`
+ * - the edge of a period: `@weekStart`, `@monthEnd`, `@quarterStart`, `@yearEnd`
+ * - a name: `@month` ("December 2026"), `@quarter` ("Q4 2026"), `@year`
+ * - a time: `@now`, `@now+30` (minutes)
+ *
+ * Days, edges and names take an offset in days, working days, weeks, months or
+ * years: `@today+3b`, `@monthEnd+1m`. A day can carry a clock time, as in
+ * `@next:mondayT09:00`. Anything else is already the value.
  */
 export function resolveDynamicValue(value: string, options: TemplateFormatOptions = {}): string {
   if (!value.startsWith('@')) return value;
+  const timed = /^(@.+)(T(?:[01]\d|2[0-3]):[0-5]\d)$/.exec(value);
+  if (timed?.[1]) {
+    const day = resolveDynamicValue(timed[1], options);
+    return ISO_DATE.test(day) ? `${day}${timed[2] ?? ''}` : value;
+  }
   const now = options.now ?? new Date();
-  const shift = /^@today(?:([+-]\d{1,4})([dbwmy]))?$/.exec(value);
-  if (shift) return isoDay(shift[1] ? shiftDate(now, Number(shift[1]), shift[2] ?? 'd') : now);
   const clock = /^@now(?:([+-]\d{1,4}))?$/.exec(value);
   if (clock) {
     const at = new Date(now.getTime() + Number(clock[1] ?? 0) * 60_000);
@@ -76,25 +99,38 @@ export function resolveDynamicValue(value: string, options: TemplateFormatOption
     if (target === -1) return value;
     return isoDay(shiftDate(now, (target - now.getDay() + 7) % 7 || 7, 'd'));
   }
-  switch (value) {
-    case '@tomorrow':
-      return isoDay(shiftDate(now, 1, 'd'));
-    case '@monthStart':
-      return isoDay(new Date(now.getFullYear(), now.getMonth(), 1));
-    case '@monthEnd':
-      return isoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
-    case '@month':
+  if (value === '@tomorrow') return isoDay(shiftDate(now, 1, 'd'));
+  const moving =
+    /^@(today|month|quarter|year|(week|month|quarter|year)(Start|End))(?:([+-]\d{1,4})([dbwmy]))?$/.exec(
+      value,
+    );
+  if (!moving) return value;
+  const at = moving[4] ? shiftDate(now, Number(moving[4]), moving[5] ?? 'd') : now;
+  if (moving[2]) {
+    return isoDay(periodDay(at, moving[2], moving[3] ?? 'Start', options.weekStartsOn ?? 1));
+  }
+  switch (moving[1]) {
+    case 'month':
       return new Intl.DateTimeFormat(options.locale ?? 'en', {
         month: 'long',
         year: 'numeric',
-      }).format(now);
-    case '@year':
-      return String(now.getFullYear());
-    case '@quarter':
-      return `Q${Math.floor(now.getMonth() / 3) + 1} ${now.getFullYear()}`;
+      }).format(at);
+    case 'quarter':
+      return `Q${Math.floor(at.getMonth() / 3) + 1} ${at.getFullYear()}`;
+    case 'year':
+      return String(at.getFullYear());
     default:
-      return value;
+      return isoDay(at);
   }
+}
+
+/** Fill `{{@month}}` and other moving dates inside a longer text. Named variables stay. */
+export function resolveDynamicText(text: string, options: TemplateFormatOptions = {}): string {
+  if (text.startsWith('@')) return resolveDynamicValue(text, options);
+  return text.replace(/\{\{\s*(@[^{}\s]+)\s*\}\}/g, (whole, token: string) => {
+    const value = resolveDynamicValue(token, options);
+    return value === token ? whole : value;
+  });
 }
 
 function formatDay(value: string, style: string, options: TemplateFormatOptions): string {

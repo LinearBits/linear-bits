@@ -49,7 +49,10 @@ const variables: TemplateVariable[] = [
   names (`inferTemplateVariable`), which gives them an example and quick picks.
 - A value comes from what was typed, then the app's `context`, then last time, then `defaultValue`.
 - Moving defaults: `@today`, `@today+7d` (also `w`, `m`, `y`, and `b` for working days), `@tomorrow`,
-  `@next:monday`, `@monthStart`, `@monthEnd`, `@month`, `@year`, `@quarter`, `@now`, `@now+30`.
+  `@next:monday`, `@now`, `@now+30`, the names `@month`, `@quarter` and `@year`, and the edges
+  `@weekStart`, `@weekEnd`, `@monthStart`, `@monthEnd`, `@quarterStart`, `@quarterEnd`, `@yearStart`
+  and `@yearEnd`. Names and edges take the same offset (`@monthEnd+1m`), and a day can carry a time
+  (`@today+1dT09:00`). `resolveDynamicText` also fills them inside a text: `Stock count {{@month}}`.
 - **Never default a fact about a person or a deal**, such as a salary, a result or a start date. Leave it
   empty with a `placeholder`, so it cannot be sent by accident.
 - **`remember` is only for facts about the writer**, such as a sign-off. A remembered client name would
