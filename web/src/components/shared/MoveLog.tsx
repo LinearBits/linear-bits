@@ -64,7 +64,8 @@ const MoveLogLine = memo(function MoveLogLine({
         <button
           tabIndex={0}
           type="button"
-          aria-label={isBp ? 'Clear breakpoint' : 'Set breakpoint'}
+          aria-label={`${isBp ? 'Clear' : 'Set'} breakpoint on move ${i + 1}`}
+          title={isBp ? 'Clear breakpoint' : 'Pause here when playing'}
           onClick={(e) => {
             e.stopPropagation();
             onToggleBreakpoint(i);

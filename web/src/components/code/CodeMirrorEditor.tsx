@@ -332,6 +332,7 @@ export function CodeMirrorEditor({
         doc: valueRef.current,
         extensions: [
           vimComp.current.of(vimExtensions(vimRef.current)),
+          EditorView.contentAttributes.of({ 'aria-label': 'Code editor' }),
           formatComp.current.of(autoFormatRef.current ? autoFormatExtension() : []),
           ...coreEditorExtensions(langComp.current.of(langExt ?? []), { lang, lineNumbers: false }),
           gutterComp.current.of(lineNumberExtensions(lineNumbersRef.current)),
