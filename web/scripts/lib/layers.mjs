@@ -920,7 +920,7 @@ export function checkRelocatedModules({ relocated = RELOCATED_MODULES, importers
  * one direction is broken, and when a side shrinks without lowering this table.
  */
 export const SHELL_SLICE_BIDIRECTIONAL_DEBT = {
-  'learn/studio <-> panels': { aToB: 9, bToA: 27 },
+  'learn/studio <-> panels': { aToB: 8, bToA: 27 },
 };
 
 /** `checkBidirectionalSliceEdges` from arch-tools, bound to this app's slice edges and debt. */

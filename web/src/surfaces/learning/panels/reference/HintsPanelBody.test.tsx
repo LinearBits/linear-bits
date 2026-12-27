@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { authoredHintsFor } from './authoredHints';
-import { resetRevealedHintsForTests } from './hintLadder';
+import { authoredHintsFor } from '@/domain/learn/authoredHints';
+import { resetRevealedHintsForTests } from '@/domain/learn/hintLadder';
 import { HintsPanelBody } from './HintsPanelBody';
 
 const mocks = vi.hoisted(() => ({ useCanvasStatic: vi.fn() }));

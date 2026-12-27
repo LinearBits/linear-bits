@@ -2,10 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { StruggleSignal } from '@/domain/learn/struggleSignals';
-import {
-  buildHintLadder,
-  resetRevealedHintsForTests,
-} from '@/surfaces/learning/panels/reference/hintLadder';
+import { buildHintLadder, resetRevealedHintsForTests } from '@/domain/learn/hintLadder';
 import { StruggleHintOffer } from './StruggleHintOffer';
 
 const signal = (over: Partial<StruggleSignal> = {}): StruggleSignal =>
