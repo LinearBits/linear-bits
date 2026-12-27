@@ -111,7 +111,8 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte, cachedPrefix 
 			Type string `json:"type"`
 			Text string `json:"text"`
 		} `json:"content"`
-		Usage struct {
+		StopReason string `json:"stop_reason"`
+		Usage      struct {
 			InputTokens              int `json:"input_tokens"`
 			OutputTokens             int `json:"output_tokens"`
 			CacheReadInputTokens     int `json:"cache_read_input_tokens"`
@@ -140,7 +141,8 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte, cachedPrefix 
 	}
 	return json.Marshal(map[string]any{
 		"choices": []map[string]any{{
-			"message": map[string]string{"content": strings.Join(textParts, "")},
+			"message":       map[string]string{"content": strings.Join(textParts, "")},
+			"finish_reason": response.StopReason,
 		}},
 		"usage": usageMap,
 	})
@@ -153,7 +155,13 @@ func (c *Client) doPost(ctx context.Context, url string, body []byte) ([]byte, e
 	for attempt := 0; attempt < maxChatAttempts; attempt++ {
 		// Back off before every retry, bounded by the request deadline.
 		if attempt > 0 {
-			if err := backoffWait(ctx, attempt, retryAfter); err != nil {
+			wait := retryDelay(attempt, retryAfter)
+			if dl, ok := ctx.Deadline(); ok && time.Until(dl) <= wait {
+				// No retry can start before the deadline: answer now with the
+				// upstream's own failure, not a bare "deadline exceeded" later.
+				return nil, lastErr
+			}
+			if err := backoffWait(ctx, wait); err != nil {
 				return nil, err
 			}
 			retryAfter = 0
@@ -337,22 +345,8 @@ func retryableStatus(code int) bool {
 	return code == http.StatusTooManyRequests || code >= 500
 }
 
-// backoffWait sleeps before a retry using exponential backoff with a deterministic
-// per-attempt jitter, preferring an explicit Retry-After hint. It never waits past
-// the request deadline and returns early if the context is done.
-func backoffWait(ctx context.Context, attempt int, retryAfter time.Duration) error {
-	wait := retryDelay(attempt, retryAfter)
-	if dl, ok := ctx.Deadline(); ok {
-		if remaining := time.Until(dl); remaining < wait {
-			wait = remaining
-		}
-	}
-	if wait <= 0 {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		return nil
-	}
+// backoffWait sleeps before a retry and returns early if the context is done.
+func backoffWait(ctx context.Context, wait time.Duration) error {
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	select {

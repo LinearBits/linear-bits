@@ -181,7 +181,7 @@ func (h *Handler) handleResourceCreate(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var body map[string]json.RawMessage
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this record is over the 2 MB save limit")
 		return
 	}
 
@@ -222,7 +222,7 @@ func (h *Handler) handleResourceUpdate(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var body map[string]json.RawMessage
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this record is over the 2 MB save limit")
 		return
 	}
 

@@ -15,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -241,7 +242,15 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 		Source   *string `json:"source"`
 		BaseHash string  `json:"baseHash"`
 	}
-	if err := json.NewDecoder(io.LimitReader(r.Body, maxSourceBytes+4096)).Decode(&body); err != nil || body.Source == nil {
+	// JSON escapes every newline, tab and quote, so a source inside the limit
+	// can arrive well past it; the length check below is the real limit.
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*maxSourceBytes)).Decode(&body)
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		httputil.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "source too large (max ~1.5MB)"})
+		return
+	}
+	if err != nil || body.Source == nil {
 		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "source required"})
 		return
 	}
@@ -334,7 +343,7 @@ func (h *Handler) AddVariant(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid animation id"})
 		return
 	}
-	if len(body.Label) > 200 {
+	if utf8.RuneCountInString(body.Label) > 200 {
 		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "label must be a string of at most 200 characters"})
 		return
 	}

@@ -122,6 +122,18 @@ func decodeErr(err error) error {
 	return ErrInvalidJSON
 }
 
+// WriteDecodeErr answers a request body that did not decode: 413 with
+// tooLargeMsg when it ran past its byte limit, else 400 with invalidMsg. Large
+// text reported as "invalid json" sent people looking for a typo.
+func WriteDecodeErr(w http.ResponseWriter, err error, invalidMsg, tooLargeMsg string) {
+	var maxErr *http.MaxBytesError
+	if errors.Is(err, ErrRequestTooLarge) || errors.As(err, &maxErr) {
+		WriteErr(w, http.StatusRequestEntityTooLarge, tooLargeMsg)
+		return
+	}
+	WriteErr(w, http.StatusBadRequest, invalidMsg)
+}
+
 // ParseLimitOffset parses non-negative `limit` and `offset` query parameters,
 // clamping limit to [1, maxLimit] and falling back to defaultLimit.
 func ParseLimitOffset(r *http.Request, defaultLimit, maxLimit int) (limit, offset int) {

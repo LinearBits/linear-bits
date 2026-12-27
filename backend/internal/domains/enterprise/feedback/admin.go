@@ -85,7 +85,7 @@ func decodeLimitedJSON(r *http.Request, dst any) error {
 	if r.Body == nil {
 		return nil
 	}
-	dec := json.NewDecoder(io.LimitReader(r.Body, 1<<17))
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, 1<<17))
 	if err := dec.Decode(dst); err != nil && !errors.Is(err, io.EOF) {
 		return err
 	}

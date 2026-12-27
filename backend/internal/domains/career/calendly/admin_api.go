@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -230,7 +231,8 @@ func parseAdminTime(raw string) (*time.Time, error) {
 
 func validateReason(reason string) (string, bool) {
 	reason = strings.TrimSpace(reason)
-	return reason, len(reason) >= 3 && len(reason) <= 500
+	n := utf8.RuneCountInString(reason)
+	return reason, n >= 3 && n <= 500
 }
 
 func (h *Handler) handleAdminBookings(w http.ResponseWriter, r *http.Request) {

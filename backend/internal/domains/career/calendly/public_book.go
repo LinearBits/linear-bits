@@ -175,7 +175,7 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 		Timezone string `json:"timezone"`
 	}
 	if err := decodeBody(r, &body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "your notes are too long to send; shorten them and try again")
 		return
 	}
 	startUTC, perr := time.Parse(time.RFC3339Nano, strings.TrimSpace(body.StartsAt))

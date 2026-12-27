@@ -75,7 +75,7 @@ func (h *Handler) handleCreateEventType(w http.ResponseWriter, r *http.Request) 
 		JobCompany      string `json:"jobCompany"`
 	}
 	if err := decodeBody(r, &body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this event type is too large to save; shorten its text")
 		return
 	}
 	timezone, ok := ownerTimezone(body.Timezone)
@@ -205,7 +205,7 @@ func (h *Handler) handleUpdateEventType(w http.ResponseWriter, r *http.Request) 
 	}
 	var body eventTypePatchBody
 	if err := decodeBody(r, &body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this event type is too large to save; shorten its text")
 		return
 	}
 	patch, patchErr := body.patch()

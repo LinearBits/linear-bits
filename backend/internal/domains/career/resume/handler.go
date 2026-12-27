@@ -263,8 +263,8 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 		}
 	} else {
 		var req resumekit.ParseResumeRequest
-		if err := json.NewDecoder(io.LimitReader(r.Body, 2*1024*1024)).Decode(&req); err != nil {
-			writeResumeError(w, http.StatusBadRequest, "invalid json payload")
+		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*1024*1024)).Decode(&req); err != nil {
+			writeResumeDecodeError(w, err)
 			return
 		}
 		text = strings.TrimSpace(req.Text)
@@ -336,8 +336,8 @@ func (h *Handler) handleQuestions(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	var req resumekit.GenerateQuestionsRequest
-	if err := json.NewDecoder(io.LimitReader(r.Body, 1024*1024)).Decode(&req); err != nil {
-		writeResumeError(w, http.StatusBadRequest, "invalid json payload")
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1024*1024)).Decode(&req); err != nil {
+		writeResumeDecodeError(w, err)
 		return
 	}
 
@@ -360,8 +360,8 @@ func (h *Handler) handleEvaluate(w http.ResponseWriter, r *http.Request) {
 
 	ctx := r.Context()
 	var req resumekit.EvaluateAnswerRequest
-	if err := json.NewDecoder(io.LimitReader(r.Body, 512*1024)).Decode(&req); err != nil {
-		writeResumeError(w, http.StatusBadRequest, "invalid json payload")
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 512*1024)).Decode(&req); err != nil {
+		writeResumeDecodeError(w, err)
 		return
 	}
 
@@ -393,6 +393,15 @@ func writeAIError(w http.ResponseWriter, action string, err error) {
 		slog.Error("resume: AI request failed", "action", action, "error", err)
 		writeResumeError(w, http.StatusInternalServerError, "failed to "+action)
 	}
+}
+
+func writeResumeDecodeError(w http.ResponseWriter, err error) {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		writeResumeError(w, http.StatusRequestEntityTooLarge, "request is too large; shorten the text")
+		return
+	}
+	writeResumeError(w, http.StatusBadRequest, "invalid json payload")
 }
 
 func writeResumeError(w http.ResponseWriter, status int, message string) {

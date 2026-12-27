@@ -287,7 +287,7 @@ func (h *Handler) handleS3StorageIntegration(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if err := testS3Connection(r.Context(), config, credential); err != nil {
-		httputil.WriteErr(w, http.StatusUnprocessableEntity, "S3 connection test failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusUnprocessableEntity, s3TestProblem(err))
 		return
 	}
 	encrypted, err := encryptJSONSecret(credential, storageCredentialScope(p.ID, "s3"))
@@ -420,7 +420,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 			return
 		}
 		if err := testS3Connection(r.Context(), normalizedConfig, credential); err != nil {
-			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage connection test failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusUnprocessableEntity, s3TestProblem(err))
 			return
 		}
 	} else {
@@ -457,7 +457,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 			}
 		}
 		if err := testOAuthStorageConnection(r.Context(), provider, credential.AccessToken); err != nil {
-			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage connection test failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusUnprocessableEntity, "storage connection test failed", "provider", provider)
 			return
 		}
 	}

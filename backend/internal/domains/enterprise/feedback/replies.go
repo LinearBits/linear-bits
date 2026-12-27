@@ -43,6 +43,8 @@ import (
 
 const maxReplyLen = 8000
 
+const replyBodyProblem = "reply body is required and must be at most 8000 characters"
+
 // Each reporter reply stores a row and emails the support inbox, so on the
 // general API budget a signed-in loop sent the inbox 120 mails a minute. A
 // reporter gets reporterRepliesPerWindow replies per reporterReplyWindow, and
@@ -250,10 +252,10 @@ func normalizeReplyBody(raw string) (string, bool) {
 	if body == "" {
 		return "", false
 	}
-	// Characters, not bytes, to match the 8000-character textarea: a byte cut
-	// silently dropped the tail of a long non-ASCII reply the editor allowed.
+	// Characters, not bytes, to match the 8000-character textarea. Refused, not
+	// cut: the reply is emailed, and a cut one went out missing its end.
 	if utf8.RuneCountInString(body) > maxReplyLen {
-		body = string([]rune(body)[:maxReplyLen])
+		return "", false
 	}
 	return body, true
 }
@@ -270,12 +272,12 @@ func (h *Handler) handleOperatorReply(w http.ResponseWriter, r *http.Request) {
 	}
 	var in replyInput
 	if err := decodeLimitedJSON(r, &in); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid JSON body")
+		httputil.WriteDecodeErr(w, err, "invalid JSON body", "this reply is too long to send; shorten it and try again")
 		return
 	}
 	body, ok := normalizeReplyBody(in.Body)
 	if !ok {
-		httputil.WriteErr(w, http.StatusBadRequest, "reply body is required")
+		httputil.WriteErr(w, http.StatusBadRequest, replyBodyProblem)
 		return
 	}
 	key, ok := replyIdempotencyKey(r)
@@ -409,12 +411,12 @@ func (h *Handler) handleReporterReply(w http.ResponseWriter, r *http.Request) {
 	}
 	var in replyInput
 	if err := decodeLimitedJSON(r, &in); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid JSON body")
+		httputil.WriteDecodeErr(w, err, "invalid JSON body", "this reply is too long to send; shorten it and try again")
 		return
 	}
 	body, ok := normalizeReplyBody(in.Body)
 	if !ok {
-		httputil.WriteErr(w, http.StatusBadRequest, "reply body is required")
+		httputil.WriteErr(w, http.StatusBadRequest, replyBodyProblem)
 		return
 	}
 	key, ok := replyIdempotencyKey(r)

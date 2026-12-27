@@ -1,6 +1,9 @@
 package engagement
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestResolveStarterBody(t *testing.T) {
 	tpl := "Open:\n{{APP_URL}}/learn/plans\nAgain: {{APP_URL}}/jobs"
@@ -16,15 +19,15 @@ func TestResolveStarterBody(t *testing.T) {
 
 func TestValidProductUpdateStarter(t *testing.T) {
 	order := 15
-	got, ok := validProductUpdateStarter("my-starter_1", productUpdateStarterInput{
+	got, fault := validProductUpdateStarter("my-starter_1", productUpdateStarterInput{
 		Label:        "  Launch note ",
 		Badge:        " Release ",
 		Subject:      " What shipped ",
 		BodyTemplate: "Hello world, read {{APP_URL}}/learn",
 		SortOrder:    &order,
 	})
-	if !ok {
-		t.Fatal("expected valid starter")
+	if fault != "" {
+		t.Fatalf("valid starter refused: %s", fault)
 	}
 	if got.Label != "Launch note" || got.Badge != "Release" || got.Subject != "What shipped" {
 		t.Fatalf("fields were not trimmed: %+v", got)
@@ -40,8 +43,20 @@ func TestValidProductUpdateStarter(t *testing.T) {
 		{"ok-id", productUpdateStarterInput{Label: "a", Badge: "b", Subject: "c", BodyTemplate: "short"}},
 		{"ok-id", productUpdateStarterInput{Label: "a", Badge: "b", Subject: "c", BodyTemplate: "ten chars plus", SortOrder: &badOrder}},
 	} {
-		if _, ok := validProductUpdateStarter(tc.id, tc.in); ok {
+		if _, fault := validProductUpdateStarter(tc.id, tc.in); fault == "" {
 			t.Fatalf("accepted invalid starter id=%q in=%+v", tc.id, tc.in)
 		}
+	}
+}
+
+func TestProductUpdateLimitsCountCharacters(t *testing.T) {
+	arabic := strings.Repeat("م", 5000)
+	in := productUpdateInput{ID: "11111111-1111-4111-8111-111111111111", Subject: strings.Repeat("م", 200), Body: arabic}
+	if fault := productUpdateFault(in); fault != "" {
+		t.Fatalf("a 5000-character Arabic update was refused: %s", fault)
+	}
+	in.Body = "short"
+	if fault := productUpdateFault(in); !strings.Contains(fault, "body") {
+		t.Fatalf("fault = %q, want it to name the body", fault)
 	}
 }

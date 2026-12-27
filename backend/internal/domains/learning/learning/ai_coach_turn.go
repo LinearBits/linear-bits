@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -41,7 +42,7 @@ func (h *Handler) handleSendAICoachMessage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	content := strings.TrimSpace(body.Content)
-	if content == "" || len(content) > coachChatMaxPrompt || strings.ContainsRune(content, 0) {
+	if content == "" || utf8.RuneCountInString(content) > coachChatMaxPrompt || strings.ContainsRune(content, 0) {
 		httputil.WriteErr(w, http.StatusBadRequest, "message content must be 1 to 8000 characters")
 		return
 	}

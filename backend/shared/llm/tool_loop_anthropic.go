@@ -21,6 +21,8 @@ type anthropicWireBlock struct {
 	ToolUseID string          `json:"tool_use_id,omitempty"`
 	Content   string          `json:"content,omitempty"`
 	IsError   bool            `json:"is_error,omitempty"`
+	// badInput marks a tool_use whose streamed arguments did not parse.
+	badInput bool
 }
 
 type anthropicWireMessage struct {
@@ -149,11 +151,15 @@ func (c *Client) runToolLoopAnthropic(ctx context.Context, opts ToolLoopOptions,
 			return result, nil
 		}
 
-		echoed := blocks
+		// The API refuses an empty text block, which a model may open and
+		// leave before its tool call.
+		echoed := slices.DeleteFunc(slices.Clone(blocks), func(b anthropicWireBlock) bool {
+			return b.Type == "text" && b.Text == ""
+		})
 		if len(toolUses) > maxToolCallsPerRound {
 			toolUses = toolUses[:maxToolCallsPerRound]
 			kept := 0
-			echoed = slices.DeleteFunc(slices.Clone(blocks), func(b anthropicWireBlock) bool {
+			echoed = slices.DeleteFunc(echoed, func(b anthropicWireBlock) bool {
 				if b.Type != "tool_use" {
 					return false
 				}
@@ -162,7 +168,9 @@ func (c *Client) runToolLoopAnthropic(ctx context.Context, opts ToolLoopOptions,
 			})
 		}
 		recordedCalls := make([]ToolCall, 0, len(toolUses))
-		for _, tu := range toolUses {
+		badArguments := make([]bool, len(toolUses))
+		for i, tu := range toolUses {
+			badArguments[i] = tu.badInput
 			args := tu.Input
 			if len(args) == 0 || !json.Valid(args) {
 				args = json.RawMessage(`{}`)
@@ -181,7 +189,7 @@ func (c *Client) runToolLoopAnthropic(ctx context.Context, opts ToolLoopOptions,
 		})
 
 		toolResults := make([]anthropicWireBlock, 0, len(recordedCalls))
-		for _, tc := range recordedCalls {
+		for i, tc := range recordedCalls {
 			if opts.OnEvent != nil {
 				opts.OnEvent(ToolLoopEvent{
 					Type:       "tool_start",
@@ -191,11 +199,7 @@ func (c *Client) runToolLoopAnthropic(ctx context.Context, opts ToolLoopOptions,
 				})
 			}
 			start := time.Now()
-			outcome, err := opts.Exec(ctx, ToolCallRequest{
-				ID:        tc.ID,
-				Name:      tc.Name,
-				Arguments: tc.Arguments,
-			})
+			outcome, err := execTool(ctx, opts, tc, badArguments[i])
 			dur := int(time.Since(start).Milliseconds())
 			if err != nil {
 				msg := clampToolOutput("Error: " + err.Error())
@@ -349,6 +353,11 @@ func (c *Client) callAnthropicRound(ctx context.Context, payload map[string]any,
 			continue
 		}
 		switch ev.Type {
+		case "error":
+			// Overload and server faults arrive mid-stream under a 200; what
+			// came before them is not a finished reply.
+			finish(nil)
+			return nil, fmt.Errorf("%s returned an error response", c.provider)
 		case "message_start":
 			inTokens = ev.Message.Usage.InputTokens
 			cacheRead = ev.Message.Usage.CacheReadInputTokens
@@ -415,10 +424,11 @@ func (c *Client) callAnthropicRound(ctx context.Context, payload map[string]any,
 			out = append(out, anthropicWireBlock{Type: "text", Text: pb.Text.String()})
 		case "tool_use":
 			rawArgs := json.RawMessage(strings.TrimSpace(pb.JSON.String()))
-			if len(rawArgs) == 0 || !json.Valid(rawArgs) {
+			badInput := len(rawArgs) > 0 && !json.Valid(rawArgs)
+			if len(rawArgs) == 0 || badInput {
 				rawArgs = json.RawMessage(`{}`)
 			}
-			out = append(out, anthropicWireBlock{Type: "tool_use", ID: pb.ID, Name: pb.Name, Input: rawArgs})
+			out = append(out, anthropicWireBlock{Type: "tool_use", ID: pb.ID, Name: pb.Name, Input: rawArgs, badInput: badInput})
 		}
 	}
 	return out, nil

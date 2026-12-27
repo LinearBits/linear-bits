@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -121,7 +122,7 @@ func validMemberScript(id string, raw json.RawMessage) bool {
 		} `json:"versions"`
 	}
 	if json.Unmarshal(raw, &script) != nil || script.ID != id || strings.TrimSpace(script.Title) == "" ||
-		len(script.Title) > 200 || len(script.Versions) == 0 || len(script.Versions) > 60 {
+		utf8.RuneCountInString(script.Title) > 200 || len(script.Versions) == 0 || len(script.Versions) > 60 {
 		return false
 	}
 	for _, version := range script.Versions {

@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -61,14 +62,21 @@ func (h *Handler) handleGetProductUpdates(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
-func validProductUpdate(in productUpdateInput) bool {
+// productUpdateFault says what is wrong with a campaign, or "" when it can be
+// queued. Lengths are characters, as the table's checks count them.
+func productUpdateFault(in productUpdateInput) string {
 	if !pgkit.IsCanonicalUUID(in.ID) {
-		return false
+		return "invalid product update id"
 	}
 	in.Subject = strings.TrimSpace(in.Subject)
 	in.Body = strings.TrimSpace(in.Body)
-	return len(in.Subject) > 0 && len(in.Subject) <= 240 && !strings.ContainsAny(in.Subject, "\r\n") &&
-		len(in.Body) >= 10 && len(in.Body) <= 8000
+	if n := utf8.RuneCountInString(in.Subject); n == 0 || n > 240 || strings.ContainsAny(in.Subject, "\r\n") {
+		return "subject must be one line of 1 to 240 characters"
+	}
+	if n := utf8.RuneCountInString(in.Body); n < 10 || n > 8000 {
+		return "body must be 10 to 8000 characters"
+	}
+	return ""
 }
 
 func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Request) {
@@ -85,14 +93,18 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var in productUpdateInput
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<10))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&in); err != nil {
+		httputil.WriteDecodeErr(w, err, "invalid product update", "the update is too long to send; shorten the body")
+		return
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid product update")
 		return
 	}
-	if err := decoder.Decode(new(any)); err != io.EOF || !validProductUpdate(in) {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid product update")
+	if fault := productUpdateFault(in); fault != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, fault)
 		return
 	}
 	in.Subject, in.Body = strings.TrimSpace(in.Subject), strings.TrimSpace(in.Body)

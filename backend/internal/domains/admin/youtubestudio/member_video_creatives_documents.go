@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -46,9 +47,9 @@ func validMemberCreativeDocument(kind, id string, raw json.RawMessage) bool {
 		return false
 	}
 	if kind == "article" {
-		return data.Slug == id && strings.TrimSpace(data.Title) != "" && len(data.Title) <= 200
+		return data.Slug == id && strings.TrimSpace(data.Title) != "" && utf8.RuneCountInString(data.Title) <= 200
 	}
-	return data.ID == id && strings.TrimSpace(data.Name) != "" && len(data.Name) <= 200 && strings.HasPrefix(data.URL, "https://")
+	return data.ID == id && strings.TrimSpace(data.Name) != "" && utf8.RuneCountInString(data.Name) <= 200 && strings.HasPrefix(data.URL, "https://")
 }
 
 func (h *Handler) memberCreativeStorage(_ http.ResponseWriter) memberCreativeDocumentStore {

@@ -418,17 +418,26 @@ func acquireLock(ctx context.Context, conn *pgxpool.Conn) error {
 	for {
 		var acquired bool
 		if err := conn.QueryRow(lockCtx, `select pg_try_advisory_lock($1)`, LockKey).Scan(&acquired); err != nil {
-			return err
+			return lockWaitErr(ctx, lockCtx, err)
 		}
 		if acquired {
 			return nil
 		}
 		select {
 		case <-lockCtx.Done():
-			return lockCtx.Err()
+			return lockWaitErr(ctx, lockCtx, lockCtx.Err())
 		case <-ticker.C:
 		}
 	}
+}
+
+// lockWaitErr names the cause when the wait itself ran out; "context deadline
+// exceeded" alone reads like an unreachable database.
+func lockWaitErr(ctx, lockCtx context.Context, err error) error {
+	if ctx.Err() == nil && lockCtx.Err() != nil {
+		return fmt.Errorf("another migration run still holds the lock after %s; wait for it to finish, then retry: %w", lockWaitTimeout, err)
+	}
+	return err
 }
 
 // Pending lists, in apply order, the versions a ledger does not record.

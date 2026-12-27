@@ -87,7 +87,7 @@ const (
 func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 	var in ContactInput
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)).Decode(&in); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid JSON body")
+		httputil.WriteDecodeErr(w, err, "invalid JSON body", "this message is too long to send; shorten it and try again")
 		return
 	}
 

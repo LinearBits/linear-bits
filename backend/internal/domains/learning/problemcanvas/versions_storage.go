@@ -120,9 +120,11 @@ where profile_id = $1::uuid
 	var keys []string
 	for rows.Next() {
 		var key string
-		if scanErr := rows.Scan(&key); scanErr == nil && key != "" {
-			keys = append(keys, key)
+		if err := rows.Scan(&key); err != nil {
+			slog.Error("problemcanvas: a drawing version was not purged with its account", "profile", profileID, "error", err)
+			continue
 		}
+		keys = append(keys, key)
 	}
 	if err := rows.Err(); err != nil {
 		slog.Warn("problemcanvas: iterate versions for profile purge failed", "profile", profileID, "error", err)

@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
@@ -61,30 +62,32 @@ func resolveStarterBody(template, appURL string) string {
 	return strings.ReplaceAll(template, starterAppURLToken, appURL)
 }
 
-func validProductUpdateStarter(id string, in productUpdateStarterInput) (productUpdateStarterInput, bool) {
+// validProductUpdateStarter trims the input and says what is wrong with it, or
+// "" when it can be saved.
+func validProductUpdateStarter(id string, in productUpdateStarterInput) (productUpdateStarterInput, string) {
 	if !productUpdateStarterIDPattern.MatchString(id) {
-		return in, false
+		return in, "starter id must be lowercase letters, digits, - or _ (at most 80)"
 	}
 	in.Label = strings.TrimSpace(in.Label)
 	in.Badge = strings.TrimSpace(in.Badge)
 	in.Subject = strings.TrimSpace(in.Subject)
 	in.BodyTemplate = strings.TrimSpace(in.BodyTemplate)
-	if len(in.Label) == 0 || len(in.Label) > 80 {
-		return in, false
+	if utf8.RuneCountInString(in.Label) == 0 || utf8.RuneCountInString(in.Label) > 80 {
+		return in, "label must be 1 to 80 characters"
 	}
-	if len(in.Badge) == 0 || len(in.Badge) > 40 {
-		return in, false
+	if utf8.RuneCountInString(in.Badge) == 0 || utf8.RuneCountInString(in.Badge) > 40 {
+		return in, "badge must be 1 to 40 characters"
 	}
-	if len(in.Subject) == 0 || len(in.Subject) > 240 || strings.ContainsAny(in.Subject, "\r\n") {
-		return in, false
+	if utf8.RuneCountInString(in.Subject) == 0 || utf8.RuneCountInString(in.Subject) > 240 || strings.ContainsAny(in.Subject, "\r\n") {
+		return in, "subject must be one line of 1 to 240 characters"
 	}
-	if len(in.BodyTemplate) < 10 || len(in.BodyTemplate) > 8000 {
-		return in, false
+	if utf8.RuneCountInString(in.BodyTemplate) < 10 || utf8.RuneCountInString(in.BodyTemplate) > 8000 {
+		return in, "body must be 10 to 8000 characters"
 	}
 	if in.SortOrder != nil && (*in.SortOrder < 0 || *in.SortOrder > 10_000) {
-		return in, false
+		return in, "sort order must be 0 to 10000"
 	}
-	return in, true
+	return in, ""
 }
 
 func (h *Handler) handleListProductUpdateStarters(w http.ResponseWriter, r *http.Request) {
@@ -124,7 +127,7 @@ func (h *Handler) handleUpsertProductUpdateStarter(w http.ResponseWriter, r *htt
 	}
 	id := strings.TrimSpace(r.PathValue("id"))
 	var in productUpdateStarterInput
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 16<<10))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&in); err != nil {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid starter template")
@@ -134,9 +137,9 @@ func (h *Handler) handleUpsertProductUpdateStarter(w http.ResponseWriter, r *htt
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid starter template")
 		return
 	}
-	in, valid := validProductUpdateStarter(id, in)
-	if !valid {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid starter template")
+	in, fault := validProductUpdateStarter(id, in)
+	if fault != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, fault)
 		return
 	}
 	sortOrder := 100
