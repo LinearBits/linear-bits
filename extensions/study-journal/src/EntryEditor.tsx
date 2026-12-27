@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
 import { PanelRightClose } from 'lucide-react';
 import { Button, cn, Field, TextArea, TextInput } from '@linearbits/sdk/ui';
+import { EntryTemplatePicker } from './EntryTemplatePicker';
 import { INVARIANT_MAX, isValidItemId, TAKEAWAY_MAX } from './journalClient';
 import { ITEM_GAP, SectionCard } from './ui';
 
@@ -32,6 +33,7 @@ export function EntryEditor({
   readonly onHide: () => void;
 }) {
   const itemRef = useRef<HTMLInputElement>(null);
+  const invariantRef = useRef<HTMLTextAreaElement>(null);
   const [attempted, setAttempted] = useState(false);
   const trimmedId = draft.itemId.trim();
   const itemMissing = !trimmedId;
@@ -100,6 +102,12 @@ export function EntryEditor({
             onChange={(event) => onChange({ ...draft, itemId: event.target.value })}
           />
         </Field>
+        <EntryTemplatePicker
+          draft={draft}
+          onChange={onChange}
+          takeawayRef={takeawayRef}
+          invariantRef={invariantRef}
+        />
         <Field
           label="Key takeaway"
           required
@@ -112,9 +120,9 @@ export function EntryEditor({
         >
           <TextArea
             ref={takeawayRef}
-            rows={3}
+            rows={draft.takeaway.includes('\n') ? 7 : 3}
             aria-label="Key takeaway"
-            placeholder="One clear sentence"
+            placeholder="A hash map remembers what I have seen, so one pass is enough."
             maxLength={TAKEAWAY_MAX}
             value={draft.takeaway}
             onChange={(event) => onChange({ ...draft, takeaway: event.target.value })}
@@ -129,6 +137,7 @@ export function EntryEditor({
           }
         >
           <TextArea
+            ref={invariantRef}
             rows={2}
             aria-label="Loop or structural invariant"
             placeholder="Optional, e.g. target stays in [lo, hi]"
