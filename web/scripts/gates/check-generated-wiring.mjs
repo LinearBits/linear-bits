@@ -64,6 +64,7 @@ const IS_TEST = /(?:\.test\.|\.spec\.|(?:^|\/)__tests__\/)/;
 const SCANNER_SELF_EXCLUSIONS = new Set([
   MANIFEST_FILE,
   'scripts/gates/check-generated-wiring.mjs',
+  'scripts/gates/check-generated-batch.mjs',
 ]);
 
 const FLAG = '--check';

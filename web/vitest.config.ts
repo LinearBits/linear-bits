@@ -21,8 +21,8 @@ export default defineConfig((configEnv) =>
     test: {
       environment: 'node',
       globals: true,
-      // Retry flaky tests in CI only so local runs surface issues immediately.
-      retry: process.env.CI ? 2 : 0,
+      // Surface failures immediately by default; opt in with VITEST_CI_RETRY=<n> only when triaging flakes.
+      retry: Number.parseInt(process.env.VITEST_CI_RETRY ?? '0', 10) || 0,
       maxWorkers:
         Number.isInteger(configuredMaxWorkers) && configuredMaxWorkers > 0
           ? configuredMaxWorkers

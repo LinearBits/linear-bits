@@ -18,6 +18,7 @@
     "**/package-lock.json",
     "web/public/spa-routes.json",
     "web/public/assets/**",
+    "web/server/judge/generated/**",
     "backend/db/seeds/*.sql",
     "backend/shared/mail/**",
     // Prettier formats the host web app (pre-commit hook, `npm --prefix web run format:check`).
