@@ -19359,7 +19359,7 @@
         {
           "title": "Safe history inspection and automated bisect",
           "lang": "bash",
-          "code": "git bisect start HEAD v1.4.0\ngit bisect run npm test -- src/cache.test.ts\n# Inspect or revert safely on shared branches:\ngit revert --no-edit <bad-commit-sha>",
+          "code": "git bisect start HEAD v1.4.0\ngit bisect run npm test -- src/cache.test.ts\n# Leave the bisect first, then undo the commit it found without rewriting shared history:\nbad=$(git rev-parse refs/bisect/bad)\ngit bisect reset\ngit revert --no-edit \"$bad\"",
           "note": "Locates regressions in logarithmic commits and reverts without rewriting shared branch history."
         }
       ],

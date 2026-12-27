@@ -4,10 +4,11 @@ import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useLayoutEffect } from 'react';
+import { PlayIcon } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { IdeaNote } from './ideaBoardDocument';
-import type { IdeaNodeBodyProps } from './ideaNodeTypes';
+import type { IdeaNodeAction, IdeaNodeBodyProps } from './ideaNodeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
 import { claimFormatDock, useFormatDock } from './ideaFormatDock';
 import { IdeaNodeTopPanel } from './IdeaNodeTopPanel';
@@ -34,7 +35,15 @@ const note = {
   meta: {},
 } as unknown as IdeaNote;
 
-function setup({ editing, withEditor }: { editing: boolean; withEditor: boolean }) {
+function setup({
+  editing,
+  withEditor,
+  actions = [],
+}: {
+  editing: boolean;
+  withEditor: boolean;
+  actions?: IdeaNodeAction[];
+}) {
   const setEditing = vi.fn();
   const board = { canEdit: true, checkpoint: vi.fn(), updateNote: vi.fn() };
   const props = {
@@ -52,7 +61,7 @@ function setup({ editing, withEditor }: { editing: boolean; withEditor: boolean 
       <article data-note-id={note.id} tabIndex={-1}>
         <IdeaNodeTopPanel
           props={props}
-          actions={[]}
+          actions={actions}
           pendingSource={null}
           onConnect={vi.fn()}
           onDelete={vi.fn()}
@@ -147,6 +156,25 @@ describe('IdeaNodeTopPanel size menu', () => {
       expect(screen.queryByTestId('node-resize-menu')).toBeNull();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it('spells a key name whole outside Apple platforms', () => {
+    vi.stubGlobal('navigator', { platform: 'Win32', userAgent: 'Windows NT 10.0' });
+    try {
+      const action = { icon: PlayIcon, run: vi.fn(), group: 'kind', primary: true } as const;
+      setup({
+        editing: false,
+        withEditor: false,
+        actions: [
+          { ...action, id: 'edit', label: 'Edit', shortcut: 'Enter' },
+          { ...action, id: 'run', label: 'Run', shortcut: '⌘⏎' },
+        ] as unknown as IdeaNodeAction[],
+      });
+      expect(screen.getByRole('button', { name: 'Edit' }).title).toBe('Edit (Enter)');
+      expect(screen.getByRole('button', { name: 'Run' }).title).toBe('Run (Ctrl+Enter)');
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

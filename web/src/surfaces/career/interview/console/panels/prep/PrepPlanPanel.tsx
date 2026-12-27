@@ -3,6 +3,7 @@
  * card tabs between them; a wide one (a focused lane, a big screen) shows both
  * side by side.
  */
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useEffect, useRef, useState } from 'react';
 import { HelpCircleIcon, ListOrderedIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -67,10 +68,17 @@ export function PrepPlanBody() {
           </div>
         ) : (
           <>
-            <div role="tablist" aria-label="Plan sections" className="prep-plan__tabs nodrag">
+            <div
+              role="tablist"
+              aria-label="Plan sections"
+              onKeyDown={(event) =>
+                rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })
+              }
+              className="prep-plan__tabs nodrag"
+            >
               {tabs.map(({ id, label, count, icon: Icon }) => (
                 <button
-                  tabIndex={0}
+                  tabIndex={tab === id ? 0 : -1}
                   key={id}
                   type="button"
                   role="tab"

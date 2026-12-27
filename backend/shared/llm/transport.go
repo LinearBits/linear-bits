@@ -111,7 +111,8 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte, cachedPrefix 
 			Type string `json:"type"`
 			Text string `json:"text"`
 		} `json:"content"`
-		Usage struct {
+		StopReason string `json:"stop_reason"`
+		Usage      struct {
 			InputTokens              int `json:"input_tokens"`
 			OutputTokens             int `json:"output_tokens"`
 			CacheReadInputTokens     int `json:"cache_read_input_tokens"`
@@ -140,7 +141,8 @@ func (c *Client) doAnthropicChat(ctx context.Context, body []byte, cachedPrefix 
 	}
 	return json.Marshal(map[string]any{
 		"choices": []map[string]any{{
-			"message": map[string]string{"content": strings.Join(textParts, "")},
+			"message":       map[string]string{"content": strings.Join(textParts, "")},
+			"finish_reason": response.StopReason,
 		}},
 		"usage": usageMap,
 	})
@@ -153,7 +155,13 @@ func (c *Client) doPost(ctx context.Context, url string, body []byte) ([]byte, e
 	for attempt := 0; attempt < maxChatAttempts; attempt++ {
 		// Back off before every retry, bounded by the request deadline.
 		if attempt > 0 {
-			if err := backoffWait(ctx, attempt, retryAfter); err != nil {
+			wait := retryDelay(attempt, retryAfter)
+			if dl, ok := ctx.Deadline(); ok && time.Until(dl) <= wait {
+				// No retry can start before the deadline: answer now with the
+				// upstream's own failure, not a bare "deadline exceeded" later.
+				return nil, lastErr
+			}
+			if err := backoffWait(ctx, wait); err != nil {
 				return nil, err
 			}
 			retryAfter = 0
@@ -231,22 +239,6 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 	if err := c.allow(ctx); err != nil {
 		return nil, nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
-	if err != nil {
-		return nil, nil, err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "text/event-stream, application/json")
-	if c.provider == "anthropic" {
-		req.Header.Set("x-api-key", c.apiKey)
-		req.Header.Set("anthropic-version", "2023-06-01")
-	} else if c.apiKey != "" {
-		req.Header.Set("Authorization", "Bearer "+c.apiKey)
-	}
-	settle, err := c.reserveAttempt(ctx, body)
-	if err != nil {
-		return nil, nil, err
-	}
 	// Derive a dedicated streaming client sharing the transport pool with an
 	// explicit ceiling well above route deadlines so arch invariants stay met.
 	const streamClientTimeout = 90 * time.Second
@@ -255,13 +247,57 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 		Transport:     c.http.Transport,
 		CheckRedirect: noRedirect,
 	}
-	res, err := streamClient.Do(req)
-	if err != nil {
-		finishAttempt(ctx, settle, nil, 0, false)
-		return nil, nil, err
-	}
-	status := res.StatusCode
-	if status < 200 || status >= 300 {
+	// Retrying is safe here: no part of an answer has reached the caller yet.
+	var lastErr error
+	var retryAfter time.Duration
+	for attempt := 0; attempt < maxChatAttempts; attempt++ {
+		if attempt > 0 {
+			wait := retryDelay(attempt, retryAfter)
+			if dl, ok := ctx.Deadline(); ok && time.Until(dl) <= wait {
+				return nil, nil, lastErr
+			}
+			if err := backoffWait(ctx, wait); err != nil {
+				return nil, nil, err
+			}
+			retryAfter = 0
+		}
+		req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+		if err != nil {
+			return nil, nil, err
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("Accept", "text/event-stream, application/json")
+		if c.provider == "anthropic" {
+			req.Header.Set("x-api-key", c.apiKey)
+			req.Header.Set("anthropic-version", "2023-06-01")
+		} else if c.apiKey != "" {
+			req.Header.Set("Authorization", "Bearer "+c.apiKey)
+		}
+		settle, err := c.reserveAttempt(ctx, body)
+		if err != nil {
+			return nil, nil, err
+		}
+		res, err := streamClient.Do(req)
+		if err != nil {
+			finishAttempt(ctx, settle, nil, 0, false)
+			lastErr = err
+			if ctx.Err() != nil {
+				return nil, nil, err
+			}
+			continue
+		}
+		status := res.StatusCode
+		if status >= 200 && status < 300 {
+			done := false
+			finish := func(usageRaw []byte) {
+				if done {
+					return
+				}
+				done = true
+				finishAttempt(ctx, settle, usageRaw, status, false)
+			}
+			return res, finish, nil
+		}
 		raw, _ := io.ReadAll(io.LimitReader(res.Body, maxUpstreamResponse+1))
 		res.Body.Close()
 		if len(raw) <= maxUpstreamResponse {
@@ -272,17 +308,13 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 		if creditExhausted(status, raw) {
 			return nil, nil, fmt.Errorf("%w: %s upstream request failed with status %d", ErrCreditExhausted, c.provider, status)
 		}
-		return nil, nil, fmt.Errorf("%s upstream request failed with status %d", c.provider, status)
-	}
-	done := false
-	finish := func(usageRaw []byte) {
-		if done {
-			return
+		lastErr = fmt.Errorf("%s upstream request failed with status %d", c.provider, status)
+		if !retryableStatus(status) {
+			return nil, nil, lastErr
 		}
-		done = true
-		finishAttempt(ctx, settle, usageRaw, status, false)
+		retryAfter = parseRetryAfter(res.Header.Get("Retry-After"))
 	}
-	return res, finish, nil
+	return nil, nil, lastErr
 }
 
 // creditExhausted recognizes an out-of-credit answer from any supported
@@ -337,22 +369,8 @@ func retryableStatus(code int) bool {
 	return code == http.StatusTooManyRequests || code >= 500
 }
 
-// backoffWait sleeps before a retry using exponential backoff with a deterministic
-// per-attempt jitter, preferring an explicit Retry-After hint. It never waits past
-// the request deadline and returns early if the context is done.
-func backoffWait(ctx context.Context, attempt int, retryAfter time.Duration) error {
-	wait := retryDelay(attempt, retryAfter)
-	if dl, ok := ctx.Deadline(); ok {
-		if remaining := time.Until(dl); remaining < wait {
-			wait = remaining
-		}
-	}
-	if wait <= 0 {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		return nil
-	}
+// backoffWait sleeps before a retry and returns early if the context is done.
+func backoffWait(ctx context.Context, wait time.Duration) error {
 	timer := time.NewTimer(wait)
 	defer timer.Stop()
 	select {

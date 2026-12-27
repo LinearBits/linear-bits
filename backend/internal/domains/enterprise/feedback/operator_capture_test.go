@@ -3,6 +3,7 @@ package feedback
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -309,5 +310,14 @@ func TestAdminPatchRejectsAnAssigneeOutsideTheRoster(t *testing.T) {
 		if rr.Code != http.StatusOK {
 			t.Fatalf("assignee %q: status=%d want 200 body=%s", assignee, rr.Code, rr.Body.String())
 		}
+	}
+}
+
+func TestAssigneeCheckSaysWhenTheRosterCouldNotBeRead(t *testing.T) {
+	h := NewHandler(&rosterStore{err: errors.New("db timeout")}, stubAuth{p: operatorProfile()}, &capturingNotifier{})
+	assignee := operatorID
+	msg := h.validatePatch(t.Context(), &Patch{AssigneeID: &assignee})
+	if !strings.Contains(msg, "could not be loaded") {
+		t.Fatalf("message = %q, want the failed roster read", msg)
 	}
 }

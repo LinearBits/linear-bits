@@ -117,7 +117,7 @@ func wsHandlerWithSession(
 			if api != nil {
 				allowedJoin, interview, interviewOwner, err := api.InterviewRoomAdmission(admissionCtx, code, profileID)
 				if err != nil {
-					httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
+					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "admission unavailable")
 					return
 				}
 				if interview && !allowedJoin {
@@ -154,7 +154,7 @@ func wsHandlerWithSession(
 					boardOwner, refused, err = api.CollabRoomAdmission(admissionCtx, code, profileID, claim)
 				}
 				if err != nil {
-					httputil.WriteErr(w, http.StatusServiceUnavailable, "admission unavailable")
+					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "admission unavailable")
 					return
 				}
 				if boardOwner != "" {

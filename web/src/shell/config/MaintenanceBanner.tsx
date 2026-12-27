@@ -13,6 +13,7 @@ import { useBackendStatus } from '@/lib/network/useBackendStatus';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { BackendStatusToast } from './BackendStatusToast';
 import { useMaintenanceMode } from '@/platform/config/useSiteConfigFeatures';
+import { openAuthDialog } from '@/platform/session/authDialogStore';
 
 function MaintenanceNotice() {
   const { enabled, message } = useMaintenanceMode();
@@ -134,6 +135,18 @@ function SyncFailureNotice() {
     >
       <CloudOffIcon className="h-4 w-4 shrink-0" />
       <span>{message}</span>
+      {status.health === 'signed-out' ? (
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() =>
+            openAuthDialog({ tab: 'login', source: 'sync-signed-out', signInAgain: true })
+          }
+          className="shrink-0 rounded-full border border-warn px-2 py-0.5 text-xs font-semibold transition hover:bg-warn hover:text-warn-foreground"
+        >
+          Sign in
+        </button>
+      ) : null}
       <button
         tabIndex={0}
         type="button"

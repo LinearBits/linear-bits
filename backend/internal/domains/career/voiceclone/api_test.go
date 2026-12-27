@@ -930,7 +930,7 @@ func TestHandlerCloseCancelsAndDrainsJobWorker(t *testing.T) {
 	}
 
 	job := waitJob(t, harness.store, created.ID, "failed")
-	if job.Error != context.Canceled.Error() {
+	if job.Error != publicWorkerError(context.Canceled) {
 		t.Fatalf("error=%q", job.Error)
 	}
 	if _, err := os.Stat(files.Root); !os.IsNotExist(err) {

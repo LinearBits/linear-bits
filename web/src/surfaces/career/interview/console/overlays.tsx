@@ -39,6 +39,9 @@ function createEscapeStackService(runtime: AppRuntime): EscapeStackService {
     bound: false,
     onDocEscape(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.isComposing || e.keyCode === 229 || stack.length === 0) return;
+      // A search box with text in it takes the first Escape to clear itself.
+      const { target } = e;
+      if (target instanceof HTMLInputElement && target.type === 'search' && target.value) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       stack[stack.length - 1]!();
@@ -54,7 +57,11 @@ function createEscapeStackService(runtime: AppRuntime): EscapeStackService {
   return service;
 }
 
-function useLayeredEscape(open: boolean, onClose: () => void) {
+/**
+ * Exported for a shared dialog opened over a console sheet: without its own
+ * layer, Escape would close the sheet underneath instead.
+ */
+export function useLayeredEscape(open: boolean, onClose: () => void) {
   const runtime = useAppRuntime();
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;

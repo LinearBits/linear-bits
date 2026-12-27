@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { EyeIcon, LockIcon, ShieldCheckIcon } from 'lucide-react';
 import type { IdeaNodeAction } from './ideaNodeTypes';
 import type { IdeaBoardApi, IdeaBoardLayer } from './useIdeaBoardDocument';
@@ -40,7 +41,7 @@ export function layerActions(
       icon: LockIcon,
       group: 'share',
       disabled: !board.canEdit,
-      run: move('private', `${what} is private — only you see it (⌘Z to undo)`),
+      run: move('private', `${what} is private — only you see it (${chordHint('⌘Z')} to undo)`),
     });
   // Host-only only means something on a board others join.
   if (current !== 'host' && !board.isSolo)

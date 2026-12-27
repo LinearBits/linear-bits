@@ -4,7 +4,7 @@
  * and saved console profiles. Replaces the two header popovers it merged
  * (StudioAppearanceMenu + ConsoleSettingsMenu).
  */
-import { useMemo, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useMemo, useState, type ReactNode } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import {
   ContrastIcon,
@@ -38,10 +38,11 @@ import {
   useFeatureEnabled,
   type FeatureGroup,
 } from './consoleConfig';
-import { RUBRIC_TEMPLATES } from './logic/rubricTemplates';
+import { useRubricTemplate, useRubricTemplates } from './logic/rubricLibrary';
+import { lazyTemplates } from '../templates/lazyTemplates';
+import type { TemplatesMode } from '../templates/RowTemplates';
 import { listAnalysisProviders } from './analysis/analysisProvider';
 import { setStudioOverlay, useStudioField } from './studioStore';
-import { ProfilesSection } from './ConsoleProfilesSection';
 
 const GROUP_ORDER: FeatureGroup[] = [
   'Prep & Intelligence',
@@ -50,6 +51,13 @@ const GROUP_ORDER: FeatureGroup[] = [
   'Recording & Capture',
   'Pacing & Config',
 ];
+
+const ProfilesSection = lazy(() =>
+  import('./ConsoleProfilesSection').then((module) => ({ default: module.ProfilesSection })),
+);
+const RubricTemplates = lazyTemplates(() =>
+  import('./RubricTemplates').then((module) => module.RubricTemplates),
+);
 
 type SettingsTab = 'features' | 'appearance' | 'profiles';
 
@@ -267,6 +275,11 @@ function AppearanceSection() {
 function FeaturesSection() {
   const runtime = useAppRuntime();
   const config = useConsoleConfig();
+  const rubric = useRubricTemplate(config.rubricTemplateId);
+  const rubrics = useRubricTemplates();
+  const [browsing, setBrowsing] = useState<TemplatesMode | null>(null);
+  const pickRubric = (rubricTemplateId: string) =>
+    patchConsoleConfig({ rubricTemplateId }, runtime);
   const providers = listAnalysisProviders();
   const grouped = useMemo(
     () =>
@@ -284,20 +297,48 @@ function FeaturesSection() {
         <label className="grid gap-1">
           <StudioMetaLabel>Scorecard template</StudioMetaLabel>
           <select
-            value={config.rubricTemplateId}
-            onChange={(e) => patchConsoleConfig({ rubricTemplateId: e.target.value }, runtime)}
+            value={rubric.id}
+            onChange={(e) => pickRubric(e.target.value)}
             className={cn(
               'h-8 w-full rounded-md border border-edge bg-secondary px-2 text-ink outline-none focus:border-[var(--focus-ring)]',
               chromeText.sm,
             )}
           >
-            {RUBRIC_TEMPLATES.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.label}
-              </option>
-            ))}
+            {rubrics.saved.length > 0 ? (
+              <optgroup label="Yours">
+                {rubrics.saved.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.label}
+                  </option>
+                ))}
+              </optgroup>
+            ) : null}
+            <optgroup label="Built in">
+              {rubrics.builtIn.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </optgroup>
           </select>
         </label>
+        <button
+          tabIndex={0}
+          type="button"
+          onClick={() => setBrowsing('browse')}
+          className={cn(
+            'justify-self-start rounded-md px-1 py-0.5 text-ink2 underline-offset-2 hover:text-ink hover:underline',
+            chromeText.xs,
+          )}
+        >
+          Browse and edit scorecards
+        </button>
+        <RubricTemplates
+          mode={browsing}
+          activeId={rubric.id}
+          onUse={pickRubric}
+          onClose={() => setBrowsing(null)}
+        />
         {providers.length > 1 ? (
           <label className="grid gap-1">
             <StudioMetaLabel>Analysis engine</StudioMetaLabel>
@@ -395,7 +436,17 @@ export function ConsoleSettingsSheet() {
       </div>
       {activeTab === 'features' ? <FeaturesSection /> : null}
       {activeTab === 'appearance' ? <AppearanceSection /> : null}
-      {activeTab === 'profiles' && profilesEnabled ? <ProfilesSection /> : null}
+      {activeTab === 'profiles' && profilesEnabled ? (
+        <Suspense
+          fallback={
+            <p role="status" className={cn('text-muted-foreground', chromeText.xs)}>
+              Loading profiles…
+            </p>
+          }
+        >
+          <ProfilesSection />
+        </Suspense>
+      ) : null}
     </ConsoleSheet>
   );
 }

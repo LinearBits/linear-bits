@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -155,10 +156,16 @@ func newResourceID(name string) string {
 	return resourceSlug(name) + "-" + hex.EncodeToString(buf[:])
 }
 
+// maxResourceSortOrder keeps a position inside the integer column.
+const maxResourceSortOrder = 1_000_000
+
 func validateResourceWrite(input resourceWrite, requireID bool) (*YouTubeResourceRecord, string, error) {
 	name := strings.TrimSpace(input.Name)
-	if name == "" || utf8.RuneCountInString(name) > 160 {
+	if name == "" {
 		return nil, "", errors.New("name is required")
+	}
+	if utf8.RuneCountInString(name) > 160 {
+		return nil, "", errors.New("name must be 160 characters or fewer")
 	}
 	link, err := normalizeResourceURL(input.URL)
 	if err != nil {
@@ -182,6 +189,9 @@ func validateResourceWrite(input resourceWrite, requireID bool) (*YouTubeResourc
 		if err != nil {
 			return nil, "", errors.New("source link must be https")
 		}
+		if utf8.RuneCountInString(sourceURL) > 500 {
+			return nil, "", errors.New("source link is too long")
+		}
 	}
 	id := strings.TrimSpace(input.ID)
 	if requireID {
@@ -193,6 +203,9 @@ func validateResourceWrite(input resourceWrite, requireID bool) (*YouTubeResourc
 	}
 	sortOrder := 0
 	if input.SortOrder != nil {
+		if *input.SortOrder < 0 || *input.SortOrder > maxResourceSortOrder {
+			return nil, "", errors.New("sort order is out of range")
+		}
 		sortOrder = *input.SortOrder
 	}
 	rec := &YouTubeResourceRecord{
@@ -271,7 +284,7 @@ func (h *Handler) handleYouTubeStudioListResources(w http.ResponseWriter, r *htt
 	}
 	list, seededAt, persisted, err := h.listStudioResources(r.Context())
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "the resource library is unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "the resource library is unavailable")
 		return
 	}
 	writeResourceLibrary(w, list, seededAt, persisted)
@@ -305,6 +318,8 @@ func seedResourcesMem(items []*YouTubeResourceRecord) ([]*YouTubeResourceRecord,
 	return out, &seeded
 }
 
+const maxResourceSeed = 400
+
 func decodeResourceSeed(r *http.Request) ([]*YouTubeResourceRecord, error) {
 	var payload struct {
 		Resources []resourceWrite `json:"resources"`
@@ -312,8 +327,11 @@ func decodeResourceSeed(r *http.Request) ([]*YouTubeResourceRecord, error) {
 	if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 		return nil, errors.New("invalid resource library")
 	}
-	if len(payload.Resources) == 0 || len(payload.Resources) > 400 {
+	if len(payload.Resources) == 0 {
 		return nil, errors.New("the library seed is empty")
+	}
+	if len(payload.Resources) > maxResourceSeed {
+		return nil, fmt.Errorf("the library seed holds at most %d links", maxResourceSeed)
 	}
 	out := make([]*YouTubeResourceRecord, 0, len(payload.Resources))
 	seen := map[string]bool{}

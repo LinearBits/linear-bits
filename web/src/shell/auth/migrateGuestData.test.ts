@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 
 const api = vi.hoisted(() => ({
@@ -27,6 +27,8 @@ import {
   migrateGuestData,
   resetGuestConversionReportForTests,
 } from './migrateGuestData';
+import { accountLocalKey } from '@/lib/persistence/moduleState';
+import { publishAccountSession, resetAccountSessionForTests } from '@/lib/session/accountSession';
 import { planActivePointer } from '@/store/study/planActivePointer';
 import {
   clearGuestPrepPlans,
@@ -36,6 +38,33 @@ import {
 } from '@/store/guestPersistence/prepPlansStore';
 
 const templateOpts = { sourceTemplateId: 'graphs-deep-dive' };
+
+describe('templates a guest saved', () => {
+  afterEach(() => {
+    resetAccountSessionForTests();
+    localStorage.clear();
+  });
+
+  it('go to the account that signs in, and not to the next one on this browser', async () => {
+    resetAccountSessionForTests();
+    localStorage.clear();
+    const key = 'linearbits:mod:templates-learn:coach-prompts';
+    const at = '2026-12-27T10:00:00.000Z';
+    const mine = {
+      id: 'my-1',
+      surface: 'coach-prompts',
+      title: 'My prompt',
+      payload: { prompt: 'Explain heaps' },
+      createdAt: at,
+      updatedAt: at,
+    };
+    localStorage.setItem(key, JSON.stringify({ items: [mine] }));
+    publishAccountSession({ id: 'user-1', anonymous: false });
+    await migrateGuestData({ canPlans: false, userId: 'user-1' });
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem(accountLocalKey(key, 'user-1'))).toContain('Explain heaps');
+  });
+});
 
 describe('migrateGuestData failure accounting', () => {
   beforeEach(() => {

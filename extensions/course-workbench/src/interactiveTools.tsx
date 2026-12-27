@@ -250,10 +250,14 @@ export function MemoryTool({
   }, [stepIndex]);
 
   const goTo = (index: number) => {
-    if (index === 0) focusAfter.current = nextRef.current;
-    else if (index >= stepCount - 1) focusAfter.current = previousRef.current;
     setActiveTarget(null);
     setStepIndex(index);
+  };
+  const stepBy = (delta: 1 | -1) => {
+    const index = stepIndex + delta;
+    if (index === 0) focusAfter.current = nextRef.current;
+    else if (index >= stepCount - 1) focusAfter.current = previousRef.current;
+    goTo(index);
   };
 
   // Stable color tag per referenced heap object id in the current step.
@@ -293,7 +297,7 @@ export function MemoryTool({
               size="sm"
               variant="ghost"
               disabled={stepIndex === 0}
-              onClick={() => goTo(stepIndex - 1)}
+              onClick={() => stepBy(-1)}
             >
               <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               Previous step
@@ -303,7 +307,7 @@ export function MemoryTool({
               size="sm"
               variant="primary"
               disabled={stepIndex >= stepCount - 1}
-              onClick={() => goTo(stepIndex + 1)}
+              onClick={() => stepBy(1)}
             >
               Next step
               <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
@@ -537,6 +541,15 @@ export function ClinicTool({
   const [picked, setPicked] = useState<number | null>(null);
   const [solved, setSolved] = useState<ReadonlySet<string>>(() => new Set());
   const verdictRef = useRef<HTMLDivElement>(null);
+  const previousRef = useRef<HTMLButtonElement>(null);
+  const nextRef = useRef<HTMLButtonElement>(null);
+  /** The other drill button, once the one pressed is disabled at the first or last drill. */
+  const focusAfter = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    focusAfter.current?.focus();
+    focusAfter.current = null;
+  }, [drillId]);
 
   const drillIndex = Math.max(
     0,
@@ -549,6 +562,13 @@ export function ClinicTool({
   const selectDrill = (id: string) => {
     setDrillId(id);
     setPicked(null);
+  };
+
+  const stepBy = (delta: 1 | -1) => {
+    const index = drillIndex + delta;
+    if (index === 0) focusAfter.current = nextRef.current;
+    else if (index >= clinic.drills.length - 1) focusAfter.current = previousRef.current;
+    selectDrill(clinic.drills[index]!.id);
   };
 
   const pickChoice = (index: number) => {
@@ -585,22 +605,24 @@ export function ClinicTool({
             </Badge>
             <div className="flex items-center gap-1">
               <Button
+                ref={previousRef}
                 size="icon"
                 variant="ghost"
                 className="size-8"
                 aria-label="Previous drill"
                 disabled={drillIndex === 0}
-                onClick={() => selectDrill(clinic.drills[drillIndex - 1]!.id)}
+                onClick={() => stepBy(-1)}
               >
                 <ArrowLeft className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>
               <Button
+                ref={nextRef}
                 size="icon"
                 variant="ghost"
                 className="size-8"
                 aria-label="Next drill"
                 disabled={drillIndex >= clinic.drills.length - 1}
-                onClick={() => selectDrill(clinic.drills[drillIndex + 1]!.id)}
+                onClick={() => stepBy(1)}
               >
                 <ArrowRight className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />
               </Button>

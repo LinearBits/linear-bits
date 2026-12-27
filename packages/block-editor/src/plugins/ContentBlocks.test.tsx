@@ -1,8 +1,9 @@
 /**
  * @vitest-environment happy-dom
  */
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as toastBridge from '../toast';
 import type { Block } from '../types';
 import { BannerBlock, CardBlock, GalleryBlock } from './ContentBlocks';
 
@@ -52,5 +53,35 @@ describe('content blocks with peer-stored data', () => {
     );
     expect(container.textContent).toContain('info');
     expect(container.querySelector('svg')).not.toBeNull();
+  });
+});
+
+describe('gallery uploads', () => {
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('keeps a removed picture removed and reports files that are not pictures', async () => {
+    const push = vi.spyOn(toastBridge, 'pushAppToast').mockImplementation(() => {});
+    const onUpdate = vi.fn();
+    const at = (images: string[]) => block('gallery', { images });
+    const { rerender } = render(
+      <GalleryBlock block={at(['/a.png', '/b.png'])} onUpdate={onUpdate} />,
+    );
+    fireEvent.change(screen.getByLabelText('Add pictures'), {
+      target: {
+        files: [
+          new File(['x'], 'c.png', { type: 'image/png' }),
+          new File(['x'], 'd.txt', { type: 'text/plain' }),
+        ],
+      },
+    });
+    rerender(<GalleryBlock block={at(['/b.png'])} onUpdate={onUpdate} />);
+    await waitFor(() => expect(onUpdate).toHaveBeenCalled());
+    const { images } = onUpdate.mock.calls[0]![0].props;
+    expect(images).toHaveLength(2);
+    expect(images[0]).toBe('/b.png');
+    expect(push).toHaveBeenCalledWith(expect.stringContaining('left out'), 'bad');
   });
 });

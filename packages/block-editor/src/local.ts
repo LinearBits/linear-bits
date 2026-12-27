@@ -31,6 +31,15 @@ export function toLinkUrl(raw: string): string | null {
   }
 }
 
+/** A typed link as an absolute http(s) URL, or null after telling the writer why it was refused. */
+export function toWebUrlOrWarn(raw: string): string | null {
+  if (!raw.trim()) return null;
+  const url = toLinkUrl(raw);
+  if (url && !url.startsWith('mailto:')) return url;
+  pushAppToast('That is not a web link. Paste an address such as https://example.com.', 'bad');
+  return null;
+}
+
 /**
  * Uploads are inlined as data: URLs and saved with the note in localStorage,
  * which every store on the origin shares (~5 MB). One phone photo used to fill

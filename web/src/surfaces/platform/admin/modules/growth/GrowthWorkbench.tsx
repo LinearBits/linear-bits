@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -102,7 +103,7 @@ export const GROWTH_TABS: readonly AdminTabOption<GrowthTab>[] = [
       points: [
         'Pause the program without breaking anyone’s link.',
         'Change rewards, the cap and its window, and the milestone ladder.',
-        'Preview the share card as members will see it. ⌘S saves.',
+        `Preview the share card as members will see it. ${chordHint('⌘S')} saves.`,
       ],
       note: 'A reason is required and recorded in the audit log. Changes apply to new claims and rewards; gifts already given are kept.',
     },

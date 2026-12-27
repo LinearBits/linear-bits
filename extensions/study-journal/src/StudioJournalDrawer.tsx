@@ -28,6 +28,10 @@ const blankDraft = (itemId: string): StudioDraft => ({
   savedAt: null,
 });
 
+const isUnsaved = (draft: StudioDraft) =>
+  draft.takeaway.trim() !== draft.saved.takeaway ||
+  draft.invariantNote.trim() !== draft.saved.invariantNote;
+
 export default function StudioJournalDrawer() {
   const host = usePlatformHost();
   const context = usePlatformContext();
@@ -37,6 +41,15 @@ export default function StudioJournalDrawer() {
     (host.state.getLocal<string>('lastOpenedItem', '') || 'scratch-note');
 
   const [stored, setStored] = useState(() => blankDraft(activeItemId));
+  // The Studio opens another item without asking, so an unsaved note waits here for its return.
+  const [parked, setParked] = useState<ReadonlyMap<string, StudioDraft>>(() => new Map());
+  if (stored.itemId !== activeItemId) {
+    const next = new Map(parked);
+    if (isUnsaved(stored)) next.set(stored.itemId, stored);
+    next.delete(activeItemId);
+    setParked(next);
+    setStored(parked.get(activeItemId) ?? blankDraft(activeItemId));
+  }
   const draft = stored.itemId === activeItemId ? stored : blankDraft(activeItemId);
   const [failedItem, setFailedItem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -44,10 +57,9 @@ export default function StudioJournalDrawer() {
   const journal = useJournalHost();
   const { saving, save } = useSaveEntry();
   const takeawayRef = useRef<HTMLInputElement>(null);
-  const unsaved =
-    draft.takeaway.trim() !== draft.saved.takeaway ||
-    draft.invariantNote.trim() !== draft.saved.invariantNote;
-  const { guard, dialog } = useDiscardGuard(unsaved);
+  const unsaved = isUnsaved(draft);
+  const unsavedItems = [...parked.keys(), ...(unsaved ? [activeItemId] : [])];
+  const { guard, dialog } = useDiscardGuard(unsavedItems.length > 0);
 
   useEffect(() => {
     let active = true;
@@ -94,8 +106,14 @@ export default function StudioJournalDrawer() {
     }
     setAttempted(false);
     const { itemId, takeaway, invariantNote } = draft;
-    const saved = await save({ itemId, takeaway, invariantNote, language: context.language ?? '' });
-    if (!saved) return;
+    const result = await save({
+      itemId,
+      takeaway,
+      invariantNote,
+      language: context.language ?? '',
+    });
+    if (!result) return;
+    const { entry: saved } = result;
     setStored((prev) =>
       prev.itemId === itemId
         ? {
@@ -105,14 +123,24 @@ export default function StudioJournalDrawer() {
           }
         : prev,
     );
-    host.notify(`Saved journal note for ${itemId}.`, 'success');
+    setParked((prev) => {
+      const waiting = prev.get(itemId);
+      if (waiting?.takeaway !== takeaway || waiting.invariantNote !== invariantNote) return prev;
+      return new Map([...prev].filter(([id]) => id !== itemId));
+    });
+    host.notify(
+      result.syncMode === 'local-fallback'
+        ? `Saved the note for ${itemId} on this device (cloud sync unavailable).`
+        : `Saved journal note for ${itemId}.`,
+      'success',
+    );
   };
 
   const openAllNotes = () =>
     guard(
       {
         title: 'Discard your unsaved note?',
-        body: `What you wrote for ${activeItemId} is not saved. Opening all notes discards it.`,
+        body: `What you wrote for ${unsavedItems.join(', ')} is not saved. Opening all notes discards it.`,
         confirmLabel: 'Discard note',
       },
       () => host.navigate(moduleHomePath('study-journal', { workspaceMode: host.workspace.mode })),

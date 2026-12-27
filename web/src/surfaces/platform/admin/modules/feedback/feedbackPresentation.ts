@@ -293,14 +293,6 @@ export function matchesTargetFilter(row: AdminFeedbackRecord, filter: string): b
   return !id || row.targetId === id;
 }
 
-/** Fills a saved reply's placeholders for one report. */
-export function fillSavedReply(body: string, record: AdminFeedbackRecord): string {
-  const first = record.profileName?.trim().split(/\s+/)[0] ?? '';
-  return body
-    .replace(/\{\{\s*name\s*\}\}/g, first || 'there')
-    .replace(/\{\{\s*reference\s*\}\}/g, record.reference);
-}
-
 /**
  * The calendar day (YYYY-MM-DD) a report was filed on in the operator's zone —
  * the day the server's since/until filter reads, since adminFeedbackQuery sends

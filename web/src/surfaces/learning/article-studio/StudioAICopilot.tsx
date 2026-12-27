@@ -300,7 +300,7 @@ export function StudioAICopilot({
       await writeClipboardText(text);
       flashCopied();
     } catch {
-      // Ignore clipboard failure
+      setRunError("Couldn't copy to the clipboard. Select the text and copy it instead.");
     }
   };
 

@@ -288,6 +288,8 @@ export function AuthPopoverPanel({
                       }, 50);
                     }}
                     onClearError={() => setError(null)}
+                    onResend={actions.resendCode}
+                    busy={busy}
                   />
                 ) : (
                   <>
@@ -366,7 +368,7 @@ export function AuthPopoverPanel({
                         trailing={
                           <button
                             type="button"
-                            tabIndex={-1}
+                            tabIndex={0}
                             onClick={() => setShowPassword((v) => !v)}
                             className="auth-field__reveal grid h-8 w-8 place-items-center rounded-lg text-ink3 transition-colors hover:bg-panel2 hover:text-ink"
                             aria-label={showPassword ? s.hidePassword : s.showPassword}
@@ -424,6 +426,8 @@ export function AuthPopoverPanel({
                       {s.acceptTermsPrefix}{' '}
                       <a
                         href={legalPageHref('terms')}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="auth-popover-link font-semibold underline underline-offset-2"
                       >
                         {LEGAL_PAGES.terms.label}
@@ -431,6 +435,8 @@ export function AuthPopoverPanel({
                       {s.signupLegalJoin}{' '}
                       <a
                         href={legalPageHref('privacy')}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="auth-popover-link font-semibold underline underline-offset-2"
                       >
                         {LEGAL_PAGES.privacy.label}

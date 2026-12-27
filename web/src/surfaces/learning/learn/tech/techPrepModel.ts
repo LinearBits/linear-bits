@@ -141,6 +141,21 @@ export function reorderCategoryIds(
   return list;
 }
 
+/**
+ * A reorder made while a domain or filter hides some categories: the visible
+ * ones take each other's places, and the hidden ones keep theirs.
+ */
+export function mergeVisibleOrder(
+  fullOrder: readonly string[],
+  visibleOrder: readonly string[],
+): string[] {
+  const visible = new Set(visibleOrder);
+  const queue = visibleOrder.filter((id) => fullOrder.includes(id));
+  let next = 0;
+  const merged = fullOrder.map((id) => (visible.has(id) ? (queue[next++] ?? id) : id));
+  return [...merged, ...visibleOrder.filter((id) => !fullOrder.includes(id))];
+}
+
 /** Map encyclopedia snippet languages into Quick Scratch's runnable Sandbox languages. */
 export function toRunnableScratchLang(rawLang: string | undefined): ScratchLang | null {
   if (!rawLang) return null;

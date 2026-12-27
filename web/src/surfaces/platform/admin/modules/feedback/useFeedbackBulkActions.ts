@@ -1,3 +1,4 @@
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import {
   useCallback,
   useState,
@@ -252,14 +253,7 @@ export function useFeedbackBulkActions({
         toast(res.error, 'bad');
         return;
       }
-      const url = URL.createObjectURL(res.blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = res.filename;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 0);
+      downloadBlob(res.filename, res.blob);
     } finally {
       setExporting(false);
     }

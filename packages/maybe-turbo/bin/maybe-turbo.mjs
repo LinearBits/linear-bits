@@ -7,6 +7,14 @@
  */
 import { spawnSync } from 'node:child_process';
 
+/** Exits with the command's own code; a command that never started says why. */
+function run(cmd, cmdArgs) {
+  const res = spawnSync(cmd, cmdArgs, { stdio: 'inherit', shell: false });
+  if (res.error) console.error(`maybe-turbo: could not run ${cmd}: ${res.error.message}`);
+  else if (res.signal) console.error(`maybe-turbo: ${cmd} was stopped by ${res.signal}`);
+  process.exit(res.status ?? 1);
+}
+
 const args = process.argv.slice(2);
 const sep = args.indexOf('--');
 const task = sep >= 0 ? args[0] : args[0];
@@ -25,12 +33,7 @@ if (insideTurbo || direct.length === 0) {
     console.error('maybe-turbo: missing direct command after --');
     process.exit(2);
   }
-  const res = spawnSync(cmd, cmdArgs, { stdio: 'inherit', shell: false });
-  process.exit(res.status ?? 1);
+  run(cmd, cmdArgs);
 }
 
-const res = spawnSync('npx', ['turbo', 'run', task, ...args.slice(1, sep)], {
-  stdio: 'inherit',
-  shell: false,
-});
-process.exit(res.status ?? 1);
+run('npx', ['turbo', 'run', task, ...args.slice(1, sep)]);

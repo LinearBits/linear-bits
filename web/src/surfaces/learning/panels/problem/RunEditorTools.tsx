@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   useCallback,
   useEffect,
@@ -401,7 +402,7 @@ export function RunEditorTools({
                     <ToolAction
                       icon={<TextQuoteIcon />}
                       label="Format"
-                      hint="⌘⇧F"
+                      hint={chordHint('⌘⇧F')}
                       onClick={act(() => {
                         const current = view();
                         if (current) formatDocument(current);
@@ -410,7 +411,7 @@ export function RunEditorTools({
                     <ToolAction
                       icon={<AlignVerticalSpaceAroundIcon />}
                       label="Smart indent"
-                      hint="⌘⇧I"
+                      hint={chordHint('⌘⇧I')}
                       onClick={act(() => {
                         const current = view();
                         if (current) autoSelectAndIndent(current);
@@ -419,7 +420,7 @@ export function RunEditorTools({
                     <ToolAction
                       icon={<AlignCenterHorizontalIcon />}
                       label="Align ="
-                      hint="⌘⌥A"
+                      hint={chordHint('⌘⌥A')}
                       onClick={act(() => {
                         const current = view();
                         if (current) alignSelection(current);
@@ -428,7 +429,7 @@ export function RunEditorTools({
                     <ToolAction
                       icon={<ChevronsDownUpIcon />}
                       label="Fold all"
-                      hint="⌘⌥["
+                      hint={chordHint('⌘⌥[')}
                       onClick={act(() => {
                         const current = view();
                         if (current) collapseSections(current, lang);
@@ -437,7 +438,7 @@ export function RunEditorTools({
                     <ToolAction
                       icon={<ChevronsUpDownIcon />}
                       label="Expand"
-                      hint="⌘⌥]"
+                      hint={chordHint('⌘⌥]')}
                       wide
                       onClick={act(() => {
                         const current = view();

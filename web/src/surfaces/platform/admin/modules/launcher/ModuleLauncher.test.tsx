@@ -9,6 +9,7 @@ import { memoryStorage } from '@admin/test/memoryStorage';
 import { useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { AdminNavigationGuard } from '@admin/shell/navigationGuard';
 import { adminModules } from '@admin/shell/adminRegistry';
+import { chordHint } from '@/lib/utils/keyboard';
 import { ModuleLauncher } from './ModuleLauncher';
 
 const STORAGE_KEY = 'linear-pad.admin.launcher.v2.admin-1';
@@ -200,7 +201,7 @@ describe('ModuleLauncher', () => {
       '/admin/overview',
     );
 
-    const searchShortcut = screen.getByText('⌘/');
+    const searchShortcut = screen.getByText(chordHint('⌘/'));
     expect(searchShortcut.className).toContain('right-2');
     expect(screen.getByRole('searchbox', { name: 'Search modules' }).className).toContain('pe-12');
 

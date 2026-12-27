@@ -1,6 +1,6 @@
 {
   "generatedAt": "source-derived",
-  "routeCount": 1133,
+  "routeCount": 1134,
   "routes": [
     {
       "method": "GET",
@@ -3058,266 +3058,266 @@
       "method": "GET",
       "pattern": "/api/employer/invitations",
       "concretePath": "/api/employer/invitations",
-      "source": "../../linear-job/backend/employer/handler.go:107",
+      "source": "../../linear-job/backend/employer/handler.go:109",
       "request": "90-contract-surface/jobhub/get-api-employer-invitations-fdc0c041.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/invitations/{memberId}/accept",
       "concretePath": "/api/employer/invitations/regression-missing-memberid/accept",
-      "source": "../../linear-job/backend/employer/handler.go:108",
+      "source": "../../linear-job/backend/employer/handler.go:110",
       "request": "90-contract-surface/jobhub/post-api-employer-invitations-memberid-accept-039fea19.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/invitations/{memberId}/decline",
       "concretePath": "/api/employer/invitations/regression-missing-memberid/decline",
-      "source": "../../linear-job/backend/employer/handler.go:109",
+      "source": "../../linear-job/backend/employer/handler.go:111",
       "request": "90-contract-surface/jobhub/post-api-employer-invitations-memberid-decline-ad8ac38b.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/notifications/stream",
       "concretePath": "/api/employer/notifications/stream",
-      "source": "../../linear-job/backend/employer/handler.go:139",
+      "source": "../../linear-job/backend/employer/handler.go:141",
       "request": "90-contract-surface/jobhub/get-api-employer-notifications-stream-c2f1fb45.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations",
       "concretePath": "/api/employer/organizations",
-      "source": "../../linear-job/backend/employer/handler.go:99",
+      "source": "../../linear-job/backend/employer/handler.go:101",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-62573290.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations",
       "concretePath": "/api/employer/organizations",
-      "source": "../../linear-job/backend/employer/handler.go:100",
+      "source": "../../linear-job/backend/employer/handler.go:102",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-855a62d8.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid",
-      "source": "../../linear-job/backend/employer/handler.go:101",
+      "source": "../../linear-job/backend/employer/handler.go:103",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-5e22e1a3.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/employer/organizations/{orgId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid",
-      "source": "../../linear-job/backend/employer/handler.go:102",
+      "source": "../../linear-job/backend/employer/handler.go:104",
       "request": "90-contract-surface/jobhub/patch-api-employer-organizations-orgid-c403024c.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/analytics",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/analytics",
-      "source": "../../linear-job/backend/employer/handler.go:130",
+      "source": "../../linear-job/backend/employer/handler.go:132",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-analytics-e5e28584.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/applicants",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants",
-      "source": "../../linear-job/backend/employer/handler.go:120",
+      "source": "../../linear-job/backend/employer/handler.go:122",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-applicants-7b3185df.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid",
-      "source": "../../linear-job/backend/employer/handler.go:121",
+      "source": "../../linear-job/backend/employer/handler.go:123",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-applicants-submissionid-d63cc055.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/assignment",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/assignment",
-      "source": "../../linear-job/backend/employer/handler.go:123",
+      "source": "../../linear-job/backend/employer/handler.go:125",
       "request": "90-contract-surface/jobhub/patch-api-employer-organizations-orgid-applicants-submissionid-assignment-00859dfc.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/interviews",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/interviews",
-      "source": "../../linear-job/backend/employer/handler.go:124",
+      "source": "../../linear-job/backend/employer/handler.go:126",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-applicants-submissionid-interviews-ebd8d7e2.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/interviews",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/interviews",
-      "source": "../../linear-job/backend/employer/handler.go:125",
+      "source": "../../linear-job/backend/employer/handler.go:127",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-applicants-submissionid-interviews-4dad4cfd.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/interviews/{interviewId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/interviews/regression-missing-interviewid",
-      "source": "../../linear-job/backend/employer/handler.go:126",
+      "source": "../../linear-job/backend/employer/handler.go:128",
       "request": "90-contract-surface/jobhub/patch-api-employer-organizations-orgid-applicants-submissionid-interviews-interviewid-31f6f808.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/notes",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/notes",
-      "source": "../../linear-job/backend/employer/handler.go:127",
+      "source": "../../linear-job/backend/employer/handler.go:129",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-applicants-submissionid-notes-30a4697d.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/notes",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/notes",
-      "source": "../../linear-job/backend/employer/handler.go:128",
+      "source": "../../linear-job/backend/employer/handler.go:130",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-applicants-submissionid-notes-5342fb1d.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/resume",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/resume",
-      "source": "../../linear-job/backend/employer/handler.go:129",
+      "source": "../../linear-job/backend/employer/handler.go:131",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-applicants-submissionid-resume-e6c56c31.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/employer/organizations/{orgId}/applicants/{submissionId}/stage",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/applicants/regression-missing-submissionid/stage",
-      "source": "../../linear-job/backend/employer/handler.go:122",
+      "source": "../../linear-job/backend/employer/handler.go:124",
       "request": "90-contract-surface/jobhub/patch-api-employer-organizations-orgid-applicants-submissionid-stage-49903149.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/claim",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/claim",
-      "source": "../../linear-job/backend/employer/handler.go:103",
+      "source": "../../linear-job/backend/employer/handler.go:105",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-claim-869bfc6b.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/jobs",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/jobs",
-      "source": "../../linear-job/backend/employer/handler.go:115",
+      "source": "../../linear-job/backend/employer/handler.go:117",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-jobs-6220528c.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/jobs",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/jobs",
-      "source": "../../linear-job/backend/employer/handler.go:116",
+      "source": "../../linear-job/backend/employer/handler.go:118",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-jobs-556a521c.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/jobs/{postingId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/jobs/regression-missing-postingid",
-      "source": "../../linear-job/backend/employer/handler.go:117",
+      "source": "../../linear-job/backend/employer/handler.go:119",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-jobs-postingid-2d9645d0.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/employer/organizations/{orgId}/jobs/{postingId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/jobs/regression-missing-postingid",
-      "source": "../../linear-job/backend/employer/handler.go:118",
+      "source": "../../linear-job/backend/employer/handler.go:120",
       "request": "90-contract-surface/jobhub/patch-api-employer-organizations-orgid-jobs-postingid-69bff94a.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/jobs/{postingId}/{action}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/jobs/regression-missing-postingid/regression-missing-action",
-      "source": "../../linear-job/backend/employer/handler.go:119",
+      "source": "../../linear-job/backend/employer/handler.go:121",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-jobs-postingid-action-13eac11b.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/manual-verification",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/manual-verification",
-      "source": "../../linear-job/backend/employer/handler.go:105",
+      "source": "../../linear-job/backend/employer/handler.go:107",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-manual-verification-ea97564c.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/manual-verification/approve",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/manual-verification/approve",
-      "source": "../../linear-job/backend/employer/handler.go:106",
+      "source": "../../linear-job/backend/employer/handler.go:108",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-manual-verification-approve-978107b4.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/members",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/members",
-      "source": "../../linear-job/backend/employer/handler.go:110",
+      "source": "../../linear-job/backend/employer/handler.go:112",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-members-7fb037eb.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/members",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/members",
-      "source": "../../linear-job/backend/employer/handler.go:111",
+      "source": "../../linear-job/backend/employer/handler.go:113",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-members-9db46529.bru"
     },
     {
       "method": "DELETE",
       "pattern": "/api/employer/organizations/{orgId}/members/{memberId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/members/regression-missing-memberid",
-      "source": "../../linear-job/backend/employer/handler.go:113",
+      "source": "../../linear-job/backend/employer/handler.go:115",
       "request": "90-contract-surface/jobhub/delete-api-employer-organizations-orgid-members-memberid-d0328c9b.bru"
     },
     {
       "method": "PATCH",
       "pattern": "/api/employer/organizations/{orgId}/members/{memberId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/members/regression-missing-memberid",
-      "source": "../../linear-job/backend/employer/handler.go:112",
+      "source": "../../linear-job/backend/employer/handler.go:114",
       "request": "90-contract-surface/jobhub/patch-api-employer-organizations-orgid-members-memberid-9d9ad709.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/members/{memberId}/resend",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/members/regression-missing-memberid/resend",
-      "source": "../../linear-job/backend/employer/handler.go:114",
+      "source": "../../linear-job/backend/employer/handler.go:116",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-members-memberid-resend-d169cb81.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/messages",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/messages",
-      "source": "../../linear-job/backend/employer/handler.go:131",
+      "source": "../../linear-job/backend/employer/handler.go:133",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-messages-fe31bf9f.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/messages/{threadId}",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/messages/regression-missing-threadid",
-      "source": "../../linear-job/backend/employer/handler.go:132",
+      "source": "../../linear-job/backend/employer/handler.go:134",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-messages-threadid-125c0165.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/messages/{threadId}/reply",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/messages/regression-missing-threadid/reply",
-      "source": "../../linear-job/backend/employer/handler.go:133",
+      "source": "../../linear-job/backend/employer/handler.go:135",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-messages-threadid-reply-b4a52f79.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/employer/organizations/{orgId}/notification-preferences",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/notification-preferences",
-      "source": "../../linear-job/backend/employer/handler.go:134",
+      "source": "../../linear-job/backend/employer/handler.go:136",
       "request": "90-contract-surface/jobhub/get-api-employer-organizations-orgid-notification-preferences-1b0299d8.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/employer/organizations/{orgId}/notification-preferences",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/notification-preferences",
-      "source": "../../linear-job/backend/employer/handler.go:135",
+      "source": "../../linear-job/backend/employer/handler.go:137",
       "request": "90-contract-surface/jobhub/put-api-employer-organizations-orgid-notification-preferences-57d2b400.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/employer/organizations/{orgId}/verify-domain",
       "concretePath": "/api/employer/organizations/regression-missing-orgid/verify-domain",
-      "source": "../../linear-job/backend/employer/handler.go:104",
+      "source": "../../linear-job/backend/employer/handler.go:106",
       "request": "90-contract-surface/jobhub/post-api-employer-organizations-orgid-verify-domain-4e1d5fb8.bru"
     },
     {
@@ -3380,7 +3380,7 @@
       "method": "POST",
       "pattern": "/api/extension/v1/ai-apply/runs/{id}/proof",
       "concretePath": "/api/extension/v1/ai-apply/runs/{{missingUuid}}/proof",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:23",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:24",
       "request": "90-contract-surface/jobhub/post-api-extension-v1-ai-apply-runs-id-proof-3d409cec.bru"
     },
     {
@@ -3849,7 +3849,7 @@
       "method": "GET",
       "pattern": "/api/jobs/ai-apply/analytics",
       "concretePath": "/api/jobs/ai-apply/analytics",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:18",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:19",
       "request": "90-contract-surface/jobhub/get-api-jobs-ai-apply-analytics-8deaa9da.bru"
     },
     {
@@ -3898,7 +3898,7 @@
       "method": "GET",
       "pattern": "/api/jobs/ai-apply/readiness",
       "concretePath": "/api/jobs/ai-apply/readiness",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:19",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:20",
       "request": "90-contract-surface/jobhub/get-api-jobs-ai-apply-readiness-01241c5d.bru"
     },
     {
@@ -3919,7 +3919,7 @@
       "method": "POST",
       "pattern": "/api/jobs/ai-apply/runs/batch",
       "concretePath": "/api/jobs/ai-apply/runs/batch",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:17",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:18",
       "request": "90-contract-surface/jobhub/post-api-jobs-ai-apply-runs-batch-8d18f098.bru"
     },
     {
@@ -3928,6 +3928,13 @@
       "concretePath": "/api/jobs/ai-apply/runs/{{missingUuid}}",
       "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:15",
       "request": "90-contract-surface/jobhub/get-api-jobs-ai-apply-runs-id-0337f484.bru"
+    },
+    {
+      "method": "POST",
+      "pattern": "/api/jobs/ai-apply/runs/{id}/answer",
+      "concretePath": "/api/jobs/ai-apply/runs/{{missingUuid}}/answer",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:17",
+      "request": "90-contract-surface/jobhub/post-api-jobs-ai-apply-runs-id-answer-c77d32f7.bru"
     },
     {
       "method": "GET",
@@ -3982,7 +3989,7 @@
       "method": "GET",
       "pattern": "/api/jobs/ai-apply/runs/{id}/screenshots/{shotId}",
       "concretePath": "/api/jobs/ai-apply/runs/{{missingUuid}}/screenshots/regression-missing-shotid",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:20",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:21",
       "request": "90-contract-surface/jobhub/get-api-jobs-ai-apply-runs-id-screenshots-shotid-0f01925c.bru"
     },
     {
@@ -4185,7 +4192,7 @@
       "method": "POST",
       "pattern": "/api/jobs/applications/{applicationId}/messages/reply",
       "concretePath": "/api/jobs/applications/regression-missing-applicationid/messages/reply",
-      "source": "../../linear-job/backend/employer/handler.go:143",
+      "source": "../../linear-job/backend/employer/handler.go:145",
       "request": "90-contract-surface/jobhub/post-api-jobs-applications-applicationid-messages-reply-35680f3d.bru"
     },
     {
@@ -4325,14 +4332,14 @@
       "method": "GET",
       "pattern": "/api/jobs/applications/{id}/withdraw-email",
       "concretePath": "/api/jobs/applications/{{missingUuid}}/withdraw-email",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:21",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:22",
       "request": "90-contract-surface/jobhub/get-api-jobs-applications-id-withdraw-email-9cd6dc98.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/jobs/applications/{id}/withdraw-email",
       "concretePath": "/api/jobs/applications/{{missingUuid}}/withdraw-email",
-      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:22",
+      "source": "../../linear-job/backend/jobs/ai_apply_control_routes.go:23",
       "request": "90-contract-surface/jobhub/post-api-jobs-applications-id-withdraw-email-51abc057.bru"
     },
     {
@@ -4507,28 +4514,28 @@
       "method": "DELETE",
       "pattern": "/api/jobs/employer/{orgId}/erp-link",
       "concretePath": "/api/jobs/employer/regression-missing-orgid/erp-link",
-      "source": "../../linear-job/backend/employer/handler.go:146",
+      "source": "../../linear-job/backend/employer/handler.go:148",
       "request": "90-contract-surface/jobhub/delete-api-jobs-employer-orgid-erp-link-4a3d3073.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/jobs/employer/{orgId}/erp-link",
       "concretePath": "/api/jobs/employer/regression-missing-orgid/erp-link",
-      "source": "../../linear-job/backend/employer/handler.go:144",
+      "source": "../../linear-job/backend/employer/handler.go:146",
       "request": "90-contract-surface/jobhub/get-api-jobs-employer-orgid-erp-link-46f162d2.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/jobs/employer/{orgId}/erp-link",
       "concretePath": "/api/jobs/employer/regression-missing-orgid/erp-link",
-      "source": "../../linear-job/backend/employer/handler.go:145",
+      "source": "../../linear-job/backend/employer/handler.go:147",
       "request": "90-contract-surface/jobhub/put-api-jobs-employer-orgid-erp-link-e8b29a1d.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/jobs/employer/{orgId}/erp-link/sync",
       "concretePath": "/api/jobs/employer/regression-missing-orgid/erp-link/sync",
-      "source": "../../linear-job/backend/employer/handler.go:147",
+      "source": "../../linear-job/backend/employer/handler.go:149",
       "request": "90-contract-surface/jobhub/post-api-jobs-employer-orgid-erp-link-sync-3be005c0.bru"
     },
     {
@@ -4563,21 +4570,21 @@
       "method": "GET",
       "pattern": "/api/jobs/first-party/messages",
       "concretePath": "/api/jobs/first-party/messages",
-      "source": "../../linear-job/backend/employer/handler.go:140",
+      "source": "../../linear-job/backend/employer/handler.go:142",
       "request": "90-contract-surface/jobhub/get-api-jobs-first-party-messages-cee80348.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/jobs/first-party/messages/{threadId}",
       "concretePath": "/api/jobs/first-party/messages/regression-missing-threadid",
-      "source": "../../linear-job/backend/employer/handler.go:141",
+      "source": "../../linear-job/backend/employer/handler.go:143",
       "request": "90-contract-surface/jobhub/get-api-jobs-first-party-messages-threadid-ee285e50.bru"
     },
     {
       "method": "POST",
       "pattern": "/api/jobs/first-party/messages/{threadId}/read",
       "concretePath": "/api/jobs/first-party/messages/regression-missing-threadid/read",
-      "source": "../../linear-job/backend/employer/handler.go:142",
+      "source": "../../linear-job/backend/employer/handler.go:144",
       "request": "90-contract-surface/jobhub/post-api-jobs-first-party-messages-threadid-read-40898a4b.bru"
     },
     {
@@ -4668,7 +4675,7 @@
       "method": "POST",
       "pattern": "/api/jobs/jobs/{id}/apply",
       "concretePath": "/api/jobs/jobs/{{missingUuid}}/apply",
-      "source": "../../linear-job/backend/employer/handler.go:148",
+      "source": "../../linear-job/backend/employer/handler.go:150",
       "request": "90-contract-surface/jobhub/post-api-jobs-jobs-id-apply-8e6d0473.bru"
     },
     {
@@ -4927,21 +4934,21 @@
       "method": "GET",
       "pattern": "/api/jobs/notifications/preferences",
       "concretePath": "/api/jobs/notifications/preferences",
-      "source": "../../linear-job/backend/employer/handler.go:136",
+      "source": "../../linear-job/backend/employer/handler.go:138",
       "request": "90-contract-surface/jobhub/get-api-jobs-notifications-preferences-46a4219f.bru"
     },
     {
       "method": "PUT",
       "pattern": "/api/jobs/notifications/preferences",
       "concretePath": "/api/jobs/notifications/preferences",
-      "source": "../../linear-job/backend/employer/handler.go:137",
+      "source": "../../linear-job/backend/employer/handler.go:139",
       "request": "90-contract-surface/jobhub/put-api-jobs-notifications-preferences-80312a69.bru"
     },
     {
       "method": "GET",
       "pattern": "/api/jobs/notifications/stream",
       "concretePath": "/api/jobs/notifications/stream",
-      "source": "../../linear-job/backend/employer/handler.go:138",
+      "source": "../../linear-job/backend/employer/handler.go:140",
       "request": "90-contract-surface/jobhub/get-api-jobs-notifications-stream-40df89f7.bru"
     },
     {
@@ -5270,7 +5277,7 @@
       "method": "POST",
       "pattern": "/api/jobs/{id}/apply",
       "concretePath": "/api/jobs/{{missingUuid}}/apply",
-      "source": "../../linear-job/backend/employer/handler.go:149",
+      "source": "../../linear-job/backend/employer/handler.go:151",
       "request": "90-contract-surface/jobhub/post-api-jobs-id-apply-a50680fb.bru"
     },
     {

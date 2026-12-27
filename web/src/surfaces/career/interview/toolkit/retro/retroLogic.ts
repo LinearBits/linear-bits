@@ -3,8 +3,17 @@
  * Phases: write (optionally blind) → vote → discuss. Authors and the host may
  * edit or remove a card; votes are capped per person and keyed by peer id.
  */
-import { cleanText, clampInt, isFiniteNumber, isId, isObj, LOCAL_SELF_ID } from '../shared';
+import {
+  cleanOptionalText,
+  cleanText,
+  clampInt,
+  isFiniteNumber,
+  isId,
+  isObj,
+  LOCAL_SELF_ID,
+} from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
+import { RETRO_ACCENTS, RETRO_TEMPLATES } from './retroTemplates';
 
 export type RetroPhase = 'write' | 'vote' | 'discuss';
 
@@ -46,80 +55,8 @@ export interface RetroState {
   actions: RetroActionItem[];
 }
 
-export interface RetroTemplate {
-  id: string;
-  label: string;
-  blurb: string;
-  columns: Omit<RetroColumn, 'id'>[];
-}
-
-export const RETRO_TEMPLATES: RetroTemplate[] = [
-  {
-    id: 'start-stop-continue',
-    label: 'Start · Stop · Continue',
-    blurb: 'The classic: what to begin, what to drop, what to keep.',
-    columns: [
-      { title: 'Start', hint: 'Things we should begin doing', accent: '#10b981' },
-      { title: 'Stop', hint: 'Things that are not working', accent: '#ef4444' },
-      { title: 'Continue', hint: 'Things worth keeping', accent: '#0ea5e9' },
-    ],
-  },
-  {
-    id: 'went-well',
-    label: 'Went well · Improve · Ideas',
-    blurb: 'Celebrate, then fix, then dream.',
-    columns: [
-      { title: 'What went well', hint: 'Wins and good surprises', accent: '#10b981' },
-      { title: 'What to improve', hint: 'Friction and misses', accent: '#f59e0b' },
-      { title: 'Ideas', hint: 'Experiments to try next', accent: '#6366f1' },
-    ],
-  },
-  {
-    id: 'glad-sad-mad',
-    label: 'Glad · Sad · Mad',
-    blurb: 'Lead with how the team felt.',
-    columns: [
-      { title: 'Glad', hint: 'What made you happy', accent: '#10b981' },
-      { title: 'Sad', hint: 'What disappointed you', accent: '#0ea5e9' },
-      { title: 'Mad', hint: 'What frustrated you', accent: '#ef4444' },
-    ],
-  },
-  {
-    id: '4ls',
-    label: '4 Ls',
-    blurb: 'Liked, learned, lacked, longed for.',
-    columns: [
-      { title: 'Liked', hint: 'What you enjoyed', accent: '#10b981' },
-      { title: 'Learned', hint: 'New knowledge or skills', accent: '#6366f1' },
-      { title: 'Lacked', hint: 'What was missing', accent: '#f59e0b' },
-      { title: 'Longed for', hint: 'What you wished for', accent: '#ec4899' },
-    ],
-  },
-  {
-    id: 'sailboat',
-    label: 'Sailboat',
-    blurb: 'Wind pushes us, anchors hold us back, rocks ahead, the island we sail to.',
-    columns: [
-      { title: 'Wind', hint: 'What is pushing us forward', accent: '#0ea5e9' },
-      { title: 'Anchors', hint: 'What is slowing us down', accent: '#64748b' },
-      { title: 'Rocks', hint: 'Risks ahead', accent: '#ef4444' },
-      { title: 'Island', hint: 'The goal we are sailing to', accent: '#10b981' },
-    ],
-  },
-  {
-    id: 'interview-debrief',
-    label: 'Interview debrief',
-    blurb: 'Panel debrief: strengths, concerns, open questions, follow-ups.',
-    columns: [
-      { title: 'Strengths', hint: 'Evidence the candidate is strong', accent: '#10b981' },
-      { title: 'Concerns', hint: 'Gaps and red flags observed', accent: '#ef4444' },
-      { title: 'Open questions', hint: 'What we still need to learn', accent: '#f59e0b' },
-      { title: 'Follow-ups', hint: 'Next-round focus and references', accent: '#6366f1' },
-    ],
-  },
-];
-
 const DEFAULT_RETRO_TEMPLATE_ID = 'start-stop-continue';
+export const MAX_RETRO_COLUMNS = 6;
 const MAX_CARDS = 200;
 // One person cannot fill the whole board.
 const MAX_CARDS_EACH = 40;
@@ -132,6 +69,31 @@ function templateColumns(templateId: string): RetroColumn[] {
     RETRO_TEMPLATES.find((item) => item.id === templateId) ??
     RETRO_TEMPLATES.find((item) => item.id === DEFAULT_RETRO_TEMPLATE_ID)!;
   return template.columns.map((column, index) => ({ ...column, id: `${template.id}-${index}` }));
+}
+
+/** Usable columns from stored or sent data: named, short enough, never more than fit. */
+export function readRetroColumns(raw: unknown): Pick<RetroColumn, 'title' | 'hint'>[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .flatMap((column: Partial<RetroColumn> | null) => {
+      const title = cleanText(column?.title, 40);
+      return title ? [{ title, hint: cleanOptionalText(column?.hint, 120) }] : [];
+    })
+    .slice(0, MAX_RETRO_COLUMNS);
+}
+
+/**
+ * Keep every card: a column swap must not silently delete anyone's input.
+ * Cards stay in the same column position (first → first…), and columns that no
+ * longer exist fold into the last one.
+ */
+function swapColumns(state: RetroState, templateId: string, columns: RetroColumn[]): RetroState {
+  const last = columns[columns.length - 1]!.id;
+  const cards = state.cards.map((card) => {
+    const index = state.columns.findIndex((column) => column.id === card.columnId);
+    return { ...card, columnId: columns[index]?.id ?? last };
+  });
+  return { ...state, templateId, columns, cards };
 }
 
 export function initialRetroState(): RetroState {
@@ -210,6 +172,8 @@ export type RetroAction =
   | { type: 'setPhase'; phase: RetroPhase }
   | { type: 'setBlind'; blind: boolean }
   | { type: 'setTemplate'; templateId: string }
+  /** Columns only this host has, so they travel with the action. */
+  | { type: 'setColumns'; templateId: string; columns: Pick<RetroColumn, 'title' | 'hint'>[] }
   | { type: 'setVotesPerPerson'; count: number }
   | { type: 'setTitle'; title: string }
   | { type: 'addAction'; id: string; text: string; ownerName: string }
@@ -239,6 +203,12 @@ function isRetroAction(value: unknown): value is RetroAction {
       return typeof value.blind === 'boolean';
     case 'setTemplate':
       return typeof value.templateId === 'string';
+    case 'setColumns':
+      return (
+        isId(value.templateId) &&
+        Array.isArray(value.columns) &&
+        value.columns.every((column) => isObj(column) && typeof column.title === 'string')
+      );
     case 'setVotesPerPerson':
       return isFiniteNumber(value.count);
     case 'setTitle':
@@ -360,16 +330,16 @@ export function reduceRetro(state: RetroState, action: RetroAction, ctx: ToolCon
       if (!host) return state;
       if (!RETRO_TEMPLATES.some((item) => item.id === action.templateId)) return state;
       if (action.templateId === state.templateId) return state;
-      // Keep every card: a column swap must not silently delete anyone's
-      // input. Cards stay in the same column position (first → first…), and
-      // columns that no longer exist fold into the last one.
-      const columns = templateColumns(action.templateId);
-      const last = columns[columns.length - 1]!.id;
-      const cards = state.cards.map((card) => {
-        const index = state.columns.findIndex((column) => column.id === card.columnId);
-        return { ...card, columnId: columns[index]?.id ?? last };
-      });
-      return { ...state, templateId: action.templateId, columns, cards };
+      return swapColumns(state, action.templateId, templateColumns(action.templateId));
+    }
+    case 'setColumns': {
+      if (!host) return state;
+      const columns = readRetroColumns(action.columns).map((column, index) => ({
+        ...column,
+        id: `${action.templateId.slice(0, 48)}-${index}`,
+        accent: RETRO_ACCENTS[index % RETRO_ACCENTS.length]!,
+      }));
+      return columns.length === 0 ? state : swapColumns(state, action.templateId, columns);
     }
     case 'setVotesPerPerson': {
       if (!host) return state;

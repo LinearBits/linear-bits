@@ -8,8 +8,10 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -61,15 +63,31 @@ func (h *Handler) handleGetProductUpdates(w http.ResponseWriter, r *http.Request
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
-func validProductUpdate(in productUpdateInput) bool {
+// productUpdateEmailBody is the whole text one recipient gets: the reviewed
+// message, unchanged, then their own unsubscribe link.
+func productUpdateEmailBody(message, unsubscribe string) string {
+	return message + "\n\nStop product updates: " + unsubscribe + "\n"
+}
+
+// productUpdateFault says what is wrong with a campaign, or "" when it can be
+// queued. Lengths are characters, as the table's checks count them.
+func productUpdateFault(in productUpdateInput) string {
 	if !pgkit.IsCanonicalUUID(in.ID) {
-		return false
+		return "invalid product update id"
 	}
 	in.Subject = strings.TrimSpace(in.Subject)
 	in.Body = strings.TrimSpace(in.Body)
-	return len(in.Subject) > 0 && len(in.Subject) <= 240 && !strings.ContainsAny(in.Subject, "\r\n") &&
-		len(in.Body) >= 10 && len(in.Body) <= 8000
+	if n := utf8.RuneCountInString(in.Subject); n == 0 || n > 240 || strings.ContainsAny(in.Subject, "\r\n") {
+		return "subject must be one line of 1 to 240 characters"
+	}
+	if n := utf8.RuneCountInString(in.Body); n < 10 || n > 8000 {
+		return "body must be 10 to 8000 characters"
+	}
+	return ""
 }
+
+// templateBlank is a value a template still asks for: {{feature}} or [[Feature]].
+var templateBlank = regexp.MustCompile(`\{\{[^{}\n]*\}\}|\[\[[^\[\]\n]+\]\]`)
 
 func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.adminProfileWith(w, r, (*identitykit.Profile).IsPlatformOwner)
@@ -85,17 +103,26 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	var in productUpdateInput
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 12<<10))
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(&in); err != nil {
+		httputil.WriteDecodeErr(w, err, "invalid product update", "the update is too long to send; shorten the body")
+		return
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid product update")
 		return
 	}
-	if err := decoder.Decode(new(any)); err != io.EOF || !validProductUpdate(in) {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid product update")
+	if fault := productUpdateFault(in); fault != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, fault)
 		return
 	}
 	in.Subject, in.Body = strings.TrimSpace(in.Subject), strings.TrimSpace(in.Body)
+	// A sent email cannot be called back, so a blank is refused here as well as in the composer.
+	if blank := templateBlank.FindString(in.Subject + "\n" + in.Body); blank != "" {
+		httputil.WriteErr(w, http.StatusBadRequest, "fill in "+blank+" before you send this")
+		return
+	}
 	stored, err := h.createProductUpdateCampaign(r.Context(), actor, r, in)
 	if errors.Is(err, errProductUpdateConflict) {
 		httputil.WriteErr(w, http.StatusConflict, "campaign id already belongs to different content")
@@ -145,7 +172,7 @@ func (h *Handler) prepareProductCampaign(ctx context.Context, c productCampaignC
 				if _, err := notificationemail.LoadLocation(timezone); err != nil {
 					timezone = "UTC"
 				}
-				body := c.Body + "\n\nStop product updates: " + unsubscribe + "\n"
+				body := productUpdateEmailBody(c.Body, unsubscribe)
 				batch = append(batch, notificationemail.ResolvedEntry{
 					Params: notificationemail.Params{
 						ProfileID: recipient.ID, Workspace: notificationemail.WorkspaceCandidate,

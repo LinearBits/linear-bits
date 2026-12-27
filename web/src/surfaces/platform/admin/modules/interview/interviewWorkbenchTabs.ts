@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   CalendarClockIcon,
   LockIcon,
@@ -105,7 +106,7 @@ export const DETAIL_TABS: readonly AdminTabOption<SessionDetailTab>[] = [
       summary: 'The operator’s decision on this session: a recommendation and free-text notes.',
       points: [
         'Pick a recommendation and write reviewer notes.',
-        'Save review (⌘S). Only the fields you edited are sent, so another operator’s newer edit to the other field is kept.',
+        `Save review (${chordHint('⌘S')}). Only the fields you edited are sent, so another operator’s newer edit to the other field is kept.`,
       ],
       note: 'Writes go through PATCH /api/admin/interview/sessions/{id}, need Interview manage, and are audited.',
     },

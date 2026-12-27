@@ -173,7 +173,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 		Metadata     json.RawMessage `json:"metadata"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this match result is too large")
 		return
 	}
 	participants, err := bindParticipantsToCaller(body.Participants, p.ID)

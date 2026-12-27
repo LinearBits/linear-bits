@@ -1,3 +1,4 @@
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useState, type ReactNode } from 'react';
 import { Code2Icon, EyeIcon, ImageIcon } from 'lucide-react';
 import type { PatternQuestQuestion } from '@/content/patternQuests/types';
@@ -112,9 +113,10 @@ export function PatternChoiceReviewBody({
         className="mb-2 inline-flex rounded-full border border-edge bg-panel/80 p-0.5 shadow-theme-sm"
         role="tablist"
         aria-label={`${choice.label} review view`}
+        onKeyDown={(event) => rovingKeyDown(event, '[role="tab"]', { orientation: 'horizontal' })}
       >
         <button
-          tabIndex={0}
+          tabIndex={view === 'why' ? 0 : -1}
           type="button"
           role="tab"
           aria-selected={view === 'why'}
@@ -128,7 +130,7 @@ export function PatternChoiceReviewBody({
           {showDiagram ? 'Visual + why' : 'Explanation'}
         </button>
         <button
-          tabIndex={0}
+          tabIndex={view === 'code' ? 0 : -1}
           type="button"
           role="tab"
           aria-selected={view === 'code'}

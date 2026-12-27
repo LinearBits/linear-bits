@@ -1,3 +1,9 @@
+import {
+  NETWORK_ERROR_MESSAGE,
+  SERVER_ERROR_MESSAGE,
+  isServerFailureStatus,
+  requestSignal,
+} from '@linearbits/shared/api';
 import { apiServerHttpBase } from './config';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 
@@ -122,22 +128,44 @@ function apiUrl(path: string): string {
   return `${base}${path}`;
 }
 
+/** `fetch` whose transport failure reads as a sentence; a caller's own cancel passes through. */
+async function coachFetch(
+  path: string,
+  init: RequestInit,
+  callerSignal: AbortSignal | null | undefined,
+): Promise<Response> {
+  try {
+    return await fetch(apiUrl(path), init);
+  } catch (err) {
+    if (callerSignal?.aborted) throw err;
+    throw new Error(NETWORK_ERROR_MESSAGE, { cause: err });
+  }
+}
+
+/** The server's own sentence for a refusal; a 5xx body is written for operators. */
+function coachErrorMessage(status: number, error: string | undefined): string {
+  if (isServerFailureStatus(status)) return SERVER_ERROR_MESSAGE;
+  return error || `AI Coach request failed (${status})`;
+}
+
 async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(apiUrl(path), {
+  const request: RequestInit = {
     ...init,
+    signal: requestSignal(init?.signal),
     credentials: 'include',
     headers: {
       Accept: 'application/json',
       ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
       ...init?.headers,
     },
-  });
+  };
+  const res = await coachFetch(path, request, init?.signal);
   if (res.status === 401) {
     publishSessionUnauthorized(path);
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error || `Request failed (${res.status})`);
+    throw new Error(coachErrorMessage(res.status, body?.error));
   }
   return (await res.json()) as T;
 }
@@ -182,22 +210,29 @@ export async function deleteAiCoachThread(id: string): Promise<void> {
   });
 }
 
+const INTERRUPTED_MESSAGE =
+  'Connection interrupted before AI Coach finished. Try reloading the conversation.';
+
 async function consumeCoachStream(
   path: string,
   body: unknown,
   onEvent: (event: AiCoachStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<AiCoachTurnResponse | null> {
-  const res = await fetch(apiUrl(path), {
-    method: 'POST',
-    credentials: 'include',
-    headers: {
-      Accept: 'text/event-stream, application/json',
-      'Content-Type': 'application/json',
+  const res = await coachFetch(
+    path,
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        Accept: 'text/event-stream, application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+      ...(signal ? { signal } : {}),
     },
-    body: JSON.stringify(body),
-    ...(signal ? { signal } : {}),
-  });
+    signal,
+  );
   if (res.status === 401) {
     publishSessionUnauthorized(path);
   }
@@ -211,7 +246,7 @@ async function consumeCoachStream(
         'Daily AI Coach limit reached on your plan. Add your own API key in Settings → AI Providers or upgrade to Pro.',
       );
     }
-    throw new Error(errBody?.error || `AI Coach request failed (${res.status})`);
+    throw new Error(coachErrorMessage(res.status, errBody?.error));
   }
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   if (!ct.includes('text/event-stream') || !res.body) {
@@ -281,7 +316,10 @@ async function consumeCoachStream(
   };
 
   while (true) {
-    const { done, value } = await reader.read();
+    const { done, value } = await reader.read().catch((err: unknown) => {
+      if (signal?.aborted) throw err;
+      throw new Error(INTERRUPTED_MESSAGE, { cause: err });
+    });
     if (done) break;
     buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, '\n');
     let splitIdx = buffer.indexOf('\n\n');
@@ -294,9 +332,7 @@ async function consumeCoachStream(
   }
   if (buffer.trim()) dispatchBlock(buffer);
   if (!sawTerminal && !signal?.aborted) {
-    throw new Error(
-      'Connection interrupted before AI Coach finished. Try reloading the conversation.',
-    );
+    throw new Error(INTERRUPTED_MESSAGE);
   }
   return finalResponse;
 }

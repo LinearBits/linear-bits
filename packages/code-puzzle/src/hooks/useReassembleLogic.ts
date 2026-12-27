@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import type { DragEndEvent, DragOverEvent, DragStartEvent } from '@dnd-kit/core';
 import type { CodePiece } from '../code/codePieces';
 import { shuffle } from '../internal/shuffle';
 import { balanceTrayColumns } from '../code/trayLayout';
@@ -291,7 +291,8 @@ export function useReassembleLogic({
     if (!el) return;
 
     const onKey = (e: KeyboardEvent) => {
-      if (isEditableTarget(e.target)) return;
+      // ⌘B, Ctrl+R, ⌘1 and the like belong to the browser.
+      if (isEditableTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
 
       if (showOverview && (e.key === 'Escape' || e.key === 'b' || e.key === 'B')) {
         e.preventDefault();
@@ -313,7 +314,6 @@ export function useReassembleLogic({
         return;
       }
       if (e.key === 'r' || e.key === 'R') {
-        if (e.metaKey || e.ctrlKey) return;
         e.preventDefault();
         reset();
         return;
@@ -342,9 +342,11 @@ export function useReassembleLogic({
     void event;
   }, []);
 
-  const onDndDragOver = useCallback(() => {
-    setDragOver(true);
+  const onDndDragOver = useCallback((event: DragOverEvent) => {
+    setDragOver(event.over?.id === 'assembled-drop');
   }, []);
+
+  const onDndDragCancel = useCallback(() => setDragOver(false), []);
 
   const onDndDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -382,6 +384,7 @@ export function useReassembleLogic({
     onDndDragStart,
     onDndDragOver,
     onDndDragEnd,
+    onDndDragCancel,
     trayIds: tray.map((p) => p.id),
   };
 }

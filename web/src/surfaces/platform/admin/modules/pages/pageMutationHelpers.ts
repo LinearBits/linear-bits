@@ -8,6 +8,7 @@ import {
   updateAdminPage,
 } from '@linearbits/shared/api/adminUsersApi';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
+import { type BlockNode } from '@linearbits/shared/blocks/types';
 import { applyMutationResult, mutationErrorMessage } from '@admin/lib/mutationResult';
 import {
   duplicateSlugCandidates,
@@ -27,6 +28,8 @@ export type PageActionsParams = {
   draft: PageRecord | null;
   selectedId: string | null;
   newTitle: string;
+  /** Null starts with a headline only. */
+  newTemplateId: string | null;
   createSlug: string;
   createSlugValid: boolean;
   canCreatePage: boolean;
@@ -58,6 +61,7 @@ export type PageActionsParams = {
   setCreating: Dispatch<SetStateAction<boolean>>;
   setNewTitle: Dispatch<SetStateAction<string>>;
   setNewSlug: Dispatch<SetStateAction<string>>;
+  clearNewTemplate: () => void;
   setCreateError: Dispatch<SetStateAction<string>>;
   setCreateOpen: Dispatch<SetStateAction<boolean>>;
   setListFilter: Dispatch<SetStateAction<'all' | 'live' | 'draft'>>;
@@ -67,6 +71,16 @@ export type PageActionsParams = {
   setConfirmDelete: Dispatch<SetStateAction<boolean>>;
   toast: ToastFn;
 };
+
+async function templatePageStart(
+  templateId: string,
+  title: string,
+): Promise<{ summary: string; root: BlockNode[] }> {
+  const { PAGE_TEMPLATES, startPageFrom } = await import('./pageTemplates');
+  const template = PAGE_TEMPLATES.find((item) => item.id === templateId);
+  if (!template) throw new Error('This page template no longer exists. Choose another one.');
+  return startPageFrom(template, title);
+}
 
 export function createPageActions(p: PageActionsParams) {
   const saveDraft = async () => {
@@ -173,10 +187,14 @@ export function createPageActions(p: PageActionsParams) {
     p.setCreating(true);
     p.setCreateError('');
     try {
+      const start = p.newTemplateId
+        ? await templatePageStart(p.newTemplateId, title)
+        : { summary: '', root: [newBlockNode('hero')] };
       const res = await createAdminPage({
         slug: baseSlug,
         title,
-        content: { version: 1, root: [newBlockNode('hero')] },
+        summary: start.summary,
+        content: { version: 1, root: start.root },
       });
       if (!res.ok) {
         // The slug is derived from the title, so a collision has no recovery
@@ -197,6 +215,7 @@ export function createPageActions(p: PageActionsParams) {
         onSuccess: (data) => {
           p.setNewTitle('');
           p.setNewSlug('');
+          p.clearNewTemplate();
           p.setCreateError('');
           p.setCreateOpen(false);
           p.setRevisionConflict('');

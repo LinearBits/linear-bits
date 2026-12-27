@@ -180,13 +180,15 @@ export function useStudyBoardDocument(author: string, authorId = '') {
           if (!valid.length) return [];
           let capped = false;
           const added: string[] = [];
+          const at = Date.now();
           current.transact(() => {
             for (const text of valid) {
               if (studyBoardFull(current, 'agenda')) {
                 capped = true;
                 break;
               }
-              const id = addStudyAgendaItem(current, text, author);
+              // Steps are ordered by time: one shared instant would shuffle them.
+              const id = addStudyAgendaItem(current, text, author, at + added.length);
               if (id) added.push(id);
             }
           });

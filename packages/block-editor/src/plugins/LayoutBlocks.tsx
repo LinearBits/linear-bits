@@ -12,8 +12,11 @@ import type { BlockComponentProps } from '../types';
  * Columns Block for multi-column layouts
  */
 export const ColumnsBlock = ({ block, onUpdate }: BlockComponentProps) => {
-  const columns = (block.props?.columns as number) || 2;
-  const columnContent = (block.props?.content as string[]) || Array(columns).fill('');
+  const storedColumns = Math.round(Number(block.props?.columns));
+  const columns = storedColumns >= 1 ? Math.min(6, storedColumns) : 2;
+  const columnContent = Array.isArray(block.props?.content)
+    ? (block.props.content as string[])
+    : [];
 
   const updateColumn = (index: number, value: string) => {
     const newContent = [...columnContent];
@@ -28,9 +31,8 @@ export const ColumnsBlock = ({ block, onUpdate }: BlockComponentProps) => {
           tabIndex={0}
           onClick={() => {
             const newCols = Math.max(1, columns - 1);
-            onUpdate({
-              props: { ...block.props, columns: newCols, content: columnContent.slice(0, newCols) },
-            });
+            // The hidden column's text stays with the block, so adding it back restores it.
+            onUpdate({ props: { ...block.props, columns: newCols } });
           }}
           className="w-6 h-6 text-xs font-bold bg-slate-100 dark:bg-slate-800 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-30"
           disabled={columns <= 1}
@@ -40,15 +42,13 @@ export const ColumnsBlock = ({ block, onUpdate }: BlockComponentProps) => {
           −
         </button>
         <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
-          {columns} columns
+          {columns} {columns === 1 ? 'column' : 'columns'}
         </span>
         <button
           tabIndex={0}
           onClick={() => {
             const newCols = Math.min(6, columns + 1);
-            onUpdate({
-              props: { ...block.props, columns: newCols, content: [...columnContent, ''] },
-            });
+            onUpdate({ props: { ...block.props, columns: newCols } });
           }}
           className="w-6 h-6 text-xs font-bold bg-slate-100 dark:bg-slate-800 rounded-md hover:bg-slate-200 dark:hover:bg-slate-700 transition-all disabled:opacity-30"
           disabled={columns >= 6}
@@ -91,11 +91,13 @@ interface Tab {
 }
 
 export const TabsBlock = ({ block, onUpdate }: BlockComponentProps) => {
-  const [activeTab, setActiveTab] = useState(0);
+  const [selectedTab, setActiveTab] = useState(0);
   const tabs = (block.props?.tabs as Tab[]) || [
     { title: 'Tab 1', content: '' },
     { title: 'Tab 2', content: '' },
   ];
+  // A peer's edit or an undo can take away the tab that was open here.
+  const activeTab = Math.min(selectedTab, Math.max(0, tabs.length - 1));
 
   const updateTab = (index: number, field: string, value: string) => {
     const newTabs = [...tabs];
@@ -150,7 +152,7 @@ export const TabsBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 type="button"
                 aria-label={`Remove tab ${i + 1}`}
                 onClick={() => removeTab(i)}
-                className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
               >
                 <Trash2Icon className="w-3 h-3" />
               </button>
@@ -171,6 +173,7 @@ export const TabsBlock = ({ block, onUpdate }: BlockComponentProps) => {
         <textarea
           className="w-full bg-transparent border-none text-sm focus:ring-0 resize-none min-h-[80px] placeholder:text-slate-300 dark:placeholder:text-slate-600 text-slate-700 dark:text-slate-300"
           value={(tabs[activeTab]?.content as string) || ''}
+          aria-label={`${tabs[activeTab]?.title || `Tab ${activeTab + 1}`} content`}
           onChange={(e) => updateTab(activeTab, 'content', e.target.value)}
           placeholder="Tab content..."
         />
@@ -264,7 +267,7 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
                   e.stopPropagation();
                   removeItem(i);
                 }}
-                className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                className="p-1 text-slate-400 hover:text-red-500 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-all"
               >
                 <Trash2Icon className="w-3 h-3" />
               </button>

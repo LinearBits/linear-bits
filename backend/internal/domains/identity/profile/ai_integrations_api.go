@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
@@ -363,7 +364,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 			baseURL = ""
 		}
 		label := strings.TrimSpace(body.Label)
-		if len(label) > 80 {
+		if utf8.RuneCountInString(label) > 80 {
 			httputil.WriteErr(w, http.StatusBadRequest, "provider label must be 80 characters or fewer")
 			return
 		}
@@ -444,7 +445,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 		label := credential.Label
 		if body.Label != nil {
 			label = strings.TrimSpace(*body.Label)
-			if len(label) > 80 {
+			if utf8.RuneCountInString(label) > 80 {
 				httputil.WriteErr(w, http.StatusBadRequest, "provider label must be 80 characters or fewer")
 				return
 			}

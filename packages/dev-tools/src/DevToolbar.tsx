@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DevToolbarProps } from './types';
 
 /**
@@ -18,6 +18,21 @@ export function DevToolbar({
   const [isOpen, setIsOpen] = useState(false);
   const [tab, setTab] = useState<'events' | 'flags' | 'scope'>('events');
   const [filter, setFilter] = useState('');
+  const openRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  /** Opening and closing each remove the button that was pressed. */
+  const moveFocus = useRef(false);
+
+  useEffect(() => {
+    if (!moveFocus.current) return;
+    moveFocus.current = false;
+    (isOpen ? closeRef : openRef).current?.focus();
+  }, [isOpen]);
+
+  const toggle = (next: boolean) => {
+    moveFocus.current = true;
+    setIsOpen(next);
+  };
 
   const filteredEvents = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -38,7 +53,8 @@ export function DevToolbar({
         <button
           type="button"
           tabIndex={0}
-          onClick={() => setIsOpen(true)}
+          ref={openRef}
+          onClick={() => toggle(true)}
           aria-expanded={false}
           aria-label="Open LinearBits DevToolbar"
         >
@@ -48,11 +64,14 @@ export function DevToolbar({
         <aside
           role="dialog"
           aria-label="LinearBits DevToolbar"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') toggle(false);
+          }}
           style={{ width: 360, maxHeight: 420, overflow: 'auto', padding: 12 }}
         >
           <header style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
             <strong>LinearBits Dev · {appSuite}</strong>
-            <button type="button" tabIndex={0} onClick={() => setIsOpen(false)}>
+            <button ref={closeRef} type="button" tabIndex={0} onClick={() => toggle(false)}>
               Close
             </button>
           </header>
@@ -60,13 +79,28 @@ export function DevToolbar({
             aria-label="DevToolbar sections"
             style={{ display: 'flex', gap: 8, marginBottom: 8 }}
           >
-            <button type="button" tabIndex={0} onClick={() => setTab('events')}>
+            <button
+              type="button"
+              tabIndex={0}
+              aria-pressed={tab === 'events'}
+              onClick={() => setTab('events')}
+            >
               Events ({telemetryEntries.length})
             </button>
-            <button type="button" tabIndex={0} onClick={() => setTab('flags')}>
+            <button
+              type="button"
+              tabIndex={0}
+              aria-pressed={tab === 'flags'}
+              onClick={() => setTab('flags')}
+            >
               Flags ({Object.keys(flagOverrides).length})
             </button>
-            <button type="button" tabIndex={0} onClick={() => setTab('scope')}>
+            <button
+              type="button"
+              tabIndex={0}
+              aria-pressed={tab === 'scope'}
+              onClick={() => setTab('scope')}
+            >
               Scope
             </button>
           </nav>
@@ -79,10 +113,16 @@ export function DevToolbar({
                 onChange={(e) => setFilter(e.target.value)}
                 placeholder="Filter events…"
               />
+              {filteredEvents.length === 0 && (
+                <p role="status">
+                  {telemetryEntries.length ? 'No events match the filter.' : 'No events sent yet.'}
+                </p>
+              )}
               <ul>
                 {filteredEvents.map((entry) => (
                   <li key={entry.id}>
-                    <code>{entry.event}</code> — <span>{entry.status}</span>
+                    <code>{entry.event}</code> — <span>{entry.status}</span>{' '}
+                    <time dateTime={entry.ts}>{new Date(entry.ts).toLocaleTimeString()}</time>
                   </li>
                 ))}
               </ul>
@@ -90,14 +130,18 @@ export function DevToolbar({
           )}
           {tab === 'flags' && (
             <ul>
+              {flagKeys.length === 0 && <li>This app has no flags to override.</li>}
               {flagKeys.map((key) => {
                 const override = flagOverrides[key];
+                const state =
+                  override === undefined ? 'default' : override ? 'forced on' : 'forced off';
                 return (
                   <li key={key}>
                     <code>{key}</code>{' '}
                     <button
                       type="button"
                       tabIndex={0}
+                      aria-label={`${key}: ${state}`}
                       onClick={() =>
                         onToggleFlag?.(
                           key,
@@ -105,7 +149,7 @@ export function DevToolbar({
                         )
                       }
                     >
-                      {override === undefined ? 'default' : override ? 'forced on' : 'forced off'}
+                      {state}
                     </button>
                   </li>
                 );

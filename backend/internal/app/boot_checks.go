@@ -38,9 +38,9 @@ func validateEmbeddedCatalogs() error {
 // own kill switch. A bad one disables that feature (Recall Dojo's routes answer
 // 404 with an empty catalog) and is reported, but does not fail the boot the way
 // validateEmbeddedCatalogs does.
-func logUnavailableOptionalCatalogs() {
+func logUnavailableOptionalCatalogs(logger *slog.Logger) {
 	if err := learning.ValidateRecallDojoCatalog(); err != nil {
-		slog.Error("app: Recall Dojo is unavailable until its embedded catalog is fixed", "error", err)
+		logger.Error("app: Recall Dojo is unavailable until its embedded catalog is fixed", "error", err)
 	}
 }
 

@@ -120,3 +120,17 @@ func TestSMTPSenderHonorsContextCancellationOnPort465AndMidSession(t *testing.T)
 		t.Fatalf("active SMTP session ignored context cancellation and blocked for %s", elapsed)
 	}
 }
+
+func TestSMTPMessageEncodesNonASCIIDisplayNames(t *testing.T) {
+	message, err := buildSMTPMessage(`LinearBits <from@example.com>`, `"محمد" <ops@example.com>`, "s", "<p>b</p>", "b", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	headerBlock := strings.SplitN(message, "\r\n\r\n", 2)[0]
+	if !strings.Contains(headerBlock, "To: =?utf-8?q?") || !strings.Contains(headerBlock, "<ops@example.com>") {
+		t.Fatalf("display name is not RFC 2047 encoded:\n%s", headerBlock)
+	}
+	if !strings.Contains(headerBlock, "From: LinearBits <from@example.com>\r\n") {
+		t.Fatalf("a plain ASCII sender was rewritten:\n%s", headerBlock)
+	}
+}

@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import type { FeatureFlagKey } from '@/lib/featureFlags';
 import { writeClipboardText } from '@/platform/clipboard';
 import { OPEN_STUDIO_SHORTCUTS_EVENT } from '@/lib/navigation/studioShortcuts';
@@ -57,6 +58,7 @@ export interface BuiltInPaletteCommandDeps {
   setMode: ReturnType<typeof useWorkspaceNavigation>['setMode'];
   setPalette: ReturnType<typeof useWorkspaceAppearance>['setPalette'];
   setPresent: ReturnType<typeof useWorkspaceChrome>['setPresent'];
+  openSettings: ReturnType<typeof useWorkspaceChrome>['openSettings'];
   setSettingsOpen: ReturnType<typeof useWorkspaceChrome>['setSettingsOpen'];
   setTheme: ReturnType<typeof useWorkspaceAppearance>['setTheme'];
   theme: ReturnType<typeof useWorkspaceAppearance>['theme'];
@@ -64,7 +66,14 @@ export interface BuiltInPaletteCommandDeps {
   productMode?: 'learn' | 'jobs' | 'erp';
 }
 
-const SHARED_COMMAND_IDS = new Set(['settings', 'theme', 'palette', 'contrast', 'nav:shortcuts']);
+const SHARED_COMMAND_IDS = new Set([
+  'settings',
+  'settings:templates',
+  'theme',
+  'palette',
+  'contrast',
+  'nav:shortcuts',
+]);
 
 function isBuiltInCommandInMode(id: string, mode: 'learn' | 'jobs' | 'erp'): boolean {
   if (SHARED_COMMAND_IDS.has(id)) return true;
@@ -107,6 +116,7 @@ export function buildBuiltInPaletteCommands(
     setMode,
     setPalette,
     setPresent,
+    openSettings,
     setSettingsOpen,
     setTheme,
     theme,
@@ -145,6 +155,13 @@ export function buildBuiltInPaletteCommands(
       hint: 'action',
       keywords: ['preferences', 'options'],
       run: () => setSettingsOpen(true),
+    },
+    {
+      id: 'settings:templates',
+      label: 'Your templates',
+      hint: 'action',
+      keywords: ['template', 'presets', 'saved templates', 'import templates', 'export templates'],
+      run: () => openSettings('templates'),
     },
     {
       id: 'theme',
@@ -380,7 +397,7 @@ export function buildBuiltInPaletteCommands(
     {
       id: 'collab:hub',
       label: 'Open Collaboration Hub',
-      hint: '⌘⇧L',
+      hint: chordHint('⌘⇧L'),
       keywords: [
         'collaborate',
         'share',

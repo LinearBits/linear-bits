@@ -170,6 +170,7 @@ export function ArticleMetadataForm({
             list="article-studio-categories"
             value={category}
             onChange={(e) => onCategoryChange(e.target.value)}
+            placeholder="Memory science"
             className={FIELD}
           />
           <datalist id="article-studio-categories">
@@ -198,6 +199,7 @@ export function ArticleMetadataForm({
           rows={2}
           value={dek}
           onChange={(e) => onDekChange(e.target.value)}
+          placeholder="One or two sentences that say what the reader will be able to do after this."
           className={FIELD}
         />
       </label>
@@ -210,6 +212,7 @@ export function ArticleMetadataForm({
             rows={2}
             value={question}
             onChange={(e) => onQuestionChange(e.target.value)}
+            placeholder="Why does a familiar route come back to you when a list does not?"
             className={FIELD}
           />
         </label>
@@ -221,6 +224,7 @@ export function ArticleMetadataForm({
             rows={2}
             value={bigIdea}
             onChange={(e) => onBigIdeaChange(e.target.value)}
+            placeholder="A place you know gives a new fact somewhere to return to."
             className={FIELD}
           />
         </label>
@@ -268,6 +272,7 @@ export function ArticleMetadataForm({
             aria-label="Cover room name"
             value={coverRoom}
             onChange={(e) => onCoverRoomChange(e.target.value)}
+            placeholder="Turnstile hall"
             className={FIELD}
           />
         </label>
@@ -350,6 +355,7 @@ export function ArticleMetadataForm({
             aria-label="Cover image URL"
             value={coverSrc}
             onChange={(e) => onCoverSrcChange(e.target.value)}
+            placeholder="/articles/covers/why-you-remember-the-road.webp"
             className={`${FIELD} font-mono`}
           />
         </label>
@@ -359,6 +365,7 @@ export function ArticleMetadataForm({
             aria-label="Cover image alt"
             value={coverAlt}
             onChange={(e) => onCoverAltChange(e.target.value)}
+            placeholder="Turnstile hall: Tya hangs a loose page on a fixed hook while Leo watches the door."
             className={FIELD}
           />
         </label>
@@ -371,6 +378,7 @@ export function ArticleMetadataForm({
             aria-label="Cover probe"
             value={coverProbe}
             onChange={(e) => onCoverProbeChange(e.target.value)}
+            placeholder="What gives the loose page a place to return to?"
             className={FIELD}
           />
         </label>

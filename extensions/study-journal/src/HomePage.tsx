@@ -5,13 +5,17 @@ import { Badge, Button, cn, ConfirmDialog, MiniBarHistogramSvg } from '@linearbi
 import { usePageKeys } from './controls';
 import { useDiscardGuard } from './discardGuard';
 import { EntriesPanel } from './EntriesPanel';
-import { EntryEditor, type EntryDraft } from './EntryEditor';
+import { EntryEditor } from './EntryEditor';
+import { withoutUntouchedInvariant } from './entryTemplates';
 import { queryItemId } from './entryView';
+import { countOf } from './format';
 import { useJournalEntries, usePref, useSaveEntry } from './hooks';
-import { deleteJournalEntry, type JournalEntry } from './journalClient';
+import { deleteJournalEntry, type JournalEntry, type EntryDraft } from './journalClient';
 import { PAGE_PAD, SECTION_GAP } from './ui';
 
 const EDITOR_OPEN_KEY = 'pref.editor-open';
+
+const EMPTY_DRAFT: EntryDraft = { itemId: '', takeaway: '', invariantNote: '' };
 
 const NO_ENTRIES: readonly JournalEntry[] = [];
 
@@ -39,11 +43,7 @@ export default function HomePage() {
   const takeawayRef = useRef<HTMLTextAreaElement>(null);
   const syncMode =
     lastSyncMode ??
-    (journal.status === 'ready'
-      ? journal.syncMode
-      : host.viewer.signedIn
-        ? 'cloud'
-        : 'local');
+    (journal.status === 'ready' ? journal.syncMode : host.viewer.signedIn ? 'cloud' : 'local');
 
   useEffect(() => {
     if (focusRequest) takeawayRef.current?.focus();
@@ -78,6 +78,16 @@ export default function HomePage() {
         confirmLabel: 'Replace note',
       },
       () => openEditor(entry),
+    );
+
+  const newEntry = () =>
+    guard(
+      {
+        title: 'Discard your unsaved note?',
+        body: `What you changed for ${draftName} is not saved. Starting a new entry discards it.`,
+        confirmLabel: 'Discard note',
+      },
+      () => setDraft(EMPTY_DRAFT),
     );
 
   const fillLinked = useEffectEvent((target: string, fill: () => void) => {
@@ -142,12 +152,14 @@ export default function HomePage() {
   const handleSave = async () => {
     if (saving || !draft.itemId.trim() || !draft.takeaway.trim()) return;
     const submitted = draft;
-    const saved = await save({ ...submitted, language: context.language ?? '' });
-    if (!saved) return;
+    const invariantNote = withoutUntouchedInvariant(submitted.invariantNote);
+    const result = await save({ ...submitted, invariantNote, language: context.language ?? '' });
+    if (!result) return;
+    const { entry: saved } = result;
     journal.update((rows) => [saved, ...rows.filter((row) => row.itemId !== saved.itemId)]);
-    setDraft((prev) => (prev === submitted ? { itemId: '', takeaway: '', invariantNote: '' } : prev));
+    setDraft((prev) => (prev === submitted ? EMPTY_DRAFT : prev));
     host.notify(
-      syncMode === 'local-fallback'
+      result.syncMode === 'local-fallback'
         ? 'Saved locally on this device (cloud sync unavailable).'
         : 'Saved Study Journal entry.',
       'success',
@@ -161,6 +173,7 @@ export default function HomePage() {
     try {
       await deleteJournalEntry(host, itemId);
       journal.update((rows) => rows.filter((row) => row.itemId !== itemId));
+      if (draft.itemId.trim() === itemId && !unsaved) setDraft(EMPTY_DRAFT);
       host.notify(`Deleted the journal entry for ${itemId}.`, 'success');
       setPendingDelete(null);
     } catch {
@@ -191,7 +204,9 @@ export default function HomePage() {
           <BookMarked className="size-4 text-accent" aria-hidden />
           <h1 className="text-xl font-bold leading-tight text-ink">Study Journal</h1>
           <Badge
-            tone={syncMode === 'cloud' ? 'good' : syncMode === 'local-fallback' ? 'warn' : 'neutral'}
+            tone={
+              syncMode === 'cloud' ? 'good' : syncMode === 'local-fallback' ? 'warn' : 'neutral'
+            }
           >
             {syncMode === 'cloud'
               ? 'Cloud synced'
@@ -201,7 +216,7 @@ export default function HomePage() {
           </Badge>
           {entries.length > 0 ? (
             <span
-              title="Notes recorded over the past 7 days"
+              title={`${countOf(entries.length, 'note')}. The bars show notes updated in the past 7 days.`}
               className="hidden items-center gap-1.5 rounded-full border border-edge/70 bg-panel2/50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink3 sm:inline-flex"
             >
               <MiniBarHistogramSvg values={recentCadence} width={38} height={12} tone="accent" />
@@ -244,7 +259,7 @@ export default function HomePage() {
               takeawayRef={takeawayRef}
               saving={saving}
               editingExisting={Boolean(savedDraft)}
-              onCancelEdit={() => setDraft({ itemId: '', takeaway: '', invariantNote: '' })}
+              onCancelEdit={newEntry}
               onSave={() => void handleSave()}
               onHide={hideEditor}
             />

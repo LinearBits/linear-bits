@@ -10,6 +10,7 @@ import {
   useId,
   useState,
   type InputHTMLAttributes,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { cn } from './cn';
@@ -71,9 +72,12 @@ export const DataInput = forwardRef<HTMLInputElement, DataInputProps>(function D
   const isMasked = reveal && !revealed;
   const resolvedType = isMasked ? 'password' : type;
 
-  const handleCopy = () => {
-    const raw =
-      value !== undefined ? String(value) : defaultValue !== undefined ? String(defaultValue) : '';
+  const handleCopy = (event: MouseEvent<HTMLButtonElement>) => {
+    // The field itself, so an uncontrolled one copies what was typed.
+    const field = event.currentTarget
+      .closest('[data-slot="data-input"]')
+      ?.querySelector<HTMLInputElement>('input');
+    const raw = value !== undefined ? String(value) : (field?.value ?? '');
     if (!raw) return;
     copyToClipboard(raw, () => {
       setCopied(true);

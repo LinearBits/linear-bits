@@ -1,3 +1,4 @@
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { compressToBase64, decompressFromBase64 } from 'lz-string';
 import type { Edge, Node } from '@xyflow/react';
 import type { CanvasMode } from '@/core';
@@ -200,19 +201,7 @@ export function downloadProjectState(
   filename = 'linear-pad-project.json',
 ): void {
   const blob = new Blob([projectStateToJson(state)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  try {
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-  } finally {
-    a.remove();
-    // Revoking in the same task can cancel the download before the browser
-    // has read the blob (Firefox, older Safari); let the click dispatch first.
-    window.setTimeout(() => URL.revokeObjectURL(url), 0);
-  }
+  downloadBlob(filename, blob);
 }
 
 export function buildMinimalProjectState(

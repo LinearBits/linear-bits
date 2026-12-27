@@ -345,6 +345,7 @@ export function NativeInlineLabelEditor({
         type="text"
         className="w-full rounded border border-blue-500 bg-white/95 px-2 py-1 text-xs font-medium text-slate-900 shadow-md outline-none dark:bg-slate-900/95 dark:text-slate-100"
         style={{ fontSize: fontPx }}
+        aria-label="Shape label"
         value={editingLabel}
         maxLength={MAX_LABEL_LENGTH}
         autoFocus

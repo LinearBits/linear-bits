@@ -12,7 +12,11 @@ import { useAuth } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { AccountRouteFrame } from './AccountRouteFrame';
 import { forgetHeldToken, useOneTimeToken } from './oneTimeToken';
-import { humanizeRequestError, humanizeThrownError } from './humanizeRequestError';
+import {
+  classifyRequestError,
+  humanizeRequestError,
+  humanizeThrownError,
+} from './humanizeRequestError';
 
 type Offer = {
   plan_name: string;
@@ -61,7 +65,9 @@ export function RedeemGiftPage() {
   const claimAudienceRef = useRef(claimAudience);
   claimAudienceRef.current = claimAudience;
 
-  const previewQuery = useQuery<{ ok: true; offer: Offer } | { ok: false; error: string }>(
+  const previewQuery = useQuery<
+    { ok: true; offer: Offer } | { ok: false; error: string; canRetry: boolean }
+  >(
     {
       queryKey: ['comps', 'preview', accountId, token],
       queryFn: async () => {
@@ -72,9 +78,17 @@ export function RedeemGiftPage() {
             body: JSON.stringify({ token }),
           });
           if (res.ok) return { ok: true, offer: res.data };
-          return { ok: false, error: humanizeRequestError(res, 'Could not read this invitation.') };
+          return {
+            ok: false,
+            error: humanizeRequestError(res, 'Could not read this invitation.'),
+            canRetry: classifyRequestError(res) !== 'client',
+          };
         } catch (err: unknown) {
-          return { ok: false, error: humanizeThrownError(err, 'Could not read this invitation.') };
+          return {
+            ok: false,
+            error: humanizeThrownError(err, 'Could not read this invitation.'),
+            canRetry: true,
+          };
         }
       },
       enabled: Boolean(token),
@@ -90,6 +104,8 @@ export function RedeemGiftPage() {
     : previewQuery.data && !previewQuery.data.ok
       ? previewQuery.data.error
       : null;
+  const canRetryLoad =
+    Boolean(token) && previewQuery.data?.ok === false && previewQuery.data.canRetry;
 
   useEffect(() => {
     claimRequestRef.current += 1;
@@ -209,10 +225,27 @@ export function RedeemGiftPage() {
       ) : loadError ? (
         <div className="space-y-3 text-center">
           <AlertCircleIcon className="mx-auto h-8 w-8 text-bad" aria-hidden="true" />
-          <h1 className="text-lg font-bold">This invitation isn&rsquo;t available</h1>
+          <h1 className="text-lg font-bold">
+            {canRetryLoad ? (
+              <>Couldn&rsquo;t open this invitation</>
+            ) : (
+              <>This invitation isn&rsquo;t available</>
+            )}
+          </h1>
           <p role="alert" className="text-sm text-ink3">
             {loadError}
           </p>
+          {canRetryLoad ? (
+            <button
+              tabIndex={previewQuery.isFetching ? -1 : 0}
+              type="button"
+              disabled={previewQuery.isFetching}
+              onClick={() => void previewQuery.refetch()}
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 text-sm font-semibold text-accent-contrast disabled:opacity-60"
+            >
+              {previewQuery.isFetching ? 'Trying again…' : 'Try again'}
+            </button>
+          ) : null}
           <button
             tabIndex={0}
             type="button"

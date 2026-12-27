@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
@@ -129,7 +130,7 @@ func (h *Handler) handleAdminRevokeCredential(w http.ResponseWriter, r *http.Req
 		return
 	}
 	reason := strings.TrimSpace(body.Reason)
-	if reason == "" || len(reason) > maxRevokeReasonLen {
+	if reason == "" || utf8.RuneCountInString(reason) > maxRevokeReasonLen {
 		httputil.WriteErr(w, http.StatusBadRequest, "reason is required and must be 500 characters or fewer")
 		return
 	}

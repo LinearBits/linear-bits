@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ArrowLeftIcon, SearchIcon } from 'lucide-react';
 import { SpotIllustration } from '@linearbits/design/ui/feedback';
+import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { usePageSeo } from '@/hooks/usePageSeo';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { openGlobalSearch } from '@/lib/search/searchEvents';
@@ -12,6 +13,7 @@ import { shortcutHint } from '@/lib/utils/keyboard';
  */
 export function NotFoundPanel({ message = 'This page does not exist.' }: { message?: string }) {
   const { goHome } = useWorkspaceNavigation();
+  const searchEnabled = useFeatureFlag('global_search');
   const attemptedPath =
     typeof window !== 'undefined' && window.location.pathname && window.location.pathname !== '/'
       ? window.location.pathname
@@ -60,18 +62,20 @@ export function NotFoundPanel({ message = 'This page does not exist.' }: { messa
               Go back
             </button>
           ) : null}
-          <button
-            tabIndex={0}
-            type="button"
-            onClick={openGlobalSearch}
-            className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-panel hover:text-ink touch-manipulation"
-          >
-            <SearchIcon className="h-3.5 w-3.5 text-accent/80" aria-hidden="true" />
-            <span>Search</span>
-            <kbd className="rounded border border-edge/80 bg-panel px-1 py-0.5 font-mono text-[length:var(--fs-2xs)] font-semibold text-ink3">
-              {shortcutHint('K')}
-            </kbd>
-          </button>
+          {searchEnabled ? (
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={openGlobalSearch}
+              className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium text-ink2 transition-colors hover:bg-panel hover:text-ink touch-manipulation"
+            >
+              <SearchIcon className="h-3.5 w-3.5 text-accent/80" aria-hidden="true" />
+              <span>Search</span>
+              <kbd className="rounded border border-edge/80 bg-panel px-1 py-0.5 font-mono text-[length:var(--fs-2xs)] font-semibold text-ink3">
+                {shortcutHint('K')}
+              </kbd>
+            </button>
+          ) : null}
         </div>
       </div>
     </div>

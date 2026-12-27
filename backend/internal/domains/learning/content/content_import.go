@@ -58,7 +58,7 @@ func normalizeContentImport(rows []contentImportRow) ([]contentImportRow, error)
 		row := &rows[index]
 		row.index = index + 1
 		rawID, rawTitle := strings.TrimSpace(row.ID), strings.TrimSpace(row.Title)
-		if rawTitle == "" || len(rawTitle) > 300 ||
+		if rawTitle == "" || utf8.RuneCountInString(rawTitle) > 300 ||
 			!validImportID(rawID) || !storableID(rawTitle) || !storableID(row.Summary) {
 			return nil, &contentImportFailure{row.index, errors.New("id and title must be valid and within their length limits")}
 		}

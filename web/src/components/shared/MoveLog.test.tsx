@@ -64,8 +64,8 @@ describe('MoveLog component', () => {
 
     const bpDots = screen.getAllByLabelText(/breakpoint/i);
     expect(bpDots).toHaveLength(3);
-    expect(bpDots[1]?.getAttribute('aria-label')).toBe('Clear breakpoint');
-    expect(bpDots[0]?.getAttribute('aria-label')).toBe('Set breakpoint');
+    expect(bpDots[1]?.getAttribute('aria-label')).toBe('Clear breakpoint on move 2');
+    expect(bpDots[0]?.getAttribute('aria-label')).toBe('Set breakpoint on move 1');
 
     fireEvent.click(bpDots[0]!);
     expect(onToggleBreakpoint).toHaveBeenCalledWith(0);

@@ -8,6 +8,7 @@
  * `meta.page` = 'wide' lets the page use the card's full width (default: a
  * readable column on big cards).
  */
+import { chordHint } from '@/lib/utils/keyboard';
 import {
   lazy,
   Suspense,
@@ -300,7 +301,7 @@ function DocBadge({ note, board, editing, setEditing }: IdeaNodeBodyProps) {
           type="button"
           className="idea-doc__done nodrag"
           aria-label={`Done editing ${note.title || 'Untitled'}`}
-          title="Done (Esc · ⌘⏎)"
+          title={`Done (Esc · ${chordHint('⌘⏎')})`}
           onMouseDown={(event) => event.preventDefault()}
           onClick={(event) => {
             event.stopPropagation();

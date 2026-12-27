@@ -27,7 +27,7 @@ def _clamped(cand: dict[str, Any], key: str) -> float:
     raw = cand.get(key, 0.0)
     try:
         value = float(raw)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0.0
     if value != value:  # NaN
         return 0.0

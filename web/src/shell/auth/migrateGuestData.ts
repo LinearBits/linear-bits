@@ -1,5 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { claimGuestTemplates } from '@/lib/templates/templateLocalCopies';
 import { getPlatformFetchAudience } from '@/platform/api/platformClient';
 import {
   createPrepPlan,
@@ -23,7 +24,7 @@ import type { MigrationResult } from '@/store/guestPersistence/types';
 import { track } from '@/lib/analytics/track';
 
 /*
- * Guest migration coverage (sign-in sync): local prep plans. Product modules
+ * Guest migration coverage (sign-in sync): local prep plans and saved templates. Product modules
  * (Jobs) register their own migrators in `store/guestPersistence/productMigrators`,
  * and `useGuestDataSync` runs them for the account that signed in.
  */
@@ -263,6 +264,8 @@ export function resetGuestConversionReportForTests(
 }
 
 export async function migrateGuestData(opts: MigrateGuestOptions): Promise<MigrationResult> {
+  // Now, and not when a page with templates opens: by then someone else may be signed in.
+  claimGuestTemplates();
   const skippedPlans = !opts.canPlans && listMigratableGuestPrepPlans(opts.userId).length > 0;
   const plans = opts.canPlans ? await migratePrepPlans(opts.userId) : { migrated: 0, failed: 0 };
 

@@ -21,6 +21,8 @@ import {
   primaryBtnCls,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { GRANT_REASONS } from '@admin/shell/forms/readyReasons';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { BillingGrantLifecycle } from './BillingGrantLifecycle';
@@ -281,9 +283,16 @@ export function GrantsPanel({ model }: { model: BillingCatalogModel }) {
             <input
               className={inputCls}
               value={grantDraft.reason}
+              placeholder="Access was missing after a confirmed payment."
               onChange={(e) => setGrantDraft((d) => ({ ...d, reason: e.target.value }))}
             />
           </Field>
+          <ReasonPicks
+            className="col-span-full"
+            reasons={GRANT_REASONS}
+            value={grantDraft.reason}
+            onPick={(reason) => setGrantDraft((d) => ({ ...d, reason }))}
+          />
           <Field
             label="Expires (optional)"
             {...(grantExpiryPast ? { error: 'Choose today or a later date (UTC).' } : {})}

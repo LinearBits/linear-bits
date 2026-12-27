@@ -19,7 +19,7 @@ import type { Recommendation } from '@/platform/api/interviewApi';
 import { StudioStatusChip } from '@/shell/studioPrimitives';
 import { RECOMMENDATIONS } from './interviewDomain';
 import { useConsoleConfig, useFeatureEnabled } from './consoleConfig';
-import { getRubricTemplate } from './logic/rubricTemplates';
+import { useRubricTemplate } from './logic/rubricLibrary';
 import { scoreRubric } from './logic/scoreRubric';
 import { computeCoverage } from './logic/questionCoverage';
 import { summarizeDebrief } from './logic/buildDebrief';
@@ -48,18 +48,16 @@ export function DebriefSummaryBar() {
   const bottomOffset = 'calc(var(--pinned-dock-bottom, 0px) + 3.75rem)';
   const { goHome } = useWorkspaceNavigation();
 
+  const template = useRubricTemplate(config.rubricTemplateId);
   const summary = useMemo(() => {
-    const score = scoreRubric(
-      rubric,
-      templatesEnabled ? getRubricTemplate(config.rubricTemplateId) : null,
-    );
+    const score = scoreRubric(rubric, templatesEnabled ? template : null);
     return summarizeDebrief({
       rubric,
       score,
       coverage: computeCoverage(questions),
       recommendation,
     });
-  }, [rubric, questions, recommendation, config.rubricTemplateId, templatesEnabled]);
+  }, [rubric, questions, recommendation, template, templatesEnabled]);
 
   if (!debriefMode || collab.isCollaborating || !enabled) return null;
 

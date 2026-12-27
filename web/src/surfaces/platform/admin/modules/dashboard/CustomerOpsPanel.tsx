@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import type { ReactNode } from 'react';
 import {
   BugIcon,
@@ -288,7 +289,7 @@ export function CustomerOpsPanel({
           value={refundsKnown ? formatMoney(refunds.amountCents30d) : '—'}
           sub={
             refundsKnown
-              ? `${refunds.count30d} refunds${nonUsdRefundNote(refunds.nonUsdCount30d)} · ` +
+              ? `${countLabel(refunds.count30d, 'refund')}${nonUsdRefundNote(refunds.nonUsdCount30d)} · ` +
                 `${formatMoney(refunds.amountCentsAll)} all time${nonUsdRefundNote(refunds.nonUsdCountAll)}`
               : 'Refund ledger unavailable'
           }

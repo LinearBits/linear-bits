@@ -17,6 +17,8 @@ describe('formatGitHubStars', () => {
     expect(formatGitHubStars(1250)).toBe('1.3K');
     expect(formatGitHubStars(116100)).toBe('116.1K');
     expect(formatGitHubStars(1_500_000)).toBe('1.5M');
+    expect(formatGitHubStars(999_949)).toBe('999.9K');
+    expect(formatGitHubStars(999_950)).toBe('1M');
   });
 });
 

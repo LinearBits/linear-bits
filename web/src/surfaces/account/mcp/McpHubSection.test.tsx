@@ -96,6 +96,10 @@ describe('McpHubSection', () => {
   beforeEach(() => {
     window.history.replaceState(null, '', '/profile#integrations');
     vi.clearAllMocks();
+    vi.stubGlobal(
+      'confirm',
+      vi.fn(() => true),
+    );
     mcpApiMocks.getMcpOverview.mockResolvedValue(baseOverview);
     mcpApiMocks.listMcpAuditLogs.mockResolvedValue({
       entries: [
@@ -240,11 +244,11 @@ describe('McpHubSection', () => {
     render(<McpHubSection />);
     await screen.findByText('Claude Web');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Disconnect' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Disconnect Claude Web' }));
     await screen.findByText('Disconnect denied');
 
     fireEvent.click(screen.getByRole('tab', { name: /External Servers/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Sync' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sync Docs MCP' }));
     await screen.findByText('Upstream unreachable');
 
     fireEvent.click(screen.getByRole('button', { name: 'Delete Docs MCP' }));
@@ -252,6 +256,67 @@ describe('McpHubSection', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: 'Audit Log' }));
     await screen.findByText('Audit query failed');
+  });
+
+  it('keeps the shown-once token on screen when the refresh after creating it fails', async () => {
+    mcpApiMocks.createMcpPersonalToken.mockResolvedValueOnce({ plaintext: 'shown-once-value' });
+    render(<McpHubSection />);
+    await screen.findByText('Claude Web');
+    mcpApiMocks.getMcpOverview.mockRejectedValueOnce(new Error('Overview is down'));
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Personal access token name' }), {
+      target: { value: 'Laptop' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Create token' }));
+    await screen.findByText('Overview is down');
+    expect(screen.getByText('shown-once-value')).toBeTruthy();
+  });
+
+  it('asks before it revokes a token, and names it', async () => {
+    vi.mocked(window.confirm).mockReturnValueOnce(false).mockReturnValueOnce(true);
+    mcpApiMocks.getMcpOverview.mockResolvedValue({
+      ...baseOverview,
+      personalTokens: [
+        {
+          id: 'pat-1',
+          name: 'Laptop',
+          tokenPrefix: 'lb_123',
+          scopes: ['learn:read'],
+          expiresAt: '2020-01-01T00:00:00Z',
+          createdAt: '2019-01-01T00:00:00Z',
+        },
+      ],
+    });
+    render(<McpHubSection />);
+    const revoke = await screen.findByRole('button', { name: 'Revoke Laptop' });
+    expect(screen.getByText(/· Expired /)).toBeTruthy();
+    fireEvent.click(revoke);
+    await waitFor(() => expect(window.confirm).toHaveBeenCalledTimes(1));
+    expect(mcpApiMocks.revokeMcpPersonalToken).not.toHaveBeenCalled();
+    fireEvent.click(revoke);
+    await waitFor(() => expect(mcpApiMocks.revokeMcpPersonalToken).toHaveBeenCalledWith('pat-1'));
+  });
+
+  it('never sends a secret typed for another sign-in method', async () => {
+    mcpApiMocks.createMcpExternalServer.mockResolvedValueOnce({ server: {} });
+    render(<McpHubSection />);
+    await screen.findByText('Claude Web');
+    fireEvent.click(screen.getByRole('tab', { name: /External Servers/i }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'External MCP server name' }), {
+      target: { value: 'Docs' },
+    });
+    fireEvent.change(screen.getByLabelText('External MCP server HTTPS URL'), {
+      target: { value: 'https://mcp.example.com/mcp' },
+    });
+    const method = screen.getByRole('combobox', {
+      name: 'External MCP server authentication method',
+    });
+    fireEvent.change(method, { target: { value: 'bearer' } });
+    fireEvent.change(screen.getByLabelText('Bearer token'), { target: { value: 'typed-value' } });
+    fireEvent.change(method, { target: { value: 'none' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect server' }));
+    await waitFor(() => expect(mcpApiMocks.createMcpExternalServer).toHaveBeenCalled());
+    expect(mcpApiMocks.createMcpExternalServer.mock.calls[0]![0]).not.toHaveProperty('secret');
   });
 
   it('keeps the open tab in the address and follows a link to it', async () => {

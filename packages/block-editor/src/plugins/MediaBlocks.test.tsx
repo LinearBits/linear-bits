@@ -224,3 +224,40 @@ describe('file block upload', () => {
     expect(downloadFor('...')).toBe('');
   });
 });
+
+describe('media block input', () => {
+  const at = (type: string, props: Record<string, unknown>) =>
+    ({ id: 'x', type, content: '', props }) as Block;
+
+  it('saves a video address only when it is one, and completes a bare host', () => {
+    const push = vi.spyOn(toastBridge, 'pushAppToast').mockImplementation(() => {});
+    const onUpdate = vi.fn();
+    const { getByLabelText } = render(<VideoBlock block={at('video', {})} onUpdate={onUpdate} />);
+    const field = getByLabelText('Video URL');
+    fireEvent.blur(field);
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
+    fireEvent.change(field, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.blur(field);
+    expect(onUpdate).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledTimes(1);
+    fireEvent.change(field, { target: { value: 'youtu.be/abcdefghijk' } });
+    fireEvent.blur(field);
+    expect(onUpdate).toHaveBeenCalledWith({ props: { url: 'https://youtu.be/abcdefghijk' } });
+  });
+
+  it('asks again for a video an older editor saved as #', () => {
+    const { getByLabelText } = render(
+      <VideoBlock block={at('video', { url: '#' })} onUpdate={vi.fn()} />,
+    );
+    expect(getByLabelText('Video URL')).toBeTruthy();
+  });
+
+  it('says when an image could not be loaded', () => {
+    const { container, getByRole } = render(
+      <ImageBlock block={at('image', { url: '/gone.png' })} onUpdate={vi.fn()} />,
+    );
+    fireEvent.error(container.querySelector('img')!);
+    expect(getByRole('status').textContent).toContain('could not be loaded');
+  });
+});

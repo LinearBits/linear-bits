@@ -109,16 +109,18 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
                   >
                     <input
                       className="w-full px-3 py-2.5 bg-transparent border-none focus:ring-2 focus:ring-inset focus:ring-blue-500 outline-none text-sm placeholder:text-slate-300 dark:placeholder:text-slate-600"
+                      aria-label={`Row ${rIdx + 1}, column ${cIdx + 1}`}
                       value={cell}
                       onChange={(e) => updateCell(rIdx, cIdx, e.target.value)}
                       placeholder={block.props?.headers && rIdx === 0 ? 'Header' : ''}
                     />
-                    {rIdx === 0 && (
+                    {rIdx === 0 && row.length > 1 && (
                       <button
                         tabIndex={0}
                         onClick={() => deleteCol(cIdx)}
-                        className="absolute top-1 end-1 p-0.5 opacity-0 group-hover/row:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 rounded text-red-500 transition-all"
+                        className="absolute top-1 end-1 p-0.5 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 rounded text-red-500 transition-all"
                         title="Delete column"
+                        aria-label={`Delete column ${cIdx + 1}`}
                       >
                         <XIcon className="w-3 h-3" />
                       </button>
@@ -128,9 +130,11 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 <TableCell className="w-7 bg-slate-50 dark:bg-slate-800/50 p-0">
                   <button
                     tabIndex={0}
+                    disabled={rows.length <= 1}
                     onClick={() => deleteRow(rIdx)}
-                    className="w-full h-full flex items-center justify-center opacity-0 group-hover/row:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-500 transition-all py-2.5"
+                    className="w-full h-full flex items-center justify-center opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 text-red-500 transition-all py-2.5"
                     title="Delete row"
+                    aria-label={`Delete row ${rIdx + 1}`}
                   >
                     <XIcon className="w-3 h-3" />
                   </button>
@@ -157,6 +161,7 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
         </button>
         <button
           tabIndex={0}
+          aria-pressed={Boolean(block.props?.headers)}
           onClick={() => commitProps((curr) => ({ ...curr, headers: !curr.headers }))}
           className={`flex items-center gap-1.5 px-2.5 py-1.5 font-medium rounded-md transition-all ms-auto ${
             block.props?.headers
@@ -207,13 +212,15 @@ export const ProgressBlock = ({ block, onUpdate }: BlockComponentProps) => {
       </div>
       <div className="h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">
         <div
-          className={`h-full ${colors[color]} transition-all duration-300 rounded-full shadow-sm`}
+          className={`h-full ${colors[color] ?? colors.blue} transition-all duration-300 rounded-full shadow-sm`}
           style={{ width: `${(value / max) * 100}%` }}
         />
       </div>
       <div className="flex gap-2 mt-3">
         <input
           type="range"
+          aria-label={label || 'Progress'}
+          aria-valuetext={`${Math.round((value / max) * 100)}%`}
           min="0"
           max={max}
           value={value}
@@ -221,6 +228,7 @@ export const ProgressBlock = ({ block, onUpdate }: BlockComponentProps) => {
           className="flex-1 h-1.5"
         />
         <select
+          aria-label="Progress color"
           value={color}
           onChange={(e) => onUpdate({ props: { ...block.props, color: e.target.value } })}
           className="text-xs px-2.5 py-1 border rounded-md bg-white dark:bg-slate-800 dark:border-slate-700 font-medium"
@@ -298,7 +306,7 @@ export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
                 type="button"
                 aria-label={`Remove metric ${metric.label || i + 1}`}
                 onClick={() => removeMetric(i)}
-                className="absolute top-2 end-2 p-1 opacity-0 group-hover/metric:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 rounded text-red-500 transition-all"
+                className="absolute top-2 end-2 p-1 opacity-0 group-hover/metric:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 hover:bg-red-100 dark:hover:bg-red-900/30 rounded text-red-500 transition-all"
               >
                 <XIcon className="w-3 h-3" />
               </button>

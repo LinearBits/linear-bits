@@ -92,6 +92,7 @@ export function ResetPasswordPage() {
   const confirmId = useId();
   const emailId = useId();
   const confirmHintId = useId();
+  const passwordHintId = useId();
   // The submit button is disabled until the passwords match, so `onReset`'s
   // mismatch guard could never render its message — the user just saw a dead
   // button with no reason. Say it inline, as they type.
@@ -177,8 +178,10 @@ export function ResetPasswordPage() {
       {!token ? (
         forgotSent ? (
           <div className="space-y-3 text-center">
-            <h1 className="text-lg font-bold">{s.forgotSentTitle}</h1>
-            <p className="text-sm text-ink3">{s.forgotSentBody}</p>
+            <div role="status" className="space-y-3">
+              <h1 className="text-lg font-bold">{s.forgotSentTitle}</h1>
+              <p className="text-sm text-ink3">{s.forgotSentBody}</p>
+            </div>
             <button
               tabIndex={0}
               type="button"
@@ -253,8 +256,10 @@ export function ResetPasswordPage() {
         )
       ) : done ? (
         <div className="space-y-3 text-center">
-          <h1 className="text-lg font-bold">{s.resetSuccessTitle}</h1>
-          <p className="text-sm text-ink3">{s.resetSuccessBody}</p>
+          <div role="status" className="space-y-3">
+            <h1 className="text-lg font-bold">{s.resetSuccessTitle}</h1>
+            <p className="text-sm text-ink3">{s.resetSuccessBody}</p>
+          </div>
           <button
             tabIndex={0}
             type="button"
@@ -287,6 +292,8 @@ export function ResetPasswordPage() {
                 required
                 minLength={8}
                 maxLength={72}
+                aria-invalid={passwordTooLong || undefined}
+                aria-describedby={passwordTooLong || strength ? passwordHintId : undefined}
               />
               <button
                 tabIndex={0}
@@ -303,9 +310,13 @@ export function ResetPasswordPage() {
               </button>
             </div>
             {passwordTooLong ? (
-              <p className="text-xs text-bad">{s.passwordTooLong}</p>
+              <p id={passwordHintId} className="text-xs text-bad">
+                {s.passwordTooLong}
+              </p>
             ) : strength ? (
-              <p className="text-xs text-ink3">{s.passwordStrength[strength]}</p>
+              <p id={passwordHintId} className="text-xs text-ink3">
+                {s.passwordStrength[strength]}
+              </p>
             ) : null}
           </label>
           <label className="block space-y-1" htmlFor={confirmId}>

@@ -37,7 +37,9 @@ describe('aiKeyProviders', () => {
     expect(validateKeyFormatHint('openai', 'sk-proj-1234567890')).toBeNull();
     expect(validateKeyFormatHint('openai', 'sk-proj 1234567890')).toMatch(/spaces/i);
     expect(validateKeyFormatHint('openai', 'short')).toMatch(/too short/i);
-    expect(validateKeyFormatHint('openai', 'sk-ant-1234567890')).toMatch(/anthropic/i);
+    expect(validateKeyFormatHint('openai', 'sk-ant-1234567890')).toBe(
+      'This looks like a key from Anthropic Console, not OpenAI Platform.',
+    );
   });
 
   it('opens and focuses a named window at the provider Create API Key URL', () => {

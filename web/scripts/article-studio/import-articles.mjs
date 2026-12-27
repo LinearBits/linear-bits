@@ -728,7 +728,7 @@ async function readSeries(seriesId, arcs, visuals, usedArcs) {
     } catch {
       throw new ArticleSourceError(
         file,
-        `no header illustration at public/articles/heroes/${heroName} — run \`npm run articles:art\``,
+        `no header illustration at public/articles/heroes/${heroName}; add the SVG there, or name another file with a "hero" entry in the front matter`,
       );
     }
     if (!data.hero_alt)

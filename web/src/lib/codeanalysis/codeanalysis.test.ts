@@ -650,3 +650,39 @@ print(walk(root, 0))`,
     expect(java.declaredFunctions.find((fn) => fn.name === 'count')?.recursive).toBe(true);
   });
 });
+
+describe('work and storage that hide on one line', () => {
+  const read = (language: string, code: string) => {
+    const result = analyzeCodeDetails(code, language);
+    return [result.timeComplexity.label, result.spaceComplexity];
+  };
+
+  it.each([
+    ['python', 'def f(xs):\n    return [x * 2 for x in xs]', 'O(n)', 'O(n)'],
+    ['python', 'def f(n):\n    dp = [0] * (n + 1)\n    return dp', 'O(1)', 'O(n)'],
+    ['python', 'def f(s):\n    count = [0] * 26\n    return count', 'O(1)', 'O(1)'],
+    ['python', 'def f(nums, i, k):\n    x = nums[i] * k\n    return x', 'O(1)', 'O(1)'],
+    ['python', 'def f(n, m):\n    g = [[0] * m] * n\n    return g', 'O(1)', 'O(n)'],
+    ['python', 'def f(xs):\n    return sum(x * x for x in xs)', 'O(n)', 'O(1)'],
+    ['java', 'class S {\n  int[] f(int n) {\n    return new int[n];\n  }\n}', 'O(1)', 'O(n)'],
+    ['java', 'class S {\n  int[] f(int n) {\n    return new int[26];\n  }\n}', 'O(1)', 'O(1)'],
+    ['javascript', 'function f(n) {\n  return new Array(n).fill(0);\n}', 'O(1)', 'O(n)'],
+    ['javascript', 'function f(xs) {\n  return xs.reduce((a, b) => a + b, 0);\n}', 'O(n)', 'O(1)'],
+    [
+      'javascript',
+      'function f(xs) {\n  xs.forEach((x) => {\n    xs.forEach((y) => {\n      use(x, y);\n    });\n  });\n}',
+      'O(n²)',
+      'O(1)',
+    ],
+  ])('%s: %s', (language, code, time, space) => {
+    expect(read(language, code)).toEqual([time, space]);
+  });
+
+  it.each([
+    ['python', 'def f(xs):\n    xs.sort(key=lambda x: x[0])\n    return xs'],
+    ['go', 'func f(xs []int) {\n\tslices.Sort(xs)\n}'],
+    ['java', 'class S {\n  void f(List<Integer> xs) {\n    xs.sort(null);\n  }\n}'],
+  ])('charges a %s sort that takes an argument', (language, code) => {
+    expect(read(language, code)[0]).toBe('O(n log n)');
+  });
+});

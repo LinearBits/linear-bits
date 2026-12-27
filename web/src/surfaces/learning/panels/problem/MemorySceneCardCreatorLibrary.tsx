@@ -5,11 +5,7 @@ import {
   type MemorySceneTemplate,
 } from './memorySceneCardCreatorModel';
 import { ShapeSymbol, TemplateThumbnail } from './MemorySceneCardCreatorShapes';
-import type {
-  MemorySceneColorId,
-  MemorySceneShapeKind,
-  MemorySceneTemplateId,
-} from './studioMemorySceneState';
+import type { MemorySceneColorId, MemorySceneShapeKind } from './studioMemorySceneState';
 
 /** The template picker and the shape library the learner builds a scene from. */
 export function MemorySceneCardCreatorLibrary({
@@ -22,7 +18,7 @@ export function MemorySceneCardCreatorLibrary({
 }: {
   headingId: string;
   templates: readonly MemorySceneTemplate[];
-  activeTemplateId: MemorySceneTemplateId;
+  activeTemplateId: string;
   shapeCount: number;
   onApplyTemplate: (template: MemorySceneTemplate) => void;
   onAddShape: (kind: MemorySceneShapeKind, color: MemorySceneColorId) => void;

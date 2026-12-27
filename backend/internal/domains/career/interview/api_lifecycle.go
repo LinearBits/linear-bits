@@ -95,7 +95,11 @@ func (h *Handler) ejectGuestsAfterEnd(session *InterviewSession) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		current, err := h.repo.GetInterviewSession(ctx, id)
-		if err != nil || current == nil || current.Status != "ended" || current.RoomCode == nil {
+		if err != nil {
+			slog.Warn("interview: ended room keeps its guests; session unreadable", "session_id", id, "error", err)
+			return
+		}
+		if current == nil || current.Status != "ended" || current.RoomCode == nil {
 			return
 		}
 		// Reopened and ended again inside the grace: that later end scheduled

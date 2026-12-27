@@ -61,6 +61,14 @@ describe('scoreDocument', () => {
     ).toBeGreaterThan(0);
   });
 
+  it('ignores accents on either side', () => {
+    const resume: SearchDocument = { ...doc, id: 'r1', title: 'Résumé review', keywords: [] };
+    expect(scoreDocument(resume, ['resume'])).toBeGreaterThan(0);
+    expect(scoreDocument(resume, ['résumé'])).toBeGreaterThan(0);
+    expect(scoreDocument({ ...resume, title: 'Resume review' }, ['résumé'])).toBeGreaterThan(0);
+    expect(matchesSearchFields('café', 'Cafe tables')).toBe(true);
+  });
+
   it('requires every term (AND)', () => {
     expect(scoreDocument(doc, ['two', 'easy'])).toBeGreaterThan(0);
     expect(scoreDocument(doc, ['two', 'zzz'])).toBe(0);

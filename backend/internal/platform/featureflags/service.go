@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -480,7 +481,7 @@ func (s *Service) ApplyChanges(
 		return errors.New("feature flag store unavailable")
 	}
 	reason = strings.TrimSpace(reason)
-	if len(reason) < 3 || len(reason) > 500 {
+	if n := utf8.RuneCountInString(reason); n < 3 || n > 500 {
 		return errors.New("reason must contain 3 to 500 characters")
 	}
 	ordered := append([]Change(nil), changes...)

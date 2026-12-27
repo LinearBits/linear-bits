@@ -90,3 +90,16 @@ type Node struct {
     expect(state.sliceDoc(ranges[0]!.from, ranges[0]!.to)).toContain('Val int');
   });
 });
+
+describe('section headers a file commonly opens with', () => {
+  it.each([
+    ['java', 'public class Solution {\n  int a;\n}\n'],
+    ['java', 'interface Shape {\n  int area();\n}\n'],
+    ['javascript', 'export default function solve(a) {\n  return a;\n}\n'],
+    ['javascript', 'const solve = (a) => {\n  return a;\n}\n'],
+    ['typescript', 'export class Cache {\n  size = 0;\n}\n'],
+    ['python', 'async def solve(a):\n    return a\n'],
+  ])('%s: folds %s', (lang, doc) => {
+    expect(allSectionFoldRanges(EditorState.create({ doc }), lang)).toHaveLength(1);
+  });
+});

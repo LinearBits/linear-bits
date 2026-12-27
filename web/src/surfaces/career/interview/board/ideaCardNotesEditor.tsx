@@ -4,6 +4,7 @@
  * Esc or ⌘⏎ saves and leaves edit mode on the card, and so does focus
  * leaving the card.
  */
+import { chordHint } from '@/lib/utils/keyboard';
 import { useEffect, useRef } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ideaBodyLimit } from './ideaBoardDocument';
@@ -65,7 +66,9 @@ export function IdeaNotesEditor({
           }
         }}
       />
-      <small className={`${block}__hint`}>{label} · ⌘⏎ to finish</small>
+      <small className={`${block}__hint`}>
+        {label} · {chordHint('⌘⏎')} to finish
+      </small>
     </div>
   );
 }

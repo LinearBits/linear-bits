@@ -1,3 +1,4 @@
+import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import {
   AlertTriangleIcon,
   BriefcaseIcon,
@@ -30,7 +31,8 @@ export function TechResumeSignalsPanel({
   jobsEnabled: boolean;
   onNavigate: (href: string) => void;
 }) {
-  const { copied, copy } = useTechCopy();
+  const { copy } = useTechCopy();
+  const { key: copiedPattern, mark: markCopied } = useTimedKey<string>(1600);
   const signals = skill.resumeSignals;
 
   if (!signals) {
@@ -142,11 +144,19 @@ export function TechResumeSignalsPanel({
                 <button
                   tabIndex={0}
                   type="button"
-                  onClick={() => copy(pattern)}
+                  onClick={() => {
+                    void copy(pattern).then((ok) => {
+                      if (ok) markCopied(pattern);
+                    });
+                  }}
                   className="tech-copy-code shrink-0"
-                  aria-label="Copy bullet pattern"
+                  aria-label={copiedPattern === pattern ? 'Copied' : 'Copy bullet pattern'}
                 >
-                  {copied ? <CheckIcon className="h-3 w-3" /> : <CopyIcon className="h-3 w-3" />}
+                  {copiedPattern === pattern ? (
+                    <CheckIcon className="h-3 w-3" />
+                  ) : (
+                    <CopyIcon className="h-3 w-3" />
+                  )}
                 </button>
               </li>
             ))}

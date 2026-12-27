@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@admin/lib/cn';
 import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { SCENE_PUBLISH_REASONS, SCENE_UNPUBLISH_REASONS } from '@admin/shell/forms/readyReasons';
 import { Dialog } from '@admin/shell/overlays';
 import { type AdminMemoryScene, type AdminMemorySceneProblem } from './memoryScenesApi';
 
@@ -100,6 +102,14 @@ export function SceneStatusDialog({
           onChange={(event) => setReason(event.target.value)}
         />
       </Field>
+      <ReasonPicks
+        className="mt-1.5"
+        label="Ready notes"
+        reasons={publish ? SCENE_PUBLISH_REASONS : SCENE_UNPUBLISH_REASONS}
+        value={reason}
+        disabled={busy}
+        onPick={setReason}
+      />
       {error ? (
         <p role="alert" className="mt-2 text-xs text-bad">
           {error}

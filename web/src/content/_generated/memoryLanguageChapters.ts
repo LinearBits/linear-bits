@@ -264,7 +264,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
     lead: {
       imagePath: '/assets/memory-language/quiz/minions.webp',
       imageAlt:
-        'One full-size person waits with open hands while several matching miniature copies gather around separate sides of the same table and return toward the larger figure at the centre.',
+        'One full-size person waits with open hands while several matching miniature copies gather around separate sides of the same table and return toward the larger figure at the center.',
       imageWidth: 1536,
       imageHeight: 1024,
       imageSources: [
@@ -344,7 +344,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
     lead: {
       imagePath: '/assets/memory-language/cipher/beacon/booking-board-sheet.webp',
       imageAlt:
-        'A varnished wooden wall board divided into six horizontal room rows, each holding coloured bars of different lengths that start and end at different grooves; a single upright brass rod stands at one position crossing all six rows at once, with numbered key hooks along the bottom edge.',
+        'A varnished wooden wall board divided into six horizontal room rows, each holding colored bars of different lengths that start and end at different grooves; a single upright brass rod stands at one position crossing all six rows at once, with numbered key hooks along the bottom edge.',
       imageWidth: 1376,
       imageHeight: 768,
       imageSources: [
@@ -365,12 +365,12 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
     questions: [
       {
         prompt:
-          'Coloured stay bars fill six room rows while one upright brass line crosses every row at a single position. What technique is the line performing?',
+          'Colored stay bars fill six room rows while one upright brass line crosses every row at a single position. What technique is the line performing?',
         hint: 'Notice the line cuts across all rows at one shared instant instead of framing a run of items in one row.',
       },
       {
         prompt:
-          'A floor of black and cream tiles holds one strict alternation evenly from edge to edge, with no centre where change begins. What work does this floor mark?',
+          'A floor of black and cream tiles holds one strict alternation evenly from edge to edge, with no center where change begins. What work does this floor mark?',
         hint: 'Ask whether the pattern radiates from one starting tile or has been stamped uniformly across the board.',
       },
       {
@@ -395,7 +395,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
       },
       {
         prompt:
-          'A blank-eyed grey figure fills the lit doorway and a boy pulls back before ever stepping through. What is the doorway saying?',
+          'A blank-eyed gray figure fills the lit doorway and a boy pulls back before ever stepping through. What is the doorway saying?',
         hint: 'The boy never entered: the blocking figure rejects the move before any work could fail.',
       },
       {
@@ -529,7 +529,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
       },
       {
         prompt:
-          "Coloured bars of different lengths lie along a plank board's ledges, each bar stretching a different distance along its ledge, with key tags hanging near a brass rod. What does this room store?",
+          "Colored bars of different lengths lie along a plank board's ledges, each bar stretching a different distance along its ledge, with key tags hanging near a brass rod. What does this room store?",
         hint: 'Watch the widths: every bar covers a start and an end, not a single spot for a single key.',
       },
       {
@@ -718,7 +718,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
       },
       {
         prompt:
-          "Set into the landing's wall, a square niche holds a small pile of grey pebbles. What does the pile stand for?",
+          "Set into the landing's wall, a square niche holds a small pile of gray pebbles. What does the pile stand for?",
         hint: 'Something countable is genuinely stored in the recess — the niche is not empty.',
       },
       {
@@ -807,7 +807,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
       },
       {
         prompt:
-          'Letter tiles spell out a word on a rack, then a plain grey tile is deliberately set in place before the next word begins. What is the grey tile doing?',
+          'Letter tiles spell out a word on a rack, then a plain gray tile is deliberately set in place before the next word begins. What is the gray tile doing?',
         hint: 'A real tile occupies that spot on purpose; it separates words rather than leaving a hole.',
       },
     ],
@@ -821,7 +821,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
     lead: {
       imagePath: '/assets/memory-language/cipher/prop/board-loose-slat-tray-sheet.webp',
       imageAlt:
-        'A shallow wooden tray holds five painted slats in different colours, each lying at its own careless angle so ends cross and overlap with no two aligned; the tray simply waits, and nothing has been lifted out or placed anywhere yet.',
+        'A shallow wooden tray holds five painted slats in different colors, each lying at its own careless angle so ends cross and overlap with no two aligned; the tray simply waits, and nothing has been lifted out or placed anywhere yet.',
       imageWidth: 1376,
       imageHeight: 768,
       imageSources: [
@@ -842,12 +842,12 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
     questions: [
       {
         prompt:
-          'Five coloured slats lie tossed at random angles in a wooden tray beside the booking board. What does the tray hold?',
+          'Five colored slats lie tossed at random angles in a wooden tray beside the booking board. What does the tray hold?',
         hint: 'Check whether the slats follow any order at all before a single one reaches the board.',
       },
       {
         prompt:
-          'A grey trough offers exactly three box slots with an exit ramp, and as a new box arrives the oldest slides out. What is the trough keeping?',
+          'A gray trough offers exactly three box slots with an exit ramp, and as a new box arrives the oldest slides out. What is the trough keeping?',
         hint: 'Count the slots: the capacity never grows, so something must leave for each arrival.',
       },
       {
@@ -887,7 +887,7 @@ export const MEMORY_LANGUAGE_CHAPTERS: readonly MemoryLanguageSeoChapter[] = [
       },
       {
         prompt:
-          'Two mirrored staircase shelves climb toward one centre post, gold trophies rising the same number of steps on each side. What is the furniture keeping?',
+          'Two mirrored staircase shelves climb toward one center post, gold trophies rising the same number of steps on each side. What is the furniture keeping?',
         hint: 'The two sides stay the same size, so the middle is always readable at the post.',
       },
     ],

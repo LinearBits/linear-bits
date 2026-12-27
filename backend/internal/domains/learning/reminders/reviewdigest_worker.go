@@ -265,6 +265,8 @@ func runReviewDigestPassFrom(
 			if len(keys) > 0 {
 				if batchRes, batchErr := batchStore.DecidedBatch(ctx, keys); batchErr == nil {
 					decidedMap = batchRes
+				} else {
+					telemetry.Failure(ctx, "notification.review_digest", batchErr, "stage", "decided_batch")
 				}
 			}
 		}

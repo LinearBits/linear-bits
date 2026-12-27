@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import { useMemo, useState } from 'react';
 import {
   CalendarRangeIcon,
@@ -136,7 +137,7 @@ export function MultiWeekScheduleBuilder({
     setSaving(true);
     setError(null);
     try {
-      const title = `${schedule.config.weeks}-Week Interview Schedule (${schedule.totalProblems} problems)`;
+      const title = `${schedule.config.weeks}-Week Interview Schedule (${countLabel(schedule.totalProblems, 'problem')})`;
       const plan = await repo.create(title, [...schedule.itemIds], {
         origin: 'generated',
         generationParams: {
@@ -203,6 +204,8 @@ export function MultiWeekScheduleBuilder({
                   tabIndex={0}
                   key={preset}
                   type="button"
+                  aria-pressed={weeks === preset}
+                  aria-label={`${preset} weeks`}
                   onClick={() => setWeeks(preset)}
                   className={cn(
                     'rounded border px-2 py-0.5 font-mono text-[11px] transition',
@@ -329,7 +332,13 @@ export function MultiWeekScheduleBuilder({
               id="mw-only-unlocked"
               name="mw-only-unlocked"
               type="checkbox"
-              checked={onlyUnlocked}
+              checked={effectiveOnlyUnlocked}
+              disabled={hasLockedCatalogItems}
+              title={
+                hasLockedCatalogItems
+                  ? 'Your plan cannot open every problem, so locked ones are always left out.'
+                  : undefined
+              }
               onChange={(e) => setOnlyUnlocked(e.target.checked)}
               className="rounded accent-accent"
             />
@@ -342,10 +351,13 @@ export function MultiWeekScheduleBuilder({
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-1 font-semibold text-ink">
               <SparklesIcon className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              {schedule.totalProblems} problems across {schedule.weekBuckets.length}{' '}
-              {schedule.weekBuckets.length === 1 ? 'week' : 'weeks'}
+              {schedule.totalProblems === 0
+                ? 'No problems match. Add a difficulty or turn off Skip solved.'
+                : `${countLabel(schedule.totalProblems, 'problem')} across ${countLabel(schedule.weekBuckets.length, 'week')}`}
             </span>
-            <span className="font-mono text-ink2">~{totalHours} hrs total</span>
+            {schedule.totalProblems > 0 ? (
+              <span className="font-mono text-ink2">~{totalHours} hrs total</span>
+            ) : null}
             <span className="font-mono text-ink3">
               <span className="text-good">{schedule.difficultyCounts.Easy}E</span> ·{' '}
               <span className="text-warn">{schedule.difficultyCounts.Medium}M</span> ·{' '}
@@ -355,6 +367,7 @@ export function MultiWeekScheduleBuilder({
           <button
             tabIndex={0}
             type="button"
+            aria-expanded={previewExpanded}
             onClick={() => setPreviewExpanded((v) => !v)}
             className="inline-flex items-center gap-1 font-medium text-accent hover:underline"
           >
@@ -377,7 +390,7 @@ export function MultiWeekScheduleBuilder({
                 <div className="flex items-center justify-between font-semibold text-ink">
                   <span>{bucket.label}</span>
                   <span className="font-mono text-[11px] font-normal text-ink3">
-                    {bucket.itemIds.length} probs · ~
+                    {countLabel(bucket.itemIds.length, 'problem')} · ~
                     {Math.round((bucket.totalMinutes / 60) * 10) / 10}h
                   </span>
                 </div>
@@ -393,7 +406,11 @@ export function MultiWeekScheduleBuilder({
           </div>
         ) : null}
 
-        {error ? <p className="m-0 text-xs text-bad">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="m-0 text-xs text-bad">
+            {error}
+          </p>
+        ) : null}
 
         <div className="flex flex-wrap items-center gap-2">
           <button

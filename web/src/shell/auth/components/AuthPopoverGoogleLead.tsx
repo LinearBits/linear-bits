@@ -46,6 +46,8 @@ export function AuthPopoverGoogleLead({
         {s.continueLegalPrefix}{' '}
         <a
           href={legalPageHref('terms')}
+          target="_blank"
+          rel="noopener noreferrer"
           className="auth-popover-link font-semibold underline underline-offset-2"
         >
           {LEGAL_PAGES.terms.label}
@@ -53,6 +55,8 @@ export function AuthPopoverGoogleLead({
         {s.signupLegalJoin}{' '}
         <a
           href={legalPageHref('privacy')}
+          target="_blank"
+          rel="noopener noreferrer"
           className="auth-popover-link font-semibold underline underline-offset-2"
         >
           {LEGAL_PAGES.privacy.label}

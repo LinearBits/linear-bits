@@ -133,6 +133,27 @@ describe('Mistake Journal (#13), Streak Freeze (#14), and Billing ROI (#19)', ()
     expect(reviewBtn.disabled).toBe(false);
   });
 
+  it('#13 offers Try again for a failed load, not for a failed save', async () => {
+    apiMocks.listMistakeJournal
+      .mockResolvedValueOnce({ ok: false, status: 503, error: 'Journal is down' })
+      .mockResolvedValue({ ok: true, status: 200, data: { dueCount: 0, entries: [] } });
+    apiMocks.createMistakeJournalEntry.mockResolvedValue({
+      ok: false,
+      status: 500,
+      error: 'Save failed',
+    });
+    render(<SpacedMistakeJournalSection />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+
+    fireEvent.click(screen.getByRole('button', { name: /Log mistake/i }));
+    fireEvent.click(screen.getByTestId('mistake-ai-synthesize-btn'));
+    const form = screen.getByTestId('mistake-ai-synthesize-btn').closest('form')!;
+    fireEvent.submit(form);
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('Save failed'));
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('#14 computeDayStreak bridges freeze days without counting freeze days as active study days', () => {
     const now = new Date(2026, 6, 9);
     const ago = (n: number) => dayKey(new Date(now.getTime() - n * 86_400_000));

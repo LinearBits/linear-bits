@@ -9,6 +9,9 @@
  */
 import { cleanOptionalText, cleanText, clampInt, isFiniteNumber, isId, isObj } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
+import { TIMER_TEMPLATES } from './timerTemplates';
+
+export { STUDY_TIMER_TEMPLATE_ID } from './timerTemplates';
 
 export interface TimerStage {
   id: string;
@@ -43,186 +46,33 @@ export interface TimerState {
   hostClockOffset?: number | null;
 }
 
-export interface TimerTemplate {
-  id: string;
-  label: string;
-  blurb: string;
-  stages: Omit<TimerStage, 'id'>[];
-}
-
-/** The template a problem's study canvas starts the timer on. */
-export const STUDY_TIMER_TEMPLATE_ID = 'study-problem-45';
-
-export const TIMER_TEMPLATES: TimerTemplate[] = [
-  {
-    id: 'technical-60',
-    label: 'Technical · 60 min',
-    blurb: 'Classic coding loop: warm-up, problem, implementation, review, wrap-up.',
-    stages: [
-      {
-        name: 'Introduction & Warmup',
-        minutes: 5,
-        description: 'Set expectations, introductions, and candidate background.',
-      },
-      {
-        name: 'Problem Statement & Questions',
-        minutes: 10,
-        description: 'Present the problem, clarify requirements, discuss edge cases.',
-      },
-      {
-        name: 'Technical Implementation',
-        minutes: 30,
-        description: 'Hands-on coding, live problem solving, and architecture design.',
-      },
-      {
-        name: 'Testing & Optimization',
-        minutes: 10,
-        description: 'Walk through test cases, analyze time/space complexity, optimize.',
-      },
-      {
-        name: 'Candidate Q&A & Wrap-up',
-        minutes: 5,
-        description: 'Answer candidate questions about team, role, and next steps.',
-      },
-    ],
-  },
-  {
-    id: STUDY_TIMER_TEMPLATE_ID,
-    label: 'Study a problem · 45 min',
-    blurb: 'The study canvas, column by column: read, watch, write, explain, remember.',
-    stages: [
-      {
-        name: 'Read it',
-        minutes: 5,
-        description: 'Read the brief and the cases; name the pattern before you peek.',
-      },
-      {
-        name: 'Watch it run',
-        minutes: 8,
-        description: 'Step the replay beside its code; say what each lit line does.',
-      },
-      {
-        name: 'Write it yourself',
-        minutes: 20,
-        description: 'Code it from memory in your scratch, then run the cases.',
-      },
-      {
-        name: 'Explain it',
-        minutes: 7,
-        description: 'Walk the doodles out loud; state the invariant in one sentence.',
-      },
-      {
-        name: 'Remember it',
-        minutes: 5,
-        description: 'Visit the memory room and scene; tie the picture to the trick.',
-      },
-    ],
-  },
-  {
-    id: 'system-design-45',
-    label: 'System design · 45 min',
-    blurb: 'Requirements, high-level design, deep dive, trade-offs.',
-    stages: [
-      {
-        name: 'Requirements & Scope',
-        minutes: 8,
-        description: 'Functional and non-functional requirements, scale estimates.',
-      },
-      {
-        name: 'High-level Design',
-        minutes: 12,
-        description: 'Core components, data flow, APIs, storage choices.',
-      },
-      {
-        name: 'Deep Dive',
-        minutes: 15,
-        description: 'Pick the hardest component and go deep: consistency, failure modes.',
-      },
-      {
-        name: 'Trade-offs & Scaling',
-        minutes: 7,
-        description: 'Bottlenecks, caching, sharding, what you would change.',
-      },
-      { name: 'Wrap-up', minutes: 3, description: 'Candidate questions and next steps.' },
-    ],
-  },
-  {
-    id: 'behavioral-30',
-    label: 'Behavioral · 30 min',
-    blurb: 'STAR stories across ownership, conflict and growth.',
-    stages: [
-      {
-        name: 'Intro & Role Context',
-        minutes: 4,
-        description: 'Who we are, what the role needs, how the conversation flows.',
-      },
-      {
-        name: 'Ownership Story',
-        minutes: 8,
-        description: 'A project they drove end to end. Situation, task, action, result.',
-      },
-      {
-        name: 'Conflict & Collaboration',
-        minutes: 8,
-        description: 'Disagreement with a peer or manager and how it resolved.',
-      },
-      {
-        name: 'Growth & Feedback',
-        minutes: 6,
-        description: 'Hard feedback received and what changed afterwards.',
-      },
-      { name: 'Candidate Questions', minutes: 4, description: 'Their questions, next steps.' },
-    ],
-  },
-  {
-    id: 'pair-programming-50',
-    label: 'Pair programming · 50 min',
-    blurb: 'Build a small feature together in a real codebase.',
-    stages: [
-      {
-        name: 'Codebase Tour',
-        minutes: 8,
-        description: 'Walk the repo, run the tests, explain the task.',
-      },
-      { name: 'Plan Together', minutes: 7, description: 'Agree the approach and the first slice.' },
-      {
-        name: 'Build',
-        minutes: 25,
-        description: 'Candidate drives; interviewer navigates and asks why.',
-      },
-      {
-        name: 'Review & Refactor',
-        minutes: 7,
-        description: 'Read the diff back, name the next improvements.',
-      },
-      { name: 'Wrap-up', minutes: 3, description: 'Questions and next steps.' },
-    ],
-  },
-  {
-    id: 'phone-screen-30',
-    label: 'Phone screen · 30 min',
-    blurb: 'Quick calibration: background, one problem, questions.',
-    stages: [
-      { name: 'Background', minutes: 7, description: 'Recent work, what they are looking for.' },
-      {
-        name: 'Coding Problem',
-        minutes: 18,
-        description: 'One medium problem, talk through the approach first.',
-      },
-      { name: 'Questions', minutes: 5, description: 'Their questions about the team and process.' },
-    ],
-  },
-];
-
 export const DEFAULT_TIMER_TEMPLATE_ID = 'technical-60';
-const MAX_STAGES = 12;
-const MAX_MINUTES = 180;
+export const MAX_STAGES = 12;
+export const MAX_MINUTES = 180;
 
 export function templateStages(templateId: string): TimerStage[] {
   const template =
     TIMER_TEMPLATES.find((item) => item.id === templateId) ??
     TIMER_TEMPLATES.find((item) => item.id === DEFAULT_TIMER_TEMPLATE_ID)!;
   return template.stages.map((stage, index) => ({ ...stage, id: `${template.id}-${index}` }));
+}
+
+/** Usable stages from stored or sent data: named, within the limits, never more than fit. */
+export function readTimerStages(raw: unknown): Omit<TimerStage, 'id'>[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .flatMap((stage: Partial<TimerStage> | null) => {
+      const name = cleanText(stage?.name, 60);
+      if (!name) return [];
+      return [
+        {
+          name,
+          minutes: clampInt(Number(stage?.minutes), 1, MAX_MINUTES),
+          description: cleanOptionalText(stage?.description, 160),
+        },
+      ];
+    })
+    .slice(0, MAX_STAGES);
 }
 
 export function initialTimerState(): TimerState {
@@ -276,6 +126,8 @@ export type TimerAction =
   | { type: 'select'; idx: number }
   | { type: 'addMinutes'; minutes: number }
   | { type: 'applyTemplate'; templateId: string }
+  /** A schedule only this host has, so its stages travel with it. */
+  | { type: 'applyStages'; templateId: string; stages: Omit<TimerStage, 'id'>[] }
   | { type: 'addStage'; id: string; name: string; minutes: number }
   | { type: 'removeStage'; id: string }
   | { type: 'updateStage'; id: string; name?: string; minutes?: number; description?: string }
@@ -298,6 +150,15 @@ function isTimerAction(value: unknown): value is TimerAction {
       return isFiniteNumber(value.minutes);
     case 'applyTemplate':
       return typeof value.templateId === 'string';
+    case 'applyStages':
+      return (
+        isId(value.templateId) &&
+        Array.isArray(value.stages) &&
+        value.stages.every(
+          (stage) =>
+            isObj(stage) && typeof stage.name === 'string' && isFiniteNumber(stage.minutes),
+        )
+      );
     case 'addStage':
       return isId(value.id) && typeof value.name === 'string' && isFiniteNumber(value.minutes);
     case 'removeStage':
@@ -460,6 +321,19 @@ function reduceTimerOnHostClock(state: TimerState, action: TimerAction, now: num
         ? action.templateId
         : DEFAULT_TIMER_TEMPLATE_ID;
       return enterStage({ ...state, templateId, stages, log: [] }, 0, false, now);
+    }
+    case 'applyStages': {
+      const stages = readTimerStages(action.stages).map((stage, index) => ({
+        ...stage,
+        id: `${action.templateId.slice(0, 48)}-${index}`,
+      }));
+      if (stages.length === 0) return state;
+      return enterStage(
+        { ...state, templateId: action.templateId, stages, log: [] },
+        0,
+        false,
+        now,
+      );
     }
     case 'addStage': {
       if (state.stages.length >= MAX_STAGES) return state;

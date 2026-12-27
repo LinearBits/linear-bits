@@ -22,7 +22,7 @@ export function CodeBlueprintOverlay({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target;
-      if (isEditableTarget(target)) return;
+      if (isEditableTarget(target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'b' || e.key === 'B') {
         e.preventDefault();
         onClose();

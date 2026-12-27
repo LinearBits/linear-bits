@@ -48,12 +48,10 @@ export const WeeklyTimelineHeatmap = memo(function WeeklyTimelineHeatmap({
       </div>
 
       {/* 24-hour ruler */}
-      <div className="mb-1.5 flex pl-14 pr-1 text-[0.625rem] tabular-nums text-ink3">
-        <span className="w-1/4">00:00</span>
-        <span className="w-1/4 text-center">06:00</span>
-        <span className="w-1/4 text-center">12:00</span>
-        <span className="w-1/4 text-center">18:00</span>
-        <span className="w-0 text-right">24:00</span>
+      <div className="mb-1.5 flex justify-between pl-14 text-[0.625rem] tabular-nums text-ink3">
+        {['00:00', '06:00', '12:00', '18:00', '24:00'].map((hour) => (
+          <span key={hour}>{hour}</span>
+        ))}
       </div>
 
       {/* 7-day rows */}

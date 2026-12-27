@@ -204,19 +204,27 @@ export type EntityDynamicDefault =
 /** Automatic selection policy for `ref` fields when opening a new record form. */
 export type EntityRefAutoSelect = 'default' | 'sole';
 
-/** Quick-fill starter preset offered at the top of an entity create form. */
+/**
+ * Quick-fill starter preset offered at the top of an entity create form. A
+ * string value may be a moving date (`@today+30d`, `@monthEnd`,
+ * `@next:mondayT09:00`) or hold one in text (`{{@month}}`).
+ */
 export interface EntityFormPreset {
   readonly id: string;
   readonly label: string;
   readonly description?: string | undefined;
+  /** Groups the choices when there are many: "Services", "Retail". */
+  readonly category?: string | undefined;
   readonly values: Readonly<Record<string, unknown>>;
 }
 
-/** One-click operational starter record offered in an entity surface's template gallery. */
+/** One-click operational starter record offered in an entity surface's template gallery. Moving dates work as in presets. */
 export interface EntityStarterTemplate {
   readonly id: string;
   readonly label: string;
   readonly description?: string | undefined;
+  /** Groups the choices when there are many: "Services", "Retail". */
+  readonly category?: string | undefined;
   /** Field compared case-insensitively to detect already-added rows (defaults to surface `titleField`). */
   readonly matchField?: string | undefined;
   readonly payload: Readonly<Record<string, unknown>>;
@@ -346,8 +354,12 @@ export interface EntitySurface {
   readonly backendModules?: readonly string[] | undefined;
   /** Quick-fill form presets shown on new-record forms. */
   readonly presets?: readonly EntityFormPreset[] | undefined;
+  /** Presets kept in their own chunk and read when a create form opens. Use it for more than a few. */
+  readonly loadPresets?: (() => Promise<readonly EntityFormPreset[]>) | undefined;
   /** One-click starter templates installable into this entity table. */
   readonly starterTemplates?: readonly EntityStarterTemplate[] | undefined;
+  /** Starters kept in their own chunk and read when their gallery opens. */
+  readonly loadStarterTemplates?: (() => Promise<readonly EntityStarterTemplate[]>) | undefined;
 }
 
 export type LazyComponentModule<P = Record<string, never>> = {

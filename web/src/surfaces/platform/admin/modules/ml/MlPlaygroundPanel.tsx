@@ -1,3 +1,4 @@
+import { chordHint } from '@/lib/utils/keyboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
@@ -157,7 +158,7 @@ export function MlPlaygroundPanel({
           >
             <RotateCcwIcon className="h-3.5 w-3.5" aria-hidden="true" /> Reset sample
           </button>
-          <span className="text-[10px] text-ink3">⌘↵ runs</span>
+          <span className="text-[10px] text-ink3">{chordHint('⌘↵')} runs</span>
         </div>
       </section>
 

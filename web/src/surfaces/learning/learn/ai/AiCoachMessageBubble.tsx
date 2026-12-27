@@ -9,7 +9,8 @@ import {
   XCircleIcon,
 } from 'lucide-react';
 import { RawJsonView } from '@linearbits/design/ui/RawJsonView';
-import { clipboardWriteSupported, copyText } from '@/platform/clipboard';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
+import { clipboardWriteSupported } from '@/platform/clipboard';
 import type {
   AiCoachMessage,
   AiCoachPendingConfirmation,
@@ -45,7 +46,7 @@ function splitCodeFences(content: string): TextSegment[] {
 }
 
 function CodeBlock({ lang, body }: { lang?: string; body: string }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback(1500);
   const canCopy = clipboardWriteSupported();
   return (
     <div className="my-2 overflow-hidden rounded-md border border-edge bg-surface-100">
@@ -56,14 +57,7 @@ function CodeBlock({ lang, body }: { lang?: string; body: string }) {
             tabIndex={0}
             type="button"
             className="inline-flex items-center gap-1 text-ink2 transition hover:text-ink"
-            onClick={() => {
-              void copyText(body).then((ok) => {
-                if (ok) {
-                  setCopied(true);
-                  setTimeout(() => setCopied(false), 1500);
-                }
-              });
-            }}
+            onClick={() => void copy(body)}
           >
             <CopyIcon className="size-3" aria-hidden="true" />
             {copied ? 'Copied' : 'Copy'}

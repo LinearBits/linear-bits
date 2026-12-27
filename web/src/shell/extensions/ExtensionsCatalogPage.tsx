@@ -17,6 +17,7 @@ import { installedPluginPacks, packCoursesByPackId } from '@/lib/extensions/inst
 import { inTreePlatformModules } from '@/lib/extensions/installedPacks';
 import { addonsForModule, installedAddons } from '@/lib/extensions/addons';
 import { packStatus, type PackStatusTarget } from '@/lib/extensions/packStatus';
+import { shortcutHint } from '@/lib/utils/keyboard';
 import { countLabel } from '@/lib/utils/plural';
 import { useExtensionHostServices } from './ExtensionFrame';
 import { CatalogDensityToggle, type CatalogDensity } from './CatalogDensityToggle';
@@ -107,7 +108,8 @@ function modulePills(mod: PlatformModule): string[] {
       `${mod.studioActions.length} studio ${mod.studioActions.length === 1 ? 'action' : 'actions'}`,
     );
   }
-  if (mod.commands?.length || mod.searchProviders?.length) pills.push('⌘K search');
+  if (mod.commands?.length || mod.searchProviders?.length)
+    pills.push(`${shortcutHint('K')} search`);
   if (mod.languages?.length) {
     pills.push(`${mod.languages.length} ${mod.languages.length === 1 ? 'language' : 'languages'}`);
   }

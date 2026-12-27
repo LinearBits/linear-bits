@@ -9,6 +9,8 @@ import {
   isExtensionEnabled,
 } from '@/lib/extensions/contributions';
 import { useExtensionViewerAccess } from '@/hooks/useExtensionViewerAccess';
+import { keyCapLabel } from '@/lib/utils/keyboard';
+import { useBackdropDismiss } from '@/lib/utils/useBackdropDismiss';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { openGlobalSearch } from '@/lib/search/searchEvents';
 import { chromeText } from '../chromeUi';
@@ -97,6 +99,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
   const filterInputRef = useRef<HTMLInputElement | null>(null);
   const [filter, setFilter] = useState('');
   const extensionAccess = useExtensionViewerAccess();
+  const backdrop = useBackdropDismiss<HTMLDivElement>(onClose);
   useFocusTrap(true, panelRef, {
     onEscape: onClose,
     initialFocusSelector: 'button[aria-label="Close keyboard shortcuts"]',
@@ -153,7 +156,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
   return (
     <div
       className="shortcuts-overlay fixed inset-0 z-[80] grid place-items-center bg-bg/70 p-4 backdrop-blur-md"
-      onClick={onClose}
+      {...backdrop}
       onKeyDown={(e) => {
         if (e.key === '?' && document.activeElement !== filterInputRef.current) {
           e.preventDefault();
@@ -179,9 +182,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
                 Keyboard shortcuts
               </h2>
               <p className={cn('truncate text-ink3', chromeText.xs)}>
-                {isApple
-                  ? 'Move faster through the workspace.'
-                  : 'Use Ctrl where ⌘ is shown on Windows/Linux.'}
+                Move faster through the workspace.
               </p>
             </div>
           </div>
@@ -231,7 +232,7 @@ export function ShortcutsOverlay({ onClose }: { onClose: () => void }) {
           viewportClassName="ws-scroll p-3"
         >
           {sections.length === 0 ? (
-            <p className={cn('py-6 text-center text-ink3', chromeText.sm)}>
+            <p role="status" className={cn('py-6 text-center text-ink3', chromeText.sm)}>
               No shortcuts match &ldquo;{filter.trim()}&rdquo;.
             </p>
           ) : (
@@ -290,7 +291,7 @@ function ShortcutSection({ title, shortcuts }: { title: string; shortcuts: Short
                     chromeText.xs,
                   )}
                 >
-                  {key}
+                  {keyCapLabel(key)}
                 </kbd>
               ))}
             </span>

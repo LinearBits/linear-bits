@@ -18,6 +18,16 @@ import {
 import { authStrings as s } from '../strings';
 import { AccountMenuSubmenu } from './AccountMenuRows';
 
+/** Names the year when it is not this one: an annual plan renews on today's month and day. */
+function formatPeriodEnd(iso: string): string {
+  const end = new Date(iso);
+  return end.toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    ...(end.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }),
+  });
+}
+
 export function AuthUserMenuIdentity({
   signedIn,
   profile,
@@ -84,10 +94,7 @@ export function AuthUserMenuIdentity({
                       {['active', 'trialing'].includes(profile.subscription_status ?? '')
                         ? 'Renews'
                         : 'Access until'}{' '}
-                      {new Date(profile.current_period_end).toLocaleDateString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
+                      {formatPeriodEnd(profile.current_period_end)}
                     </span>
                   ) : null}
                 </span>

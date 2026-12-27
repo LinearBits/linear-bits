@@ -552,3 +552,62 @@ def test_pinned_https_connection_reuses_cached_ssl_context(
         assert c1._context is c2._context
     finally:
         llm_support._default_ssl_context.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("provider", "response"),
+    [
+        (
+            "openai-compatible",
+            {"choices": [{"message": {"content": '{"name": "Jo'}, "finish_reason": "length"}]},
+        ),
+        (
+            "anthropic",
+            {"content": [{"type": "text", "text": '{"name": "Jo'}], "stop_reason": "max_tokens"},
+        ),
+        (
+            "gemini",
+            {
+                "candidates": [
+                    {"content": {"parts": [{"text": '{"name": "Jo'}]}, "finishReason": "MAX_TOKENS"}
+                ]
+            },
+        ),
+    ],
+)
+def test_truncated_llm_response_names_max_tokens(provider: str, response: dict[str, Any]) -> None:
+    parser = LLMResumeParser(_config(provider), 1, transport=lambda *_: response)
+    with pytest.raises(LLMResponseError, match="max_tokens"):
+        parser.parse("Jordan Lee")
+
+
+def test_saved_providers_load_while_dns_is_down_but_new_ones_are_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "llm.json"
+    entry = {
+        "slug": "work",
+        "name": "Work",
+        "provider": "openai-compatible",
+        "enabled": True,
+        "baseUrl": "https://api.example.com/v1",
+        "model": "m",
+        "options": {},
+    }
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+
+    def no_dns(*_args: Any, **_kwargs: Any) -> list[Any]:
+        raise ValueError("baseUrl hostname could not be resolved")
+
+    monkeypatch.setattr(llm_module, "_resolve_host_ips", no_dns)
+    store = LLMConfigStore(path)
+    saved = store.get("work")
+    assert saved is not None
+    with pytest.raises(ValueError, match="could not be resolved"):
+        store.upsert(saved)
+
+    entry["baseUrl"] = "https://169.254.169.254/latest"
+    path.write_text(json.dumps([entry]), encoding="utf-8")
+    monkeypatch.undo()
+    with pytest.raises(ValueError, match="private, link-local"):
+        LLMConfigStore(path)

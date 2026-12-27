@@ -323,7 +323,7 @@ func (h *Handler) handleCreatePage(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var in pageInput
 	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this page is over the 2 MB save limit; shorten it or split it")
 		return
 	}
 	page, err := h.createPageWithAudit(r.Context(), actor, audit.RequestMetaFromRequest(r), in)
@@ -342,7 +342,7 @@ func (h *Handler) handleUpdatePage(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 2<<20)
 	var raw pageUpdateInput
 	if err := json.NewDecoder(r.Body).Decode(&raw); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
+		httputil.WriteDecodeErr(w, err, "invalid json", "this page is over the 2 MB save limit; shorten it or split it")
 		return
 	}
 	in, err := raw.fullPageInput()

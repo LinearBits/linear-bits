@@ -35,7 +35,11 @@ export function MemoryAlphabetContentStarters({
     'shape-first': t.shape,
     wordplay: t.wordplay,
     remix: t.remix,
-  };
+    animals: t.animals,
+    home: t.home,
+    trip: t.trip,
+    treats: t.treats,
+  } satisfies Record<MemoryAlphabetTemplateId, string>;
   return (
     <details
       className="mas-starters"

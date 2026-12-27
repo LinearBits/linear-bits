@@ -40,7 +40,8 @@ export function Chip({
   const safeTone = normalizeUiTone(tone);
   const ToneIcon = TONE_ICON[safeTone];
   // Default: show the tone icon for label chips; skip for numeric/mono chips.
-  const node = icon === undefined ? !mono && <ToneIcon className="design-chip__glyph" /> : icon;
+  const node =
+    icon === undefined ? !mono && <ToneIcon className="design-chip__glyph size-3" /> : icon;
 
   return (
     <span

@@ -21,7 +21,6 @@ import { cn } from '@/lib/utils/cn';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { recallEcho, rememberEcho, useEchoVersion } from '../privateEcho';
 import {
-  RETRO_TEMPLATES,
   RETRO_TOOL,
   cardVotes,
   retroMasked,
@@ -33,6 +32,7 @@ import {
 import { RetroCardComposer, RetroCardView } from './RetroCardView';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
+import { RetroTemplatePicker } from './RetroTemplatePicker';
 
 const PHASES: { id: RetroPhase; label: string; icon: typeof PencilIcon }[] = [
   { id: 'write', label: 'Write', icon: PencilIcon },
@@ -221,21 +221,7 @@ export function RetroBoard() {
         <span className="tk-row">
           {room.isHost ? (
             <>
-              <select
-                className="tk-select"
-                style={{ width: 'auto' }}
-                aria-label="Retro template"
-                value={state.templateId}
-                onChange={(event) =>
-                  dispatch({ type: 'setTemplate', templateId: event.target.value })
-                }
-              >
-                {RETRO_TEMPLATES.map((template) => (
-                  <option key={template.id} value={template.id}>
-                    {template.label}
-                  </option>
-                ))}
-              </select>
+              <RetroTemplatePicker state={state} dispatch={dispatch} />
               <Btn
                 size="sm"
                 aria-pressed={state.blind}

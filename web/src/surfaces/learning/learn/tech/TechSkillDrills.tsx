@@ -9,18 +9,18 @@ import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext
 import { useWorkspaceNavigation } from '@/store/workspace';
 import type { TechPrepController } from './useTechPrepController';
 
-export function useTechCopy(): { copied: boolean; copy: (text: string) => void } {
+export function useTechCopy(): { copied: boolean; copy: (text: string) => Promise<boolean> } {
   const { copied, copy: copyWithFeedback } = useCopyFeedback(1600);
   const { push: pushToast } = useToast();
   const copy = useCallback(
-    (text: string) => {
+    async (text: string) => {
       if (!clipboardWriteSupported()) {
         pushToast("Couldn't copy — clipboard unavailable.", 'bad');
-        return;
+        return false;
       }
-      void copyWithFeedback(text).then((ok) => {
-        if (!ok) pushToast("Couldn't copy to the clipboard.", 'bad');
-      });
+      const ok = await copyWithFeedback(text);
+      if (!ok) pushToast("Couldn't copy to the clipboard.", 'bad');
+      return ok;
     },
     [copyWithFeedback, pushToast],
   );

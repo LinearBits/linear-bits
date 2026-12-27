@@ -282,3 +282,41 @@ func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testi
 		t.Fatal("expected defaultClient to rebuild when AllowLoopback changes")
 	}
 }
+
+func TestDiscoverReadsEveryPageOfPromptsAndTemplates(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			ID     int    `json:"id"`
+			Method string `json:"method"`
+			Params struct {
+				Cursor string `json:"cursor"`
+			} `json:"params"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		result := map[string]any{}
+		switch req.Method {
+		case "initialize":
+			result = map[string]any{"protocolVersion": "2025-11-25", "capabilities": map[string]any{"resources": map[string]any{}, "prompts": map[string]any{}}}
+		case "notifications/initialized":
+			w.WriteHeader(http.StatusAccepted)
+			return
+		case "prompts/list":
+			result = map[string]any{"prompts": []any{map[string]any{"name": "one" + req.Params.Cursor}}}
+		case "resources/templates/list":
+			result = map[string]any{"resourceTemplates": []any{map[string]any{"name": "t", "uriTemplate": "x://{a}"}}}
+		}
+		if req.Params.Cursor == "" && req.Method != "initialize" {
+			result["nextCursor"] = "2"
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"jsonrpc": "2.0", "id": req.ID, "result": result})
+	}))
+	defer srv.Close()
+	disc, err := (&Client{Endpoint: srv.URL, AllowLoopback: true}).Discover(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(disc.Prompts) != 2 || disc.Prompts[1].Name != "one2" || len(disc.ResourceTemplates) != 2 {
+		t.Fatalf("later pages were dropped: prompts=%+v templates=%+v", disc.Prompts, disc.ResourceTemplates)
+	}
+}

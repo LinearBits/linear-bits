@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -46,9 +47,9 @@ func validMemberCreativeDocument(kind, id string, raw json.RawMessage) bool {
 		return false
 	}
 	if kind == "article" {
-		return data.Slug == id && strings.TrimSpace(data.Title) != "" && len(data.Title) <= 200
+		return data.Slug == id && strings.TrimSpace(data.Title) != "" && utf8.RuneCountInString(data.Title) <= 200
 	}
-	return data.ID == id && strings.TrimSpace(data.Name) != "" && len(data.Name) <= 200 && strings.HasPrefix(data.URL, "https://")
+	return data.ID == id && strings.TrimSpace(data.Name) != "" && utf8.RuneCountInString(data.Name) <= 200 && strings.HasPrefix(data.URL, "https://")
 }
 
 func (h *Handler) memberCreativeStorage(_ http.ResponseWriter) memberCreativeDocumentStore {
@@ -74,7 +75,7 @@ func (h *Handler) handleMemberCreativeDocuments(w http.ResponseWriter, r *http.R
 	}
 	items, err := store.List(r.Context(), actor.ID, kind)
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "studio documents unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "studio documents unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, items)
@@ -96,7 +97,11 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 	}
 	var input memberCreativeDocument
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, (1<<20)+4096))
-	if err != nil || json.Unmarshal(body, &input) != nil || input.Revision < 0 || (input.ID != "" && input.ID != id) {
+	if err != nil {
+		writeStudioDecodeError(w, err, "invalid document payload")
+		return
+	}
+	if json.Unmarshal(body, &input) != nil || input.Revision < 0 || (input.ID != "" && input.ID != id) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid document payload")
 		return
 	}
@@ -116,7 +121,7 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 			return
 		}
 		if err != nil {
-			httputil.WriteErr(w, http.StatusServiceUnavailable, "document could not be saved")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "document could not be saved")
 			return
 		}
 		httputil.WriteJSON(w, http.StatusOK, memberCreativeDocument{ID: id, Document: input.Document, Revision: next})
@@ -129,7 +134,7 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 	if err := store.Delete(r.Context(), actor.ID, kind, id, input.Revision); errors.Is(err, errMemberScriptConflict) {
 		httputil.WriteErr(w, http.StatusConflict, "document changed in another session")
 	} else if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "document could not be deleted")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "document could not be deleted")
 	} else {
 		w.WriteHeader(http.StatusNoContent)
 	}

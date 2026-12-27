@@ -99,7 +99,7 @@ func (h *Handler) handleStorageOAuthStart(w http.ResponseWriter, r *http.Request
 	}
 	verifierEnc, err := sharedcrypto.EncryptSecretScoped(verifier, storageOAuthStateScope(p.ID, provider, state))
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption not configured")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "secret encryption not configured")
 		return
 	}
 	expiresAt := time.Now().UTC().Add(storageOAuthStateTTL)
@@ -287,12 +287,12 @@ func (h *Handler) handleS3StorageIntegration(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if err := testS3Connection(r.Context(), config, credential); err != nil {
-		httputil.WriteErr(w, http.StatusUnprocessableEntity, "S3 connection test failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusUnprocessableEntity, s3TestProblem(err))
 		return
 	}
 	encrypted, err := encryptJSONSecret(credential, storageCredentialScope(p.ID, "s3"))
 	if err != nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption not configured")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "secret encryption not configured")
 		return
 	}
 	publicConfig, _ := json.Marshal(config)
@@ -420,7 +420,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 			return
 		}
 		if err := testS3Connection(r.Context(), normalizedConfig, credential); err != nil {
-			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage connection test failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusUnprocessableEntity, s3TestProblem(err))
 			return
 		}
 	} else {
@@ -431,7 +431,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 		}
 		var credential oauthCredentialPayload
 		if err := decryptJSONSecret(integration.CredentialsEnc, storageCredentialScope(p.ID, provider), &credential); err != nil {
-			httputil.WriteErr(w, http.StatusInternalServerError, "stored storage credential invalid")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "stored storage credential invalid")
 			return
 		}
 		if credential.ExpiresAt.IsZero() && integration.TokenExpiresAt != nil {
@@ -457,7 +457,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 			}
 		}
 		if err := testOAuthStorageConnection(r.Context(), provider, credential.AccessToken); err != nil {
-			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage connection test failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusUnprocessableEntity, "storage connection test failed", "provider", provider)
 			return
 		}
 	}

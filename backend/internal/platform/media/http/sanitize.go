@@ -20,9 +20,7 @@ func SanitizeContentDispositionFilename(name string) string {
 		}
 	}
 	s := b.String()
-	if len(s) > 255 {
-		s = s[:255]
-	}
+	s = clipFilename(s)
 	if s == "" {
 		s = "download"
 	}
@@ -46,10 +44,22 @@ func SafeFilenameForPath(name string) string {
 	if strings.ContainsRune(cleaned, filepath.Separator) {
 		return ""
 	}
-	if len(cleaned) > 255 {
-		cleaned = cleaned[:255]
+	return clipFilename(cleaned)
+}
+
+const maxFilenameBytes = 255
+
+// clipFilename shortens the stem, so a long name keeps its extension and no
+// character is cut in half.
+func clipFilename(name string) string {
+	if len(name) <= maxFilenameBytes {
+		return name
 	}
-	return cleaned
+	ext := filepath.Ext(name)
+	if len(ext) > 32 {
+		ext = ""
+	}
+	return strings.ToValidUTF8(name[:maxFilenameBytes-len(ext)], "") + ext
 }
 
 // SafePathSegment rejects traversal in URL path segments used for tenant/plugin ids.

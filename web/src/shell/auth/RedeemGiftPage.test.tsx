@@ -73,6 +73,16 @@ describe('RedeemGiftPage token transitions', () => {
     expect(screen.queryByText('Failed to fetch')).toBeNull();
   });
 
+  it('retries an invitation that could not be read, but not one that is gone', async () => {
+    fetchStatus
+      .mockResolvedValueOnce({ ok: false, status: 503, error: 'Request failed (503)' })
+      .mockResolvedValueOnce({ ok: false, status: 404, error: 'Invitation expired' });
+    render(<RedeemGiftPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('Invitation expired')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+
   it('sends the invitation token in a POST body, never the URL', async () => {
     fetchStatus.mockResolvedValueOnce({ ok: true, status: 200, data: offer('Pro') });
     render(<RedeemGiftPage />);

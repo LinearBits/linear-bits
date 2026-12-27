@@ -77,6 +77,30 @@ describe('retroLogic', () => {
     expect(reduceRetro(state, { type: 'setTemplate', templateId: 'bogus' }, host)).toBe(state);
   });
 
+  it('takes columns only the host has, and keeps every card', () => {
+    const start = initialRetroState();
+    const state = reduceRetro(
+      start,
+      { type: 'addCard', id: 'c1', columnId: start.columns[2]!.id, text: 'Keep demos' },
+      ada,
+    );
+    const action = {
+      type: 'setColumns',
+      templateId: 'my-1',
+      columns: [
+        { title: 'Surprised us', hint: 'Good or bad' },
+        { title: 'Ask for', hint: '' },
+      ],
+    } as const;
+    expect(reduceRetro(state, { ...action, columns: [...action.columns] }, ada)).toBe(state);
+    const next = reduceRetro(state, { ...action, columns: [...action.columns] }, host);
+    expect(next.columns.map((column) => column.title)).toEqual(['Surprised us', 'Ask for']);
+    expect(next.columns.every((column) => column.accent)).toBe(true);
+    expect(next.cards[0]!.columnId).toBe(next.columns[1]!.id);
+    expect(RETRO_TOOL.isState(next)).toBe(true);
+    expect(reduceRetro(next, { ...action, columns: [] }, host)).toBe(next);
+  });
+
   it('tracks action items and exports markdown sorted by votes', () => {
     const col = initialRetroState().columns[0]!.id;
     let state = reduceRetro(

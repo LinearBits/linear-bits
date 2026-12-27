@@ -23,6 +23,8 @@ import {
   useAdminSaveShortcut,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { REFERRAL_RULE_REASONS } from '@admin/shell/forms/readyReasons';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { useToast } from '@admin/shell/ToastProvider';
 import {
@@ -425,6 +427,12 @@ function SettingsForm({
                   onChange={(event) => setReason(event.target.value)}
                 />
               </Field>
+              <ReasonPicks
+                reasons={REFERRAL_RULE_REASONS}
+                value={reason}
+                maxLength={REFERRAL_REASON_MAX}
+                onPick={setReason}
+              />
               {serverError ? (
                 <p role="alert" className="text-xs text-bad">
                   {serverError}

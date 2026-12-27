@@ -27,7 +27,7 @@ interface State {
   staleExhausted: boolean;
   /** Whether a report raised from here would actually reach a dialog. */
   canReport: boolean;
-  copiedDiagnostics?: boolean;
+  copyDiagnostics?: 'copied' | 'failed' | null;
 }
 
 const PRESERVED_AUTH_KEYS = new Set<string>([
@@ -293,18 +293,17 @@ export class ErrorBoundary extends Component<Props, State> {
       `Stack Trace:`,
       sanitizedStack,
     ].join('\n');
-    try {
-      await writeClipboardText(report);
-      if (this.unmounted) return;
-      this.setState({ copiedDiagnostics: true });
-      if (this.copiedTimer) clearTimeout(this.copiedTimer);
-      this.copiedTimer = setTimeout(() => {
-        this.copiedTimer = null;
-        if (!this.unmounted) this.setState({ copiedDiagnostics: false });
-      }, 2000);
-    } catch {
-      // best-effort
-    }
+    const outcome = await writeClipboardText(report).then(
+      () => 'copied' as const,
+      () => 'failed' as const,
+    );
+    if (this.unmounted) return;
+    this.setState({ copyDiagnostics: outcome });
+    if (this.copiedTimer) clearTimeout(this.copiedTimer);
+    this.copiedTimer = setTimeout(() => {
+      this.copiedTimer = null;
+      if (!this.unmounted) this.setState({ copyDiagnostics: null });
+    }, 2000);
   };
 
   override render() {
@@ -402,6 +401,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <button
                 tabIndex={0}
                 type="button"
+                title="Clears saved layout and view settings, then reloads. Your code and notes stay."
                 onClick={this.handleResetState}
                 className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-bad/50 hover:bg-badbg/30 hover:text-bad active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bad/40"
               >
@@ -427,7 +427,11 @@ export class ErrorBoundary extends Component<Props, State> {
                 onClick={() => void this.handleCopyDiagnostics()}
                 className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
               >
-                {this.state.copiedDiagnostics ? 'Copied Diagnostics!' : 'Copy Diagnostics'}
+                {this.state.copyDiagnostics === 'copied'
+                  ? 'Copied Diagnostics!'
+                  : this.state.copyDiagnostics === 'failed'
+                    ? 'Could not copy'
+                    : 'Copy Diagnostics'}
               </button>
             </div>
           </div>

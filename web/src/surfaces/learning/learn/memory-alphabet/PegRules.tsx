@@ -147,6 +147,7 @@ export function PegRules({ chosenCount, readyPictureCount, onAction }: PegRulesP
           <div
             className="peg-rules__progress"
             role="progressbar"
+            aria-label={progress}
             aria-valuemin={0}
             aria-valuemax={MEMORY_ALPHABET_PEG_COUNT}
             aria-valuenow={chosen}

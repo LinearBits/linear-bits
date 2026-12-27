@@ -268,6 +268,7 @@ export function StoryPanel({
                 type="number"
                 min={1}
                 max={999}
+                aria-label="Sprint capacity"
                 value={tempCapacity}
                 autoFocus
                 onChange={(e) => setTempCapacity(e.target.value)}
@@ -370,6 +371,7 @@ export function StoryPanel({
                 {editing ? (
                   <>
                     <input
+                      aria-label="Story title"
                       value={editText}
                       autoFocus
                       onChange={(e) =>

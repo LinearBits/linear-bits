@@ -19,8 +19,10 @@ vi.mock('@/lib/run', async (importOriginal) => {
 });
 
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
+import { chordHint } from '@/lib/utils/keyboard';
 import { RecallRunBar, type RecallRunLock } from './RecallRunBar';
 
+const RUN = `Run your attempt (${chordHint('⌘⏎')})`;
 const RUN_LOCK: RecallRunLock = {
   wrapGlyph: (glyph) => <ProLockGlyph locked>{glyph}</ProLockGlyph>,
   srSuffix: PRO_LOCK_SR_SUFFIX,
@@ -38,7 +40,7 @@ describe('RecallRunBar wallet check', () => {
         beforeRun={beforeRun}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Run your attempt (⌘⏎)' }));
+    fireEvent.click(screen.getByRole('button', { name: RUN }));
     expect(beforeRun).toHaveBeenCalledOnce();
     expect(run).not.toHaveBeenCalled();
   });
@@ -54,7 +56,7 @@ describe('RecallRunBar wallet check', () => {
         expectedProfileId="user-1"
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Run your attempt (⌘⏎)' }));
+    fireEvent.click(screen.getByRole('button', { name: RUN }));
     expect(run).toHaveBeenCalledWith(
       expect.objectContaining({ meterProblemId: 'two-sum', expectedProfileId: 'user-1' }),
     );
@@ -70,7 +72,7 @@ describe('RecallRunBar wallet check', () => {
         beforeRun={() => true}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Run your attempt (⌘⏎)' }));
+    fireEvent.click(screen.getByRole('button', { name: RUN }));
     expect(run).toHaveBeenCalledOnce();
   });
 
@@ -98,7 +100,7 @@ describe('RecallRunBar wallet check', () => {
     prepareFailure.error = 'Could not build a runnable program.';
     try {
       render(<RecallRunBar lang="go" getCode={() => 'func main() {}'} progress={null} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Run your attempt (⌘⏎)' }));
+      fireEvent.click(screen.getByRole('button', { name: RUN }));
       expect(run).not.toHaveBeenCalled();
       expect(screen.getByText('Could not build a runnable program.')).toBeTruthy();
     } finally {
@@ -118,7 +120,7 @@ describe('RecallRunBar wallet check', () => {
         runLock={RUN_LOCK}
       />,
     );
-    const button = screen.getByRole('button', { name: 'Run your attempt (⌘⏎) (locked)' });
+    const button = screen.getByRole('button', { name: `${RUN} (locked)` });
     expect(button.querySelector('svg.lucide-play')).not.toBeNull();
     expect(button.querySelector('[data-pro-lock="lock"]')).not.toBeNull();
     expect(button.hasAttribute('disabled')).toBe(false);
@@ -128,7 +130,7 @@ describe('RecallRunBar wallet check', () => {
 
   it('shows no lock when the host sets none', () => {
     render(<RecallRunBar lang="go" getCode={() => ''} progress={null} />);
-    const button = screen.getByRole('button', { name: 'Run your attempt (⌘⏎)' });
+    const button = screen.getByRole('button', { name: RUN });
     expect(button.querySelector('[data-pro-lock]')).toBeNull();
   });
 
@@ -137,7 +139,7 @@ describe('RecallRunBar wallet check', () => {
     prepareFailure.error = 'Header inline fallback works.';
     try {
       render(<RecallRunBar lang="go" getCode={() => 'func main() {}'} progress={null} />);
-      fireEvent.click(screen.getByRole('button', { name: 'Run your attempt (⌘⏎)' }));
+      fireEvent.click(screen.getByRole('button', { name: RUN }));
       expect(screen.getByText('Header inline fallback works.')).toBeTruthy();
     } finally {
       prepareFailure.error = null;

@@ -246,6 +246,7 @@ export function HandPanel({
                 type="text"
                 value={myNote}
                 onChange={(e) => onSetNote?.(e.target.value.slice(0, 140))}
+                aria-label="Reasoning for your vote"
                 placeholder="e.g. edge cases, migration risk, schema update..."
                 className="rounded-lg border border-white/60 bg-white/90 px-2 py-1 text-xs font-medium text-slate-800 placeholder-slate-400 outline-none focus:border-cyan-400 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100"
               />
@@ -282,6 +283,7 @@ export function HandPanel({
                   tabIndex={0}
                   type="button"
                   onClick={() => setShowMatrix(false)}
+                  aria-label="Close sizing matrix"
                   className="rounded p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
                 >
                   <XIcon className="h-3.5 w-3.5" />

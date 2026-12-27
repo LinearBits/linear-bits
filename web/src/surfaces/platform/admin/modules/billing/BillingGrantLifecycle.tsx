@@ -17,6 +17,8 @@ import {
   type AdminBillingGrantSource,
 } from '@linearbits/shared/billing/types';
 import { btnCls, dangerCls, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
+import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
+import { GRANT_REVOKE_REASONS } from '@admin/shell/forms/readyReasons';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { mutationErrorMessage } from '@admin/lib/mutationResult';
@@ -443,8 +445,15 @@ export function BillingGrantLifecycle({ refreshKey = 0 }: { refreshKey?: number 
                     value={revokeReason}
                     maxLength={500}
                     onChange={(event) => setRevokeReason(event.target.value)}
-                    placeholder="Required revocation reason"
+                    placeholder="Granted to the wrong account."
                     aria-label="Revocation reason"
+                    aria-required="true"
+                  />
+                  <ReasonPicks
+                    className="order-last basis-full"
+                    reasons={GRANT_REVOKE_REASONS}
+                    value={revokeReason}
+                    onPick={setRevokeReason}
                   />
                   <button
                     tabIndex={0}

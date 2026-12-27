@@ -41,7 +41,7 @@ import { useToolkitRoomOptional } from '../toolkit/toolkitStore';
 import { type ToolkitToolId } from '../toolkit/toolkitCatalog';
 import { useFeatureEnabled, useConsoleConfig } from '../console/consoleConfig';
 import { recommendationLabel } from '../console/interviewDomain';
-import { getRubricTemplate } from '../console/logic/rubricTemplates';
+import { useRubricTemplate } from '../console/logic/rubricLibrary';
 import { scoreRubric } from '../console/logic/scoreRubric';
 import { useStudioSessionActions, useStudioSessionData } from '../console/StudioSessionProvider';
 import { useStudioField } from '../console/studioStore';
@@ -484,9 +484,9 @@ function StudioPanelCalibration() {
   const templatesEnabled = useFeatureEnabled('scorecardTemplates');
   // A toolkit store is mounted on the board stage; without one there is no panel to calibrate with.
   const toolkit = useToolkitRoomOptional();
+  const template = useRubricTemplate(config.rubricTemplateId);
   if (!toolkit) return null;
-  const template = templatesEnabled ? getRubricTemplate(config.rubricTemplateId) : null;
-  const score = scoreRubric(rubric, template);
+  const score = scoreRubric(rubric, templatesEnabled ? template : null);
   return (
     <div className="px-4 pb-4">
       <PanelCalibration

@@ -1,3 +1,4 @@
+import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   BookXIcon,
@@ -27,6 +28,9 @@ import {
 import { LearnWidget } from '../widgets/LearnWidget';
 
 export { synthesizeMistakePostmortem };
+
+/** Entries shown before "Show all". */
+const SHORT_LIST = 8;
 
 const SOURCE_LABELS: Record<MistakeSourceKind, string> = {
   problem: 'Problem',
@@ -70,6 +74,7 @@ export function SpacedMistakeJournalSection({
   } | null>(null);
   const [loading, setLoading] = useState(false);
   const [showResolved, setShowResolved] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [adding, setAdding] = useState(false);
 
   const [sourceKind, setSourceKind] = useState<MistakeSourceKind>('problem');
@@ -84,11 +89,14 @@ export function SpacedMistakeJournalSection({
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
   const pendingIdsRef = useRef<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  /** The list itself could not be read; only this one is worth reloading for. */
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
     setAdding(false);
     setSynthesisNote(null);
     setError(null);
+    setLoadError(null);
   }, [accountKey]);
 
   // Toggling "Show resolved" twice, or a write's follow-up read racing the
@@ -102,14 +110,14 @@ export function SpacedMistakeJournalSection({
     if (seq !== reloadSeq.current) return;
     setLoading(false);
     if (res.ok && res.data) {
-      setError(null);
+      setLoadError(null);
       setEntriesState({
         key: accountKey,
         entries: res.data.entries,
         dueCount: res.data.dueCount,
       });
     } else if (!res.ok) {
-      setError(res.error || 'Could not load mistake journal');
+      setLoadError(res.error || 'Could not load mistake journal');
     }
   }, [accountKey, showResolved]);
 
@@ -203,8 +211,19 @@ export function SpacedMistakeJournalSection({
       'Could not update journal entry',
     );
 
-  const handleDelete = (id: string) =>
-    runEntryMutation(id, () => deleteMistakeJournalEntry(id), 'Could not delete journal entry');
+  const handleDelete = async (entry: MistakeJournalEntry) => {
+    const confirmed = await requestConfirm({
+      title: 'Delete this mistake?',
+      body: `“${entry.title}” and its review history will be deleted. This cannot be undone.`,
+      confirmLabel: 'Delete',
+    });
+    if (!confirmed) return;
+    await runEntryMutation(
+      entry.id,
+      () => deleteMistakeJournalEntry(entry.id),
+      'Could not delete journal entry',
+    );
+  };
 
   return (
     <LearnWidget
@@ -231,6 +250,7 @@ export function SpacedMistakeJournalSection({
             tabIndex={0}
             type="button"
             className="lw-btn"
+            aria-expanded={adding}
             onClick={() => setAdding((v) => !v)}
           >
             <PlusIcon className="h-3.5 w-3.5" aria-hidden />
@@ -239,9 +259,9 @@ export function SpacedMistakeJournalSection({
         </div>
       </div>
 
-      {error ? (
+      {(error ?? loadError) ? (
         <p role="alert" className="mb-2 text-xs text-bad">
-          {error}
+          {error ?? loadError}
         </p>
       ) : null}
 
@@ -293,6 +313,8 @@ export function SpacedMistakeJournalSection({
           <div className="grid gap-2 sm:grid-cols-2">
             <input
               type="text"
+              aria-label="Problem or interview round title"
+              required
               placeholder="Problem or interview round title *"
               value={title}
               maxLength={160}
@@ -301,6 +323,7 @@ export function SpacedMistakeJournalSection({
             />
             <input
               type="text"
+              aria-label="Topic"
               placeholder="Topic (e.g. Graphs, Distributed Cache)"
               value={topic}
               maxLength={100}
@@ -310,6 +333,7 @@ export function SpacedMistakeJournalSection({
           </div>
           <input
             type="text"
+            aria-label="Failing test case or prompt excerpt (optional)"
             placeholder="Optional failing test case, symptom, or interview prompt excerpt..."
             value={promptExcerpt}
             maxLength={400}
@@ -318,6 +342,7 @@ export function SpacedMistakeJournalSection({
           />
           <textarea
             rows={2}
+            aria-label="Key takeaway"
             placeholder="Invariant rule / key takeaway so you don't repeat this bug..."
             value={takeaway}
             maxLength={2000}
@@ -358,6 +383,10 @@ export function SpacedMistakeJournalSection({
 
       {loading && entries.length === 0 ? (
         <p className="text-xs text-ink3">Loading journal…</p>
+      ) : entries.length === 0 && loadError ? (
+        <button tabIndex={0} type="button" className="lw-btn" onClick={() => void reload()}>
+          Try again
+        </button>
       ) : entries.length === 0 ? (
         <div className="flex items-center gap-2 rounded-lg border border-edge bg-panel2/40 px-3 py-2 text-xs text-ink3">
           <BookXIcon className="h-4 w-4 shrink-0" aria-hidden />
@@ -368,7 +397,7 @@ export function SpacedMistakeJournalSection({
         </div>
       ) : (
         <ul className="grid gap-2">
-          {entries.slice(0, 8).map((entry) => {
+          {(showAll ? entries : entries.slice(0, SHORT_LIST)).map((entry) => {
             const isDue = !entry.resolvedAt && Date.parse(entry.nextReviewAt) <= Date.now();
             const isBusy = pendingIds.has(entry.id);
             return (
@@ -459,7 +488,7 @@ export function SpacedMistakeJournalSection({
                     aria-label={`Delete ${entry.title}`}
                     className="lw-btn"
                     disabled={isBusy}
-                    onClick={() => void handleDelete(entry.id)}
+                    onClick={() => void handleDelete(entry)}
                   >
                     <Trash2Icon className="h-3 w-3" aria-hidden />
                   </button>
@@ -469,6 +498,17 @@ export function SpacedMistakeJournalSection({
           })}
         </ul>
       )}
+      {entries.length > SHORT_LIST ? (
+        <button
+          tabIndex={0}
+          type="button"
+          className="lw-btn mt-2"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((value) => !value)}
+        >
+          {showAll ? 'Show fewer' : `Show all ${entries.length}`}
+        </button>
+      ) : null}
     </LearnWidget>
   );
 }

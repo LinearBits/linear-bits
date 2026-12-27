@@ -267,3 +267,74 @@ func TestUpsertArticleSwitchingActiveVersionPreservesVersionSnapshots(t *testing
 		t.Fatalf("v2 snapshot was lost: %s", stored.Versions[1].ArticleJSON)
 	}
 }
+
+func TestStudioNewVersionCopiesTheVersionBeingEdited(t *testing.T) {
+	t.Setenv("YOUTUBE_STUDIO_ROOT", youtubeStudioFixture(t))
+	resetStudioMemStore(t)
+	mux := bookMux(t, bookAuth{profile: &identitykit.Profile{AdminRole: "owner"}})
+	const path = "/api/admin/youtube/scripts/custom-version-source"
+
+	rec := studioDo(t, mux, http.MethodPost, "/api/admin/youtube/scripts",
+		`{"id":"custom-version-source","title":"T","transcript":"first","blocks":[{"b":1}],"chapters":[{"c":1}]}`)
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("create status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = studioDo(t, mux, http.MethodPut, path,
+		`{"transcript":"second","createNewVersion":true,"expectedUpdatedAt":"`+studioUpdatedAt(t, rec)+`"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("v2 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	rec = studioDo(t, mux, http.MethodPut, path,
+		`{"activeVersionNumber":1,"versionLabel":"from v1","createNewVersion":true,"expectedUpdatedAt":"`+studioUpdatedAt(t, rec)+`"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("v3 status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	got := studioScriptBody(t, rec.Body.Bytes())
+	v3 := got.Versions[len(got.Versions)-1]
+	if v3.VersionNumber != 3 || v3.Transcript != "first" ||
+		!strings.Contains(string(v3.BlocksJSON), `"b"`) || !strings.Contains(string(v3.ChaptersJSON), `"c"`) {
+		t.Fatalf("v3 = %+v, want a copy of v1", v3)
+	}
+}
+
+func TestStudioNumbersStayInsideTheirColumns(t *testing.T) {
+	t.Setenv("YOUTUBE_STUDIO_ROOT", youtubeStudioFixture(t))
+	resetStudioMemStore(t)
+	mux := bookMux(t, bookAuth{profile: &identitykit.Profile{AdminRole: "owner"}})
+	if rec := studioDo(t, mux, http.MethodPost, "/api/admin/youtube/scripts", `{"id":"custom-big","title":"T","leetcodeNumber":9999999999}`); rec.Code != http.StatusBadRequest {
+		t.Fatalf("oversized leetcodeNumber status=%d, want 400", rec.Code)
+	}
+	rec := studioDo(t, mux, http.MethodPut, "/api/admin/youtube/articles/custom-long-read", `{"title":"T","create":true,"readMinutes":9999999999}`)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"readMinutes":600`) {
+		t.Fatalf("readMinutes status=%d body=%s, want a clamp to 600", rec.Code, rec.Body.String())
+	}
+}
+
+func TestResourceWriteNamesTheRealProblem(t *testing.T) {
+	order := 9_999_999_999
+	base := resourceWrite{Name: "N", URL: "https://example.com", Lane: anyResourceLane()}
+	long := base
+	long.Name = strings.Repeat("a", 161)
+	source := base
+	source.SourceURL = "https://example.com/" + strings.Repeat("a", 500)
+	sorted := base
+	sorted.SortOrder = &order
+	for _, tc := range []struct {
+		in   resourceWrite
+		want string
+	}{{long, "160 characters"}, {source, "source link is too long"}, {sorted, "sort order"}} {
+		if _, _, err := validateResourceWrite(tc.in, false); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Fatalf("err=%v, want %q", err, tc.want)
+		}
+	}
+	if _, _, err := validateResourceWrite(base, false); err != nil {
+		t.Fatalf("a valid link was refused: %v", err)
+	}
+}
+
+func anyResourceLane() string {
+	for lane := range resourceLanes {
+		return lane
+	}
+	return ""
+}

@@ -182,7 +182,9 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     // Command palette (Cmd+K)
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     expect(screen.getByRole('dialog', { name: 'Search Encyclopedia' })).toBeTruthy();
-    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Command palette search' }), {
+      key: 'Escape',
+    });
     expect(screen.queryByRole('dialog', { name: 'Search Encyclopedia' })).toBeNull();
 
     // Resume signals sit in the Reference tab, which the old tab name still opens

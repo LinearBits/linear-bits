@@ -343,7 +343,7 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
                   searchRef.current?.focus();
                 }}
               >
-                Clear search
+                {topicFilter === ALL ? 'Clear search' : 'Clear filters'}
               </Button>
             }
           />

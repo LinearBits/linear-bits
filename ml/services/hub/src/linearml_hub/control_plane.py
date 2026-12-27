@@ -107,6 +107,15 @@ class HubControlPlane:
         for key, response in zip(keys, responses, strict=True):
             if isinstance(response, httpx.Response) and response.is_success:
                 payloads[key] = _json(response)
+            else:
+                reason = (
+                    f"HTTP {response.status_code}"
+                    if isinstance(response, httpx.Response)
+                    else type(response).__name__
+                )
+                logger.warning(
+                    "hub catalog %s unavailable for service %s (%s)", key, service.id, reason
+                )
         return payloads
 
     async def _fetch_manifest(
