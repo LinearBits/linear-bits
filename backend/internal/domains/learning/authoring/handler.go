@@ -24,7 +24,10 @@ import (
 )
 
 const (
-	maxSourceBytes      = 1_500_000
+	maxSourceBytes = 1_500_000
+	// JSON escapes every newline, tab and quote, so a source inside the limit
+	// can arrive well past it.
+	maxSourceBody       = 2 * maxSourceBytes
 	maxBuildOutputBytes = 256 << 10
 )
 
@@ -92,7 +95,7 @@ func Register(mux httproute.Router, auth ProfileLookup) {
 	mux.HandleFunc("GET /api/authoring/health", h.Health)
 	mux.HandleFunc("GET /api/authoring/animations", h.List)
 	mux.HandleFunc("GET /api/authoring/animations/{id}", h.Get)
-	mux.HandleFunc("PUT /api/authoring/animations/{id}", h.Put)
+	httproute.With(mux, httproute.MaxBody(maxSourceBody)).HandleFunc("PUT /api/authoring/animations/{id}", h.Put)
 	mux.HandleFunc("POST /api/authoring/problems/{id}/animations", h.AddVariant)
 	mux.HandleFunc("POST /api/authoring/build", h.Build)
 }
@@ -242,9 +245,7 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 		Source   *string `json:"source"`
 		BaseHash string  `json:"baseHash"`
 	}
-	// JSON escapes every newline, tab and quote, so a source inside the limit
-	// can arrive well past it; the length check below is the real limit.
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2*maxSourceBytes)).Decode(&body)
+	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSourceBody)).Decode(&body)
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
 		httputil.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "source too large (max ~1.5MB)"})
