@@ -419,7 +419,7 @@ export function EntityTablePage<R extends EntityRecord = EntityRecord>({
           <h1 className="truncate text-xl font-semibold leading-tight tracking-tight text-ink">
             {surface.title}
           </h1>
-          <span className="shrink-0 rounded-full border border-edge/80 bg-panel2/80 px-1.5 py-0.5 text-[10px] font-semibold tabular-nums text-ink3">
+          <span className="shrink-0 rounded-full border border-edge/80 bg-panel2/80 px-1.5 py-0.5 text-[12px] font-semibold tabular-nums text-ink3">
             {total}
           </span>
           {surface.description ? (

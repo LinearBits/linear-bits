@@ -61,7 +61,7 @@ export function Segments<T extends string>({
             )}
             {option.label}
             {option.count !== undefined && (
-              <span className="erp-segments__count rounded-full px-1.5 text-[0.68rem] leading-4 tabular-nums">
+              <span className="erp-segments__count rounded-full px-1.5 text-[12px] leading-4 tabular-nums">
                 <span className="sr-only">(</span>
                 {formatCount(option.count)}
                 <span className="sr-only">)</span>

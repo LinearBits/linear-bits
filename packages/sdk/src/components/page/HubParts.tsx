@@ -111,7 +111,7 @@ export function KpiRow({
         <BarChart3Icon aria-hidden="true" className="size-3.5 text-[var(--eh-ink)]" />
         <span>Show {label.toLowerCase()}</span>
         <MiniBarHistogramSvg values={[3, 6, 4, 8, 7]} width={32} height={11} tone="accent" />
-        <kbd aria-hidden="true" className="erp-kbd text-[9px]">
+        <kbd aria-hidden="true" className="erp-kbd text-[12px]">
           Shift K
         </kbd>
       </button>
@@ -129,7 +129,7 @@ export function KpiRow({
           title={`Hide ${label.toLowerCase()} (Shift K)`}
           className={cn(
             focusRing,
-            'absolute -top-2 end-1.5 z-10 inline-flex items-center gap-1 rounded-full border border-edge bg-panel px-1.5 py-0.5 text-[10px] font-medium text-ink3 opacity-0 shadow-xs transition-opacity group-hover/kpis:opacity-100 focus-visible:opacity-100 hover:border-[var(--eh-line)] hover:text-ink pointer-coarse:opacity-100 pointer-coarse:min-h-11 pointer-coarse:px-2.5',
+            'absolute -top-2 end-1.5 z-10 inline-flex items-center gap-1 rounded-full border border-edge bg-panel px-1.5 py-0.5 text-[12px] font-medium text-ink3 opacity-0 shadow-xs transition-opacity group-hover/kpis:opacity-100 focus-visible:opacity-100 hover:border-[var(--eh-line)] hover:text-ink pointer-coarse:opacity-100 pointer-coarse:min-h-11 pointer-coarse:px-2.5',
           )}
         >
           <EyeOffIcon aria-hidden="true" className="size-2.5" />
