@@ -292,6 +292,27 @@ export function WorkspacePageHeader({
   );
   const backIcon = <ArrowLeftIcon className="size-3.5 rtl:-scale-x-100" aria-hidden="true" />;
 
+  const actionGroup = hasActions ? (
+    <div
+      data-slot="workspace-page-header-actions"
+      className={cn(
+        'ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 pointer-coarse:[&>:is(a,button,input,select)]:min-h-11',
+        hasTools && 'max-sm:order-last max-sm:ms-0 max-sm:w-full max-sm:justify-start',
+        actionsClassName,
+      )}
+    >
+      {actions}
+    </div>
+  ) : null;
+  const toolGroup = hasTools ? (
+    <div
+      data-slot="workspace-page-header-tools"
+      className={cn('flex shrink-0 items-center gap-0.5', !hasActions && 'ms-auto')}
+    >
+      {tools}
+    </div>
+  ) : null;
+
   const rowContent = (
     <div
       className={cn(
@@ -387,27 +408,15 @@ export function WorkspacePageHeader({
 
       {children}
 
-      {hasActions ? (
-        <div
-          data-slot="workspace-page-header-actions"
-          className={cn(
-            'ms-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 pointer-coarse:[&>:is(a,button,input,select)]:min-h-11',
-            hasTools && 'max-sm:order-last max-sm:ms-0 max-sm:w-full max-sm:justify-start',
-            actionsClassName,
-          )}
-        >
-          {actions}
+      {actionGroup && toolGroup ? (
+        // One group from tablet size up, so the tools never fall onto a row of their own.
+        <div className="contents sm:ms-auto sm:flex sm:min-w-0 sm:max-w-full sm:items-center sm:gap-x-4">
+          {actionGroup}
+          {toolGroup}
         </div>
-      ) : null}
-
-      {hasTools ? (
-        <div
-          data-slot="workspace-page-header-tools"
-          className={cn('flex shrink-0 items-center gap-0.5', !hasActions && 'ms-auto')}
-        >
-          {tools}
-        </div>
-      ) : null}
+      ) : (
+        (actionGroup ?? toolGroup)
+      )}
     </div>
   );
 
