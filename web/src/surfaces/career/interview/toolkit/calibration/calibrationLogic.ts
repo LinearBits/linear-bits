@@ -3,7 +3,8 @@
  * reveals the spread so the panel can see where it disagrees before debrief.
  * The detailed scorecard stays private on each interviewer's device.
  */
-import { cleanText, clampInt, isFiniteNumber, isObj } from '../shared';
+import { isRecord } from '@/lib/utils/isRecord';
+import { cleanText, clampInt, isFiniteNumber } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 
 interface CalibrationEntry {
@@ -31,7 +32,7 @@ export function initialCalibrationState(): CalibrationState {
 
 function isEntry(value: unknown): value is CalibrationEntry {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     typeof value.name === 'string' &&
     isFiniteNumber(value.pct) &&
     typeof value.label === 'string' &&
@@ -42,8 +43,8 @@ function isEntry(value: unknown): value is CalibrationEntry {
 
 function isCalibrationState(value: unknown): value is CalibrationState {
   return (
-    isObj(value) &&
-    isObj(value.entries) &&
+    isRecord(value) &&
+    isRecord(value.entries) &&
     Object.values(value.entries).every(isEntry) &&
     typeof value.revealed === 'boolean'
   );
@@ -56,7 +57,7 @@ export type CalibrationAction =
   | { type: 'clear' };
 
 function isCalibrationAction(value: unknown): value is CalibrationAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'submit':
       return (

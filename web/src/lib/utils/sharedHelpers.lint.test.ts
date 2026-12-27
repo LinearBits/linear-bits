@@ -14,6 +14,10 @@ const HELPER_NAMES = [
   'plural',
   'countLabel',
   'isRecord',
+  'isObj',
+  'isObject',
+  'isPlainObject',
+  'isPlainRecord',
   'clamp',
   'escapeHtml',
   'escapeHtmlAttribute',
@@ -32,6 +36,18 @@ const ALLOWLIST: ReadonlyMap<string, string> = new Map([
   [
     'src/surfaces/learning/article-studio/articleDocInline.ts:escapeHtml',
     'Runs in plain Node via --experimental-strip-types without path aliases; must import types only.',
+  ],
+  [
+    'src/store/user-prefs/codeStudioPhase.ts:isObject',
+    'Intentional semantics difference: accepts arrays (checks value !== null && typeof value === "object").',
+  ],
+  [
+    'src/surfaces/collaboration/collab/yjs/yjsEntitySync.ts:isPlainObject',
+    'Intentional semantics difference: performs a prototype check beyond Array.isArray.',
+  ],
+  [
+    'src/lib/run/judgeCases.ts:isPlainRecord',
+    'Runner-attestation hashed input; leave untouched to avoid forcing recertification.',
   ],
 ]);
 

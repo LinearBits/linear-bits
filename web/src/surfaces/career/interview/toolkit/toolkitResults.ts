@@ -5,6 +5,7 @@
  * calibration. Pure: reads the state tree the viewer has (a guest's is the
  * published projection, so nothing hidden can leak onto the board).
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import type { PushNoteDetail } from '../board/boardPushEvents';
 import type { IdeaColor } from '../board/ideaBoardDocument';
 import { calibrationSpread, type CalibrationState } from './calibration/calibrationLogic';
@@ -56,9 +57,6 @@ function minutes(ms: number): string {
   const total = Math.round(ms / 60_000);
   return `${total} min`;
 }
-
-const isObj = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object';
 
 /** One poll's tally as a card: the same card from the poll's own button and from the whole tool. */
 export function pollResultCard(poll: Poll): ToolResultCard {
@@ -319,7 +317,7 @@ export function resultNotes(tool: ToolkitToolId, results: ToolResults): PushNote
 
 export function toolResults(tool: ToolkitToolId, states: Record<string, unknown>): ToolResults {
   const slot = states[tool === 'rubric' ? 'calibration' : tool];
-  if (!isObj(slot)) return { cards: [], empty: 'Nothing to share yet.' };
+  if (!isRecord(slot)) return { cards: [], empty: 'Nothing to share yet.' };
   switch (tool) {
     case 'polls':
       return pollResults(slot as unknown as PollsState);

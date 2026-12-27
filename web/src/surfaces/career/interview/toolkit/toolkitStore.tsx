@@ -28,6 +28,7 @@
  * mirror keeps a slot's object while its content is unchanged, because every
  * frame from the host carries the whole tree freshly parsed.
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import {
   createContext,
   useCallback,
@@ -47,7 +48,7 @@ import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentSt
 import { hiddenToolkitSlots } from '../board/boardSharePolicy';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { readPlayerName, subscribePlayerName } from '../planning-poker/playerName';
-import { isObj, LOCAL_SELF_ID } from './shared';
+import { LOCAL_SELF_ID } from './shared';
 
 import {
   adoptAsHost,
@@ -295,7 +296,7 @@ export function ToolkitStoreProvider({
   hiddenRef.current = new Set(hiddenKey ? hiddenKey.split(',') : []);
 
   const publishAll = useCallback(() => {
-    const base = isObj(latestShared.current) ? latestShared.current : {};
+    const base = isRecord(latestShared.current) ? latestShared.current : {};
     const tree = publishedTree(statesRef.current ?? {}, defs);
     for (const slot of hiddenRef.current) delete tree[slot];
     publishState({ ...base, [TOOLKIT_STATE_KEY]: tree });
@@ -380,7 +381,7 @@ export function ToolkitStoreProvider({
     () =>
       subscribe((data, fromId) => {
         if (!isHostRef.current || soloRef.current) return;
-        if (!isObj(data) || typeof data.__tk !== 'string') return;
+        if (!isRecord(data) || typeof data.__tk !== 'string') return;
         if (hiddenRef.current.has(data.__tk)) return;
         fold(data.__tk, data.a, contextFor(fromId));
       }),

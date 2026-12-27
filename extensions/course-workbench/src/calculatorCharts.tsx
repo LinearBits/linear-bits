@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react';
-import type { CalculatorValues } from './calculators';
+import { clamp, type CalculatorValues } from './calculators';
 import { formatFixed, formatNumber } from './format';
 
 const num = (values: CalculatorValues, key: string, fallback: number): number => {
@@ -8,8 +8,6 @@ const num = (values: CalculatorValues, key: string, fallback: number): number =>
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : fallback;
 };
-
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 function ChartFrame({
   title,

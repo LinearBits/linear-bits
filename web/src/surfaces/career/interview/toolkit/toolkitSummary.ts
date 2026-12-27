@@ -3,6 +3,7 @@
  * time left, the open poll's votes, the retro's phase — for hover previews.
  * Pure: reads the store's state tree, never writes.
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import { countLabel } from '@/lib/utils/plural';
 import type { NotesState } from './notes/notesLogic';
 import type { PickerState } from './picker/pickerLogic';
@@ -20,9 +21,6 @@ export interface ToolSummary {
   /** Something is running or waiting on people. */
   active: boolean;
 }
-
-const isObj = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object';
 
 function clock(ms: number): string {
   const total = Math.max(0, Math.round(ms / 1000));
@@ -161,7 +159,7 @@ export function summarizeTool(
   now: number,
 ): ToolSummary | null {
   const state = states[tool];
-  if (!isObj(state)) return null;
+  if (!isRecord(state)) return null;
   switch (tool) {
     case 'timer':
       return Array.isArray(state.stages) ? timerSummary(state as unknown as TimerState, now) : null;
@@ -172,7 +170,7 @@ export function summarizeTool(
     case 'retro':
       return Array.isArray(state.columns) ? retroSummary(state as unknown as RetroState) : null;
     case 'pulse':
-      return isObj(state.checkins) ? pulseSummary(state as unknown as PulseState) : null;
+      return isRecord(state.checkins) ? pulseSummary(state as unknown as PulseState) : null;
     case 'picker':
       return Array.isArray(state.picked) ? pickerSummary(state as unknown as PickerState) : null;
     default:

@@ -2,7 +2,8 @@
  * Live polls — host creates, everyone votes, results fold on the host.
  * Votes are keyed by peer id so a re-vote replaces rather than stacks.
  */
-import { anonKey, cleanText, isFiniteNumber, isId, isObj, isStringArray } from '../shared';
+import { isRecord } from '@/lib/utils/isRecord';
+import { anonKey, cleanText, isFiniteNumber, isId, isStringArray } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 
 export { POLL_TEMPLATES } from './pollTemplates';
@@ -49,12 +50,12 @@ export function initialPollsState(): PollsState {
 }
 
 function isOption(value: unknown): value is PollOption {
-  return isObj(value) && isId(value.id) && typeof value.label === 'string';
+  return isRecord(value) && isId(value.id) && typeof value.label === 'string';
 }
 
 function isPoll(value: unknown): value is Poll {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     typeof value.kind === 'string' &&
     typeof value.question === 'string' &&
@@ -63,16 +64,16 @@ function isPoll(value: unknown): value is Poll {
     typeof value.multi === 'boolean' &&
     typeof value.anonymous === 'boolean' &&
     (value.status === 'open' || value.status === 'closed') &&
-    isObj(value.votes) &&
+    isRecord(value.votes) &&
     Object.values(value.votes).every(isStringArray) &&
-    isObj(value.names) &&
+    isRecord(value.names) &&
     isFiniteNumber(value.createdAt)
   );
 }
 
 function isPollsState(value: unknown): value is PollsState {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     Array.isArray(value.polls) &&
     value.polls.every(isPoll) &&
     (value.activeId === null || typeof value.activeId === 'string')
@@ -104,7 +105,7 @@ export function isPollKind(value: unknown): value is PollKind {
 }
 
 export function isPollsAction(value: unknown): value is PollsAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'create':
       return (

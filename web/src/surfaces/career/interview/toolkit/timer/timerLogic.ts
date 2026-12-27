@@ -7,7 +7,8 @@
  * `remainingMs`. The host's tick advances stages when they run out, so the
  * schedule keeps rolling even while the facilitator is on another tool.
  */
-import { cleanOptionalText, cleanText, clampInt, isFiniteNumber, isId, isObj } from '../shared';
+import { isRecord } from '@/lib/utils/isRecord';
+import { cleanOptionalText, cleanText, clampInt, isFiniteNumber, isId } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 import { TIMER_TEMPLATES } from './timerTemplates';
 
@@ -93,7 +94,7 @@ export function initialTimerState(): TimerState {
 
 function isStage(value: unknown): value is TimerStage {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     typeof value.name === 'string' &&
     isFiniteNumber(value.minutes) &&
@@ -103,7 +104,7 @@ function isStage(value: unknown): value is TimerStage {
 
 export function isTimerState(value: unknown): value is TimerState {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     typeof value.templateId === 'string' &&
     Array.isArray(value.stages) &&
     value.stages.length > 0 &&
@@ -135,7 +136,7 @@ export type TimerAction =
   | { type: 'restartSession' };
 
 function isTimerAction(value: unknown): value is TimerAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'start':
     case 'pause':
@@ -156,7 +157,7 @@ function isTimerAction(value: unknown): value is TimerAction {
         Array.isArray(value.stages) &&
         value.stages.every(
           (stage) =>
-            isObj(stage) && typeof stage.name === 'string' && isFiniteNumber(stage.minutes),
+            isRecord(stage) && typeof stage.name === 'string' && isFiniteNumber(stage.minutes),
         )
       );
     case 'addStage':

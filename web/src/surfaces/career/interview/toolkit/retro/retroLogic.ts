@@ -3,13 +3,13 @@
  * Phases: write (optionally blind) → vote → discuss. Authors and the host may
  * edit or remove a card; votes are capped per person and keyed by peer id.
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import {
   cleanOptionalText,
   cleanText,
   clampInt,
   isFiniteNumber,
   isId,
-  isObj,
   LOCAL_SELF_ID,
 } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
@@ -112,7 +112,7 @@ export function initialRetroState(): RetroState {
 
 function isColumn(value: unknown): value is RetroColumn {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     typeof value.title === 'string' &&
     typeof value.hint === 'string' &&
@@ -122,7 +122,7 @@ function isColumn(value: unknown): value is RetroColumn {
 
 function isCard(value: unknown): value is RetroCard {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     isId(value.columnId) &&
     typeof value.text === 'string' &&
@@ -134,7 +134,7 @@ function isCard(value: unknown): value is RetroCard {
 
 function isActionItem(value: unknown): value is RetroActionItem {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     typeof value.text === 'string' &&
     typeof value.ownerName === 'string' &&
@@ -145,7 +145,7 @@ function isActionItem(value: unknown): value is RetroActionItem {
 
 function isRetroState(value: unknown): value is RetroState {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     typeof value.title === 'string' &&
     typeof value.templateId === 'string' &&
     Array.isArray(value.columns) &&
@@ -156,7 +156,7 @@ function isRetroState(value: unknown): value is RetroState {
     PHASES.includes(value.phase as RetroPhase) &&
     typeof value.blind === 'boolean' &&
     isFiniteNumber(value.votesPerPerson) &&
-    isObj(value.votes) &&
+    isRecord(value.votes) &&
     Array.isArray(value.actions) &&
     value.actions.every(isActionItem)
   );
@@ -182,7 +182,7 @@ export type RetroAction =
   | { type: 'clearBoard' };
 
 function isRetroAction(value: unknown): value is RetroAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'addCard':
       return isId(value.id) && isId(value.columnId) && typeof value.text === 'string';
@@ -207,7 +207,7 @@ function isRetroAction(value: unknown): value is RetroAction {
       return (
         isId(value.templateId) &&
         Array.isArray(value.columns) &&
-        value.columns.every((column) => isObj(column) && typeof column.title === 'string')
+        value.columns.every((column) => isRecord(column) && typeof column.title === 'string')
       );
     case 'setVotesPerPerson':
       return isFiniteNumber(value.count);

@@ -3,7 +3,8 @@
  * questions asked from the Question Bank. Everyone can add; authors and the
  * host can remove; the host reorders and clears.
  */
-import { cleanOptionalText, cleanText, isFiniteNumber, isId, isObj } from '../shared';
+import { isRecord } from '@/lib/utils/isRecord';
+import { cleanOptionalText, cleanText, isFiniteNumber, isId } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 
 export type NotesList = 'agenda' | 'decisions' | 'actions' | 'parking';
@@ -50,7 +51,7 @@ export function initialNotesState(): NotesState {
 
 function isItem(value: unknown): value is NotesItem {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     typeof value.text === 'string' &&
     typeof value.authorId === 'string' &&
@@ -63,7 +64,7 @@ function isItem(value: unknown): value is NotesItem {
 
 function isAsked(value: unknown): value is AskedQuestion {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isId(value.id) &&
     (value.questionId === null || typeof value.questionId === 'string') &&
     typeof value.text === 'string' &&
@@ -74,7 +75,7 @@ function isAsked(value: unknown): value is AskedQuestion {
 
 function isNotesState(value: unknown): value is NotesState {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     NOTES_LISTS.every(
       (list) => Array.isArray(value[list]) && (value[list] as unknown[]).every(isItem),
     ) &&
@@ -99,7 +100,7 @@ function isList(value: unknown): value is NotesList {
 }
 
 function isNotesAction(value: unknown): value is NotesAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'add':
       return isList(value.list) && isId(value.id) && typeof value.text === 'string';

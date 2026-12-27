@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { isRecord } from '@/lib/utils/isRecord';
 import { act, cleanup, render, screen, fireEvent, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
@@ -14,7 +15,6 @@ import {
   type ToolDef,
   type ToolkitLocalScope,
 } from './toolkitStore';
-import { isObj } from './shared';
 import {
   DEFAULT_TIMER_TEMPLATE_ID,
   STUDY_TIMER_TEMPLATE_ID,
@@ -31,8 +31,9 @@ type CounterAction = { type: 'inc' };
 const COUNTER: ToolDef<CounterState, CounterAction> = {
   slot: 'counter',
   initial: () => ({ count: 0, by: [] }),
-  isState: (v): v is CounterState => isObj(v) && typeof v.count === 'number' && Array.isArray(v.by),
-  isAction: (v): v is CounterAction => isObj(v) && v.type === 'inc',
+  isState: (v): v is CounterState =>
+    isRecord(v) && typeof v.count === 'number' && Array.isArray(v.by),
+  isAction: (v): v is CounterAction => isRecord(v) && v.type === 'inc',
   reduce: (state, _action, ctx) => ({ count: state.count + 1, by: [...state.by, ctx.fromName] }),
 };
 
@@ -44,8 +45,9 @@ const SECRET: ToolDef<SecretState, SecretAction> = {
   slot: 'secret',
   initial: () => ({ shown: 'hello', secret: '' }),
   isState: (v): v is SecretState =>
-    isObj(v) && typeof v.shown === 'string' && typeof v.secret === 'string',
-  isAction: (v): v is SecretAction => isObj(v) && v.type === 'set' && typeof v.secret === 'string',
+    isRecord(v) && typeof v.shown === 'string' && typeof v.secret === 'string',
+  isAction: (v): v is SecretAction =>
+    isRecord(v) && v.type === 'set' && typeof v.secret === 'string',
   reduce: (state, action) => ({ ...state, secret: action.secret }),
   publish: (state) => ({ ...state, secret: '' }),
 };
@@ -833,8 +835,8 @@ describe('host clock', () => {
   const ALARM: ToolDef<AlarmState, AlarmAction> = {
     slot: 'alarm',
     initial: () => ({ at: null, rang: 0 }),
-    isState: (v): v is AlarmState => isObj(v) && typeof v.rang === 'number',
-    isAction: (v): v is AlarmAction => isObj(v) && v.type === 'set',
+    isState: (v): v is AlarmState => isRecord(v) && typeof v.rang === 'number',
+    isAction: (v): v is AlarmAction => isRecord(v) && v.type === 'set',
     reduce: (state, action) => ({ ...state, at: action.at }),
     tick: (state, now) =>
       state.at !== null && now >= state.at ? { at: null, rang: state.rang + 1 } : null,
@@ -925,8 +927,8 @@ describe('rekeyPeer', () => {
     const VOTE_TOOL: ToolDef<VoteState, { type: 'vote' }> = {
       slot: 'vote',
       initial: () => ({ voters: [] }),
-      isState: (v): v is VoteState => isObj(v) && Array.isArray(v.voters),
-      isAction: (v): v is { type: 'vote' } => isObj(v) && v.type === 'vote',
+      isState: (v): v is VoteState => isRecord(v) && Array.isArray(v.voters),
+      isAction: (v): v is { type: 'vote' } => isRecord(v) && v.type === 'vote',
       reduce: (state, _a, ctx) =>
         state.voters.includes(ctx.fromId) ? state : { voters: [...state.voters, ctx.fromId] },
     };

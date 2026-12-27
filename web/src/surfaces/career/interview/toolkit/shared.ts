@@ -8,10 +8,6 @@ const CONTROL_CHARS = /[\x00-\x1F\x7F]/g;
 /** Who the solo (roomless) session acts as; a room's seat id replaces it on joining. */
 export const LOCAL_SELF_ID = 'toolkit-local-self';
 
-export function isObj(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
 /** Trimmed, control-char-free string clamped to `max`; null when not a usable string. */
 export function cleanText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;

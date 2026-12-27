@@ -3,7 +3,8 @@
  * from everyone. Rounds archive into a small history so the host can compare
  * the start and end of a session.
  */
-import { anonKey, cleanOptionalText, clampInt, isFiniteNumber, isId, isObj } from '../shared';
+import { isRecord } from '@/lib/utils/isRecord';
+import { anonKey, cleanOptionalText, clampInt, isFiniteNumber, isId } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 import { icebreakerById } from './icebreakers';
 
@@ -40,7 +41,7 @@ export function initialPulseState(): PulseState {
 
 function isCheckin(value: unknown): value is PulseCheckin {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isFiniteNumber(value.mood) &&
     Number.isInteger(value.mood) &&
     value.mood >= 1 &&
@@ -53,7 +54,7 @@ function isCheckin(value: unknown): value is PulseCheckin {
 
 function isRound(value: unknown): value is PulseRound {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isFiniteNumber(value.round) &&
     (value.promptId === null || typeof value.promptId === 'string') &&
     isFiniteNumber(value.avg) &&
@@ -64,11 +65,11 @@ function isRound(value: unknown): value is PulseRound {
 
 function isPulseState(value: unknown): value is PulseState {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     isFiniteNumber(value.round) &&
     (value.promptId === null || typeof value.promptId === 'string') &&
     typeof value.anonymous === 'boolean' &&
-    isObj(value.checkins) &&
+    isRecord(value.checkins) &&
     Object.values(value.checkins).every(isCheckin) &&
     Array.isArray(value.history) &&
     value.history.every(isRound)
@@ -84,7 +85,7 @@ export type PulseAction =
   | { type: 'clearHistory' };
 
 function isPulseAction(value: unknown): value is PulseAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'setPrompt':
       return value.promptId === null || isId(value.promptId);

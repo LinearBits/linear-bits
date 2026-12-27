@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { formatJsonDisplay, looksLikeJson } from '@/lib/utils/formatJsonDisplay';
 
 export type IoKind = 'input' | 'output';
@@ -170,12 +171,8 @@ export function isReadableExpression(value: string): boolean {
   return /^[A-Za-z0-9_+\-*/()[\]^=<>!.\s:%;|,?]+$/.test(trimmed);
 }
 
-function isPlainRecord(value: unknown): value is Record<string, unknown> {
-  return value != null && typeof value === 'object' && !Array.isArray(value);
-}
-
 export function isCompactRecord(value: unknown): value is Record<string, unknown> {
-  if (!isPlainRecord(value)) return false;
+  if (!isRecord(value)) return false;
   const entries = Object.entries(value);
   if (entries.length === 0 || entries.length > 7) return false;
 
@@ -230,7 +227,7 @@ const PRETTY_MIN_LINES = 4;
 
 /** Pretty-printing only earns a toggle when it adds structure — a flat `[1, 2]` gains nothing. */
 export function canPrettify(resolved: unknown): boolean {
-  if (!Array.isArray(resolved) && !isPlainRecord(resolved)) return false;
+  if (!Array.isArray(resolved) && !isRecord(resolved)) return false;
   return formatJsonDisplay(resolved).split('\n').length >= PRETTY_MIN_LINES;
 }
 
