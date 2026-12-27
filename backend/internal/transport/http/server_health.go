@@ -337,7 +337,7 @@ func (p *dbProbe) check() (app.ReadinessLifecycle, error) {
 	if served {
 		return state, err
 	}
-	p.refresh.Do("probe", func() (any, error) {
+	_, _, _ = p.refresh.Do("probe", func() (any, error) {
 		p.probe()
 		return nil, nil
 	})

@@ -168,7 +168,8 @@ func TestPrivateErrorAndStructuredOutput(t *testing.T) {
 		if e == nil && reply.Result.Content[0].Text != string(reply.Result.StructuredContent) {
 			t.Fatal(w.Body)
 		}
-		if _, ok := e.(UserError); ok && reply.Result.Content[0].Text != e.Error() {
+		var userErr UserError
+		if errors.As(e, &userErr) && reply.Result.Content[0].Text != e.Error() {
 			t.Fatal(w.Body)
 		}
 	}

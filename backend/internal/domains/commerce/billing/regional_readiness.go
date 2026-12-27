@@ -356,7 +356,7 @@ func (h *Handler) portalConfigurationToFreeze(
 			"IDs and the configuration exposes exactly those.", configurationID, priceBook, validationErr))
 	live, err := h.stripe.getPortalConfiguration(ctx, configurationID)
 	if err != nil {
-		return nil, fmt.Errorf("validate %s portal configuration: %w (fallback: %v)", priceBook, validationErr, err)
+		return nil, fmt.Errorf("validate %s portal configuration: %w (fallback: %w)", priceBook, validationErr, err)
 	}
 	return live, nil
 }

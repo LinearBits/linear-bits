@@ -21,11 +21,11 @@ func joinAs(t *testing.T, store *admissionStore, displayName string) *httptest.R
 }
 
 // A guest's name goes onto the host's admit roster, so it gets the shared
-// display-name rule: "Ada‮nimda" rendered as "Adaadmin" there, and a
+// display-name rule: an RLO override would reorder rendered text, and a
 // name of only invisible characters waited with no visible name.
 func TestJoinRequestNormalizesTheGuestName(t *testing.T) {
 	store := &admissionStore{session: waitingRoomSession("owner-1")}
-	rec := joinAs(t, store, `Ada‮nimda\u0000`)
+	rec := joinAs(t, store, "Ada\u202enimda\\u0000")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d body = %s", rec.Code, rec.Body.String())
 	}
@@ -34,7 +34,7 @@ func TestJoinRequestNormalizesTheGuestName(t *testing.T) {
 	}
 
 	invisible := &admissionStore{session: waitingRoomSession("owner-1")}
-	if rec := joinAs(t, invisible, `​⁠`); rec.Code != http.StatusBadRequest {
+	if rec := joinAs(t, invisible, "\u200b\u2060"); rec.Code != http.StatusBadRequest {
 		t.Fatalf("invisible-only name: status = %d, want 400", rec.Code)
 	}
 }

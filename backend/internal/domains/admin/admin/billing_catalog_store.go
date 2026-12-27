@@ -164,7 +164,7 @@ func (h *Handler) upsertPlanPriceTx(
 						return auditEntry{}, errAccessStripeNotReady
 					}
 					if validationErr := h.regionalPriceValidator.ValidateRegionalAccessPriceBook(ctx, candidates, standardCandidates); validationErr != nil {
-						return auditEntry{}, fmt.Errorf("%w: %v", errAccessStripeNotReady, validationErr)
+						return auditEntry{}, fmt.Errorf("%w: %w", errAccessStripeNotReady, validationErr)
 					}
 				}
 				if err == nil {
@@ -188,7 +188,7 @@ func (h *Handler) upsertPlanPriceTx(
 				return auditEntry{}, accessErr
 			}
 			if validationErr := h.regionalPriceValidator.ValidateStandardPriceBook(ctx, candidates, activeAccess); validationErr != nil {
-				return auditEntry{}, fmt.Errorf("%w: %v", errStandardStripeNotReady, validationErr)
+				return auditEntry{}, fmt.Errorf("%w: %w", errStandardStripeNotReady, validationErr)
 			}
 		}
 		after, err := h.h1.Billing.PlanPriceJSONTx(ctx, tx, planID, priceBook, interval, false)

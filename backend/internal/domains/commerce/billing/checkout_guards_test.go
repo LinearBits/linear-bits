@@ -31,7 +31,7 @@ func TestCreateCheckoutSessionRejectsActiveSubscriber(t *testing.T) {
 	r := httptest.NewRequest(http.MethodPost, "/api/billing/checkout", nil)
 	_, _, _, err := h.createCheckoutSession(r, &identitykit.Profile{ID: "prof-1"}, "pro", "month",
 		"https://app.test/ok", "https://app.test/cancel", "hosted")
-	if err != ErrAlreadySubscribed {
+	if !errors.Is(err, ErrAlreadySubscribed) {
 		t.Fatalf("err=%v want ErrAlreadySubscribed", err)
 	}
 }

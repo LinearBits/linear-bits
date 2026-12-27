@@ -165,7 +165,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 		// OAuth and phone already proved it, so only this one has to ask.
 		prof := sess.Profile
 		s.notifyInBackground(r.Context(), "auth.signup.issue_activation", func(ctx context.Context) {
-			s.issueActivation(ctx, &prof)
+			_ = s.issueActivation(ctx, &prof) // issueActivation logs every failure path
 		})
 	}
 	httputil.WriteJSON(w, http.StatusOK, sess)

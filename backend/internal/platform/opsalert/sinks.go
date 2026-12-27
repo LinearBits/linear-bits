@@ -74,7 +74,7 @@ func (s *WebhookSink) Send(ctx context.Context, event Event) error {
 		if errors.As(err, &ue) && ue.Err != nil {
 			err = ue.Err
 		}
-		return fmt.Errorf("opsalert: webhook post failed: %v", err)
+		return fmt.Errorf("opsalert: webhook post failed: %v", err) //nolint:errorlint // intentionally avoid wrapping err so secret webhook URL cannot escape
 	}
 	defer res.Body.Close()
 	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4<<10))

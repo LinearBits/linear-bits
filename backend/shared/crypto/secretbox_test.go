@@ -2,6 +2,7 @@ package crypto
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -21,18 +22,18 @@ func TestSecretBoxRoundTripAndErrors(t *testing.T) {
 	if err != nil || got != "s3cret" {
 		t.Fatalf("Open = %q, %v", got, err)
 	}
-	if _, err := b.Open(sealed, "company-2"); err != ErrSecretBoxOpen {
+	if _, err := b.Open(sealed, "company-2"); !errors.Is(err, ErrSecretBoxOpen) {
 		t.Fatalf("wrong aad err=%v", err)
 	}
-	if _, err := NewSecretBox(secretBoxTestKey, "other").Open(sealed, "company-1"); err != ErrSecretBoxOpen {
+	if _, err := NewSecretBox(secretBoxTestKey, "other").Open(sealed, "company-1"); !errors.Is(err, ErrSecretBoxOpen) {
 		t.Fatalf("wrong purpose err=%v", err)
 	}
 	other := bytes.Repeat([]byte{8}, SecretBoxKeySize)
-	if _, err := NewSecretBox(other, "test").Open(sealed, "company-1"); err != ErrSecretBoxOpen {
+	if _, err := NewSecretBox(other, "test").Open(sealed, "company-1"); !errors.Is(err, ErrSecretBoxOpen) {
 		t.Fatalf("wrong key err=%v", err)
 	}
 	for _, bad := range []string{"", "plain", "enc:v1:!!!", "enc:v1:AAAA"} {
-		if _, err := b.Open(bad, "company-1"); err != ErrSecretBoxOpen {
+		if _, err := b.Open(bad, "company-1"); !errors.Is(err, ErrSecretBoxOpen) {
 			t.Fatalf("Open(%q) err=%v", bad, err)
 		}
 	}

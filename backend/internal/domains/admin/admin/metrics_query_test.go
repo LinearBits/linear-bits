@@ -53,10 +53,10 @@ func readMetricsSource(t *testing.T) string {
 
 func TestMetricsHandlerIssuesNoPerMetricQueries(t *testing.T) {
 	src := readMetricsSource(t)
-	if n := strings.Count(string(src), "Pool().QueryRow("); n > 1 {
+	if n := strings.Count(src, "Pool().QueryRow("); n > 1 {
 		t.Errorf("metrics.go issues %d QueryRow calls; counts should be folded into one", n)
 	}
-	if !strings.Contains(string(src), "slog.Warn") {
+	if !strings.Contains(src, "slog.Warn") {
 		t.Error("a failed dashboard query must be logged, not swallowed")
 	}
 }

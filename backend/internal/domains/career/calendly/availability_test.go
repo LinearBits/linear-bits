@@ -434,7 +434,7 @@ func TestValidateAvailabilityRules(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := validateAvailabilityRules(tt.rules); got != tt.want {
+			if got := validateAvailabilityRules(tt.rules); !errors.Is(got, tt.want) {
 				t.Fatalf("error=%v want %v", got, tt.want)
 			}
 		})

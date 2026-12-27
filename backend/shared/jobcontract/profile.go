@@ -292,9 +292,8 @@ func ResolveAIFeatureClient(
 	feature string,
 	mode string,
 ) (*llm.Client, error) {
-	if mode == "" {
-		mode = ModeUser
-	}
+	// Retained for caller compatibility; platform fallback is staff-only in all modes.
+	_ = mode
 	if feature == "" {
 		feature = FeatureResume
 	}

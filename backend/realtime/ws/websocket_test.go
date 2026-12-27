@@ -1,6 +1,7 @@
 package ws
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -65,7 +66,7 @@ func TestReadMessageReturnsErrClosed(t *testing.T) {
 	case conn := <-connCh:
 		client.Close(websocket.StatusNormalClosure, "")
 		_, _, err := conn.ReadMessage()
-		if err != ErrClosed {
+		if !errors.Is(err, ErrClosed) {
 			t.Fatalf("err = %v, want ErrClosed", err)
 		}
 	case <-time.After(2 * time.Second):

@@ -289,7 +289,7 @@ func TestSnapshotReloadsAfterInvalidate(t *testing.T) {
 		ttl: time.Hour,
 		loader: func(context.Context) (*catalogSnapshot, error) {
 			n := calls.Add(1)
-			return &catalogSnapshot{Version: "v" + string(rune('0'+n)), LoadedAt: time.Now()}, nil
+			return &catalogSnapshot{Version: "v" + string('0'+n), LoadedAt: time.Now()}, nil
 		},
 	}
 	if _, err := reg.Load(t.Context()); err != nil {

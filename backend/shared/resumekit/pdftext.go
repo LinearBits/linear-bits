@@ -419,10 +419,6 @@ func (f *pdfFile) runContent(data []byte, res pdfResources, w *pdfTextWriter, ct
 				}
 			case "Tr":
 				st.renderMode = int(operandNumber(stack, n-1))
-			default:
-				if w.sink != nil {
-					st.layoutOperator(t.text, stack, res, w.sink, f)
-				}
 			case "Do":
 				if depth < maxPDFFormDepth && n > 0 && res.xobject != nil {
 					if name, ok := stack[n-1].(pdfName); ok {
@@ -459,6 +455,10 @@ func (f *pdfFile) runContent(data []byte, res pdfResources, w *pdfTextWriter, ct
 							delete(seen, ref.num)
 						}
 					}
+				}
+			default:
+				if w.sink != nil {
+					st.layoutOperator(t.text, stack, res, w.sink, f)
 				}
 			}
 			stack = stack[:0]

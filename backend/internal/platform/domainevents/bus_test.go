@@ -3,6 +3,7 @@ package domainevents
 import (
 	"bytes"
 	"context"
+	"errors"
 	"log/slog"
 	"strings"
 	"sync"
@@ -109,7 +110,7 @@ func TestHandlerContextHasTimeout(t *testing.T) {
 	Publish(b, ProblemVerified, "p", ProblemVerifiedPayload{})
 	select {
 	case err := <-errs:
-		if err != context.DeadlineExceeded {
+		if !errors.Is(err, context.DeadlineExceeded) {
 			t.Fatalf("expected deadline exceeded, got %v", err)
 		}
 	case <-time.After(2 * time.Second):

@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"errors"
 	"testing"
 	"time"
 )
@@ -59,7 +60,7 @@ func TestResolveReviewGradeRefusesAClientDueAlreadyPast(t *testing.T) {
 	_, _, err = resolveReviewGrade(&card, evidence, reviewGradeCommand{
 		ProblemID: "two-sum", Rating: 3, Reps: 2, RatedAt: now.Add(time.Second), Now: now.Add(time.Second),
 	})
-	if err != ErrReviewGradeNotDue {
+	if !errors.Is(err, ErrReviewGradeNotDue) {
 		t.Fatalf("regrade right away: err=%v, want ErrReviewGradeNotDue", err)
 	}
 }

@@ -67,7 +67,7 @@ func TestAIRuntimeRefusesAProviderTheAdminDisabled(t *testing.T) {
 func TestPublicProfileLookupNormalizesLegacyNames(t *testing.T) {
 	store := &lookupStore{byIDs: []identitykit.Profile{{
 		ID:          "11111111-1111-4111-8111-111111111111",
-		DisplayName: "Ada‮nimda​",
+		DisplayName: "Ada\u202enimda\u200b",
 		AvatarSeed:  strings.Repeat("x", 200),
 	}}}
 	h := &Handler{repo: store, auth: lookupAuth{caller: &identitykit.Profile{ID: "22222222-2222-4222-8222-222222222222"}}}
@@ -82,7 +82,7 @@ func TestPublicProfileLookupNormalizesLegacyNames(t *testing.T) {
 	if len(got) != 1 {
 		t.Fatalf("got %d profiles", len(got))
 	}
-	if got[0].DisplayName != identitykit.NormalizeDisplayName("Ada‮nimda​") || strings.ContainsAny(got[0].DisplayName, "‮​") {
+	if got[0].DisplayName != identitykit.NormalizeDisplayName("Ada\u202enimda\u200b") || strings.ContainsAny(got[0].DisplayName, "\u202e\u200b") {
 		t.Fatalf("display name not normalized: %q", got[0].DisplayName)
 	}
 	if n := utf8.RuneCountInString(got[0].AvatarSeed); n != identitykit.MaxAvatarSeedRunes {

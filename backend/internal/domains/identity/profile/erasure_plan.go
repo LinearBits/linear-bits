@@ -200,7 +200,7 @@ func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Re
 		}
 		if failures != nil {
 			if recErr := failures.RecordFailure(ctx, db, id, err); recErr != nil {
-				return purged, fmt.Errorf("purge guest %s: %w (and recording the failure: %v)", id.String(), err, recErr)
+				return purged, fmt.Errorf("purge guest %s: %w (and recording the failure: %w)", id.String(), err, recErr)
 			}
 		}
 		slog.WarnContext(ctx, "retention: guest purge failed; skipping it", "profile", id.String(), "error", err)
