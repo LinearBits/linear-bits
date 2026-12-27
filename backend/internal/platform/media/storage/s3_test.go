@@ -151,6 +151,38 @@ func TestNewS3StorageRailwayDefaults(t *testing.T) {
 	}
 }
 
+func TestS3HTTPSUploadSendsContentLength(t *testing.T) {
+	const payload = "private source"
+	digest := md5.Sum([]byte(payload))
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.ContentLength != int64(len(payload)) || len(r.TransferEncoding) != 0 {
+			w.WriteHeader(http.StatusLengthRequired)
+			return
+		}
+		body, err := io.ReadAll(r.Body)
+		if err != nil || string(body) != payload {
+			t.Errorf("invalid upload: %d bytes, %v", len(body), err)
+		}
+		w.Header().Set("ETag", `"`+hex.EncodeToString(digest[:])+`"`)
+	}))
+	t.Cleanup(server.Close)
+	store, err := NewS3Storage(map[string]string{
+		"endpoint": server.URL, "bucket": "test-bucket", "region": "auto",
+		"access_key_id": "test-key", "secret_access_key": "test-secret",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	options := store.client.Options()
+	options.HTTPClient = server.Client()
+	store.api = s3.New(options)
+	for _, body := range []io.Reader{bytes.NewReader([]byte(payload)), io.LimitReader(strings.NewReader(payload), int64(len(payload)))} {
+		if _, err := store.Upload(t.Context(), "private/resumes/sample.pdf", body, "application/pdf"); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
 func TestS3HTTPUploadSignsAndRetriesNonSeekableBody(t *testing.T) {
 	t.Setenv("AWS_MAX_ATTEMPTS", "2")
 	const accessKey, secretKey, region = "test-access-key", "test-secret-key", "us-east-1"

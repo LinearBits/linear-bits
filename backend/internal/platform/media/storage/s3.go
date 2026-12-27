@@ -59,6 +59,7 @@ type S3Storage struct {
 	baseURL          string
 	enableSSE        bool
 	stageHTTPUploads bool
+	requireLength    bool
 }
 
 func NewS3Storage(cfg map[string]string) (*S3Storage, error) {
@@ -143,6 +144,7 @@ func NewS3Storage(cfg map[string]string) (*S3Storage, error) {
 		baseURL:          baseURL,
 		enableSSE:        enableSSE,
 		stageHTTPUploads: strings.HasPrefix(strings.ToLower(aws.ToString(client.Options().BaseEndpoint)), "http://"),
+		requireLength:    endpoint != "",
 	}, nil
 }
 
@@ -187,8 +189,12 @@ func (s *S3Storage) Upload(ctx context.Context, key string, reader io.Reader, co
 	if s.enableSSE {
 		input.ServerSideEncryption = s3types.ServerSideEncryptionAes256
 	}
-	if s.stageHTTPUploads {
-		// SigV4 hashes HTTP bodies before transport and rewinds them for retries.
+	// TeeReader hides the underlying length from the SDK. Railway rejects chunked PUTs.
+	if sized, ok := reader.(interface{ Len() int }); ok {
+		input.ContentLength = aws.Int64(int64(sized.Len()))
+	}
+	if s.stageHTTPUploads || (s.requireLength && input.ContentLength == nil) {
+		// HTTP signing needs a rewindable body. Unknown-length streams also need a size.
 		staged, err := os.CreateTemp("", "s3-upload-*")
 		if err != nil {
 			return "", fmt.Errorf("s3 stage upload: %w", err)
