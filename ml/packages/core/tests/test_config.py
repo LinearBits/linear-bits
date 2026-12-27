@@ -32,6 +32,7 @@ def test_database_url_aliases(monkeypatch):
 
 def test_settings_falls_back_to_railway_environment(monkeypatch):
     import pytest
+
     from linearml_core.auth import require_production_api_key
 
     for var in (

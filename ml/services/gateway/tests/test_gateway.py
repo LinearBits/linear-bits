@@ -83,7 +83,14 @@ def test_gateway_preserves_degraded_but_ready_status(monkeypatch):
 
 
 def test_effective_environment_fails_closed_on_hosted_prod(monkeypatch):
-    for var in ("LINEAR_ML_ENVIRONMENT", "APP_ENV", "GO_ENV", "ENVIRONMENT", "RAILWAY_ENVIRONMENT_NAME", "RAILWAY_ENVIRONMENT"):
+    for var in (
+        "LINEAR_ML_ENVIRONMENT",
+        "APP_ENV",
+        "GO_ENV",
+        "ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT_NAME",
+        "RAILWAY_ENVIRONMENT",
+    ):
         monkeypatch.delenv(var, raising=False)
     assert gateway._effective_environment() == "development"
     monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")

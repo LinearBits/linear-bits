@@ -96,7 +96,11 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 	}
 	var input memberCreativeDocument
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, (1<<20)+4096))
-	if err != nil || json.Unmarshal(body, &input) != nil || input.Revision < 0 || (input.ID != "" && input.ID != id) {
+	if err != nil {
+		writeStudioDecodeError(w, err, "invalid document payload")
+		return
+	}
+	if json.Unmarshal(body, &input) != nil || input.Revision < 0 || (input.ID != "" && input.ID != id) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid document payload")
 		return
 	}

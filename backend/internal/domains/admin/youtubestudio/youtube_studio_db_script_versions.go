@@ -29,7 +29,7 @@ func (h *Handler) handleYouTubeStudioCreateVersion(w http.ResponseWriter, r *htt
 		Notes        string          `json:"notes"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid version payload")
+		writeStudioDecodeError(w, err, "invalid version payload")
 		return
 	}
 	saved, err := h.mutateStudioScript(r.Context(), id, func(existing *YouTubeScriptRecord) (*YouTubeScriptRecord, error) {
@@ -98,7 +98,7 @@ func (h *Handler) handleYouTubeStudioUpdateTags(w http.ResponseWriter, r *http.R
 		ExpectedUpdatedAt string `json:"expectedUpdatedAt"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid tags payload")
+		writeStudioDecodeError(w, err, "invalid tags payload")
 		return
 	}
 	expected, err := parseStudioExpectedUpdatedAt(input.ExpectedUpdatedAt)
@@ -166,7 +166,7 @@ func (h *Handler) handleYouTubeStudioAddBookmark(w http.ResponseWriter, r *http.
 		Color          string `json:"color"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid bookmark payload")
+		writeStudioDecodeError(w, err, "invalid bookmark payload")
 		return
 	}
 	saved, err := h.mutateStudioScript(r.Context(), id, func(existing *YouTubeScriptRecord) (*YouTubeScriptRecord, error) {

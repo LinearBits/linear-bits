@@ -67,7 +67,7 @@ func (h *Handler) handleYouTubeStudioUpsertArticle(w http.ResponseWriter, r *htt
 		Create bool `json:"create"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid article payload")
+		writeStudioDecodeError(w, err, "invalid article payload")
 		return
 	}
 	expected, err := parseStudioExpectedUpdatedAt(input.ExpectedUpdatedAt)
@@ -278,7 +278,7 @@ func (h *Handler) handleYouTubeStudioPatchArticleStatus(w http.ResponseWriter, r
 		ExpectedUpdatedAt   string  `json:"expectedUpdatedAt"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid status payload")
+		writeStudioDecodeError(w, err, "invalid status payload")
 		return
 	}
 	expected, err := parseStudioExpectedUpdatedAt(input.ExpectedUpdatedAt)

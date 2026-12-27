@@ -20,7 +20,7 @@ func (h *Handler) handleYouTubeStudioCreateScript(w http.ResponseWriter, r *http
 	}
 	var input studioCreateScriptInput
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid script payload")
+		writeStudioDecodeError(w, err, "invalid script payload")
 		return
 	}
 	if input.LeetcodeNumber != nil && !validLeetcodeNumber(*input.LeetcodeNumber) {
@@ -133,41 +133,41 @@ func (h *Handler) handleYouTubeStudioUpdateScript(w http.ResponseWriter, r *http
 	}
 
 	var input struct {
-		Title               *string                `json:"title"`
-		CategoryID          *string                `json:"categoryId"`
-		Series              *string                `json:"series"`
-		Pattern             *string                `json:"pattern"`
-		Difficulty          *string                `json:"difficulty"`
-		LeetcodeNumber      json.RawMessage        `json:"leetcodeNumber"`
-		ProductionStatus    *string                `json:"productionStatus"`
-		IsBookmarked        *bool                  `json:"isBookmarked"`
-		IsPinned            *bool                  `json:"isPinned"`
-		IsFeatured          *bool                  `json:"isFeatured"`
-		IsStaged            *bool                  `json:"isStaged"`
-		StagedNote          *string                `json:"stagedNote"`
-		IsArchived          *bool                  `json:"isArchived"`
-		KeyConcept          *string                `json:"keyConcept"`
-		ThumbnailIdea       *string                `json:"thumbnailIdea"`
-		YouTubeDesc         *string                `json:"youtubeDesc"`
-		EstimatedMinutes    *int                   `json:"estimatedMinutes"`
-		VisualCues          json.RawMessage        `json:"visualCues"`
-		Slides              json.RawMessage        `json:"slides"`
-		Review              json.RawMessage        `json:"review"`
-		Retakes             *[]YouTubeScriptRetake `json:"retakes"`
-		Transcript          *string                `json:"transcript"`
-		Blocks              json.RawMessage        `json:"blocks"`
-		Chapters            json.RawMessage        `json:"chapters"`
-		CreateNewVersion    bool                   `json:"createNewVersion"`
-		VersionLabel        string                 `json:"versionLabel"`
-		Stage               string                 `json:"stage"`
-		Notes               *string                `json:"notes"`
-		ActiveVersionNumber *int                   `json:"activeVersionNumber"`
-		ActiveVersionID     *string                `json:"activeVersionId"`
+		Title               *string                 `json:"title"`
+		CategoryID          *string                 `json:"categoryId"`
+		Series              *string                 `json:"series"`
+		Pattern             *string                 `json:"pattern"`
+		Difficulty          *string                 `json:"difficulty"`
+		LeetcodeNumber      json.RawMessage         `json:"leetcodeNumber"`
+		ProductionStatus    *string                 `json:"productionStatus"`
+		IsBookmarked        *bool                   `json:"isBookmarked"`
+		IsPinned            *bool                   `json:"isPinned"`
+		IsFeatured          *bool                   `json:"isFeatured"`
+		IsStaged            *bool                   `json:"isStaged"`
+		StagedNote          *string                 `json:"stagedNote"`
+		IsArchived          *bool                   `json:"isArchived"`
+		KeyConcept          *string                 `json:"keyConcept"`
+		ThumbnailIdea       *string                 `json:"thumbnailIdea"`
+		YouTubeDesc         *string                 `json:"youtubeDesc"`
+		EstimatedMinutes    *int                    `json:"estimatedMinutes"`
+		VisualCues          json.RawMessage         `json:"visualCues"`
+		Slides              json.RawMessage         `json:"slides"`
+		Review              json.RawMessage         `json:"review"`
+		Retakes             *[]YouTubeScriptRetake  `json:"retakes"`
+		Transcript          *string                 `json:"transcript"`
+		Blocks              json.RawMessage         `json:"blocks"`
+		Chapters            json.RawMessage         `json:"chapters"`
+		CreateNewVersion    bool                    `json:"createNewVersion"`
+		VersionLabel        string                  `json:"versionLabel"`
+		Stage               string                  `json:"stage"`
+		Notes               *string                 `json:"notes"`
+		ActiveVersionNumber *int                    `json:"activeVersionNumber"`
+		ActiveVersionID     *string                 `json:"activeVersionId"`
 		Tags                *[]studioScriptTagInput `json:"tags"`
 		ExpectedUpdatedAt   string                  `json:"expectedUpdatedAt"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid update payload")
+		writeStudioDecodeError(w, err, "invalid update payload")
 		return
 	}
 	expected, err := parseStudioExpectedUpdatedAt(input.ExpectedUpdatedAt)

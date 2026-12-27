@@ -552,3 +552,30 @@ def test_pinned_https_connection_reuses_cached_ssl_context(
         assert c1._context is c2._context
     finally:
         llm_support._default_ssl_context.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("provider", "response"),
+    [
+        (
+            "openai-compatible",
+            {"choices": [{"message": {"content": '{"name": "Jo'}, "finish_reason": "length"}]},
+        ),
+        (
+            "anthropic",
+            {"content": [{"type": "text", "text": '{"name": "Jo'}], "stop_reason": "max_tokens"},
+        ),
+        (
+            "gemini",
+            {
+                "candidates": [
+                    {"content": {"parts": [{"text": '{"name": "Jo'}]}, "finishReason": "MAX_TOKENS"}
+                ]
+            },
+        ),
+    ],
+)
+def test_truncated_llm_response_names_max_tokens(provider: str, response: dict[str, Any]) -> None:
+    parser = LLMResumeParser(_config(provider), 1, transport=lambda *_: response)
+    with pytest.raises(LLMResponseError, match="max_tokens"):
+        parser.parse("Jordan Lee")

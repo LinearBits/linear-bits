@@ -166,11 +166,19 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 	}
 	var input memberYouTubeRecord
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxMemberScriptBytes+4096))
-	if err != nil || json.Unmarshal(body, &input) != nil || input.Revision < 0 {
+	if err != nil {
+		writeStudioDecodeError(w, err, "invalid script payload")
+		return
+	}
+	if json.Unmarshal(body, &input) != nil || input.Revision < 0 {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid script payload")
 		return
 	}
 	if r.Method == http.MethodPut {
+		if len(input.Script) > maxMemberScriptBytes {
+			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, studioTooLargeMessage)
+			return
+		}
 		if !validMemberScript(id, input.Script) {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid script")
 			return

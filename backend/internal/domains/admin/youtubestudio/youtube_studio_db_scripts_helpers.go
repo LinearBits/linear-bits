@@ -3,9 +3,13 @@ package youtubestudio
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 type studioScriptTagInput struct {
@@ -121,6 +125,19 @@ func setScriptActiveVersion(rec *YouTubeScriptRecord, id *string, number *int) e
 		}
 	}
 	return studioInputError{"the active version is not a saved version of this script"}
+}
+
+const studioTooLargeMessage = "this is too large to save; shorten it or remove embedded images and try again"
+
+// writeStudioDecodeError answers 413 for a body over the limit, which the
+// writer can fix, and 400 with invalidMsg for anything else.
+func writeStudioDecodeError(w http.ResponseWriter, err error, invalidMsg string) {
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, studioTooLargeMessage)
+		return
+	}
+	httputil.WriteErr(w, http.StatusBadRequest, invalidMsg)
 }
 
 // activeScriptVersion is the version an edit starts from: the active one, or

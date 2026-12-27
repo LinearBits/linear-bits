@@ -115,7 +115,7 @@ func (h *Handler) handleYouTubeStudioCreateResource(w http.ResponseWriter, r *ht
 	}
 	var input resourceWrite
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid link")
+		writeStudioDecodeError(w, err, "invalid link")
 		return
 	}
 	input.ID = ""
@@ -156,7 +156,7 @@ func (h *Handler) handleYouTubeStudioUpdateResource(w http.ResponseWriter, r *ht
 	}
 	var input resourceWrite
 	if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid link")
+		writeStudioDecodeError(w, err, "invalid link")
 		return
 	}
 	input.ID = r.PathValue("id")

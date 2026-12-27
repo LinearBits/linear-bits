@@ -36,6 +36,7 @@ from .llm_support import (
     _PinnedHTTPSConnection,
     _request_payload,
     _response_content,
+    _response_truncated,
 )
 
 __all__ = [
@@ -331,7 +332,9 @@ def _default_transport(request: Request, timeout: float) -> dict[str, Any]:
             if 300 <= response.status < 400:
                 raise LLMProviderError("LLM provider redirects are not allowed")
             if not 200 <= response.status < 300:
-                raise LLMProviderError("LLM provider rejected the request")
+                raise LLMProviderError(
+                    f"LLM provider rejected the request (HTTP {response.status})"
+                )
             body = response.read(_MAX_PROVIDER_RESPONSE_BYTES + 1)
             if len(body) > _MAX_PROVIDER_RESPONSE_BYTES:
                 raise LLMResponseError("LLM provider response is too large")
@@ -400,6 +403,10 @@ class LLMResumeParser(ResumeParser):
         try:
             raw_resume = json.loads(content)
         except json.JSONDecodeError as error:
+            if _response_truncated(self.config.provider, response):
+                raise LLMResponseError(
+                    "LLM response was cut off; raise max_tokens for this configuration"
+                ) from error
             raise LLMResponseError("LLM response is not valid JSON") from error
         resume = _normalize_resume(raw_resume)
         resume_fields: Mapping[str, Any] = resume
