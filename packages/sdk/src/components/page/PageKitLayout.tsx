@@ -64,6 +64,8 @@ function useStickyOffset(
       else map.set(bar, bar.getBoundingClientRect().height);
       publishStickyOffset(body);
     };
+    // At once: what scrolls into view as the page opens needs the offset before the first resize.
+    measure();
     const observer = new ResizeObserver(measure);
     observer.observe(bar);
     wide?.addEventListener('change', measure);
