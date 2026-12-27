@@ -163,7 +163,7 @@ describe('HeaderQuickActions', () => {
     state.pathname = '/erp/apps';
     const { rerender } = render(<HeaderQuickActions mode="erp" signedIn={false} />);
     expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
-      '/erp/features',
+      '/erp/product',
       '/erp/pricing',
     ]);
     rerender(<HeaderQuickActions mode="erp" signedIn />);
