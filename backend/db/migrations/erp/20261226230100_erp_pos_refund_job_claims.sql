@@ -18,14 +18,32 @@ CREATE INDEX IF NOT EXISTS online_payment_refund_jobs_due_at_idx
     ON erp.online_payment_refund_jobs (due_at)
     WHERE (status = ANY (ARRAY['pending'::text, 'running'::text, 'failed'::text]));
 
--- The card refunds of returns that were made so far never reached the return's
--- payment. Taking them up again records them: a refund that was made is not
--- asked of the payment service a second time. The table's owner is held to row
--- security as well, so that is set aside for this one change.
+-- Until now a return's refund could be marked as given back by hand while its
+-- card refund stayed in the queue: that one is over, or the customer would be
+-- paid twice. A card refund that was made never reached the return's payment;
+-- taking it up again records it, and the payment service is not asked a second
+-- time. The tables' owner is held to row security as well, so that is set aside
+-- for these two changes.
 ALTER TABLE ONLY erp.online_payment_refund_jobs NO FORCE ROW LEVEL SECURITY;
-UPDATE erp.online_payment_refund_jobs
+ALTER TABLE ONLY erp.payments NO FORCE ROW LEVEL SECURITY;
+UPDATE erp.online_payment_refund_jobs j
+    SET status = CASE WHEN j.provider_refund_id <> ''::text THEN 'done'::text ELSE 'cancelled'::text END,
+        due_at = NULL, updated_at = now()
+    WHERE j.status = ANY (ARRAY['pending'::text, 'failed'::text]) AND j.return_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM erp.payments p
+            WHERE p.tenant_id = j.tenant_id AND p.company_id = j.company_id
+                AND p.reference_type = 'sale'::text AND p.reference_id = j.sale_id
+                AND p.payment_method = 'prepaid_order'::text AND p.refund_status = 'manual'::text
+                AND p.raw_payload ->> 'return_id'::text = j.return_id);
+UPDATE erp.online_payment_refund_jobs j
     SET status = 'failed'::text, attempts = 0, due_at = now()
-    WHERE status = 'done'::text AND return_id IS NOT NULL;
+    WHERE j.status = 'done'::text AND j.return_id IS NOT NULL
+        AND EXISTS (SELECT 1 FROM erp.payments p
+            WHERE p.tenant_id = j.tenant_id AND p.company_id = j.company_id
+                AND p.reference_type = 'sale'::text AND p.reference_id = j.sale_id
+                AND p.payment_method = 'prepaid_order'::text AND p.status = 'pending'::text
+                AND p.raw_payload ->> 'return_id'::text = j.return_id);
+ALTER TABLE ONLY erp.payments FORCE ROW LEVEL SECURITY;
 ALTER TABLE ONLY erp.online_payment_refund_jobs FORCE ROW LEVEL SECURITY;
 
 CREATE INDEX IF NOT EXISTS online_payment_refund_jobs_return_idx
