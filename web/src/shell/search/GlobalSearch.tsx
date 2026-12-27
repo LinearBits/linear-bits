@@ -109,7 +109,7 @@ export function GlobalSearchDialog({
   } = useWorkspaceNavigation();
   const { contrast, palette, setContrast, setPalette, theme, setTheme, themePreset } =
     useWorkspaceAppearance();
-  const { dir, setPresent, setSettingsOpen } = useWorkspaceChrome();
+  const { dir, openSettings, setPresent, setSettingsOpen } = useWorkspaceChrome();
   const canvasAdd = useWorkspaceCanvasAdd();
   const canvasInterview = useWorkspaceCanvasInterview();
   const { push: pushToast } = useToast();
@@ -273,6 +273,7 @@ export function GlobalSearchDialog({
       setMode,
       setPalette,
       setPresent,
+      openSettings,
       setSettingsOpen,
       setTheme,
       theme,
@@ -309,6 +310,7 @@ export function GlobalSearchDialog({
     setMode,
     setPalette,
     setPresent,
+    openSettings,
     setSettingsOpen,
     setTheme,
     theme,

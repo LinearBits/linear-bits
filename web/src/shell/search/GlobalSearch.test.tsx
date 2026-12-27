@@ -197,6 +197,7 @@ const workspaceAppearance = {
 
 const workspaceChrome = {
   dir: 'ltr' as const,
+  openSettings: vi.fn(),
   setPresent: vi.fn(),
   setSettingsOpen: vi.fn(),
 };
@@ -287,6 +288,14 @@ describe('GlobalSearchDialog', () => {
     expect(mocks.enterCourseMap).toHaveBeenCalledWith('golang-tiny');
     expect(mocks.openProblem).not.toHaveBeenCalled();
     expect(mocks.onClose).toHaveBeenCalledOnce();
+  });
+
+  it('opens the saved templates from search', async () => {
+    render(<GlobalSearchDialog open onClose={mocks.onClose} />);
+    typeIntoSearch('templates');
+    await flushClientSearch();
+    fireEvent.click(screen.getByRole('option', { name: /Your templates/ }));
+    expect(workspaceChrome.openSettings).toHaveBeenCalledWith('templates');
   });
 
   it('turns more contrast on from search', async () => {
