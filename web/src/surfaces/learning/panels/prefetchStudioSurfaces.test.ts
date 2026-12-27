@@ -28,10 +28,10 @@ vi.mock('@/store/learn/prefetchStudioBodies', async (importOriginal) => ({
 vi.mock('@/styles/ensureWorkspaceCss', () => ({
   ensureCanvasFlowCssLoaded: canvasWarm.ensureCanvasFlowCssLoaded,
 }));
-vi.mock('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas', () => ({
+vi.mock('@/surfaces/learning/panels/problem/StudioProblemCanvas', () => ({
   StudioProblemCanvas: () => null,
 }));
-vi.mock('@/surfaces/learning/learn/studio/canvas/StudioProblemBook', () => ({
+vi.mock('@/surfaces/learning/panels/problem/StudioProblemBook', () => ({
   StudioProblemBook: () => null,
 }));
 
@@ -193,7 +193,7 @@ describe('prefetchStudioSurfaces', () => {
     async (_case, itemId, knownProblem, expected) => {
       vi.stubEnv('MODE', 'production');
       const loaded = new Set<string>();
-      vi.doMock('@/surfaces/learning/learn/studio/canvas/StudioProblemBook', () => {
+      vi.doMock('@/surfaces/learning/panels/problem/StudioProblemBook', () => {
         loaded.add('book');
         return { StudioProblemBook: () => null };
       });
@@ -221,7 +221,7 @@ describe('prefetchStudioSurfaces', () => {
       expect([...loaded].sort().join('+')).toBe(expected);
       vi.doUnmock('@/core/pluginMetaSummary');
       vi.doUnmock('@/surfaces/learning/learn/studio/notebook/NotebookLessonView');
-      vi.doMock('@/surfaces/learning/learn/studio/canvas/StudioProblemBook', () => ({
+      vi.doMock('@/surfaces/learning/panels/problem/StudioProblemBook', () => ({
         StudioProblemBook: () => null,
       }));
     },
@@ -233,7 +233,7 @@ describe('prefetchStudioSurfaces', () => {
     const bookLanded = new Promise<void>((resolve) => {
       landBook = resolve;
     });
-    vi.doMock('@/surfaces/learning/learn/studio/canvas/StudioProblemBook', async () => {
+    vi.doMock('@/surfaces/learning/panels/problem/StudioProblemBook', async () => {
       await bookLanded;
       return { StudioProblemBook: () => null };
     });
@@ -251,7 +251,7 @@ describe('prefetchStudioSurfaces', () => {
     await book;
     await vi.waitFor(() => expect(canvasWarm.ensureCanvasFlowCssLoaded).toHaveBeenCalled());
     expect(mod.studioProblemBookImport()).toBe(book);
-    vi.doMock('@/surfaces/learning/learn/studio/canvas/StudioProblemBook', () => ({
+    vi.doMock('@/surfaces/learning/panels/problem/StudioProblemBook', () => ({
       StudioProblemBook: () => null,
     }));
   });

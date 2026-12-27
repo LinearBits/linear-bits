@@ -39,10 +39,10 @@ import {
 } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { OrbitButton } from '@/surfaces/learning/learn/orbit/OrbitButton';
 import { ProblemSimilarButton } from '@/surfaces/learning/learn/similar/ProblemSimilarButton';
-import { ScribbleExplainerButton } from './notebook/scribble/ScribbleExplainerButton';
+import { ScribbleExplainerButton } from '@/surfaces/learning/learn/studio/notebook/scribble/ScribbleExplainerButton';
 import { glyphFor } from '@/content/problemShape';
 import { ProblemGameDojoLauncher } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
-import { HeaderBadge, ProblemSurfaceBar } from './ProblemSurfaceBar';
+import { HeaderBadge, ProblemSurfaceBar } from '@/surfaces/learning/learn/studio/ProblemSurfaceBar';
 import { ProblemPanelBody } from '@/surfaces/learning/panels/problem/ProblemPanelBody';
 import {
   OverviewContentColumn,
@@ -50,12 +50,12 @@ import {
 } from '@/surfaces/learning/panels/problem/overviewColumns';
 import { StudioSplitLayout } from '@/surfaces/learning/panels/problem/studioSplitLayout';
 import { useOverviewView } from '@/surfaces/learning/panels/problem/useOverviewView';
-import { CodeStudioProvider } from './CodeStudio';
-import { useCodeStudioContent } from './hooks/useCodeStudio';
+import { CodeStudioProvider } from '@/surfaces/learning/learn/studio/CodeStudio';
+import { useCodeStudioContent } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
 import { normalizePatternLessonId } from '@/content/patternLessons';
 import { getStudioSpineApi } from '@/store/study/studioSpineStore';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { completeStudioStage } from './studioJourney';
+import { completeStudioStage } from '@/surfaces/learning/learn/studio/studioJourney';
 import { SPINE_ORDER, spineNodeId } from '@/lib/canvas/studioTabs';
 
 export interface ProblemPageProps {

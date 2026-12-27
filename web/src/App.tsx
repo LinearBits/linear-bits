@@ -264,7 +264,7 @@ export function AppFrame() {
   const runtime = useAppRuntime();
   useEffect(() => {
     if (!entry?.sync || !routeNeedsCatalog(route)) return;
-    void import('./surfaces/learning/learn/studio/prefetchStudioSurfaces').then((m) =>
+    void import('./surfaces/learning/panels/prefetchStudioSurfaces').then((m) =>
       m.installStudioSurfaceWarmer(runtime),
     );
   }, [entry?.sync, route, runtime]);

@@ -16,7 +16,7 @@ import {
   LangTabs,
   useCodeVariantSelection,
   useProblemCodeVariants,
-} from '../shared/codeVariants';
+} from '@/surfaces/learning/learn/problems/codeVariants';
 import { SolutionViewConsent } from '../problem/run-studio/ReferencePeek';
 import { useSolutionViewGate } from '../problem/run-studio/useSolutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';

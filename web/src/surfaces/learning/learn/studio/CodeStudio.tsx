@@ -41,7 +41,7 @@ import {
   codeVariantIdentity,
   useCodeVariantSelection,
   useProblemCodeVariants,
-} from '@/surfaces/learning/panels/shared/codeVariants';
+} from '@/surfaces/learning/learn/problems/codeVariants';
 import { SolutionViewConsent } from '@/surfaces/learning/learn/premium/SolutionViewConsent';
 import { useSolutionViewGate } from '@/surfaces/learning/learn/premium/solutionViewGate';
 import { invalidateRunRecallAttempt } from '@/store/study/runRecallAttempt';

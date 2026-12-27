@@ -2,7 +2,7 @@ import { ProblemScratchButton } from '@/shell/ProblemScratchButton';
 import { SubmissionHistoryPopover } from '@/surfaces/learning/learn/submissions/SubmissionHistoryPopover';
 import { ToolbarPopoverSideContext } from '@/components/shared/ToolbarPopover';
 import type { RunHistoryEntry } from '@/store/persistence/runHistory';
-import { CodeInsightPopover } from './CodeInsightPopover';
+import { CodeInsightPopover } from '@/surfaces/learning/learn/problems/CodeInsightPopover';
 import { OutlinePopover } from './OutlinePopover';
 import { RunHistoryPopover } from './RunHistoryPopover';
 import { StudyNotesPopover } from './StudyNotesPopover';

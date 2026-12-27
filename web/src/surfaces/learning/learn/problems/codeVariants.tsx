@@ -54,7 +54,7 @@ import { readStorageText, removeStorageValue, writeStorageText } from '@/store/p
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { useProgrammingLanguage } from '@/store/user-prefs';
 import { usePersonalizationScope } from '@/store/user-prefs/personalizationScope';
-import { ProSolutionLanguageGate } from './ProSolutionLanguageGate';
+import { ProSolutionLanguageGate } from '@/surfaces/learning/learn/premium/ProSolutionLanguageGate';
 import { runnerVariantSupportQuery } from './runnerVariantSupportQuery';
 
 /** Human-readable language and method label for duplicate-language variants. */

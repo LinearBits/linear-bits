@@ -58,7 +58,7 @@ vi.mock('@/surfaces/learning/learn/premium/PracticeLockedNotice', () => ({
 }));
 
 // Keeps the checkpoint surface (and the dashboard chunk behind it) out of the run.
-vi.mock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => {
+vi.mock('@/surfaces/learning/panels/prefetchStudioSurfaces', () => {
   const React = require('react') as typeof import('react');
   return {
     checkpointSurfaceImport: async () => ({

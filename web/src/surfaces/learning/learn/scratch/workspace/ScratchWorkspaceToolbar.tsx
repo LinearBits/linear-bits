@@ -16,7 +16,7 @@ import { runEngineFor, type RunResult } from '@/lib/run';
 import { cn } from '@/lib/utils/cn';
 import type { ScratchItem } from '@/store/persistence/multiScratchStore';
 import type { ScratchLang } from '@/store/persistence/scratchTemplates';
-import { CodeInsightPopover } from '@/surfaces/learning/panels/problem/run-studio/CodeInsightPopover';
+import { CodeInsightPopover } from '@/surfaces/learning/learn/problems/CodeInsightPopover';
 import type { ScratchConsoleView } from '../runner/ScratchRunConsole';
 import { scratchSettledState } from '../runner/scratchConsoleModel';
 import { ScratchBindingChips } from './ScratchBindingChips';

@@ -36,7 +36,7 @@ function pageLink(target: EventTarget | null): HTMLAnchorElement | null {
 
 /** Studio's warm-up code is not part of the boot, so it loads with the first hover. */
 async function warmStudioItem(item: Item) {
-  const studio = await import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces');
+  const studio = await import('@/surfaces/learning/panels/prefetchStudioSurfaces');
   studio.prefetchStudioHoverItem(item);
 }
 

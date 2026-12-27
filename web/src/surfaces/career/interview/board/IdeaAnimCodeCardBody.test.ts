@@ -64,10 +64,10 @@ vi.mock('@/components/shared/surfaceSlots', () => ({
       code,
     ),
 }));
-vi.mock('@/surfaces/learning/panels/shared/codeVariants', () => ({
+vi.mock('@/surfaces/learning/learn/problems/codeVariants', () => ({
   useProblemCodeVariants: state.variants,
 }));
-vi.mock('@/surfaces/learning/panels/shared/ProSolutionLanguageGate', () => ({
+vi.mock('@/surfaces/learning/learn/premium/ProSolutionLanguageGate', () => ({
   ProSolutionLanguageGate: () => null,
 }));
 vi.mock('@/content/catalogStore', () => {

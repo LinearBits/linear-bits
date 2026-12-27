@@ -117,7 +117,7 @@ describe('studio deep link warm', () => {
     vi.unstubAllGlobals();
     vi.resetModules();
     vi.doUnmock('@/shell/prefetchRouteChunks');
-    vi.doUnmock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces');
+    vi.doUnmock('@/surfaces/learning/panels/prefetchStudioSurfaces');
     vi.doUnmock('@/shell/memoryLanguageChunks');
     vi.doUnmock('@/content/similarProblems');
     vi.doUnmock('@/shell/prefetchFrameChunks');
@@ -132,7 +132,7 @@ describe('studio deep link warm', () => {
     const memoryChunks = { loadProblemSimilarDialog: vi.fn(async () => ({})) };
     const similar = { ensureSimilarProblemsIndex: vi.fn(async () => true) };
     const gallery = vi.fn(async () => ({}));
-    vi.doMock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => surfaces);
+    vi.doMock('@/surfaces/learning/panels/prefetchStudioSurfaces', () => surfaces);
     vi.doMock('@/shell/memoryLanguageChunks', () => memoryChunks);
     vi.doMock('@/content/similarProblems', () => similar);
     vi.doMock('@/shell/prefetchFrameChunks', () => ({

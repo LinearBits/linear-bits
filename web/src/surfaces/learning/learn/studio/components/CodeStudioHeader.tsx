@@ -5,7 +5,7 @@ import { nodeIconGlyph, PanelHeaderAction, PanelHeaderMenu } from '@/surfaces/co
 import type { CodeStudioPhase } from '@/store/user-prefs';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { HeaderLangTabs } from '@/surfaces/learning/panels/shared/codeVariants';
+import { HeaderLangTabs } from '@/surfaces/learning/learn/problems/codeVariants';
 import {
   useCodeStudioContent,
   useCodeStudioEditor,

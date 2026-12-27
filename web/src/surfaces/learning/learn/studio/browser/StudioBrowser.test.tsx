@@ -166,7 +166,8 @@ vi.mock('@/hooks/useEntitlements', () => ({
   }),
 }));
 
-vi.mock('@/surfaces/learning/learn/studio/prefetchStudioSurfaces', () => ({
+vi.mock('@/store/learn/prefetchStudioBodies', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/learn/prefetchStudioBodies')>()),
   prefetchStudioItem: vi.fn(),
   prefetchStudioHoverItem: vi.fn(),
 }));

@@ -11,7 +11,10 @@ import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTyp
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { prefetchPlugin } from '@/core/prefetchPlugin';
 import type { Item, ItemKind } from '@/content/types';
-import { prefetchStudioItem } from '@/platform/api/contentBodyCache';
+import {
+  prefetchStudioHoverBody,
+  prefetchStudioItem as prefetchStudioBody,
+} from '@/platform/api/contentBodyCache';
 import { OFFLINE_LESSON_IDS } from '@/content/_generated/offlineLessonIds';
 import { loadOfflineSnapshot } from '@/content/loadOfflineSnapshot';
 import {
@@ -27,8 +30,11 @@ const PREMIUM_CONTENT_ENTITLEMENT = 'premium_content';
 /** Only the latest opens are worth warming; an offline session must not grow this forever. */
 const MAX_PENDING_STUDIO_PREFETCH = 50;
 
+type PrefetchableItem = { id: string; kind: ItemKind; pluginId?: string };
+
 interface PrefetchStudioBodiesState {
   warmSurface: SurfaceWarmer | undefined;
+  warmProblemBook: (() => void) | undefined;
   /**
    * Ids opened before the compact boot catalog can classify them. A reading-body
    * guess hits GET /api/content/items/{id} for problems such as Two Sum and can
@@ -46,6 +52,7 @@ function stateOf(runtime: AppRuntime): PrefetchStudioBodiesState {
   return runtime.get(PREFETCH_STUDIO_BODIES_TOKEN, (rt) => {
     const state: PrefetchStudioBodiesState = {
       warmSurface: undefined,
+      warmProblemBook: undefined,
       pendingStudioPrefetch: new Set(),
     };
     subscribeCatalog(() => flushPendingStudioPrefetch(state, rt), rt);
@@ -60,8 +67,11 @@ function stateOf(runtime: AppRuntime): PrefetchStudioBodiesState {
 export function registerStudioSurfaceWarmer(
   warmer: SurfaceWarmer,
   runtime: AppRuntime = currentAppRuntime(),
+  problemBookWarmer?: () => void,
 ): void {
-  stateOf(runtime).warmSurface = warmer;
+  const state = stateOf(runtime);
+  state.warmSurface = warmer;
+  state.warmProblemBook = problemBookWarmer;
 }
 
 /**
@@ -107,7 +117,7 @@ export function warmProblemStatement(
 }
 
 function warmStudioItem(
-  item: Item | null | undefined,
+  item: PrefetchableItem | null | undefined,
   warmPlugin = true,
   state?: PrefetchStudioBodiesState,
   runtime: AppRuntime = currentAppRuntime(),
@@ -127,7 +137,7 @@ function warmStudioItem(
       } catch {
         // Prefetch hints must never block the navigation they are warming.
       }
-      // Same reason prefetchStudioSurfaces.ts defers this: a static import of
+      // Same reason panels/prefetchStudioSurfaces.ts defers this: a static import of
       // content/catalog.ts pulls the whole catalog + taxonomy graph (~22 KiB gzip)
       // into the boot chunk of every pageview — including marketing pages that
       // never open a problem — for what is only a prefetch *hint*. By the time a
@@ -136,18 +146,54 @@ function warmStudioItem(
       void import('@/content/catalog')
         .then(({ problemContentIdForItem }) => {
           const contentId = problemContentIdForItem(item);
-          prefetchStudioItem({ id: item.id, kind: item.kind, pluginId: contentId });
+          prefetchStudioBody({ id: item.id, kind: item.kind, pluginId: contentId });
           if (warmPlugin) prefetchPlugin(contentId);
         })
         .catch(() => undefined);
       return;
     }
-    prefetchStudioItem(item);
+    prefetchStudioBody(item);
     state?.warmSurface?.(item.kind, item.id);
   } catch {
     // Hostile catalog payloads (throwing getters, bad plugin ids) must not
     // take down the navigation that asked for a prefetch hint.
   }
+}
+
+/** Prefetch body + surface/plugin chunk for a catalog item the learner is about to open. */
+export function prefetchStudioItem(
+  item: PrefetchableItem | null | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  warmStudioItem(item, true, stateOf(runtime), runtime);
+}
+
+/**
+ * Problem hover warms the statement and the page every problem opens in; plugin
+ * chunks and full bodies wait for open.
+ */
+export function prefetchStudioHoverItem(
+  item: PrefetchableItem | null | undefined,
+  runtime: AppRuntime = currentAppRuntime(),
+): void {
+  if (!item) return;
+  const state = stateOf(runtime);
+  if (OFFLINE_LESSON_IDS.includes(item.id)) {
+    warmStudioItem(item, true, state, runtime);
+    return;
+  }
+  if (item.kind !== 'problem') {
+    prefetchStudioHoverBody(item);
+    state.warmSurface?.(item.kind, item.id);
+    return;
+  }
+  state.warmProblemBook?.();
+  warmProblemStatement(item.id, runtime);
+  void import('@/content/catalog')
+    .then(({ problemContentIdForItem }) => {
+      prefetchStudioHoverBody({ ...item, pluginId: problemContentIdForItem(item) });
+    })
+    .catch(() => undefined);
 }
 
 function addPendingStudioPrefetch(state: PrefetchStudioBodiesState, id: string): void {
@@ -226,5 +272,6 @@ export function prefetchProblemNeighbors(
 export function resetStudioSurfaceWarmerForTests(runtime: AppRuntime = currentAppRuntime()): void {
   const state = stateOf(runtime);
   state.warmSurface = undefined;
+  state.warmProblemBook = undefined;
   state.pendingStudioPrefetch.clear();
 }

@@ -26,8 +26,8 @@ import {
   codeVariantDisplayLabel,
   codeVariantIdentity,
   type CodeVariant,
-} from '@/surfaces/learning/panels/shared/codeVariants';
-import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
+} from '@/surfaces/learning/learn/problems/codeVariants';
+import { ProSolutionLanguageGate } from '@/surfaces/learning/learn/premium/ProSolutionLanguageGate';
 import { PUZZLE_DRILLS, type RunPuzzleDrill } from './runPuzzleDrills';
 import type { SuiteReport } from './runStudioShared';
 import type { TrustedVerificationState } from './useRunStudioController';

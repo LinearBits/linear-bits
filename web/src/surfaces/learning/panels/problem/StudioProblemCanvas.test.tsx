@@ -10,7 +10,7 @@ import type { Item } from '@/content/types';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { setCarriedStage } from '@/store/study/studioStageCarry';
-import { completeStudioStage } from '../studioJourney';
+import { completeStudioStage } from '@/surfaces/learning/learn/studio/studioJourney';
 
 const inner = vi.hoisted(() => ({ mounts: [] as Array<{ itemId: string; stage: string }> }));
 const viewer = vi.hoisted(() => ({
@@ -21,7 +21,7 @@ const viewer = vi.hoisted(() => ({
   needsSignIn: false,
 }));
 
-vi.mock('./StudioCanvasInner', async () => {
+vi.mock('@/surfaces/learning/learn/studio/canvas/StudioCanvasInner', async () => {
   const { useCanvasStatic } = await import('@/surfaces/collaboration/canvas');
   return {
     StudioCanvasInner: ({
@@ -51,7 +51,7 @@ vi.mock('./StudioCanvasInner', async () => {
 const ensurePanelNodeRegistered = vi.hoisted(() => vi.fn());
 vi.mock('@/surfaces/learning/panels/registerPanelNode', () => ({ ensurePanelNodeRegistered }));
 
-vi.mock('../CodeStudio', () => ({
+vi.mock('@/surfaces/learning/learn/studio/CodeStudio', () => ({
   CodeStudioProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
@@ -63,11 +63,15 @@ vi.mock('@/surfaces/collaboration/collab/CanvasCollabProvider', () => ({
   CanvasCollabProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
+vi.mock('@/surfaces/learning/panels/PanelNodeBody', () => ({
+  preloadRunPanel: vi.fn(),
+}));
+
 vi.mock('@xyflow/react', () => ({
   ReactFlowProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
-vi.mock('../hooks/useProblemSourceStatus', () => ({
+vi.mock('@/surfaces/learning/learn/studio/hooks/useProblemSourceStatus', () => ({
   useProblemSourceStatus: () => 'available',
 }));
 

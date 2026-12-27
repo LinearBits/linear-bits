@@ -24,9 +24,9 @@ vi.mock('@/lib/run/problemSourceAvailability', () => ({
     item.pluginId?.trim() || item.id.trim(),
 }));
 
-vi.mock('@/surfaces/learning/panels/shared/codeVariants', async (importOriginal) => {
+vi.mock('@/surfaces/learning/learn/problems/codeVariants', async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import('@/surfaces/learning/panels/shared/codeVariants')>();
+    await importOriginal<typeof import('@/surfaces/learning/learn/problems/codeVariants')>();
   return {
     ...actual,
     codeVariantIdentity: () => 'javascript:workbench-test',

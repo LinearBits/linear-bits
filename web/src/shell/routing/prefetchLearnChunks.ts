@@ -146,7 +146,7 @@ function warmStudioDeepLinkItem(state: PrefetchLearnChunksState): boolean {
   state.warmedDeepLinkKey = nextKey;
   if (itemId && itemId !== prevItem) {
     const knownProblem = params.get('focus') === 'problem';
-    void import('@/surfaces/learning/learn/studio/prefetchStudioSurfaces')
+    void import('@/surfaces/learning/panels/prefetchStudioSurfaces')
       .then((surfaces) => surfaces.prefetchStudioDeepLinkItem(itemId, knownProblem))
       .catch(() => undefined);
   }

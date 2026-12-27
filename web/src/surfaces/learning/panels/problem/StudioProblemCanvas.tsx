@@ -12,20 +12,23 @@ import {
   useCatalogItemAccess,
 } from '@/surfaces/learning/learn/premium/CatalogItemGate';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
-import { CodeStudioProvider } from '../CodeStudio';
-import { useProblemSourceStatus } from '../hooks/useProblemSourceStatus';
+import { CodeStudioProvider } from '@/surfaces/learning/learn/studio/CodeStudio';
+import { useProblemSourceStatus } from '@/surfaces/learning/learn/studio/hooks/useProblemSourceStatus';
 import { studioSpineIds } from '@/lib/canvas/studioTabs';
 import { setCarriedStage } from '@/store/study/studioStageCarry';
-import { completeStudioStage, loadStudioJourney } from '../studioJourney';
+import {
+  completeStudioStage,
+  loadStudioJourney,
+} from '@/surfaces/learning/learn/studio/studioJourney';
 import { ProblemRecallDojoProvider } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
 import { ensurePanelNodeRegistered } from '@/surfaces/learning/panels/registerPanelNode';
 import {
   seedStudioStage,
   studioStageFromShare,
   writeStudioStageShare,
-} from './studioProblemCanvasModel';
-import { StudioCanvasInner } from './StudioCanvasInner';
-import { pluginAvailability } from './studioProblemCanvasLayout';
+} from '@/surfaces/learning/learn/studio/canvas/studioProblemCanvasModel';
+import { StudioCanvasInner } from '@/surfaces/learning/learn/studio/canvas/StudioCanvasInner';
+import { pluginAvailability } from '@/surfaces/learning/learn/studio/canvas/studioProblemCanvasLayout';
 
 export { preloadRunPanel } from '@/surfaces/learning/panels/PanelNodeBody';
 
