@@ -21,6 +21,7 @@ func JSONBytesToAny(b []byte) any                      { return pgkit.JSONBytesT
 func PgUUIDString(u pgtype.UUID) string                { return pgkit.PgUUIDString(u) }
 func PgTextString(t pgtype.Text) string                { return pgkit.PgTextString(t) }
 func PgInt4Int(i pgtype.Int4) int                      { return pgkit.PgInt4Int(i) }
+func PgInt4Ptr(i pgtype.Int4) *int                     { return pgkit.PgInt4Ptr(i) }
 func PgTimestamptzTime(t pgtype.Timestamptz) time.Time { return pgkit.PgTimestamptzTime(t) }
 func PgTimestamptzRFC3339(t pgtype.Timestamptz) string { return pgkit.PgTimestamptzRFC3339(t) }
 func PgDateString(d pgtype.Date) string                { return pgkit.PgDateString(d) }

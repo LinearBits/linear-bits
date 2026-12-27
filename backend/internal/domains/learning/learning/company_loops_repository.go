@@ -25,7 +25,7 @@ func (r *Repository) ListCompanyInterviewPlaybooks(ctx context.Context) ([]Compa
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	pbRows, err := tx.Query(ctx, `
 select company_id, company_name, headline, process_summary, typical_timeline, plan_template_id

@@ -131,7 +131,7 @@ func (r *Repository) CancelBookingWithEffects(ctx context.Context, id, ownerID s
 	if err != nil {
 		return nil, false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	qtx := r.q.WithTx(tx)
 	n, err := qtx.CancelCalendlyBooking(ctx, sqlcgen.CancelCalendlyBookingParams{ID: bid, OwnerID: oid})
 	if err != nil || n == 0 {
@@ -161,7 +161,7 @@ func (r *Repository) CancelBookingByTokenWithEffects(ctx context.Context, manage
 	if err != nil {
 		return nil, false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	qtx := r.q.WithTx(tx)
 	n, err := qtx.CancelCalendlyBookingByToken(ctx, manageToken)
 	if err != nil || n == 0 {

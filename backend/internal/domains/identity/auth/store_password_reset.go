@@ -60,7 +60,7 @@ func (r *CredentialStore) ReplacePasswordResetToken(ctx context.Context, profile
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, authAdvisoryLockKey("password-reset", profileID)); err != nil {
 		return nil, err
 	}
@@ -126,7 +126,7 @@ func (r *CredentialStore) ConsumePasswordReset(ctx context.Context, tokenHash, p
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var profileID string
 	err = tx.QueryRow(ctx, `
 		update identity.password_reset_tokens

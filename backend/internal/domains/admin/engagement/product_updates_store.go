@@ -160,7 +160,7 @@ func (h *Handler) createProductUpdateCampaign(
 	if err != nil {
 		return stored, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	tag, err := tx.Exec(ctx, `
 insert into platform.admin_product_update_campaigns (id,subject,body,created_by)
 values ($1::uuid,$2,$3,$4::uuid) on conflict (id) do nothing`,

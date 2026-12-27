@@ -29,7 +29,7 @@ func (h *Handler) storeErrorSourceMap(
 	if err != nil {
 		return errorSourceMapUnavailable
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	outcome, err := h.h1.ClientErrors.InsertSourceMapTx(ctx, tx, release, asset, raw)
 	if err != nil {
 		return errorSourceMapFailed

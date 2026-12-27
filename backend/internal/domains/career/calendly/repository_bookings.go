@@ -157,7 +157,7 @@ func (r *Repository) createBooking(ctx context.Context, in BookingInput, effects
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	qtx := r.q.WithTx(tx)
 	ownerUUID := optUUID(in.OwnerID)
 	if strings.TrimSpace(in.OwnerID) != "" {
@@ -264,7 +264,7 @@ func (r *Repository) rescheduleBookingByToken(ctx context.Context, manageToken, 
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	qtx := r.q.WithTx(tx)
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", "calendly-owner:"+database.PgUUIDString(owner)); err != nil {
 		return nil, err
@@ -418,7 +418,7 @@ func (r *Repository) DeliverReminder(ctx context.Context, bookingID string, lead
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var locked bool
 	key := bookingID + ":reminder:" + strconv.Itoa(leadMin)
 	if err := tx.QueryRow(ctx, "select pg_try_advisory_xact_lock(hashtextextended($1, 0))", key).Scan(&locked); err != nil {

@@ -212,7 +212,7 @@ func (r *Repository) AdminCreateEventType(ctx context.Context, actor *identityki
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	ownerExists, err := r.profileExists(ctx, tx, ownerUUID)
 	if err != nil {
 		return nil, err
@@ -264,7 +264,7 @@ func (r *Repository) AdminUpdateEventType(ctx context.Context, actor *identityki
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	before, err := r.adminEventTypeForID(ctx, tx, id, true)
 	if database.IsNoRows(err) {
 		return nil, errAdminNotFound
@@ -361,16 +361,16 @@ func (r *Repository) beginAdminBookingMutation(ctx context.Context, id string) (
 		return nil, nil, err
 	}
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1, 0))", probe.OwnerProfileID); err != nil {
-		tx.Rollback(ctx)
+		_ = tx.Rollback(ctx)
 		return nil, nil, err
 	}
 	before, err := r.adminBookingForID(ctx, tx, id, true)
 	if database.IsNoRows(err) {
-		tx.Rollback(ctx)
+		_ = tx.Rollback(ctx)
 		return nil, nil, errAdminNotFound
 	}
 	if err != nil {
-		tx.Rollback(ctx)
+		_ = tx.Rollback(ctx)
 		return nil, nil, err
 	}
 	return tx, before, nil
@@ -393,7 +393,7 @@ func (r *Repository) adminCancelBooking(ctx context.Context, actor *identitykit.
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	// As on the owner and manage routes, a meeting that already ended is not
 	// canceled: the invitee would be mailed a cancellation for the past.
 	if before.Status != "confirmed" || !before.EndsAt.After(time.Now()) {
@@ -443,7 +443,7 @@ func (r *Repository) AdminSetBookingStatus(ctx context.Context, actor *identityk
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if before.Status != "confirmed" || (status != "completed" && status != "no_show") {
 		return nil, errAdminConflict
 	}
@@ -486,7 +486,7 @@ func (r *Repository) adminRescheduleBooking(ctx context.Context, actor *identity
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if before.Status != "confirmed" || !before.EndsAt.After(time.Now()) {
 		return nil, errAdminConflict
 	}

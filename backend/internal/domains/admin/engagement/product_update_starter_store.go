@@ -47,7 +47,7 @@ func (s productUpdateStarterStore) upsert(ctx context.Context, actor *identityki
 	if err != nil {
 		return stored, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	err = tx.QueryRow(ctx, `
 insert into platform.admin_product_update_starters (id, label, badge, subject, body, sort_order, updated_at, updated_by)
 values ($1, $2, $3, $4, $5, $6, now(), $7::uuid)
@@ -80,7 +80,7 @@ func (s productUpdateStarterStore) delete(ctx context.Context, actor *identityki
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	tag, err := tx.Exec(ctx, `delete from platform.admin_product_update_starters where id = $1`, id)
 	if err != nil || tag.RowsAffected() == 0 {
 		return false, err

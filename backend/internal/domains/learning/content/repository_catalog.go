@@ -110,7 +110,7 @@ func (r *Repository) PublicContentItemByID(ctx context.Context, id string) (*Con
 		CurriculumRole:        row.CurriculumRole.String,
 		RequiredForCompletion: row.RequiredForCompletion.Bool,
 		SkillIDs:              row.SkillIds, LearningObjectives: row.LearningObjectives,
-		ContentVersion: row.ContentVersion, PassPct: intPtr(row.PassPct),
+		ContentVersion: row.ContentVersion, PassPct: database.PgInt4Ptr(row.PassPct),
 		Published: row.Published, PublishedAt: timestamptzPtr(row.PublishedAt),
 	}
 	if row.ProblemID.Valid {
@@ -121,7 +121,7 @@ func (r *Repository) PublicContentItemByID(ctx context.Context, id string) (*Con
 		s := row.Difficulty.String
 		it.Difficulty = &s
 	}
-	it.EstimatedMinutes = intPtr(row.EstimatedMinutes)
+	it.EstimatedMinutes = database.PgInt4Ptr(row.EstimatedMinutes)
 	if !isPublicContentItem(&it) {
 		return nil, nil
 	}
@@ -316,7 +316,7 @@ func assembleCatalog(
 			CurriculumRole:        row.CurriculumRole.String,
 			RequiredForCompletion: row.RequiredForCompletion.Bool,
 			SkillIDs:              row.SkillIDs, LearningObjectives: row.LearningObjectives,
-			ContentVersion: row.ContentVersion, PassPct: intPtr(row.PassPct),
+			ContentVersion: row.ContentVersion, PassPct: database.PgInt4Ptr(row.PassPct),
 			Published: row.Published, PublishedAt: timestamptzPtr(row.PublishedAt),
 			UpdatedAt: stampFor(itemStamps, row.ID),
 		}
@@ -328,7 +328,7 @@ func assembleCatalog(
 			it.PluginID = *it.ProblemID
 		}
 		it.Difficulty = strPtr(row.Difficulty)
-		it.EstimatedMinutes = intPtr(row.EstimatedMinutes)
+		it.EstimatedMinutes = database.PgInt4Ptr(row.EstimatedMinutes)
 		loc, placed := topicIndex[row.TopicID.String]
 		if !row.TopicID.Valid || !placed || courses[loc.course].ID != row.CourseID {
 			if admin {

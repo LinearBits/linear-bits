@@ -65,7 +65,7 @@ func (r *CredentialStore) ReserveOTPChallenge(ctx context.Context, profileID, ph
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended($1, 0))`, authAdvisoryLockKey("otp-start", phone)); err != nil {
 		return nil, err
 	}
@@ -158,7 +158,7 @@ func (r *CredentialStore) CompleteOTPAuthentication(ctx context.Context, challen
 	if err != nil {
 		return nil, false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	row, err := sqlcgen.New(tx).ConsumeAuthOTPChallenge(ctx, id)
 	if database.IsNoRows(err) {
 		return nil, false, ErrOTPChallengeUnavailable

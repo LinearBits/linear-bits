@@ -127,7 +127,7 @@ func (r *Repository) UpsertJoinRequestWithLimit(
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx,
 		`select pg_advisory_xact_lock(hashtextextended('interview_waiting_room:' || $1::text, 0))`,
 		sessionID,

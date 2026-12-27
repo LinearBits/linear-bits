@@ -20,7 +20,7 @@ func memoryRoomOverrideRowFromDB(row sqlcgen.LearnMemoryRoomOverride) memoryRoom
 		Hidden:          row.Hidden, IsDefault: row.IsDefault,
 		Version: row.Version, UpdatedAt: utc(row.UpdatedAt),
 	}
-	out.SortOrder = intPtr(row.SortOrder)
+	out.SortOrder = database.PgInt4Ptr(row.SortOrder)
 	if row.StatusNote.Valid {
 		note := row.StatusNote.String
 		out.StatusNote = &note

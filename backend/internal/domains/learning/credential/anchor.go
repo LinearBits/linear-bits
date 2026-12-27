@@ -109,7 +109,7 @@ func (r *Repository) SaveAnchor(ctx context.Context, root []byte, chainID int64,
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	// PendingForAnchor runs before this transaction, so a reissue may have
 	// changed evidence since, or another worker may be racing the same

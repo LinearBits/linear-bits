@@ -29,7 +29,7 @@ func (r *Repository) ListMemoryRoomStudy(ctx context.Context, ownerID string) (M
 	if err != nil {
 		return MemoryRoomStudyDTO{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	noteRows, err := tx.Query(ctx, `
 select item_id, body, updated_at, deleted_at is not null

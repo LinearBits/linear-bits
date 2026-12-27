@@ -401,7 +401,7 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))", ownerID); err != nil {
 		return err
 	}

@@ -269,7 +269,7 @@ func (r *Repository) ApplyExtensionCatalog(ctx context.Context, path string) err
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `set local lock_timeout = '15s'`); err != nil {
 		return err
 	}

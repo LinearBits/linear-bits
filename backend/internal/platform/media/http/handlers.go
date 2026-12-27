@@ -128,7 +128,7 @@ func (h *Handler) uploadObject(
 		return "", err
 	}
 	if r.MultipartForm != nil {
-		defer r.MultipartForm.RemoveAll()
+		defer func() { _ = r.MultipartForm.RemoveAll() }()
 	}
 
 	file, handler, err := r.FormFile("file")
@@ -410,7 +410,7 @@ func (h *Handler) UploadFile(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if r.MultipartForm != nil {
-			defer r.MultipartForm.RemoveAll()
+			defer func() { _ = r.MultipartForm.RemoveAll() }()
 		}
 		file, header, err := r.FormFile("file")
 		if err != nil {

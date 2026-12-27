@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -105,7 +106,7 @@ order by problem_id, scene_id`, topicID)
 			displayRows.Close()
 			return memorySceneState{}, err
 		}
-		row.SortOrder = intPtr(sortOrder)
+		row.SortOrder = database.PgInt4Ptr(sortOrder)
 		row.UpdatedAt = row.UpdatedAt.UTC()
 		state.Display = append(state.Display, row)
 	}

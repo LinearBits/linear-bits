@@ -86,7 +86,7 @@ func mlQueryInt(r *http.Request, key string, fallback, lo, hi int) int {
 	if err != nil {
 		return fallback
 	}
-	return clampInt(value, lo, hi)
+	return min(max(value, lo), hi)
 }
 
 type mlSeriesPoint struct {

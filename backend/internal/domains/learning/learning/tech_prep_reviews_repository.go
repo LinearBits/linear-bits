@@ -86,7 +86,7 @@ func (r *Repository) ApplyTechPrepReviewGrade(
 	if err != nil {
 		return TechPrepReviewDTO{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if err := lockTechPrepReviews(ctx, tx, uid); err != nil {
 		return TechPrepReviewDTO{}, err
 	}
@@ -132,7 +132,7 @@ func (r *Repository) MergeTechPrepReviews(
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if err := lockTechPrepReviews(ctx, tx, uid); err != nil {
 		return nil, err
 	}

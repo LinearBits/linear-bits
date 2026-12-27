@@ -50,7 +50,7 @@ func (r *Repository) withBookingLinkSlot(ctx context.Context, ownerID, activatin
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx,
 		"select pg_advisory_xact_lock(hashtextextended('calendly_booking_links:' || $1::uuid::text, 0))",
 		ownerUUID); err != nil {

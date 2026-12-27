@@ -311,21 +311,11 @@ func titleOr(s, def string, max int) string {
 	return s
 }
 
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
-
 func clampIntPtr(p *int, lo, hi int) *int {
 	if p == nil {
 		return nil
 	}
-	v := clampInt(*p, lo, hi)
+	v := min(max(*p, lo), hi)
 	return &v
 }
 

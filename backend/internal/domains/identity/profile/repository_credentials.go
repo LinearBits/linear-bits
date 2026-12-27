@@ -93,7 +93,7 @@ func (r *Repository) MergeProfileSettings(ctx context.Context, profileID string,
 	if err != nil {
 		return nil, fmt.Errorf("merge profile settings: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var raw []byte
 	err = tx.QueryRow(ctx,
 		`select coalesce(settings, '{}'::jsonb) from identity.users where id = $1 for update`,

@@ -342,13 +342,3 @@ func jsonInt(raw json.RawMessage) (int, bool) {
 	}
 	return int(value), true
 }
-
-func clampInt(v, lo, hi int) int {
-	if v < lo {
-		return lo
-	}
-	if v > hi {
-		return hi
-	}
-	return v
-}
