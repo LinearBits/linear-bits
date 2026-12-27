@@ -2,12 +2,31 @@ import type { AnimationMeta, ProblemMeta } from '@linear-anim/runtime';
 
 const jsonHeaders = { 'Content-Type': 'application/json' };
 
+const REQUEST_TIMEOUT_MS = 30_000;
+const BUILD_TIMEOUT_MS = 5 * 60_000;
+
+/** Fetch that gives up, so a stalled save-server cannot leave the hub waiting. */
+async function request(
+  url: string,
+  { signal, timeoutMs = REQUEST_TIMEOUT_MS, ...init }: RequestInit & { timeoutMs?: number },
+): Promise<Response> {
+  const limit = AbortSignal.timeout(timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: signal ? AbortSignal.any([signal, limit]) : limit });
+  } catch (cause) {
+    if (limit.aborted && !signal?.aborted) {
+      throw new Error('The save server did not answer in time. Try again.', { cause });
+    }
+    throw cause;
+  }
+}
+
 function saveAuthHeaders(extra: Record<string, string> = {}): Record<string, string> {
   return { ...jsonHeaders, ...extra };
 }
 
 export async function openAuthoringSession(base: string): Promise<void> {
-  const res = await fetch(`${base}/api/authoring/health`, {
+  const res = await request(`${base}/api/authoring/health`, {
     credentials: 'include',
     headers: jsonHeaders,
   });
@@ -27,7 +46,7 @@ export async function addProblemAnimation(
   animationId: string,
   label: string,
 ) {
-  const res = await fetch(
+  const res = await request(
     `${base}/api/authoring/problems/${encodeURIComponent(problemId)}/animations`,
     {
       method: 'POST',
@@ -48,7 +67,7 @@ export async function addProblemAnimation(
 }
 
 export async function fetchAnimations(base: string): Promise<ManifestResponse> {
-  const res = await fetch(`${base}/api/authoring/animations`, {
+  const res = await request(`${base}/api/authoring/animations`, {
     credentials: 'include',
     headers: saveAuthHeaders(),
   });
@@ -57,10 +76,10 @@ export async function fetchAnimations(base: string): Promise<ManifestResponse> {
 }
 
 export async function fetchAnimationSource(base: string, id: string, signal?: AbortSignal) {
-  const res = await fetch(`${base}/api/authoring/animations/${encodeURIComponent(id)}`, {
+  const res = await request(`${base}/api/authoring/animations/${encodeURIComponent(id)}`, {
     credentials: 'include',
     headers: saveAuthHeaders(),
-    signal: signal ?? null,
+    ...(signal ? { signal } : {}),
   });
   if (!res.ok) throw new Error(`${res.status}`);
   return res.json() as Promise<{
@@ -77,7 +96,7 @@ export async function saveAnimationSource(
   source: string,
   revision: string | null,
 ) {
-  const res = await fetch(`${base}/api/authoring/animations/${encodeURIComponent(id)}`, {
+  const res = await request(`${base}/api/authoring/animations/${encodeURIComponent(id)}`, {
     method: 'PUT',
     credentials: 'include',
     headers: saveAuthHeaders(revision ? { 'If-Match': revision } : {}),
@@ -108,11 +127,12 @@ export interface BuildResult {
  * build output and rejects instead, like every other authoring call.
  */
 export async function runBuild(base: string): Promise<BuildResult> {
-  const res = await fetch(`${base}/api/authoring/build`, {
+  const res = await request(`${base}/api/authoring/build`, {
     method: 'POST',
     credentials: 'include',
     headers: saveAuthHeaders(),
     body: JSON.stringify({ target: 'manifest' }),
+    timeoutMs: BUILD_TIMEOUT_MS,
   });
   if (res.status === 401 || res.status === 403) throw new Error(`${res.status}`);
   const data = (await res.json().catch(() => ({}))) as Partial<BuildResult>;
