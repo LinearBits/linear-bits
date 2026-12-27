@@ -60,7 +60,7 @@ function RecordTemplateBody({
       return;
     }
     if (kept.size === 0) {
-      setError('Pick at least one value to keep.');
+      setError('Pick at least one thing to keep.');
       return;
     }
     try {
@@ -81,7 +81,7 @@ function RecordTemplateBody({
       <DialogHeader
         id={titleId}
         title="Save as template"
-        description={`Start the next ${noun} from these values.`}
+        description={`Start the next ${noun} from this one.`}
         onClose={onClose}
       />
       <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
@@ -102,7 +102,7 @@ function RecordTemplateBody({
           <fieldset className="m-0 min-w-0 border-0 p-0">
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <legend className="float-start p-0 text-[13px] font-medium text-ink">
-                Values to keep
+                What to keep
               </legend>
               <Btn
                 size="xs"
