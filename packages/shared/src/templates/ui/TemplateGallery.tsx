@@ -291,6 +291,19 @@ export function TemplateGallery<T extends TemplateDefinition>({
             const selected = template.id === activeId;
             const about = template.when ?? template.description;
             const meta = renderMeta?.(template);
+            const editable = own && Boolean(onEdit || onDelete);
+            const duplicate = onDuplicate ? (
+              <button
+                tabIndex={0}
+                type="button"
+                aria-label={own ? `Duplicate ${template.title}` : `Make ${template.title} yours`}
+                title={own ? 'Duplicate' : 'Make it yours'}
+                onClick={() => onDuplicate(template)}
+                className={ICON_BTN}
+              >
+                <CopyIcon aria-hidden="true" className="size-3.5" />
+              </button>
+            ) : null;
             return (
               <li
                 key={template.id}
@@ -314,7 +327,14 @@ export function TemplateGallery<T extends TemplateDefinition>({
                     'flex min-h-28 flex-1 cursor-pointer flex-col gap-1.5 p-3 text-start',
                   )}
                 >
-                  <Heading className="m-0 pe-7 text-[13px] font-semibold leading-snug text-ink">
+                  <Heading
+                    className={cn(
+                      'm-0 text-[13px] font-semibold leading-snug text-ink',
+                      duplicate && !editable
+                        ? 'pe-14 pointer-coarse:pe-20'
+                        : 'pe-7 pointer-coarse:pe-10',
+                    )}
+                  >
                     {template.title}
                   </Heading>
                   {about ? (
@@ -327,46 +347,39 @@ export function TemplateGallery<T extends TemplateDefinition>({
                       <TemplateExcerpt payload={template.payload} />
                     )}
                   </div>
-                  {own || meta ? (
+                  {(own && !editable) || meta ? (
                     <p className="m-0 mt-auto flex flex-wrap items-center gap-x-2 pt-1 text-[12px] text-ink3">
-                      {own ? <span className="font-medium text-ink2">Yours</span> : null}
+                      {own && !editable ? (
+                        <span className="font-medium text-ink2">Yours</span>
+                      ) : null}
                       {meta}
                     </p>
                   ) : null}
                 </button>
-                {onStar ? (
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    aria-pressed={starred}
-                    aria-label={`Star ${template.title}`}
-                    title={starred ? 'Remove star' : 'Star'}
-                    onClick={() => onStar(template, !starred)}
-                    className={cn(ICON_BTN, 'absolute end-1.5 top-1.5', starred && 'text-warn')}
-                  >
-                    <StarIcon
-                      aria-hidden="true"
-                      className={cn('size-3.5', starred && 'fill-current')}
-                    />
-                  </button>
-                ) : null}
-                {(own && (onEdit || onDelete)) || onDuplicate ? (
-                  <div className="flex items-center justify-end gap-0.5 border-t border-edge px-1.5 py-1">
-                    {onDuplicate ? (
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        aria-label={
-                          own ? `Duplicate ${template.title}` : `Make ${template.title} yours`
-                        }
-                        title={own ? 'Duplicate' : 'Make it yours'}
-                        onClick={() => onDuplicate(template)}
-                        className={ICON_BTN}
-                      >
-                        <CopyIcon aria-hidden="true" className="size-3.5" />
-                      </button>
-                    ) : null}
-                    {own && onEdit ? (
+                <div className="absolute end-1.5 top-1.5 flex">
+                  {editable ? null : duplicate}
+                  {onStar ? (
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      aria-pressed={starred}
+                      aria-label={`Star ${template.title}`}
+                      title={starred ? 'Remove star' : 'Star'}
+                      onClick={() => onStar(template, !starred)}
+                      className={cn(ICON_BTN, starred && 'text-warn')}
+                    >
+                      <StarIcon
+                        aria-hidden="true"
+                        className={cn('size-3.5', starred && 'fill-current')}
+                      />
+                    </button>
+                  ) : null}
+                </div>
+                {editable ? (
+                  <div className="flex items-center gap-0.5 border-t border-edge py-1 ps-3 pe-1.5">
+                    <span className="me-auto text-[12px] font-medium text-ink2">Yours</span>
+                    {duplicate}
+                    {onEdit ? (
                       <button
                         tabIndex={0}
                         type="button"
@@ -378,7 +391,7 @@ export function TemplateGallery<T extends TemplateDefinition>({
                         <PencilIcon aria-hidden="true" className="size-3.5" />
                       </button>
                     ) : null}
-                    {own && onDelete ? (
+                    {onDelete ? (
                       <button
                         tabIndex={0}
                         type="button"
