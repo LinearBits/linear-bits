@@ -18,7 +18,6 @@ type Fillable<TPayload> = Pick<TemplateDefinition<TPayload>, 'id' | 'payload' | 
 type Values = Readonly<Record<string, string>>;
 
 const NOT_PICKED: Fillable<null> = { id: '', payload: null };
-const NONE_NEEDED: ReadonlySet<string> = new Set();
 
 interface TemplateStepsProps<TPayload> {
   readonly title: string;
@@ -82,9 +81,9 @@ export function TemplateSteps<TPayload>({
   const lastField = useRef<HTMLElement | null>(null);
   const primaryButton = useRef<HTMLButtonElement>(null);
 
-  const mustAnswer = needed?.(draft.values) ?? NONE_NEEDED;
+  const mustAnswer = needed?.(draft.values);
   const variables = draft.variables.map((variable) =>
-    mustAnswer.has(variable.key) ? { ...variable, optional: false } : variable,
+    mustAnswer?.has(variable.key) ? { ...variable, optional: false } : variable,
   );
   const problems: Record<string, string> = {};
   for (const variable of variables) {

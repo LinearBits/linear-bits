@@ -36,7 +36,7 @@ function readOptions(value: unknown): readonly TemplateOption[] | undefined {
 const TYPES: ReadonlySet<unknown> = new Set(TEMPLATE_VARIABLE_TYPES);
 
 /** Variables from storage or a file, with only the parts that are what they should be. */
-export function readTemplateVariables(value: unknown): readonly TemplateVariable[] {
+function readTemplateVariables(value: unknown): readonly TemplateVariable[] {
   if (!Array.isArray(value)) return [];
   const found = new Map<string, TemplateVariable>();
   for (const item of value) {

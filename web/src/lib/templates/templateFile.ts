@@ -48,7 +48,7 @@ export function templateFile(items: readonly PlacedTemplate[], at = new Date()):
   );
 }
 
-export interface FiledTemplate {
+interface FiledTemplate {
   readonly app: TemplateApp;
   readonly surface: string;
   readonly input: TemplateInput;
