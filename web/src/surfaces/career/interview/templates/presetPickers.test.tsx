@@ -166,6 +166,37 @@ describe('poll templates in the composer', () => {
   });
 });
 
+describe('answers in a board template nobody used yet', () => {
+  it('stay on the way back to the list, and closing asks before dropping them', async () => {
+    templateLibrary('learn', 'interview-polls').save({
+      title: 'Where to eat',
+      payload: { question: 'Lunch at {{place}}?', options: ['Yes', 'No'] },
+      variables: [{ key: 'place', label: 'Place' }],
+    });
+    withToasts(<LivePolls />);
+    const pick = async () =>
+      fireEvent.click(await screen.findByRole('button', { name: 'Where to eat' }));
+    const place = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Place' });
+    const escape = () => fireEvent.keyDown(document, { key: 'Escape' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'More templates' }));
+    await pick();
+    fireEvent.change(place(), { target: { value: 'Noor' } });
+    escape();
+    await pick();
+    expect(place().value).toBe('Noor');
+
+    escape();
+    escape();
+    expect(screen.getByRole('alert').textContent).toContain('Your answers will be lost');
+    fireEvent.click(screen.getByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    escape();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard answers' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
 describe('templates opened from a card on the board', () => {
   it.each([
     [

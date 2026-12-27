@@ -69,6 +69,22 @@ describe('SavedReplyPicker', () => {
     expect(markFeedbackSavedReplyUsed).toHaveBeenCalledWith('sr-1');
   });
 
+  it('asks before Cancel or Escape drops an answer', async () => {
+    openPicker([{ id: 'sr-1', title: 'Fixed in', body: '{{reference}} ships in {{version}}.' }]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Fixed in/ }));
+    const dialog = await screen.findByRole('dialog', { name: 'Fixed in' });
+    const version = within(dialog).getByLabelText<HTMLInputElement>(/^Version/);
+    fireEvent.change(version, { target: { value: '2.4' } });
+    fireEvent.keyDown(version, { key: 'Escape' });
+    expect(within(dialog).getByText(/Your answers will be lost/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Keep editing' }));
+    expect(version.value).toBe('2.4');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard answers' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Fixed in' })).toBeNull());
+    expect(onInsert).not.toHaveBeenCalled();
+  });
+
   it('leaves an unfilled blank as it was written', async () => {
     openPicker([{ id: 'sr-1', title: 'Shell', body: 'Run `[[ -f app.log ]]`, {{name}}.' }]);
     fireEvent.click(await screen.findByRole('button', { name: /^Shell/ }));
