@@ -107,7 +107,9 @@ func (a adminContentAdapter) QueryDashboardCatalogCounts(ctx context.Context) (i
 }
 
 func (a adminContentAdapter) LookupPlanTemplateItems(ctx context.Context, tx pgx.Tx, itemIDs []string) (map[string]admin.H2TemplateItemInfo, error) {
-	var q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) } = a.db.Pool()
+	var q interface {
+		Query(context.Context, string, ...any) (pgx.Rows, error)
+	} = a.db.Pool()
 	if tx != nil {
 		q = tx
 	}
@@ -426,7 +428,7 @@ func (a adminLearningAdapter) QueryDailyReportActivity(ctx context.Context, star
 	return admin.H2DailyReportActivity{
 		ActiveLearners: r.ActiveLearners, Submissions: r.Submissions,
 		LearnerReportedAcceptedSubmissions: r.LearnerReportedAcceptedSubmissions,
-		PracticeAttempts: r.PracticeAttempts, CorrectAttempts: r.CorrectAttempts,
+		PracticeAttempts:                   r.PracticeAttempts, CorrectAttempts: r.CorrectAttempts,
 	}, err
 }
 

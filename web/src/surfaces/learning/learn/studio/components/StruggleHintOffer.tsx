@@ -6,7 +6,7 @@ import {
   rememberRevealedHints,
   revealedHintCount,
   type HintLadderSource,
-} from '@/surfaces/learning/panels/reference/hintLadder';
+} from '@/domain/learn/hintLadder';
 import { StruggleNudge } from './StruggleNudge';
 
 /**

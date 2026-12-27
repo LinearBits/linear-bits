@@ -198,9 +198,9 @@ func TestPromoNeedsSubscriptionLookup(t *testing.T) {
 
 func TestDecoratePromoCheckoutRequiresTheCard(t *testing.T) {
 	t.Parallel()
-	params := &stripe.CheckoutSessionParams{
+	params := &stripe.CheckoutSessionCreateParams{
 		Metadata:         map[string]string{"profile_id": "p"},
-		SubscriptionData: &stripe.CheckoutSessionSubscriptionDataParams{Metadata: map[string]string{"profile_id": "p"}},
+		SubscriptionData: &stripe.CheckoutSessionCreateSubscriptionDataParams{Metadata: map[string]string{"profile_id": "p"}},
 	}
 	promo := livePromo()
 	decoratePlanCheckout(params, 30)
@@ -226,7 +226,7 @@ func TestDecoratePromoCheckoutRequiresTheCard(t *testing.T) {
 		t.Fatal("a promo trial must not stack with a Stripe coupon")
 	}
 
-	untouched := &stripe.CheckoutSessionParams{}
+	untouched := &stripe.CheckoutSessionCreateParams{}
 	decoratePromoCheckout(untouched, nil, "month", 0)
 	if untouched.Metadata != nil || untouched.SubscriptionData != nil {
 		t.Fatal("no code must leave the params alone")

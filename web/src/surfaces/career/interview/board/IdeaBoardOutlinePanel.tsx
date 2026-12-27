@@ -5,6 +5,7 @@
  * reveal the card. A Markdown tab shows the same board as text to copy.
  * Height is resizable and remembered per browser.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import {
   useCallback,
   useEffect,
@@ -85,20 +86,12 @@ const clampHeight = (value: number) =>
   Math.round(Math.max(MIN_HEIGHT, Math.min(maxHeight(), value)));
 
 function readHeight(): number {
-  try {
-    const stored = Number(window.localStorage.getItem(OUTLINE_HEIGHT_KEY));
-    return stored > 0 ? clampHeight(stored) : DEFAULT_HEIGHT;
-  } catch {
-    return DEFAULT_HEIGHT;
-  }
+  const stored = Number(safeLocal.getItem(OUTLINE_HEIGHT_KEY));
+  return stored > 0 ? clampHeight(stored) : DEFAULT_HEIGHT;
 }
 
 function writeHeight(value: number): void {
-  try {
-    window.localStorage.setItem(OUTLINE_HEIGHT_KEY, String(value));
-  } catch {
-    // Private mode: the height still applies for this session.
-  }
+  safeLocal.setItem(OUTLINE_HEIGHT_KEY, String(value));
 }
 
 function noteMinutes(note: IdeaNote): number {

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -401,7 +401,7 @@ func (r *Repository) ReplaceRules(ctx context.Context, ownerID string, rules []R
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, "select pg_advisory_xact_lock(hashtextextended($1::uuid::text, 0))", ownerID); err != nil {
 		return err
 	}

@@ -182,10 +182,10 @@ func TestEmitDBSinkTruncatesMultiByteUTF8EventNameSafely(t *testing.T) {
 	})
 
 	cases := []string{
-		strings.Repeat("a", 79) + "é" + "tail",  // 2-byte rune crossing byte 80 (bytes 79..80)
-		strings.Repeat("b", 78) + "日" + "tail",  // 3-byte rune crossing byte 80 (bytes 78..80)
-		strings.Repeat("c", 77) + "🚀" + "tail",  // 4-byte rune crossing byte 80 (bytes 77..80)
-		strings.Repeat("日", 40),                 // pure 3-byte runes exceeding 80 bytes
+		strings.Repeat("a", 79) + "é" + "tail", // 2-byte rune crossing byte 80 (bytes 79..80)
+		strings.Repeat("b", 78) + "日" + "tail", // 3-byte rune crossing byte 80 (bytes 78..80)
+		strings.Repeat("c", 77) + "🚀" + "tail", // 4-byte rune crossing byte 80 (bytes 77..80)
+		strings.Repeat("日", 40),                // pure 3-byte runes exceeding 80 bytes
 	}
 	for _, ev := range cases {
 		_ = captureEvent(t, func() {

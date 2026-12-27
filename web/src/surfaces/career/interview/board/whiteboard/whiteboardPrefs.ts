@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useEffect, useState, type RefObject } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -147,11 +148,13 @@ function prefsStoreOf(runtime: AppRuntime): WhiteboardPrefsStore {
 
 function readPrefsFromStorage(): PenPrefs {
   let stored: Partial<PenPrefs> = {};
-  try {
-    const raw = window.localStorage.getItem(PREFS_KEY);
-    if (raw) stored = JSON.parse(raw) as Partial<PenPrefs>;
-  } catch {
-    stored = {};
+  const raw = safeLocal.getItem(PREFS_KEY);
+  if (raw) {
+    try {
+      stored = JSON.parse(raw) as Partial<PenPrefs>;
+    } catch {
+      stored = {};
+    }
   }
   return {
     tool: VALID_TOOLS.has(stored.tool ?? '') ? (stored.tool as SketchTool) : 'pen',
@@ -201,11 +204,7 @@ export function seededPenPrefs(prefs: PenPrefs, note: Pick<IdeaNote, 'meta'>): P
 /** Persists pen preferences for the current session and browser localStorage. */
 export function savePrefs(prefs: PenPrefs, runtime: AppRuntime = currentAppRuntime()): void {
   if (runtime) prefsStoreOf(runtime).sessionPrefs = prefs;
-  try {
-    window.localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    /* private mode: the session copy still works */
-  }
+  safeLocal.setItem(PREFS_KEY, JSON.stringify(prefs));
 }
 
 /** Records a stroke drawn by this client so local undo/clear only affects own marks. */

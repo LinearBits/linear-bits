@@ -7,6 +7,7 @@
  * threads and the slide deck that refer to its cards. Reopening an ended
  * interview from My Interviews rebuilds a board from it.
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import * as Y from 'yjs';
 import {
   addIdeaLink,
@@ -40,15 +41,11 @@ export interface SessionBoard extends SharedBoard {
   deck?: Record<string, DeckEntry>;
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
-
 const finite = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value);
 
 function rectOf(value: unknown): Rect | undefined {
-  if (!isObject(value)) return undefined;
+  if (!isRecord(value)) return undefined;
   const { x, y, width, height } = value;
   return finite(x) && finite(y) && finite(width) && finite(height) && width > 0 && height > 0
     ? { x, y, width, height }
@@ -57,7 +54,7 @@ function rectOf(value: unknown): Rect | undefined {
 
 /** A deck entry from saved JSON: known fields of the right type only. */
 function deckEntryOf(value: unknown): DeckEntry | null {
-  if (!isObject(value)) return null;
+  if (!isRecord(value)) return null;
   const out: DeckEntry = {};
   if (finite(value.pos)) out.pos = value.pos;
   if (typeof value.skip === 'boolean') out.skip = value.skip;
@@ -73,13 +70,13 @@ function deckEntryOf(value: unknown): DeckEntry | null {
 
 /** The board saved in a session's `canvas`, if any. */
 export function sessionBoardOf(canvas: unknown): SessionBoard | null {
-  if (!isObject(canvas)) return null;
+  if (!isRecord(canvas)) return null;
   const raw = canvas[SESSION_BOARD_KEY];
   const board = sanitizeSharedBoard(raw, true, { allowInterview: true });
-  if (!board || !isObject(raw)) return board;
+  if (!board || !isRecord(raw)) return board;
   const comments = savedThreads(raw.comments);
   const deck: Record<string, DeckEntry> = {};
-  if (isObject(raw.deck))
+  if (isRecord(raw.deck))
     for (const [ref, value] of Object.entries(raw.deck).slice(0, 400)) {
       const entry = deckEntryOf(value);
       if (entry && ref.length <= 120) deck[ref] = entry;
@@ -299,7 +296,7 @@ export function withSessionBoard(
     // Never a copy over the cap: the server would refuse it, and every later one.
     if (size > maxBytes) saved = { title: saved.title, sections: [], notes: [], links: [] };
   }
-  return { ...(isObject(canvas) ? canvas : {}), [SESSION_BOARD_KEY]: saved };
+  return { ...(isRecord(canvas) ? canvas : {}), [SESSION_BOARD_KEY]: saved };
 }
 
 /** Bytes `text` takes as UTF-8, which is what the server measures. */

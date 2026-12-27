@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useEffect, useState } from 'react';
 import type { ResourceMeta } from './resourceApi';
 
@@ -16,9 +17,10 @@ function allowedColumns(meta: ColumnPreferenceMeta): Set<string> {
 }
 
 function loadHiddenCols(meta: ColumnPreferenceMeta): Set<string> {
+  const raw = safeLocal.getItem(colKey(meta.name));
+  if (!raw) return new Set();
   try {
-    const raw = localStorage.getItem(colKey(meta.name));
-    const arr: unknown = raw ? JSON.parse(raw) : null;
+    const arr: unknown = JSON.parse(raw);
     if (!Array.isArray(arr)) return new Set();
     const allowed = allowedColumns(meta);
     const next = new Set(
@@ -32,11 +34,7 @@ function loadHiddenCols(meta: ColumnPreferenceMeta): Set<string> {
 }
 
 function saveHiddenCols(res: string, cols: Set<string>) {
-  try {
-    localStorage.setItem(colKey(res), JSON.stringify([...cols]));
-  } catch {
-    /* ignore quota / disabled storage */
-  }
+  safeLocal.setItem(colKey(res), JSON.stringify([...cols]));
 }
 
 /** Owns ResourceExplorer's per-resource hidden-column set and its localStorage persistence. */

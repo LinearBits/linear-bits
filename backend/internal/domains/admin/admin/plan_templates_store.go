@@ -42,10 +42,7 @@ func fromH2PlanTemplate(p *H2PlanTemplate) *adminPlanTemplate {
 	}
 	items := make([]adminPlanTemplateItem, len(p.Items))
 	for i, it := range p.Items {
-		items[i] = adminPlanTemplateItem{
-			ItemID: it.ItemID, Position: it.Position, Resolved: it.Resolved,
-			Title: it.Title, Kind: it.Kind, Difficulty: it.Difficulty, EstimatedMinutes: it.EstimatedMinutes,
-		}
+		items[i] = adminPlanTemplateItem(it)
 	}
 	unresolved := p.UnresolvedItemIDs
 	if unresolved == nil {
@@ -54,7 +51,7 @@ func fromH2PlanTemplate(p *H2PlanTemplate) *adminPlanTemplate {
 	return &adminPlanTemplate{
 		ID: p.ID, Title: p.Title, Tagline: p.Tagline, Icon: p.Icon, Accent: p.Accent,
 		TargetMinutes: p.TargetMinutes, SortOrder: p.SortOrder, IsFreeSet: p.IsFreeSet,
-		Status: planTemplateStatus(p.PublishedAt, p.ArchivedAt),
+		Status:      planTemplateStatus(p.PublishedAt, p.ArchivedAt),
 		PublishedAt: p.PublishedAt, ArchivedAt: p.ArchivedAt, CreatedAt: p.CreatedAt,
 		UpdatedAt: p.UpdatedAt, Version: p.Version, ReferencedPlanCount: p.ReferencedPlanCount,
 		Stats: adminPlanTemplateStats{

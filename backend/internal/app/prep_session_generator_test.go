@@ -11,10 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5/pgtype"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
-	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	contentsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	learningsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 )
 
 const generatorTestOwner = "00000000-0000-0000-0000-000000000001"

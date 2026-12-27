@@ -109,25 +109,6 @@ func TestLoadReadsRateLimitsFromEnv(t *testing.T) {
 	}
 }
 
-func TestJobsSwitchDefaults(t *testing.T) {
-	t.Setenv("JOBS_INGEST_ENABLED", "")
-	t.Setenv("JOBS_IT_ONLY", "")
-	cfg := Load()
-	if cfg.JobsIngestEnabled {
-		t.Fatal("Jobs ingest must stay off unless JOBS_INGEST_ENABLED is set")
-	}
-	if !cfg.JobsITOnly {
-		t.Fatal("Jobs must default to IT roles only")
-	}
-
-	t.Setenv("JOBS_INGEST_ENABLED", "true")
-	t.Setenv("JOBS_IT_ONLY", "false")
-	cfg = Load()
-	if !cfg.JobsIngestEnabled || cfg.JobsITOnly {
-		t.Fatalf("ingest=%v itOnly=%v, want true/false", cfg.JobsIngestEnabled, cfg.JobsITOnly)
-	}
-}
-
 // Browsers send Origin without the scheme's default port, so an allowlist
 // entry that spelled it out never matched and every unsafe request was 403.
 func TestNormalizeAllowedOriginDropsDefaultPort(t *testing.T) {

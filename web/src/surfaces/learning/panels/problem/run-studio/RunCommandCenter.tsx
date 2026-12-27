@@ -39,7 +39,7 @@ import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import {
   codeVariantDisplayLabel,
   type CodeVariant,
-} from '@/surfaces/learning/panels/shared/codeVariants';
+} from '@/surfaces/learning/learn/problems/codeVariants';
 import { RunCommandPalette } from './RunCommandPalette';
 import type { RunCommand } from './runCommands';
 import type { RunTestCase } from './runStudioShared';

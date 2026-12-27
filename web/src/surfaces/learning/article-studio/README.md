@@ -8,8 +8,8 @@ articles. Article format, assets and importer rules are in
 Learn owns the Articles Studio in `web/src/surfaces/learning/article-studio/`. Articles Studio is in
 an admin preview: only the platform owner and delegated admins may see its navigation, open its
 routes, or use `/api/articles*`; support, editor, members, guests, and impersonated sessions cannot.
-Video Creatives and YouTube Studio script authoring have been cut from `web` (formerly in
-`linear-apps/linear-video`, now archived outside the active workspace), while the backend
+Video Creatives and YouTube Studio script authoring have been cut from `web` (they live in the
+sibling `../linear-video` studio repository), while the backend
 `/api/studio/youtube/*` and `/api/admin/youtube/*` routes remain in `backend/` for compatibility and
 article publishing. Article publishing stays in Articles admin at `/admin/articles`; its shared
 catalog is separate from private drafts. Direct `/learn/articles/:slug` links remain read-only for

@@ -4,6 +4,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"golang.org/x/time/rate"
 )
 
@@ -67,7 +68,7 @@ func newCaptureBudget(max int, window time.Duration) *captureBudget {
 
 func newCaptureBudgetFromEnv() *captureBudget {
 	return newCaptureBudget(
-		envInt("FEEDBACK_CAPTURE_BUDGET_PER_HOUR", defaultCaptureBudgetPerHour, 1, 10_000),
+		config.Int("FEEDBACK_CAPTURE_BUDGET_PER_HOUR", defaultCaptureBudgetPerHour, 1, 10_000),
 		captureBudgetWindow,
 	)
 }

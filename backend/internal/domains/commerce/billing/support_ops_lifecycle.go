@@ -252,9 +252,7 @@ func (h *Handler) cancelForAccessWithdrawal(ctx context.Context, profileID strin
 func (s *stripeAPI) cancelStripeSubscription(ctx context.Context, subID, customerID string) error {
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	cancelParams := &stripe.SubscriptionCancelParams{}
-	cancelParams.Context = sctx
-	_, err := s.subscriptions.Cancel(subID, cancelParams)
+	_, err := s.client.V1Subscriptions.Cancel(sctx, subID, &stripe.SubscriptionCancelParams{})
 	if err == nil {
 		return nil
 	}
@@ -264,9 +262,7 @@ func (s *stripeAPI) cancelStripeSubscription(ctx context.Context, subID, custome
 		}
 		checkCtx, stop := boundStripeContext(ctx)
 		defer stop()
-		params := &stripe.CustomerParams{}
-		params.Context = checkCtx
-		customer, checkErr := s.customers.Get(customerID, params)
+		customer, checkErr := s.client.V1Customers.Retrieve(checkCtx, customerID, &stripe.CustomerRetrieveParams{})
 		if checkErr != nil {
 			return fmt.Errorf("verify customer for missing subscription: %w", checkErr)
 		}

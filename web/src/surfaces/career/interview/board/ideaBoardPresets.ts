@@ -4,6 +4,7 @@
  * anchor by `applyBoardBlueprint`. Shared boards (`ideaBoardShare.ts`) use the
  * same blueprint shape, so a template and an imported board land the same way.
  */
+import { countLabel } from '@/lib/utils/plural';
 import { IDEA_NOTE_LIMIT, IDEA_SECTION_LIMIT, type IdeaNotePreset } from './ideaBoardDocument';
 import { BOARD_LINK_MAX } from './ideaSectionActions';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
@@ -85,8 +86,6 @@ export interface AppliedBlueprint {
   shortfall?: string | undefined;
 }
 
-const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
-
 /**
  * Why `blueprint` does not fit on `board` (null when it does). A template is
  * all or nothing: half a template — empty frames, loose cards, missing links —
@@ -107,11 +106,11 @@ function blueprintRefusal(
   const sections = ((board.allSections ?? board.sections)?.length ?? 0) + blueprint.sections.length;
   const links = (board.links?.length ?? 0) + blueprint.links.length;
   if (blueprint.notes.length > room)
-    return `Not enough room: this needs ${plural(blueprint.notes.length, 'card')} and a board holds up to ${IDEA_NOTE_LIMIT} across its pages`;
+    return `Not enough room: this needs ${countLabel(blueprint.notes.length, 'card')} and a board holds up to ${IDEA_NOTE_LIMIT} across its pages`;
   if (sections > IDEA_SECTION_LIMIT)
-    return `Not enough room: this needs ${plural(blueprint.sections.length, 'section')} and a board holds up to ${IDEA_SECTION_LIMIT} across its pages`;
+    return `Not enough room: this needs ${countLabel(blueprint.sections.length, 'section')} and a board holds up to ${IDEA_SECTION_LIMIT} across its pages`;
   if (links > BOARD_LINK_MAX)
-    return `Not enough room: this needs ${plural(blueprint.links.length, 'link')} and a board holds up to ${BOARD_LINK_MAX}`;
+    return `Not enough room: this needs ${countLabel(blueprint.links.length, 'link')} and a board holds up to ${BOARD_LINK_MAX}`;
   return null;
 }
 
@@ -226,8 +225,8 @@ export function applyBoardBlueprint(
   const missingSections = blueprint.sections.length - sectionIds.size;
   if (missingNotes > 0 || missingSections > 0) {
     const missing = [
-      missingNotes > 0 ? plural(missingNotes, 'card') : '',
-      missingSections > 0 ? plural(missingSections, 'section') : '',
+      missingNotes > 0 ? countLabel(missingNotes, 'card') : '',
+      missingSections > 0 ? countLabel(missingSections, 'section') : '',
     ].filter(Boolean);
     result.shortfall = `${missing.join(' and ')} could not be added`;
   }

@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { announceStorageKey } from '@/store/persistence/announceStorageKey';
 import type { KeyedWriteQueue } from '@/store/persistence/sync/coalescedWrites';
@@ -64,11 +65,7 @@ export function legacyItemKeys(): string[] {
 }
 
 export function removeLegacyKey(key: string): void {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    /* storage blocked */
-  }
+  safeLocal.removeItem(key);
 }
 
 export function applyNotesToLegacyKeys(data: NotesData, itemWrites: KeyedWriteQueue): void {

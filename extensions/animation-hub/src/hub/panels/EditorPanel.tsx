@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CodeMirror, { type EditorView } from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
-import { FileCode2, Save } from 'lucide-react';
+import { FileCode2Icon, SaveIcon } from 'lucide-react';
 import { ConfirmDialog } from '@linearbits/sdk/ui';
 import { useHub } from '../model/HubProvider';
 import { useTheme } from '../model/useTheme';
@@ -62,7 +62,7 @@ export function EditorPanel() {
   if (!selectedId) {
     return (
       <EmptyState
-        icon={FileCode2}
+        icon={FileCode2Icon}
         title="Source editor"
         hint="Select an animation to open its plugin source. Edits save straight to disk via the dev server."
       />
@@ -79,7 +79,7 @@ export function EditorPanel() {
         label="Editor controls"
         start={
           <>
-            <FileCode2 className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+            <FileCode2Icon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
             <span className="min-w-0 truncate font-mono text-[11px] text-ink2">{sourceLabel}</span>
             {dirty && (
               <span className="flex items-center gap-1 text-[10px] text-warn">
@@ -101,7 +101,7 @@ export function EditorPanel() {
             <Button
               size="xs"
               variant="primary"
-              icon={Save}
+              icon={SaveIcon}
               onClick={() => {
                 savedFromToolbar.current = true;
                 void save();

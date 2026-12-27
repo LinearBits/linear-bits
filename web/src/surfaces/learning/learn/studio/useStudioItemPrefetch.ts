@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { Item } from '@/content/types';
-import { prefetchStudioHoverItem, prefetchStudioItem } from './prefetchStudioSurfaces';
+import { prefetchStudioHoverItem, prefetchStudioItem } from '@/store/learn/prefetchStudioBodies';
 
 /** How long a pointer must rest on a target before it is worth a prefetch. */
 const HOVER_PREFETCH_MS = 150;

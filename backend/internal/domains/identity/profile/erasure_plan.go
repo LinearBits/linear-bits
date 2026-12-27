@@ -48,21 +48,6 @@ func PrivacyPlan() privacy.Plan {
 	}
 }
 
-// mergeExportExempt panics on a table two area files both exempt, which a
-// single map literal would reject at compile time.
-func mergeExportExempt(areas ...map[string]string) map[string]string {
-	out := map[string]string{}
-	for _, area := range areas {
-		for table, reason := range area {
-			if _, dup := out[table]; dup {
-				panic("profile: " + table + " is export-exempt in two area files")
-			}
-			out[table] = reason
-		}
-	}
-	return out
-}
-
 // VerifiedEmailQuerier reads the account's pre-erasure verified email inside
 // the erasure transaction.
 type VerifiedEmailQuerier interface {
@@ -215,7 +200,7 @@ func PurgeAbandonedGuests(ctx context.Context, db guestPurgeDB, plan *privacy.Re
 		}
 		if failures != nil {
 			if recErr := failures.RecordFailure(ctx, db, id, err); recErr != nil {
-				return purged, fmt.Errorf("purge guest %s: %w (and recording the failure: %v)", id.String(), err, recErr)
+				return purged, fmt.Errorf("purge guest %s: %w (and recording the failure: %w)", id.String(), err, recErr)
 			}
 		}
 		slog.WarnContext(ctx, "retention: guest purge failed; skipping it", "profile", id.String(), "error", err)

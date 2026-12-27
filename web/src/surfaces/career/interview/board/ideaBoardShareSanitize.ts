@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { isDraftRaw } from '@linearbits/draft-editor/raw';
 import {
   IDEA_LINK_RELATIONS,
@@ -93,9 +94,6 @@ const LINK_COLORS: readonly IdeaLinkColor[] = ['accent', 'ink', ...COLORS];
 const META_KEY = /^[a-zA-Z][\w-]{0,31}$/;
 export const EMBEDDED_IMAGE = /^data:image\/(png|jpeg|webp|gif);base64,/;
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 const text = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.slice(0, max) : '';
 const coordinate = (value: unknown): number | null =>

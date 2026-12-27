@@ -6,6 +6,7 @@
  * live access. Links carry plain text and drop embedded images; the JSON file
  * keeps both. Votes, authors and timestamps never leave the board.
  */
+import { isRecord } from '@/lib/utils/isRecord';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { parseIdeaClipboard, type IdeaClipboard } from './ideaBoardClipboard';
@@ -33,7 +34,6 @@ import {
   MAX_LINKS,
   MAX_NOTES,
   MAX_SECTIONS,
-  isRecord,
   sanitizeSharedBoard,
   type SharedBoard,
 } from './ideaBoardShareSanitize';

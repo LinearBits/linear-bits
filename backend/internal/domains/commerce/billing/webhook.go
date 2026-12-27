@@ -297,9 +297,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		// a thin id-only payload from an older endpoint version.
 		if h.secret != "" && strings.TrimSpace(sub.ID) != "" {
 			sctx, cancel := boundStripeContext(r.Context())
-			getParams := &stripe.SubscriptionParams{}
-			getParams.Context = sctx
-			fetched, err := h.stripe.subscriptions.Get(sub.ID, getParams)
+			fetched, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, sub.ID, &stripe.SubscriptionRetrieveParams{})
 			cancel()
 			if err != nil {
 				// Thin id-only deleted events cannot resolve a profile; ACK'ing

@@ -18,6 +18,7 @@
  * interviewer's toolkit holds notes and panel scores): the stage passes
  * `enabled={false}` for them.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useEffect, useRef } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
@@ -34,10 +35,9 @@ import { useAdvertisedToolkitSession, useToolsOnBoard } from './ideaToolCards';
 import { advertiserOnBoard, followsBoardHost, useRailSnapshot } from './boardToolRail';
 
 const LEFT_KEY = 'lp-toolkit-auto-left';
-
 function leftRooms(): Set<string> {
+  const raw = safeSession.getItem(LEFT_KEY);
   try {
-    const raw = sessionStorage.getItem(LEFT_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return new Set(Array.isArray(parsed) ? parsed.filter((v) => typeof v === 'string') : []);
   } catch {
@@ -46,13 +46,9 @@ function leftRooms(): Set<string> {
 }
 
 function rememberLeft(boardRoom: string): void {
-  try {
-    const rooms = leftRooms();
-    rooms.add(boardRoom);
-    sessionStorage.setItem(LEFT_KEY, JSON.stringify([...rooms].slice(-20)));
-  } catch {
-    // best-effort
-  }
+  const rooms = leftRooms();
+  rooms.add(boardRoom);
+  safeSession.setItem(LEFT_KEY, JSON.stringify([...rooms].slice(-20)));
 }
 
 /** Mount inside both the board's collab provider and the toolkit's room scope. */

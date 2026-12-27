@@ -89,7 +89,7 @@ func TestGrowthTemplatesSendWithOneClickUnsubscribeAndRichMarkup(t *testing.T) {
 	}
 	if err := svc.SendInterviewPlaybook(ctx, "ada@example.com", InterviewPlaybookData{
 		UserName: "Ada", Title: "Sprint", Intro: "Run this drill.",
-		Stages: []QuickOption{{Tag: "Stage 1", Title: "Blindspot Quiz", ActionURL: "https://linearbits.com/learn/dojo"}},
+		Stages:    []QuickOption{{Tag: "Stage 1", Title: "Blindspot Quiz", ActionURL: "https://linearbits.com/learn/dojo"}},
 		ActionURL: "https://linearbits.com/learn/plans", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
@@ -102,14 +102,14 @@ func TestGrowthTemplatesSendWithOneClickUnsubscribeAndRichMarkup(t *testing.T) {
 	}
 	if err := svc.SendReengagementSpark(ctx, "ada@example.com", ReengagementSparkData{
 		UserName: "Ada", Title: "5-minute comeback", Intro: "Pick one option.",
-		Options: []QuickOption{{Tag: "2 min", Title: "Visual Replay", ActionURL: "https://linearbits.com/learn/memory/rooms#p/reverse-linked-list"}},
+		Options:   []QuickOption{{Tag: "2 min", Title: "Visual Replay", ActionURL: "https://linearbits.com/learn/memory/rooms#p/reverse-linked-list"}},
 		ActionURL: "https://linearbits.com/learn", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.SendProductLaunch(ctx, "ada@example.com", ProductLaunchData{
 		UserName: "Ada", Title: "What's new", Intro: "New tools.",
-		Features: []LaunchFeature{{Badge: "New", Title: "Memory Rooms", ActionURL: "https://linearbits.com/learn/memory/rooms"}},
+		Features:  []LaunchFeature{{Badge: "New", Title: "Memory Rooms", ActionURL: "https://linearbits.com/learn/memory/rooms"}},
 		ActionURL: "https://linearbits.com/learn", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
@@ -186,7 +186,7 @@ func TestWorldTemplatesSendWithOneClickUnsubscribeAndScenes(t *testing.T) {
 		LeadGuideID: "leo", LeadGuidePitch: "Lead guide of Two Pointers.",
 		SceneKey: SceneBFSGigabyte, RosterHeading: "More guides",
 		RosterGuideIDs: []string{"dex", "bitty", "h", "tya"},
-		ActionURL: "https://linearbits.com/learn/memory", UnsubscribeURL: unsub,
+		ActionURL:      "https://linearbits.com/learn/memory", UnsubscribeURL: unsub,
 	}); err != nil {
 		t.Fatal(err)
 	}

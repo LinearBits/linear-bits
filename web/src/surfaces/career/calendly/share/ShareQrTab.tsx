@@ -1,6 +1,8 @@
 import { DownloadIcon } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Btn } from '@linearbits/design/ui/formControls';
+import { downloadText } from '@/lib/utils/downloadBlob';
+import { slugify } from '@/lib/utils/textCase';
 import { ShareCopyButton } from './ShareCopyButton';
 
 const QR_ID = 'booking-qr-code-svg';
@@ -9,15 +11,7 @@ function downloadQr(title: string): void {
   const svg = document.getElementById(QR_ID);
   if (!svg) return;
   const source = new XMLSerializer().serializeToString(svg);
-  const url = URL.createObjectURL(new Blob([source], { type: 'image/svg+xml;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-qr.svg`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  // Same-task revocation cancels the download in Firefox and Safari.
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadText(`${slugify(title)}-qr.svg`, source, 'image/svg+xml;charset=utf-8');
 }
 
 export function ShareQrTab({

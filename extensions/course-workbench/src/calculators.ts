@@ -24,7 +24,8 @@ export interface CalculatorResult {
 
 export type CalculatorValues = Readonly<Record<string, number | string>>;
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 const clamp01 = (value: number) => clamp(Number.isFinite(value) ? value : 0, 0, 1);
 
 const formatCompact = (value: number): string => {

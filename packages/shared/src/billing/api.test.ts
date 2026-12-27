@@ -13,7 +13,6 @@ import {
   fetchBillingMe,
   removeBillingAddon,
   startCheckout,
-  startCreditPackCheckout,
   startOfferCheckout,
 } from './api';
 
@@ -117,7 +116,7 @@ describe('billing checkout idempotency', () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).not.toHaveProperty('promo_code');
   });
 
-  it('protects credit-pack and addon writes with the caller attempt key', async () => {
+  it('protects addon writes with the caller attempt key', async () => {
     const fetchMock = vi.fn(
       async (_input: RequestInfo | URL, _init?: RequestInit) =>
         new Response(JSON.stringify({ session_id: 'cs_1', url: '/checkout' }), {
@@ -126,16 +125,11 @@ describe('billing checkout idempotency', () => {
         }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    const creditKey = createCheckoutAttemptKey();
     const addonKey = createCheckoutAttemptKey();
 
-    await startCreditPackCheckout('credits-50', undefined, creditKey);
     await addBillingAddon('interview-pack', 1, addonKey);
 
     expect(new Headers(fetchMock.mock.calls[0]?.[1]?.headers).get('Idempotency-Key')).toBe(
-      creditKey,
-    );
-    expect(new Headers(fetchMock.mock.calls[1]?.[1]?.headers).get('Idempotency-Key')).toBe(
       addonKey,
     );
   });
@@ -151,7 +145,7 @@ describe('billing checkout idempotency', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await startOfferCheckout('course-graphs', 1, undefined, `  ${'x'.repeat(250)}  `);
-    await startCreditPackCheckout('credits-50', undefined, '   ');
+    await startOfferCheckout('course-graphs', 1, undefined, '   ');
 
     const keys = fetchMock.mock.calls.map((call) =>
       new Headers(call[1]?.headers).get('Idempotency-Key'),

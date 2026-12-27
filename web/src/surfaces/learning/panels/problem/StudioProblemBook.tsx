@@ -13,7 +13,10 @@ import { AiCoachPopover } from '@/surfaces/learning/learn/ai/AiCoachPopover';
 import { useAiCoachAvailable } from '@/surfaces/learning/learn/ai/useAiCoachAvailable';
 import { echoesForText, loadEchoIndex } from '@/content/echoes';
 import type { EchoGroup } from '@/lib/echoes/types';
-import { CodeStudioProvider, SharedCodeStudioProvider } from '../CodeStudio';
+import {
+  CodeStudioProvider,
+  SharedCodeStudioProvider,
+} from '@/surfaces/learning/learn/studio/CodeStudio';
 import {
   ProblemRecallDojoProvider,
   SharedProblemRecallDojoProvider,

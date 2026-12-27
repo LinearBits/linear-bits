@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 import { briefFor, type ProblemBriefPoint } from '@/content/problemBriefs';
 import type { Item } from '@/content/types';
@@ -68,10 +69,6 @@ function stateOf(runtime: AppRuntime): CoachHighlightsState {
     });
     return state;
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
 function validStoredState(value: unknown): value is AccountHighlights {

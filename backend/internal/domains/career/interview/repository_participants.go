@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -127,7 +127,7 @@ func (r *Repository) UpsertJoinRequestWithLimit(
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx,
 		`select pg_advisory_xact_lock(hashtextextended('interview_waiting_room:' || $1::text, 0))`,
 		sessionID,
@@ -135,9 +135,9 @@ func (r *Repository) UpsertJoinRequestWithLimit(
 		return nil, err
 	}
 	var (
-		p                    InterviewParticipant
-		firstJoined, lastAt  pgtype.Timestamptz
-		outProfileID         string
+		p                   InterviewParticipant
+		firstJoined, lastAt pgtype.Timestamptz
+		outProfileID        string
 	)
 	err = tx.QueryRow(ctx, `
 insert into collab.interview_participants (

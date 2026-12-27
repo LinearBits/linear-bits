@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 // The host keeps tools it hides from guests out of what it publishes.
+import { isRecord } from '@/lib/utils/isRecord';
 import { act, cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -8,7 +9,6 @@ import {
   useGameRoom,
 } from '@/surfaces/collaboration/realtime';
 import { ToolkitStoreProvider, useToolkitTool, type ToolDef } from './toolkitStore';
-import { isObj } from './shared';
 
 const board = vi.hoisted(() => ({ hiddenTools: [] as string[] }));
 vi.mock('@/surfaces/collaboration/collab/canvasCollabContext', () => ({
@@ -37,8 +37,9 @@ type CounterAction = { type: 'inc' };
 const COUNTER: ToolDef<CounterState, CounterAction> = {
   slot: 'counter',
   initial: () => ({ count: 0, by: [] }),
-  isState: (v): v is CounterState => isObj(v) && typeof v.count === 'number' && Array.isArray(v.by),
-  isAction: (v): v is CounterAction => isObj(v) && v.type === 'inc',
+  isState: (v): v is CounterState =>
+    isRecord(v) && typeof v.count === 'number' && Array.isArray(v.by),
+  isAction: (v): v is CounterAction => isRecord(v) && v.type === 'inc',
   reduce: (state, _action, ctx) => ({ count: state.count + 1, by: [...state.by, ctx.fromName] }),
 };
 

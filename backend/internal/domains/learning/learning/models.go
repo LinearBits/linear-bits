@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -298,14 +298,6 @@ func pgInt4Ptr(v *int) pgtype.Int4 {
 	return pgtype.Int4{Int32: int32(*v), Valid: true}
 }
 
-func intPtr(v pgtype.Int4) *int {
-	if !v.Valid {
-		return nil
-	}
-	n := int(v.Int32)
-	return &n
-}
-
 func pgTextPtr(s string) pgtype.Text {
 	if s == "" {
 		return pgtype.Text{}
@@ -436,7 +428,7 @@ func mistakeFromRow(r sqlcgen.ListRecentMistakesRow) AttemptDTO {
 		ProblemID:  r.ProblemID,
 		Kind:       r.Kind,
 		Correct:    r.Correct,
-		DurationMs: intPtr(r.DurationMs),
+		DurationMs: database.PgInt4Ptr(r.DurationMs),
 		Detail:     jsonbOut(r.Detail),
 		CreatedAt:  utc(r.CreatedAt),
 	}
@@ -448,7 +440,7 @@ func mistakeFromPageRow(r sqlcgen.ListRecentMistakesPageRow) AttemptDTO {
 		ProblemID:  r.ProblemID,
 		Kind:       r.Kind,
 		Correct:    r.Correct,
-		DurationMs: intPtr(r.DurationMs),
+		DurationMs: database.PgInt4Ptr(r.DurationMs),
 		Detail:     jsonbOut(r.Detail),
 		CreatedAt:  utc(r.CreatedAt),
 	}

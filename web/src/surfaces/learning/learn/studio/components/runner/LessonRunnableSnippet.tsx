@@ -1,6 +1,6 @@
 import type { LessonCodeRun } from '@/content/lessons/types';
 import { curriculumItemIdForTypeAlong } from '@/domain/learn/typeAlongIdentity';
-import { SnippetAnalyzePopover } from '@/surfaces/learning/panels/problem/run-studio/CodeInsightPopover';
+import { SnippetAnalyzePopover } from '@/surfaces/learning/learn/problems/CodeInsightPopover';
 import { SnippetRunLauncher } from './SnippetRunLauncher';
 import { TypeAlongSnippet } from '../typealong/TypeAlongSnippet';
 

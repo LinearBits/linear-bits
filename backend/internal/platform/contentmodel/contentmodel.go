@@ -124,10 +124,10 @@ type ContentProblem struct {
 	PluginID             string                    `json:"pluginId,omitempty"`
 	Extra                json.RawMessage           `json:"extra,omitempty"`
 	Archived             bool                      `json:"archived,omitempty"`
-	Tags                 []string              `json:"tags"`
-	Solutions            []ContentSolution     `json:"solutions"`
-	SolutionMeta         []ContentSolutionMeta `json:"solutionMeta,omitempty"`
-	ProSolutionLanguages []string              `json:"proSolutionLanguages,omitempty"`
+	Tags                 []string                  `json:"tags"`
+	Solutions            []ContentSolution         `json:"solutions"`
+	SolutionMeta         []ContentSolutionMeta     `json:"solutionMeta,omitempty"`
+	ProSolutionLanguages []string                  `json:"proSolutionLanguages,omitempty"`
 	Quiz                 []ContentQuestion         `json:"quiz"`
 	Animations           []ProblemAnimation        `json:"animations"`
 	UpdatedAt            *time.Time                `json:"updatedAt,omitempty"`

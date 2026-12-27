@@ -19,7 +19,7 @@ func (l *PostgresLedger) Reserve(ctx context.Context, u Usage, cost float64, cei
 	if err != nil {
 		return 0, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	month := monthStart(at).UTC().Format(time.DateOnly)
 	tag, err := tx.Exec(ctx, `
 		insert into platform.ai_spend_months (spend_month, cost_cents, updated_at)
@@ -59,7 +59,7 @@ func (l *PostgresLedger) Settle(ctx context.Context, id int64, u Usage, cost flo
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var occurredAt time.Time
 	var prevCost float64
 	err = tx.QueryRow(ctx, `
@@ -105,7 +105,7 @@ func (l *PostgresLedger) ReserveAccountReservation(ctx context.Context, account 
 	if err != nil {
 		return "", err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	dayStr := day.UTC().Format(time.DateOnly)
 	tag, err := tx.Exec(ctx, `
 		insert into platform.ai_account_spend_days (profile_id, spend_date, cost_cents)
@@ -150,7 +150,7 @@ func (l *PostgresLedger) SettleAccountReservation(ctx context.Context, id string
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var profileID string
 	var spendDate time.Time
 	var reserved float64

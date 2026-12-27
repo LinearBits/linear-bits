@@ -145,14 +145,6 @@ func optionalStringIface(s *string) any {
 	return *s
 }
 
-func intPtr(n pgtype.Int4) *int {
-	if !n.Valid {
-		return nil
-	}
-	v := int(n.Int32)
-	return &v
-}
-
 func timestamptzPtr(value pgtype.Timestamptz) *time.Time {
 	if !value.Valid {
 		return nil

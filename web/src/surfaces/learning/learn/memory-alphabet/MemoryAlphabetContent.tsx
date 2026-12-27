@@ -26,7 +26,7 @@ import {
   readMemoryAlphabetBackup,
   serializeMemoryAlphabetBackup,
 } from './alphabetBackup';
-import { saveBlob } from './saveBlob';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { MemoryAlphabetLocaleProvider } from './memoryAlphabetLocale';
 import {
   MEMORY_ALPHABET_TEMPLATES,
@@ -318,7 +318,7 @@ export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetConten
       return;
     }
     setImportError('');
-    saveBlob(new Blob([json], { type: 'application/json' }), 'my-memory-alphabet.json');
+    downloadBlob('my-memory-alphabet.json', new Blob([json], { type: 'application/json' }));
   };
   const performUndo = () => {
     if (!undo || editingDisabled || busy) return;

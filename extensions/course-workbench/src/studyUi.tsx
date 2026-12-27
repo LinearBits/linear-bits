@@ -1,5 +1,5 @@
 import { Component, createRef, Fragment, useEffect, useRef, type ReactNode } from 'react';
-import { ArrowUpRight, BookOpen, RotateCw, Terminal } from 'lucide-react';
+import { ArrowUpRightIcon, BookOpenIcon, RotateCwIcon, TerminalIcon } from 'lucide-react';
 import { usePlatformHost } from '@linearbits/sdk';
 import {
   Button,
@@ -109,7 +109,7 @@ export function CodeBlock({
         >
           <span className="flex min-w-0 items-center gap-1.5 truncate">
             {tone === 'terminal' ? (
-              <Terminal className="size-3.5 shrink-0" aria-hidden="true" />
+              <TerminalIcon className="size-3.5 shrink-0" aria-hidden="true" />
             ) : null}
             <span className="truncate">{headerTitle}</span>
           </span>
@@ -176,7 +176,7 @@ export function ItemLinks({ ids, className }: { readonly ids: readonly string[];
       {ids.map((id) => {
         const readable = formatItemLabel(id);
         return (
-          <button
+          <button tabIndex={0}
             key={id}
             type="button"
             data-item-id={id}
@@ -187,9 +187,9 @@ export function ItemLinks({ ids, className }: { readonly ids: readonly string[];
               'inline-flex max-w-full items-center gap-1.5 rounded-lg border border-edge/70 bg-panel2/45 px-2 py-1 text-start text-[11px] font-medium text-ink2 transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-accent/40 hover:bg-panel2 hover:text-ink active:scale-[0.98] motion-reduce:transition-none',
             )}
           >
-            <BookOpen className="size-3 shrink-0 text-ink3" aria-hidden="true" />
+            <BookOpenIcon className="size-3 shrink-0 text-ink3" aria-hidden="true" />
             <span className="truncate">{readable}</span>
-            <ArrowUpRight className="size-3 shrink-0 text-ink3" aria-hidden="true" />
+            <ArrowUpRightIcon className="size-3 shrink-0 text-ink3" aria-hidden="true" />
           </button>
         );
       })}
@@ -219,7 +219,7 @@ function Failed({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">{detail}</span>
         <Button ref={retryRef} size="sm" onClick={onRetry}>
-          <RotateCw className="size-3.5" aria-hidden="true" />
+          <RotateCwIcon className="size-3.5" aria-hidden="true" />
           Try again
         </Button>
       </div>

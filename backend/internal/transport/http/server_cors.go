@@ -18,14 +18,6 @@ import (
 // silently bypassing the allowlist the way a bare `origin != ""` guard would.
 // Pass false for endpoints (like health probes) that must stay reachable by
 // non-browser clients that never send Origin.
-func corsJSON(next http.HandlerFunc, allowed []string, limiter *ipRateLimiter, requireOrigin bool) http.HandlerFunc {
-	return corsJSONFor(next, allowed, limiter, requireOrigin, config.IsProduction())
-}
-
-func corsJSONFor(next http.HandlerFunc, allowed []string, limiter *ipRateLimiter, requireOrigin, isProd bool) http.HandlerFunc {
-	return corsJSONWithResolver(next, allowed, limiter, requireOrigin, isProd, clientip.ResolverFromEnv())
-}
-
 func corsJSONWithResolver(next http.HandlerFunc, allowed []string, limiter *ipRateLimiter, requireOrigin, isProd bool, ipResolver clientip.Resolver) http.HandlerFunc {
 	handler := next
 	if limiter != nil {

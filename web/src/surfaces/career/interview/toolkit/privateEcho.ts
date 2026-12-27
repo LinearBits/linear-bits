@@ -4,6 +4,7 @@
  * The host's published tree withholds those (see `ToolDef.publish`), so the
  * author remembers them here for this tab, keyed by tool and item.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -19,11 +20,11 @@ interface EchoStore {
 }
 
 const ECHO_STORE_TOKEN = createRuntimeToken<EchoStore>('career/toolkit-private-echo');
-
 function readStorageEntries(): Record<string, unknown> {
+  const raw = safeSession.getItem(STORAGE_KEY);
+  if (!raw) return {};
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    const parsed: unknown = JSON.parse(raw);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
       ? (parsed as Record<string, unknown>)
       : {};
@@ -56,11 +57,7 @@ function save(store: EchoStore, next: Record<string, unknown>): void {
   }
   store.entries = next;
   store.version += 1;
-  try {
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  } catch {
-    // best-effort
-  }
+  safeSession.setItem(STORAGE_KEY, JSON.stringify(next));
   for (const listener of store.listeners) listener();
 }
 

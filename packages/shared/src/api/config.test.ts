@@ -163,7 +163,7 @@ describe('one deployment for every product', () => {
       protocol: 'https:',
       origin: 'https://linearbits.com',
     });
-    expect(memoryAppUrl('/erp/palaces')).toBe('https://linearbits.com/erp/palaces');
+    expect(memoryAppUrl('/learn/memory/worlds')).toBe('https://linearbits.com/learn/memory/worlds');
     expect(gamesAppUrl('/games')).toBe('https://linearbits.com/games');
     expect(companyAppUrl('/company')).toBe('https://linearbits.com/company');
     expect(adminAppUrl('/admin')).toBe('https://linearbits.com/admin');

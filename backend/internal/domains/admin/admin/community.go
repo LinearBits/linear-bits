@@ -31,14 +31,14 @@ import (
 )
 
 const (
-	communityPageDefault  = 25
-	communityPageMax      = 100
-	communityReasonRunes  = 500
-	communityThreadSize   = 10
-	communityTopEntities  = 8
-	communityExportMax    = 5000
-	communityKindOrbit    = "orbit"
-	communityKindContent  = "content"
+	communityPageDefault = 25
+	communityPageMax     = 100
+	communityReasonRunes = 500
+	communityThreadSize  = 10
+	communityTopEntities = 8
+	communityExportMax   = 5000
+	communityKindOrbit   = "orbit"
+	communityKindContent = "content"
 
 	auditCommunityCommentDelete  = "community.comment_delete"
 	auditCommunityCommentRestore = "community.comment_restore"

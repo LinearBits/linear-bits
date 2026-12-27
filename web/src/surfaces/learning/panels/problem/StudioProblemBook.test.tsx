@@ -9,7 +9,7 @@ import { useCanvasActions, useCanvasStatic } from '@/surfaces/collaboration/canv
 const coachAvailable = vi.hoisted(() => vi.fn(() => false));
 const overviewPaints = vi.hoisted(() => [] as Array<{ itemId: string; pick: string | null }>);
 
-vi.mock('../CodeStudio', () => ({
+vi.mock('@/surfaces/learning/learn/studio/CodeStudio', () => ({
   CodeStudioProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
 }));
 vi.mock('@/surfaces/learning/learn/problems/ProblemRecallDojo', () => ({

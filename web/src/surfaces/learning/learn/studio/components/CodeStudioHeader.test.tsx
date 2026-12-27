@@ -20,7 +20,7 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
   ),
   PanelHeaderMenu: () => null,
 }));
-vi.mock('@/surfaces/learning/panels/shared/codeVariants', () => ({ HeaderLangTabs: () => null }));
+vi.mock('@/surfaces/learning/learn/problems/codeVariants', () => ({ HeaderLangTabs: () => null }));
 vi.mock('@/surfaces/learning/learn/studio/hooks/useCodeStudio', () => ({
   useCodeStudioContent: () => ({ variants: [], active: 0, setActive: vi.fn() }),
   useCodeStudioEditor: () => ({

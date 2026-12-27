@@ -1,14 +1,14 @@
 import { useMemo } from 'react';
 import {
-  Captions,
-  ChevronDown,
-  Film,
-  Pause,
-  Play,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  TriangleAlert,
+  CaptionsIcon,
+  ChevronDownIcon,
+  FilmIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  TriangleAlertIcon,
 } from 'lucide-react';
 import { useHubPref } from '../model/useHubPref';
 import { formatCount, formatRate } from '../model/format';
@@ -54,7 +54,7 @@ export function PreviewStage() {
   if (!id) {
     return (
       <EmptyState
-        icon={Film}
+        icon={FilmIcon}
         title="Live preview"
         hint="Pick an animation to watch it run frame by frame."
       />
@@ -69,9 +69,9 @@ export function PreviewStage() {
   }
   if (error) {
     return (
-      <EmptyState icon={TriangleAlert} title="Could not load preview" hint={error}>
+      <EmptyState icon={TriangleAlertIcon} title="Could not load preview" hint={error}>
         {retry && (
-          <Button size="sm" variant="outline" icon={RotateCcw} onClick={retry} className="mt-1">
+          <Button size="sm" variant="outline" icon={RotateCcwIcon} onClick={retry} className="mt-1">
             Try again
           </Button>
         )}
@@ -79,7 +79,7 @@ export function PreviewStage() {
     );
   }
   if (!plugin || !plugin.View) {
-    return <EmptyState icon={Film} title="No view for this animation" hint={id} />;
+    return <EmptyState icon={FilmIcon} title="No view for this animation" hint={id} />;
   }
 
   const View = plugin.View;
@@ -110,7 +110,7 @@ export function PreviewStage() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown
+                  <ChevronDownIcon
                     aria-hidden
                     className="pointer-events-none absolute end-1.5 h-3 w-3 text-ink3"
                   />
@@ -121,7 +121,7 @@ export function PreviewStage() {
           end={
             hasCaptions && (
               <IconButton
-                icon={Captions}
+                icon={CaptionsIcon}
                 label="Show captions"
                 size="xs"
                 active={showCaptions}
@@ -159,7 +159,7 @@ export function PreviewStage() {
           </>
         ) : (
           <EmptyState
-            icon={Film}
+            icon={FilmIcon}
             title="No frames recorded"
             hint="This input produced an empty timeline."
           />
@@ -173,19 +173,19 @@ export function PreviewStage() {
           className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-edge bg-panel/40 px-(--hub-pad) py-1.5 backdrop-blur-sm -webkit-backdrop-blur-sm"
         >
           <IconButton
-            icon={SkipBack}
+            icon={SkipBackIcon}
             label="Previous frame"
             disabled={player.index <= 0}
             onClick={player.prev}
           />
           <IconButton
-            icon={player.index >= total - 1 ? RotateCcw : player.isPlaying ? Pause : Play}
+            icon={player.index >= total - 1 ? RotateCcwIcon : player.isPlaying ? PauseIcon : PlayIcon}
             label={player.index >= total - 1 ? 'Replay' : player.isPlaying ? 'Pause' : 'Play'}
             onClick={player.togglePlay}
             active={player.isPlaying}
           />
           <IconButton
-            icon={SkipForward}
+            icon={SkipForwardIcon}
             label="Next frame"
             disabled={player.index >= total - 1}
             onClick={player.next}

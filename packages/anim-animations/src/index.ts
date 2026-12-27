@@ -112,7 +112,6 @@ export const curatedPlugins: ProblemPlugin<any, any>[] =
 /**
  * Per-group loaders. `curated` resolves synchronously; the generated groups are
  * dynamic import()s so their manifests + factories land in their own chunk.
- * Prep tier is exposed via `./prep` (canonical) which re-exports `./imported/prep`.
  */
 export const GROUP_LOADERS: Record<PluginGroup, () => Promise<ProblemPlugin<any, any>[]>> = {
   curated: async () => curatedPlugins,

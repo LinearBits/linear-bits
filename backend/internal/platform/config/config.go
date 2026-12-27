@@ -65,10 +65,6 @@ type Config struct {
 	StripePortalConfigurationAccess string
 	RegionalAccessPricingEnabled    bool
 
-	// One-time credit-pack checkout (optional — the pack is only purchasable
-	// once its price ID env var is set).
-	StripePriceIDCreditsPack50 string
-
 	CodeRunnerDisabled bool
 	// Runner attestation v2 uses distinct Ed25519 trust domains: this API signs
 	// one-time challenges, while it only holds the judge's public result keys.
@@ -91,22 +87,12 @@ type Config struct {
 	// JobsEnabledMode is "true" (must boot), "false" (disabled / lean mode), or
 	// "auto" (default: boots Jobs whenever compiled with -tags jobs_embedded
 	// unless JOBS_ENABLED=false).
-	JobsEnabledMode      string
-	JobsPrivateWorkspace JobsPrivateWorkspace
-	// JobsIngestEnabled runs the Jobs loops that poll third parties or spend
-	// AI (ATS/aggregator ingest, embeddings, autopilot), on one replica at a
-	// time. Off by default. The transactional Jobs loops (mail outboxes,
-	// reminders, digests, email-apply retries, the IT-only sweep) always run.
-	JobsIngestEnabled        bool
+	JobsEnabledMode          string
+	JobsPrivateWorkspace     JobsPrivateWorkspace
 	JobsHostedEmbeddingsMode string
-	// JobsITOnly keeps Jobs ingest and the board to IT and software roles. On
-	// unless JOBS_IT_ONLY is explicitly false.
-	JobsITOnly bool
 	// JobsHostedResumeDraftsEnabled opts into the customer pilot after validating
 	// the deployment's server-paid AI provider and limits.
 	JobsHostedResumeDraftsEnabled bool
-	// Priority alerts match already-indexed jobs from the opted-in source list.
-	JobsPriorityAlertSources []string
 
 	// Embedded Linear ERP subsystem configuration.
 	// ERPEnabledMode is "true" (must boot), "false" (disabled / lean mode), or
@@ -215,7 +201,6 @@ func LoadFrom(get Lookup) Config {
 	cfg.StripePortalConfigurationAccess = strings.TrimSpace(get("STRIPE_PORTAL_CONFIGURATION_ACCESS"))
 	cfg.StripeSaveOfferCoupon = strings.TrimSpace(get("STRIPE_SAVE_OFFER_COUPON"))
 	cfg.RegionalAccessPricingEnabled = envEnabled(get, "REGIONAL_ACCESS_PRICING_ENABLED")
-	cfg.StripePriceIDCreditsPack50 = strings.TrimSpace(get("STRIPE_PRICE_ID_CREDITS_PACK_50"))
 	cfg.RunChallengeSigningKey = strings.TrimSpace(get("RUN_CHALLENGE_SIGNING_KEY"))
 	cfg.RunChallengeSigningKID = strings.TrimSpace(get("RUN_CHALLENGE_SIGNING_KID"))
 	cfg.RunResultVerifyKeys = strings.TrimSpace(get("RUN_RESULT_VERIFY_KEYS"))
@@ -224,13 +209,8 @@ func LoadFrom(get Lookup) Config {
 	cfg.MCPRegistryAuth = strings.TrimSpace(get("MCP_REGISTRY_AUTH"))
 	cfg.JobsEnabledMode = parseERPEnabledMode(get("JOBS_ENABLED"))
 	cfg.JobsPrivateWorkspace = loadJobsPrivateWorkspace(get)
-	cfg.JobsIngestEnabled = envEnabled(get, "JOBS_INGEST_ENABLED")
 	cfg.JobsHostedEmbeddingsMode = parseERPEnabledMode(get("JOBS_HOSTED_EMBEDDINGS"))
-	cfg.JobsITOnly = !envDisabled(get, "JOBS_IT_ONLY")
 	cfg.JobsHostedResumeDraftsEnabled = envEnabled(get, "JOBS_HOSTED_RESUME_DRAFTS_ENABLED")
-	if envEnabled(get, "JOBS_PRIORITY_ALERTS_ENABLED") {
-		cfg.JobsPriorityAlertSources = strings.Split(get("JOBS_PRIORITY_ALERT_SOURCES"), ",")
-	}
 
 	cfg.ERPEnabledMode = parseERPEnabledMode(get("ERP_ENABLED"))
 	cfg.ERPDatabaseURL = strings.TrimSpace(get("ERP_DATABASE_URL"))

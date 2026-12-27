@@ -1,5 +1,5 @@
 import { useCallback, useId, useMemo, useState } from 'react';
-import { Printer, ScrollText } from 'lucide-react';
+import { PrinterIcon, ScrollTextIcon } from 'lucide-react';
 import { usePlatformHost, type CourseStudyCheatsheetSection } from '@linearbits/sdk';
 import { Button, cn, EmptyState, useModuleScreen } from '@linearbits/sdk/ui';
 import { FieldSelect } from './controls';
@@ -143,7 +143,7 @@ export function CheatsheetView({ kitId }: { readonly kitId: string }) {
         </header>
         <div className="p-4 sm:p-6">
           <EmptyState
-            icon={<ScrollText />}
+            icon={<ScrollTextIcon />}
             title="This cheatsheet is empty"
             hint="Topics and reference cards appear here once the course pack exports them."
           />
@@ -169,7 +169,7 @@ export function CheatsheetView({ kitId }: { readonly kitId: string }) {
         <div className="flex shrink-0 items-center gap-2" data-print="hide">
           {typeof window !== 'undefined' && typeof window.print === 'function' ? (
             <Button size="sm" variant="ghost" onClick={() => window.print()}>
-              <Printer className="size-3.5" aria-hidden="true" />
+              <PrinterIcon className="size-3.5" aria-hidden="true" />
               Print
             </Button>
           ) : null}

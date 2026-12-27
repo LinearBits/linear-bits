@@ -31,8 +31,8 @@ import {
   pickReplayVariant,
 } from '@/surfaces/learning/panels/problem/AnimationCodePanel';
 import { listProblemAnimations } from '@/content/problemAnimations';
-import { useProblemCodeVariants } from '@/surfaces/learning/panels/shared/codeVariants';
-import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
+import { useProblemCodeVariants } from '@/surfaces/learning/learn/problems/codeVariants';
+import { ProSolutionLanguageGate } from '@/surfaces/learning/learn/premium/ProSolutionLanguageGate';
 import { SolutionViewConsent } from '@/surfaces/learning/panels/problem/run-studio/ReferencePeek';
 import {
   recordedSolutionVariants,

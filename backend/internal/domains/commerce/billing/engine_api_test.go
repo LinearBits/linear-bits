@@ -111,7 +111,7 @@ func TestEngineCatalogSetsPrivateCacheControl(t *testing.T) {
 	h.Register(mux)
 
 	const want = "private, no-store"
-	for _, path := range []string{"/api/billing/catalog", "/api/billing/catalog/v2"} {
+	for _, path := range []string{"/api/billing/catalog"} {
 		rec := httptest.NewRecorder()
 		mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		if rec.Code != http.StatusOK {

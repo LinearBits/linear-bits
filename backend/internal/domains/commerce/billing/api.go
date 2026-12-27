@@ -62,7 +62,6 @@ type Handler struct {
 	countryPriceBookLookup func(context.Context, string, string) bool
 	accessReadiness        *regionalAccessReadinessCache
 	frozenPortal           *frozenPortalCache
-	creditPack50           string
 	appURL                 string
 	allowedOrigins         []string
 	// saveOfferCoupon is the Stripe coupon a cancelling member may accept;
@@ -120,7 +119,6 @@ func NewHandler(repo Store, auth identitykit.Authenticator, cfg config.Config, o
 		frozenPortal:          &frozenPortalCache{},
 		saveOfferLocks:        &profileLockSet{},
 		addonLocks:            &profileLockSet{},
-		creditPack50:          cfg.StripePriceIDCreditsPack50,
 		appURL:                cfg.AppURL,
 		allowedOrigins:        append([]string{}, cfg.AllowedOrigins...),
 		saveOfferCoupon:       cfg.StripeSaveOfferCoupon,
@@ -188,11 +186,6 @@ func (h *Handler) portalConfiguredForState(ctx context.Context, state *BillingSt
 // WebhookEnabled reports whether webhook signature verification is configured.
 func (h *Handler) WebhookEnabled() bool {
 	return h != nil && h.whSec != ""
-}
-
-// creditPackCatalog resolves the credit-pack price ID configured on this handler.
-func (h *Handler) creditPackCatalog() []CreditPack {
-	return CreditPackCatalog(h.creditPack50)
 }
 
 // Register mounts the billing surface.
@@ -361,7 +354,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if kind == "offer" {
-		offerID := firstNonEmpty(body.ID, body.PlanID)
+		offerID := textutil.FirstNonEmpty(body.ID, body.PlanID)
 		url, sessionID, err := h.createOfferCheckoutSession(r, p, offerID, body.Quantity, body.SuccessURL, body.CancelURL)
 		if err != nil {
 			switch {
@@ -379,7 +372,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusOK, checkoutURLResponse{URL: url, SessionID: sessionID})
 		return
 	}
-	planID := firstNonEmpty(body.PlanID, body.ID)
+	planID := textutil.FirstNonEmpty(body.PlanID, body.ID)
 	normalizedPlanID := strings.TrimSpace(strings.ToLower(planID))
 	var promo *PromoCode
 	if promoRaw != "" {
@@ -568,8 +561,4 @@ func httpOrigin(raw string) string {
 		return ""
 	}
 	return strings.TrimRight(u.Scheme+"://"+u.Host, "/")
-}
-
-func firstNonEmpty(values ...string) string {
-	return textutil.FirstNonEmpty(values...)
 }

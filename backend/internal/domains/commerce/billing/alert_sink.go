@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"strings"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // AlertSink pages an operator about a billing event that needs a person
@@ -41,7 +43,7 @@ func (h *Handler) alertDuplicatePlanSubscription(ctx context.Context, profileID,
 		"A customer may be paying for two plan subscriptions",
 		fmt.Sprintf("Profile %s (customer %s) moved from subscription %s to %s while both were billing. "+
 			"Check both in the Stripe dashboard, then cancel and refund the duplicate.",
-			profileID, firstNonEmpty(customerID, "unknown"), previous, current))
+			profileID, textutil.FirstNonEmpty(customerID, "unknown"), previous, current))
 }
 
 // alertDispute fires on charge.dispute.created. A dispute is money already
@@ -50,5 +52,5 @@ func (h *Handler) alertDispute(ctx context.Context, disputeID, chargeID string, 
 	h.alert(ctx, "billing.dispute."+strings.TrimSpace(disputeID), "critical",
 		"A charge was disputed",
 		fmt.Sprintf("Dispute %s on charge %s for %s (reason: %s). Entitlements were revoked; respond in the Stripe dashboard before the evidence deadline.",
-			disputeID, chargeID, formatMoney(amount, currency), firstNonEmpty(reason, "unspecified")))
+			disputeID, chargeID, formatMoney(amount, currency), textutil.FirstNonEmpty(reason, "unspecified")))
 }

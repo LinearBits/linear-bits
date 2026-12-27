@@ -12,7 +12,7 @@ import {
   prefetchStudioItem,
   studioProblemBookImport,
   studioProblemCanvasImport,
-} from '@/surfaces/learning/learn/studio/prefetchStudioSurfaces';
+} from '@/surfaces/learning/panels/prefetchStudioSurfaces';
 import { RouteFallback, routeFallbackVariantForItem } from '@/shell/RouteFallback';
 import { useProblemBrief } from '@/surfaces/learning/sync/useProblemBrief';
 import { useNeighborPrefetch } from '@/surfaces/learning/learn/studio/prefetchStudioNeighbors';

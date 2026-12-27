@@ -28,8 +28,10 @@ describe('guardedFetch compile-time grant contract', () => {
 
   it('rejects unknown endpoints at runtime', async () => {
     const call = createGuardedCaller(ROUTES, async () => new Response('{}'));
-    expect(() => call('GET /api/unknown' as never, { grant: unguarded.migrating })).toThrow(
-      /Unknown guarded route/,
-    );
+    expect(() =>
+      call('GET /api/unknown' as never, {
+        grant: unguarded.byDesign('test unknown endpoint rejection'),
+      }),
+    ).toThrow(/Unknown guarded route/);
   });
 });

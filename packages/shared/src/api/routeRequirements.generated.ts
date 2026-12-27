@@ -199,7 +199,6 @@ export const ROUTE_REQUIREMENTS = {
   "GET /api/billing/admin/payments/{id}": { access: "staff" },
   "GET /api/billing/cancel-offers": { access: "public" },
   "GET /api/billing/catalog": { access: "public" },
-  "GET /api/billing/catalog/v2": { access: "public" },
   "GET /api/billing/credits/packs": { access: "public" },
   "GET /api/billing/me": { access: "public" },
   "GET /api/billing/promo-codes/{code}": { access: "public" },

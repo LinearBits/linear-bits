@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type Ref } from 'react';
-import { RotateCw } from 'lucide-react';
+import { RotateCwIcon } from 'lucide-react';
 import { Button, Callout, cn } from '@linearbits/sdk/ui';
 
 /** Page rhythm that follows the ERP density setting, with Learn-shell fallbacks. */
@@ -144,7 +144,7 @@ export function LoadFailed({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">{hint}</span>
         <Button size="sm" onClick={onRetry}>
-          <RotateCw className="size-3.5" aria-hidden />
+          <RotateCwIcon className="size-3.5" aria-hidden />
           Try again
         </Button>
       </div>

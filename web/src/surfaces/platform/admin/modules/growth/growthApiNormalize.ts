@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import type { FetchResult } from '@linearbits/shared/api/client';
 import type { CompDuration } from '@admin/modules/comps/compsApi';
 import {
@@ -20,12 +21,6 @@ import {
 
 // Normalisers. Each returns null for a body that is not the documented shape,
 // which the caller turns into a failed read instead of a half-empty screen.
-
-type Raw = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Raw {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function num(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;

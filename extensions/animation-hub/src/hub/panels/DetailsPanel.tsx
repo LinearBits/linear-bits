@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ExternalLink, Info, Film, Plus, Tag } from 'lucide-react';
+import { ExternalLinkIcon, InfoIcon, FilmIcon, PlusIcon, TagIcon } from 'lucide-react';
 import { Field } from '@linearbits/sdk/ui';
 import { useHubBrowse } from '../model/HubProvider';
 import { MiniStage } from '../preview/MiniStage';
@@ -102,7 +102,7 @@ function AddAnimation({
         ref={openerRef}
         size="sm"
         variant="outline"
-        icon={Plus}
+        icon={PlusIcon}
         loading={adding}
         disabled={disabled}
         className="mt-2 w-full"
@@ -159,7 +159,7 @@ function AddAnimation({
           size="sm"
           variant="primary"
           type="submit"
-          icon={Plus}
+          icon={PlusIcon}
           loading={adding}
           disabled={disabled}
         >
@@ -196,7 +196,7 @@ export function DetailsPanel() {
   }
   if (!selected) {
     return (
-      <EmptyState icon={Info} title="Details" hint="Select an animation to see its metadata." />
+      <EmptyState icon={InfoIcon} title="Details" hint="Select an animation to see its metadata." />
     );
   }
 
@@ -225,7 +225,7 @@ export function DetailsPanel() {
         </div>
 
         {selected.tags && selected.tags.length > 0 && (
-          <HubSection title="Tags" icon={Tag} count={selected.tags.length}>
+          <HubSection title="Tags" icon={TagIcon} count={selected.tags.length}>
             <div className="flex flex-wrap gap-1 px-1">
               {selected.tags.map((t) => {
                 const active = filters.tags.includes(t);
@@ -246,12 +246,12 @@ export function DetailsPanel() {
 
         {/* A problem owns an ordered animations[] list; more than one means variants. */}
         {selectedProblemId && (
-          <HubSection title="Animations" icon={Film} count={siblings.length}>
+          <HubSection title="Animations" icon={FilmIcon} count={siblings.length}>
             <div className="flex flex-col gap-1">
               {siblings.map((a) => {
                 const active = a.id === selectedId;
                 return (
-                  <button
+                  <button tabIndex={0}
                     key={a.id}
                     type="button"
                     onClick={() => select(a.id)}
@@ -265,7 +265,7 @@ export function DetailsPanel() {
                     )}
                   >
                     <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-panelup text-ink3">
-                      <Film className="h-3.5 w-3.5" aria-hidden />
+                      <FilmIcon className="h-3.5 w-3.5" aria-hidden />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{a.variant ?? a.title}</span>
@@ -296,7 +296,7 @@ export function DetailsPanel() {
               FOCUS_RING,
             )}
           >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden /> Source reference
+            <ExternalLinkIcon className="h-3.5 w-3.5" aria-hidden /> Source reference
           </a>
         )}
       </div>

@@ -82,7 +82,7 @@ export function useSkillMastery(): SkillMasteryState {
   );
 
   // Hand out ONE value object per (audienceKey, status) so callers memoizing on
-  // `useSkillMasteryMap()` keep referential stability across unrelated renders.
+  // callers keep referential stability across unrelated renders.
   const warm = ownerKey ? peekSkillMasteryCache(ownerKey, runtime) : undefined;
   const retained =
     ownerKey && lastSettledRef.current?.ownerKey === ownerKey
@@ -147,10 +147,4 @@ export function useSkillMastery(): SkillMasteryState {
     value: next,
   };
   return next;
-}
-
-/** Back-compat map for callers that only need `{ skillId: pct } | undefined`. */
-export function useSkillMasteryMap(): Record<string, number> | undefined {
-  const { mastery, loading } = useSkillMastery();
-  return loading ? undefined : mastery;
 }

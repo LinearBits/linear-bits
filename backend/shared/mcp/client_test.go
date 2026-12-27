@@ -204,7 +204,7 @@ func TestClientReusesDefaultHTTPClientAndRunsConcurrentCallToolRaceFree(t *testi
 			if got := r.Header.Get("MCP-Protocol-Version"); got != "2025-11-25" {
 				t.Errorf("missing/wrong MCP-Protocol-Version header: %q", got)
 			}
-			w.Header().Set("Mcp-Session-Id", fmt.Sprintf("sess-reuse-123"))
+			w.Header().Set("Mcp-Session-Id", "sess-reuse-123")
 			_, _ = fmt.Fprintf(w, `{"jsonrpc":"2.0","id":10,"result":{"isError":false,"content":[{"type":"text","text":"ok-%d"}]}}`, n)
 		default:
 			w.WriteHeader(http.StatusBadRequest)

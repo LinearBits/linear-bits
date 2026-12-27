@@ -36,11 +36,7 @@ func (h *Handler) loadUserBillingHistory(ctx context.Context, profileID string) 
 		return out, &userBillingHistoryStepError{msg: "grant history query failed", err: err}
 	}
 	for _, r := range grantRows {
-		out.Grants = append(out.Grants, userHistoryGrantRow{
-			ID: r.ID, SourceKind: r.SourceKind, Reason: r.Reason, EntitlementKey: r.EntitlementKey,
-			ContentRefType: r.ContentRefType, ContentRefID: r.ContentRefID, GrantAmount: r.GrantAmount,
-			StartsAt: r.StartsAt, ExpiresAt: r.ExpiresAt, RevokedAt: r.RevokedAt, State: r.State,
-		})
+		out.Grants = append(out.Grants, userHistoryGrantRow(r))
 	}
 
 	if promoRows, err := h.h1.Billing.ListUserPromoRedemptions(ctx, profileID, ledgerTimestamp, 20); err == nil {
@@ -54,10 +50,7 @@ func (h *Handler) loadUserBillingHistory(ctx context.Context, profileID string) 
 
 	if ledgerRows, err := h.h1.Entitlements.ListUserMeterLedger(ctx, profileID, ledgerTimestamp, 40); err == nil {
 		for _, r := range ledgerRows {
-			out.MeterLedger = append(out.MeterLedger, userHistoryLedgerRow{
-				ID: r.ID, MeterKey: r.MeterKey, Delta: r.Delta, Reason: r.Reason,
-				RefID: r.RefID, PeriodRef: r.PeriodRef, CreatedAt: r.CreatedAt,
-			})
+			out.MeterLedger = append(out.MeterLedger, userHistoryLedgerRow(r))
 		}
 	}
 

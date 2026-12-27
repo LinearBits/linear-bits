@@ -1,16 +1,16 @@
 import {
-  LayoutTemplate,
-  KeyRound,
-  MoreHorizontal,
-  Moon,
-  PanelLeft,
-  RefreshCw,
-  RotateCcw,
-  Save,
-  Search,
-  Sun,
-  UploadCloud,
-  X,
+  LayoutTemplateIcon,
+  KeyRoundIcon,
+  MoreHorizontalIcon,
+  MoonIcon,
+  PanelLeftIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  SearchIcon,
+  SunIcon,
+  UploadCloudIcon,
+  XIcon,
 } from 'lucide-react';
 import { useState, type RefObject } from 'react';
 import { useHub } from '../model/HubProvider';
@@ -113,7 +113,7 @@ export function TopBar({
       {/* brand + sidebar toggle */}
       <div className="order-1 flex items-center gap-2">
         <IconButton
-          icon={PanelLeft}
+          icon={PanelLeftIcon}
           label={mobileSidebarOpen ? 'Close filters' : 'Open filters'}
           active={mobileSidebarOpen}
           aria-pressed={undefined}
@@ -123,7 +123,7 @@ export function TopBar({
           onClick={onToggleSidebar}
         />
         <IconButton
-          icon={PanelLeft}
+          icon={PanelLeftIcon}
           label="Toggle sidebar (⌘B)"
           active={!dock.sidebarCollapsed}
           aria-keyshortcuts="Meta+B Control+B"
@@ -149,7 +149,7 @@ export function TopBar({
         )}
       >
         <div className="group relative flex w-full items-center gap-1">
-          <Search
+          <SearchIcon
             className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink3"
             aria-hidden
           />
@@ -173,13 +173,13 @@ export function TopBar({
           />
           <div className="flex shrink-0 items-center gap-1 empty:hidden">
             {filters.query ? (
-              <IconButton icon={X} label="Clear search" size="xs" onClick={() => setQuery('')} />
+              <IconButton icon={XIcon} label="Clear search" size="xs" onClick={() => setQuery('')} />
             ) : (
               <span className="hidden sm:inline-flex" title="Press / to search" aria-hidden>
                 <Kbd>/</Kbd>
               </span>
             )}
-            <button
+            <button tabIndex={0}
               type="button"
               onClick={onOpenPalette}
               title="Command palette"
@@ -205,7 +205,7 @@ export function TopBar({
         )}
       >
         <IconButton
-          icon={RefreshCw}
+          icon={RefreshCwIcon}
           label="Reload catalog"
           onClick={() => void reload()}
           aria-busy={loading}
@@ -218,7 +218,7 @@ export function TopBar({
           <Button
             size="sm"
             variant="outline"
-            icon={KeyRound}
+            icon={KeyRoundIcon}
             className="hidden lg:inline-flex"
             onClick={() => void connect()}
             loading={connecting}
@@ -229,7 +229,7 @@ export function TopBar({
         <Button
           size="sm"
           variant={dirty ? 'primary' : 'outline'}
-          icon={Save}
+          icon={SaveIcon}
           className="hidden lg:inline-flex"
           onClick={() => void save()}
           loading={saving}
@@ -241,7 +241,7 @@ export function TopBar({
         <Button
           size="sm"
           variant="outline"
-          icon={UploadCloud}
+          icon={UploadCloudIcon}
           className="hidden lg:inline-flex"
           onClick={() => void publish()}
           loading={building}
@@ -252,30 +252,30 @@ export function TopBar({
         </Button>
 
         <div className="lg:hidden">
-          <Menu icon={MoreHorizontal} label="Authoring actions" align="end">
-            <MenuItem icon={RefreshCw} disabled={loading} onClick={() => void reload()}>
+          <Menu icon={MoreHorizontalIcon} label="Authoring actions" align="end">
+            <MenuItem icon={RefreshCwIcon} disabled={loading} onClick={() => void reload()}>
               Reload catalog
             </MenuItem>
-            <MenuItem icon={theme === 'dark' ? Sun : Moon} onClick={onToggleTheme}>
+            <MenuItem icon={theme === 'dark' ? SunIcon : MoonIcon} onClick={onToggleTheme}>
               Toggle theme
             </MenuItem>
             <MenuSep />
             <MenuLabel>Authoring</MenuLabel>
             {!online && (
-              <MenuItem icon={KeyRound} disabled={connecting} onClick={() => void connect()}>
+              <MenuItem icon={KeyRoundIcon} disabled={connecting} onClick={() => void connect()}>
                 Connect authoring
               </MenuItem>
             )}
-            <MenuItem icon={Save} disabled={!canSave || saving} onClick={() => void save()}>
+            <MenuItem icon={SaveIcon} disabled={!canSave || saving} onClick={() => void save()}>
               Save
             </MenuItem>
-            <MenuItem icon={UploadCloud} disabled={!canRebuild} onClick={() => void publish()}>
+            <MenuItem icon={UploadCloudIcon} disabled={!canRebuild} onClick={() => void publish()}>
               Rebuild catalog
             </MenuItem>
           </Menu>
         </div>
 
-        <Menu icon={LayoutTemplate} label="Layout" align="end" width={232}>
+        <Menu icon={LayoutTemplateIcon} label="Layout" align="end" width={232}>
           {dockedSlots.length > 0 && (
             <>
               <MenuLabel>Layout</MenuLabel>
@@ -302,7 +302,7 @@ export function TopBar({
             </MenuRadio>
           ))}
           <MenuSep />
-          <MenuItem icon={RotateCcw} onClick={resetLayout}>
+          <MenuItem icon={RotateCcwIcon} onClick={resetLayout}>
             Reset layout
           </MenuItem>
           {addable.length > 0 && (
@@ -323,7 +323,7 @@ export function TopBar({
         </Menu>
 
         <IconButton
-          icon={theme === 'dark' ? Sun : Moon}
+          icon={theme === 'dark' ? SunIcon : MoonIcon}
           label="Toggle theme"
           className="hidden lg:inline-flex"
           onClick={onToggleTheme}

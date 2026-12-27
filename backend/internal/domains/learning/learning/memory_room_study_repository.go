@@ -3,7 +3,6 @@ package learning
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"sort"
 	"time"
 
@@ -11,10 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
-
-func errMemoryRoomStudyStoreUnavailable() error {
-	return errors.New("memory room study store unavailable")
-}
 
 // ListMemoryRoomStudy returns everything the caller owns, tombstones included:
 // a device merging unpushed work needs to know a row was cleared elsewhere, or
@@ -34,7 +29,7 @@ func (r *Repository) ListMemoryRoomStudy(ctx context.Context, ownerID string) (M
 	if err != nil {
 		return MemoryRoomStudyDTO{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	noteRows, err := tx.Query(ctx, `
 select item_id, body, updated_at, deleted_at is not null

@@ -44,7 +44,6 @@ import {
   PageHeaderTitle,
   PageNav,
   PageNavItem,
-  PageSection,
   PageSectionContent,
   PageSectionDescription,
   PageSectionMeta,
@@ -55,12 +54,6 @@ import {
   RadioGroupCardItem,
   RadioGroupStacked,
   RadioGroupStackedItem,
-  ScaffoldContainer,
-  ScaffoldHeader,
-  ScaffoldSection,
-  ScaffoldSectionContent,
-  ScaffoldSectionDescription,
-  ScaffoldSectionTitle,
   ShadowScrollArea,
   ShimmeringLoader,
   SidePanel,
@@ -325,7 +318,7 @@ describe('Studio UI patterns', () => {
     expect(screen.getByRole('tooltip').textContent).toContain('UTC midnight');
   });
 
-  it('renders StudioPageHeader, ScaffoldContainer/Section, PageSection alias, and ShimmeringLoader', () => {
+  it('renders StudioPageHeader, PageSplitSection, and ShimmeringLoader', () => {
     render(
       <div>
         <StudioPageHeader size="large">
@@ -343,25 +336,14 @@ describe('Studio UI patterns', () => {
             </PageHeaderAside>
           </PageHeaderMeta>
         </StudioPageHeader>
-        <ScaffoldContainer bottomPadding>
-          <ScaffoldHeader>
-            <ScaffoldSectionTitle>General</ScaffoldSectionTitle>
-            <ScaffoldSectionDescription>Workspace configuration.</ScaffoldSectionDescription>
-          </ScaffoldHeader>
-          <ScaffoldSection>
-            <ScaffoldSectionContent>Form body</ScaffoldSectionContent>
-          </ScaffoldSection>
-          <PageSection orientation="horizontal">
-            <PageSectionContent>Split body</PageSectionContent>
-          </PageSection>
-        </ScaffoldContainer>
+        <PageSplitSection orientation="horizontal">
+          <PageSectionContent>Split body</PageSectionContent>
+        </PageSplitSection>
         <ShimmeringLoader delayIndex={1} />
         <GenericSkeletonLoader />
       </div>,
     );
     expect(screen.getByRole('heading', { name: 'Database Settings' })).toBeTruthy();
-    expect(screen.getByText('Workspace configuration.')).toBeTruthy();
-    expect(screen.getByText('Form body')).toBeTruthy();
     expect(screen.getByText('Split body')).toBeTruthy();
     expect(screen.getByRole('status', { name: 'Loading' })).toBeTruthy();
   });

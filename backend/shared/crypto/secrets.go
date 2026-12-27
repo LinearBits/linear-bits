@@ -19,12 +19,12 @@ import (
 var scopedSecretMagic = []byte{'L', 'J', 'S', 1}
 
 type cachedSecretsRing struct {
-	raw        string
-	prevRaw    string
-	key        []byte
-	keyFP      [8]byte
-	prev       [][]byte
-	prevFPs    [][8]byte
+	raw     string
+	prevRaw string
+	key     []byte
+	keyFP   [8]byte
+	prev    [][]byte
+	prevFPs [][8]byte
 }
 
 var (
@@ -356,9 +356,6 @@ func SecretHint(key string) string {
 	}
 	return string(runes[len(runes)-4:])
 }
-
-// OpenAIKeyHint is retained for the legacy OpenAI-only integration response.
-func OpenAIKeyHint(key string) string { return SecretHint(key) }
 
 // ValidateProviderAPIKey performs provider-neutral safety checks before a
 // credential is encrypted. Provider keys are opaque and their prefixes can

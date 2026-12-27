@@ -20,7 +20,7 @@ describe('product app registry', () => {
     expect(productAppHomeUrl('pad')).toBe('https://learn.example.com');
     expect(productAppHomeUrl('jobs')).toBe(`${origin}/jobs`);
     expect(productAppHomeUrl('games')).toBe(`${origin}/erp/games`);
-    expect(productAppHomeUrl('memory')).toBe(`${origin}/erp/palaces`);
+    expect(productAppHomeUrl('memory')).toBe(`${origin}/learn/memory/worlds`);
   });
 
   it('omits the current app from the switcher list', () => {

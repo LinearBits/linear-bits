@@ -1,4 +1,4 @@
-import { saveBlob } from './saveBlob';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 
 export async function serializePegSvg(source: SVGSVGElement, label: string): Promise<string> {
   const copy = source.cloneNode(true) as SVGSVGElement;
@@ -109,8 +109,8 @@ export async function serializePegSvg(source: SVGSVGElement, label: string): Pro
 }
 
 export function downloadPegSvg(svg: string, id: string): void {
-  saveBlob(
-    new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
+  downloadBlob(
     `${id.replace(/[^a-z0-9-]/gi, '-')}.svg`,
+    new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }),
   );
 }

@@ -950,11 +950,12 @@ interface UnsavedChangesOptions {
     readonly keptOnLeave?: boolean | undefined;
 }
 /**
- * Asks "Discard changes?" when a link, button or key below it would leave a
- * page that holds unsaved edits (`useUnsavedChanges`). A `BrowserRouter` has no
- * `useBlocker`, so the router's navigator is replaced for everything below.
- * Navigation by code (a form that opens its record once saved) and changes
- * within the same page never ask; nor does the browser's Back button.
+ * Asks "Discard changes?" when a link, button, key, or browser Back/Forward
+ * below it would leave a page that holds unsaved edits (`useUnsavedChanges`). A
+ * `BrowserRouter` has no `useBlocker`, so the router's navigator is replaced
+ * and browser history steps are held at the app Back/Forward gate. Navigation
+ * by code (a form that opens its record once saved) and changes within the
+ * same page never ask.
  */
 export declare function LeaveGuard({ children }: {
     readonly children: ReactNode;

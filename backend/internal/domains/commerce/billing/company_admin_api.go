@@ -10,6 +10,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 const companyStaffListLimit = 500
@@ -129,7 +130,7 @@ func (c *CompanyPlans) handleStaffSavePrice(w http.ResponseWriter, r *http.Reque
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	currency := firstNonEmpty(strings.ToLower(strings.TrimSpace(body.Currency)), "usd")
+	currency := textutil.FirstNonEmpty(strings.ToLower(strings.TrimSpace(body.Currency)), "usd")
 	if body.UnitCents < 50 || body.UnitCents > 10_000_000 || !seatCurrencyPattern.MatchString(currency) ||
 		body.MinSeats < 1 || body.PriceCapSeats < body.MinSeats || body.PriceCapSeats > companyMaxSeats {
 		httputil.WriteErr(w, http.StatusBadRequest, "set a seat price, a minimum of at least 1 seat, and a price cap at or above it")

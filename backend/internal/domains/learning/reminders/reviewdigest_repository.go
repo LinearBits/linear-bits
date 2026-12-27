@@ -84,7 +84,7 @@ func (r *ReminderRepository) Save(
 	if err != nil {
 		return in, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if r.profiles == nil {
 		return in, errors.New("reminder profile port not configured")
 	}
@@ -162,7 +162,7 @@ func (r *ReminderRepository) OptOutByToken(ctx context.Context, token string) (b
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var profileID string
 	err = tx.QueryRow(ctx, `
 		update learn.learning_reminder_preferences

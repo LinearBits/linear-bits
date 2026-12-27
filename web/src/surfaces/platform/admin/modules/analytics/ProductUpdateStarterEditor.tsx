@@ -3,6 +3,7 @@ import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { renderTemplateSegments, templateProblems } from '@linearbits/shared/templates';
 import { TemplateText } from '@linearbits/shared/templates/ui';
+import { slugify } from '@/lib/utils/textCase';
 import { cn } from '@admin/lib/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
@@ -10,15 +11,6 @@ import { PRODUCT_UPDATE_VARIABLES, productUpdateContext } from './productUpdateF
 import { STARTER_APP_URL_TOKEN, type ProductUpdateStarter } from './productUpdateTemplates';
 
 const STARTER_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,79}$/;
-
-function slugifyId(label: string): string {
-  return label
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-}
 
 const NEW_BODY = `Hi there,\n\nOpen ${STARTER_APP_URL_TOKEN}/learn\n\nThe LinearBits team`;
 
@@ -129,7 +121,7 @@ export function ProductUpdateStarterEditor({
   };
 
   const save = async () => {
-    const resolvedId = (editingId ?? id.trim()) || slugifyId(label);
+    const resolvedId = (editingId ?? id.trim()) || slugify(label, 60);
     if (!STARTER_ID_PATTERN.test(resolvedId)) {
       setError('ID must use lowercase letters, numbers, hyphens, or underscores.');
       return;
@@ -247,7 +239,7 @@ export function ProductUpdateStarterEditor({
                 maxLength={80}
                 onChange={(e) => {
                   setLabel(e.target.value);
-                  if (!editingId && !idTyped) setId(slugifyId(e.target.value));
+                  if (!editingId && !idTyped) setId(slugify(e.target.value, 60));
                 }}
                 placeholder="Release roundup"
                 className={cn(inputCls, 'mt-1 block')}

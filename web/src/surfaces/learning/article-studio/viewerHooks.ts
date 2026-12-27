@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { replaceAppUrl } from '@/hooks/appRoute';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
@@ -5,19 +6,11 @@ import { useTimedKey } from '@/lib/hooks/useTimedKey';
 import { isEditableTarget } from '@/lib/utils/keyboard';
 
 export function readViewerValue(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
+  return safeLocal.getItem(key);
 }
 
 export function writeViewerValue(key: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Blocked storage: the choice lasts for this visit.
-  }
+  safeLocal.setItem(key, value);
 }
 
 /** A per-viewer presentation choice, remembered in this browser only. */

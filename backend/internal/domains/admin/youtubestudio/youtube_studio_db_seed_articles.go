@@ -8,8 +8,6 @@ import (
 	"sort"
 	"strings"
 	"time"
-
-	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 func parseJSArrayAssignment(filePath string) ([]map[string]any, error) {
@@ -64,10 +62,6 @@ func asMapSlice(v any) []map[string]any {
 		}
 	}
 	return out
-}
-
-func firstNonEmpty(vals ...string) string {
-	return textutil.FirstNonEmpty(vals...)
 }
 
 func asString(v any, def string) string {

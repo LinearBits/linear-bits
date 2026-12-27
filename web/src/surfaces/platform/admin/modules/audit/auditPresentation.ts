@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 export type AuditTone = 'good' | 'bad' | 'neutral';
 
 const BAD_WORDS = new Set(['delete', 'anonymize', 'refund', 'revoke', 'erase']);
@@ -54,15 +55,11 @@ type AuditDiffRow = {
 export type AuditDiff =
   { kind: 'object'; rows: AuditDiffRow[] } | { kind: 'raw' } | { kind: 'none' };
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 /** JSON with sorted keys, so `{a,b}` and `{b,a}` compare equal. */
 function stableJson(value: unknown): string {
   if (value === undefined) return 'undefined';
   return JSON.stringify(value, (_key, v: unknown) =>
-    isPlainObject(v)
+    isRecord(v)
       ? Object.fromEntries(
           Object.keys(v)
             .sort()
@@ -80,7 +77,7 @@ export function diffAuditSnapshots(before: unknown, after: unknown): AuditDiff {
   const hasBefore = before !== null && before !== undefined;
   const hasAfter = after !== null && after !== undefined;
   if (!hasBefore && !hasAfter) return { kind: 'none' };
-  if ((hasBefore && !isPlainObject(before)) || (hasAfter && !isPlainObject(after))) {
+  if ((hasBefore && !isRecord(before)) || (hasAfter && !isRecord(after))) {
     return { kind: 'raw' };
   }
   const b = (hasBefore ? before : {}) as Record<string, unknown>;

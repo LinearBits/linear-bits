@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { accountLocalKey } from '@/lib/persistence/moduleState';
 import { eachStorageKey } from '@/lib/persistence/safeStorage';
 import { currentAccountSession } from '@/lib/session/accountSession';
@@ -8,9 +9,6 @@ import {
 } from './templateLibraryState';
 
 const STORES = 'linearbits:mod:templates-';
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** A library as this browser keeps it. `pending` marks changes the account does not have yet. */
 export const localCopy = (state: TemplateLibraryState, pending: boolean) =>

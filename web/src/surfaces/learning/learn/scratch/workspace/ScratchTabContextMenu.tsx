@@ -17,6 +17,7 @@ import {
   LayoutTemplateIcon,
 } from 'lucide-react';
 import { copyText } from '@/platform/clipboard';
+import { downloadText } from '@/lib/utils/downloadBlob';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import type { ScratchItem } from '@/store/persistence/multiScratchStore';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
@@ -185,14 +186,7 @@ export function ScratchTabContextMenu({
     if (!file) return;
 
     if (typeof document !== 'undefined') {
-      const blob = new Blob([file.content], { type: file.mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = file.filename;
-      a.click();
-      // Revoking synchronously cancels the download in Firefox.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadText(file.filename, file.content, file.mimeType);
       onShowToast?.(`Exported “${file.filename}”`);
     }
     onClose(true);

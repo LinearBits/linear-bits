@@ -131,18 +131,6 @@ func (h *Handler) handleCreateAdminPlanTemplate(w http.ResponseWriter, r *http.R
 	httputil.WriteJSON(w, http.StatusCreated, created)
 }
 
-func requirePlanTemplateVersion(w http.ResponseWriter, actual, expected int64) bool {
-	if expected <= 0 {
-		httputil.WriteErr(w, http.StatusBadRequest, "expectedVersion is required")
-		return false
-	}
-	if actual != expected {
-		httputil.WriteErr(w, http.StatusConflict, "plan template changed; reload and try again")
-		return false
-	}
-	return true
-}
-
 func (h *Handler) handleUpdateAdminPlanTemplate(w http.ResponseWriter, r *http.Request) {
 	actor, ok := h.planTemplateWriter(w, r)
 	if !ok {

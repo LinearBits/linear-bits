@@ -50,7 +50,7 @@ func (h *EngagementEmailHandler) save(
 	if err != nil {
 		return engagementEmailPreferences{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	_, err = tx.Exec(ctx, `
 insert into learn.learning_engagement_email_preferences
   (profile_id, product_updates, progress_summary, timezone, unsubscribe_token)
@@ -104,7 +104,7 @@ func (h *EngagementEmailHandler) optOutByToken(ctx context.Context, token string
 	if err != nil {
 		return false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var profileID string
 	var updates, progress bool
 	err = tx.QueryRow(ctx, `

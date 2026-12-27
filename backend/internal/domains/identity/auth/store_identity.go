@@ -87,7 +87,7 @@ func (r *CredentialStore) AuthenticateExternalIdentity(ctx context.Context, iden
 	if err != nil {
 		return nil, false, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	profileID, created, err := r.resolveIdentityTx(ctx, tx, identity, currentProfileID)
 	if err != nil {
 		return nil, false, err

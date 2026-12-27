@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useState } from 'react';
 
 function storageKey(moduleId: string) {
@@ -22,11 +23,7 @@ export function parseAdminConsoleView(raw: string | null): string | null {
 }
 
 function read(moduleId: string): string | null {
-  try {
-    return parseAdminConsoleView(localStorage.getItem(storageKey(moduleId)));
-  } catch {
-    return null;
-  }
+  return parseAdminConsoleView(safeLocal.getItem(storageKey(moduleId)));
 }
 
 /**
@@ -43,11 +40,7 @@ export function useAdminConsoleView(
   const setViewId = useCallback(
     (id: string) => {
       setStored(id);
-      try {
-        localStorage.setItem(storageKey(moduleId), JSON.stringify({ version: 1, presetId: id }));
-      } catch {
-        // Storage blocked or full: the choice lasts for this page only.
-      }
+      safeLocal.setItem(storageKey(moduleId), JSON.stringify({ version: 1, presetId: id }));
     },
     [moduleId],
   );

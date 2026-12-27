@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useToast } from '@/shell/ToastProvider';
@@ -24,7 +24,6 @@ import { subscribePlanOpenRequest } from './planOpenRequest';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { readPlanTarget, writePlansHash } from '@/lib/navigation/plansRoute';
 import { PlansHub } from './PlansHub';
-import { PlanStudyTools } from './PlanStudyTools';
 import { PlanDeleteConfirmModal } from './PlanDeleteConfirmModal';
 import {
   isFreePracticePlan,
@@ -39,6 +38,9 @@ import { usePlansList } from './usePlansList';
 import { usePlanTemplateActions } from './usePlanTemplateActions';
 import { usePlanMutations } from './usePlanMutations';
 
+const PlanStudyTools = preloadableLazy(() =>
+  import('./PlanStudyTools').then((module) => module.PlanStudyTools),
+);
 const PlanDetailView = preloadableLazy(() =>
   import('./PlanDetailView').then((module) => module.PlanDetailView),
 );
@@ -473,10 +475,12 @@ export function PlansSurface() {
             plansLocked={plansLocked}
             {...hubHandlers}
             studyTools={
-              <PlanStudyTools
-                plans={activePlans}
-                loading={loading || settledAudience !== audience}
-              />
+              <Suspense fallback={<p role="status">Loading study tools…</p>}>
+                <PlanStudyTools
+                  plans={activePlans}
+                  loading={loading || settledAudience !== audience}
+                />
+              </Suspense>
             }
           />
         )}

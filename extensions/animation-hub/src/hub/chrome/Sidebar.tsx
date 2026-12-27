@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Layers, ListFilter, X } from 'lucide-react';
+import { LayersIcon, ListFilterIcon, XIcon } from 'lucide-react';
 import { useHubBrowse } from '../model/HubProvider';
 import { useDock } from '../dock/DockProvider';
 import { tierMeta, difficultyTone } from '../model/tierMeta';
@@ -52,7 +52,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
       className="flex h-full min-h-0 flex-col bg-[var(--studio-rail,var(--surface))] [&_button]:min-h-[var(--studio-row-h,1.875rem)] [&_button]:min-w-[var(--studio-row-h,1.875rem)]"
     >
       <div className="flex min-h-[var(--studio-header-h,2.75rem)] shrink-0 items-center gap-2 border-b border-edge px-3">
-        <Layers className="h-4 w-4 text-accent" aria-hidden />
+        <LayersIcon className="h-4 w-4 text-accent" aria-hidden />
         <h2 className="text-xs font-semibold uppercase tracking-wide text-ink2">Library</h2>
         <span
           className="ms-auto font-mono text-[11px] tabular-nums text-ink3"
@@ -60,7 +60,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
         >
           {formatCount(animations.length)}
         </span>
-        {onClose && <IconButton icon={X} label="Close filters" size="sm" onClick={onClose} />}
+        {onClose && <IconButton icon={XIcon} label="Close filters" size="sm" onClick={onClose} />}
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-(--hub-section-gap) overflow-auto p-2">
@@ -77,7 +77,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
               rgb="122 162 255"
               active={filters.tier === 'all'}
               onClick={() => setTier('all')}
-              icon={<Layers className="h-3.5 w-3.5" aria-hidden />}
+              icon={<LayersIcon className="h-3.5 w-3.5" aria-hidden />}
             />
             {tierIds.map((id) => {
               const meta = tierMeta(id);
@@ -103,7 +103,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
               const count = difficultyCounts[d] ?? 0;
               const active = filters.difficulty === d;
               return (
-                <button
+                <button tabIndex={(count === 0 && !active) ? -1 : 0}
                   key={d}
                   type="button"
                   aria-pressed={active}
@@ -151,7 +151,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
 
       {filtersActive && (
         <div className="border-t border-edge p-3">
-          <button
+          <button tabIndex={0}
             type="button"
             onClick={clearFilters}
             className={cn(
@@ -159,7 +159,7 @@ function SidebarFull({ onClose }: { onClose: (() => void) | undefined }) {
               FOCUS_RING,
             )}
           >
-            <X className="h-3.5 w-3.5" aria-hidden /> Clear filters
+            <XIcon className="h-3.5 w-3.5" aria-hidden /> Clear filters
           </button>
         </div>
       )}
@@ -175,7 +175,7 @@ function SidebarRail() {
       aria-label="Library filters"
       className="flex h-full w-full flex-col items-center gap-1 overflow-y-auto bg-[var(--studio-rail,var(--surface))] py-2 [&_button]:min-h-[var(--studio-control-h,2rem)] [&_button]:min-w-[var(--studio-control-h,2rem)]"
     >
-      <button
+      <button tabIndex={0}
         type="button"
         title="All animations"
         aria-label="All animations"
@@ -189,7 +189,7 @@ function SidebarRail() {
             : 'text-ink3 hover:bg-panelup hover:text-ink',
         )}
       >
-        <ListFilter className="h-4 w-4" aria-hidden />
+        <ListFilterIcon className="h-4 w-4" aria-hidden />
       </button>
       {tierIds.map((id) => {
         const meta = tierMeta(id);
@@ -197,7 +197,7 @@ function SidebarRail() {
         const active = filters.tier === id;
         const label = `${meta.label} · ${formatCount(tierCounts[id] ?? 0)}`;
         return (
-          <button
+          <button tabIndex={0}
             key={id}
             type="button"
             title={label}
@@ -235,7 +235,7 @@ function TierRow({
   icon: ReactNode;
 }) {
   return (
-    <button
+    <button tabIndex={0}
       type="button"
       aria-pressed={active}
       onClick={onClick}

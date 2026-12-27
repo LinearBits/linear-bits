@@ -23,7 +23,10 @@ export function createOxlintConfig({ extraIgnores = [], extraRules = {} } = {}) 
     ],
     jsPlugins: [{ name: 'linearbits', specifier: pluginPath }],
     options: {
-      reportUnusedDisableDirectives: 'warn',
+      // ESLint (--max-warnings=0 with reportUnusedDisableDirectives: 'warn') owns
+      // directive hygiene; oxlint lacks rules like react-hooks/exhaustive-deps and
+      // misreports used ESLint directives.
+      reportUnusedDisableDirectives: 'off',
     },
     rules: {
       'linearbits/no-re-export-all': 'warn',
@@ -33,7 +36,7 @@ export function createOxlintConfig({ extraIgnores = [], extraRules = {} } = {}) 
       'no-debugger': 'error',
       'no-var': 'error',
       eqeqeq: ['warn', 'smart'],
-      'react/jsx-no-useless-fragment': 'warn',
+      'react/jsx-no-useless-fragment': ['warn', { allowExpressions: true }],
       ...extraRules,
     },
   };

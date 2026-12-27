@@ -3,6 +3,7 @@ package billing
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"time"
 
@@ -53,7 +54,7 @@ func MatchUserIDsByBilling(ctx context.Context, q AdminQueryer, planID, status s
 		}
 		if status != "" {
 			args = append(args, status)
-			clauses = append(clauses, "subscription_status <> $"+itoa(len(args)))
+			clauses = append(clauses, "subscription_status <> $"+strconv.Itoa(len(args)))
 		}
 		rows, err := q.Query(ctx, `select user_id::text from billing.accounts where `+strings.Join(clauses, " or "), args...)
 		if err != nil {
@@ -71,7 +72,7 @@ func MatchUserIDsByBilling(ctx context.Context, q AdminQueryer, planID, status s
 	}
 	if status != "" {
 		args = append(args, status)
-		clauses = append(clauses, "subscription_status = $"+itoa(len(args)))
+		clauses = append(clauses, "subscription_status = $"+strconv.Itoa(len(args)))
 	}
 	rows, err := q.Query(ctx, `select user_id::text from billing.accounts where `+strings.Join(clauses, " and "), args...)
 	if err != nil {
@@ -92,13 +93,6 @@ func scanUUIDTexts(rows pgx.Rows) ([]string, error) {
 		ids = append(ids, id)
 	}
 	return ids, rows.Err()
-}
-
-func itoa(n int) string {
-	if n == 1 {
-		return "1"
-	}
-	return "2"
 }
 
 // AccountBillingSummariesByIDs loads billing summaries keyed by user_id.

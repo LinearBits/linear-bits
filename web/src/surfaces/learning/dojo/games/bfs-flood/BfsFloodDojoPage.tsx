@@ -17,11 +17,7 @@ function BfsFloodDojoPageBody() {
     <DojoGamePage
       game={game}
       controls={KEY_LEGEND}
-      status={
-        <>
-          <DojoBadge tone="default">queue {state.queue.length}</DojoBadge>
-        </>
-      }
+      status={<DojoBadge tone="default">queue {state.queue.length}</DojoBadge>}
       board={<FloodBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}
     >

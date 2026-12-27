@@ -32,7 +32,10 @@ func TestKeyedLimiterFloodCannotLockOutNewKeys(t *testing.T) {
 	t.Cleanup(limiter.close)
 	limiter.maxEntries = 8
 
-	if !limiter.allow("victim") || !limiter.allow("victim") || limiter.allow("victim") {
+	first := limiter.allow("victim")
+	second := limiter.allow("victim")
+	third := limiter.allow("victim")
+	if !first || !second || third {
 		t.Fatal("an existing key's budget was not enforced")
 	}
 	for i := range 100 {

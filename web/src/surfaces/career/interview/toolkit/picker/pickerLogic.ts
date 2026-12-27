@@ -3,7 +3,8 @@
  * The host draws the winner and publishes a `spinUntil` so every client plays
  * the same spin and lands on the same name.
  */
-import { cleanText, isFiniteNumber, isId, isObj } from '../shared';
+import { isRecord } from '@/lib/utils/isRecord';
+import { cleanText, isFiniteNumber, isId } from '../shared';
 import type { ToolContext, ToolDef } from '../toolkitStore';
 
 export interface PickerEntry {
@@ -38,12 +39,12 @@ export function initialPickerState(): PickerState {
 }
 
 function isEntry(value: unknown): value is PickerEntry {
-  return isObj(value) && isId(value.id) && typeof value.name === 'string';
+  return isRecord(value) && isId(value.id) && typeof value.name === 'string';
 }
 
 function isPickerState(value: unknown): value is PickerState {
   return (
-    isObj(value) &&
+    isRecord(value) &&
     Array.isArray(value.extras) &&
     value.extras.every(isEntry) &&
     Array.isArray(value.excluded) &&
@@ -67,7 +68,7 @@ export type PickerAction =
   | { type: 'setOrder'; order: PickerEntry[] | null };
 
 function isPickerAction(value: unknown): value is PickerAction {
-  if (!isObj(value) || typeof value.type !== 'string') return false;
+  if (!isRecord(value) || typeof value.type !== 'string') return false;
   switch (value.type) {
     case 'pick':
       return isEntry(value.winner) && isFiniteNumber(value.spinUntil);
@@ -101,15 +102,6 @@ export function drawWinner(
 ): PickerEntry | null {
   if (candidates.length === 0) return null;
   return candidates[Math.floor(rand() * candidates.length)] ?? null;
-}
-
-export function shuffle<T>(items: T[], rand: () => number = Math.random): T[] {
-  const out = [...items];
-  for (let i = out.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(rand() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
 }
 
 export function reducePicker(

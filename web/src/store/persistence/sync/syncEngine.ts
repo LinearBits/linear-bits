@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import type { StoreSaver, SyncStore } from '@/store/createSyncStore';
 import { syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -32,22 +33,11 @@ export type { ServerSync, ServerSyncConfig };
 const PULL_THROW_REPORTED_KEY = 'linearbits:sync-pull-throw-reported';
 
 function hasReportedPullThrow(): boolean {
-  try {
-    return (
-      typeof sessionStorage !== 'undefined' &&
-      sessionStorage.getItem(PULL_THROW_REPORTED_KEY) === '1'
-    );
-  } catch {
-    return false;
-  }
+  return safeSession.getItem(PULL_THROW_REPORTED_KEY) === '1';
 }
 
 function markPullThrowReported(): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(PULL_THROW_REPORTED_KEY, '1');
-  } catch {
-    // Storage unavailable — best-effort crash-report deduplication.
-  }
+  safeSession.setItem(PULL_THROW_REPORTED_KEY, '1');
 }
 
 export function createServerSync<T>(config: ServerSyncConfig<T>): ServerSync<T> {

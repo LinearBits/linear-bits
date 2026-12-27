@@ -201,7 +201,7 @@ func (r *Repository) FeedbackReporterSummariesByIDs(ctx context.Context, ids []s
 	return out, nil
 }
 
-// ProfileDisplayLabelsByIDs returns coalesce(nullif(display_name,''), email, '') keyed by profile ID.
+// ProfileDisplayLabelsByIDs returns coalesce(nullif(display_name,”), email, ”) keyed by profile ID.
 func (r *Repository) ProfileDisplayLabelsByIDs(ctx context.Context, ids []string) (map[string]string, error) {
 	out := make(map[string]string, len(ids))
 	if len(ids) == 0 {

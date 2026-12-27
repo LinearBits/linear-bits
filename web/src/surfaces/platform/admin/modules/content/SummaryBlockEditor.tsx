@@ -1,3 +1,4 @@
+import { escapeHtml } from '@/lib/utils/escapeHtml';
 import { useEffect, useRef, useState } from 'react';
 import { cn } from '@admin/lib/cn';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
@@ -39,11 +40,8 @@ function stripHtmlToPlain(html: string): string {
 }
 
 /** Code spans stay literal, and `_x_` is emphasis only between non-word characters (not `max_sum`). */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
+function escapeWithInlineCode(text: string): string {
+  return escapeHtml(text)
     .split(/(`[^`]+`)/)
     .map((part, i) =>
       i % 2 === 1
@@ -80,34 +78,34 @@ function textToBlocks(text: string): Block[] {
       continue;
     }
     if (line.startsWith('### ')) {
-      blocks.push(createBlock('heading-3', escapeHtml(line.slice(4))));
+      blocks.push(createBlock('heading-3', escapeWithInlineCode(line.slice(4))));
     } else if (line.startsWith('## ')) {
-      blocks.push(createBlock('heading-2', escapeHtml(line.slice(3))));
+      blocks.push(createBlock('heading-2', escapeWithInlineCode(line.slice(3))));
     } else if (line.startsWith('# ')) {
-      blocks.push(createBlock('heading-1', escapeHtml(line.slice(2))));
+      blocks.push(createBlock('heading-1', escapeWithInlineCode(line.slice(2))));
     } else if (line.startsWith('> ')) {
-      blocks.push(createBlock('quote', escapeHtml(line.slice(2))));
+      blocks.push(createBlock('quote', escapeWithInlineCode(line.slice(2))));
     } else if (/^[-*]\s+\[[ xX]\]\s+/.test(line)) {
       for (const item of line.split('\n')) {
         const match = /^[-*]\s+\[([ xX])\]\s+(.*)$/.exec(item.trim());
         if (match) {
           const checked = match[1]?.toLowerCase() === 'x';
-          const content = escapeHtml((match[2] ?? '').trim());
+          const content = escapeWithInlineCode((match[2] ?? '').trim());
           blocks.push(createBlock('check-list', content, { checked }));
         }
       }
     } else if (/^\d+\.\s+/.test(line)) {
       for (const item of line.split('\n')) {
         const cleaned = item.replace(/^\d+\.\s+/, '').trim();
-        if (cleaned) blocks.push(createBlock('numbered-list', escapeHtml(cleaned)));
+        if (cleaned) blocks.push(createBlock('numbered-list', escapeWithInlineCode(cleaned)));
       }
     } else if (line.startsWith('- ') || line.startsWith('* ')) {
       for (const item of line.split('\n')) {
         const cleaned = item.replace(/^[-*]\s+/, '').trim();
-        if (cleaned) blocks.push(createBlock('bullet-list', escapeHtml(cleaned)));
+        if (cleaned) blocks.push(createBlock('bullet-list', escapeWithInlineCode(cleaned)));
       }
     } else {
-      blocks.push(createBlock('paragraph', escapeHtml(line)));
+      blocks.push(createBlock('paragraph', escapeWithInlineCode(line)));
     }
   }
   return blocks.length > 0 ? blocks : [createBlock('paragraph', '')];

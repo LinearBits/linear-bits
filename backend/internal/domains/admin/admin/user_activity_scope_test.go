@@ -4,26 +4,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"regexp"
-	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
-
-var sqlPlaceholder = regexp.MustCompile(`\$(\d+)`)
-
-func maxPlaceholder(sql string) int {
-	n := 0
-	for _, m := range sqlPlaceholder.FindAllStringSubmatch(sql, -1) {
-		if k, err := strconv.Atoi(m[1]); err == nil && k > n {
-			n = k
-		}
-	}
-	return n
-}
 
 // The account activity feed opens with the Users view grant. It used to list
 // every audit row the account appears in, so a non-owner read what the

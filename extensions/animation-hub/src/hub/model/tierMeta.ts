@@ -1,4 +1,4 @@
-import { Sparkles, DownloadCloud, Target, Layers, type LucideIcon } from 'lucide-react';
+import { SparklesIcon, DownloadCloudIcon, TargetIcon, LayersIcon, type LucideIcon } from 'lucide-react';
 
 /**
  * Per-tier presentation. Data-driven so a new tier is one entry here — the
@@ -18,21 +18,21 @@ const TIER_META: Record<string, TierMeta> = {
     id: 'curated',
     label: 'Curated',
     rgb: '52 211 153',
-    icon: Sparkles,
+    icon: SparklesIcon,
     blurb: 'Hand-picked flagship algorithms',
   },
   imported: {
     id: 'imported',
     label: 'Imported',
     rgb: '167 139 250',
-    icon: DownloadCloud,
+    icon: DownloadCloudIcon,
     blurb: 'Community & legacy migrations',
   },
   prep: {
     id: 'prep',
     label: 'Interview Prep',
     rgb: '251 113 133',
-    icon: Target,
+    icon: TargetIcon,
     blurb: 'Structured interview practice sets',
   },
 };
@@ -41,7 +41,7 @@ const FALLBACK_TIER: TierMeta = {
   id: 'other',
   label: 'Other',
   rgb: '165 165 178',
-  icon: Layers,
+  icon: LayersIcon,
   blurb: 'Uncategorised animations',
 };
 

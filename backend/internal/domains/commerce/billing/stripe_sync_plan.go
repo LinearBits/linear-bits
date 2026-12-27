@@ -128,9 +128,7 @@ func (h *Handler) clearSubscriptionForEvent(
 	fresh := sub
 	if h.secret != "" && strings.TrimSpace(sub.ID) != "" {
 		sctx, cancel := boundStripeContext(r.Context())
-		getParams := &stripe.SubscriptionParams{}
-		getParams.Context = sctx
-		fetched, fetchErr := h.stripe.subscriptions.Get(sub.ID, getParams)
+		fetched, fetchErr := h.stripe.client.V1Subscriptions.Retrieve(sctx, sub.ID, &stripe.SubscriptionRetrieveParams{})
 		cancel()
 		if fetchErr == nil && fetched != nil {
 			fresh = fetched

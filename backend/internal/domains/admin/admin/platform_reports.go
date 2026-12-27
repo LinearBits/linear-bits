@@ -34,10 +34,6 @@ var (
 	errPlatformReportRunNotFound = errors.New("platform report run not found")
 )
 
-func normalizePlatformReportRecipients(values []string) ([]string, error) {
-	return normalizePlatformReportRecipientsWithLimit(values, maxPlatformReportRecipients)
-}
-
 func normalizePlatformReportRecipientsWithLimit(values []string, maxRecipients int) ([]string, error) {
 	if maxRecipients <= 0 {
 		maxRecipients = maxPlatformReportRecipients

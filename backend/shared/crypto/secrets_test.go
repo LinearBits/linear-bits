@@ -183,13 +183,10 @@ func TestValidateOpenAIAPIKey(t *testing.T) {
 	}
 }
 
-func TestOpenAIKeyHint(t *testing.T) {
-	if OpenAIKeyHint("sk-abcdef1234") != "1234" {
-		t.Fatalf("hint = %q", OpenAIKeyHint("sk-abcdef1234"))
-	}
-}
-
 func TestSecretHintUsesRunes(t *testing.T) {
+	if got := SecretHint("sk-abcdef1234"); got != "1234" {
+		t.Fatalf("hint = %q", got)
+	}
 	if got := SecretHint("secret-🔐éxy"); got != "🔐éxy" {
 		t.Fatalf("hint = %q", got)
 	}

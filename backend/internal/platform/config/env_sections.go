@@ -105,18 +105,18 @@ func DurationHours(name string, fallback time.Duration) time.Duration {
 
 // StorageOAuth holds credentials and flags for optional cloud-drive OAuth integrations.
 type StorageOAuth struct {
-	CookieCrossSite           bool
-	APIURL                    string
-	AppURL                    string
-	GoogleDriveClientID       string
-	GoogleDriveClientSecret   string
-	OneDrivePreviewAppFolder  bool
-	OneDriveTenant            string
-	OneDriveClientID          string
-	OneDriveClientSecret      string
-	DropboxAppFolderOnly      bool
-	DropboxClientID           string
-	DropboxClientSecret       string
+	CookieCrossSite          bool
+	APIURL                   string
+	AppURL                   string
+	GoogleDriveClientID      string
+	GoogleDriveClientSecret  string
+	OneDrivePreviewAppFolder bool
+	OneDriveTenant           string
+	OneDriveClientID         string
+	OneDriveClientSecret     string
+	DropboxAppFolderOnly     bool
+	DropboxClientID          string
+	DropboxClientSecret      string
 }
 
 func LoadStorageOAuth() StorageOAuth {
@@ -139,7 +139,7 @@ func LoadStorageOAuth() StorageOAuth {
 
 // StorageS3Flags holds S3 SSRF override flags (always ignored in production).
 type StorageS3Flags struct {
-	Production   bool
+	Production    bool
 	AllowInsecure bool
 	AllowPrivate  bool
 }
@@ -172,11 +172,11 @@ func LoadGoogleCalendarOAuth() GoogleCalendarOAuth {
 
 // Twilio holds Twilio credentials for OTP verify and SMS notifications.
 type Twilio struct {
-	AccountSID     string
-	AuthToken      string
-	VerifyService  string
-	CalendlyFrom   string
-	FromNumber     string
+	AccountSID    string
+	AuthToken     string
+	VerifyService string
+	CalendlyFrom  string
+	FromNumber    string
 }
 
 func LoadTwilio() Twilio {

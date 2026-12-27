@@ -33,7 +33,7 @@ import { SolutionViewConsent } from './run-studio/ReferencePeek';
 import { isNotebookProblemSkinItem } from '@/lib/content/notebookProblemSkin';
 // Static: the skin is on for every problem, and a lazy masthead painted the
 // standard one first, then restyled the opened book a beat later.
-import { NotebookProblemMasthead } from '@/surfaces/learning/learn/studio/notebook/problem/NotebookProblemMasthead';
+import { NotebookProblemMasthead } from '@/surfaces/learning/panels/problem/NotebookProblemMasthead';
 
 /**
  * Learn Overview. Recall-first (text-only) courses like the Go Course get a

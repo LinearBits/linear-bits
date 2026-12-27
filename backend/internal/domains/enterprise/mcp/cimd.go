@@ -70,7 +70,7 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 		return nil, errInvalidCIMD
 	}
 	if _, err := mcp.ValidateExternalURL(ctx, clientID, false); err != nil {
-		return nil, fmt.Errorf("%w: %v", errInvalidCIMD, err)
+		return nil, fmt.Errorf("%w: %w", errInvalidCIMD, err)
 	}
 	if httpClient == nil {
 		httpClient = mcp.NewSafeHTTPClient(false, 8*time.Second)

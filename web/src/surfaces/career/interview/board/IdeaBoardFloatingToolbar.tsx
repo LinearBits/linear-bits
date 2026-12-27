@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDownFromLineIcon,
@@ -110,14 +111,9 @@ const MODES: readonly {
 ];
 
 const COLLAPSED_KEY = 'linear-pad:idea-rail-collapsed';
-
 function initialCollapsed(): boolean {
-  try {
-    const stored = window.localStorage.getItem(COLLAPSED_KEY);
-    if (stored !== null) return stored === '1';
-  } catch {
-    // Storage is optional.
-  }
+  const stored = safeLocal.getItem(COLLAPSED_KEY);
+  if (stored !== null) return stored === '1';
   return typeof window !== 'undefined' && window.innerHeight < 560;
 }
 
@@ -189,11 +185,7 @@ function IdeaBoardFloatingToolbarView({
   const setCollapsed = (next: boolean) => {
     setCollapsedState(next);
     menu.close();
-    try {
-      window.localStorage.setItem(COLLAPSED_KEY, next ? '1' : '0');
-    } catch {
-      // The choice still applies for this visit.
-    }
+    safeLocal.setItem(COLLAPSED_KEY, next ? '1' : '0');
   };
   const pick = (action: () => void) => () => {
     menu.close();

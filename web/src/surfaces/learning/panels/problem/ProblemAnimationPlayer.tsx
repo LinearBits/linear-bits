@@ -23,8 +23,8 @@ import {
 import { CanvasFrameProvider, CanvasStaticProvider } from '@/surfaces/collaboration/canvas';
 import { useDesignHybridHidesTransport } from '@/shell/design/designHybridState';
 import { usePracticeAllowed } from '@/surfaces/learning/learn/premium/practiceAccess';
-import { useProblemCodeVariants } from '@/surfaces/learning/panels/shared/codeVariants';
-import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
+import { useProblemCodeVariants } from '@/surfaces/learning/learn/problems/codeVariants';
+import { ProSolutionLanguageGate } from '@/surfaces/learning/learn/premium/ProSolutionLanguageGate';
 import { SolutionViewConsent } from './run-studio/ReferencePeek';
 import { recordedSolutionVariants, useSolutionViewGate } from './run-studio/useSolutionViewGate';
 import { TypeAlongSnippet } from '@/surfaces/learning/learn/studio/components/typealong/TypeAlongSnippet';

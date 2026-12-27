@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { jobsPublicSubpath } from '@/lib/navigation/appRoute';
 
 const STORAGE_PREFIX = 'linearbits:ai-key-nudge:v1:';
@@ -88,10 +89,10 @@ interface StoredNudgePref {
 }
 
 export function isAiKeyNudgeSuppressed(userId: string, now = Date.now()): boolean {
-  if (!userId || typeof window === 'undefined') return false;
+  if (!userId) return false;
+  const raw = safeLocal.getItem(STORAGE_PREFIX + userId);
+  if (!raw) return false;
   try {
-    const raw = window.localStorage.getItem(STORAGE_PREFIX + userId);
-    if (!raw) return false;
     const parsed = JSON.parse(raw) as StoredNudgePref;
     if (parsed.status === 'dismissed') return true;
     if (parsed.status === 'snoozed' && typeof parsed.until === 'number') {
@@ -105,23 +106,15 @@ export function isAiKeyNudgeSuppressed(userId: string, now = Date.now()): boolea
 
 export function snoozeAiKeyNudge(userId: string, now = Date.now()): void {
   if (!userId || typeof window === 'undefined') return;
-  try {
-    const payload: StoredNudgePref = {
-      status: 'snoozed',
-      until: now + AI_KEY_NUDGE_SNOOZE_MS,
-    };
-    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
-  } catch {
-    /* ignore storage quota errors */
-  }
+  const payload: StoredNudgePref = {
+    status: 'snoozed',
+    until: now + AI_KEY_NUDGE_SNOOZE_MS,
+  };
+  safeLocal.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
 }
 
 export function dismissAiKeyNudge(userId: string): void {
   if (!userId || typeof window === 'undefined') return;
-  try {
-    const payload: StoredNudgePref = { status: 'dismissed' };
-    window.localStorage.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
-  } catch {
-    /* ignore storage quota errors */
-  }
+  const payload: StoredNudgePref = { status: 'dismissed' };
+  safeLocal.setItem(STORAGE_PREFIX + userId, JSON.stringify(payload));
 }

@@ -6,6 +6,7 @@ import { IconChip } from '@/components/shared/profileUi';
 import { closeMyAccount, exportMyData } from '@/platform/api/profileApi';
 import { useAuth } from '@/shell/auth';
 import { cn } from '@/lib/utils/cn';
+import { downloadJson } from '@/lib/utils/downloadBlob';
 import { resolveAdminRole } from '@linearbits/shared';
 import { humanizeRequestError } from '@/shell/auth/humanizeRequestError';
 
@@ -18,20 +19,6 @@ const btn = cn(
 const CLOSE_ACCOUNT_PHRASE = 'close my account';
 /** The server accepts a sign-in this recent (closureReauthWindow). */
 const REAUTH_WINDOW_MS = 10 * 60_000;
-
-function downloadJson(data: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  // Revoking immediately can cancel the download in Safari/Firefox; defer
-  // cleanup long enough for the browser to consume the blob URL.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function AccountClosureSection() {
   const {
@@ -189,7 +176,7 @@ export function AccountClosureSection() {
       return;
     }
     // Named after the product, not the repo the code lives in.
-    downloadJson(res.data, 'linear-bits-export.json');
+    downloadJson('linear-bits-export.json', res.data);
   };
 
   const runClose = async () => {

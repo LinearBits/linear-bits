@@ -4,9 +4,9 @@ import (
 	"context"
 	"encoding/json"
 
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -36,7 +36,7 @@ func (r *Repository) AdminReplaceRules(ctx context.Context, actor *identitykit.P
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	// Lock on the canonical uuid text: the owner path keys on the
 	// database-formatted id, and a client-supplied uppercase or unhyphenated
 	// form would hash to a different lock and not serialize with it.
@@ -105,7 +105,7 @@ func (r *Repository) AdminUpsertOverride(ctx context.Context, actor *identitykit
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	// Lock on the canonical uuid text: the owner path keys on the
 	// database-formatted id, and a client-supplied uppercase or unhyphenated
 	// form would hash to a different lock and not serialize with it.
@@ -161,7 +161,7 @@ func (r *Repository) AdminDeleteOverride(ctx context.Context, actor *identitykit
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	// Lock on the canonical uuid text: the owner path keys on the
 	// database-formatted id, and a client-supplied uppercase or unhyphenated
 	// form would hash to a different lock and not serialize with it.

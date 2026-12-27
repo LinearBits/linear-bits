@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Lightbulb, RotateCcw } from 'lucide-react';
+import { LightbulbIcon, RotateCcwIcon } from 'lucide-react';
 import type { CourseStudyCalculator, CourseStudyCalculatorInput } from '@linearbits/sdk';
 import { Button, Callout, cn, SparkBar, StatCard, TextInput } from '@linearbits/sdk/ui';
 import { CalculatorChart } from './calculatorCharts';
@@ -144,7 +144,7 @@ export function CalculatorTool({
                 )
               }
             >
-              <RotateCcw className="size-3" aria-hidden="true" />
+              <RotateCcwIcon className="size-3" aria-hidden="true" />
               Reset defaults
             </Button>
           </div>
@@ -210,7 +210,7 @@ export function CalculatorTool({
           {spec.notes?.length ? (
             <div className="flex flex-col gap-2 rounded-xl border border-edge/70 bg-panel2/20 p-4">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
-                <Lightbulb className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
+                <LightbulbIcon className="size-3.5 text-[var(--accent)]" aria-hidden="true" />
                 Engineering notes
               </p>
               <ul className="max-w-[72ch] list-disc space-y-1.5 ps-4 text-xs leading-relaxed text-ink2">

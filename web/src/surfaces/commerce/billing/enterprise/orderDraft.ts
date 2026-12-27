@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 const MAX_AGE_MS = 60 * 60 * 1000;
@@ -10,20 +11,17 @@ export interface OrderDraft {
 }
 
 export function saveOrderDraft(draft: OrderDraft): void {
-  try {
-    window.sessionStorage.setItem(
-      STORAGE_KEYS.PENDING_COMPANY_ORDER,
-      JSON.stringify({ ...draft, storedAt: Date.now() }),
-    );
-  } catch {
-    return;
-  }
+  safeSession.setItem(
+    STORAGE_KEYS.PENDING_COMPANY_ORDER,
+    JSON.stringify({ ...draft, storedAt: Date.now() }),
+  );
 }
 
 export function readOrderDraft(): OrderDraft | null {
+  const raw = safeSession.getItem(STORAGE_KEYS.PENDING_COMPANY_ORDER);
+  if (!raw) return null;
   try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEYS.PENDING_COMPANY_ORDER);
-    const value = JSON.parse(raw ?? 'null') as Partial<OrderDraft & { storedAt: number }> | null;
+    const value = JSON.parse(raw) as Partial<OrderDraft & { storedAt: number }> | null;
     if (
       typeof value?.interval !== 'string' ||
       typeof value.seats !== 'string' ||

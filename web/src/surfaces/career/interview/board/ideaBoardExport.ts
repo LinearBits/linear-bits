@@ -1,3 +1,5 @@
+import { downloadBlob } from '@/lib/utils/downloadBlob';
+import { slugify } from '@/lib/utils/textCase';
 import type { Rect } from './ideaBoardGeometry';
 
 const PADDING = 48;
@@ -10,30 +12,14 @@ const MAX_EDGE = 8000;
 const MAX_PIXELS = 16_000_000;
 
 function boardFileName(title: string, extension: string): string {
-  const slug =
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'board';
-  return `${slug}.${extension}`;
-}
-
-/** A slow save (a large file, Safari) still finds the blob: the URL lives a minute. */
-export function downloadBlob(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return `${slugify(title) || 'board'}.${extension}`;
 }
 
 export function downloadBoardMarkdown(title: string, markdown: string): void {
   downloadBlob(
-    new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
     boardFileName(title, 'md'),
+    new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
+    60_000,
   );
 }
 
@@ -79,5 +65,5 @@ export async function downloadBoardImage(
   });
   // A canvas the browser would not draw comes back empty: say so, not nothing.
   if (!blob) throw new Error('The board image could not be drawn');
-  downloadBlob(blob, boardFileName(title, 'png'));
+  downloadBlob(boardFileName(title, 'png'), blob, 60_000);
 }

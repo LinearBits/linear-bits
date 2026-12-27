@@ -1,4 +1,4 @@
-import { NotebookPen } from 'lucide-react';
+import { NotebookPenIcon } from 'lucide-react';
 import { moduleHomePath, usePlatformContext, usePlatformHost } from '@linearbits/sdk';
 import { Button, cn, EmptyState, Skeleton } from '@linearbits/sdk/ui';
 import { countOf, formatNumber } from './format';
@@ -45,7 +45,7 @@ export default function Panel() {
     return (
       <div className="p-3">
         <EmptyState
-          icon={<NotebookPen />}
+          icon={<NotebookPenIcon />}
           title="No journal notes yet"
           hint="Use the Journal chip in the Studio bar to capture an invariant."
           action={

@@ -14,6 +14,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/safe"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 	"github.com/stripe/stripe-go/v82"
 )
 
@@ -132,30 +133,29 @@ func (c *CompanyPlans) openCheckout(
 		companyMetaCap:  strconv.Itoa(price.PriceCapSeats),
 		companyMetaBy:   buyer.ID,
 	}
-	params := &stripe.CheckoutSessionParams{
+	params := &stripe.CheckoutSessionCreateParams{
 		Mode:       stripe.String(string(stripe.CheckoutSessionModeSubscription)),
 		Customer:   stripe.String(customerID),
-		SuccessURL: stripe.String(appendCheckoutSessionID(firstNonEmpty(in.SuccessURL, c.appURL(companyManagePath+"?checkout=success")))),
-		CancelURL:  stripe.String(firstNonEmpty(in.CancelURL, c.appURL("/enterprise?checkout=cancel"))),
-		LineItems: []*stripe.CheckoutSessionLineItemParams{{
+		SuccessURL: stripe.String(appendCheckoutSessionID(textutil.FirstNonEmpty(in.SuccessURL, c.appURL(companyManagePath+"?checkout=success")))),
+		CancelURL:  stripe.String(textutil.FirstNonEmpty(in.CancelURL, c.appURL("/enterprise?checkout=cancel"))),
+		LineItems: []*stripe.CheckoutSessionCreateLineItemParams{{
 			Price:    stripe.String(price.StripePriceID),
 			Quantity: stripe.Int64(int64(price.BilledSeats(in.Seats))),
 		}},
 		Metadata:                 metadata,
-		SubscriptionData:         &stripe.CheckoutSessionSubscriptionDataParams{Metadata: metadata},
+		SubscriptionData:         &stripe.CheckoutSessionCreateSubscriptionDataParams{Metadata: metadata},
 		BillingAddressCollection: stripe.String(string(stripe.CheckoutSessionBillingAddressCollectionAuto)),
-		TaxIDCollection:          &stripe.CheckoutSessionTaxIDCollectionParams{Enabled: stripe.Bool(true)},
-		CustomerUpdate: &stripe.CheckoutSessionCustomerUpdateParams{
+		TaxIDCollection:          &stripe.CheckoutSessionCreateTaxIDCollectionParams{Enabled: stripe.Bool(true)},
+		CustomerUpdate: &stripe.CheckoutSessionCreateCustomerUpdateParams{
 			Address: stripe.String("auto"),
 			Name:    stripe.String("auto"),
 		},
-		AdaptivePricing: &stripe.CheckoutSessionAdaptivePricingParams{Enabled: stripe.Bool(false)},
+		AdaptivePricing: &stripe.CheckoutSessionCreateAdaptivePricingParams{Enabled: stripe.Bool(false)},
 	}
 	decorateCheckoutTrust(params)
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params.Context = sctx
-	sess, err := c.billing.stripe.checkoutSessions.New(params)
+	sess, err := c.billing.stripe.client.V1CheckoutSessions.Create(sctx, params)
 	if err != nil {
 		return "", "", err
 	}
@@ -210,19 +210,18 @@ func (c *CompanyPlans) ensureStripeCustomer(ctx context.Context, company *Compan
 	}
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.CustomerParams{
+	params := &stripe.CustomerCreateParams{
 		Name:     stripe.String(company.Name),
 		Metadata: map[string]string{companyMetaKind: companyKind, companyMetaID: company.ID},
 	}
 	if buyer.Email != "" {
 		params.Email = stripe.String(buyer.Email)
 	}
-	params.Context = sctx
 	// Stripe refuses a key replayed with other details, and the name may have
 	// been edited between two attempts.
 	details := sha256.Sum256([]byte(company.Name + "\x00" + buyer.Email))
 	params.SetIdempotencyKey("linearbits-company-customer-v1-" + company.ID + "-" + hex.EncodeToString(details[:8]))
-	customer, err := c.billing.stripe.customers.New(params)
+	customer, err := c.billing.stripe.client.V1Customers.Create(sctx, params)
 	if err != nil {
 		return "", err
 	}
@@ -238,10 +237,10 @@ func (c *CompanyPlans) settleCheckouts(ctx context.Context, company *CompanyAcco
 	lctx, cancel := boundStripeContext(ctx)
 	defer cancel()
 	params := &stripe.SubscriptionListParams{Customer: stripe.String(company.StripeCustomerID)}
-	params.Context = lctx
-	iter := c.billing.stripe.subscriptions.List(params)
-	for iter.Next() {
-		sub := iter.Subscription()
+	for sub, err := range c.billing.stripe.client.V1Subscriptions.List(lctx, params) {
+		if err != nil {
+			return fmt.Errorf("list company subscriptions: %w", err)
+		}
 		if !planSubscriptionBilling(string(sub.Status)) {
 			continue
 		}
@@ -249,9 +248,6 @@ func (c *CompanyPlans) settleCheckouts(ctx context.Context, company *CompanyAcco
 			return err
 		}
 		return ErrCompanyHasPlan
-	}
-	if err := iter.Err(); err != nil {
-		return fmt.Errorf("list company subscriptions: %w", err)
 	}
 	return nil
 }
@@ -263,24 +259,20 @@ func (c *CompanyPlans) closeOpenCheckouts(ctx context.Context, customerID string
 		Customer: stripe.String(customerID),
 		Status:   stripe.String(string(stripe.CheckoutSessionStatusOpen)),
 	}
-	params.Context = lctx
 	params.Limit = stripe.Int64(openPlanCheckoutScan)
-	iter := c.billing.stripe.checkoutSessions.List(params)
 	var open []string
-	for iter.Next() {
-		open = append(open, iter.CheckoutSession().ID)
+	for s, err := range c.billing.stripe.client.V1CheckoutSessions.List(lctx, params) {
+		if err != nil {
+			return fmt.Errorf("list open company checkouts: %w", err)
+		}
+		open = append(open, s.ID)
 		if len(open) >= openPlanCheckoutScan {
 			break
 		}
 	}
-	if err := iter.Err(); err != nil {
-		return fmt.Errorf("list open company checkouts: %w", err)
-	}
 	for _, id := range open {
 		ectx, stop := boundStripeContext(ctx)
-		expire := &stripe.CheckoutSessionExpireParams{}
-		expire.Context = ectx
-		_, err := c.billing.stripe.checkoutSessions.Expire(id, expire)
+		_, err := c.billing.stripe.client.V1CheckoutSessions.Expire(ectx, id, &stripe.CheckoutSessionExpireParams{})
 		stop()
 		if err != nil {
 			return fmt.Errorf("close company checkout %s: %w", id, err)
@@ -397,16 +389,15 @@ func (c *CompanyPlans) setSubscriptionSeats(ctx context.Context, current Company
 	}
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.SubscriptionParams{
-		Items:             []*stripe.SubscriptionItemsParams{{ID: stripe.String(item.ID), Quantity: stripe.Int64(int64(seats))}},
+	params := &stripe.SubscriptionUpdateParams{
+		Items:             []*stripe.SubscriptionUpdateItemParams{{ID: stripe.String(item.ID), Quantity: stripe.Int64(int64(seats))}},
 		ProrationBehavior: stripe.String("create_prorations"),
 	}
 	if int64(seats) > item.Quantity {
 		params.ProrationBehavior = stripe.String("always_invoice")
 		params.PaymentBehavior = stripe.String("error_if_incomplete")
 	}
-	params.Context = sctx
-	updated, err := c.billing.stripe.subscriptions.Update(sub.ID, params)
+	updated, err := c.billing.stripe.client.V1Subscriptions.Update(sctx, sub.ID, params)
 	if err != nil {
 		var stripeErr *stripe.Error
 		if errors.As(err, &stripeErr) && stripeErr.HTTPStatusCode == http.StatusPaymentRequired {
@@ -489,13 +480,12 @@ func (c *CompanyPlans) Portal(ctx context.Context, company *CompanyAccount, retu
 	}
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.BillingPortalSessionParams{
+	params := &stripe.BillingPortalSessionCreateParams{
 		Customer:      stripe.String(company.StripeCustomerID),
 		Configuration: stripe.String(configuration),
-		ReturnURL:     stripe.String(firstNonEmpty(returnURL, c.appURL(companyManagePath))),
+		ReturnURL:     stripe.String(textutil.FirstNonEmpty(returnURL, c.appURL(companyManagePath))),
 	}
-	params.Context = sctx
-	sess, err := h.stripe.portalSessions.New(params)
+	sess, err := h.stripe.client.V1BillingPortalSessions.Create(sctx, params)
 	if err != nil {
 		return "", err
 	}

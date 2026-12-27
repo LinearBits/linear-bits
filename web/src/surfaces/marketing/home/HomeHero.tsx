@@ -17,7 +17,6 @@ import { LandingFeedbackBadge, LandingLink } from '@/shell/landing/LandingPrimit
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 import { HERO_COPY, type HeroVariant } from './heroCopy';
 import { HOME_HREFS } from './homeContent';
-import './home.css';
 
 type StageStep = 'anchor' | 'trace' | 'recall';
 

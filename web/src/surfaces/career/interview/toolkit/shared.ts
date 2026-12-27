@@ -1,4 +1,6 @@
 /** Small validation and id helpers shared by every Session Toolkit reducer. */
+import { safeSession } from '@/lib/persistence/safeStorage';
+import { downloadText as downloadSharedText } from '@/lib/utils/downloadBlob';
 import { copyText as copyToClipboard } from '@/platform/clipboard';
 
 // eslint-disable-next-line no-control-regex
@@ -6,10 +8,6 @@ const CONTROL_CHARS = /[\x00-\x1F\x7F]/g;
 
 /** Who the solo (roomless) session acts as; a room's seat id replaces it on joining. */
 export const LOCAL_SELF_ID = 'toolkit-local-self';
-
-export function isObj(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 
 /** Trimmed, control-char-free string clamped to `max`; null when not a usable string. */
 export function cleanText(value: unknown, max: number): string | null {
@@ -60,13 +58,9 @@ export function clampInt(value: number, min: number, max: number): number {
 const ANON_SALT_KEY = 'linear-pad:toolkit-anon-salt';
 const ANON_SALT = (() => {
   const fresh = `${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`;
-  try {
-    const kept = sessionStorage.getItem(ANON_SALT_KEY);
-    if (kept) return kept;
-    sessionStorage.setItem(ANON_SALT_KEY, fresh);
-  } catch {
-    // Private mode: a reload mints a new salt.
-  }
+  const kept = safeSession.getItem(ANON_SALT_KEY);
+  if (kept) return kept;
+  safeSession.setItem(ANON_SALT_KEY, fresh);
   return fresh;
 })();
 
@@ -118,17 +112,8 @@ export function copyText(text: string): Promise<boolean> {
 }
 
 export function downloadText(filename: string, text: string, type = 'text/markdown'): void {
-  if (typeof document === 'undefined') return;
   try {
-    const blob = new Blob([text], { type });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadSharedText(filename, text, type);
   } catch {
     // download is best-effort (sandboxed iframes, tests)
   }

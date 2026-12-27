@@ -52,7 +52,7 @@ func (r *Repository) Put(ctx context.Context, profileID, extensionID, key string
 	case errors.Is(err, extkit.ErrKVAccountQuota):
 		return ErrAccountQuota
 	case errors.Is(err, extkit.ErrKVInvalidValue):
-		return fmt.Errorf("%w: %v", ErrInvalidValue, err)
+		return fmt.Errorf("%w: %w", ErrInvalidValue, err)
 	default:
 		return err
 	}

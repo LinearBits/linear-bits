@@ -7,8 +7,8 @@ import (
 	"sort"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -39,7 +39,7 @@ func itemFromFields(
 		CurriculumRole:        curriculumRole.String,
 		RequiredForCompletion: requiredForCompletion.Bool,
 		SkillIDs:              skillIDs, LearningObjectives: learningObjectives,
-		ContentVersion: contentVersion, PassPct: intPtr(passPct),
+		ContentVersion: contentVersion, PassPct: database.PgInt4Ptr(passPct),
 		Published: published, PublishedAt: timestamptzPtr(publishedAt),
 	}
 	it.ProblemID = strPtr(problemID)
@@ -47,7 +47,7 @@ func itemFromFields(
 		it.PluginID = *it.ProblemID
 	}
 	it.Difficulty = strPtr(difficulty)
-	it.EstimatedMinutes = intPtr(estimatedMinutes)
+	it.EstimatedMinutes = database.PgInt4Ptr(estimatedMinutes)
 	return it
 }
 

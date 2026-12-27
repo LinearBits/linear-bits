@@ -186,7 +186,7 @@ describe('ErpPlatformWorkbench', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Loyalty points' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Loyalty rules' }));
     expect(screen.getByRole('button', { name: 'Refresh' })).toHaveProperty('disabled', true);
     const openOtherModule = () =>
       fireEvent.click(screen.getByRole('link', { name: 'Another admin module' }));

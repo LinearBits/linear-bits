@@ -224,7 +224,6 @@ const RECORD_SCREENS = new Set([
   'components/EntityTableSheets.tsx',
   'components/EntityTableToolbar.tsx',
   'components/OperatorSymbolBadge.tsx',
-  'components/RecordLogicDecisionHints.tsx',
   'components/RelatedRecords.tsx',
   'components/RowsField.tsx',
   'components/SmartButtonsBar.tsx',

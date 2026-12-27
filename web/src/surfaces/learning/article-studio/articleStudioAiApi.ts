@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { apiUrl } from '@linearbits/shared/api/request';
 import type {
   StudioAIAction,
@@ -28,19 +29,13 @@ function maskAIKeyHint(key: string): string {
 }
 
 function writeLocalAIConfig(model: string, memberAccountId?: string | null): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage.setItem(studioAIStorageKey(memberAccountId), JSON.stringify({ model }));
-  } catch {
-    // Ignore storage quota errors
-  }
+  safeLocal.setItem(studioAIStorageKey(memberAccountId), JSON.stringify({ model }));
 }
 
 function readLocalAIConfig(memberAccountId?: string | null): StoredOpenAIConfig {
-  if (typeof window === 'undefined') return { model: 'gpt-4o' };
+  const raw = safeLocal.getItem(studioAIStorageKey(memberAccountId));
+  if (!raw) return { model: 'gpt-4o' };
   try {
-    const raw = window.localStorage.getItem(studioAIStorageKey(memberAccountId));
-    if (!raw) return { model: 'gpt-4o' };
     const parsed = JSON.parse(raw) as Partial<StoredOpenAIConfig>;
     return {
       ...(parsed.apiKey ? { apiKey: parsed.apiKey } : {}),

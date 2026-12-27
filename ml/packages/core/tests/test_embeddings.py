@@ -5,7 +5,6 @@ from linearml_core.embeddings import (
     HASH_SPACE,
     NEWS_TEXT_SPACE,
     PAD_TEXT_SPACE,
-    clear_embedding_cache,
     encode_texts,
     hashing_embed,
 )
@@ -42,7 +41,6 @@ def test_hashing_embed_similar_texts_are_closer_than_unrelated():
 
 
 def test_encode_texts_hash_space():
-    clear_embedding_cache()
     vecs = encode_texts(["a", "b"], space=HASH_SPACE, engine="hashing")
     assert vecs.shape == (2, HASH_SPACE.dim)
 
@@ -64,8 +62,6 @@ def test_retired_embedding_space_does_not_produce_hash_vectors():
 
 
 def test_encode_texts_rejects_space_lying_hash_fallback(monkeypatch):
-    clear_embedding_cache()
-
     def boom(*_args, **_kwargs):
         raise RuntimeError("st unavailable")
 

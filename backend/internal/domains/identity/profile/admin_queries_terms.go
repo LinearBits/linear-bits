@@ -20,14 +20,18 @@ type LatestTermsRow struct {
 }
 
 // HasTermsAcceptancesTable reports whether identity.terms_acceptances exists.
-func HasTermsAcceptancesTable(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }) (bool, error) {
+func HasTermsAcceptancesTable(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `select to_regclass('identity.terms_acceptances') is not null`).Scan(&ok)
 	return ok, err
 }
 
 // LatestTermsAcceptance returns the newest terms acceptance record for uid.
-func LatestTermsAcceptance(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }, uid pgtype.UUID) (LatestTermsRow, error) {
+func LatestTermsAcceptance(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, uid pgtype.UUID) (LatestTermsRow, error) {
 	var row LatestTermsRow
 	err := q.QueryRow(ctx, `
 select version, accepted_at, surface from identity.terms_acceptances

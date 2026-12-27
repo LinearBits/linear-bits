@@ -1,8 +1,10 @@
+import { isRecord } from '@/lib/utils/isRecord';
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { peerAuthorId } from '@/surfaces/collaboration/collab/state/useCommentState';
 import { ownedStorageKey } from '../board/boardLocalOwner';
-import { isObj, LOCAL_SELF_ID } from './shared';
+import { LOCAL_SELF_ID } from './shared';
 
 export type ToolRole = 'host' | 'player' | 'spectator';
 
@@ -99,9 +101,9 @@ export const TOOLKIT_STATE_KEY = 'tk';
 const STORAGE_KEY = 'linear-pad:session-toolkit';
 
 export function extractTree(shared: unknown): Record<string, unknown> | null {
-  if (!isObj(shared)) return null;
+  if (!isRecord(shared)) return null;
   const tree = shared[TOOLKIT_STATE_KEY];
-  return isObj(tree) ? tree : null;
+  return isRecord(tree) ? tree : null;
 }
 
 /**
@@ -122,10 +124,11 @@ function storageKey(scope: ToolkitLocalScope | null): string {
 }
 
 function readJsonTree(key: string): Record<string, unknown> {
+  const raw = safeLocal.getItem(key);
+  if (!raw) return {};
   try {
-    const raw = localStorage.getItem(key);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    return isObj(parsed) ? parsed : {};
+    const parsed: unknown = JSON.parse(raw);
+    return isRecord(parsed) ? parsed : {};
   } catch {
     return {};
   }
@@ -182,28 +185,24 @@ export function writeStored(
   scope: ToolkitLocalScope | null = null,
   slot?: string,
 ): void {
-  try {
-    if (!scope) {
-      localStorage.setItem(storageKey(null), JSON.stringify(tree));
-      return;
-    }
-    const scopedCommit = slot !== undefined && scope.slots.includes(slot);
-    if (slot === undefined || scopedCommit) {
-      const own: Record<string, unknown> = {};
-      for (const key of scope.slots) if (key in tree) own[key] = tree[key];
-      localStorage.setItem(storageKey(scope), JSON.stringify(own));
-    }
-    if (scopedCommit) return;
-    const stored = readJsonTree(storageKey(null));
-    const shared: Record<string, unknown> = { ...tree };
-    for (const key of scope.slots) {
-      if (key in stored) shared[key] = stored[key];
-      else delete shared[key];
-    }
-    localStorage.setItem(storageKey(null), JSON.stringify(shared));
-  } catch {
-    // persistence is best-effort
+  if (!scope) {
+    safeLocal.setItem(storageKey(null), JSON.stringify(tree));
+    return;
   }
+  const scopedCommit = slot !== undefined && scope.slots.includes(slot);
+  if (slot === undefined || scopedCommit) {
+    const own: Record<string, unknown> = {};
+    for (const key of scope.slots) if (key in tree) own[key] = tree[key];
+    safeLocal.setItem(storageKey(scope), JSON.stringify(own));
+  }
+  if (scopedCommit) return;
+  const stored = readJsonTree(storageKey(null));
+  const shared: Record<string, unknown> = { ...tree };
+  for (const key of scope.slots) {
+    if (key in stored) shared[key] = stored[key];
+    else delete shared[key];
+  }
+  safeLocal.setItem(storageKey(null), JSON.stringify(shared));
 }
 
 /** The room's view of a tree: every slot through its tool's `publish` projection. */
@@ -307,13 +306,13 @@ export function adoptTree(
 export function rekeyPeer(value: unknown, from: string, to: string, name: string): unknown {
   if (from === to) return value;
   if (Array.isArray(value)) return value.map((item) => rekeyPeer(item, from, to, name));
-  if (!isObj(value)) return value === from ? to : value;
+  if (!isRecord(value)) return value === from ? to : value;
   const out: Record<string, unknown> = {};
   for (const [key, item] of Object.entries(value)) {
     const nextKey = key === from ? to : key;
     let next = rekeyPeer(item, from, to, name);
     if (key === from && typeof item === 'string' && item.length > 0) next = name;
-    if (key === from && isObj(next) && typeof next.name === 'string' && next.name.length > 0)
+    if (key === from && isRecord(next) && typeof next.name === 'string' && next.name.length > 0)
       next = { ...next, name };
     out[nextKey] = next;
   }

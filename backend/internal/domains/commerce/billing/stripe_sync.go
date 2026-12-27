@@ -71,9 +71,7 @@ func (h *Handler) applyCheckoutSession(r *http.Request, sess *stripe.CheckoutSes
 		// branch checks above must not eat into this call's own budget.
 		sctx, cancel := boundStripeContext(r.Context())
 		defer cancel()
-		getParams := &stripe.SubscriptionParams{}
-		getParams.Context = sctx
-		sub, err := h.stripe.subscriptions.Get(sess.Subscription.ID, getParams)
+		sub, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, sess.Subscription.ID, &stripe.SubscriptionRetrieveParams{})
 		if err != nil {
 			return err
 		}
@@ -85,9 +83,7 @@ func (h *Handler) applyCheckoutSession(r *http.Request, sess *stripe.CheckoutSes
 	}
 	sctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	getParams := &stripe.SubscriptionParams{}
-	getParams.Context = sctx
-	sub, err := h.stripe.subscriptions.Get(sess.Subscription.ID, getParams)
+	sub, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, sess.Subscription.ID, &stripe.SubscriptionRetrieveParams{})
 	if err != nil {
 		return err
 	}
@@ -428,9 +424,7 @@ func subscriptionCancelAt(sub *stripe.Subscription) *time.Time {
 func (s *stripeAPI) fetchSubscriptionForBilling(ctx context.Context, id string) (*stripe.Subscription, error) {
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.SubscriptionParams{}
-	params.Context = sctx
-	sub, err := s.subscriptions.Get(id, params)
+	sub, err := s.client.V1Subscriptions.Retrieve(sctx, id, &stripe.SubscriptionRetrieveParams{})
 	if err != nil {
 		return nil, &stripeFetchError{msg: "stripe subscription fetch failed", err: err}
 	}
@@ -447,10 +441,9 @@ func (s *stripeAPI) refreshCheckoutSession(ctx context.Context, id string) (*str
 	}
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.CheckoutSessionParams{}
-	params.Context = sctx
+	params := &stripe.CheckoutSessionRetrieveParams{}
 	params.AddExpand("payment_intent.latest_charge")
-	return s.checkoutSessions.Get(id, params)
+	return s.client.V1CheckoutSessions.Retrieve(sctx, id, params)
 }
 
 // refreshInvoice loads the invoice at the SDK API version.
@@ -461,9 +454,7 @@ func (s *stripeAPI) refreshInvoice(ctx context.Context, id string) (*stripe.Invo
 	}
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.InvoiceParams{}
-	params.Context = sctx
-	return s.invoices.Get(id, params)
+	return s.client.V1Invoices.Retrieve(sctx, id, &stripe.InvoiceRetrieveParams{})
 }
 
 // refreshCharge loads the charge at the SDK API version.
@@ -474,9 +465,7 @@ func (s *stripeAPI) refreshCharge(ctx context.Context, id string) (*stripe.Charg
 	}
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.ChargeParams{}
-	params.Context = sctx
-	return s.charges.Get(id, params)
+	return s.client.V1Charges.Retrieve(sctx, id, &stripe.ChargeRetrieveParams{})
 }
 
 // recordSubscriptionTransition appends one row of status history (migration

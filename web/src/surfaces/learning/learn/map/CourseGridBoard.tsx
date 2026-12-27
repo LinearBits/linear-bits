@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import {
   useCallback,
   useDeferredValue,
@@ -185,11 +186,7 @@ export function CourseGridBoard({
       setQuery('');
       return;
     }
-    try {
-      sessionStorage.setItem(facetsKey(scopeKey), JSON.stringify(facets));
-    } catch {
-      /* private mode */
-    }
+    safeSession.setItem(facetsKey(scopeKey), JSON.stringify(facets));
   }, [facets, scopeKey]);
 
   // Sticky section headers sit under the toolbar — publish its live height.
@@ -237,34 +234,31 @@ export function CourseGridBoard({
   useLayoutEffect(() => {
     const board = boardRef.current;
     if (!board) return;
-    try {
-      const raw = sessionStorage.getItem(scrollKey(scopeKey));
-      const saved = raw ? (JSON.parse(raw) as SavedScroll) : null;
-      // Columns reflow with width, so a position saved at another size would
-      // land on unrelated cards — discard it like the old viewport memo did.
-      if (
-        saved &&
-        typeof saved.top === 'number' &&
-        typeof saved.windowWidth === 'number' &&
-        Math.abs(saved.windowWidth - window.innerWidth) <= 160
-      ) {
-        board.scrollTop = saved.top;
+    const raw = safeSession.getItem(scrollKey(scopeKey));
+    if (raw) {
+      try {
+        const saved = JSON.parse(raw) as SavedScroll;
+        // Columns reflow with width, so a position saved at another size would
+        // land on unrelated cards — discard it like the old viewport memo did.
+        if (
+          typeof saved.top === 'number' &&
+          typeof saved.windowWidth === 'number' &&
+          Math.abs(saved.windowWidth - window.innerWidth) <= 160
+        ) {
+          board.scrollTop = saved.top;
+        }
+      } catch {
+        /* ignore malformed saved scroll */
       }
-    } catch {
-      /* private mode */
     }
     const persist = (top: number) => {
-      try {
-        sessionStorage.setItem(
-          scrollKey(scopeKey),
-          JSON.stringify({
-            top: Math.round(top),
-            windowWidth: window.innerWidth,
-          } satisfies SavedScroll),
-        );
-      } catch {
-        /* private mode */
-      }
+      safeSession.setItem(
+        scrollKey(scopeKey),
+        JSON.stringify({
+          top: Math.round(top),
+          windowWidth: window.innerWidth,
+        } satisfies SavedScroll),
+      );
     };
     // Trailing debounce, not per-frame: sessionStorage writes are synchronous
     // and a sustained scroll at rAF cadence blocks the scroll thread. The

@@ -92,7 +92,7 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 	}); err != nil {
 		if stopper, ok := h.auth.(impersonationStopper); ok {
 			if _, stopErr := stopper.StopImpersonation(context.WithoutCancel(r.Context())); stopErr != nil {
-				err = fmt.Errorf("audit failed: %v; impersonation rollback failed: %w", err, stopErr)
+				err = fmt.Errorf("audit failed: %w; impersonation rollback failed: %w", err, stopErr)
 			}
 		} else {
 			err = fmt.Errorf("audit failed and authenticator cannot roll back impersonation: %w", err)

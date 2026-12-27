@@ -34,7 +34,7 @@ func (l *PostgresLedger) Append(ctx context.Context, u Usage, costCents float64,
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	if _, err := tx.Exec(ctx, `
 insert into platform.ai_usage_ledger
   (occurred_at, provider, model, kind, prompt_tokens, completion_tokens, cost_cents, source)

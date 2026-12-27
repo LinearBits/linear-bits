@@ -147,7 +147,7 @@ func (r *Repository) AdminRevokeCredential(
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	const selectRow = `
 select c.id::text, c.profile_id::text,
        c.subject_kind, ce.subject_id, ce.content_version, c.status, c.public_slug,

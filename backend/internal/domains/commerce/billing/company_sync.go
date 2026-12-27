@@ -238,8 +238,7 @@ func (c *CompanyPlans) stopRenewing(ctx context.Context, company *CompanyAccount
 func (c *CompanyPlans) endAtPeriodEnd(ctx context.Context, subscriptionID string) error {
 	sctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params := &stripe.SubscriptionParams{CancelAtPeriodEnd: stripe.Bool(true)}
-	params.Context = sctx
-	_, err := c.billing.stripe.subscriptions.Update(subscriptionID, params)
+	params := &stripe.SubscriptionUpdateParams{CancelAtPeriodEnd: stripe.Bool(true)}
+	_, err := c.billing.stripe.client.V1Subscriptions.Update(sctx, subscriptionID, params)
 	return err
 }

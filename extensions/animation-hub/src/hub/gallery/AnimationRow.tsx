@@ -45,7 +45,7 @@ export const AnimationRow = memo(function AnimationRow({
 }) {
   const tier = tierMeta(meta.tier);
   return (
-    <button
+    <button tabIndex={0}
       type="button"
       onClick={() => onOpen(meta.id)}
       aria-pressed={selected}

@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useId, useState } from 'react';
 import { ArrowRightIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -8,11 +9,7 @@ type ToolAction = (id: InterviewTool['id']) => void;
 const TOOLKIT_FOLD_KEY = 'lb:interview-toolkit-fold';
 
 function readToolkitFolded(): boolean {
-  try {
-    return typeof window !== 'undefined' && window.localStorage.getItem(TOOLKIT_FOLD_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeLocal.getItem(TOOLKIT_FOLD_KEY) === '1';
 }
 
 function ToolTile({
@@ -92,11 +89,7 @@ export function InterviewToolkitGrid({
   const toggleFold = () => {
     const next = !folded;
     setFolded(next);
-    try {
-      window.localStorage.setItem(TOOLKIT_FOLD_KEY, next ? '1' : '0');
-    } catch {
-      // Ignore storage errors
-    }
+    safeLocal.setItem(TOOLKIT_FOLD_KEY, next ? '1' : '0');
   };
 
   return (

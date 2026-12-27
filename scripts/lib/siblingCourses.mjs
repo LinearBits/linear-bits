@@ -14,11 +14,7 @@ export function resolveSiblingCoursesDir(repoRoot = defaultRepoRoot, env = proce
     const configured = resolve(env.LINEARBITS_COURSES_DIR.trim());
     return existsSync(join(configured, 'courses')) ? configured : null;
   }
-  for (const candidate of [
-    resolve(repoRoot, '..', 'linear-courses'),
-    '/linear-courses',
-    '/linear-courses',
-  ]) {
+  for (const candidate of [resolve(repoRoot, '..', 'linear-courses'), '/linear-courses']) {
     if (existsSync(join(candidate, 'courses'))) return candidate;
   }
   return null;
@@ -36,7 +32,6 @@ export function resolveSiblingEncyclopediaDir(repoRoot = defaultRepoRoot, env = 
   }
   for (const candidate of [
     resolve(repoRoot, '..', 'linear-encyclopedia'),
-    '/linear-encyclopedia',
     '/linear-encyclopedia',
   ]) {
     if (existsSync(join(candidate, 'package.json'))) return candidate;

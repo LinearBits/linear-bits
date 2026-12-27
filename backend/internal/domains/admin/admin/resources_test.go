@@ -97,7 +97,7 @@ func TestResourceRegistryIntegrity(t *testing.T) {
 		"calendly_availability_rules": true, "product_feedback": true,
 		"site_config": true, "stripe_webhook_events": true, "plan_catalog": true,
 		"admin_audit_log": true,
-		"courses": true, "topics": true, "story_regions": true, "problems": true,
+		"courses":         true, "topics": true, "story_regions": true, "problems": true,
 		"items": true, "solutions": true, "tags": true, "quiz_questions": true,
 		"quiz_choices": true, "tech_skill_categories": true, "tech_skills": true,
 		"games": true, "achievements": true, "daily_challenges": true,

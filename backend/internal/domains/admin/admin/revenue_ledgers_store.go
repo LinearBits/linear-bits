@@ -82,7 +82,7 @@ func (h *Handler) queryRefundLedger(
 	}
 	totals := make([]refundCurrencyTotal, len(totalsRaw))
 	for i, t := range totalsRaw {
-		totals[i] = refundCurrencyTotal{Currency: t.Currency, Count: t.Count, AmountCents: t.AmountCents}
+		totals[i] = refundCurrencyTotal(t)
 	}
 	return out, totals, total, nil
 }

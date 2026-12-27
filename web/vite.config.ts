@@ -1534,9 +1534,8 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 includeDependenciesRecursively: false,
               },
               {
-                // Two ~250-byte hash helpers the landing's pricing links always load together.
                 name: 'pricing-anchors',
-                test: /src[\\/]surfaces[\\/](?:marketing[\\/]home[\\/]pricingAnchor|commerce[\\/]billing[\\/]pages[\\/]pricingCompareIntent)\.ts$/,
+                test: /src[\\/]surfaces[\\/]commerce[\\/]billing[\\/]pages[\\/]pricingCompareIntent\.ts$/,
                 priority: 75,
                 minSize: 0,
                 includeDependenciesRecursively: false,
@@ -1616,7 +1615,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 // edge to the entry chunk runs one way. `check-production-build`
                 // fails the build if a cyclic chunk group comes back.
                 name: 'studioSpineStore',
-                test: /(?:(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/]ui[\\/]useBodyScrollLock\.[jt]sx?$|src[\\/](?:content[\\/]difficultyTint|core[\\/]usePlayer|hooks[\\/]useSoundCues|lib[\\/](?:analytics[\\/]origin|editor[\\/](?:recallEditorSettings|resizeSplit)|memory[\\/](?:memoryLanguageQuizPrompt|memoryLanguageQuizQuestionIds|memoryLanguageStorageKeys)|performance[\\/]animationFrameScheduler|run[\\/]runnerVariantIdentity|utils[\\/](?:completionPercent|relativeTime|useBodyScrollLock|webAudio))|shell[\\/](?:chromeMetrics|copyFeedback)|surfaces[\\/](?:career[\\/]interview[\\/]console[\\/]studioStorage|learning[\\/]learn[\\/](?:marks[\\/]useProblemMarksAccount|memory-language[\\/]memoryLanguageQuizPrompt|memory-room[\\/]decoder[\\/]hotspotPlacement|plans[\\/]planState[\\/]planRunSignal|studio[\\/](?:studioTabs|prefetchStudioNeighbors|chrome[\\/](?:studioSpineStore|studioStageCarry))|tokens[\\/]tokenActions))|store[\\/](?:persistence[\\/](?:announceStorageKey|legacyKeyMigration|memoryLanguageGuestProgress|normalize|scratchViews|sync[\\/](?:requestBudget|syncStatus))|study[\\/]studioStageCarry|user-prefs[\\/](?:bookAppearancePrefs|overviewLayoutPrefs|programmingLanguage)))\.[jt]sx?$)/,
+                test: /(?:(?:node_modules[\\/]@linearbits[\\/](?:design|shared)[\\/]dist|packages[\\/](?:design|shared)[\\/]src)[\\/]ui[\\/]useBodyScrollLock\.[jt]sx?$|src[\\/](?:content[\\/]difficultyTint|core[\\/]usePlayer|hooks[\\/]useSoundCues|lib[\\/](?:analytics[\\/]origin|editor[\\/](?:recallEditorSettings|resizeSplit)|memory[\\/](?:memoryLanguageQuizPrompt|memoryLanguageQuizQuestionIds|memoryLanguageStorageKeys)|performance[\\/]animationFrameScheduler|run[\\/]runnerVariantIdentity|utils[\\/](?:completionPercent|relativeTime|useBodyScrollLock|webAudio))|shell[\\/](?:chromeMetrics|copyFeedback)|surfaces[\\/]learning[\\/]learn[\\/](?:marks[\\/]useProblemMarksAccount|memory-room[\\/]decoder[\\/]hotspotPlacement|studio[\\/]prefetchStudioNeighbors|tokens[\\/]tokenActions)|store[\\/](?:persistence[\\/](?:announceStorageKey|memoryLanguageGuestProgress|normalize|scratchViews|sync[\\/](?:requestBudget|syncStatus))|study[\\/]studioStageCarry|user-prefs[\\/](?:bookAppearancePrefs|overviewLayoutPrefs|programmingLanguage)))\.[jt]sx?$)/,
                 priority: 70,
                 minSize: 0,
                 includeDependenciesRecursively: false,

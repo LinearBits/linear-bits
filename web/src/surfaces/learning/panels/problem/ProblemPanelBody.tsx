@@ -29,7 +29,7 @@ import {
   usePracticeAllowed,
   type CatalogItemAccessState,
 } from '@/surfaces/learning/learn/premium/practiceAccess';
-import { codeVariantApproachLabel } from '@/surfaces/learning/panels/shared/codeVariants';
+import { codeVariantApproachLabel } from '@/surfaces/learning/learn/problems/codeVariants';
 import { isPrimaryChainVariant } from '@/lib/run/runnerVariantIdentity';
 import { useCodeStudioContentOptional } from '@/surfaces/learning/learn/studio/hooks/useCodeStudio';
 import { enrichProblemBriefWithMemory, useProblemStudioMemory } from './problemStudioMemory';

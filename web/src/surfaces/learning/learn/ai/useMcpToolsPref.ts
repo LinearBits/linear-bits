@@ -1,22 +1,15 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useState } from 'react';
 
 const MCP_TOOLS_STORAGE_KEY = 'linearbits:ai-coach:mcp-tools:v1';
 
 export function useMcpToolsPref(): readonly [boolean, (next: boolean) => void] {
-  const [useMcpTools, setUseMcpToolsState] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(MCP_TOOLS_STORAGE_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
+  const [useMcpTools, setUseMcpToolsState] = useState<boolean>(
+    () => safeLocal.getItem(MCP_TOOLS_STORAGE_KEY) !== '0',
+  );
   const setUseMcpTools = useCallback((next: boolean) => {
     setUseMcpToolsState(next);
-    try {
-      window.localStorage.setItem(MCP_TOOLS_STORAGE_KEY, next ? '1' : '0');
-    } catch {
-      // Ignore storage quota / private mode failures.
-    }
+    safeLocal.setItem(MCP_TOOLS_STORAGE_KEY, next ? '1' : '0');
   }, []);
   return [useMcpTools, setUseMcpTools] as const;
 }

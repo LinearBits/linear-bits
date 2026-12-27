@@ -173,9 +173,9 @@ export function PricingPage() {
   }, [enterBrowse, signedIn]);
   const labelFor = featureLabeler(model);
   // Seeded from `?cycle=` when present, otherwise null until the catalog
-  // answers — see LandingPricing for why this is not seeded with a concrete
-  // cycle. A requested cycle the catalog does not sell falls back to the
-  // default rather than pinning a toggle with no matching radio.
+  // answers so the cycle toggle does not jump once weekly arrives. A requested
+  // cycle the catalog does not sell falls back to the default rather than
+  // pinning a toggle with no matching radio.
   const [cycle, setCycle] = useState<BillingCycle | null>(cycleFromUrl);
   // "Compare Free and Pro" links land on the open matrix. Read once, so a
   // later close sticks.
@@ -285,12 +285,10 @@ export function PricingPage() {
                 <p className="pxp-lede">{STAFF_ACCESS_LEDE}</p>
               </>
             ) : onPaidPlan ? (
-              <>
-                <h1 id="pricing-page-title">
-                  You&apos;re on {currentPlanName}.
-                  {savedPlan ? <span> Your learning is saved.</span> : null}
-                </h1>
-              </>
+              <h1 id="pricing-page-title">
+                You&apos;re on {currentPlanName}.
+                {savedPlan ? <span> Your learning is saved.</span> : null}
+              </h1>
             ) : (
               <>
                 <h1 id="pricing-page-title">Simple pricing. Start free.</h1>

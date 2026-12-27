@@ -110,10 +110,6 @@ func (r *room) stateCapLocked() int {
 // changed reports that the envelope's lock, or whether guests may move panels,
 // now reads differently from the last one published (or was published for the
 // first time), host the pid that published it, and locked the lock.
-func (r *room) setState(from Sender, d json.RawMessage) (changed bool, host string, locked bool) {
-	return r.setStateEncoded(from, d, false)
-}
-
 func (r *room) setStateEncoded(from Sender, d json.RawMessage, prevalidated bool) (changed bool, host string, locked bool) {
 	// Authorize and check the room's size cap before decoding or allocating an
 	// outbound frame so a non-host or oversized publish cannot amplify CPU/RAM.

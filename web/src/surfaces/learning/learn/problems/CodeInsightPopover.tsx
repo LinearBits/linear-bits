@@ -10,7 +10,7 @@ import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import type { ApproachResult, CodeLangResult, ComplexityResult } from '@/platform/api/mlApi';
-import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
+import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
 import { readStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';

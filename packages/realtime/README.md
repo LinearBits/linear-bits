@@ -89,7 +89,6 @@ Everything comes from the package root.
 | Export                                                                     | Purpose                                                    |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------- |
 | `GameRoomProvider`, `useGameRoom`, `useGameRoomOptional`                   | One room connection shared through context                 |
-| `useRoom`                                                                  | The same connection without a provider                     |
 | `usePublishState`                                                          | Publishes host state from an effect without an update loop |
 | `RoomCommsProvider`, `useRoomComms`, `useRoomCommsOptional`                | Chat, reactions, ready state, and results                  |
 | `RealtimeProfileContext`, `useRealtimeProfile`                             | Tells the comms layer which account is signed in           |

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -105,7 +106,7 @@ order by problem_id, scene_id`, topicID)
 			displayRows.Close()
 			return memorySceneState{}, err
 		}
-		row.SortOrder = intPtr(sortOrder)
+		row.SortOrder = database.PgInt4Ptr(sortOrder)
 		row.UpdatedAt = row.UpdatedAt.UTC()
 		state.Display = append(state.Display, row)
 	}
@@ -411,13 +412,6 @@ func memorySceneAuditValue(scene memorySceneOverride) map[string]any {
 		"story": scene.Story, "artSrc": scene.ArtSrc, "motifIds": scene.MotifIDs,
 		"version": scene.Version,
 	}
-}
-
-func sceneJSONOrNil(value []byte) any {
-	if len(value) == 0 {
-		return nil
-	}
-	return string(value)
 }
 
 func notifyMemorySceneChange(ctx context.Context, tx pgx.Tx, problemID string) error {

@@ -32,15 +32,15 @@ import { PROGRAMMING_LANGUAGES } from '@/lib/programmingLanguage';
 import { DEFAULT_FREE_SOLUTION_LANGUAGES } from '@/lib/siteConfig';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
 import { useProCodeInsights } from '@/surfaces/learning/learn/premium/useProCodeInsights';
-import { useProSolutionLanguageAccess } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
-import { CodeShapeTrigger } from '@/surfaces/learning/panels/problem/CodeShapeTrigger';
-import { SnippetAnalyzePopover } from '@/surfaces/learning/panels/problem/run-studio/CodeInsightPopover';
+import { useProSolutionLanguageAccess } from '@/surfaces/learning/learn/premium/ProSolutionLanguageGate';
+import { CodeShapeTrigger } from '@/components/code/CodeShapeTrigger';
+import { SnippetAnalyzePopover } from '@/surfaces/learning/learn/problems/CodeInsightPopover';
 import { TypeAlongSurface } from './TypeAlongSurface';
 import { SnippetHeader } from './SnippetHeader';
 import { OwnedTypeAlongSession } from './useOwnedTypeAlongSession';
 
 const CodeShapeExperiment = lazy(() =>
-  import('@/surfaces/learning/panels/problem/CodeShapeExperiment').then((module) => ({
+  import('@/components/code/CodeShapeExperiment').then((module) => ({
     default: module.CodeShapeExperiment,
   })),
 );

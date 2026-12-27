@@ -143,15 +143,14 @@ func NewHandler(repo Store, auth identitykit.Authenticator, profiles ProfileLook
 		auth:     auth,
 		profiles: profiles,
 		notifier: notifier,
-		// Manage links in emails/ICS need an absolute URL. Prefer the dedicated
-		// PUBLIC_APP_URL, then fall back to the canonical app base
-		// (APP_BASE_URL / APP_URL) so links resolve to the mapped custom domain
+		// Manage links in emails/ICS need an absolute URL. Follow the canonical
+		// app origin precedence so links resolve to the mapped custom domain
 		// instead of being emitted as bare "/manage/..." paths.
 		publicBaseURL: strings.TrimRight(config.FirstString(
+			"APP_URL",
 			"PUBLIC_APP_URL",
 			"APP_PUBLIC_URL",
 			"APP_BASE_URL",
-			"APP_URL",
 		), "/"),
 	}
 	for _, opt := range opts {

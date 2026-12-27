@@ -216,10 +216,3 @@ func describeRequirement(req *contentAccessRequirement) string {
 		return "no requirement left"
 	}
 }
-
-func nonNilStrings(ids []string) []string {
-	if ids == nil {
-		return []string{}
-	}
-	return ids
-}

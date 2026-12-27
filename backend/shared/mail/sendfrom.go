@@ -19,6 +19,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/pgtext"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 // Attachment is a file attached to an outbound message. Only the Resend
@@ -262,7 +263,7 @@ func (s *Service) ApplyMailDomain() string {
 	if s.cfg.applyMailDisabled {
 		return ""
 	}
-	return CareersDomain(firstNonEmpty(s.cfg.CareersMailDomain, s.cfg.ApplyMailDomain))
+	return CareersDomain(textutil.FirstNonEmpty(s.cfg.CareersMailDomain, s.cfg.ApplyMailDomain))
 }
 
 // WebhookSecret returns the Resend/Svix webhook signing secret.
@@ -409,7 +410,7 @@ func (s *Service) FetchReceivedEmail(ctx context.Context, emailID string) (*Rece
 		rawJSON = json.RawMessage(`{}`)
 	}
 	return &ReceivedEmail{
-		ID:        pgtext.Text(firstNonEmpty(parsed.ID, emailID)),
+		ID:        pgtext.Text(textutil.FirstNonEmpty(parsed.ID, emailID)),
 		From:      pgtext.Text(parsed.From),
 		To:        to,
 		Subject:   pgtext.Text(parsed.Subject),

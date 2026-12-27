@@ -32,7 +32,7 @@ const JOBS_LINKS: readonly QuickLink[] = [
 
 /** Members get "New" and shortcuts from the ERP itself, which knows their permissions. */
 const ERP_GUEST_LINKS: readonly QuickLink[] = [
-  { id: 'erp-features', label: 'Features', icon: LayoutGridIcon, href: '/erp/features' },
+  { id: 'erp-features', label: 'Features', icon: LayoutGridIcon, href: '/erp/product' },
   { id: 'erp-pricing', label: 'Pricing', icon: TagIcon, href: '/erp/pricing' },
 ];
 

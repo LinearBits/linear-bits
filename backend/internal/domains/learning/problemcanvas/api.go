@@ -132,7 +132,7 @@ type canvasJSON struct {
 }
 
 func toSummaryJSON(s Summary) summaryJSON {
-	return summaryJSON{ItemID: s.ItemID, UpdatedAt: s.UpdatedAt, ResetAt: s.ResetAt}
+	return summaryJSON(s)
 }
 
 // signedIn answers 401 for a missing or guest profile.

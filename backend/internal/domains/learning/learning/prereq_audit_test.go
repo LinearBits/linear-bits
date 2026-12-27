@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"strconv"
 	"testing"
 	"time"
 )
@@ -24,13 +25,13 @@ func edgeCohort(n, withOK, m, withoutOK int) []AttemptOutcome {
 		out = append(out, AttemptOutcome{ProfileID: profile, ProblemID: item, FirstAt: first, EverCorrect: correct, FirstCorrectAt: fc})
 	}
 	for i := 0; i < n; i++ {
-		p := "w" + itoa(id)
+		p := "w" + strconv.Itoa(id)
 		id++
 		add(p, "A", at(1), true)       // completed A on day 1
 		add(p, "B", at(5), i < withOK) // attempted B on day 5
 	}
 	for i := 0; i < m; i++ {
-		p := "x" + itoa(id)
+		p := "x" + strconv.Itoa(id)
 		id++
 		add(p, "B", at(3), i < withoutOK) // B without A
 	}

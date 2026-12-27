@@ -10,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 type youtubeEditorialScript struct {
@@ -127,7 +129,7 @@ func reconcileYouTubeEditorialScript(existing *YouTubeScriptRecord, item youtube
 		Stage:          "edited",
 		SourceScriptID: item.ID,
 		Title:          item.Title,
-		DurationLabel:  firstNonEmpty(item.DurationLabel, formatDurationLabel(seconds)),
+		DurationLabel:  textutil.FirstNonEmpty(item.DurationLabel, formatDurationLabel(seconds)),
 		EstSeconds:     seconds,
 		SpokenWords:    words,
 		Transcript:     item.Transcript,

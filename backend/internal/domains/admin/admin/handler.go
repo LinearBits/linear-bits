@@ -77,7 +77,7 @@ type Handler struct {
 	auth                   Authenticator
 	engine                 entitlementEngine
 	regionalPriceValidator RegionalPriceValidator
-	flags *featureflags.Service
+	flags                  *featureflags.Service
 	// telemetryLogs queues Integrations & Logging rows off the request
 	// goroutine (StartTelemetryLogs / CloseTelemetryLogs). Nil without a
 	// database: the rows are then not kept.

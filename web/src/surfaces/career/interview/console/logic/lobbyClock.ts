@@ -1,5 +1,6 @@
 import type { Peer } from '@/surfaces/collaboration/realtime';
 import type { TimerState } from '@/lib/session';
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 /**
@@ -65,19 +66,11 @@ export function shouldAutoStartClock(input: LobbyClockInput): boolean {
  */
 
 export function hasCandidateJoinedRoom(room: string | null | undefined): boolean {
-  if (!room || typeof window === 'undefined') return false;
-  try {
-    return window.sessionStorage.getItem(STORAGE_KEYS.INTERVIEW_CANDIDATE_JOINED(room)) === '1';
-  } catch {
-    return false;
-  }
+  if (!room) return false;
+  return safeSession.getItem(STORAGE_KEYS.INTERVIEW_CANDIDATE_JOINED(room)) === '1';
 }
 
 export function markCandidateJoinedRoom(room: string | null | undefined): void {
-  if (!room || typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(STORAGE_KEYS.INTERVIEW_CANDIDATE_JOINED(room), '1');
-  } catch {
-    /* storage unavailable — lobby stays manual */
-  }
+  if (!room) return;
+  safeSession.setItem(STORAGE_KEYS.INTERVIEW_CANDIDATE_JOINED(room), '1');
 }

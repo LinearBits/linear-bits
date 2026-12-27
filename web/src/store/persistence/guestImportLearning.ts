@@ -3,6 +3,7 @@
  * Snapshots local offline stores before hydrate so the server can upsert atomically
  * instead of relying solely on N sequential converge-pushes.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { randomId } from '@linearbits/shared/randomId';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -160,23 +161,15 @@ export function buildGuestImportPayload(
 }
 
 function guestImportIdempotencyKey(): string {
-  try {
-    const existing = sessionStorage.getItem(STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY);
-    if (existing && existing.length >= 8) return existing;
-    const next = randomId();
-    sessionStorage.setItem(STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY, next);
-    return next;
-  } catch {
-    return randomId();
-  }
+  const existing = safeSession.getItem(STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY);
+  if (existing && existing.length >= 8) return existing;
+  const next = randomId();
+  safeSession.setItem(STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY, next);
+  return next;
 }
 
 function forgetGuestImportIdempotencyKey(): void {
-  try {
-    sessionStorage.removeItem(STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY);
-  } catch {
-    // Storage may be unavailable — the next import mints a fresh key.
-  }
+  safeSession.removeItem(STORAGE_KEYS.GUEST_IMPORT_IDEMPOTENCY);
 }
 
 /**

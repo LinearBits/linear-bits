@@ -96,7 +96,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 	if err != nil {
 		return nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var evidenceID pgtype.UUID
 	const upsertEvidence = `

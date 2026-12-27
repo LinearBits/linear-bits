@@ -62,17 +62,17 @@ vi.mock('@/surfaces/learning/learn/orbit/OrbitButton', () => ({
   OrbitButton: () => null,
 }));
 
-vi.mock('./ProblemSurfaceBar', () => ({
+vi.mock('@/surfaces/learning/learn/studio/ProblemSurfaceBar', () => ({
   ProblemSurfaceBar: ({ actions }: { actions?: ReactNode }) => <header>{actions}</header>,
   HeaderBadge: () => null,
 }));
 
-vi.mock('./CodeStudio', () => ({
+vi.mock('@/surfaces/learning/learn/studio/CodeStudio', () => ({
   CodeStudioProvider: ({ children }: { children: ReactNode }) => children,
 }));
 
 const codeContent = vi.hoisted(() => ({ reference: null as string | null }));
-vi.mock('./hooks/useCodeStudio', () => ({
+vi.mock('@/surfaces/learning/learn/studio/hooks/useCodeStudio', () => ({
   useCodeStudioContent: () => ({ reference: codeContent.reference }),
 }));
 

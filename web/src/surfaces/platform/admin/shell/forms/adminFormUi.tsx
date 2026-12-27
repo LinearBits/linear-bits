@@ -1,3 +1,4 @@
+import { slugify as slugifyText } from '@/lib/utils/textCase';
 import {
   Children,
   cloneElement,
@@ -312,12 +313,7 @@ export function ErrorRetry({
 }
 
 export function slugify(raw: string): string {
-  return raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 120);
+  return slugifyText(raw, 120);
 }
 
 /** Attach to the element(s) a form owns so ⌘S can be routed by focus. */

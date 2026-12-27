@@ -216,7 +216,9 @@ func toH1PromoCodeRow(r billing.AdminPromoCodeRow) admin.H1PromoCodeRow {
 	}
 }
 
-func (a adminBillingAdapter) GetAdminPromoCode(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }, id string) (admin.H1PromoCodeRow, bool, error) {
+func (a adminBillingAdapter) GetAdminPromoCode(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, id string) (admin.H1PromoCodeRow, bool, error) {
 	r, ok, err := billing.GetAdminPromoCode(ctx, q.(billing.AdminQueryer), id)
 	return toH1PromoCodeRow(r), ok, err
 }

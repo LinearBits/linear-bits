@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { anomalyResult } from './mlLabApi';
 import { MlAnomalyChart } from './MlAnomalyChart';
 import { MlChip, ProbabilityBar, featureLabel, numLabel, pctLabel } from './mlLabUi';
@@ -12,10 +13,6 @@ import { MlChip, ProbabilityBar, featureLabel, numLabel, pctLabel } from './mlLa
  */
 
 type Json = Record<string, unknown>;
-
-function isRecord(value: unknown): value is Json {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 /** Keys whose 0–1 numbers read as percentages. */
 function isProbabilityKey(key: string): boolean {

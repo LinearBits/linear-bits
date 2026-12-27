@@ -43,12 +43,12 @@ type RetentionConfig struct {
 func RetentionConfigFromEnv() RetentionConfig {
 	return RetentionConfig{
 		Window: time.Duration(
-			envInt("CLIENT_ERROR_RETENTION_DAYS", defaultRetentionDays, 1, 3_650),
+			config.Int("CLIENT_ERROR_RETENTION_DAYS", defaultRetentionDays, 1, 3_650),
 		) * 24 * time.Hour,
 		Interval: time.Duration(
-			envInt("CLIENT_ERROR_SWEEP_INTERVAL_MINUTES", int(defaultSweepInterval/time.Minute), 5, 10_080),
+			config.Int("CLIENT_ERROR_SWEEP_INTERVAL_MINUTES", int(defaultSweepInterval/time.Minute), 5, 10_080),
 		) * time.Minute,
-		BatchSize: envInt("CLIENT_ERROR_SWEEP_BATCH", defaultSweepBatchSize, 100, 50_000),
+		BatchSize: config.Int("CLIENT_ERROR_SWEEP_BATCH", defaultSweepBatchSize, 100, 50_000),
 	}
 }
 
@@ -155,8 +155,4 @@ func sleep(ctx context.Context, d time.Duration) {
 	case <-ctx.Done():
 	case <-timer.C:
 	}
-}
-
-func envInt(key string, fallback, minVal, maxVal int) int {
-	return config.Int(key, fallback, minVal, maxVal)
 }

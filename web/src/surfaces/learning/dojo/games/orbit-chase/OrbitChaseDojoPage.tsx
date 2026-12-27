@@ -22,15 +22,13 @@ function OrbitChaseDojoPageBody() {
       game={game}
       controls={KEY_LEGEND}
       status={
-        <>
-          <DojoBadge tone="default">
-            {state.phase === 'rendezvous'
-              ? 'Phase 1: Collision'
-              : state.phase === 'locate'
-                ? 'Phase 2: Entrance'
-                : 'Solved'}
-          </DojoBadge>
-        </>
+        <DojoBadge tone="default">
+          {state.phase === 'rendezvous'
+            ? 'Phase 1: Collision'
+            : state.phase === 'locate'
+              ? 'Phase 2: Entrance'
+              : 'Solved'}
+        </DojoBadge>
       }
       board={<OrbitBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

@@ -1,3 +1,4 @@
+import { escapeHtml } from '@/lib/utils/escapeHtml';
 import {
   renderTemplate,
   renderTemplatePayload,
@@ -71,10 +72,6 @@ export function fillableScratchTemplate(template: ScratchPadTemplate): ScratchPa
 }
 
 type Values = Readonly<Record<string, string | undefined>>;
-
-/** The same three characters the note store escapes when it makes blocks. */
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 function fillBlocks(
   blocks: readonly ScratchNoteBlock[],

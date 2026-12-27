@@ -24,7 +24,7 @@ export const AnimationCard = memo(function AnimationCard({
   const tier = tierMeta(meta.tier);
 
   return (
-    <button
+    <button tabIndex={0}
       type="button"
       onClick={() => onOpen(meta.id)}
       onMouseEnter={() => setHover(true)}

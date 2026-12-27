@@ -1,8 +1,8 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { platformAuthRequest, type FetchResult } from '@linearbits/shared/api/client';
 import {
   type Raw,
   counts,
-  isRecord,
   normalizeAlertRow,
   normalizeJobs,
   normalizeMailRow,

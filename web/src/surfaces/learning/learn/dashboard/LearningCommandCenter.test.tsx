@@ -105,7 +105,9 @@ vi.mock('./learningTools', () => ({
 vi.mock('@/hooks/useServerRecommendations', () => ({
   useServerRecommendations: () => ({ recommendations: undefined, status: 'loading' as const }),
 }));
-vi.mock('@/hooks/useSkillMastery', () => ({ useSkillMasteryMap: () => ({}) }));
+vi.mock('@/hooks/useSkillMastery', () => ({
+  useSkillMastery: () => ({ mastery: {}, loading: false, failed: false }),
+}));
 vi.mock('@/domain/learn/recommendationSignals', () => ({
   buildRecommendationSignals: () => ({}),
 }));

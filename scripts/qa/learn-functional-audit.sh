@@ -1125,7 +1125,7 @@ fi
 if [[ "$AUDIT_FAST" != "1" ]]; then
   run_isolated make -C "$ROOT" docs-check
   run_isolated npm --prefix "$LEARN_DIR" run check:generated
-  run_isolated make -C "$ROOT" learn-stage-check
+  run_isolated make -C "$ROOT" app-stage-check
   run_isolated npm --prefix "$LEARN_DIR" run check:knip
   run_isolated npm --prefix "$LEARN_DIR" run typecheck
   run_strict_test_lane node harness-test-lane 'Strict audit harness tests' \

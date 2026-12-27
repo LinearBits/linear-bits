@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { clamp } from '@/lib/utils/clamp';
 import type { DockTabSpec } from './boardModeRegistry';
 
@@ -22,45 +23,26 @@ export function dockTabKey(modeId: string): string {
 }
 
 export function readStoredDockHeight(modeId: string): number {
-  if (typeof window === 'undefined') return DOCK_DEFAULT_EXPANDED_H;
-  try {
-    const raw = window.localStorage.getItem(dockHeightKey(modeId));
-    if (raw) {
-      const val = parseInt(raw, 10);
-      if (Number.isFinite(val)) return clampDockHeight(val);
-    }
-  } catch {
-    // Ignore storage issues.
+  const raw = safeLocal.getItem(dockHeightKey(modeId));
+  if (raw) {
+    const val = parseInt(raw, 10);
+    if (Number.isFinite(val)) return clampDockHeight(val);
   }
   return DOCK_DEFAULT_EXPANDED_H;
 }
 
 export function readStoredDockTab(modeId: string, tabs: readonly DockTabSpec[]): string {
   const fallback = tabs[0]?.id ?? '';
-  if (typeof window === 'undefined') return fallback;
-  try {
-    const raw = window.localStorage.getItem(dockTabKey(modeId));
-    return raw && tabs.some((tab) => tab.id === raw) ? raw : fallback;
-  } catch {
-    return fallback;
-  }
+  const raw = safeLocal.getItem(dockTabKey(modeId));
+  return raw && tabs.some((tab) => tab.id === raw) ? raw : fallback;
 }
 
 export function readStoredDockCollapsed(modeId: string): boolean {
-  if (typeof window === 'undefined') return true;
-  try {
-    const raw = window.localStorage.getItem(dockCollapsedKey(modeId));
-    if (raw !== null) return raw === 'true';
-    return true;
-  } catch {
-    return true;
-  }
+  const raw = safeLocal.getItem(dockCollapsedKey(modeId));
+  if (raw !== null) return raw === 'true';
+  return true;
 }
 
 export function storeDockPref(key: string, value: string): void {
-  try {
-    window.localStorage.setItem(key, value);
-  } catch {
-    // Ignore storage issues.
-  }
+  safeLocal.setItem(key, value);
 }

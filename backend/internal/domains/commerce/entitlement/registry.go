@@ -17,9 +17,6 @@ import (
 	"golang.org/x/sync/singleflight"
 )
 
-// pgErrUndefinedTable is SQLSTATE 42P01 — relation does not exist.
-const pgErrUndefinedTable = "42P01"
-
 const entitlementRefreshTimeout = 15 * time.Second
 
 type catalogSnapshot struct {
@@ -158,7 +155,7 @@ var errCatalogGenerationChanged = errors.New("catalog changed during refresh")
 func (r *Registry) Load(ctx context.Context) (*catalogSnapshot, error) {
 	for {
 		snap, err := r.load(ctx)
-		if err != errCatalogGenerationChanged {
+		if !errors.Is(err, errCatalogGenerationChanged) {
 			return snap, err
 		}
 		if err := ctx.Err(); err != nil {

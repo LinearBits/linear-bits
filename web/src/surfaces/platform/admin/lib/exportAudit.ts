@@ -1,4 +1,5 @@
 import { platformAuthRequest } from '@linearbits/shared/api/client';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
 import { csvCell } from '@admin/lib/csv';
 
 /** Mirrors `consoleExportSurfaces` in backend/internal/domains/admin/admin/console_export_audit.go. */
@@ -66,10 +67,5 @@ export async function downloadAuditedCsv(
     '\r\n',
   );
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(filename, blob);
 }

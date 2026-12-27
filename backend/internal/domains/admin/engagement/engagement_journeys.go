@@ -174,7 +174,7 @@ left join lateral (
 		return fmt.Errorf("engagement funnel: %w", err)
 	}
 	type entrantRow struct {
-		profileID                                 string
+		profileID                               string
 		roomDone, doneView, appEntry, firstProb *time.Time
 	}
 	entrants := []entrantRow{}

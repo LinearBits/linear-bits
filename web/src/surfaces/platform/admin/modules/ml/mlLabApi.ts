@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchStatus, type FetchResult } from '@linearbits/shared/api/client';
 
@@ -47,10 +48,6 @@ type MlAnomalySkipped = { metric: string; reason: string };
 
 type MlAnomaliesResponse =
   { available: true; metrics: MlAnomalyMetric[]; unavailable?: MlAnomalySkipped[] } | Unavailable;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function num(value: unknown, fallback = 0): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;

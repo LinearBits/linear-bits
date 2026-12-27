@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // AdminContentItemByID lazy-loads the one field AdminContentItems omits from
@@ -35,7 +35,7 @@ func (r *Repository) AdminContentItemByID(ctx context.Context, id string) (*Cont
 		CurriculumRole:        row.CurriculumRole.String,
 		RequiredForCompletion: row.RequiredForCompletion.Bool,
 		SkillIDs:              row.SkillIds, LearningObjectives: row.LearningObjectives,
-		ContentVersion: row.ContentVersion, PassPct: intPtr(row.PassPct),
+		ContentVersion: row.ContentVersion, PassPct: database.PgInt4Ptr(row.PassPct),
 		Published: row.Published, PublishedAt: timestamptzPtr(row.PublishedAt),
 		UpdatedAt: updatedAt,
 	}
@@ -47,7 +47,7 @@ func (r *Repository) AdminContentItemByID(ctx context.Context, id string) (*Cont
 		s := row.Difficulty.String
 		it.Difficulty = &s
 	}
-	it.EstimatedMinutes = intPtr(row.EstimatedMinutes)
+	it.EstimatedMinutes = database.PgInt4Ptr(row.EstimatedMinutes)
 	return &it, nil
 }
 

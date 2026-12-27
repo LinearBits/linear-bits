@@ -56,8 +56,6 @@ func insertAuditWithMeta(ctx context.Context, exec auditExecutor, actor *identit
 	return audit.InsertEntryWithMeta(ctx, exec, actor, meta, e)
 }
 
-func clipUTF8(v string, maxBytes int) string { return audit.ClipUTF8(v, maxBytes) }
-
 type auditRow struct {
 	ID           int64     `json:"id"`
 	SourceDomain string    `json:"source_domain,omitempty"`

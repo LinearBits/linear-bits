@@ -33,7 +33,7 @@ import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { cachedReferenceCode, useReferenceCode } from './ideaReferenceCode';
 import { IdeaTypeAlongNode } from './IdeaTypeAlongNode';
-import { ProSolutionLanguageGate } from '@/surfaces/learning/panels/shared/ProSolutionLanguageGate';
+import { ProSolutionLanguageGate } from '@/surfaces/learning/learn/premium/ProSolutionLanguageGate';
 import type { IdeaNodeBodyProps, IdeaNodeKindModule } from './ideaNodeTypes';
 import {
   CODE_CARD_UNMOUNTED,

@@ -9,6 +9,7 @@
  *   `html[data-board-screen-safe]` is set so CSS and other features (the
  *   presenter's notes, toasts) can step aside; read it with `useScreenShareSafe`.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -23,11 +24,7 @@ const SCREEN_SAFE_KEY = 'linear-pad:board-screen-safe';
 const SCREEN_SAFE_ATTRIBUTE = 'data-board-screen-safe';
 
 function readScreenSafe(): boolean {
-  try {
-    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(SCREEN_SAFE_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeSession.getItem(SCREEN_SAFE_KEY) === '1';
 }
 
 interface BoardShareViewStore {
@@ -66,12 +63,8 @@ function set(patch: Partial<BoardShareView>, runtime: AppRuntime = currentAppRun
     return;
   store.state = next;
   applyAttribute(store.state.screenSafe);
-  try {
-    if (store.state.screenSafe) sessionStorage.setItem(SCREEN_SAFE_KEY, '1');
-    else sessionStorage.removeItem(SCREEN_SAFE_KEY);
-  } catch {
-    // Private mode: the switch still works for this page.
-  }
+  if (store.state.screenSafe) safeSession.setItem(SCREEN_SAFE_KEY, '1');
+  else safeSession.removeItem(SCREEN_SAFE_KEY);
   for (const listener of store.listeners) listener();
 }
 

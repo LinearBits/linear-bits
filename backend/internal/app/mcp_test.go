@@ -575,7 +575,7 @@ func TestPlatformMCPPreservesSubscriptionStatusAndRedactsProblemExtra(t *testing
 		Tools: []mcp.Tool{
 			{Name: "get_problem", Description: "host"},
 			{Name: "get_problem", Description: "dup"},
-			{Name: "search_jobs", Description: "jobs"},
+			{Name: "list_applications", Description: "jobs"},
 		},
 		Resources: []mcp.Resource{
 			{URI: "linearbits://learn/progress"},

@@ -28,7 +28,7 @@ import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { loadReassembleProgress, saveReassembleProgress } from '@/store/user-prefs';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 import { PUZZLE_DRILLS, type RunPuzzleDrill } from './runPuzzleDrills';
-import { codeVariantIdentity } from '@/surfaces/learning/panels/shared/codeVariants';
+import { codeVariantIdentity } from '@/surfaces/learning/learn/problems/codeVariants';
 
 const DRILL_ICON: Record<RunPuzzleDrill, typeof BoxesIcon> = {
   blocks: BoxesIcon,

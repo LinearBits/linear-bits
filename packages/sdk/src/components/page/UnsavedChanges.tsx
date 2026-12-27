@@ -53,21 +53,74 @@ function personActs(): boolean {
   return event !== undefined && PERSON_EVENTS.has(event.type);
 }
 
+const BACK_FORWARD_EVENT = 'linearbits:back-forward';
+
+function historyIndex(): number | null {
+  const idx: unknown = (window.history.state as { idx?: unknown } | null)?.idx;
+  return typeof idx === 'number' ? idx : null;
+}
+
 /**
- * Asks "Discard changes?" when a link, button or key below it would leave a
- * page that holds unsaved edits (`useUnsavedChanges`). A `BrowserRouter` has no
- * `useBlocker`, so the router's navigator is replaced for everything below.
- * Navigation by code (a form that opens its record once saved) and changes
- * within the same page never ask; nor does the browser's Back button.
+ * Asks "Discard changes?" when a link, button, key, or browser Back/Forward
+ * below it would leave a page that holds unsaved edits (`useUnsavedChanges`). A
+ * `BrowserRouter` has no `useBlocker`, so the router's navigator is replaced
+ * and browser history steps are held at the app Back/Forward gate. Navigation
+ * by code (a form that opens its record once saved) and changes within the
+ * same page never ask.
  */
 export function LeaveGuard({ children }: { readonly children: ReactNode }) {
   const navigation = useContext(NavigationContext);
   const pathname = useContext(LocationContext)?.location.pathname;
   const pathRef = useRef(pathname);
   pathRef.current = pathname;
+  const lastIndex = useRef<number | null>(historyIndex());
+  const lastBrowserPath = useRef(
+    typeof window !== 'undefined' ? window.location.pathname : undefined,
+  );
+  useEffect(() => {
+    lastIndex.current = historyIndex();
+    lastBrowserPath.current = window.location.pathname;
+  }, [pathname]);
   const held = useRef(0);
   const allowed = useRef(false);
   const [pending, setPending] = useState<{ readonly run: () => void } | null>(null);
+
+  useEffect(() => {
+    let revertingTo: number | null = null;
+    let releasingTo: number | null = null;
+    const onTraverse = (event: Event) => {
+      const next = historyIndex();
+      if (revertingTo !== null && next === revertingTo) {
+        revertingTo = null;
+        lastIndex.current = next;
+        lastBrowserPath.current = window.location.pathname;
+        event.preventDefault();
+        return;
+      }
+      revertingTo = null;
+      if (releasingTo !== null && next === releasingTo) {
+        releasingTo = null;
+        return;
+      }
+      releasingTo = null;
+      const previous = lastIndex.current;
+      if (previous === null || next === null || next === previous) return;
+      if (held.current <= 0 || allowed.current) return;
+      if (window.location.pathname === lastBrowserPath.current) return;
+      const delta = next - previous;
+      revertingTo = previous;
+      window.history.go(-delta);
+      event.preventDefault();
+      setPending({
+        run: () => {
+          releasingTo = next;
+          window.history.go(delta);
+        },
+      });
+    };
+    window.addEventListener(BACK_FORWARD_EVENT, onTraverse);
+    return () => window.removeEventListener(BACK_FORWARD_EVENT, onTraverse);
+  }, []);
 
   const leaving = useMemo<Leaving>(
     () => ({

@@ -174,11 +174,7 @@ export function ArchetypeGlyph({
 }
 
 const PREP_PATHS: Record<string, ReactNode> = {
-  sorted: (
-    <>
-      <path d="M4 20h3v-6H4zM10 20h3V9h-3zM16 20h3V4h-3z" />
-    </>
-  ),
+  sorted: <path d="M4 20h3v-6H4zM10 20h3V9h-3zM16 20h3V4h-3z" />,
   'in-place': (
     <>
       <rect x="3" y="8" width="18" height="8" rx="1.5" />

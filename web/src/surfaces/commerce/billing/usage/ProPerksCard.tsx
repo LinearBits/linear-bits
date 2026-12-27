@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useId, useState } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/design/ui/typography';
@@ -9,13 +10,8 @@ import { cn } from '@/lib/utils/cn';
 import { useProCatalog } from './useProCatalog';
 
 const OPEN_KEY = 'lb:billing-pro-perks';
-
 function readOpen(): boolean {
-  try {
-    return window.localStorage.getItem(OPEN_KEY) !== '0';
-  } catch {
-    return true;
-  }
+  return safeLocal.getItem(OPEN_KEY) !== '0';
 }
 
 /** Every released feature Pro includes, each linked to its own page. */
@@ -31,11 +27,7 @@ export function ProPerksCard({ className }: { className?: string }) {
   const toggle = () => {
     const next = !open;
     setOpen(next);
-    try {
-      window.localStorage.setItem(OPEN_KEY, next ? '1' : '0');
-    } catch {
-      return;
-    }
+    safeLocal.setItem(OPEN_KEY, next ? '1' : '0');
   };
 
   return (

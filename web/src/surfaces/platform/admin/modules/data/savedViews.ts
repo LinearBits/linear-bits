@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useCallback, useEffect, useState } from 'react';
 import { isSupportedFilter, type ColumnFilter } from './ResourceFilters';
 
@@ -56,9 +57,10 @@ function parseView(value: unknown): SavedView | null {
 }
 
 export function loadSavedViews(resource: string): SavedView[] {
+  const raw = safeLocal.getItem(savedViewsKey(resource));
+  if (!raw) return [];
   try {
-    const raw = localStorage.getItem(savedViewsKey(resource));
-    const arr: unknown = raw ? JSON.parse(raw) : null;
+    const arr: unknown = JSON.parse(raw);
     if (!Array.isArray(arr)) return [];
     return arr.map(parseView).filter((v): v is SavedView => v !== null);
   } catch {
@@ -67,12 +69,8 @@ export function loadSavedViews(resource: string): SavedView[] {
 }
 
 function persist(resource: string, views: SavedView[]) {
-  try {
-    if (views.length === 0) localStorage.removeItem(savedViewsKey(resource));
-    else localStorage.setItem(savedViewsKey(resource), JSON.stringify(views));
-  } catch {
-    /* quota / disabled storage: the views still work for this session */
-  }
+  if (views.length === 0) safeLocal.removeItem(savedViewsKey(resource));
+  else safeLocal.setItem(savedViewsKey(resource), JSON.stringify(views));
 }
 
 function newViewId(): string {

@@ -7,6 +7,7 @@ import {
   ArrowRightIcon,
   ActivityIcon,
 } from 'lucide-react';
+import { downloadJson, downloadText } from '@/lib/utils/downloadBlob';
 import { WorkspacePageHeader } from '@linearbits/design';
 import { computeCanonicalReadiness } from '@/domain/learn/readinessScore';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
@@ -344,13 +345,11 @@ export function AnalyticsPage() {
                             `- Consecutive Study Streak: ${streak}d`,
                             `- Next Priority Gap: ${unsolvedFirst ? `${unsolvedFirst.title} (${unsolvedFirst.id})` : 'All catalog problems complete'}`,
                           ].join('\n');
-                          const blob = new Blob([md], { type: 'text/markdown;charset=utf-8;' });
-                          const url = URL.createObjectURL(blob);
-                          const a = document.createElement('a');
-                          a.href = url;
-                          a.download = 'linearbits-interview-readiness.md';
-                          a.click();
-                          setTimeout(() => URL.revokeObjectURL(url), 1000);
+                          downloadText(
+                            'linearbits-interview-readiness.md',
+                            md,
+                            'text/markdown;charset=utf-8;',
+                          );
                         }}
                         className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                       >
@@ -392,13 +391,7 @@ export function AnalyticsPage() {
                         .sort(([a], [b]) => b.localeCompare(a))
                         .map(([day, count]) => `${day},${typeof count === 'number' ? count : 1}`);
                       const csv = ['day,activities', ...rows].join('\n');
-                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = 'linearbits-study-log.csv';
-                      a.click();
-                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      downloadText('linearbits-study-log.csv', csv, 'text/csv;charset=utf-8;');
                     }}
                     className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >
@@ -417,15 +410,7 @@ export function AnalyticsPage() {
                         solvedCount,
                         activeDays,
                       };
-                      const blob = new Blob([JSON.stringify(payload, null, 2)], {
-                        type: 'application/json;charset=utf-8;',
-                      });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = 'linearbits-study-summary.json';
-                      a.click();
-                      setTimeout(() => URL.revokeObjectURL(url), 1000);
+                      downloadJson('linearbits-study-summary.json', payload);
                     }}
                     className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-bg px-2.5 py-1.5 font-medium text-ink2 transition-colors hover:border-border-control-hover hover:text-ink"
                   >

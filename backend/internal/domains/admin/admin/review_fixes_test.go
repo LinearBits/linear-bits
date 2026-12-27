@@ -7,6 +7,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/jackc/pgx/v5/pgconn"
 )
 
@@ -25,7 +26,7 @@ func TestClipUTF8IsValidAndBounded(t *testing.T) {
 		"short ascii":          {"curl/8.0", 512},
 	}
 	for name, tc := range cases {
-		got := clipUTF8(tc.in, tc.max)
+		got := audit.ClipUTF8(tc.in, tc.max)
 		if !utf8.ValidString(got) {
 			t.Errorf("%s: result is not valid UTF-8: %q", name, got)
 		}
@@ -33,7 +34,7 @@ func TestClipUTF8IsValidAndBounded(t *testing.T) {
 			t.Errorf("%s: len=%d, want <= %d", name, len(got), tc.max)
 		}
 	}
-	if got := clipUTF8("curl/8.0", 512); got != "curl/8.0" {
+	if got := audit.ClipUTF8("curl/8.0", 512); got != "curl/8.0" {
 		t.Fatalf("short value changed: %q", got)
 	}
 	// The export audit's search term goes through the same clip.

@@ -4,6 +4,7 @@
  * body. Pure helpers, so the card can show "2/4 done" progress and toggle
  * items without the editor open.
  */
+import { escapeHtml } from '@/lib/utils/escapeHtml';
 import {
   draftRawFromPlainText,
   parseDraftRaw,
@@ -161,8 +162,6 @@ export function toggleChecklistLines(body: string, id: string | null, all?: bool
 
 const MAX_ITEMS = 40;
 const CHECK_MARK = '- [ ] ';
-const escapeHtml = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const BULLET = /^\s*([-*•]|\d+[.)]|\[[ xX]\])\s*/;
 
 /**

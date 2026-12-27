@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { currentAppHref, parsePageFromPathname, subscribeAppUrl } from './appRoute';
 
 const STATE_KEY = 'linearPublicPageScroll';
@@ -9,9 +10,9 @@ type ScrollPosition = { href: string; top: number; left: number };
 function readPersistedPositions(
   cache: { raw: string | null; map: Map<string, ScrollPosition> } | null,
 ): { raw: string | null; map: Map<string, ScrollPosition> } | null {
+  const raw = safeSession.getItem(STORAGE_KEY);
+  if (cache && cache.raw === raw) return cache;
   try {
-    const raw = sessionStorage.getItem(STORAGE_KEY);
-    if (cache && cache.raw === raw) return cache;
     return { raw, map: new Map<string, ScrollPosition>(JSON.parse(raw ?? '[]')) };
   } catch {
     return null;
@@ -91,17 +92,13 @@ export function installPublicPageScroll(
     const position = positions.get(activeKey);
     if (!position || position.href !== activeHref) return;
     // A traversal may snapshot history state before pagehide, but the entry key survives.
-    try {
-      const stored = persistedPositions();
-      stored.delete(activeKey);
-      stored.set(activeKey, position);
-      const trimmed = [...stored].slice(-200);
-      const raw = JSON.stringify(trimmed);
-      sessionStorage.setItem(STORAGE_KEY, raw);
-      persistedCache = { raw, map: new Map(trimmed) };
-    } catch {
-      // History state still provides restoration when browser storage is unavailable.
-    }
+    const stored = persistedPositions();
+    stored.delete(activeKey);
+    stored.set(activeKey, position);
+    const trimmed = [...stored].slice(-200);
+    const raw = JSON.stringify(trimmed);
+    safeSession.setItem(STORAGE_KEY, raw);
+    persistedCache = { raw, map: new Map(trimmed) };
     if (currentAppHref() !== activeHref) return;
     const state: unknown = history.state;
     if (state !== null && (typeof state !== 'object' || Array.isArray(state))) return;

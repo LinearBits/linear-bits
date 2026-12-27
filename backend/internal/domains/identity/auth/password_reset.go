@@ -130,7 +130,7 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	base := strings.TrimRight(s.mail.AppBaseURL(), "/")
 	if base == "" {
-		slog.Warn("auth: password reset skipped — APP_BASE_URL / APP_URL not set")
+		slog.Warn("auth: password reset skipped — APP_URL not set")
 		writeOpaqueOK()
 		return
 	}

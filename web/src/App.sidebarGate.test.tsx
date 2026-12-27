@@ -120,7 +120,7 @@ vi.mock('@/shell/prefetchRouteChunks', async (importOriginal) => ({
   prefetchCatalogProvider: () =>
     Promise.resolve({ CatalogProvider: ({ children }: { children: ReactNode }) => children }),
 }));
-vi.mock('./surfaces/learning/learn/studio/prefetchStudioSurfaces', () => ({}));
+vi.mock('./surfaces/learning/panels/prefetchStudioSurfaces', () => ({}));
 vi.mock('./surfaces/commerce/billing/section/BillingProblemBanner', () => ({
   BillingProblemBanner: () => null,
 }));

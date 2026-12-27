@@ -7,6 +7,7 @@
  * module owns the browser copy, and `studySync` carries it to the account for
  * signed-in learners (see the sync surface at the bottom).
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { canonicalItemId } from '@/lib/content/itemAliases';
@@ -57,13 +58,7 @@ const MAX_ATTEMPTS = 20;
 const RECALL_LOG_EVENT = 'linearbits:recall-log-changed';
 
 function readRawTemporaryLog(): string | null {
-  try {
-    return typeof sessionStorage === 'undefined'
-      ? null
-      : sessionStorage.getItem(TEMPORARY_RECALL_LOG_KEY);
-  } catch {
-    return null;
-  }
+  return safeSession.getItem(TEMPORARY_RECALL_LOG_KEY);
 }
 
 function parseRecallLog(raw: string | null): RecallLog {
@@ -87,23 +82,11 @@ function parseRecallLog(raw: string | null): RecallLog {
 }
 
 function writeTemporaryLog(log: RecallLog): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem(TEMPORARY_RECALL_LOG_KEY, JSON.stringify(log));
-    }
-  } catch {
-    // Private mode or blocked sessionStorage: ignore gracefully.
-  }
+  safeSession.setItem(TEMPORARY_RECALL_LOG_KEY, JSON.stringify(log));
 }
 
 function clearTemporaryLog(): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.removeItem(TEMPORARY_RECALL_LOG_KEY);
-    }
-  } catch {
-    // Nothing to clear.
-  }
+  safeSession.removeItem(TEMPORARY_RECALL_LOG_KEY);
 }
 
 function emit() {

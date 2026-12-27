@@ -11,17 +11,8 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/config"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
-
-// FirstNonEmpty returns the first trimmed non-empty string in values.
-func FirstNonEmpty(values ...string) string {
-	for _, value := range values {
-		if trimmed := strings.TrimSpace(value); trimmed != "" {
-			return trimmed
-		}
-	}
-	return ""
-}
 
 // ResolveServiceURL resolves a Python ML service base URL from explicitEnv, then
 // falls back to LINEAR_ML_GATEWAY_URL + gatewaySubpath, and finally localDefault.
@@ -39,7 +30,7 @@ func ResolveServiceURL(explicitEnv, gatewaySubpath, localDefault string) string 
 // documented shared LINEAR_ML_API__API_KEY and legacy LINEAR_ML_API_KEY env vars.
 func ResolveAPIKey(explicitEnv string) string {
 	gw := config.LoadMLGateway()
-	return FirstNonEmpty(
+	return textutil.FirstNonEmpty(
 		config.Get(explicitEnv),
 		gw.SharedAPIKey,
 		gw.LegacyAPIKey,

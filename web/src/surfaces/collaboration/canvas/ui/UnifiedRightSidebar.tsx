@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
@@ -86,14 +87,9 @@ const STORAGE_WIDTH_KEY = 'linear_right_sidebar_width';
 // The widget registry is a static array, so each tab's filtered, sorted list is built once.
 const ANALYSIS_TAB_WIDGETS = widgetsForTab('analysis');
 const MORE_TAB_WIDGETS = widgetsForTab('more');
-
 function readSavedWidth(): number {
-  try {
-    const raw = Number(localStorage.getItem(STORAGE_WIDTH_KEY));
-    if (Number.isFinite(raw) && raw >= DOCK_MIN_W && raw <= DOCK_MAX_W) return Math.round(raw);
-  } catch {
-    // Storage unavailable
-  }
+  const raw = Number(safeLocal.getItem(STORAGE_WIDTH_KEY));
+  if (Number.isFinite(raw) && raw >= DOCK_MIN_W && raw <= DOCK_MAX_W) return Math.round(raw);
   return Math.max(DOCK_DEFAULT_W, SIDEBAR_W);
 }
 
@@ -180,11 +176,7 @@ export function UnifiedRightSidebar({
     max: DOCK_MAX_W,
     onWidthChange: setDockWidth,
     onWidthCommit: (next) => {
-      try {
-        localStorage.setItem(STORAGE_WIDTH_KEY, String(next));
-      } catch {
-        // Storage unavailable
-      }
+      safeLocal.setItem(STORAGE_WIDTH_KEY, String(next));
     },
   });
 
@@ -202,24 +194,16 @@ export function UnifiedRightSidebar({
 
   // Restore saved right-sidebar tab on mount
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_TAB_KEY) as RightSidebarTab | null;
-      if (saved && VALID_TABS.includes(saved)) {
-        setRightTab(saved);
-      }
-    } catch {
-      // Storage unavailable
+    const saved = safeLocal.getItem(STORAGE_TAB_KEY) as RightSidebarTab | null;
+    if (saved && VALID_TABS.includes(saved)) {
+      setRightTab(saved);
     }
   }, [setRightTab]);
 
   const handleTabChange = useCallback(
     (tab: RightSidebarTab) => {
       setRightTab(tab);
-      try {
-        localStorage.setItem(STORAGE_TAB_KEY, tab);
-      } catch {
-        // Storage unavailable
-      }
+      safeLocal.setItem(STORAGE_TAB_KEY, tab);
     },
     [setRightTab],
   );

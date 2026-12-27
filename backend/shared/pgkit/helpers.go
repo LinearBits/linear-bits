@@ -205,6 +205,15 @@ func PgInt4Int(i pgtype.Int4) int {
 	return int(i.Int32)
 }
 
+// PgInt4Ptr returns *int from pgtype.Int4, or nil when null.
+func PgInt4Ptr(i pgtype.Int4) *int {
+	if !i.Valid {
+		return nil
+	}
+	v := int(i.Int32)
+	return &v
+}
+
 // PgTimestamptzTime returns time from pgtype.Timestamptz.
 func PgTimestamptzTime(t pgtype.Timestamptz) time.Time {
 	if !t.Valid {

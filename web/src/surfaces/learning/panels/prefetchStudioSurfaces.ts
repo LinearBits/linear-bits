@@ -31,9 +31,8 @@ import { notebookLessonViewImport } from '@/surfaces/learning/learn/studio/noteb
 type LessonSurfaceMod = typeof import('@/surfaces/learning/learn/studio/LessonSurface');
 type CheckpointSurfaceMod = typeof import('@/surfaces/learning/learn/studio/CheckpointSurface');
 type StudioProblemCanvasMod =
-  typeof import('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas');
-type StudioProblemBookMod =
-  typeof import('@/surfaces/learning/learn/studio/canvas/StudioProblemBook');
+  typeof import('@/surfaces/learning/panels/problem/StudioProblemCanvas');
+type StudioProblemBookMod = typeof import('@/surfaces/learning/panels/problem/StudioProblemBook');
 
 /**
  * One in-flight chunk per surface. A failed import is forgotten so the next
@@ -76,11 +75,11 @@ const checkpointSurface = memoImport<CheckpointSurfaceMod>(
 const studioProblemCanvas = memoImport<StudioProblemCanvasMod>(() =>
   Promise.all([
     import('@/styles/ensureWorkspaceCss').then((module) => module.ensureCanvasFlowCssLoaded()),
-    import('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas'),
+    import('@/surfaces/learning/panels/problem/StudioProblemCanvas'),
   ]).then(([, canvas]) => canvas),
 );
 const studioProblemBook = memoImport<StudioProblemBookMod>(
-  () => import('@/surfaces/learning/learn/studio/canvas/StudioProblemBook'),
+  () => import('@/surfaces/learning/panels/problem/StudioProblemBook'),
 );
 const notebookLessonView = memoImport(notebookLessonViewImport);
 
@@ -113,7 +112,7 @@ export function prefetchStudioProblemCanvas(): Promise<StudioProblemCanvasMod> |
 export const studioProblemCanvasImport = Object.assign(
   (): Promise<StudioProblemCanvasMod> =>
     prefetchStudioProblemCanvas() ??
-    import('@/surfaces/learning/learn/studio/canvas/StudioProblemCanvas'),
+    import('@/surfaces/learning/panels/problem/StudioProblemCanvas'),
   { peek: studioProblemCanvas.peek },
 );
 
@@ -131,8 +130,7 @@ function prefetchStudioProblemBook(): Promise<StudioProblemBookMod> | undefined 
 
 export const studioProblemBookImport = Object.assign(
   (): Promise<StudioProblemBookMod> =>
-    prefetchStudioProblemBook() ??
-    import('@/surfaces/learning/learn/studio/canvas/StudioProblemBook'),
+    prefetchStudioProblemBook() ?? import('@/surfaces/learning/panels/problem/StudioProblemBook'),
   { peek: studioProblemBook.peek },
 );
 
@@ -163,7 +161,9 @@ function warmSurfaceForKind(kind: ItemKind | undefined, itemId?: string): void {
 }
 
 export function installStudioSurfaceWarmer(runtime: AppRuntime): void {
-  registerStudioSurfaceWarmer(warmSurfaceForKind, runtime);
+  registerStudioSurfaceWarmer(warmSurfaceForKind, runtime, () => {
+    void prefetchStudioProblemBook()?.catch(() => undefined);
+  });
 }
 
 type Prefetchable = { id: string; kind: ItemKind; pluginId?: string } | null | undefined;

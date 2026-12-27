@@ -14,7 +14,7 @@ import {
   useRunAllowances,
 } from '@/surfaces/commerce/billing/catalog/planAllowances';
 import { useActiveReview } from '@/store/study/reviewSession';
-import { runnerVariantSupportQuery } from '../../shared/runnerVariantSupportQuery';
+import { runnerVariantSupportQuery } from '@/surfaces/learning/learn/problems/runnerVariantSupportQuery';
 import { resolveRunCompletionAccess } from './runCompletionAccess';
 
 interface RunMeterHandle {

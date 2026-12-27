@@ -32,23 +32,22 @@ func (c *CompanyPlans) PublishSeatPrice(ctx context.Context, next SeatPrice) (Se
 		}
 		sctx, cancel := boundStripeContext(ctx)
 		defer cancel()
-		params := &stripe.PriceParams{
+		params := &stripe.PriceCreateParams{
 			Currency:   stripe.String(next.Currency),
 			UnitAmount: stripe.Int64(int64(next.UnitCents)),
-			Recurring:  &stripe.PriceRecurringParams{Interval: stripe.String(next.Interval)},
+			Recurring:  &stripe.PriceCreateRecurringParams{Interval: stripe.String(next.Interval)},
 			Nickname:   stripe.String("Enterprise seat"),
 			Metadata:   map[string]string{companyMetaKind: companyKind},
 		}
 		if productID != "" {
 			params.Product = stripe.String(productID)
 		} else {
-			params.ProductData = &stripe.PriceProductDataParams{
+			params.ProductData = &stripe.PriceCreateProductDataParams{
 				Name:     stripe.String("LinearBits Enterprise"),
 				Metadata: map[string]string{companyMetaKind: companyKind},
 			}
 		}
-		params.Context = sctx
-		created, err := c.billing.stripe.prices.New(params)
+		created, err := c.billing.stripe.client.V1Prices.Create(sctx, params)
 		if err != nil {
 			return SeatPrice{}, err
 		}

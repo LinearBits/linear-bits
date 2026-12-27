@@ -169,7 +169,7 @@ fi
   cd backend
   exec "${clean[@]}" \
     APP_ENV=development CODE_RUNNER_DISABLED=true FREE_PRACTICE_ALLOW_CUSTOM_POLICY=true "DATABASE_URL=$database_url" \
-    RUN_MIGRATIONS=true RUN_CONTENT_SEED=true LINEARBITS_LOCAL_AI_KEYS=off JOBS_INGEST_ENABLED=false \
+    RUN_MIGRATIONS=true RUN_CONTENT_SEED=true LINEARBITS_LOCAL_AI_KEYS=off \
     "API_RATE_LIMIT=${PAD_DEV_API_RATE_LIMIT:-}" \
     "PAD_EXTENSION_CATALOG=$pack_catalog" \
     "APP_URL=$app_origin" "API_PUBLIC_URL=$api_origin" "ALLOWED_ORIGINS=$app_origin" \

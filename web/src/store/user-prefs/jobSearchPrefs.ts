@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { createSyncStore } from '@/store/createSyncStore';
 import {
   readStorageJson,
@@ -93,10 +94,6 @@ const WORK_MODES: ReadonlySet<string> = new Set<JobSearchWorkMode>([
   'hybrid',
   'on_site',
 ]);
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function bool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;

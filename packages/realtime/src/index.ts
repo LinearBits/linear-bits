@@ -3,7 +3,6 @@ export {
   GameRoomProvider,
   useGameRoom,
   useGameRoomOptional,
-  useRoom,
   clearCachedRoomPids,
   SIGN_IN_REQUIRED_ERROR,
   KICKED_ERROR,

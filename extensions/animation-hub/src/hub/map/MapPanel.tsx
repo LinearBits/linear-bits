@@ -10,7 +10,7 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { Network } from 'lucide-react';
+import { NetworkIcon } from 'lucide-react';
 import { useHubBrowse } from '../model/HubProvider';
 import { tierMeta } from '../model/tierMeta';
 import { formatCount } from '../model/format';
@@ -179,7 +179,7 @@ function MapInner() {
     }
     return (
       <EmptyState
-        icon={Network}
+        icon={NetworkIcon}
         title="Nothing to map yet"
         hint="Animations appear here, grouped by cluster, once the catalog loads."
       />

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { LightbulbIcon } from 'lucide-react';
-import { buildHintLadder, rememberRevealedHints, revealedHintCount } from './hintLadder';
+import {
+  buildHintLadder,
+  rememberRevealedHints,
+  revealedHintCount,
+} from '@/domain/learn/hintLadder';
 
 import {
   useCanvasStatic,

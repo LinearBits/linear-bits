@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import type { CSSProperties } from 'react';
 import {
   ArrowUpRightIcon,
@@ -59,11 +60,7 @@ const LAST_SHELF_KEY = 'article-studio:last-shelf';
 
 /** Remembers which listing (front page or a library view) the reader came from. */
 export function rememberShelf(href: string) {
-  try {
-    window.sessionStorage.setItem(LAST_SHELF_KEY, href);
-  } catch {
-    // Blocked storage: the back link falls back to the front page.
-  }
+  safeSession.setItem(LAST_SHELF_KEY, href);
 }
 
 /** Back link from an article: the listing the reader opened it from, filters and all. */
@@ -75,12 +72,8 @@ export function shelfHref() {
     if (value) kept[key] = value;
   }
   if (Object.keys(kept).length) return libraryHref(kept);
-  try {
-    const last = window.sessionStorage.getItem(LAST_SHELF_KEY);
-    if (last && last.startsWith(articlesRoot())) return last;
-  } catch {
-    // Fall through to the front page.
-  }
+  const last = safeSession.getItem(LAST_SHELF_KEY);
+  if (last && last.startsWith(articlesRoot())) return last;
   return articlesRoot();
 }
 

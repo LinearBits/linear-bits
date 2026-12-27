@@ -1,15 +1,15 @@
-import { RotateCcw, SearchX, TriangleAlert } from 'lucide-react';
+import { RotateCcwIcon, SearchXIcon, TriangleAlertIcon } from 'lucide-react';
 import { Button, EmptyState } from './primitives';
 
 /** Neither the save-server nor the bundled manifest answered; the same card wherever the catalog shows. */
 export function CatalogLoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <EmptyState
-      icon={TriangleAlert}
+      icon={TriangleAlertIcon}
       title="Could not load the catalog"
       hint="The save-server did not answer and no bundled manifest was found."
     >
-      <Button size="sm" variant="outline" icon={RotateCcw} onClick={onRetry}>
+      <Button size="sm" variant="outline" icon={RotateCcwIcon} onClick={onRetry}>
         Try again
       </Button>
     </EmptyState>
@@ -29,7 +29,7 @@ export function NoMatches({
   const q = query.trim();
   return (
     <EmptyState
-      icon={SearchX}
+      icon={SearchXIcon}
       title={q ? `No animations match “${q}”` : 'No animations match'}
       hint={hint}
     >

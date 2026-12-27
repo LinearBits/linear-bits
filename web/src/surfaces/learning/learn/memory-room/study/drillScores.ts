@@ -18,6 +18,7 @@
  * memory in full, and its four verdicts drive the Leitner boxes. A drill is a
  * narrower probe and must not reschedule anything.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useCallback, useSyncExternalStore } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { canonicalItemId } from '@/lib/content/itemAliases';
@@ -73,13 +74,7 @@ const DRILL_KINDS = new Set<string>(['dots', 'pairs', 'blitz']);
 const DRILL_SCORES_EVENT = 'linearbits:drill-scores-changed';
 
 function readRawTemporaryLog(): string | null {
-  try {
-    return typeof sessionStorage === 'undefined'
-      ? null
-      : sessionStorage.getItem(TEMPORARY_DRILL_SCORES_KEY);
-  } catch {
-    return null;
-  }
+  return safeSession.getItem(TEMPORARY_DRILL_SCORES_KEY);
 }
 
 function parseLog(raw: string | null): DrillLog {
@@ -110,23 +105,11 @@ function readTemporaryLog(): DrillLog {
 }
 
 function writeTemporaryLog(log: DrillLog): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem(TEMPORARY_DRILL_SCORES_KEY, JSON.stringify(log));
-    }
-  } catch {
-    // Private mode or blocked sessionStorage: ignore gracefully.
-  }
+  safeSession.setItem(TEMPORARY_DRILL_SCORES_KEY, JSON.stringify(log));
 }
 
 function clearTemporaryLog(): void {
-  try {
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.removeItem(TEMPORARY_DRILL_SCORES_KEY);
-    }
-  } catch {
-    // Nothing to clear.
-  }
+  safeSession.removeItem(TEMPORARY_DRILL_SCORES_KEY);
 }
 
 function emit() {

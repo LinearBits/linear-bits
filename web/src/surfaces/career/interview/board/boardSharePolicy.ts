@@ -7,6 +7,7 @@
  * lives in the host's local layer (`ideaBoardPrivateLayer`) and never enters the
  * room's document at all.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import type { BoardShareSettings, SessionMeta } from '@/lib/session/types';
 import { countLabel } from '@/lib/utils/plural';
 import { ownedStorageKey } from './boardLocalOwner';
@@ -263,9 +264,10 @@ const DEFAULTS_KEY = 'linear-pad:board-share-defaults';
 
 /** The host's settings for the next room (set before going live). */
 export function readShareDefaults(): BoardSharePolicy {
+  const raw = safeLocal.getItem(ownedStorageKey(DEFAULTS_KEY));
+  if (!raw) return { ...DEFAULT_BOARD_SHARE };
   try {
-    const raw = localStorage.getItem(ownedStorageKey(DEFAULTS_KEY));
-    return raw ? sanitizeBoardShare(JSON.parse(raw)) : { ...DEFAULT_BOARD_SHARE };
+    return sanitizeBoardShare(JSON.parse(raw));
   } catch {
     return { ...DEFAULT_BOARD_SHARE };
   }
@@ -311,9 +313,5 @@ export function sameBoardShare(previous: unknown, next: BoardSharePolicy): boole
 }
 
 export function writeShareDefaults(policy: BoardSharePolicy): void {
-  try {
-    localStorage.setItem(ownedStorageKey(DEFAULTS_KEY), JSON.stringify(shareDefaultsOf(policy)));
-  } catch {
-    // Settings still apply to this room.
-  }
+  safeLocal.setItem(ownedStorageKey(DEFAULTS_KEY), JSON.stringify(shareDefaultsOf(policy)));
 }

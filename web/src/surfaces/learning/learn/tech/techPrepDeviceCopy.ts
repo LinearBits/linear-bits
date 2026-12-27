@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { safeLocalStorage } from '@/lib/persistence/safeStorage';
 import type {
   TechPrepMastery,
@@ -31,10 +32,6 @@ const MASTERY_RANK: Record<TechPrepMastery, number> = { not_started: 0, studying
 
 export function techPrepCopyKey(viewerKey: string): string {
   return `linear-pad:tech-prep:v1:${viewerKey}`;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
 
 function strings(value: unknown): string[] {

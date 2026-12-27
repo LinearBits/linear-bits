@@ -10,6 +10,7 @@
  *   on purpose forgets it.
  * - A room that refuses (full, or an error) says so through `error`.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -27,20 +28,12 @@ const LAST_ROOM_KEY = 'lp-toolkit-room';
 const START_ERROR = 'Couldn’t go live — try again';
 
 export function readRememberedRoom(): string | null {
-  try {
-    return sessionStorage.getItem(LAST_ROOM_KEY);
-  } catch {
-    return null;
-  }
+  return safeSession.getItem(LAST_ROOM_KEY);
 }
 
 function rememberRoom(code: string | null): void {
-  try {
-    if (code) sessionStorage.setItem(LAST_ROOM_KEY, code);
-    else sessionStorage.removeItem(LAST_ROOM_KEY);
-  } catch {
-    // best-effort
-  }
+  if (code) safeSession.setItem(LAST_ROOM_KEY, code);
+  else safeSession.removeItem(LAST_ROOM_KEY);
 }
 
 type Connect = (code: string, name: string, options: { capacity: number }) => void;

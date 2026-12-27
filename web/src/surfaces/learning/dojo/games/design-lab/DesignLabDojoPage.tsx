@@ -68,11 +68,9 @@ export function DesignLabDojoPage({
       controls={keys}
       guidedAction={null}
       status={
-        <>
-          <DojoBadge tone="default">
-            move {Math.min(stepAt + 1, level.steps.length)}/{level.steps.length}
-          </DojoBadge>
-        </>
+        <DojoBadge tone="default">
+          move {Math.min(stepAt + 1, level.steps.length)}/{level.steps.length}
+        </DojoBadge>
       }
       board={
         <section className="design-lab-board mx-auto flex w-full max-w-4xl flex-col gap-4 rounded-2xl border border-edge bg-panel p-4 sm:p-6">

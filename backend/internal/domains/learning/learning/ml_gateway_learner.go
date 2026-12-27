@@ -73,7 +73,7 @@ func buildMLInsightPayload(
 		return payload, nil
 	}
 	if offset, ok := jsonInt(body["tz_offset_minutes"]); ok {
-		payload["tz_offset_minutes"] = clampInt(offset, -14*60, 14*60)
+		payload["tz_offset_minutes"] = min(max(offset, -14*60), 14*60)
 	} else {
 		delete(payload, "tz_offset_minutes")
 	}

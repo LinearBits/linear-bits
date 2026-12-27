@@ -46,10 +46,8 @@ const (
 )
 
 var (
-	canvasTagBytes     = []byte(canvasTag)
-	subdocTagBytes     = []byte(subdocTag)
-	canvasSummonBytes  = []byte(canvasSummonKind)
-	unicodeEscapeBytes = []byte(`\u`)
+	canvasTagBytes = []byte(canvasTag)
+	subdocTagBytes = []byte(subdocTag)
 )
 
 // relayTags holds the result of a single pass over a relay payload's board tags
@@ -385,22 +383,6 @@ func (r *room) viewOnlyLocked(c Sender) bool {
 }
 
 // refusesRelayLocked reports whether a relay from c carrying d must be
-// dropped: a board edit from a view-only seat, or a summon from anyone but
-// the host (it pins every viewer's canvas to the sender's viewport). Only a
-// view-only sender's payload, or one that mentions a summon, is decoded.
-// Callers must hold r.mu.
-func (r *room) refusesRelayLocked(c Sender, d json.RawMessage) bool {
-	if r.isHostLocked(c) {
-		return false
-	}
-	// JSON.parse reads "summ\u006fn" as a summon too, so a payload with any
-	// escape is decoded rather than passed on the plain-text prefilter.
-	if (bytes.Contains(d, canvasSummonBytes) || bytes.Contains(d, unicodeEscapeBytes)) && summons(d) {
-		return true
-	}
-	return r.viewOnlyLocked(c) && boardMutation(d)
-}
-
 func (r *room) refusesRelayWithTagsLocked(c Sender, tags relayTags) bool {
 	if r.isHostLocked(c) {
 		return false
@@ -409,15 +391,4 @@ func (r *room) refusesRelayWithTagsLocked(c Sender, tags relayTags) bool {
 		return true
 	}
 	return tags.isMutation && r.viewOnlyLocked(c)
-}
-
-// summons reports whether a relay payload is a canvas summon, read the way
-// boardMutation reads its tag.
-func summons(d json.RawMessage) bool {
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(d, &fields) != nil {
-		return false
-	}
-	kind, ok := stringField(fields, canvasTag)
-	return ok && kind == canvasSummonKind
 }

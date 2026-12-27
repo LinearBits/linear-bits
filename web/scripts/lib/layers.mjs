@@ -539,6 +539,7 @@ export const SHELL_SLICE_EDGES = [
   'interview -> collab',
   'interview -> learn/memory-room',
   'interview -> learn/premium',
+  'interview -> learn/problems',
   'interview -> learn/scenes',
   'interview -> learn/similar',
   'interview -> learn/tokens',
@@ -579,6 +580,7 @@ export const SHELL_SLICE_EDGES = [
   'learn/data-structures -> learn/memory-room',
   'learn/hub -> learn/premium',
   'learn/hub -> learn/studio',
+  'learn/hub -> panels',
   'learn/hub -> sync',
   'learn/hub -> workspace',
   'learn/interview-setup -> learn/dashboard',
@@ -644,6 +646,7 @@ export const SHELL_SLICE_EDGES = [
   'learn/scratch -> learn/memory-room',
   'learn/scratch -> learn/notes',
   'learn/scratch -> learn/premium',
+  'learn/scratch -> learn/problems',
   'learn/scratch -> learn/studio',
   'learn/scratch -> learn/tour',
   'learn/scratch -> panels',
@@ -652,7 +655,6 @@ export const SHELL_SLICE_EDGES = [
   'learn/studio -> auth',
   'learn/studio -> billing',
   'learn/studio -> book',
-  'learn/studio -> browse',
   'learn/studio -> canvas',
   'learn/studio -> chrome',
   'learn/studio -> collab',
@@ -663,15 +665,12 @@ export const SHELL_SLICE_EDGES = [
   'learn/studio -> learn/ai',
   'learn/studio -> learn/marks',
   'learn/studio -> learn/memory-room',
-  'learn/studio -> learn/operator',
   'learn/studio -> learn/orbit',
   'learn/studio -> learn/plans',
   'learn/studio -> learn/premium',
   'learn/studio -> learn/problems',
   'learn/studio -> learn/scenes',
-  'learn/studio -> learn/similar',
   'learn/studio -> learn/tour',
-  'learn/studio -> panels',
   'learn/studio -> sync',
   'learn/tech -> learn/premium',
   'learn/tech -> learn/tour',
@@ -682,6 +681,7 @@ export const SHELL_SLICE_EDGES = [
   'panels -> billing',
   'panels -> board',
   'panels -> book',
+  'panels -> browse',
   'panels -> canvas',
   'panels -> collab',
   'panels -> config',
@@ -700,6 +700,7 @@ export const SHELL_SLICE_EDGES = [
   'panels -> learn/problems',
   'panels -> learn/review',
   'panels -> learn/scenes',
+  'panels -> learn/similar',
   'panels -> learn/studio',
   'panels -> learn/submissions',
   'panels -> learn/tokens',
@@ -739,11 +740,11 @@ export const SHELL_SLICE_EDGES = [
   'routing -> interview',
   'routing -> learn/mobile',
   'routing -> learn/premium',
-  'routing -> learn/studio',
   'routing -> learn/tech',
   'routing -> legal',
   'routing -> mcp',
   'routing -> pages',
+  'routing -> panels',
   'routing -> pro',
   'routing -> profile',
   'routing -> tools',
@@ -919,9 +920,7 @@ export function checkRelocatedModules({ relocated = RELOCATED_MODULES, importers
  * on growth in either direction (`measured > recorded`), on stale pairs once
  * one direction is broken, and when a side shrinks without lowering this table.
  */
-export const SHELL_SLICE_BIDIRECTIONAL_DEBT = {
-  'learn/studio <-> panels': { aToB: 9, bToA: 27 },
-};
+export const SHELL_SLICE_BIDIRECTIONAL_DEBT = {};
 
 /** `checkBidirectionalSliceEdges` from arch-tools, bound to this app's slice edges and debt. */
 export function checkBidirectionalSliceEdges({

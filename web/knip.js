@@ -77,6 +77,5 @@ export default {
     '@fontsource/inter',
     ...discoveredPackDeps.filter((name) => name !== '@linearbits/course-math'),
   ],
-  ignoreUnresolved: ['scripts/generators/lint-memory-room-inferences.mts'],
   ignoreBinaries: ['go', 'gofmt', 'serve', 'uv'],
 };

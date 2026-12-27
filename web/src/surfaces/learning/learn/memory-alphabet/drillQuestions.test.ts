@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { shuffle } from '@/lib/utils/shuffle';
 import {
   DRILL_CHOICES,
   DRILL_MIN_PEGS,
@@ -7,7 +8,6 @@ import {
   drillPictureCount,
   drillPool,
   scoreDrill,
-  shuffle,
 } from './drillQuestions';
 import { ALL_PEGS, NUMBER_PEGS } from './pegs';
 

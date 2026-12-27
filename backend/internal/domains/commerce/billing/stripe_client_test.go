@@ -31,7 +31,7 @@ func TestStripeClientsKeepConcurrentHandlerKeysSeparate(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			h := NewHandler(nil, nil, config.Config{StripeSecretKey: tc.key})
-			_, err := h.stripe.customers.Get(tc.id, &stripe.CustomerParams{})
+			_, err := h.stripe.client.V1Customers.Retrieve(t.Context(), tc.id, &stripe.CustomerRetrieveParams{})
 			errors <- err
 		}()
 	}

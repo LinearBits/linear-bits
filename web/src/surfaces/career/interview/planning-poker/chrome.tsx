@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -67,20 +68,11 @@ const AUDIO_STORAGE_KEY = 'lp-poker-sound';
 
 export function isAudioEnabled(): boolean {
   if (typeof window === 'undefined') return false;
-  try {
-    return localStorage.getItem(AUDIO_STORAGE_KEY) !== 'false';
-  } catch {
-    return true;
-  }
+  return safeLocal.getItem(AUDIO_STORAGE_KEY) !== 'false';
 }
 
 export function setAudioEnabled(enabled: boolean): void {
-  if (typeof window === 'undefined') return;
-  try {
-    localStorage.setItem(AUDIO_STORAGE_KEY, enabled ? 'true' : 'false');
-  } catch {
-    // ignore
-  }
+  safeLocal.setItem(AUDIO_STORAGE_KEY, enabled ? 'true' : 'false');
   window.dispatchEvent(new CustomEvent('lp-poker-sound-change', { detail: enabled }));
 }
 

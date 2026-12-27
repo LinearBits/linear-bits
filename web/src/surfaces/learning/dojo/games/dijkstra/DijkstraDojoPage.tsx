@@ -18,11 +18,9 @@ function DijkstraDojoPageBody() {
       game={game}
       controls={KEY_LEGEND}
       status={
-        <>
-          <DojoBadge tone="default">
-            settled {state.settled.length}/{level.nodes.length}
-          </DojoBadge>
-        </>
+        <DojoBadge tone="default">
+          settled {state.settled.length}/{level.nodes.length}
+        </DojoBadge>
       }
       board={<SignalBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

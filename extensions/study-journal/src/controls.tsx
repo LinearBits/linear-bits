@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type RefObject } from 'react';
-import { Search, type LucideIcon } from 'lucide-react';
+import { SearchIcon, type LucideIcon } from 'lucide-react';
 import { cn, focusRing, INPUT_CLS } from '@linearbits/sdk/ui';
 
 /** Accessible on/off switch with its label (and optional hint) beside the track. */
@@ -19,7 +19,7 @@ export function JournalSwitch({
   const hintId = useId();
   return (
     <div className={cn('flex flex-col gap-0.5', className)}>
-      <button
+      <button tabIndex={0}
         type="button"
         role="switch"
         aria-checked={checked}
@@ -78,7 +78,7 @@ export function ViewToggle<T extends string>({
   return (
     <div role="group" aria-label={label} className="inline-flex rounded-lg bg-panel2 p-0.5">
       {options.map(({ id, label: optionLabel, icon: Icon }) => (
-        <button
+        <button tabIndex={0}
           key={id}
           type="button"
           aria-pressed={id === value}
@@ -185,7 +185,7 @@ export function SearchField({
 
   return (
     <div className={cn('relative min-w-0', className)}>
-      <Search
+      <SearchIcon
         aria-hidden
         className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink3"
       />

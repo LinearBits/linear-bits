@@ -73,7 +73,7 @@ describe('McpLandingPage', () => {
 
     render(<McpLandingPage />);
 
-    expect(screen.getByText('set_autopilot')).toBeTruthy();
+    expect(screen.getByText('create_application')).toBeTruthy();
     expect(screen.getByText('get_availability')).toBeTruthy();
   });
 

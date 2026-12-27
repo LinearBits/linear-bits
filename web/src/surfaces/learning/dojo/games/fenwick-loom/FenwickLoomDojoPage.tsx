@@ -23,11 +23,9 @@ function FenwickLoomDojoPageBody() {
       controls={KEY_LEGEND}
       guidedAction={game.guidedAction}
       status={
-        <>
-          <DojoBadge tone="default">
-            op {Math.min(state.opIndex + 1, level.ops.length)}/{level.ops.length}
-          </DojoBadge>
-        </>
+        <DojoBadge tone="default">
+          op {Math.min(state.opIndex + 1, level.ops.length)}/{level.ops.length}
+        </DojoBadge>
       }
       board={<FenwickBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}

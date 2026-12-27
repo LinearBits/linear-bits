@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -96,9 +97,6 @@ export async function flushInterviewBoard(
 /** Sessions whose canvas this tab keeps; a tab only ever hosts a few. */
 const MAX_CANVASES = 8;
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
-
 /**
  * The session's `canvas` with `part` written over this tab's latest copy of
  * it. The server replaces the column whole, and two writers share it (the
@@ -116,13 +114,13 @@ export function composeSessionCanvas(
   const { latestCanvas } = registryOf(runtime);
   const held = latestCanvas.get(sessionId);
   let base: Record<string, unknown>;
-  if (!held) base = isObject(seed) ? seed : {};
-  else if (!isObject(seed) || seed === held.seed) base = held.canvas;
+  if (!held) base = isRecord(seed) ? seed : {};
+  else if (!isRecord(seed) || seed === held.seed) base = held.canvas;
   else if (held.seed === undefined) base = { ...seed, ...held.canvas };
   else base = { ...held.canvas, ...seed };
   const next = { ...base, ...part };
   latestCanvas.delete(sessionId);
-  latestCanvas.set(sessionId, { seed: isObject(seed) ? seed : held?.seed, canvas: next });
+  latestCanvas.set(sessionId, { seed: isRecord(seed) ? seed : held?.seed, canvas: next });
   while (latestCanvas.size > MAX_CANVASES) {
     const oldest = latestCanvas.keys().next().value;
     if (oldest === undefined) break;

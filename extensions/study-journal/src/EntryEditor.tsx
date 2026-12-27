@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent, type RefObject } from 'react';
-import { PanelRightClose } from 'lucide-react';
+import { PanelRightCloseIcon } from 'lucide-react';
 import { Button, cn, Field, TextArea, TextInput } from '@linearbits/sdk/ui';
 import { EntryTemplatePicker, selectBlank } from './EntryTemplatePicker';
 import { firstBlank, withoutUntouchedInvariant } from './entryTemplates';
@@ -84,7 +84,7 @@ export function EntryEditor({
           title="Hide the editor"
           onClick={onHide}
         >
-          <PanelRightClose className="size-4 rtl:-scale-x-100" aria-hidden />
+          <PanelRightCloseIcon className="size-4 rtl:-scale-x-100" aria-hidden />
         </Button>
       }
     >

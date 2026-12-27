@@ -3,9 +3,7 @@ package jobcontract
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net/http"
-	"slices"
 	"strings"
 	"time"
 
@@ -211,29 +209,20 @@ type ProfileStore interface {
 	UploadToActiveStorage(ctx context.Context, profileID, filename, contentType string, data []byte) (StorageUploadResult, error)
 }
 
-var aiProviderCatalog = []AIProviderDefinition{
-	{ID: "anthropic", Label: "Claude (Anthropic)", DefaultModel: "claude-sonnet-4-6"},
-	{ID: "openai", Label: "ChatGPT (OpenAI)", DefaultModel: "gpt-4o"},
-	{ID: "gemini", Label: "Google Gemini", DefaultModel: "gemini-2.5-flash"},
-	{ID: "deepseek", Label: "DeepSeek", DefaultModel: "deepseek-chat"},
-	{ID: "openrouter", Label: "OpenRouter", DefaultModel: "openai/gpt-4o-mini"},
-	{ID: "groq", Label: "Groq", DefaultModel: "llama-3.3-70b-versatile"},
-	{ID: "mistral", Label: "Mistral", DefaultModel: "mistral-small-latest"},
-	{ID: "xai", Label: "xAI (Grok)", DefaultModel: "grok-3-mini"},
-	{ID: "ollama", Label: "Ollama (Local)", DefaultModel: "llama3.2"},
-	{ID: "lmstudio", Label: "LM Studio (Local)", DefaultModel: "local-model"},
-	{ID: "custom", Label: "Custom OpenAI-Compatible", DefaultModel: "default"},
-}
-
 // AIProviderByID returns metadata for a supported BYOK AI provider ID.
 func AIProviderByID(id string) (AIProviderDefinition, bool) {
-	id = strings.ToLower(strings.TrimSpace(id))
-	for _, p := range aiProviderCatalog {
-		if p.ID == id {
-			return p, true
-		}
+	p, ok := llm.ProviderByID(id)
+	if !ok {
+		return AIProviderDefinition{}, false
 	}
-	return AIProviderDefinition{}, false
+	return AIProviderDefinition{
+		ID:             p.ID,
+		Label:          p.Label,
+		DefaultModel:   p.DefaultModel,
+		KeyPlaceholder: p.KeyPlaceholder,
+		Description:    p.Description,
+		CreateKeyURL:   p.CreateKeyURL,
+	}, true
 }
 
 type aiProviderLookupStore interface {
@@ -261,26 +250,6 @@ type aiPlatformEligibilityStore interface {
 	IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error)
 }
 
-func credentialUsable(cred AIProviderCredential) bool {
-	if strings.TrimSpace(cred.APIKey) != "" {
-		return true
-	}
-	return llm.IsKeyOptionalProvider(cred.Provider)
-}
-
-func clientFromCredential(cred AIProviderCredential, model string) (*llm.Client, error) {
-	if strings.TrimSpace(model) == "" {
-		model = cred.Model
-	}
-	return llm.NewClientForProviderWithConfig(llm.ProviderConfig{
-		Provider:   cred.Provider,
-		APIKey:     cred.APIKey,
-		Model:      model,
-		BaseURL:    cred.BaseURL,
-		AllowLocal: llm.LocalEndpointsAllowed(),
-	})
-}
-
 // ResolveAIFeatureClient mirrors profile.ResolveAIFeatureClient over the
 // jobcontract interfaces so Jobs resolves BYOK routes and staff-only platform
 // fallback identically whether running in-process or in standalone tests.
@@ -292,159 +261,95 @@ func ResolveAIFeatureClient(
 	feature string,
 	mode string,
 ) (*llm.Client, error) {
-	if mode == "" {
-		mode = ModeUser
-	}
+	// Retained for caller compatibility; platform fallback is staff-only in all modes.
+	_ = mode
 	if feature == "" {
 		feature = FeatureResume
 	}
-
-	var disabledProviders []string
+	var hooks llm.FeatureResolverHooks
 	if settingsStore, ok := profiles.(platformAISettingsLookupStore); ok {
-		settings, err := settingsStore.GetPlatformAISettings(ctx)
-		if err != nil {
-			return nil, err
+		hooks.GetDisabledProviders = func(ctx context.Context) ([]string, error) {
+			settings, err := settingsStore.GetPlatformAISettings(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return settings.DisabledProviders, nil
 		}
-		disabledProviders = settings.DisabledProviders
 	}
-	isProviderDisabled := func(prov string) bool {
-		prov = strings.ToLower(strings.TrimSpace(prov))
-		return slices.ContainsFunc(disabledProviders, func(d string) bool {
-			return strings.ToLower(strings.TrimSpace(d)) == prov
-		})
-	}
-
-	var staffChecked, staffEligible bool
 	if profiles != nil {
-		var (
-			cachedRoutes map[string]AIFeatureRoute
-			haveRoutes   bool
-		)
 		if routeStore, ok := profiles.(aiFeatureRouteLookupStore); ok {
-			routes, err := routeStore.GetAIFeatureRoutesForProfile(ctx, profileID)
-			if err != nil {
-				return nil, err
-			}
-			cachedRoutes = routes
-			haveRoutes = true
-			if route, ok := routes[feature]; ok && route.Provider != "" && route.Provider != "default" {
-				if isProviderDisabled(route.Provider) {
-					return nil, fmt.Errorf("AI provider %q is disabled by the platform administrator", route.Provider)
-				}
-				cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, route.Provider)
+			hooks.GetFeatureRoutes = func(ctx context.Context, id string) (map[string]llm.FeatureRoute, bool, error) {
+				routes, err := routeStore.GetAIFeatureRoutesForProfile(ctx, id)
 				if err != nil {
-					return nil, err
+					return nil, false, err
 				}
-				if configured {
-					if !credentialUsable(cred) {
-						return nil, errors.New("feature AI provider key unavailable")
-					}
-					return clientFromCredential(cred, route.Model)
+				out := make(map[string]llm.FeatureRoute, len(routes))
+				for k, v := range routes {
+					out[k] = llm.FeatureRoute{Provider: v.Provider, Model: v.Model}
 				}
+				return out, true, nil
+			}
+			hooks.GetProvider = func(ctx context.Context, id, provider string) (llm.FeatureCredential, bool, error) {
+				cred, configured, err := routeStore.GetAIProviderForProfile(ctx, id, provider)
+				if err != nil || !configured {
+					return llm.FeatureCredential{}, configured, err
+				}
+				return llm.FeatureCredential{
+					Provider: cred.Provider,
+					APIKey:   cred.APIKey,
+					Model:    cred.Model,
+					BaseURL:  cred.BaseURL,
+				}, true, nil
 			}
 		}
-
-		skipLegacyKey := false
-		var savedProviders []AIProviderIntegrationStatus
 		if providerStore, ok := profiles.(aiProviderLookupStore); ok {
-			credential, configured, err := providerStore.GetActiveAIProviderForProfile(ctx, profileID)
-			if err != nil {
-				return nil, err
-			}
-			if configured {
-				if isProviderDisabled(credential.Provider) {
-					return nil, fmt.Errorf("AI provider %q is disabled by the platform administrator", credential.Provider)
+			hooks.GetActiveProvider = func(ctx context.Context, id string) (llm.FeatureCredential, bool, error) {
+				cred, configured, err := providerStore.GetActiveAIProviderForProfile(ctx, id)
+				if err != nil || !configured {
+					return llm.FeatureCredential{}, configured, err
 				}
-				if !credentialUsable(credential) {
-					return nil, errors.New("active AI provider key unavailable")
-				}
-				return clientFromCredential(credential, credential.Model)
+				return llm.FeatureCredential{
+					Provider: cred.Provider,
+					APIKey:   cred.APIKey,
+					Model:    cred.Model,
+					BaseURL:  cred.BaseURL,
+				}, true, nil
 			}
-			if listStore, ok := profiles.(aiProviderListLookupStore); ok {
-				providers, err := listStore.ListAIProviderIntegrations(ctx, profileID)
+		}
+		if listStore, ok := profiles.(aiProviderListLookupStore); ok {
+			hooks.ListProviders = func(ctx context.Context, id string) ([]llm.FeatureProviderStatus, bool, error) {
+				providers, err := listStore.ListAIProviderIntegrations(ctx, id)
 				if err != nil {
-					return nil, err
+					return nil, false, err
 				}
-				savedProviders = providers
-				skipLegacyKey = len(providers) > 0
+				out := make([]llm.FeatureProviderStatus, len(providers))
+				for i, entry := range providers {
+					out[i] = llm.FeatureProviderStatus{
+						Provider:   entry.Provider,
+						Configured: entry.Configured,
+					}
+				}
+				return out, true, nil
 			}
 		}
-
-		staffPlatformPreferred := false
-		if fallback != nil && fallback.Enabled() && !isProviderDisabled(fallback.Provider()) && len(savedProviders) > 0 {
-			if eligibility, ok := profiles.(aiPlatformEligibilityStore); ok {
-				if staff, err := eligibility.IsAIPlatformEligible(ctx, profileID); err == nil {
-					staffChecked = true
-					staffEligible = staff
-					staffPlatformPreferred = staff
-				}
-			}
-		}
-		if !staffPlatformPreferred {
-			if routeStore, ok := profiles.(aiFeatureRouteLookupStore); ok {
-				if !haveRoutes {
-					if routes, err := routeStore.GetAIFeatureRoutesForProfile(ctx, profileID); err == nil {
-						cachedRoutes = routes
-						haveRoutes = true
-					}
-				}
-				if haveRoutes {
-					for _, candidateFeature := range []string{FeatureResume, FeatureWriting, FeatureApply} {
-						if candidateFeature == feature {
-							continue
-						}
-						route, exists := cachedRoutes[candidateFeature]
-						if !exists || route.Provider == "" || route.Provider == "default" || isProviderDisabled(route.Provider) {
-							continue
-						}
-						cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, route.Provider)
-						if err == nil && configured && credentialUsable(cred) {
-							return clientFromCredential(cred, route.Model)
-						}
-					}
-				}
-				for _, entry := range savedProviders {
-					if !entry.Configured || isProviderDisabled(entry.Provider) {
-						continue
-					}
-					cred, configured, err := routeStore.GetAIProviderForProfile(ctx, profileID, entry.Provider)
-					if err == nil && configured && credentialUsable(cred) {
-						return clientFromCredential(cred, cred.Model)
-					}
-				}
-			}
-		}
-
-		if !skipLegacyKey && !isProviderDisabled("openai") {
-			if keyStore, ok := profiles.(aiLegacyKeyLookupStore); ok {
-				if key, ok, err := keyStore.GetOpenAIKeyForProfile(ctx, profileID); err != nil {
-					return nil, err
-				} else if ok && strings.TrimSpace(key) != "" {
-					return llm.NewPersonalOpenAIClientWithKey(key), nil
-				}
+		if keyStore, ok := profiles.(aiLegacyKeyLookupStore); ok {
+			hooks.GetLegacyOpenAIKey = func(ctx context.Context, id string) (string, bool, error) {
+				return keyStore.GetOpenAIKeyForProfile(ctx, id)
 			}
 		}
 	}
-
-	if fallback == nil || !fallback.Enabled() || isProviderDisabled(fallback.Provider()) {
-		return nil, nil
-	}
-	eligibility, ok := profiles.(aiPlatformEligibilityStore)
-	if !ok {
-		return nil, nil
-	}
-	if staffChecked {
-		if staffEligible {
-			return fallback, nil
+	if eligibility, ok := profiles.(aiPlatformEligibilityStore); ok {
+		hooks.IsPlatformEligible = func(ctx context.Context, id string) (bool, bool, error) {
+			staff, err := eligibility.IsAIPlatformEligible(ctx, id)
+			return staff, true, err
 		}
-		return nil, nil
 	}
-	staff, err := eligibility.IsAIPlatformEligible(ctx, profileID)
-	if err != nil {
-		return nil, err
-	}
-	if staff {
-		return fallback, nil
-	}
-	return nil, nil
+	return llm.ResolveFeatureClient(
+		ctx,
+		hooks,
+		fallback,
+		profileID,
+		feature,
+		[]string{FeatureResume, FeatureWriting, FeatureApply},
+	)
 }

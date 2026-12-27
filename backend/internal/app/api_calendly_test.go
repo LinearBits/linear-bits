@@ -347,20 +347,6 @@ func firstSlotOnOrAfter(t *testing.T, res jsonResult, minStartUTC string) string
 	return ""
 }
 
-func firstSlotStart(t *testing.T, res jsonResult) string {
-	t.Helper()
-	slots, _ := res.body["slots"].([]any)
-	if len(slots) == 0 {
-		t.Fatalf("expected slots, got %v", res.body)
-	}
-	m, _ := slots[0].(map[string]any)
-	s, _ := m["startUtc"].(string)
-	if s == "" {
-		t.Fatalf("slot missing startUtc: %v", slots[0])
-	}
-	return s
-}
-
 func pickDifferentSlot(t *testing.T, res jsonResult, exclude string) string {
 	t.Helper()
 	slots, _ := res.body["slots"].([]any)

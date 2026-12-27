@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CornerDownLeft,
-  Moon,
-  RefreshCw,
-  RotateCcw,
-  Save,
-  Search,
-  Sun,
-  PanelLeft,
-  UploadCloud,
+  CornerDownLeftIcon,
+  MoonIcon,
+  RefreshCwIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  SearchIcon,
+  SunIcon,
+  PanelLeftIcon,
+  UploadCloudIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useHub } from '../model/HubProvider';
@@ -73,22 +73,22 @@ export function CommandPalette({
 
   const actions = useMemo<Item[]>(() => {
     const list: Item[] = [
-      { key: 'reload', icon: RefreshCw, label: 'Reload catalog', run: () => void reload() },
+      { key: 'reload', icon: RefreshCwIcon, label: 'Reload catalog', run: () => void reload() },
       {
         key: 'theme',
-        icon: theme === 'dark' ? Sun : Moon,
+        icon: theme === 'dark' ? SunIcon : MoonIcon,
         label: `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`,
         run: onToggleTheme,
       },
       {
         key: 'reset',
-        icon: RotateCcw,
+        icon: RotateCcwIcon,
         label: 'Reset layout',
         run: resetLayout,
       },
       {
         key: 'sidebar',
-        icon: PanelLeft,
+        icon: PanelLeftIcon,
         label: 'Toggle sidebar',
         run: onToggleSidebar,
       },
@@ -96,14 +96,14 @@ export function CommandPalette({
     if (!building && serverStatus === 'online')
       list.push({
         key: 'publish',
-        icon: UploadCloud,
+        icon: UploadCloudIcon,
         label: 'Rebuild animation catalog',
         run: () => void publish(),
       });
     if (selectedId && dirty && serverStatus === 'online')
       list.unshift({
         key: 'save',
-        icon: Save,
+        icon: SaveIcon,
         label: `Save ${selectedId}`,
         run: () => void save(),
       });
@@ -195,7 +195,7 @@ export function CommandPalette({
         onMouseDown={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-edge px-3">
-          <Search className="h-4 w-4 text-ink3" aria-hidden />
+          <SearchIcon className="h-4 w-4 text-ink3" aria-hidden />
           <input
             ref={inputRef}
             value={q}
@@ -228,7 +228,7 @@ export function CommandPalette({
               const Icon = item.icon;
               const isActive = i === active;
               return (
-                <button
+                <button tabIndex={0}
                   key={item.key}
                   id={`cmdk-opt-${item.key}`}
                   type="button"
@@ -253,7 +253,7 @@ export function CommandPalette({
                     </span>
                   )}
                   {isActive && (
-                    <CornerDownLeft className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
+                    <CornerDownLeftIcon className="h-3.5 w-3.5 shrink-0 text-ink3" aria-hidden />
                   )}
                 </button>
               );

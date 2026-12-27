@@ -9,7 +9,7 @@ import { PanelBoundary } from './PanelBoundary';
 let broken = true;
 function Flaky({ step = 0 }: { step?: number }) {
   if (broken) throw new Error('boom');
-  return <button type="button">panel body {step}</button>;
+  return <button tabIndex={0} type="button">panel body {step}</button>;
 }
 
 beforeEach(() => {
@@ -107,8 +107,8 @@ describe('PanelBoundary', () => {
     broken = false;
     const drawn = (retry: () => void) => (
       <div role="alert">
-        <button type="button">Show state</button>
-        <button type="button" onClick={retry}>
+        <button tabIndex={0} type="button">Show state</button>
+        <button tabIndex={0} type="button" onClick={retry}>
           Try again
         </button>
       </div>

@@ -1,5 +1,6 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { capitalize } from '@/lib/utils/textCase';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
 import {
   CheckIcon,
@@ -74,10 +75,6 @@ export type PlanProblemAccessDialogProps = {
   proOnly?: boolean;
   onClose: () => void;
 };
-
-function capitalize(text: string): string {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-}
 
 function signInBenefits({ freeRuns }: Pick<RunAllowances, 'freeRuns'>): readonly string[] {
   const benefits = [

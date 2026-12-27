@@ -33,14 +33,14 @@ type AdminContentCourse struct {
 
 // AdminProblemPlacement is a single live problem placement for the content-access matrix.
 type AdminProblemPlacement struct {
-	ProblemID          string
-	ProblemTitle       string
-	ProblemDifficulty  string
-	ItemID             string
-	CourseID           string
-	CourseTitle        string
-	TopicID            string
-	TopicTitle         string
+	ProblemID           string
+	ProblemTitle        string
+	ProblemDifficulty   string
+	ItemID              string
+	CourseID            string
+	CourseTitle         string
+	TopicID             string
+	TopicTitle          string
 	EffectiveDifficulty string
 }
 
@@ -189,7 +189,9 @@ type AdminTemplateItemInfo struct {
 // LookupAdminPlanTemplateItems resolves item IDs against learn.items and learn.problems.
 func LookupAdminPlanTemplateItems(
 	ctx context.Context,
-	q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) },
+	q interface {
+		Query(context.Context, string, ...any) (pgx.Rows, error)
+	},
 	itemIDs []string,
 ) (map[string]AdminTemplateItemInfo, error) {
 	out := make(map[string]AdminTemplateItemInfo, len(itemIDs))

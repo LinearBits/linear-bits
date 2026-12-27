@@ -9,6 +9,7 @@
  * `method` cannot be recovered from the callback either — the redirect does not
  * name the provider — so the button that started it leaves a note behind.
  */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { clearOfferCheckoutSnapshot } from '@linearbits/shared/billing/offerCheckoutSnapshot';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
@@ -30,11 +31,7 @@ const OAUTH_METHODS = new Set<string>(['github', 'google']);
 
 /** Called immediately before a full-page redirect to the provider. */
 export function rememberOAuthMethod(method: 'github' | 'google'): void {
-  try {
-    sessionStorage.setItem(STORAGE_KEYS.PENDING_OAUTH_METHOD, method);
-  } catch {
-    // Private mode: the event still fires, just without a method.
-  }
+  safeSession.setItem(STORAGE_KEYS.PENDING_OAUTH_METHOD, method);
 }
 
 /**
@@ -42,13 +39,8 @@ export function rememberOAuthMethod(method: 'github' | 'google'): void {
  * — a bookmarked callback URL, or storage the browser refused.
  */
 export function consumeOAuthMethod(): AccountEntryMethod | null {
-  let value: string | null = null;
-  try {
-    value = sessionStorage.getItem(STORAGE_KEYS.PENDING_OAUTH_METHOD);
-    sessionStorage.removeItem(STORAGE_KEYS.PENDING_OAUTH_METHOD);
-  } catch {
-    return null;
-  }
+  const value = safeSession.getItem(STORAGE_KEYS.PENDING_OAUTH_METHOD);
+  safeSession.removeItem(STORAGE_KEYS.PENDING_OAUTH_METHOD);
   return value && OAUTH_METHODS.has(value) ? (value as AccountEntryMethod) : null;
 }
 
@@ -59,19 +51,15 @@ export function clearAccountEntryContinuations(): void {
   // to sign in on this tab.
   clearWalletWelcome();
   clearOfferCheckoutSnapshot();
-  try {
-    for (const key of [
-      STORAGE_KEYS.PENDING_GUEST_MIGRATE,
-      STORAGE_KEYS.PENDING_PLAN_CHECKOUT,
-      STORAGE_KEYS.PENDING_PLAN_PURCHASE,
-      STORAGE_KEYS.PENDING_PREMIUM_ACTION,
-      STORAGE_KEYS.PENDING_COMPANY_ORDER,
-      STORAGE_KEYS.PENDING_OAUTH_METHOD,
-    ]) {
-      sessionStorage.removeItem(key);
-    }
-  } catch {
-    // Storage is best-effort; the in-memory public-problem handoff is still gone.
+  for (const key of [
+    STORAGE_KEYS.PENDING_GUEST_MIGRATE,
+    STORAGE_KEYS.PENDING_PLAN_CHECKOUT,
+    STORAGE_KEYS.PENDING_PLAN_PURCHASE,
+    STORAGE_KEYS.PENDING_PREMIUM_ACTION,
+    STORAGE_KEYS.PENDING_COMPANY_ORDER,
+    STORAGE_KEYS.PENDING_OAUTH_METHOD,
+  ]) {
+    safeSession.removeItem(key);
   }
 }
 

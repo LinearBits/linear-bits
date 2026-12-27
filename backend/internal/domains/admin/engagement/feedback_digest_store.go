@@ -83,7 +83,7 @@ func (h *Handler) updateFeedbackDigestSettings(
 	if err != nil {
 		return feedbackDigestUpdateError{kind: errFeedbackDigestUnavailable, err: err}
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var beforeWeekly, beforeMonthly bool
 	err = tx.QueryRow(ctx, `
 select weekly_enabled, monthly_enabled from platform.admin_feedback_digest_settings where singleton=true`).Scan(&beforeWeekly, &beforeMonthly)

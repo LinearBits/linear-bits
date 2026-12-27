@@ -7,6 +7,7 @@
  * displays live status, running timer readout, or unread activity. Hovering
  * peeks the dock open without shifting the board; clicking pins it docked.
  */
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import {
   memo,
   useCallback,
@@ -101,11 +102,7 @@ export interface IdeaBoardToolRailProps {
 }
 
 function readDockPinned(): boolean {
-  try {
-    return window.localStorage.getItem(DOCK_PINNED_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return safeLocal.getItem(DOCK_PINNED_KEY) === '1';
 }
 
 const ToolRailBody = memo(function ToolRailBody({
@@ -166,11 +163,7 @@ const ToolRailBody = memo(function ToolRailBody({
 
   const setDockPinned = useCallback((next: boolean) => {
     setDockPinnedState(next);
-    try {
-      window.localStorage.setItem(DOCK_PINNED_KEY, next ? '1' : '0');
-    } catch {
-      // Optional storage
-    }
+    safeLocal.setItem(DOCK_PINNED_KEY, next ? '1' : '0');
   }, []);
 
   const personalPins = useMemo(

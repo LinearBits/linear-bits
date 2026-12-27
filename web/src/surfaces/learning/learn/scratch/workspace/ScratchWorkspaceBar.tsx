@@ -1,5 +1,6 @@
 import { dayKey } from '@/store/persistence/activity';
 import { chordHint } from '@/lib/utils/keyboard';
+import { downloadText } from '@/lib/utils/downloadBlob';
 import { countLabel } from '@/lib/utils/plural';
 import { useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
@@ -123,14 +124,11 @@ function BackupMenu({ onClose, anchor }: { onClose: () => void; anchor: HTMLElem
       return;
     }
     const json = exportAllScratchesJson();
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `linearbits-scratches-backup-${dayKey(new Date())}.json`;
-    link.click();
-    // Revoking synchronously cancels the download in Firefox.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadText(
+      `linearbits-scratches-backup-${dayKey(new Date())}.json`,
+      json,
+      'application/json',
+    );
     showToast('Exported scratchpad backup');
   };
 

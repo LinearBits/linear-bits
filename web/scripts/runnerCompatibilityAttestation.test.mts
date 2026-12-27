@@ -222,6 +222,7 @@ assert.equal(
   true,
 );
 assert.equal(isPlanCapturedCompatibilityInput('web/package.json'), true);
+assert.equal(isPlanCapturedCompatibilityInput('scripts/lib/siblingCourses.mjs'), true);
 assert.equal(isPlanCapturedCompatibilityInput('web/vite.config.ts'), true);
 assert.equal(isPlanCapturedCompatibilityInput('web/src/content/foundationCourses.ts'), true);
 assert.equal(isPlanCapturedCompatibilityInput('web/src/lib/run/harness/go.ts'), false);

@@ -1,11 +1,11 @@
 package learning
 
 import (
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"math"
 	"strings"
 	"time"

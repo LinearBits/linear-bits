@@ -1,4 +1,5 @@
 /** Session notes — agenda, decisions, action items, parking lot, and the asked-question log. */
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useState } from 'react';
 import {
   ArrowDownIcon,
@@ -34,13 +35,8 @@ import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 const MAX_NOTE_LEN = 240;
 /** Per-tab composer drafts; the account cleanup clears this prefix on sign-out. */
 const NOTES_DRAFT_PREFIX = 'linear_notes_draft_';
-
 function readDraft(key: string): string {
-  try {
-    return (typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(key) : null) ?? '';
-  } catch {
-    return '';
-  }
+  return safeSession.getItem(key) ?? '';
 }
 
 function ListCard({
@@ -71,13 +67,7 @@ function ListCard({
 
   const updateDraft = (val: string) => {
     setDraft(val);
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem(draftKey, val);
-      }
-    } catch {
-      // Storage unavailable
-    }
+    safeSession.setItem(draftKey, val);
   };
 
   const insertFormat = (prefix: string, suffix: string = '') => {
@@ -96,13 +86,7 @@ function ListCard({
       ...(meta.owners ? { ownerName: owner } : {}),
     });
     setDraft('');
-    try {
-      if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.removeItem(draftKey);
-      }
-    } catch {
-      // Storage unavailable
-    }
+    safeSession.removeItem(draftKey);
   };
 
   const done = items.filter((item) => item.done).length;

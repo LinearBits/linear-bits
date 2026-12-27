@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -92,7 +93,7 @@ func (h *Handler) querySystemWebhooks(
 	args := []any{}
 	add := func(v any) string {
 		args = append(args, v)
-		return "$" + itoa(len(args))
+		return "$" + strconv.Itoa(len(args))
 	}
 	if status != "" {
 		where = append(where, "status = "+add(status))
@@ -147,21 +148,6 @@ select %s from e where ` + strings.Join(where, " and ")
 		summary[s] = n
 	}
 	return out, total, summary, srows.Err()
-}
-
-func itoa(v int) string {
-	const digits = "0123456789"
-	if v == 0 {
-		return "0"
-	}
-	var buf [20]byte
-	i := len(buf)
-	for v > 0 {
-		i--
-		buf[i] = digits[v%10]
-		v /= 10
-	}
-	return string(buf[i:])
 }
 
 func (h *Handler) dismissSystemWebhook(

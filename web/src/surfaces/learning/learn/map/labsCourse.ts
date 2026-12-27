@@ -1,3 +1,4 @@
+import { countLabel } from '@/lib/utils/plural';
 import type { AtlasLabDef } from './courseGraph';
 import type { MiniFlowSpec } from './nodes/MiniFlowPreview';
 import {
@@ -19,10 +20,6 @@ const DATA_STRUCTURE_MEMORY_HUB_ICONS: Record<DataStructureMemoryHubCourseId, st
   graphs: 'Network',
   design: 'Boxes',
 };
-
-function countLabel(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
 
 /**
  * The Labs territory: experiment projects for local development only

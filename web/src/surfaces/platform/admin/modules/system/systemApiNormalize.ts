@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import type {
   AlertRow,
   JobsSnapshot,
@@ -13,10 +14,6 @@ import type {
 // ---- normalisers -----------------------------------------------------------
 
 export type Raw = Record<string, unknown>;
-
-export function isRecord(value: unknown): value is Raw {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function str(value: unknown): string {
   return typeof value === 'string' ? value : '';

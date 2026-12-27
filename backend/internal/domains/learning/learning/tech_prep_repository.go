@@ -38,7 +38,7 @@ func (r *Repository) GetTechPrepState(ctx context.Context, ownerID string) (Tech
 	if err != nil {
 		return TechPrepStateResponse{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var catOrderRaw, studyPackRaw []byte
 	var profileUpdated time.Time
@@ -254,7 +254,7 @@ func (r *Repository) SaveTechPrepQuestionPracticed(
 	if err != nil {
 		return TechPrepSkillStateDTO{}, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var state TechPrepSkillStateDTO
 	var practicedRaw []byte
@@ -329,7 +329,7 @@ func (r *Repository) InsertTechPrepAttempt(
 	if err != nil {
 		return TechPrepAttemptDTO{}, TechPrepSkillStatsDTO{}, nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 
 	var createdAt time.Time
 	err = tx.QueryRow(ctx, `

@@ -115,14 +115,6 @@ func parseLearnerZone(raw string) (*time.Location, bool) {
 	return loc, true
 }
 
-// learnerLocation is the request's ?tz= zone, or UTC.
-func learnerLocation(r *http.Request) *time.Location {
-	if loc, ok := requestLocation(r); ok {
-		return loc
-	}
-	return time.UTC
-}
-
 func (h *Handler) registerActivityDayRoutes(mux httproute.Router) {
 	free := httproute.With(mux, httproute.Free())
 	// Deliberately under /api/learning/activity/…, not /api/activity: the

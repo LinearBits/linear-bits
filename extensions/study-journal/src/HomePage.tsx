@@ -1,5 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { BookMarked, NotebookPen } from 'lucide-react';
+import { BookMarkedIcon, NotebookPenIcon } from 'lucide-react';
 import { usePlatformContext, usePlatformHost } from '@linearbits/sdk';
 import { Badge, Button, cn, ConfirmDialog, MiniBarHistogramSvg } from '@linearbits/sdk/ui';
 import { usePageKeys } from './controls';
@@ -201,7 +201,7 @@ export default function HomePage() {
     <section className={cn('mx-auto flex w-full max-w-6xl flex-col', PAGE_PAD, SECTION_GAP)}>
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <BookMarked className="size-4 text-accent" aria-hidden />
+          <BookMarkedIcon className="size-4 text-accent" aria-hidden />
           <h1 className="text-xl font-bold leading-tight text-ink">Study Journal</h1>
           <Badge
             tone={
@@ -230,7 +230,7 @@ export default function HomePage() {
         >
           {editorOpen ? null : (
             <Button variant="primary" size="sm" aria-keyshortcuts="n" onClick={() => openEditor()}>
-              <NotebookPen className="size-3.5" aria-hidden />
+              <NotebookPenIcon className="size-3.5" aria-hidden />
               Record a takeaway
             </Button>
           )}

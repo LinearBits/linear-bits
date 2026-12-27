@@ -11,7 +11,8 @@ import { layoutIdeaGraph, type IdeaLayoutDirection } from '@/lib/canvas/ideaBoar
 import { countLabel } from '@/lib/utils/plural';
 import type { IdeaClipboard } from './ideaBoardClipboard';
 import { sectionAtPoint, type IdeaNote, type IdeaSection } from './ideaBoardDocument';
-import { downloadBlob, downloadBoardImage, downloadBoardMarkdown } from './ideaBoardExport';
+import { downloadBlob } from '@/lib/utils/downloadBlob';
+import { downloadBoardImage, downloadBoardMarkdown } from './ideaBoardExport';
 import { boundsOf, resolveCollisions, type Point, type Rect } from './ideaBoardGeometry';
 import { isLocked } from './ideaBoardNavigation';
 import { boardMarkdown, exportBoardJson } from './ideaBoardShare';
@@ -482,8 +483,9 @@ export function useIdeaBoardActions({
       .replace(/[^\w-]+/g, '-')
       .replace(/^-+|-+$/g, '');
     downloadBlob(
-      new Blob([json], { type: 'application/json' }),
       `${safeName || 'idea-board'}.json`,
+      new Blob([json], { type: 'application/json' }),
+      60_000,
     );
     notify('Board downloaded as JSON');
   };

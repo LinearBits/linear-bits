@@ -1,3 +1,4 @@
+import { isRecord } from '@/lib/utils/isRecord';
 import { apiServerHttpBase } from './config';
 import { timeoutSignal } from '@linearbits/shared/api';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
@@ -107,10 +108,6 @@ const AI_PROVIDER_VALIDATION_TIMEOUT_MS = 30_000;
 const STORAGE_TIMEOUT_MS = 80_000;
 
 const NETWORK_FAILURE: Failure = { ok: false, status: 0, error: 'Network error' };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function pickOptionalStrings<K extends string>(
   raw: Record<string, unknown>,

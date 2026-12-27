@@ -40,7 +40,7 @@ import {
 import {
   codeVariantApproachLabel,
   codeVariantIdentity,
-} from '@/surfaces/learning/panels/shared/codeVariants';
+} from '@/surfaces/learning/learn/problems/codeVariants';
 import { attestingCases } from './run-studio/runStudioShared';
 import { inferFallbackStarterStub } from './run-studio/starterStub';
 import { useRunStudioTestCases } from './run-studio/useRunStudioTestCases';

@@ -1,6 +1,5 @@
 /** Solo learning surfaces — Learning Studio, Play mode, Code Studio. */
 export { LearningStudio, type LearningStudioProps } from './LearningStudio';
-export { ProblemPage, type ProblemPageProps } from './ProblemPage';
 export {
   CodeStudioProvider,
   CodeStudioBody,

@@ -11,13 +11,13 @@ type ResourceAnnotations struct {
 
 // Resource is a concrete readable resource exposed by the MCP server.
 type Resource struct {
-	URI         string                                           `json:"uri"`
-	Name        string                                           `json:"name"`
-	Title       string                                           `json:"title,omitempty"`
-	Description string                                           `json:"description,omitempty"`
-	MIMEType    string                                           `json:"mimeType,omitempty"`
-	Annotations *ResourceAnnotations                             `json:"annotations,omitempty"`
-	Scope       string                                           `json:"-"`
+	URI         string                                                   `json:"uri"`
+	Name        string                                                   `json:"name"`
+	Title       string                                                   `json:"title,omitempty"`
+	Description string                                                   `json:"description,omitempty"`
+	MIMEType    string                                                   `json:"mimeType,omitempty"`
+	Annotations *ResourceAnnotations                                     `json:"annotations,omitempty"`
+	Scope       string                                                   `json:"-"`
 	Read        func(context.Context, string) (*ResourceContents, error) `json:"-"`
 }
 

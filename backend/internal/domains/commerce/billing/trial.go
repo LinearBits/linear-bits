@@ -138,11 +138,13 @@ func (h *Handler) customerEverSubscribed(r *http.Request, customerID string) (bo
 	}
 	lctx, cancel := boundStripeContext(r.Context())
 	defer cancel()
-	params.Context = lctx
 	params.Limit = stripe.Int64(10)
-	iter := h.stripe.subscriptions.List(params)
-	for iter.Next() {
-		sub := iter.Subscription()
+	for sub, err := range h.stripe.client.V1Subscriptions.List(lctx, params) {
+		if err != nil {
+			slog.Warn("billing: trial eligibility check failed; denying trial",
+				"customer", customerID, "error", err)
+			return false, err
+		}
 		switch sub.Status {
 		case stripe.SubscriptionStatusIncomplete, stripe.SubscriptionStatusIncompleteExpired:
 			continue
@@ -151,11 +153,6 @@ func (h *Handler) customerEverSubscribed(r *http.Request, customerID string) (bo
 			continue
 		}
 		return true, nil
-	}
-	if err := iter.Err(); err != nil {
-		slog.Warn("billing: trial eligibility check failed; denying trial",
-			"customer", customerID, "error", err)
-		return false, err
 	}
 	return false, nil
 }
@@ -192,14 +189,14 @@ func trialDaysAfterEligibility(trialDays int, everSubscribed bool, lookupErr err
 // and, when trialDays > 0, starts the subscription on a free trial. The card
 // is still collected up front (payment_method_collection=always) so the trial
 // converts to a paid subscription unless the visitor cancels first.
-func decoratePlanCheckout(params *stripe.CheckoutSessionParams, trialDays int) {
+func decoratePlanCheckout(params *stripe.CheckoutSessionCreateParams, trialDays int) {
 	params.AllowPromotionCodes = stripe.Bool(true)
 	if trialDays <= 0 {
 		return
 	}
 	params.PaymentMethodCollection = stripe.String(string(stripe.CheckoutSessionPaymentMethodCollectionAlways))
 	if params.SubscriptionData == nil {
-		params.SubscriptionData = &stripe.CheckoutSessionSubscriptionDataParams{}
+		params.SubscriptionData = &stripe.CheckoutSessionCreateSubscriptionDataParams{}
 	}
 	params.SubscriptionData.TrialPeriodDays = stripe.Int64(int64(trialDays))
 }

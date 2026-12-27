@@ -14,7 +14,6 @@ const COPY_SOURCES = [
   'surfaces/commerce/billing/checkout/PremiumUpgradeDialog.tsx',
   'surfaces/commerce/billing/pages/PricingComparison.tsx',
   'surfaces/commerce/billing/pages/PricingPage.tsx',
-  'surfaces/marketing/home/LandingPricing.tsx',
   'shell/auth/strings.ts',
   'surfaces/learning/learn/plans/PlanProblemAccessDialog.tsx',
   'surfaces/learning/learn/studio/components/runner/runMeter.tsx',

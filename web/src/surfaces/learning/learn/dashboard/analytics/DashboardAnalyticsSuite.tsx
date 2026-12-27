@@ -125,12 +125,10 @@ export function DashboardAnalyticsSuite({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {/* Retention & Memory */}
         {(activeTab === 'all' || activeTab === 'retention') && (
-          <>
-            <RetentionCurveWidget
-              {...(srs !== undefined ? { srs } : {})}
-              {...(onOpenReviews !== undefined ? { onOpenReviews } : {})}
-            />
-          </>
+          <RetentionCurveWidget
+            {...(srs !== undefined ? { srs } : {})}
+            {...(onOpenReviews !== undefined ? { onOpenReviews } : {})}
+          />
         )}
 
         {/* Skills & Domain Readiness */}

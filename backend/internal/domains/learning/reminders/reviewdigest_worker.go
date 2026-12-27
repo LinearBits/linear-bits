@@ -50,18 +50,18 @@ type reviewDigestConfig struct {
 func reviewDigestConfigFromEnv(baseURL string) reviewDigestConfig {
 	cfg := reviewDigestConfig{
 		Enabled:       envFlag("LEARN_REVIEW_REMINDERS_ENABLED", true),
-		DeliveryHour:  envInt("LEARN_REVIEW_REMINDER_HOUR", notificationemail.DeliveryHour, 0, 23),
-		WindowHours:   envInt("LEARN_REVIEW_REMINDER_WINDOW_HOURS", 3, 1, 12),
-		InactiveDays:  envInt("LEARN_REVIEW_REMINDER_INACTIVE_DAYS", 7, 1, 90),
-		StreakMinDays: envInt("LEARN_REVIEW_REMINDER_STREAK_MIN_DAYS", 2, 0, 365),
-		LedgerDays:    envInt("LEARN_REVIEW_REMINDER_LEDGER_DAYS", 90, 7, 730),
+		DeliveryHour:  config.Int("LEARN_REVIEW_REMINDER_HOUR", notificationemail.DeliveryHour, 0, 23),
+		WindowHours:   config.Int("LEARN_REVIEW_REMINDER_WINDOW_HOURS", 3, 1, 12),
+		InactiveDays:  config.Int("LEARN_REVIEW_REMINDER_INACTIVE_DAYS", 7, 1, 90),
+		StreakMinDays: config.Int("LEARN_REVIEW_REMINDER_STREAK_MIN_DAYS", 2, 0, 365),
+		LedgerDays:    config.Int("LEARN_REVIEW_REMINDER_LEDGER_DAYS", 90, 7, 730),
 		BaseURL:       strings.TrimSpace(baseURL),
 		// Same variable the OAuth callbacks resolve their own origin from, so the
 		// two cannot drift: internal/auth/{google,github}.go.
 		UnsubscribeBaseURL: config.LoadOrigins().APIPublicURL,
 	}
 	if cfg.BaseURL == "" {
-		cfg.BaseURL = strings.TrimSpace(firstNonEmptyEnv("APP_BASE_URL", "APP_URL"))
+		cfg.BaseURL = strings.TrimSpace(firstNonEmptyEnv("APP_URL", "PUBLIC_APP_URL", "APP_BASE_URL"))
 	}
 	// The window is a half-open range of local hours and must not cross local
 	// midnight: withinSendWindow does not wrap, so an unclamped 22:00 + 3h would

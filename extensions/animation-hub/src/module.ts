@@ -1,4 +1,4 @@
-import { Film } from 'lucide-react';
+import { FilmIcon } from 'lucide-react';
 import { defineModule } from '@linearbits/sdk';
 
 /**
@@ -11,7 +11,7 @@ export default defineModule({
   title: 'Animation Hub',
   description:
     'Author, preview, and record interactive algorithm and systems animations across LinearBits.',
-  icon: Film,
+  icon: FilmIcon,
   category: 'Learning',
   order: 82,
   scope: 'personal',
@@ -25,7 +25,7 @@ export default defineModule({
       title: 'Open Animation Hub',
       subtitle: 'Inspect, preview, and record interactive animations',
       keywords: ['animation', 'hub', 'studio', 'frames', 'visualizer'],
-      icon: Film,
+      icon: FilmIcon,
       access: 'admin',
       run: (host) => host.navigate('/learn/animation-hub'),
     },

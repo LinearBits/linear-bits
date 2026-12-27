@@ -12,7 +12,7 @@ export const PREVIEW_MEDIA_TYPES = {
   '.ttf': 'font/ttf',
 };
 
-/** Portable ESM entrypoint check compatible with Node.js >=20 and >=24. */
+/** Portable ESM entrypoint check for Node.js >=24.19.0. */
 export function isMainModule(importMetaUrl) {
   const entry = process.argv[1];
   if (!entry || !existsSync(entry)) return false;

@@ -16,11 +16,7 @@ function DpCoinsDojoPageBody() {
     <DojoGamePage
       game={game}
       controls={coinLegend(level)}
-      status={
-        <>
-          <ForgeBanner />
-        </>
-      }
+      status={<ForgeBanner />}
       board={<ForgeBoard />}
       message={<DojoMessage tone={error ? 'bad' : 'neutral'}>{message}</DojoMessage>}
     >

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { BookOpen, Cpu, FileText, Layers, Map as MapIcon, Wrench } from 'lucide-react';
+import { BookOpenIcon, CpuIcon, FileTextIcon, LayersIcon, MapIcon, WrenchIcon } from 'lucide-react';
 import {
   usePlatformContext,
   usePlatformHost,
@@ -24,10 +24,10 @@ import { StudyBoundary } from './studyUi';
 import { ToolkitView } from './ToolkitView';
 
 const TABS = [
-  { id: 'tools', label: 'Tools', icon: Wrench, what: 'the toolkit' },
-  { id: 'flashcards', label: 'Flashcards', icon: Layers, what: 'the flashcards' },
-  { id: 'glossary', label: 'Glossary', icon: BookOpen, what: 'the glossary' },
-  { id: 'cheatsheet', label: 'Cheatsheet', icon: FileText, what: 'the cheatsheet' },
+  { id: 'tools', label: 'Tools', icon: WrenchIcon, what: 'the toolkit' },
+  { id: 'flashcards', label: 'Flashcards', icon: LayersIcon, what: 'the flashcards' },
+  { id: 'glossary', label: 'Glossary', icon: BookOpenIcon, what: 'the glossary' },
+  { id: 'cheatsheet', label: 'Cheatsheet', icon: FileTextIcon, what: 'the cheatsheet' },
 ] as const;
 
 type WorkbenchTab = (typeof TABS)[number]['id'];
@@ -152,7 +152,7 @@ export default function WorkbenchView() {
                   aria-hidden="true"
                   className="grid size-7 shrink-0 place-items-center rounded-lg border border-edge bg-panel2/80 text-[var(--accent)] sm:size-8"
                 >
-                  <Cpu className="size-4" strokeWidth={2} />
+                  <CpuIcon className="size-4" strokeWidth={2} />
                 </span>
                 <h1 className="truncate text-[17px] font-semibold tracking-[-0.02em] text-ink sm:text-[19px]">
                   Course Workbench
@@ -231,7 +231,7 @@ export default function WorkbenchView() {
               aria-hidden="true"
               className="grid size-6 shrink-0 place-items-center rounded-md border border-edge bg-panel2/80 text-[var(--accent)]"
             >
-              <Cpu className="size-3.5" />
+              <CpuIcon className="size-3.5" />
             </span>
             <h3 className="truncate text-sm font-semibold text-ink">Course Workbench</h3>
             <Badge tone="neutral" className="hidden tabular-nums sm:inline-flex">

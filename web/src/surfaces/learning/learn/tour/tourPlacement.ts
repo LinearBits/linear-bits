@@ -13,6 +13,7 @@
  *     low, not centred, or there is no room left above it.
  */
 
+import { clamp } from '@/lib/utils/clamp';
 export type TourSide = 'top' | 'bottom' | 'left' | 'right';
 
 export interface TourRect {
@@ -47,10 +48,6 @@ const VIEWPORT_EDGE = 14;
 const ARROW_INSET = 22;
 
 const SIDE_ORDER: readonly TourSide[] = ['bottom', 'top', 'right', 'left'];
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(value, max));
-}
 
 /** Grow a rect equally on all sides, floored at zero so a hidden element stays a point. */
 export function inflate(rect: TourRect, pad: number): TourRect {

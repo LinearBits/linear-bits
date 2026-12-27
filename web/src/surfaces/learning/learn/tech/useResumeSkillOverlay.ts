@@ -1,3 +1,4 @@
+import { escapeRegExp } from '@/lib/utils/escapeRegExp';
 import { useMemo, useState } from 'react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import {
@@ -43,10 +44,6 @@ function normalizeLookup(raw: string): string {
     .toLowerCase()
     .replace(/[._/\s-]+/g, ' ')
     .replace(/\s+/g, ' ');
-}
-
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function truncateSnippet(text: string, max = 160): string {

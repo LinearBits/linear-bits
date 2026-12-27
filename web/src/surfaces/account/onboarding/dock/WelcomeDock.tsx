@@ -298,11 +298,9 @@ export function WelcomeDock({
           {step === 'finish' ? (
             <div className="wdock__actions">
               {account === 'member' ? (
-                <>
-                  <button tabIndex={0} type="button" className="wdock__btn" onClick={onMyLearning}>
-                    Go to My Learning
-                  </button>
-                </>
+                <button tabIndex={0} type="button" className="wdock__btn" onClick={onMyLearning}>
+                  Go to My Learning
+                </button>
               ) : (
                 <>
                   {account === 'guest' ? (

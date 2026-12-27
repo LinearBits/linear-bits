@@ -1,5 +1,5 @@
 import { useMemo, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import './notebook-problem.css';
+import '@/surfaces/learning/learn/studio/notebook/problem/notebook-problem.css';
 import { useProblemBrief } from '@/surfaces/learning/sync/useProblemBrief';
 import { normalizePatternLessonId } from '@/content/patternLessons';
 import { BookMastheadFrame } from '@/surfaces/learning/book';
@@ -11,17 +11,20 @@ import { ProblemSaveButton } from '@/surfaces/learning/learn/marks/ProblemSaveBu
 import { ProblemTagsButton } from '@/surfaces/learning/learn/marks/ProblemTagsButton';
 import { ProblemSimilarButton } from '@/surfaces/learning/learn/similar/ProblemSimilarButton';
 import { useSimilarProblemsOffered } from '@/surfaces/learning/learn/similar/useSimilarDialogNeighbours';
-import { ScribbleExplainerButton } from '../scribble/ScribbleExplainerButton';
-import { hasScribbleExplainer } from '../scribble/scribbleExplainers';
+import { ScribbleExplainerButton } from '@/surfaces/learning/learn/studio/notebook/scribble/ScribbleExplainerButton';
+import { hasScribbleExplainer } from '@/surfaces/learning/learn/studio/notebook/scribble/scribbleExplainers';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
 import {
   patternRefsForItem,
   ProblemLearningMeta,
 } from '@/surfaces/learning/panels/problem/ProblemLearningMeta';
 import { ProblemMark } from '@/surfaces/learning/learn/marks/LessonMark';
-import { NotebookCritter, SketchUnderline } from '../NotebookScene';
+import {
+  NotebookCritter,
+  SketchUnderline,
+} from '@/surfaces/learning/learn/studio/notebook/NotebookScene';
 import { ProblemGameDojoChip } from '@/surfaces/learning/learn/problems/ProblemRecallDojo';
-import { ProblemRecallCheck } from './ProblemRecallCheck';
+import { ProblemRecallCheck } from '@/surfaces/learning/learn/studio/notebook/problem/ProblemRecallCheck';
 import { ProblemVerifiedBadge } from '@/surfaces/learning/learn/problems/verified/ProblemVerifiedBadge';
 import { ProblemStaffControls } from '@/surfaces/learning/learn/operator/ProblemStaffControls';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';

@@ -5,7 +5,7 @@ import {
   type RefObject,
   type SelectHTMLAttributes,
 } from 'react';
-import { ChevronDown, Search, X, type LucideIcon } from 'lucide-react';
+import { ChevronDownIcon, SearchIcon, XIcon, type LucideIcon } from 'lucide-react';
 import { cn, focusRing, INPUT_CLS, RADIUS_CTRL } from '@linearbits/sdk/ui';
 import { formatNumber } from './format';
 
@@ -58,7 +58,7 @@ export function FieldSelect({
           </option>
         ))}
       </select>
-      <ChevronDown
+      <ChevronDownIcon
         aria-hidden="true"
         className="pointer-events-none absolute end-2.5 top-1/2 size-4 -translate-y-1/2 text-ink3"
       />
@@ -94,7 +94,7 @@ export function PrefSwitch({
   readonly onChange: (checked: boolean) => void;
 }) {
   return (
-    <button
+    <button tabIndex={0}
       type="button"
       role="switch"
       aria-checked={checked}
@@ -152,7 +152,7 @@ export function ViewToggle<T extends string>({
       {options.map(({ id, label: optionLabel, icon: Icon }) => {
         const active = id === value;
         return (
-          <button
+          <button tabIndex={0}
             key={id}
             type="button"
             aria-pressed={active}
@@ -202,7 +202,7 @@ export function FilterChips({
       {options.map((option) => {
         const active = option.value === value;
         return (
-          <button
+          <button tabIndex={0}
             key={option.value}
             type="button"
             aria-pressed={active}
@@ -323,7 +323,7 @@ export function SearchField({
 
   return (
     <div className={cn('relative min-w-0', className)}>
-      <Search
+      <SearchIcon
         aria-hidden="true"
         className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink3"
       />
@@ -345,7 +345,7 @@ export function SearchField({
         )}
       />
       {value ? (
-        <button
+        <button tabIndex={0}
           type="button"
           aria-label="Clear search query"
           onClick={() => {
@@ -357,7 +357,7 @@ export function SearchField({
             'absolute end-1.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
           )}
         >
-          <X className="size-3.5" aria-hidden="true" />
+          <XIcon className="size-3.5" aria-hidden="true" />
         </button>
       ) : slashFocus ? (
         <kbd

@@ -263,10 +263,8 @@ func (s *stripeAPI) validateStripePriceSet(ctx context.Context, candidates []Reg
 		if candidate.PriceCents <= 0 {
 			return "", fmt.Errorf("catalog amount for %s must be positive", candidate.Interval)
 		}
-		params := &stripe.PriceParams{}
 		bound, cancel := boundStripeContext(ctx)
-		params.Context = bound
-		price, err := s.prices.Get(candidate.StripePriceID, params)
+		price, err := s.client.V1Prices.Retrieve(bound, candidate.StripePriceID, &stripe.PriceRetrieveParams{})
 		cancel()
 		if err != nil {
 			return "", err
@@ -289,12 +287,11 @@ func (s *stripeAPI) validateStripePriceSet(ctx context.Context, candidates []Reg
 }
 
 func (s *stripeAPI) getPortalConfiguration(ctx context.Context, id string) (*stripe.BillingPortalConfiguration, error) {
-	params := &stripe.BillingPortalConfigurationParams{}
+	params := &stripe.BillingPortalConfigurationRetrieveParams{}
 	params.AddExpand("features.subscription_update.products")
 	ctx, cancel := boundStripeContext(ctx)
 	defer cancel()
-	params.Context = ctx
-	configuration, err := s.portalConfigurations.Get(id, params)
+	configuration, err := s.client.V1BillingPortalConfigurations.Retrieve(ctx, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -356,7 +353,7 @@ func (h *Handler) portalConfigurationToFreeze(
 			"IDs and the configuration exposes exactly those.", configurationID, priceBook, validationErr))
 	live, err := h.stripe.getPortalConfiguration(ctx, configurationID)
 	if err != nil {
-		return nil, fmt.Errorf("validate %s portal configuration: %w (fallback: %v)", priceBook, validationErr, err)
+		return nil, fmt.Errorf("validate %s portal configuration: %w (fallback: %w)", priceBook, validationErr, err)
 	}
 	return live, nil
 }

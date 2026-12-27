@@ -1,12 +1,12 @@
 import { useState, type CSSProperties, type DragEvent, type ReactNode } from 'react';
 import {
-  ChevronDown,
-  ChevronRight,
-  MoveRight,
-  MoreVertical,
-  PanelBottom,
-  Plus,
-  X,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  MoveRightIcon,
+  MoreVerticalIcon,
+  PanelBottomIcon,
+  PlusIcon,
+  XIcon,
 } from 'lucide-react';
 import { announce } from '@linearbits/sdk/ui';
 import { CollapsedBar, CollapsedRail } from './CollapsedDock';
@@ -135,7 +135,7 @@ function DockSlot({ slot }: { slot: SlotId }) {
             {def.render()}
           </PanelHost>
         ) : (
-          <EmptyState icon={Plus} title="Empty panel" hint="Use the + above to add a panel here." />
+          <EmptyState icon={PlusIcon} title="Empty panel" hint="Use the + above to add a panel here." />
         )}
       </div>
     </section>
@@ -162,7 +162,7 @@ function DockTabBar({ slot, active }: { slot: SlotId; active: string | null }) {
         ))}
       </div>
 
-      <Menu icon={Plus} label="Add panel" align="end">
+      <Menu icon={PlusIcon} label="Add panel" align="end">
         <MenuLabel>Add panel</MenuLabel>
         {addable.length ? (
           addable.map((p) => (
@@ -182,7 +182,7 @@ function DockTabBar({ slot, active }: { slot: SlotId; active: string | null }) {
 
       {slot !== 'main' && (
         <IconButton
-          icon={slot === 'bottom' ? ChevronDown : ChevronRight}
+          icon={slot === 'bottom' ? ChevronDownIcon : ChevronRightIcon}
           iconClassName={slot === 'bottom' ? undefined : 'rtl:-scale-x-100'}
           label="Collapse dock"
           size="xs"
@@ -253,7 +253,7 @@ function Tab({
         over && 'ring-1 ring-accent/60',
       )}
     >
-      <button
+      <button tabIndex={0}
         type="button"
         aria-pressed={active}
         data-dock-tab={panelId}
@@ -268,12 +268,12 @@ function Tab({
         {def.title}
       </button>
       {active && (
-        <Menu icon={MoreVertical} label={`${def.title} options`} align="end" width={190}>
+        <Menu icon={MoreVerticalIcon} label={`${def.title} options`} align="end" width={190}>
           <MenuLabel>Move to</MenuLabel>
           {targets.map((t) => (
             <MenuItem
               key={t}
-              icon={t === 'bottom' ? PanelBottom : MoveRight}
+              icon={t === 'bottom' ? PanelBottomIcon : MoveRightIcon}
               iconClassName={t === 'bottom' ? undefined : 'rtl:-scale-x-100'}
               onClick={() => {
                 dispatch({ type: 'movePanel', panel: panelId, to: t });
@@ -286,7 +286,7 @@ function Tab({
           ))}
           <MenuSep />
           <MenuItem
-            icon={X}
+            icon={XIcon}
             danger
             onClick={() => {
               const next = successorSelectors(dock, slot, panelId);

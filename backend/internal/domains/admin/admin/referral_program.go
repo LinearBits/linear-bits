@@ -16,6 +16,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
@@ -282,7 +283,7 @@ func referralVisitorHash(salt []byte, ip, userAgent string, at time.Time) string
 	mac := hmac.New(sha256.New, salt)
 	mac.Write([]byte(strings.TrimSpace(ip)))
 	mac.Write([]byte{0})
-	mac.Write([]byte(clipUTF8(strings.TrimSpace(userAgent), 512)))
+	mac.Write([]byte(audit.ClipUTF8(strings.TrimSpace(userAgent), 512)))
 	mac.Write([]byte{0})
 	mac.Write([]byte(at.UTC().Format("2006-01-02")))
 	return hex.EncodeToString(mac.Sum(nil))
@@ -351,5 +352,5 @@ func normalizeReferralLandingPath(raw string) string {
 			return ""
 		}
 	}
-	return clipUTF8(path, 200)
+	return audit.ClipUTF8(path, 200)
 }

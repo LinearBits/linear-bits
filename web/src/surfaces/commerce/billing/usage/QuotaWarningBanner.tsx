@@ -1,3 +1,4 @@
+import { safeSession } from '@/lib/persistence/safeStorage';
 import { useState } from 'react';
 import { AlertTriangleIcon, SparklesIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -13,21 +14,11 @@ function scopedKey(identity: string, key: string): string {
 }
 
 function isDismissed(identity: string, key: string): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.sessionStorage.getItem(scopedKey(identity, key)) === '1';
-  } catch {
-    return false;
-  }
+  return safeSession.getItem(scopedKey(identity, key)) === '1';
 }
 
 function dismissKey(identity: string, key: string): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(scopedKey(identity, key), '1');
-  } catch {
-    /* ignore disabled storage */
-  }
+  safeSession.setItem(scopedKey(identity, key), '1');
 }
 
 /**

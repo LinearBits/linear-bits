@@ -77,9 +77,9 @@ func TestCompleteJSONCached_AnthropicCacheControl(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"content": []map[string]any{{"type": "text", "text": `{"ok":true}`}},
 			"usage": map[string]any{
-				"input_tokens":               200,
-				"output_tokens":              80,
-				"cache_read_input_tokens":    950,
+				"input_tokens":                200,
+				"output_tokens":               80,
+				"cache_read_input_tokens":     950,
 				"cache_creation_input_tokens": 0,
 			},
 		})

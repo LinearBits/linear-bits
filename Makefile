@@ -246,9 +246,6 @@ frontend: learning-hub-dev ## Alias — learning hub dev server
 
 dev: learning-hub-dev ## Alias — learning hub dev server
 
-linear-job-dev: ## Jobs runs embedded inside Learn (/jobs via make start)
-	@printf '$(DIM)Jobs UI and API mount embedded inside Learn at /jobs (run $(CYAN)make start$(RESET)$(DIM)).$(RESET)\n'
-
 resume-parser-install: _require-uv ## Install the Python résumé parser
 	cd $(RESUME_PARSER_BACKEND_DIR) && $(UV) sync --inexact --package linearml-resume
 
@@ -261,13 +258,8 @@ resume-parser-dev: _require-uv resume-parser-install ## Résumé parser NLP API 
 resume-parser-backend-dev: resume-parser-install ## Linear Resume Parser Python NLP API on :8091
 	@$(MAKE) --no-print-directory _resume-parser-backend-run
 
-resume-ml-dev: resume-parser-backend-dev ## Alias for resume-parser-backend-dev
-
 _resume-parser-backend-run: _require-uv
 	cd $(RESUME_PARSER_BACKEND_DIR) && exec env PORT=$(RESUME_PARSER_API_PORT) $(if $(RESUME_PARSER_ALLOWED_ORIGINS),RESUME_PARSER_ALLOWED_ORIGINS=$(RESUME_PARSER_ALLOWED_ORIGINS)) ../../.venv/bin/uvicorn linearml_resume.main:app --host 127.0.0.1 --port $(RESUME_PARSER_API_PORT)
-
-admin-dev: ## Admin console runs inside Learn (/admin via make start)
-	@printf '$(DIM)Admin console now mounts inside Learn at /admin (run $(CYAN)make start$(RESET)$(DIM)).$(RESET)\n'
 
 backend: backend-dev ## Start the Pad API on :8070 and keep it running
 
@@ -549,8 +541,6 @@ jobtrace-seed: ## Migrate and synchronize curated Linear Pad companies to DATABA
 ship: ## [maintainers] Deploy unified linearbits-app to Railway production (requires private overlay)
 	node scripts/lib/run-private.mjs ship app --env production
 
-ship-learn: ship ## Compatibility alias for `make ship`
-
 ship-prod: ship ## Compatibility alias for `make ship`
 
 RELEASE_TARGET ?= app
@@ -572,8 +562,6 @@ ship-worker: ## [maintainers] Deploy optional ai-apply-worker to Railway product
 
 app-stage-check: ## [maintainers] Verify unified app build context, aliases, and extracted dependencies (requires private overlay)
 	node scripts/lib/run-private.mjs stage-app-check
-
-learn-stage-check: app-stage-check ## Compatibility alias for `make app-stage-check`
 
 railway-deploy: ## [maintainers] Deploy enabled Railway services in dependency order (requires private overlay)
 	node scripts/lib/run-private.mjs ship --only app,ml,worker --archive --env production
@@ -661,12 +649,12 @@ _free-port:
 
 .PHONY: help install community-dev source-export start dev-all dev-collab dev-stack dev-ml hocuspocus-dev hocuspocus-service-install hocuspocus-service-dev \
 	        learning-hub-dev frontend frontend-dev dev \
-	        linear-job-dev resume-parser-install resume-parser-dev resume-parser-backend-dev resume-parser-check resume-ml-check admin-dev \
+	        resume-parser-install resume-parser-dev resume-parser-backend-dev resume-parser-check resume-ml-check \
 	        backend backend-dev backend-stop backend-restart _ensure-pad-ml-env pad-ml-dev jobs-db-up jobs-db-down piston-up piston-down preview \
         build build-all typecheck typecheck-all test test-all smoke-split test-edge-workers test-services \
         check-content check-design check-generated check-architecture check-runner-compat-attestation docs-check launch-state check test-gates \
 	        backend-build backend-vet backend-test backend-check backend-sqlc-diff backend-sqlc-generate backend-integration-check backend-check-integration erp-vet erp-test erp-arch erp-build-tools jobs-vet jobs-test jobs-arch learn-doctor learn-functional-audit learn-local-qa \
-        db-check db-migrate db-schema-audit db-resync-checksums content-seed jobtrace-seed app-stage-check learn-stage-check ship ship-learn ship-prod build-release-image ship-image ship-ml-image ship-ml ship-worker railway-deploy piston-linode-deploy piston-linode-destroy \
+        db-check db-migrate db-schema-audit db-resync-checksums content-seed jobtrace-seed app-stage-check ship ship-prod build-release-image ship-image ship-ml-image ship-ml ship-worker railway-deploy piston-linode-deploy piston-linode-destroy \
         workspace-tui workspace-up workspace-down workspace-list workspace-sync workspace-check-sync workspace-verify \
         clean backend-clean \
 	        _resume-parser-backend-run _require-node _require-shipping-node _require-go _require-uv _require-deps _require-docker \

@@ -39,14 +39,18 @@ type SessionBlobRow struct {
 }
 
 // HasAuthIdentitiesTable reports whether identity.auth_identities exists.
-func HasAuthIdentitiesTable(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }) (bool, error) {
+func HasAuthIdentitiesTable(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `select to_regclass('identity.auth_identities') is not null`).Scan(&ok)
 	return ok, err
 }
 
 // ListAuthIdentitiesForProfile returns identity providers linked to uid ordered by created_at.
-func ListAuthIdentitiesForProfile(ctx context.Context, q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) }, uid pgtype.UUID) ([]IdentityRow, error) {
+func ListAuthIdentitiesForProfile(ctx context.Context, q interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}, uid pgtype.UUID) ([]IdentityRow, error) {
 	rows, err := q.Query(ctx, `
 select provider, email_verified, phone_verified, created_at, updated_at
 from identity.auth_identities where profile_id = $1 order by created_at`, uid)
@@ -66,7 +70,9 @@ from identity.auth_identities where profile_id = $1 order by created_at`, uid)
 }
 
 // HasVerifiedAuthIdentityEmail reports whether profileID has a verified auth_identities row matching email.
-func HasVerifiedAuthIdentityEmail(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }, profileID, email string) (bool, error) {
+func HasVerifiedAuthIdentityEmail(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, profileID, email string) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `
 select exists(
@@ -78,7 +84,9 @@ select exists(
 }
 
 // EarliestIdentityCreatedAtMap returns profile_id -> min(created_at) across identity.auth_identities.
-func EarliestIdentityCreatedAtMap(ctx context.Context, q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) }) (map[string]time.Time, error) {
+func EarliestIdentityCreatedAtMap(ctx context.Context, q interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}) (map[string]time.Time, error) {
 	rows, err := q.Query(ctx, `
 select profile_id::text, min(created_at)
 from identity.auth_identities
@@ -109,14 +117,18 @@ where profile_id = $1 and used_at is null`, uid)
 }
 
 // HasSessionsTable reports whether identity.sessions exists.
-func HasSessionsTable(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }) (bool, error) {
+func HasSessionsTable(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) (bool, error) {
 	var ok bool
 	err := q.QueryRow(ctx, `select to_regclass('identity.sessions') is not null`).Scan(&ok)
 	return ok, err
 }
 
 // ListSessionBlobsForProfile returns unexpired session rows whose gob data contains profileID.
-func ListSessionBlobsForProfile(ctx context.Context, q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) }, profileID string, now time.Time) ([]SessionBlobRow, error) {
+func ListSessionBlobsForProfile(ctx context.Context, q interface {
+	Query(context.Context, string, ...any) (pgx.Rows, error)
+}, profileID string, now time.Time) ([]SessionBlobRow, error) {
 	rows, err := q.Query(ctx, `
 select token, data, expiry from identity.sessions
 where expiry > $2 and position(convert_to($1, 'UTF8') in data) > 0`, profileID, now)
@@ -154,7 +166,9 @@ func DeleteSessionTx(ctx context.Context, tx pgx.Tx, token string) error {
 }
 
 // GetSiteConfigValue reads one key from platform.site_config. found=false when missing.
-func GetSiteConfigValue(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }, key string) ([]byte, bool, error) {
+func GetSiteConfigValue(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, key string) ([]byte, bool, error) {
 	var raw []byte
 	err := q.QueryRow(ctx, `select value from platform.site_config where key = $1`, key).Scan(&raw)
 	if database.IsNoRows(err) {

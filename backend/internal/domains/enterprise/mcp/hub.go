@@ -29,11 +29,11 @@ const coachInternalSource = "linearbits"
 // Service coordinates MCP server dispatch, OAuth/CIMD, PATs, external MCP servers,
 // Playground execution, AI Coach tool augmentation, and persistent audit logging.
 type Service struct {
-	store          mcpStore
-	catalog        CatalogProvider
-	canAccess      ConnectorAccessChecker
-	cimdHTTP       *http.Client
-	externalHTTP   *http.Client
+	store         mcpStore
+	catalog       CatalogProvider
+	canAccess     ConnectorAccessChecker
+	cimdHTTP      *http.Client
+	externalHTTP  *http.Client
 	allowLoopback bool
 	appURL        string
 	apiPublicURL  string
@@ -122,7 +122,7 @@ func encryptExternalSecret(profileID, authType, secret string) ([]byte, string, 
 		}
 		for k, v := range hdrs {
 			if err := mcp.ValidateCustomHeader(k, v); err != nil {
-				return nil, "", fmt.Errorf("%w: %v", errInvalidServerInput, err)
+				return nil, "", fmt.Errorf("%w: %w", errInvalidServerInput, err)
 			}
 		}
 		hint = fmt.Sprintf("%d header(s)", len(hdrs))
@@ -179,7 +179,7 @@ func (s *Service) CreateExternalServer(ctx context.Context, profileID, name, end
 		return nil, fmt.Errorf("%w: server name is required", errInvalidServerInput)
 	}
 	if _, err := mcp.ValidateExternalURL(ctx, endpointURL, s.allowLoopback); err != nil {
-		return nil, fmt.Errorf("%w: %v", errInvalidServerInput, err)
+		return nil, fmt.Errorf("%w: %w", errInvalidServerInput, err)
 	}
 	var err error
 	authType, err = normalizeExternalAuthType(authType)

@@ -158,9 +158,7 @@ func (h *Handler) queryCommunityOverview(ctx context.Context) (communityCommentS
 	if err != nil {
 		return communityCommentStats{}, communityReactionStats{}, nil, err
 	}
-	c := communityCommentStats{
-		Total: cs.Total, Live: cs.Live, Deleted: cs.Deleted, Last7d: cs.Last7d, Last30d: cs.Last30d,
-	}
+	c := communityCommentStats(cs)
 	re := communityReactionStats{OrbitTotal: orbitTotal, OrbitLast7d: orbitLast7d}
 	if avail, total, last7d, err := h.h2.Learning.QueryContentReactionStats(ctx); err != nil {
 		return communityCommentStats{}, communityReactionStats{}, nil, err
@@ -170,9 +168,7 @@ func (h *Handler) queryCommunityOverview(ctx context.Context) (communityCommentS
 	}
 	top := make([]communityTopEntity, len(topRows))
 	for i, t := range topRows {
-		top[i] = communityTopEntity{
-			EntityType: t.EntityType, EntityID: t.EntityID, Comments: t.Comments, Reactions: t.Reactions,
-		}
+		top[i] = communityTopEntity(t)
 	}
 	return c, re, top, nil
 }
@@ -209,9 +205,7 @@ func (h *Handler) queryCommunityReactions(ctx context.Context, kind, entityType,
 	}
 	items := make([]communityReactionRow, len(rows))
 	for i, r := range rows {
-		items[i] = communityReactionRow{
-			EntityType: r.EntityType, EntityID: r.EntityID, Counts: r.Counts, Total: r.Total, LastAt: r.LastAt,
-		}
+		items[i] = communityReactionRow(r)
 	}
 	return items, total, true, nil
 }

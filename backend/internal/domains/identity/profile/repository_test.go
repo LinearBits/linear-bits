@@ -106,7 +106,7 @@ func TestSignupConflictMapsUniqueViolationByConstraint(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := signupConflict(tc.err); got != tc.want {
+			if got := signupConflict(tc.err); !errors.Is(got, tc.want) {
 				t.Fatalf("signupConflict = %v, want %v", got, tc.want)
 			}
 		})

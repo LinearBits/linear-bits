@@ -1,3 +1,4 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
 export interface AiCoachHistoryDeletion {
@@ -59,14 +60,7 @@ export function publishAiCoachHistoryDeletion(event: AiCoachHistoryDeletion): vo
       new CustomEvent<AiCoachHistoryDeletion>(DELETION_EVENT, { detail: event }),
     );
   }
-  try {
-    const key = STORAGE_KEYS.AI_COACH_HISTORY_INVALIDATION;
-    window.localStorage.setItem(
-      key,
-      JSON.stringify({ ...event, nonce: `${Date.now()}:${Math.random()}` }),
-    );
-    window.localStorage.removeItem(key);
-  } catch {
-    return;
-  }
+  const key = STORAGE_KEYS.AI_COACH_HISTORY_INVALIDATION;
+  safeLocal.setItem(key, JSON.stringify({ ...event, nonce: `${Date.now()}:${Math.random()}` }));
+  safeLocal.removeItem(key);
 }

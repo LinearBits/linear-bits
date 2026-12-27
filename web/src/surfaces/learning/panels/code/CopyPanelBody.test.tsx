@@ -35,8 +35,9 @@ vi.mock('@/store/study/runRecallAttempt', () => ({
   invalidateRunRecallAttempt: mocks.invalidate,
 }));
 
-vi.mock('../shared/codeVariants', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../shared/codeVariants')>();
+vi.mock('@/surfaces/learning/learn/problems/codeVariants', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('@/surfaces/learning/learn/problems/codeVariants')>();
   return {
     ...actual,
     codeVariantIdentity: () => 'go:hash-map',

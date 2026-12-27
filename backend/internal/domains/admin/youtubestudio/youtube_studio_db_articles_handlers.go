@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -197,9 +199,8 @@ func (h *Handler) handleYouTubeStudioUpsertArticle(w http.ResponseWriter, r *htt
 			existing.PublishedAt = &now
 		}
 
-		nextVer := existing.ActiveVersionNumber
 		if input.CreateNewVersion || len(existing.Versions) == 0 {
-			nextVer = 1
+			nextVer := 1
 			for _, v := range existing.Versions {
 				if v.VersionNumber >= nextVer {
 					nextVer = v.VersionNumber + 1
@@ -207,7 +208,7 @@ func (h *Handler) handleYouTubeStudioUpsertArticle(w http.ResponseWriter, r *htt
 			}
 			vLabel := strings.TrimSpace(input.VersionLabel)
 			if vLabel == "" {
-				vLabel = fmt.Sprintf("v%d · %s", nextVer, strings.Title(existing.Status))
+				vLabel = fmt.Sprintf("v%d · %s", nextVer, upperFirstRune(existing.Status))
 			}
 			existing.Versions = append(existing.Versions, StudioArticleVersion{
 				ID:            fmt.Sprintf("%s:v%d", slug, nextVer),
@@ -484,4 +485,12 @@ func (h *Handler) handlePublicStudioArticles(w http.ResponseWriter, r *http.Requ
 		Articles:     published,
 		StatusBySlug: statusBySlug,
 	})
+}
+
+func upperFirstRune(s string) string {
+	if s == "" {
+		return ""
+	}
+	r, size := utf8.DecodeRuneInString(s)
+	return string(unicode.ToUpper(r)) + s[size:]
 }

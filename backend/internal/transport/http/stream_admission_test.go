@@ -158,7 +158,8 @@ func TestNotificationStreamsAreCappedPerClient(t *testing.T) {
 
 func TestStreamClientCapReleasesEntries(t *testing.T) {
 	c := newStreamClientCap(2)
-	if !c.acquire("a") || !c.acquire("a") {
+	first, second := c.acquire("a"), c.acquire("a")
+	if !first || !second {
 		t.Fatal("first two streams refused")
 	}
 	if c.acquire("a") {

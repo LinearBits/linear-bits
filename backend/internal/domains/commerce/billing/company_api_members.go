@@ -6,6 +6,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 func (c *CompanyPlans) handleInvite(w http.ResponseWriter, r *http.Request) {
@@ -21,7 +22,7 @@ func (c *CompanyPlans) handleInvite(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid json")
 		return
 	}
-	role := firstNonEmpty(strings.ToLower(strings.TrimSpace(body.Role)), companyMember)
+	role := textutil.FirstNonEmpty(strings.ToLower(strings.TrimSpace(body.Role)), companyMember)
 	if role != companyMember && role != companyAdmin {
 		writeCompanyErr(w, ErrCompanyRole, "could not send invitations")
 		return

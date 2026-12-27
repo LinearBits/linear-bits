@@ -189,14 +189,6 @@ type CreditPack struct {
 	PriceID    string `json:"-"`
 }
 
-// CreditPackCatalog retains the historical pack mapping for old Stripe data.
-// Apply credits are sold by Jobs, not this service.
-func CreditPackCatalog(price50 string) []CreditPack {
-	return []CreditPack{
-		{ID: retiredCreditPackID, Credits: 50, PriceCents: 500, PriceID: price50},
-	}
-}
-
 const retiredCreditPackID = "pack_50"
 
 // NormalizePlanID maps unknown values to free.

@@ -35,7 +35,7 @@ vi.mock('@/surfaces/learning/learn/premium/useProCodeInsights', () => ({
     requestAccess: insights.request,
   }),
 }));
-vi.mock('@/surfaces/learning/panels/shared/ProSolutionLanguageGate', () => ({
+vi.mock('@/surfaces/learning/learn/premium/ProSolutionLanguageGate', () => ({
   useProSolutionLanguageAccess: () => ({
     allowed: solutionLanguages.allowed,
     resolved: solutionLanguages.resolved,

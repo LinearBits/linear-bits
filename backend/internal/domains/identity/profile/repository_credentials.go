@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/crypto"
 )
@@ -93,7 +93,7 @@ func (r *Repository) MergeProfileSettings(ctx context.Context, profileID string,
 	if err != nil {
 		return nil, fmt.Errorf("merge profile settings: %w", err)
 	}
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	var raw []byte
 	err = tx.QueryRow(ctx,
 		`select coalesce(settings, '{}'::jsonb) from identity.users where id = $1 for update`,
@@ -140,7 +140,7 @@ func (r *Repository) OpenAIKeyStatus(ctx context.Context, profileID string) (Ope
 	}
 	return OpenAIKeyIntegrationStatus{
 		Configured: true,
-		Hint:       crypto.OpenAIKeyHint(key),
+		Hint:       crypto.SecretHint(key),
 	}, nil
 }
 

@@ -13,6 +13,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 var (
@@ -275,7 +276,7 @@ func writePublicBooking(w http.ResponseWriter, status int, bk *Booking, location
 
 // interviewTitle derives a readable interview-session title from the booking.
 func interviewTitle(bk Booking, et EventType) string {
-	name := firstNonEmpty(bk.InviteeName, bk.InviteeEmail, "Candidate")
+	name := textutil.FirstNonEmpty(bk.InviteeName, bk.InviteeEmail, "Candidate")
 	if et.JobTitle != "" {
 		return et.JobTitle + " — " + name
 	}

@@ -1,22 +1,16 @@
+import { safeLocal } from '@/lib/persistence/safeStorage';
+
 const KEY = 'lp-planning-poker-name';
 const EVENT = 'lp-poker-name';
 
 export function readPlayerName(): string {
-  try {
-    return localStorage.getItem(KEY)?.trim().slice(0, 24) ?? '';
-  } catch {
-    return '';
-  }
+  return safeLocal.getItem(KEY)?.trim().slice(0, 24) ?? '';
 }
 
 export function writePlayerName(name: string): void {
   const clean = name.trim().slice(0, 24);
-  try {
-    if (clean) localStorage.setItem(KEY, clean);
-    else localStorage.removeItem(KEY);
-  } catch {
-    // Persistence is best-effort.
-  }
+  if (clean) safeLocal.setItem(KEY, clean);
+  else safeLocal.removeItem(KEY);
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(EVENT));
 }
 

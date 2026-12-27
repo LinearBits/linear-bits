@@ -1,17 +1,17 @@
 import { useCallback, useId, useMemo, useRef, useState, type ReactElement } from 'react';
 import {
-  ArrowLeft,
-  ArrowLeftRight,
-  ArrowRight,
-  BookMarked,
-  Building2,
-  Cpu,
-  GitBranch,
-  PanelLeftClose,
-  PanelLeftOpen,
-  SlidersHorizontal,
-  Stethoscope,
-  Table2,
+  ArrowLeftIcon,
+  ArrowLeftRightIcon,
+  ArrowRightIcon,
+  BookMarkedIcon,
+  Building2Icon,
+  CpuIcon,
+  GitBranchIcon,
+  PanelLeftCloseIcon,
+  PanelLeftOpenIcon,
+  SlidersHorizontalIcon,
+  StethoscopeIcon,
+  Table2Icon,
   type LucideIcon,
 } from 'lucide-react';
 import { usePlatformHost, type CourseStudyToolkit } from '@linearbits/sdk';
@@ -39,14 +39,14 @@ type ToolKind =
 const KINDS: Readonly<
   Record<ToolKind, { readonly prefix: string; readonly heading: string; readonly icon: LucideIcon }>
 > = {
-  decision: { prefix: 'Decision tree', heading: 'Decision tree', icon: GitBranch },
-  calculator: { prefix: 'Calculator', heading: 'Calculators', icon: SlidersHorizontal },
-  comparison: { prefix: 'Comparison', heading: 'Comparisons', icon: Table2 },
-  idioms: { prefix: 'Idioms', heading: 'Idioms', icon: ArrowLeftRight },
-  memory: { prefix: 'Memory inspector', heading: 'Memory inspectors', icon: Cpu },
-  clinic: { prefix: 'Refactor clinic', heading: 'Refactor clinics', icon: Stethoscope },
-  reference: { prefix: 'Reference', heading: 'Reference', icon: BookMarked },
-  scenarios: { prefix: 'Real-world', heading: 'Real-world', icon: Building2 },
+  decision: { prefix: 'Decision tree', heading: 'Decision tree', icon: GitBranchIcon },
+  calculator: { prefix: 'Calculator', heading: 'Calculators', icon: SlidersHorizontalIcon },
+  comparison: { prefix: 'Comparison', heading: 'Comparisons', icon: Table2Icon },
+  idioms: { prefix: 'Idioms', heading: 'Idioms', icon: ArrowLeftRightIcon },
+  memory: { prefix: 'Memory inspector', heading: 'Memory inspectors', icon: CpuIcon },
+  clinic: { prefix: 'Refactor clinic', heading: 'Refactor clinics', icon: StethoscopeIcon },
+  reference: { prefix: 'Reference', heading: 'Reference', icon: BookMarkedIcon },
+  scenarios: { prefix: 'Real-world', heading: 'Real-world', icon: Building2Icon },
 };
 
 const TOOL_RAIL_KEY = 'pref.tool-rail';
@@ -192,7 +192,7 @@ function ToolRail({
                 const active = entry.key === value;
                 return (
                   <li key={entry.key}>
-                    <button
+                    <button tabIndex={0}
                       type="button"
                       aria-current={active ? 'true' : undefined}
                       onClick={() => onChange(entry.key)}
@@ -288,9 +288,9 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
             onClick={() => setRailOpen(!railOpen)}
           >
             {railOpen ? (
-              <PanelLeftClose className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              <PanelLeftCloseIcon className="size-4 rtl:-scale-x-100" aria-hidden="true" />
             ) : (
-              <PanelLeftOpen className="size-4 rtl:-scale-x-100" aria-hidden="true" />
+              <PanelLeftOpenIcon className="size-4 rtl:-scale-x-100" aria-hidden="true" />
             )}
           </Button>
         </div>
@@ -364,7 +364,7 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                   className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-edge/60 pt-4"
                 >
                   {prevTool ? (
-                    <button
+                    <button tabIndex={0}
                       type="button"
                       onClick={() => selectTool(prevTool.key)}
                       className={cn(
@@ -372,7 +372,7 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                         'group inline-flex max-w-full items-center gap-2 rounded-lg border border-edge/70 bg-panel2/30 px-3 py-2 text-start text-xs text-ink2 transition-[background-color,border-color,color,transform] duration-150 hover:border-border-control hover:bg-panel2/75 hover:text-ink active:scale-[0.98]',
                       )}
                     >
-                      <ArrowLeft
+                      <ArrowLeftIcon
                         className="size-3.5 shrink-0 text-ink3 transition-transform duration-150 group-hover:-translate-x-0.5 rtl:-scale-x-100"
                         aria-hidden="true"
                       />
@@ -387,7 +387,7 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                     <span />
                   )}
                   {nextTool ? (
-                    <button
+                    <button tabIndex={0}
                       type="button"
                       onClick={() => selectTool(nextTool.key)}
                       className={cn(
@@ -401,7 +401,7 @@ function ToolkitTools({ toolkit }: { readonly toolkit: CourseStudyToolkit }) {
                           {nextTool.title}
                         </span>
                       </span>
-                      <ArrowRight
+                      <ArrowRightIcon
                         className="size-3.5 shrink-0 text-ink3 transition-transform duration-150 group-hover:translate-x-0.5 rtl:-scale-x-100"
                         aria-hidden="true"
                       />

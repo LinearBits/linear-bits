@@ -10,7 +10,7 @@ import {
   normalizeProgrammingLanguage,
   type ProgrammingLanguage,
 } from '../../src/lib/programmingLanguage';
-import { codeVariantIdentity } from '../../src/surfaces/learning/panels/shared/codeVariants';
+import { codeVariantIdentity } from '../../src/surfaces/learning/learn/problems/codeVariants';
 import { STORAGE_KEYS } from '../../src/store/storageKeys';
 
 interface CodeSource {
