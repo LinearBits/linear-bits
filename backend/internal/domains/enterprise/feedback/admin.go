@@ -383,7 +383,7 @@ func listFilterFromRequest(r *http.Request, actor *identitykit.Profile) ListFilt
 // ticket to someone who cannot open the inbox.
 func (h *Handler) isAssignableOperator(ctx context.Context, id string) (bool, error) {
 	if _, err := database.ParseUUID(id); err != nil {
-		return false, nil
+		return false, nil //nolint:nilerr // a malformed id is simply not an operator
 	}
 	store, ok := h.repo.(assigneeStore)
 	if !ok {
