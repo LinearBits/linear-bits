@@ -166,8 +166,6 @@ export function AppFrame() {
   const pathname = useAppPathname();
   const search = useAppSearch();
   const productMode = productModeForPathname(pathname, search);
-  // Was the literal 'Published page' — the CMS row's status, announced to every
-  // screen-reader user as the name of the main region on every legal page.
   const isArticlesAdminRoute =
     route === 'admin' && pathname.replace(/\/+$/, '').endsWith('/admin/articles');
   const creatorRecordingTools =
@@ -265,8 +263,6 @@ export function AppFrame() {
     menuOpen,
     setMenuOpen,
   });
-  // The global tab strip was retired in favor of the persistent left rail and
-  // each page's own static compact header.
   useEffect(() => {
     markLearnRouteShellReady(route);
   }, [route]);
