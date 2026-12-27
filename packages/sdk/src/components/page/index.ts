@@ -76,7 +76,7 @@ export { HubLink, KpiRow, LoadFailed, NoMatches, SearchField, noMatchesEmpty } f
 export { PopupMenu } from './PopupMenu';
 export { Segments } from './Segments';
 export type { SegmentOption } from './Segments';
-export { useUnsavedChanges } from './UnsavedChanges';
+export { LeaveGuard, useUnsavedChanges } from './UnsavedChanges';
 export { RefreshButton, UpdatedAt } from './RefreshButton';
 export { Timestamp } from './Timestamp';
 export { useQueryParam, useQueryText } from './useQueryParam';

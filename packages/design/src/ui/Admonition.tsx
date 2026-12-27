@@ -84,6 +84,8 @@ export interface AdmonitionProps extends Omit<HTMLAttributes<HTMLDivElement>, 't
   readonly type?: AdmonitionType | undefined;
   readonly layout?: AdmonitionLayout | undefined;
   readonly title?: ReactNode;
+  /** `h1` when this message is the whole page. */
+  readonly titleAs?: 'p' | 'h1' | undefined;
   readonly description?: ReactNode;
   readonly actions?: ReactNode;
   readonly icon?: ReactNode;
@@ -98,6 +100,7 @@ export const Admonition = forwardRef<HTMLDivElement, AdmonitionProps>(function A
     type = 'note',
     layout = 'responsive',
     title,
+    titleAs: Title = 'p',
     description,
     actions,
     icon,
@@ -142,7 +145,7 @@ export const Admonition = forwardRef<HTMLDivElement, AdmonitionProps>(function A
         >
           <div className="min-w-0 flex-1 space-y-0.5">
             {title ? (
-              <p className="m-0 text-[13px] font-medium leading-snug text-ink">{title}</p>
+              <Title className="m-0 text-[13px] font-medium leading-snug text-ink">{title}</Title>
             ) : null}
             {description ? <div className={ADMONITION_BODY_CLS}>{description}</div> : null}
             {children ? <div className={ADMONITION_BODY_CLS}>{children}</div> : null}
