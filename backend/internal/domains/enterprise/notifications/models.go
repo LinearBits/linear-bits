@@ -85,7 +85,7 @@ type ListFilter struct {
 }
 
 // NotificationMatchesScope reports whether a notification source module belongs
-// to the requested product mode scope ('erp', 'jobs', 'learn', or '' / 'all').
+// to the requested product mode scope ('erp', 'jobs', 'learn', or ” / 'all').
 func NotificationMatchesScope(sourceModule, scope string) bool {
 	s := strings.ToLower(strings.TrimSpace(sourceModule))
 	switch strings.ToLower(strings.TrimSpace(scope)) {

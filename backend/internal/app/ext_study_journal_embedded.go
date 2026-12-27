@@ -6,12 +6,12 @@ import (
 	"context"
 	"net/http"
 
-	extstudyjournal "github.com/LinearBits/linear-extensions/modules/study-journal/backend"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
+	extstudyjournal "github.com/LinearBits/linear-extensions/modules/study-journal/backend"
 )
 
 func init() {

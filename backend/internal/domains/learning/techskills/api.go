@@ -39,8 +39,8 @@ type Store interface {
 
 // Handler serves public reads and authenticated content-editor operations.
 type Handler struct {
-	repo  Store
-	auth  identitykit.Authenticator
+	repo            Store
+	auth            identitykit.Authenticator
 	flags           featureflags.Gate
 	cache           catalogCache
 	embeddedCatalog embeddedCatalogCache

@@ -38,15 +38,15 @@ func TestParseModulesAndOrder(t *testing.T) {
 
 func TestModularTreeFiltersModulesAndSortsCanonicalOrder(t *testing.T) {
 	fsys := fstest.MapFS{
-		"base/001_init.sql":        {Data: []byte("select 1;")},
-		"identity/001_id.sql":      {Data: []byte("select 2;")},
-		"platform/001_plat.sql":    {Data: []byte("select 3;")},
-		"erp/001_erp.sql":          {Data: []byte("select 4;")},
-		"billing/001_billing.sql":  {Data: []byte("select 5;")},
-		"learn/001_learn.sql":      {Data: []byte("select 6;")},
-		"jobs/001_jobs.sql":        {Data: []byte("select 7;")},
-		"collab/001_collab.sql":    {Data: []byte("select 8;")},
-		"video/001_video.sql":      {Data: []byte("select 9;")},
+		"base/001_init.sql":       {Data: []byte("select 1;")},
+		"identity/001_id.sql":     {Data: []byte("select 2;")},
+		"platform/001_plat.sql":   {Data: []byte("select 3;")},
+		"erp/001_erp.sql":         {Data: []byte("select 4;")},
+		"billing/001_billing.sql": {Data: []byte("select 5;")},
+		"learn/001_learn.sql":     {Data: []byte("select 6;")},
+		"jobs/001_jobs.sql":       {Data: []byte("select 7;")},
+		"collab/001_collab.sql":   {Data: []byte("select 8;")},
+		"video/001_video.sql":     {Data: []byte("select 9;")},
 	}
 
 	fullVersions, err := Tree(fsys).Versions()

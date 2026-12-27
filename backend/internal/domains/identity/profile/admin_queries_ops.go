@@ -118,7 +118,7 @@ where lower(coalesce(email, '')) = $1 and is_anonymous = false limit 1`, email).
 	return id, displayName, emailVerified, true, nil
 }
 
-// GetProfileEmailLower returns lower(coalesce(email, '')) and email_verified_at is not null for profileID.
+// GetProfileEmailLower returns lower(coalesce(email, ”)) and email_verified_at is not null for profileID.
 func GetProfileEmailLower(ctx context.Context, q AdminQueryer, profileID string) (email string, emailVerified bool, err error) {
 	err = q.QueryRow(ctx, `select lower(coalesce(email, '')), email_verified_at is not null from identity.users where id = $1::uuid`, profileID).
 		Scan(&email, &emailVerified)

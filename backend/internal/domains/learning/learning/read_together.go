@@ -3,8 +3,8 @@ package learning
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // reader is what a single-statement read runs on: the pool, or the batch of a

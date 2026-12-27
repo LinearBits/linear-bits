@@ -175,12 +175,12 @@ var customEndpointPresets = []CustomEndpointPreset{
 		Description:     "Fast hosted open-weight models.",
 	},
 	{
-		ID:              "fireworks",
-		Label:           "Fireworks AI",
-		BaseURL:         "https://api.fireworks.ai/inference/v1",
-		DefaultModel:    "accounts/fireworks/models/llama-v3p3-70b-instruct",
-		CreateKeyURL:    "https://fireworks.ai/account/api-keys",
-		Description:     "Low-latency open model inference.",
+		ID:           "fireworks",
+		Label:        "Fireworks AI",
+		BaseURL:      "https://api.fireworks.ai/inference/v1",
+		DefaultModel: "accounts/fireworks/models/llama-v3p3-70b-instruct",
+		CreateKeyURL: "https://fireworks.ai/account/api-keys",
+		Description:  "Low-latency open model inference.",
 	},
 	{
 		ID:              "perplexity",
@@ -192,12 +192,12 @@ var customEndpointPresets = []CustomEndpointPreset{
 		Description:     "Perplexity Sonar chat API.",
 	},
 	{
-		ID:              "cerebras",
-		Label:           "Cerebras",
-		BaseURL:         "https://api.cerebras.ai/v1",
-		DefaultModel:    "llama3.3-70b",
-		CreateKeyURL:    "https://cloud.cerebras.ai/",
-		Description:     "Ultra-fast wafer-scale inference.",
+		ID:           "cerebras",
+		Label:        "Cerebras",
+		BaseURL:      "https://api.cerebras.ai/v1",
+		DefaultModel: "llama3.3-70b",
+		CreateKeyURL: "https://cloud.cerebras.ai/",
+		Description:  "Ultra-fast wafer-scale inference.",
 	},
 }
 

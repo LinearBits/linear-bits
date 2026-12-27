@@ -306,7 +306,7 @@ func SeedContentWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...Se
 	}
 	if _, enrichErr := runSeed(ctx, pool, seedSpec{
 		name: SeedEnrichmentName, body: db.EnrichmentSeedSQL,
-		countFn: p.CountPatternCards,
+		countFn:  p.CountPatternCards,
 		emptyErr: ErrEmptyContentSeed,
 	}); enrichErr != nil {
 		return result, enrichErr
@@ -330,7 +330,7 @@ func SeedMemoryRoomsWithResult(ctx context.Context, pool *pgxpool.Pool, probes .
 	p := firstSeedProbes(probes)
 	return runSeed(ctx, pool, seedSpec{
 		name: SeedMemoryRoomsName, body: db.MemoryRoomSeedSQL,
-		countFn: p.CountMemoryRoomSpecs,
+		countFn:  p.CountMemoryRoomSpecs,
 		emptyErr: ErrEmptyContentSeed,
 	})
 }

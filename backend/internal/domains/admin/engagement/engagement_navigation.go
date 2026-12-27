@@ -55,9 +55,9 @@ order by s.profile_id, s.session_id, s.created_at, s.id`, w.From, w.To)
 		return fmt.Errorf("navigation sections: %w", err)
 	}
 	type screenRow struct {
-		profileID, sessionID, section            string
-		createdAt                                time.Time
-		isFirst, isLast, isCoded, isDiscovered   bool
+		profileID, sessionID, section          string
+		createdAt                              time.Time
+		isFirst, isLast, isCoded, isDiscovered bool
 	}
 	screens := []screenRow{}
 	idSet := map[string]bool{}

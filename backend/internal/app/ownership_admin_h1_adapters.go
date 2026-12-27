@@ -176,7 +176,9 @@ func (a adminAuthAdapter) ListAuthIdentitiesForProfile(ctx context.Context, uid 
 	return out, nil
 }
 
-func (a adminAuthAdapter) HasVerifiedAuthIdentityEmail(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }, profileID, email string) (bool, error) {
+func (a adminAuthAdapter) HasVerifiedAuthIdentityEmail(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}, profileID, email string) (bool, error) {
 	return auth.HasVerifiedAuthIdentityEmail(ctx, q, profileID, email)
 }
 
@@ -276,7 +278,9 @@ func (a adminProfileAdapter) ProfileExists(ctx context.Context, uid pgtype.UUID)
 	return profile.ProfileExists(ctx, a.db.Pool(), uid)
 }
 
-func (a adminProfileAdapter) CountActiveFullAdmins(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }) (int, error) {
+func (a adminProfileAdapter) CountActiveFullAdmins(ctx context.Context, q interface {
+	QueryRow(context.Context, string, ...any) pgx.Row
+}) (int, error) {
 	return profile.CountActiveFullAdmins(ctx, q.(profile.AdminQueryer))
 }
 

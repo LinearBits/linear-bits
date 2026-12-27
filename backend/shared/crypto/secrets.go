@@ -19,12 +19,12 @@ import (
 var scopedSecretMagic = []byte{'L', 'J', 'S', 1}
 
 type cachedSecretsRing struct {
-	raw        string
-	prevRaw    string
-	key        []byte
-	keyFP      [8]byte
-	prev       [][]byte
-	prevFPs    [][8]byte
+	raw     string
+	prevRaw string
+	key     []byte
+	keyFP   [8]byte
+	prev    [][]byte
+	prevFPs [][8]byte
 }
 
 var (

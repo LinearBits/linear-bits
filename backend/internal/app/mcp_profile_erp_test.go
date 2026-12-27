@@ -94,8 +94,8 @@ func TestPlatformMCPProfileAndERPEntities(t *testing.T) {
 				XP: 420, Level: 4,
 			},
 		},
-		entitlements:    fakeEntitlements{resolved: &entitlementkit.Resolved{EffectivePlan: "pro", Flags: map[string]bool{"ai_apply": true, "disabled_flag": false}, Limits: map[string]int{"job_applies": 200}}},
-		erp:             erpFake,
+		entitlements: fakeEntitlements{resolved: &entitlementkit.Resolved{EffectivePlan: "pro", Flags: map[string]bool{"ai_apply": true, "disabled_flag": false}, Limits: map[string]int{"job_applies": 200}}},
+		erp:          erpFake,
 	}
 	call := func(scopes []string, tool, args string) string {
 		t.Helper()

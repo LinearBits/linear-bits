@@ -157,8 +157,8 @@ type room struct {
 	// banned holds the pids the host removed (bounded by maxBannedPerRoom):
 	// they may not come back while the room lives. Durable records live in the
 	// transport (see Hub.OnKick).
-	banned    map[string]struct{}
-	banOrder  []string
+	banned   map[string]struct{}
+	banOrder []string
 	// relayBudget meters the relay bytes all senders make the room fan out.
 	relayBudget *rate.Limiter
 	// retained is the hub-wide count of retained state bytes, shared by every

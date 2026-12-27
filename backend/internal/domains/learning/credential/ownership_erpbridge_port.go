@@ -15,15 +15,15 @@ import (
 // HR certification mirroring. TitleFromCourse is true when EvidenceTitle was
 // empty and callers should fall back to the course catalog title for SubjectID.
 type ERPCredentialRow struct {
-	CredentialID    string
-	ProfileID       string
-	SubjectKind     string
-	SubjectID       string
-	EvidenceTitle   string
-	PublicSlug      string
-	Status          string
-	IssuedAt        time.Time
-	RevokedAt       *time.Time
+	CredentialID  string
+	ProfileID     string
+	SubjectKind   string
+	SubjectID     string
+	EvidenceTitle string
+	PublicSlug    string
+	Status        string
+	IssuedAt      time.Time
+	RevokedAt     *time.Time
 }
 
 // ERPCredentialByID returns one Learn credential with its evidence metadata.

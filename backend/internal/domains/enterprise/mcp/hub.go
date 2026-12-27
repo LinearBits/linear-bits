@@ -29,11 +29,11 @@ const coachInternalSource = "linearbits"
 // Service coordinates MCP server dispatch, OAuth/CIMD, PATs, external MCP servers,
 // Playground execution, AI Coach tool augmentation, and persistent audit logging.
 type Service struct {
-	store          mcpStore
-	catalog        CatalogProvider
-	canAccess      ConnectorAccessChecker
-	cimdHTTP       *http.Client
-	externalHTTP   *http.Client
+	store         mcpStore
+	catalog       CatalogProvider
+	canAccess     ConnectorAccessChecker
+	cimdHTTP      *http.Client
+	externalHTTP  *http.Client
 	allowLoopback bool
 	appURL        string
 	apiPublicURL  string

@@ -104,17 +104,17 @@ func currentAssetBaseURL() string {
 // Hero banners, one per kind of message. The key is the file stem after
 // "hero-".
 const (
-	HeroSecurity = "security"
-	HeroCode     = "code"
-	HeroWelcome  = "welcome"
-	HeroGift     = "gift"
-	HeroBilling  = "billing"
-	HeroAlert    = "alert"
-	HeroJobs     = "jobs"
-	HeroDigest   = "digest"
-	HeroSupport  = "support"
-	HeroCalendar = "calendar"
-	HeroLearn    = "learn"
+	HeroSecurity   = "security"
+	HeroCode       = "code"
+	HeroWelcome    = "welcome"
+	HeroGift       = "gift"
+	HeroBilling    = "billing"
+	HeroAlert      = "alert"
+	HeroJobs       = "jobs"
+	HeroDigest     = "digest"
+	HeroSupport    = "support"
+	HeroCalendar   = "calendar"
+	HeroLearn      = "learn"
 	HeroProgress   = "progress"
 	HeroUpdate     = "update"
 	HeroReport     = "report"
@@ -155,7 +155,7 @@ var heroAlt = map[string]string{
 	HeroUpdate: "LinearBits update", HeroReport: "Your platform report",
 	HeroWhiteboard: "Live system design and interview canvas", HeroChallenge: "Interactive coding interview challenge",
 	HeroMemory: "Spatial memory rooms for algorithm patterns", HeroDojo: "Rapid pattern drills and blindspot quiz",
-	HeroMilestone: "Celebrating your learning milestone",
+	HeroMilestone:  "Celebrating your learning milestone",
 	HeroSimilarity: "Dex visualizing pattern similarity connections", HeroCharacters: "Leo, Ness, and Bruno Uno from Big O City",
 	HeroAnimation: "Leo guiding frame-by-frame algorithm animations", HeroRoom: "Handcrafted Two Sum II Memory Room miniature diorama",
 }

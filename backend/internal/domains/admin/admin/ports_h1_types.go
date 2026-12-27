@@ -273,7 +273,7 @@ type H1UserHistoryPromoRow struct {
 }
 
 type H1PromoSeriesPoint struct {
-	Date                                  string
+	Date                                   string
 	Started, Trialing, Converted, Canceled int
 }
 
@@ -289,7 +289,7 @@ type H1RefundCurrencyTotal struct {
 }
 
 type H1SubscriptionEventRow struct {
-	ID                                                                                                  int64
+	ID                                                                                                                            int64
 	ProfileID, Status, PreviousStatus, PlanID, PreviousPlan, StripeSubscriptionID, CancelReason, CancelNote, SaveOffer, CreatedAt string
 }
 

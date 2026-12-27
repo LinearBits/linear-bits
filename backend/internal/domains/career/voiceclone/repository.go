@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/career/voiceclone/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -30,7 +30,9 @@ type Repository struct {
 	q  *sqlcgen.Queries
 }
 
-func NewRepository(db *database.DB) *Repository { return &Repository{db: db, q: sqlcgen.New(db.Pool())} }
+func NewRepository(db *database.DB) *Repository {
+	return &Repository{db: db, q: sqlcgen.New(db.Pool())}
+}
 
 type JobCleanup struct {
 	ID         string

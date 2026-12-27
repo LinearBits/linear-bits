@@ -148,7 +148,9 @@ type H1FeedbackStats struct {
 type H1AuthPort interface {
 	HasAuthIdentitiesTable(ctx context.Context) (bool, error)
 	ListAuthIdentitiesForProfile(ctx context.Context, uid pgtype.UUID) ([]H1AuthIdentityRow, error)
-	HasVerifiedAuthIdentityEmail(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }, profileID, email string) (bool, error)
+	HasVerifiedAuthIdentityEmail(ctx context.Context, q interface {
+		QueryRow(context.Context, string, ...any) pgx.Row
+	}, profileID, email string) (bool, error)
 	EarliestIdentityCreatedAtMap(ctx context.Context) (map[string]time.Time, error)
 	BurnPasswordResetTokensTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) error
 	HasSessionsTable(ctx context.Context) (bool, error)
@@ -182,7 +184,9 @@ type H1ProfilePort interface {
 	LockProfileForPatch(ctx context.Context, tx pgx.Tx, uid pgtype.UUID) (H1AccountTarget, bool, error)
 	UpdateProfilePatchTx(ctx context.Context, tx pgx.Tx, uid pgtype.UUID, displayName string, isAdmin bool, adminRole string, grantsRaw json.RawMessage, bumpEpoch bool) error
 	ProfileExists(ctx context.Context, uid pgtype.UUID) (bool, error)
-	CountActiveFullAdmins(ctx context.Context, q interface{ QueryRow(context.Context, string, ...any) pgx.Row }) (int, error)
+	CountActiveFullAdmins(ctx context.Context, q interface {
+		QueryRow(context.Context, string, ...any) pgx.Row
+	}) (int, error)
 	CountOtherActiveFullAdmins(ctx context.Context, tx pgx.Tx, excludeID any) (int, error)
 	CountOtherActivePlatformOwners(ctx context.Context, tx pgx.Tx, excludeID any) (int, error)
 	GetAccountStatusTarget(ctx context.Context, uid pgtype.UUID) (H1AccountTarget, bool, error)
@@ -201,7 +205,9 @@ type H1ProfilePort interface {
 	GetProfileXPAndTerms(ctx context.Context, uid pgtype.UUID) (xp int, termsVersion *string, found bool, err error)
 	HasTermsAcceptancesTable(ctx context.Context) (bool, error)
 	LatestTermsAcceptance(ctx context.Context, uid pgtype.UUID) (H1LatestTermsRow, error)
-	ProfileSummariesByIDs(ctx context.Context, q interface{ Query(context.Context, string, ...any) (pgx.Rows, error) }, ids []string) (map[string]H1ProfileSummary, error)
+	ProfileSummariesByIDs(ctx context.Context, q interface {
+		Query(context.Context, string, ...any) (pgx.Rows, error)
+	}, ids []string) (map[string]H1ProfileSummary, error)
 	FindNonAnonProfileByEmail(ctx context.Context, email string) (id, displayName string, emailVerified, found bool, err error)
 	GetProfileEmailLower(ctx context.Context, tx pgx.Tx, profileID string) (email string, emailVerified bool, err error)
 	GetProfileBillingState(ctx context.Context, tx pgx.Tx, profileID string) (email, planID, status string, periodEnd *time.Time, err error)

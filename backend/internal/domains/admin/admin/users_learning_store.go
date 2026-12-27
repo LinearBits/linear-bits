@@ -18,7 +18,9 @@ type userLearningBlockError struct {
 	err   error
 }
 
-func (e *userLearningBlockError) Error() string { return "learning " + e.block + " failed: " + e.err.Error() }
+func (e *userLearningBlockError) Error() string {
+	return "learning " + e.block + " failed: " + e.err.Error()
+}
 func (e *userLearningBlockError) Unwrap() error { return e.err }
 
 func (h *Handler) tableExists(ctx context.Context, name string) (bool, error) {

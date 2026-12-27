@@ -31,7 +31,7 @@ var (
 		netip.MustParsePrefix("198.18.0.0/15"),
 		netip.MustParsePrefix("224.0.0.0/4"),
 		netip.MustParsePrefix("240.0.0.0/4"),
-		netip.MustParsePrefix("::/96"), // deprecated IPv4-compatible IPv6
+		netip.MustParsePrefix("::/96"),    // deprecated IPv4-compatible IPv6
 		netip.MustParsePrefix("100::/64"), // discard-only
 		netip.MustParsePrefix("64:ff9b::/96"),
 		netip.MustParsePrefix("64:ff9b:1::/48"),

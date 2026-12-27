@@ -3,8 +3,8 @@ package calendly
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 var _ bookingLinkCapper = (*Repository)(nil)

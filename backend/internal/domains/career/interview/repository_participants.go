@@ -5,8 +5,8 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -135,9 +135,9 @@ func (r *Repository) UpsertJoinRequestWithLimit(
 		return nil, err
 	}
 	var (
-		p                    InterviewParticipant
-		firstJoined, lastAt  pgtype.Timestamptz
-		outProfileID         string
+		p                   InterviewParticipant
+		firstJoined, lastAt pgtype.Timestamptz
+		outProfileID        string
 	)
 	err = tx.QueryRow(ctx, `
 insert into collab.interview_participants (
