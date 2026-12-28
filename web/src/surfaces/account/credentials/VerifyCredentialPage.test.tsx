@@ -197,7 +197,7 @@ describe('VerifyCredentialPage', () => {
       await Promise.resolve();
     });
 
-    expect(screen.getByRole('button', { name: 'Copy verify link' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Copy verify link' })).toBeTruthy();
     expect(screen.queryByText('Link copied')).toBeNull();
   });
 });
