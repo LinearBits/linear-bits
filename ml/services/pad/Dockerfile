@@ -24,7 +24,8 @@ RUN uv sync --frozen --no-dev --no-editable --package linearml-pad
 
 FROM python:3.12.16-slim
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     HOME=/home/linearml \
     LINEAR_ML_ENVIRONMENT=production

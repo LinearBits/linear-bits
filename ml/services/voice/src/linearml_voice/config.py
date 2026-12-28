@@ -105,7 +105,7 @@ class VoiceSettings:
         )
         return cls(
             host=os.getenv("VOICE_ML_HOST", "127.0.0.1"),
-            port=_positive_int("VOICE_ML_PORT", os.getenv("VOICE_ML_PORT", "8095")),
+            port=_positive_int("PORT", os.getenv("PORT") or os.getenv("VOICE_ML_PORT", "8095")),
             environment=resolve_environment(("VOICE_ML_ENVIRONMENT",)),
             api_key=(
                 os.getenv("VOICE_ML_API_KEY")

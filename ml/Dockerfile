@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM python:3.12.16-slim AS base
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app

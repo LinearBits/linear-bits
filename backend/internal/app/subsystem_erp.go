@@ -51,9 +51,8 @@ func openERPSubsystem(
 		slog.InfoContext(ctx, "erp subsystem disabled via ERP_ENABLED=false")
 		return nil, false, nil
 	}
-	erpDSN := strings.TrimSpace(cfg.ERPDatabaseURL)
-	if erpDSN == "" {
-		erpDSN = strings.TrimSpace(cfg.DatabaseURL)
+	if strings.TrimSpace(cfg.ERPDatabaseURL) != "" {
+		return nil, true, fmt.Errorf("ERP_DATABASE_URL is retired; remove it (embedded ERP uses DATABASE_URL, or set ERP_ENABLED=false)")
 	}
 	requested := mode == "true"
 	if !erp.HasProvider() {
@@ -63,14 +62,14 @@ func openERPSubsystem(
 		slog.InfoContext(ctx, "erp subsystem not compiled into this binary (no ERP provider registered); serving Pad without ERP")
 		return nil, false, nil
 	}
-	dsn := erpDSN
+	dsn := strings.TrimSpace(cfg.DatabaseURL)
 	if dsn == "" {
 		if requested {
-			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL or ERP_DATABASE_URL")
+			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL")
 		}
 		return nil, false, nil
 	}
-	if !requested && strings.TrimSpace(cfg.ERPDatabaseURL) == "" {
+	if !requested {
 		probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
 		var hasERP bool
@@ -137,7 +136,6 @@ func openERPSubsystem(
 	// right after migrating.
 	// Always pass SharedDBPool: nil so ERP opens its own scoped pool with
 	// search_path=erp,public (Core/Learn's DefaultSearchPath omits erp).
-	// When ERP_DATABASE_URL is unset, dsn equals cfg.DatabaseURL.
 	rt, err := erp.Open(ctx, erp.Options{
 		AppEnv:                    appEnv,
 		HTTPPort:                  cfg.Port,

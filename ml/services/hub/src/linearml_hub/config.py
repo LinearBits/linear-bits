@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from linearml_core.config import resolve_environment
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +18,10 @@ class HubSettings(BaseSettings):
     )
 
     host: str = "127.0.0.1"
-    port: int = 8088
+    port: int = Field(
+        default=8088,
+        validation_alias=AliasChoices("PORT", "LINEAR_ML_HUB__PORT"),
+    )
     # Prefer LINEAR_ML_HUB__ENVIRONMENT; fall back to shared platform env vars.
     # populate_by_name=True accepts HubSettings(environment=...) in Python/tests.
     environment: str = Field(

@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, status
-from linearml_core.auth import make_api_key_dependency
+from linearml_core.auth import is_production, make_api_key_dependency
 from linearml_core.contracts import ServiceEndpoint, ServiceManifest
 from linearml_core.predict_workers import PredictWorkers
 from linearml_core.serving import create_service_app
@@ -247,7 +247,7 @@ def create_app(
             return await predict_workers.run(_run, timeout=PREDICT_TIMEOUT_S)
         except ValueError as exc:
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc)
             ) from exc
         except TimeoutError as exc:
             raise HTTPException(status_code=504, detail="predict timed out") from exc
@@ -350,7 +350,17 @@ def create_app(
 
 
 def run() -> None:
+    import os
+
     import uvicorn
 
     settings = get_settings()
-    uvicorn.run(create_app(settings), host=settings.host, port=settings.port)
+    uvicorn_kwargs: dict[str, Any] = {
+        "host": settings.host,
+        "port": settings.port,
+        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "timeout_graceful_shutdown": 20,
+    }
+    if is_production(settings.environment):
+        uvicorn_kwargs["log_config"] = None
+    uvicorn.run(create_app(settings), **uvicorn_kwargs)

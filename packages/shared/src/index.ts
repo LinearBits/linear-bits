@@ -100,6 +100,7 @@ export {
   pullEducatorLearners,
   pullLearnerAssignments,
   readJson,
+  readProblemMessage,
   readSafeReturnUrl,
   removeBillingAddon,
   reorderItem,

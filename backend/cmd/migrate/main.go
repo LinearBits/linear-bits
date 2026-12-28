@@ -20,6 +20,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/LinearBits/linear-bits/shared/logging"
 	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -33,7 +34,7 @@ type options struct {
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintf(os.Stderr, "migrate failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "migrate failed: %s\n", logging.RedactText(err.Error()))
 		os.Exit(1)
 	}
 }

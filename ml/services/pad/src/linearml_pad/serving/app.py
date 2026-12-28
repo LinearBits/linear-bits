@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException
-from linearml_core.auth import make_api_key_dependency
+from linearml_core.auth import is_production, make_api_key_dependency
 from linearml_core.config import Settings, get_settings
 from linearml_core.contracts import ServiceEndpoint, ServiceManifest
 from linearml_core.errors import error_detail
@@ -115,7 +115,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 def run() -> None:
+    import os
+
     import uvicorn
 
     settings = get_settings()
-    uvicorn.run(create_app(settings), host=settings.host, port=settings.port)
+    uvicorn_kwargs: dict[str, Any] = {
+        "host": settings.host,
+        "port": settings.port,
+        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "timeout_graceful_shutdown": 20,
+    }
+    if is_production(settings.environment):
+        uvicorn_kwargs["log_config"] = None
+    uvicorn.run(create_app(settings), **uvicorn_kwargs)

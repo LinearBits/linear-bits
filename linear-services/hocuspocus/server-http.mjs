@@ -5,13 +5,13 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 
 export const PG_CONNECT_TIMEOUT_MS = 2_000;
 export const PG_QUERY_TIMEOUT_MS = 5_000;
-export const PG_IDLE_IN_TX_TIMEOUT_MS = 60_000;
+const PG_IDLE_IN_TX_TIMEOUT_MS = 60_000;
 export const PG_PROBE_TIMEOUT_MS = 2_000;
 
-export const REVOKE_BODY_LIMIT = 4 * 1024;
-export const REVOKE_BODY_TIMEOUT_MS = 5_000;
+const REVOKE_BODY_LIMIT = 4 * 1024;
+const REVOKE_BODY_TIMEOUT_MS = 5_000;
 /** How long a refused body may keep arriving before its connection is cut. */
-export const REFUSED_BODY_DRAIN_MS = 1_000;
+const REFUSED_BODY_DRAIN_MS = 1_000;
 
 export function docTag(documentName) {
   return createHash('sha256').update(String(documentName)).digest('hex').slice(0, 10);
@@ -49,7 +49,7 @@ function sameSecret(presented, expected) {
 }
 
 /** Resolves with the request body, or with null once it runs past `limit` bytes. */
-export function readBody(request, limit, timeoutMs = REVOKE_BODY_TIMEOUT_MS) {
+function readBody(request, limit, timeoutMs = REVOKE_BODY_TIMEOUT_MS) {
   if (Number(request.headers['content-length']) > limit) return Promise.resolve(null);
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -99,7 +99,7 @@ export function readBody(request, limit, timeoutMs = REVOKE_BODY_TIMEOUT_MS) {
  * sending resets it, and a reset can discard the 413 before the caller reads
  * it, so the rest of the body is read and dropped first, for a bounded time.
  */
-export function refuseBody(request, response) {
+function refuseBody(request, response) {
   const text = 'too large';
   response.writeHead(413, {
     'Content-Type': 'text/plain',

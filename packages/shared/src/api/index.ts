@@ -103,6 +103,7 @@ export {
   isServerFailureStatus,
   parseJsonText,
   readJson,
+  readProblemMessage,
   requestAbortScope,
   requestSignal,
   timeoutSignal,

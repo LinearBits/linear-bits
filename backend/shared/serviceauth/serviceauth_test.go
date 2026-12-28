@@ -11,11 +11,14 @@ import (
 func TestSignAndVerify(t *testing.T) {
 	t.Parallel()
 	const secret = "super-secret-signing-key-32bytes"
-	signer, err := NewSigner(secret, "linear-job", time.Minute)
+	signer, err := NewSigner(secret, "linear-jobs", time.Minute)
 	if err != nil {
 		t.Fatalf("NewSigner: %v", err)
 	}
-	verifier, err := NewVerifier(secret, "linear-core", []string{"linear-job", "linear-erp"})
+	verifier, err := NewVerifierWithIssuerScopes(secret, "linear-core", map[string][]string{
+		"linear-jobs": {"jobs"},
+		"linear-erp":  {"erp"},
+	})
 	if err != nil {
 		t.Fatalf("NewVerifier: %v", err)
 	}
@@ -35,8 +38,14 @@ func TestSignAndVerify(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Verify: %v", err)
 	}
-	if claims.Issuer != "linear-job" || claims.ActorProfileID != "prof-42" || !claims.EmailVerified {
+	if claims.Issuer != "linear-jobs" || claims.ActorProfileID != "prof-42" || !claims.EmailVerified {
 		t.Fatalf("unexpected claims: %+v", claims)
+	}
+
+	// Cross-issuer scope forgery must fail closed with ErrScopeMismatch.
+	forgedScope, _ := signer.Sign(IdentityClaims{Audience: "linear-core", Scope: "erp"})
+	if _, err := verifier.Verify(forgedScope); !errors.Is(err, ErrScopeMismatch) {
+		t.Errorf("forged scope: want ErrScopeMismatch, got %v", err)
 	}
 
 	// Empty trustedIssuers must fail closed.
@@ -45,7 +54,7 @@ func TestSignAndVerify(t *testing.T) {
 	}
 
 	// Wrong audience
-	wrongAud, err := NewVerifier(secret, "other", []string{"linear-job"})
+	wrongAud, err := NewVerifier(secret, "other", []string{"linear-jobs"})
 	if err != nil {
 		t.Fatalf("NewVerifier wrongAud: %v", err)
 	}

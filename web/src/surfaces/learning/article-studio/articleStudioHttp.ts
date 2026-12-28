@@ -1,4 +1,4 @@
-import { apiUrl } from '@linearbits/shared/api/request';
+import { apiUrl, readProblemMessage } from '@linearbits/shared/api/request';
 
 export function canSyncOverNetwork(): boolean {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') {
@@ -93,14 +93,8 @@ export async function studioRequest<T>(path: string, init: RequestInit = {}): Pr
   let message = '';
   if (res.status < 500 || res.status === 501 || res.status === 503) {
     try {
-      const body = (await res.json()) as { detail?: unknown; error?: unknown; title?: unknown };
-      if (body && typeof body === 'object') {
-        message =
-          (typeof body.detail === 'string' && body.detail.trim()) ||
-          (typeof body.error === 'string' && body.error.trim()) ||
-          (typeof body.title === 'string' && body.title.trim()) ||
-          '';
-      }
+      const body = await res.json();
+      message = readProblemMessage(body) ?? '';
     } catch {
       // No JSON body: the generic message for the status applies.
     }

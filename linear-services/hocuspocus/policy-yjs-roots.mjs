@@ -5,13 +5,13 @@ import * as Y from 'yjs';
 import { hasUnsafeClientBlocksV1 } from './policy-yjs-frames.mjs';
 
 /** The name of the root type a stored item lives in, or undefined. */
-export function storedRootName(item, rootNames) {
+function storedRootName(item, rootNames) {
   let type = item.parent;
   while (type?._item) type = type._item.parent;
   return type ? rootNames.get(type) : undefined;
 }
 
-export function rootNamesOf(doc) {
+function rootNamesOf(doc) {
   const rootNames = new Map();
   for (const [name, type] of doc.share) rootNames.set(type, name);
   return rootNames;

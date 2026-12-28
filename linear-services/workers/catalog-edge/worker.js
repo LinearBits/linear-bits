@@ -61,7 +61,7 @@ export default {
       return new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
     if (fallback.status >= 500) {
-      await fallback.body?.cancel();
+      await fallback.body?.cancel?.().catch(() => {});
       return new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
     if (![200, 206, 304, 416].includes(fallback.status) ||

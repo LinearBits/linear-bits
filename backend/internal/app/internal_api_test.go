@@ -160,6 +160,21 @@ func (stubConflictUserFiles) UpsertResumeOriginalFile(context.Context, jobcontra
 	return "", jobcontract.ErrUserFileKeyOwnedElsewhere
 }
 
+type stubAIPlatform struct {
+	recorded []jobcontract.AIUsageEvent
+}
+
+func (stubAIPlatform) IsAIPlatformEligible(_ context.Context, profileID string) (bool, error) {
+	return profileID == "u-1", nil
+}
+func (stubAIPlatform) GetPlatformAISettings(context.Context) (jobcontract.PlatformAISettings, error) {
+	return jobcontract.PlatformAISettings{PlatformFallbackEnabled: true, DisabledProviders: []string{"legacy"}}, nil
+}
+func (s *stubAIPlatform) RecordAIUsageEvent(_ context.Context, event jobcontract.AIUsageEvent) error {
+	s.recorded = append(s.recorded, event)
+	return nil
+}
+
 type stubUnavailableEntitlements struct {
 	jobcontract.EntitlementEngine
 }
@@ -280,10 +295,12 @@ func TestInternalAPIErrorStatusesAndCrossScope(t *testing.T) {
 
 	// SpendAllowance preserves Allowance.Replayed and Allowance.ChargedAt independently of Known.
 	chargedAt := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	aiStub := &stubAIPlatform{}
 	replayMux := http.NewServeMux()
 	newInternalAPIHandler(InternalCoreDeps{
 		Verifier:     verifier,
 		Entitlements: stubReplayEntitlements{chargedAt: chargedAt},
+		AIPlatform:   aiStub,
 	}).Mount(replayMux)
 	replaySrv := httptest.NewServer(replayMux)
 	t.Cleanup(replaySrv.Close)
@@ -323,6 +340,26 @@ func TestInternalAPIErrorStatusesAndCrossScope(t *testing.T) {
 	body, err := replayClient.LimitReachedBody(t.Context(), jobcontract.Allowance{Key: "tracked_jobs", Limit: 5}, "tracked_jobs")
 	if err != nil || body["min_plan"] != "starter" {
 		t.Fatalf("LimitReachedBody = (%+v, %v), want min_plan=starter", body, err)
+	}
+	eligible, err := replayClient.IsAIPlatformEligible(t.Context(), "u-1")
+	if err != nil || !eligible {
+		t.Fatalf("IsAIPlatformEligible(u-1) = (%v, %v), want (true, nil)", eligible, err)
+	}
+	ineligible, err := replayClient.IsAIPlatformEligible(t.Context(), "u-2")
+	if err != nil || ineligible {
+		t.Fatalf("IsAIPlatformEligible(u-2) = (%v, %v), want (false, nil)", ineligible, err)
+	}
+	aiSettings, err := replayClient.GetPlatformAISettings(t.Context())
+	if err != nil || !aiSettings.PlatformFallbackEnabled || len(aiSettings.DisabledProviders) != 1 || aiSettings.DisabledProviders[0] != "legacy" {
+		t.Fatalf("GetPlatformAISettings = (%+v, %v)", aiSettings, err)
+	}
+	if err := replayClient.RecordAIUsageEvent(t.Context(), jobcontract.AIUsageEvent{
+		ProfileID: "u-1", Feature: "tailor", Provider: "openai", Model: "gpt-4o-mini", Status: "ok", PromptTokens: 10, CompletionTokens: 5,
+	}); err != nil {
+		t.Fatalf("RecordAIUsageEvent: %v", err)
+	}
+	if len(aiStub.recorded) != 1 || aiStub.recorded[0].Feature != "tailor" {
+		t.Fatalf("recorded AI usage events = %+v", aiStub.recorded)
 	}
 	if got := doJobs("/api/internal/v1/profiles/summaries", append([]byte(`{"ids":[`), append(bytes.Repeat([]byte(`"u",`), 201), []byte(`"end"]}`)...)...)); got != http.StatusBadRequest {
 		t.Fatalf("too many profile summary IDs status = %d, want 400", got)

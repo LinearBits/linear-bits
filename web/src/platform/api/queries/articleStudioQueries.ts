@@ -3,7 +3,7 @@
  * published articles, and the documents a member keeps in their private studio.
  * The studio reads the rows; the wire shapes here are only what the server sends.
  */
-import { apiUrl } from '@linearbits/shared/api/request';
+import { apiUrl, readProblemMessage } from '@linearbits/shared/api/request';
 import { isRecord } from '@/lib/utils/isRecord';
 import { accountQuery, PlatformQueryError, type AccountQuery } from '../query/accountQuery';
 
@@ -17,20 +17,12 @@ async function readJson(path: string, init: RequestInit): Promise<unknown> {
         error: `Server error (${response.status}). Please try again.`,
       });
     }
-    const body = (await response.json().catch(() => null)) as {
-      detail?: unknown;
-      error?: unknown;
-      title?: unknown;
-    } | null;
-    const message =
-      (typeof body?.detail === 'string' && body.detail.trim()) ||
-      (typeof body?.error === 'string' && body.error.trim()) ||
-      (typeof body?.title === 'string' && body.title.trim()) ||
-      '';
+    const body = await response.json().catch(() => null);
+    const message = readProblemMessage(body);
     throw new PlatformQueryError({
       ok: false,
       status: response.status,
-      error: message || `Workspace request failed (${response.status}).`,
+      error: message ?? `Workspace request failed (${response.status}).`,
     });
   }
   return response.json();

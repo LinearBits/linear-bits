@@ -284,6 +284,50 @@ func (h *internalAPIHandler) handleLimitReachedBody(w http.ResponseWriter, r *ht
 	httputil.WriteJSON(w, http.StatusOK, h.deps.Entitlements.LimitReachedBody(req.Allowance, req.Feature))
 }
 
+func (h *internalAPIHandler) handleIsAIPlatformEligible(w http.ResponseWriter, r *http.Request) {
+	if h.deps.AIPlatform == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "AI platform port unavailable")
+		return
+	}
+	eligible, err := h.deps.AIPlatform.IsAIPlatformEligible(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "AI eligibility lookup failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		Eligible bool `json:"eligible"`
+	}{Eligible: eligible})
+}
+
+func (h *internalAPIHandler) handleGetPlatformAISettings(w http.ResponseWriter, r *http.Request) {
+	if h.deps.AIPlatform == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "AI platform port unavailable")
+		return
+	}
+	settings, err := h.deps.AIPlatform.GetPlatformAISettings(r.Context())
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "AI settings lookup failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, settings)
+}
+
+func (h *internalAPIHandler) handleRecordAIUsageEvent(w http.ResponseWriter, r *http.Request) {
+	if h.deps.AIPlatform == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "AI platform port unavailable")
+		return
+	}
+	var event jobcontract.AIUsageEvent
+	if !decodeInternalJSON(w, r, &event, 16<<10, "invalid AI usage event") {
+		return
+	}
+	if err := h.deps.AIPlatform.RecordAIUsageEvent(r.Context(), event); err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "AI usage event record failed")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *internalAPIHandler) handleAllowanceFor(w http.ResponseWriter, r *http.Request) {
 	if h.deps.Entitlements == nil {
 		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")

@@ -37,4 +37,4 @@ EXPOSE 8088
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s \
   CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or os.environ.get('LINEAR_ML_HUB__PORT') or '8088'; u.urlopen(f'http://127.0.0.1:{port}/readyz', timeout=3)"
 
-CMD ["sh", "-c", "exec uvicorn linearml_hub.app:create_app --factory --host ${LINEAR_ML_HUB__HOST:-0.0.0.0} --port ${PORT:-${LINEAR_ML_HUB__PORT:-8088}}"]
+CMD ["linear-ml-hub"]

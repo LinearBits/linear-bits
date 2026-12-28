@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   readJson,
+  readProblemMessage,
   requestAbortScope,
   requestSignal,
   timeoutSignal,
@@ -148,5 +149,19 @@ describe('readJson', () => {
     await expect(
       readJson(textResponse('<html><body>504 Gateway Timeout</body></html>', 504, 'text/html')),
     ).resolves.toBeNull();
+  });
+});
+
+describe('readProblemMessage', () => {
+  it('prefers trimmed detail, then error, then title and ignores non-strings', () => {
+    expect(readProblemMessage({ detail: '  bad input  ', error: 'fallback', title: 'Bad' })).toBe(
+      'bad input',
+    );
+    expect(readProblemMessage({ detail: '   ', error: '  invalid token ' })).toBe('invalid token');
+    expect(readProblemMessage({ error: { code: 'nested' }, title: ' Forbidden ' })).toBe(
+      'Forbidden',
+    );
+    expect(readProblemMessage(null)).toBeUndefined();
+    expect(readProblemMessage('plain text')).toBeUndefined();
   });
 });

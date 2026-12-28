@@ -134,6 +134,16 @@ func normalizeKeySnake(key string) string {
 // ShouldScrubKey reports whether key (any '.'-delimited group segment, its
 // trailing segment, or camelCase/hyphen/dot-normalized compound suffix such as
 // x-api-key or accessToken) names a secret or PII attribute.
+var scrubSuffixes = func() []string {
+	out := make([]string, 0, len(scrubAttrKeys))
+	for secret := range scrubAttrKeys {
+		if strings.Contains(secret, "_") {
+			out = append(out, "_"+secret)
+		}
+	}
+	return out
+}()
+
 func ShouldScrubKey(key string) bool {
 	if key == "" {
 		return false
@@ -163,8 +173,8 @@ func ShouldScrubKey(key string) bool {
 		}
 	}
 	if strings.Contains(normalized, "_") {
-		for secret := range scrubAttrKeys {
-			if strings.Contains(secret, "_") && strings.HasSuffix(normalized, "_"+secret) {
+		for _, suffix := range scrubSuffixes {
+			if strings.HasSuffix(normalized, suffix) {
 				return true
 			}
 		}
@@ -234,16 +244,20 @@ func redactAttr(attr slog.Attr, prefix string) (slog.Attr, bool) {
 	case slog.KindAny:
 		switch v := attr.Value.Any().(type) {
 		case error:
-			if orig, ok := safeFormatValue(v.Error); ok {
-				if clean := RedactText(orig); clean != orig {
-					return slog.String(attr.Key, clean), true
-				}
+			orig, ok := safeFormatValue(v.Error)
+			if !ok {
+				return slog.String(attr.Key, RedactedPlaceholder), true
+			}
+			if clean := RedactText(orig); clean != orig {
+				return slog.String(attr.Key, clean), true
 			}
 		case fmt.Stringer:
-			if orig, ok := safeFormatValue(v.String); ok {
-				if clean := RedactText(orig); clean != orig {
-					return slog.String(attr.Key, clean), true
-				}
+			orig, ok := safeFormatValue(v.String)
+			if !ok {
+				return slog.String(attr.Key, RedactedPlaceholder), true
+			}
+			if clean := RedactText(orig); clean != orig {
+				return slog.String(attr.Key, clean), true
 			}
 		}
 		return attr, true

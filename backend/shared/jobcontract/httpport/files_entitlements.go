@@ -138,6 +138,28 @@ func (c *Client) LimitReachedBody(ctx context.Context, a jobcontract.Allowance, 
 	return out, err
 }
 
+// IsAIPlatformEligible reports whether profileID may use the platform AI key.
+func (c *Client) IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error) {
+	var out struct {
+		Eligible bool `json:"eligible"`
+	}
+	_, err := c.doJSON(ctx, http.MethodGet, "/api/internal/v1/profiles/"+url.PathEscape(profileID)+"/ai-platform-eligible", nil, &out)
+	return out.Eligible, err
+}
+
+// GetPlatformAISettings retrieves Core's admin-managed AI provider settings.
+func (c *Client) GetPlatformAISettings(ctx context.Context) (jobcontract.PlatformAISettings, error) {
+	var out jobcontract.PlatformAISettings
+	_, err := c.doJSON(ctx, http.MethodGet, "/api/internal/v1/ai/platform-settings", nil, &out)
+	return out, err
+}
+
+// RecordAIUsageEvent forwards one AI usage event to Core Platform.
+func (c *Client) RecordAIUsageEvent(ctx context.Context, event jobcontract.AIUsageEvent) error {
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/ai/usage-events", event, nil)
+	return err
+}
+
 // AllowanceFor fetches the caller's metered allowance from Core Platform.
 func (c *Client) AllowanceFor(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, now time.Time) (jobcontract.Allowance, bool, error) {
 	var out struct {

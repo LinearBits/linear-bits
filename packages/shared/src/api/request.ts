@@ -119,6 +119,22 @@ export async function readJson<T>(res: Response): Promise<T | null> {
   return parseJsonText<T>(await res.text());
 }
 
+/**
+ * Extracts a trimmed human-readable message from an RFC 7807 Problem or legacy
+ * `{ detail, error, title }` JSON error payload.
+ */
+export function readProblemMessage(body: unknown): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  const record = body as { detail?: unknown; error?: unknown; title?: unknown };
+  for (const candidate of [record.detail, record.error, record.title]) {
+    if (typeof candidate === 'string') {
+      const trimmed = candidate.trim();
+      if (trimmed !== '') return trimmed;
+    }
+  }
+  return undefined;
+}
+
 /** The network-failure message both clients show; users read it, so it stays one string. */
 export const NETWORK_ERROR_MESSAGE = 'Network error — check your connection';
 

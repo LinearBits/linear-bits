@@ -100,6 +100,10 @@ It then also requires the allowed origins, `HOCUSPOCUS_AUTHZ_URL`, and `DATABASE
 | File | Contents |
 | --- | --- |
 | `server.mjs` | The server, its routes, and connection handling |
+| `server-http.mjs` | HTTP helpers, Postgres pool options, and internal routes (`/healthz`, `/`, `/revoke`) |
+| `server-authz.mjs` | Live authorization checks, revocation, and connection tracking |
+| `server-hooks.mjs` | Hocuspocus lifecycle hooks (`onAuthenticate`, `onLoadDocument`, message filtering) |
+| `logger.mjs` | Structured JSON/text relay logger |
 | `config.mjs` | Settings and startup checks |
 | `auth.mjs` | Token checks |
 | `policy*.mjs` | Origins, rate limits, access checks, and document rules |

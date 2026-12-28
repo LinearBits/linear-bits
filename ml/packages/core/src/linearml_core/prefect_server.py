@@ -59,7 +59,20 @@ def main() -> None:
 
     import uvicorn
 
-    uvicorn.run(create_app(), host=args.host, port=args.port)
+    from linearml_core.auth import is_production
+    from linearml_core.config import resolve_environment
+    from linearml_core.logging import configure_json_logging
+
+    uvicorn_kwargs: dict[str, object] = {
+        "host": args.host,
+        "port": args.port,
+        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "timeout_graceful_shutdown": 20,
+    }
+    if is_production(resolve_environment()):
+        configure_json_logging(str(uvicorn_kwargs["log_level"]))
+        uvicorn_kwargs["log_config"] = None
+    uvicorn.run(create_app(), **uvicorn_kwargs)
 
 
 if __name__ == "__main__":

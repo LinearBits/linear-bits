@@ -82,12 +82,18 @@ heartbeat() {
 aws_s3() { aws s3 "$@" --endpoint-url "$BACKUP_S3_ENDPOINT"; }
 
 STAGING_UPLOAD=false
+PIPE_PID=""
 
 on_error() {
   # With -E a failing command substitution runs the trap in its subshell too;
   # leave the report to the parent, whose own assignment fails next.
   (( BASH_SUBSHELL == 0 )) || exit 1
   trap - ERR TERM INT
+  if [[ -n "$PIPE_PID" ]]; then
+    kill -TERM -- "-$PIPE_PID" 2>/dev/null || kill -TERM "$PIPE_PID" 2>/dev/null || true
+    wait "$PIPE_PID" 2>/dev/null || true
+    PIPE_PID=""
+  fi
   log "backup FAILED at line $1"
   if [[ "$STAGING_UPLOAD" == true ]]; then
     aws_s3 rm "$STAGING_URI" --only-show-errors || log "could not remove the staging upload"
@@ -160,9 +166,19 @@ backup_database() {
 
   log "dumping to ${s3_uri}"
   STAGING_UPLOAD=true
-  dump_database "$database_url" \
-    | age "${AGE_ARGS[@]}" \
-    | aws_s3 cp - "$STAGING_URI" --only-show-errors
+  # Run the streaming pipeline in its own process group so SIGTERM/INT traps
+  # fire immediately and tear down pg_dump | age | aws before staging cleanup.
+  set -m
+  (
+    set -o pipefail
+    dump_database "$database_url" \
+      | age "${AGE_ARGS[@]}" \
+      | aws_s3 cp - "$STAGING_URI" --only-show-errors
+  ) &
+  PIPE_PID=$!
+  set +m
+  wait "$PIPE_PID"
+  PIPE_PID=""
 
   size="$(aws s3api head-object --bucket "$BACKUP_S3_BUCKET" --key "${key}.pending" \
     --endpoint-url "$BACKUP_S3_ENDPOINT" --query ContentLength --output text)"

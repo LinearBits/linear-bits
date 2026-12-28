@@ -24,7 +24,8 @@ RUN uv sync --frozen --no-dev --no-editable --package linearml-voice
 
 FROM python:3.12.16-slim
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     HOME=/home/linearml \
     LINEAR_ML_ENVIRONMENT=production \
@@ -48,4 +49,4 @@ USER 10001:10001
 EXPOSE 8095
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s \
   CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or os.environ.get('VOICE_ML_PORT') or '8095'; u.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=3)"
-CMD ["sh", "-c", "exec uvicorn linearml_voice.api:create_app --factory --host ${VOICE_ML_HOST:-0.0.0.0} --port ${PORT:-${VOICE_ML_PORT:-8095}}"]
+CMD ["linear-ml-voice"]

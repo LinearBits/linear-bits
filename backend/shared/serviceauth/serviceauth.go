@@ -111,6 +111,7 @@ type Verifier struct {
 	secret         []byte
 	audience       string
 	trustedIssuers map[string]struct{}
+	issuerScopes   map[string]map[string]struct{}
 	clockSkew      time.Duration
 	maxTTL         time.Duration
 	now            func() time.Time
@@ -143,6 +144,37 @@ func NewVerifier(secret, audience string, trustedIssuers []string) (*Verifier, e
 		maxTTL:         DefaultMaxTokenTTL,
 		now:            time.Now,
 	}, nil
+}
+
+// NewVerifierWithIssuerScopes returns a Verifier that binds each trusted issuer
+// to the exact set of scopes it is permitted to mint, preventing cross-scope
+// claim forgery between services sharing one signing secret.
+func NewVerifierWithIssuerScopes(secret, audience string, issuerScopes map[string][]string) (*Verifier, error) {
+	issuers := make([]string, 0, len(issuerScopes))
+	bound := make(map[string]map[string]struct{}, len(issuerScopes))
+	for rawIss, scopes := range issuerScopes {
+		iss := strings.TrimSpace(rawIss)
+		if iss == "" {
+			continue
+		}
+		set := make(map[string]struct{}, len(scopes))
+		for _, rawScope := range scopes {
+			if sc := strings.TrimSpace(rawScope); sc != "" {
+				set[sc] = struct{}{}
+			}
+		}
+		if len(set) == 0 {
+			return nil, fmt.Errorf("serviceauth: issuer %q must allow at least one scope", iss)
+		}
+		issuers = append(issuers, iss)
+		bound[iss] = set
+	}
+	v, err := NewVerifier(secret, audience, issuers)
+	if err != nil {
+		return nil, err
+	}
+	v.issuerScopes = bound
+	return v, nil
 }
 
 // Verify parses and validates an HS256 JWT token string.
@@ -195,6 +227,11 @@ func (v *Verifier) Verify(token string) (IdentityClaims, error) {
 	}
 	if strings.TrimSpace(claims.Scope) == "" {
 		return IdentityClaims{}, ErrScopeMismatch
+	}
+	if len(v.issuerScopes) > 0 {
+		if _, ok := v.issuerScopes[claims.Issuer][claims.Scope]; !ok {
+			return IdentityClaims{}, ErrScopeMismatch
+		}
 	}
 	return claims, nil
 }

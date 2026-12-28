@@ -91,7 +91,10 @@ func openInternalAPIHandler(
 	if secret == "" {
 		return nil, nil
 	}
-	verifier, err := serviceauth.NewVerifier(secret, "linear-core", []string{"linear-jobs", "linear-erp"})
+	verifier, err := serviceauth.NewVerifierWithIssuerScopes(secret, "linear-core", map[string][]string{
+		"linear-jobs": {"jobs"},
+		"linear-erp":  {"erp"},
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -144,14 +147,19 @@ func openInternalAPIHandler(
 	if learningRepo != nil {
 		studyEvents = learningRepo
 	}
-	var userFiles jobcontract.UserFileStorePort
+	var (
+		userFiles  jobcontract.UserFileStorePort
+		aiPlatform internalAIPlatformPort
+	)
 	if profileRepo != nil {
 		userFiles = internalUserFileStoreAdapter{jobsUserFileStoreAdapter{repo: profileRepo}}
+		aiPlatform = newJobsProfileStoreAdapter(profileRepo)
 	}
 	return newInternalAPIHandler(InternalCoreDeps{
 		Verifier:         verifier,
 		Profiles:         newJobsProfileLookupAdapter(profileRepo),
 		ProfileSnapshots: newJobsProfileStoreAdapter(profileRepo),
+		AIPlatform:       aiPlatform,
 		UserFiles:        userFiles,
 		LearningEvidence: newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
 		SkillPrep:        newJobsTechSkillsAdapter(techskillsHandler),
@@ -159,6 +167,12 @@ func openInternalAPIHandler(
 		ResolveSession:   resolver,
 		PublishERPEvent:  publish,
 	}), nil
+}
+
+type internalAIPlatformPort interface {
+	IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error)
+	GetPlatformAISettings(ctx context.Context) (jobcontract.PlatformAISettings, error)
+	RecordAIUsageEvent(ctx context.Context, event jobcontract.AIUsageEvent) error
 }
 
 // InternalCoreDeps supplies transport-agnostic ports backing /api/internal/v1/*
@@ -170,6 +184,7 @@ type InternalCoreDeps struct {
 	ProfileSnapshots interface {
 		ProfileByID(ctx context.Context, id string) (*jobcontract.Profile, error)
 	}
+	AIPlatform       internalAIPlatformPort
 	UserFiles        jobcontract.UserFileStorePort
 	LearningEvidence jobcontract.LearningEvidencePort
 	SkillPrep        jobcontract.SkillPrepProvider
@@ -229,7 +244,11 @@ func (h *internalAPIHandler) Mount(mux *http.ServeMux) {
 	inner.Handle("GET /api/internal/v1/profiles/search", wrap(jobsOnly, h.handleSearchProfiles))
 	inner.Handle("POST /api/internal/v1/profiles/summaries", wrap(jobsOnly, h.handleProfileSummaries))
 	inner.Handle("GET /api/internal/v1/profiles/{id}/summary", wrap(jobsOnly, h.handleProfileSummary))
+	inner.Handle("GET /api/internal/v1/profiles/{id}/ai-platform-eligible", wrap(jobsOnly, h.handleIsAIPlatformEligible))
 	inner.Handle("GET /api/internal/v1/profiles/{id}", wrap(jobsOnly, h.handleProfileByID))
+	// Jobs -> Platform AI settings & usage metering
+	inner.Handle("GET /api/internal/v1/ai/platform-settings", wrap(jobsOnly, h.handleGetPlatformAISettings))
+	inner.Handle("POST /api/internal/v1/ai/usage-events", wrap(jobsOnly, h.handleRecordAIUsageEvent))
 	// Jobs -> Learn evidence
 	inner.Handle("GET /api/internal/v1/learn/profiles/{id}/credentials", wrap(jobsOnly, h.handleProfileCredentials))
 	inner.Handle("GET /api/internal/v1/learn/profiles/{id}/portfolio-progress", wrap(jobsOnly, h.handlePortfolioProgress))
