@@ -1,9 +1,14 @@
 /** @vitest-environment happy-dom */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryAlphabetLocaleProvider } from './memoryAlphabetLocale';
 import { AlphabetSection } from './AlphabetSection';
 import { NUMBER_PEGS } from './pegs';
+import { DECK_WINDOW, deckCardPose } from './usePegCardDeck';
+
+const CARD_STACK_CSS = readFileSync(resolve(__dirname, './memory-alphabet-card-stack.css'), 'utf8');
 
 function renderDeck() {
   const onSelect = vi.fn();
@@ -212,5 +217,75 @@ describe('alphabet card stack', () => {
 
     fireEvent.keyDown(deck, { key: 'ArrowUp' });
     expect(card?.hasAttribute('data-front')).toBe(true);
+  });
+
+  it('reserves definite non-percentage deck height and fan clearance across viewports', () => {
+    // Regression: putting `100%` inside `--mas-deck-size` -> `--mas-deck-art`
+    // caused `height` / `min-height` on auto-height `.mas-deck__stage` and
+    // `.mas-deck__board` to resolve to `auto` (0px), letting absolute cards
+    // pile onto the Letters deck, "A head start", and backup controls.
+    expect(CARD_STACK_CSS).toMatch(/\.mas-deck \{[^}]*container-type:\s*inline-size;/);
+    expect(CARD_STACK_CSS).toMatch(/\.mas-deck \{[^}]*overflow-x:\s*clip;/);
+    expect(CARD_STACK_CSS).toMatch(
+      /--mas-deck-available:\s*max\(0px,\s*calc\(100cqi - var\(--mas-deck-gutter\) \* 2\)\);/,
+    );
+    const deckSizeDecl = CARD_STACK_CSS.match(/--mas-deck-size:[^;]+;/)?.[0] ?? '';
+    expect(deckSizeDecl).toContain('var(--mas-deck-available)');
+    expect(deckSizeDecl).not.toContain('%');
+
+    const deckArtDecl = CARD_STACK_CSS.match(/--mas-deck-art:[^;]+;/)?.[0] ?? '';
+    expect(deckArtDecl).toBe('--mas-deck-art: calc(var(--mas-deck-size) * 24 / 43);');
+    const fanClearanceDecl = CARD_STACK_CSS.match(/--mas-deck-fan-clearance:[^;]+;/)?.[0] ?? '';
+    expect(fanClearanceDecl).toBe(
+      '--mas-deck-fan-clearance: calc(1.5rem + var(--mas-deck-size) * 0.16);',
+    );
+    expect(CARD_STACK_CSS).toMatch(
+      /\.mas-deck__stage \{[^}]*height:\s*calc\(var\(--mas-deck-art\) \+ 4\.4rem\);/,
+    );
+    expect(CARD_STACK_CSS).toMatch(
+      /\.mas-deck__board \{[^}]*min-height:\s*calc\(var\(--mas-deck-art\) \+ 5\.15rem \+ var\(--mas-deck-fan-clearance\)\);/,
+    );
+    expect(CARD_STACK_CSS).toMatch(
+      /\.mas-deck__board \{[^}]*padding:\s*0\.75rem var\(--mas-deck-gutter\) var\(--mas-deck-fan-clearance\);/,
+    );
+    expect(CARD_STACK_CSS).toMatch(
+      /@container \(width <= 640px\) \{[\s\S]*--mas-deck-gutter:\s*2\.8rem;/,
+    );
+
+    // Verify reserved board height clears both the front card and the farthest
+    // fanned back card (including poseY + rotation + scale + ::before overhang)
+    // across mobile, 795x486 Safari, and desktop widths and all slider sizes.
+    const rem = 16;
+    for (const containerWidth of [320, 346, 480, 620, 727, 1200]) {
+      for (const artSize of [64, 112, 136, 168]) {
+        const gutter = containerWidth <= 640 ? 2.8 * rem : 4.4 * rem;
+        const available = Math.max(0, containerWidth - gutter * 2);
+        const deckSize = Math.min(available, Math.min(540, Math.max(240, artSize * 3.8)));
+        const deckArt = (deckSize * 24) / 43;
+        const topPad = 0.75 * rem;
+        const bottomPad = 1.5 * rem + deckSize * 0.16;
+        const stageHeight = deckArt + 4.4 * rem;
+        const reservedBoardHeight = topPad + stageHeight + bottomPad;
+
+        // Front card border-box height (top pad 0.55rem + 43:24 art + ~3.5rem footer).
+        const cardHeight = 0.55 * rem + ((deckSize - 1.1 * rem) * 24) / 43 + 3.5 * rem;
+        const backPose = deckCardPose(DECK_WINDOW, 1, 0);
+        const originY = cardHeight * 0.78;
+        const rad = (Math.abs(backPose['--deck-rot']) * Math.PI) / 180;
+        const scale = backPose['--deck-scale'];
+        const rotatedDrop =
+          (cardHeight - originY) * scale * Math.cos(rad) + (deckSize / 2) * scale * Math.sin(rad);
+        const perspectiveFactor = 1800 / (1800 - backPose['--deck-z']);
+        const stageMid = stageHeight / 2;
+        const maxBackBottom =
+          topPad +
+          stageMid +
+          (originY + rotatedDrop + backPose['--deck-y'] - stageMid) * perspectiveFactor +
+          8;
+
+        expect(reservedBoardHeight).toBeGreaterThan(topPad + cardHeight);
+        expect(reservedBoardHeight).toBeGreaterThan(maxBackBottom);
+      }
+    }
   });
 });
