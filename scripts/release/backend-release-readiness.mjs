@@ -17,12 +17,16 @@ const MIGRATION_MODULES = [
   'jobs',
   'collab',
   'video',
+  'study_journal',
 ];
 
 function requiredMigration() {
   const migrations = [];
   for (const mod of MIGRATION_MODULES) {
-    const modDir = resolve(MIGRATIONS_DIR, mod);
+    const modDir =
+      mod === 'study_journal'
+        ? resolve(REPO_ROOT, 'extensions/study-journal/backend/migrations', mod)
+        : resolve(MIGRATIONS_DIR, mod);
     if (!existsSync(modDir)) continue;
     const modFiles = readdirSync(modDir)
       .map((name) => name.match(/^(\d+_[^.]+)\.sql$/)?.[1])
