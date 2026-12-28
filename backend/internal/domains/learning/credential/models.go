@@ -12,9 +12,8 @@ const (
 	StatusIssued  = "issued"
 	StatusRevoked = "revoked"
 
-	schemaVersion  = "lb-cred/1"
-	issuerID       = "linearbits"
-	credentialType = "jws-ed25519"
+	schemaVersion = "lb-cred/1"
+	issuerID      = "linearbits"
 )
 
 // RevokedCredential is what a revoke changed: the holder is the one to tell,

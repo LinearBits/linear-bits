@@ -104,7 +104,7 @@ func (h *Handler) isAuthNil() bool {
 		return true
 	}
 	v := reflect.ValueOf(h.auth)
-	return v.Kind() == reflect.Ptr && v.IsNil()
+	return v.Kind() == reflect.Pointer && v.IsNil()
 }
 
 func (h *Handler) requireAdmin(w http.ResponseWriter, r *http.Request) bool {
@@ -232,6 +232,7 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(contentType, "multipart/form-data") {
 		// ParseMultipartForm spools what does not fit in memory to disk.
 		r.Body = http.MaxBytesReader(w, r.Body, maxResumeFileSize+maxResumeFormOverhead)
+		//nolint:gosec // G120: r.Body is bounded by http.MaxBytesReader above.
 		if err := r.ParseMultipartForm(maxResumeFileSize); err != nil {
 			var tooLarge *http.MaxBytesError
 			if errors.As(err, &tooLarge) {

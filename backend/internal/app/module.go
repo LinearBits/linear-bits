@@ -233,7 +233,7 @@ func mountGatedModule(core httproute.Router, mod Module, enabled func(context.Co
 	}()
 	if healthMod, ok := mod.(HealthModule); ok {
 		probePath := "/api/ext/" + name + "/_health"
-		probeReq, _ := http.NewRequest(http.MethodGet, probePath, nil)
+		probeReq, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, probePath, nil)
 		if probeReq != nil {
 			if _, pattern := sub.Handler(probeReq); pattern == "" {
 				sub.HandleFunc("GET "+probePath, func(w http.ResponseWriter, r *http.Request) {

@@ -51,6 +51,7 @@ func (c *CompanyPlans) applyWebhookEvent(r *http.Request, event stripe.Event) (h
 	}
 	var object companyEventObject
 	if event.Data == nil || json.Unmarshal(event.Data.Raw, &object) != nil {
+		//nolint:nilerr // malformed event payload is ignored without retry
 		return false, nil, 0, nil
 	}
 	ctx := r.Context()

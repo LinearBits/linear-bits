@@ -81,6 +81,7 @@ func newGoogleProviderFromEnv() (GoogleProvider, *oauthStateCipher) {
 		clientID: clientID, redirectURL: redirectURL, httpClient: client,
 		oauth: oauth2.Config{
 			ClientID: clientID, ClientSecret: clientSecret, RedirectURL: redirectURL,
+			//nolint:gosec // G101: public Google OAuth endpoints, not credentials.
 			Endpoint: oauth2.Endpoint{
 				AuthURL:  "https://accounts.google.com/o/oauth2/v2/auth",
 				TokenURL: "https://oauth2.googleapis.com/token",

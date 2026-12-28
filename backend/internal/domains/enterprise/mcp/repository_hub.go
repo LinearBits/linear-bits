@@ -167,6 +167,7 @@ func (r *Repository) UpdateExternalServer(ctx context.Context, profileID, server
 	}
 	sid, err := database.ParseUUID(serverID)
 	if err != nil {
+		//nolint:nilerr // malformed server UUID affects no row
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
@@ -254,6 +255,7 @@ func (r *Repository) DeleteExternalServer(ctx context.Context, profileID, server
 	}
 	sid, err := database.ParseUUID(serverID)
 	if err != nil {
+		//nolint:nilerr // malformed server UUID affects no row
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `

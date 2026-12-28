@@ -40,6 +40,7 @@ func (h *Handler) findSource(id string) string {
 	for _, name := range []string{"index.tsx", "index.ts"} {
 		file := filepath.Join(h.srcRoot(), id, name)
 		if resolved, ok := inside(h.srcRoot(), file); ok {
+			//nolint:gosec // G703: resolved is verified contained within h.srcRoot() by inside().
 			if _, err := os.Stat(resolved); err == nil {
 				return resolved
 			}

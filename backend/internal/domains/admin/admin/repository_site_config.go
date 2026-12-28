@@ -33,6 +33,7 @@ func (h *Handler) getSiteConfig(ctx context.Context) (map[string]any, error) {
 	}
 	var cfg map[string]any
 	if err := json.Unmarshal(raw, &cfg); err != nil {
+		//nolint:nilerr // corrupt stored config falls back to defaults
 		return defaultSiteConfig(), nil
 	}
 	return cfg, nil

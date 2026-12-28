@@ -128,6 +128,7 @@ func pathWithin(dir, path string) bool {
 }
 
 func write(path, body string) {
+	//nolint:gosec // G306: local HTML preview artifact intended to be readable by browsers.
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		fail(err)
 	}

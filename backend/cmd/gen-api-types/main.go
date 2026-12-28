@@ -109,6 +109,7 @@ func syncFiles(dir string, files map[string]string, check bool) ([]string, error
 		if err := os.MkdirAll(dir, 0o755); err != nil {
 			return nil, err
 		}
+		//nolint:gosec // G306: generated source files committed to git use 0644.
 		if err := os.WriteFile(filepath.Join(dir, name), []byte(want), 0o644); err != nil {
 			return nil, err
 		}

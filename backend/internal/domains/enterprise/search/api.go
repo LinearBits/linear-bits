@@ -263,6 +263,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 			}
 			if err != nil {
 				coreErr = err
+				//nolint:nilerr // captured in coreErr so sibling search buckets still finish
 				return nil
 			}
 			buckets[slotCore] = coreHits

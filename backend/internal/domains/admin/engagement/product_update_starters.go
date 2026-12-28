@@ -17,6 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
+//nolint:gosec // G101: URL placeholder token, not a credential.
 const starterAppURLToken = "{{APP_URL}}"
 
 var productUpdateStarterIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,79}$`)

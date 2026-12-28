@@ -61,7 +61,7 @@ func Init() bool {
 			// DataCollection from it, while a non-nil DataCollection defaults
 			// HTTPBodies to EVERY body type. "Fixing" the deprecation with an
 			// empty DataCollection{} would start shipping request bodies.
-			//lint:ignore SA1019 see above; replace only with an explicit no-bodies DataCollection.
+			//nolint:staticcheck // SA1019: see above; replace only with an explicit no-bodies DataCollection.
 			SendDefaultPII: false,
 			EnableTracing:  false,
 			BeforeSend:     scrubEventText,

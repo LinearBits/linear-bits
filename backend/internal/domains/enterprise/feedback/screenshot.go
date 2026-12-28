@@ -97,6 +97,7 @@ func (h *Handler) serveScreenshot(w http.ResponseWriter, r *http.Request, ownerI
 	head.Set("X-Content-Type-Options", "nosniff")
 	head.Set("Content-Disposition", `inline; filename="`+screenshotFilename(item.Reference, mime)+`"`)
 	w.WriteHeader(http.StatusOK)
+	//nolint:gosec // G705: binary image bytes with magic-number-verified Content-Type and nosniff.
 	if _, err := w.Write(data); err != nil {
 		// The status line is already sent; there is nothing left to tell the
 		// client. Log it so a pattern of truncated reads is visible.

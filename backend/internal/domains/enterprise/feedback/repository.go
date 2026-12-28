@@ -289,6 +289,7 @@ left join shot s on s.feedback_id = f.id`,
 func (r *Repository) Screenshot(ctx context.Context, id string) (string, []byte, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID matches no screenshot
 		return "", nil, nil
 	}
 	var (
@@ -536,6 +537,7 @@ func (r *Repository) attachDuplicateCounts(ctx context.Context, items []Item) er
 func (r *Repository) Get(ctx context.Context, id string) (*Item, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID matches no submission
 		return nil, nil
 	}
 	item, err := scanRow(r.db.Pool().QueryRow(ctx,

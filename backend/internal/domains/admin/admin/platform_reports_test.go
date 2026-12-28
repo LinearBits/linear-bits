@@ -472,3 +472,7 @@ func TestCanceled30dCountsLedgerCancellationsInBothQueries(t *testing.T) {
 		}
 	}
 }
+
+func normalizePlatformReportInput(input platformReportConfigInput) (platformReportConfig, error) {
+	return normalizePlatformReportInputWithLimit(input, maxPlatformReportRecipients)
+}

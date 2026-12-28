@@ -115,6 +115,7 @@ func (p *twilioVerifyProvider) Check(ctx context.Context, providerChallengeID, c
 }
 
 func (p *twilioVerifyProvider) postForm(ctx context.Context, endpoint string, values url.Values, out any) error {
+	//nolint:gosec // G704: endpoint is constructed from configured provider baseURL and PathEscape'd SID.
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, strings.NewReader(values.Encode()))
 	if err != nil {
 		return err
@@ -122,6 +123,7 @@ func (p *twilioVerifyProvider) postForm(ctx context.Context, endpoint string, va
 	request.SetBasicAuth(p.accountSID, p.authToken)
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	request.Header.Set("Accept", "application/json")
+	//nolint:gosec // G704: endpoint is constructed from configured provider baseURL and PathEscape'd SID.
 	response, err := p.client.Do(request)
 	if err != nil {
 		return fmt.Errorf("verification provider request: %w", err)

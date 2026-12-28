@@ -192,7 +192,8 @@ func Start(ctx context.Context, apiPort string, opts ...StartOption) (*Relay, er
 	// A port is reserved per launch, so a restarted child never waits on the
 	// one its predecessor may still hold.
 	launch := func(ctx context.Context) (*child, error) {
-		ln, err := net.Listen("tcp", "127.0.0.1:0")
+		var lc net.ListenConfig
+		ln, err := lc.Listen(ctx, "tcp", "127.0.0.1:0")
 		if err != nil {
 			return nil, fmt.Errorf("collab relay: reserve port: %w", err)
 		}
@@ -202,7 +203,7 @@ func Start(ctx context.Context, apiPort string, opts ...StartOption) (*Relay, er
 		}
 		relayPort := strconv.Itoa(port)
 
-		cmd := exec.Command(node, "server.mjs")
+		cmd := exec.CommandContext(ctx, node, "server.mjs")
 		cmd.Dir = dir
 		cmd.Env = childEnv(apiPort, relayPort)
 		cmd.Stdout = os.Stdout

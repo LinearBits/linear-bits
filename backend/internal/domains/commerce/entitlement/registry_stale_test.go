@@ -34,7 +34,7 @@ func TestCatalogReadCannotMixOfferAndGrantRevisions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer tx.Rollback(ctx)
+		defer func() { _ = tx.Rollback(ctx) }()
 		if _, err = tx.Exec(ctx, "update billing.offers set title='Revised pack' where id=$1", c.oneTimeOffer); err != nil {
 			t.Fatal(err)
 		}

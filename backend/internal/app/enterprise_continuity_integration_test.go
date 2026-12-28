@@ -1,4 +1,4 @@
-//go:build erp_embedded && !no_erp && jobs_embedded && !no_jobs
+//go:build integration && erp_embedded && !no_erp && jobs_embedded && !no_jobs
 
 package app
 

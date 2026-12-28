@@ -269,6 +269,7 @@ func jitteredRefreshDelay(base time.Duration) time.Duration {
 	if spread <= 0 {
 		return base
 	}
+	//nolint:gosec // G404: non-security cache refresh jitter.
 	return base + time.Duration(rand.Int64N(int64(spread)+1))
 }
 

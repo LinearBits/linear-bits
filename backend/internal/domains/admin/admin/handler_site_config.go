@@ -145,6 +145,7 @@ func splitSiteConfigSave(body json.RawMessage) (json.RawMessage, string, error) 
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(body, &fields); err != nil || fields == nil {
 		// Not an object: let mergeSiteConfig reject it with its own message.
+		//nolint:nilerr // non-object body is rejected by mergeSiteConfig
 		return body, "", nil
 	}
 	var expected string

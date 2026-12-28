@@ -478,11 +478,13 @@ where id in (
 )`, telemetryLogRetentionDays, telemetryLogPruneBatch)
 		if err != nil {
 			if batches > 0 && ctx.Err() != nil {
+				//nolint:nilerr // context canceled after prior batches succeeded
 				return nil
 			}
 			return err
 		}
 		if tag.RowsAffected() < telemetryLogPruneBatch || ctx.Err() != nil {
+			//nolint:nilerr // context canceled or final partial batch done
 			return nil
 		}
 	}

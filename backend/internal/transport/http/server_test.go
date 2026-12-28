@@ -311,7 +311,7 @@ func (c *wsClient) writeText(t *testing.T, payload []byte) {
 // ping/pong control frames.
 func (c *wsClient) readMessage(t *testing.T) map[string]any {
 	t.Helper()
-	c.conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_ = c.conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 	for {
 		var head [2]byte
 		if _, err := io.ReadFull(c.r, head[:]); err != nil {
@@ -322,11 +322,15 @@ func (c *wsClient) readMessage(t *testing.T) map[string]any {
 		switch length {
 		case 126:
 			var ext [2]byte
-			io.ReadFull(c.r, ext[:])
+			if _, err := io.ReadFull(c.r, ext[:]); err != nil {
+				t.Fatalf("read ext16 length: %v", err)
+			}
 			length = uint64(binary.BigEndian.Uint16(ext[:]))
 		case 127:
 			var ext [8]byte
-			io.ReadFull(c.r, ext[:])
+			if _, err := io.ReadFull(c.r, ext[:]); err != nil {
+				t.Fatalf("read ext64 length: %v", err)
+			}
 			length = binary.BigEndian.Uint64(ext[:])
 		}
 		payload := make([]byte, length)
@@ -363,7 +367,9 @@ func TestNewCodeEndpoint(t *testing.T) {
 		t.Fatal("missing CORS header on /new")
 	}
 	var body struct{ Code string }
-	json.NewDecoder(resp.Body).Decode(&body)
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
 	// This asserted length 4 — 20 bits, and FreshCode only checks codes that are
 	// live right now, so a code was recycled the moment its room emptied while
 	// the Yjs document keyed by it lived on. Minted codes are now full length.
@@ -442,7 +448,9 @@ func TestHealthz(t *testing.T) {
 	}
 	defer resp.Body.Close()
 	var body map[string]any
-	json.NewDecoder(resp.Body).Decode(&body)
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
 	if body["status"] != "ok" || body["ok"] != true {
 		t.Fatalf("healthz = %+v, want ok without arcade", body)
 	}
@@ -495,7 +503,9 @@ func TestReadyzWithoutDatabaseBackedAPI(t *testing.T) {
 		OK     bool
 		GitSHA string `json:"gitSha"`
 	}
-	json.NewDecoder(resp.Body).Decode(&body)
+	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
 	if resp.StatusCode != http.StatusOK || body.Status != "ready" || !body.OK {
 		t.Fatalf("readyz = status %d body %+v, want ready", resp.StatusCode, body)
 	}

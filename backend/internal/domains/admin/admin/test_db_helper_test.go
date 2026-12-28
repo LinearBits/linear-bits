@@ -2,8 +2,10 @@ package admin
 
 import (
 	"context"
+	"net/http"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -17,3 +19,11 @@ func closedTestDB() *database.DB {
 	pool.Close()
 	return database.NewDB(pool)
 }
+
+type clientErrorsDenyAuth struct{ p *identitykit.Profile }
+
+func (a clientErrorsDenyAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	return a.p, 0, ""
+}
+
+func (clientErrorsDenyAuth) StartImpersonation(context.Context, string) error { return nil }

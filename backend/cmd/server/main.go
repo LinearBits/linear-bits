@@ -103,6 +103,7 @@ func run() error {
 	// Shutdown runs after stopRoot() returns; the context expires once after the
 	// budget so we intentionally retain cancel only until process exit.
 	stopCtx := sync.OnceValue(func() context.Context {
+		//nolint:gosec // G118: shutdown context lives until process exit.
 		ctx, cancel := context.WithTimeout(context.Background(), shutdownBudget-sentryFlushTimeout)
 		_ = cancel
 		return ctx

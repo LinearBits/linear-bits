@@ -50,6 +50,7 @@ func parseCreateJob(w http.ResponseWriter, r *http.Request) (*createJobInput, bo
 		input.ProfileID, input.Mode, input.Text = body.ProfileID, body.Mode, body.Text
 	case "multipart/form-data":
 		r.Body = http.MaxBytesReader(w, r.Body, maxSourceAudioBytes+multipartHeadroom)
+		//nolint:gosec // G120: r.Body is bounded by http.MaxBytesReader above.
 		if err := r.ParseMultipartForm(256 << 10); err != nil {
 			var maxErr *http.MaxBytesError
 			if errors.As(err, &maxErr) {

@@ -16,8 +16,9 @@ import (
 const (
 	platformAdminPasswordMinLen = 8
 
-	seededTestUserCount          = 20
-	seededTestUserDomain         = "linearbits.com"
+	seededTestUserCount  = 20
+	seededTestUserDomain = "linearbits.com"
+	//nolint:gosec // G101: environment variable name, not a credential.
 	seededTestUserPasswordEnv    = "SEED_TEST_USER_PASSWORD"
 	seededTestUserPasswordMinLen = 8
 )

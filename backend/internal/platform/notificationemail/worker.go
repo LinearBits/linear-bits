@@ -453,6 +453,7 @@ func (s *postgresStore) Reevaluate(
 	if err != nil {
 		// Malformed stored timezone or quiet-hours preferences must not fail
 		// Reevaluate and wedge the outbox pass in an infinite Defer loop.
+		//nolint:nilerr // malformed preference must not wedge outbox in Defer loop
 		return deliverNow, time.Time{}, nil
 	}
 	if next.After(now.Add(time.Second)) {

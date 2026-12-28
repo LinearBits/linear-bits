@@ -404,6 +404,7 @@ func PrivacyPlan() privacy.Plan {
 		                order by l.updated_at desc`,
 			},
 		},
+		//nolint:gosec // G101: table documentation strings, not credentials.
 		ExportExempt: map[string]string{
 			// Credentials and one-shot tokens. Exporting a live session or reset token
 			// would hand a copy of the account to whoever reads the file.

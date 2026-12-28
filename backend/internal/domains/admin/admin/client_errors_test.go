@@ -1,3 +1,5 @@
+//go:build integration
+
 package admin
 
 import (
@@ -37,14 +39,6 @@ func TestClientErrorWindowNeverPassesClientInput(t *testing.T) {
 		}
 	}
 }
-
-type clientErrorsDenyAuth struct{ p *identitykit.Profile }
-
-func (a clientErrorsDenyAuth) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
-	return a.p, 0, ""
-}
-
-func (clientErrorsDenyAuth) StartImpersonation(context.Context, string) error { return nil }
 
 // The crash table holds URLs, stacks and user agents from real visitors — the
 // read side must stay behind the admin gate for every role short of one.

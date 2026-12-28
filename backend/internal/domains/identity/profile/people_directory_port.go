@@ -100,6 +100,7 @@ func (r *Repository) DirectoryProfileByID(ctx context.Context, profileID string)
 func (r *Repository) ProfileEmailStatus(ctx context.Context, profileID string) (email string, verified, found bool, err error) {
 	trimmed := strings.TrimSpace(profileID)
 	if _, perr := uuid.Parse(trimmed); perr != nil {
+		//nolint:nilerr // malformed profile UUID is not found
 		return "", false, false, nil
 	}
 	err = r.db.Pool().QueryRow(ctx, `

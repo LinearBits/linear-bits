@@ -66,6 +66,7 @@ func newGitHubProviderFromEnv() GitHubProvider {
 		},
 		oauth: oauth2.Config{
 			ClientID: clientID, ClientSecret: clientSecret, RedirectURL: redirectURL,
+			//nolint:gosec // G101: public GitHub OAuth endpoints, not credentials.
 			Endpoint: oauth2.Endpoint{
 				AuthURL:  "https://github.com/login/oauth/authorize",
 				TokenURL: "https://github.com/login/oauth/access_token",

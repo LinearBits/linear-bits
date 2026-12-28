@@ -336,6 +336,7 @@ func serveUnsubscribe(
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 	var parseErr error
 	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		//nolint:gosec // G120: r.Body is bounded by http.MaxBytesReader above.
 		parseErr = r.ParseMultipartForm(4 << 10)
 	} else {
 		parseErr = r.ParseForm()

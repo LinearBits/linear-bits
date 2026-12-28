@@ -77,16 +77,15 @@ func newCatalogSnapshot(catalog []ContentCourse) *catalogSnapshot {
 		difficultyByItem: map[string]string{},
 		itemByID:         map[string]catalogItemRef{},
 	}
-	for ci := range catalog {
-		for ti := range catalog[ci].Topics {
+	for _, course := range catalog {
+		for _, topic := range course.Topics {
 			rank := 0
-			items := catalog[ci].Topics[ti].Items
-			for ii := range items {
-				it := &items[ii]
-				courseID := courseIDOf(catalog[ci].ID, it)
+			for ii := range topic.Items {
+				it := &topic.Items[ii]
+				courseID := courseIDOf(course.ID, it)
 				topicID := it.TopicID
 				if topicID == "" {
-					topicID = catalog[ci].Topics[ti].ID
+					topicID = topic.ID
 				}
 				s.itemByID[it.ID] = catalogItemRef{
 					ID: it.ID, Kind: it.Kind, CourseID: courseID, TopicID: topicID,
@@ -95,7 +94,7 @@ func newCatalogSnapshot(catalog []ContentCourse) *catalogSnapshot {
 					continue
 				}
 				s.itemRanks[it.ID] = rank
-				s.courseByItem[it.ID] = courseIDOf(catalog[ci].ID, it)
+				s.courseByItem[it.ID] = courseIDOf(course.ID, it)
 				if it.Difficulty != nil && *it.Difficulty != "" {
 					s.difficultyByItem[it.ID] = *it.Difficulty
 				}

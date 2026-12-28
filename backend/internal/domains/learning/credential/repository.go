@@ -123,6 +123,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 		issuedAt       pgtype.Timestamptz
 		revokedAt      pgtype.Timestamptz
 	)
+	//nolint:gosec // G101: SQL query string, not a credential.
 	const selectCredential = `
 		select id::text, public_slug, status, attested_by_profile_id, issued_at, revoked_at
 		from learn.credentials
@@ -204,6 +205,7 @@ func (r *Repository) Issue(ctx context.Context, p IssueParams) (*Credential, err
 	return out, nil
 }
 
+//nolint:gosec // G101: SQL query string, not a credential.
 const credentialColumns = `
 		select c.id::text, c.subject_kind, ce.subject_id, ce.content_version, c.status,
 		       c.public_slug, c.signing_key_id, c.attested_by_profile_id, c.issued_at, c.revoked_at

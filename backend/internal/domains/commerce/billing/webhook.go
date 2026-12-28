@@ -236,6 +236,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 	case "checkout.session.completed", "checkout.session.async_payment_succeeded":
 		var sess stripe.CheckoutSession
 		if err := json.Unmarshal(event.Data.Raw, &sess); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		// Re-fetch at the SDK API version so payment_status / subscription /
@@ -265,6 +266,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 	case "checkout.session.async_payment_failed":
 		var sess stripe.CheckoutSession
 		if err := json.Unmarshal(event.Data.Raw, &sess); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		slog.WarnContext(r.Context(), "billing: async checkout payment failed", "session", sess.ID)
@@ -272,6 +274,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 	case "customer.subscription.created", "customer.subscription.updated":
 		var sub stripe.Subscription
 		if err := json.Unmarshal(event.Data.Raw, &sub); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		eventAt := time.Unix(event.Created, 0).UTC()
@@ -291,6 +294,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 	case "customer.subscription.deleted":
 		var sub stripe.Subscription
 		if err := json.Unmarshal(event.Data.Raw, &sub); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		// Re-fetch so customer/metadata resolve even when the deleted event is
@@ -336,12 +340,14 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		// so this branch cannot make Stripe retry the event.
 		var sub stripe.Subscription
 		if err := json.Unmarshal(event.Data.Raw, &sub); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		h.notifyTrialWillEnd(r.Context(), &sub)
 	case "invoice.payment_failed":
 		var inv stripe.Invoice
 		if err := json.Unmarshal(event.Data.Raw, &inv); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		var eventAt time.Time
@@ -395,6 +401,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 	case "charge.refunded":
 		var ch stripe.Charge
 		if err := json.Unmarshal(event.Data.Raw, &ch); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		if h.secret != "" && ch.ID != "" {
@@ -417,6 +424,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 	case "charge.dispute.created":
 		var dispute stripe.Dispute
 		if err := json.Unmarshal(event.Data.Raw, &dispute); err != nil {
+			//nolint:nilerr // 400 rejects malformed Stripe payload without retry
 			return http.StatusBadRequest, nil
 		}
 		if dispute.Charge == nil || dispute.Charge.ID == "" {

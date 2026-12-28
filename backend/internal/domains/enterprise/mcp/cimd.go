@@ -75,11 +75,13 @@ func fetchCIMDClient(ctx context.Context, clientID string, httpClient *http.Clie
 	if httpClient == nil {
 		httpClient = mcp.NewSafeHTTPClient(false, 8*time.Second)
 	}
+	//nolint:gosec // G704: clientID passed mcp.ValidateExternalURL above and client blocks private IPs.
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, clientID, nil)
 	if err != nil {
 		return nil, errInvalidCIMD
 	}
 	req.Header.Set("Accept", "application/json")
+	//nolint:gosec // G704: httpClient enforces SSRF-safe dial checks via mcp.NewSafeHTTPClient.
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%w: fetch failed", errInvalidCIMD)
