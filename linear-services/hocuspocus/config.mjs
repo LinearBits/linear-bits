@@ -57,6 +57,7 @@ export const RELAY_SETTINGS = Object.freeze([
   'HOCUSPOCUS_MAX_PREAUTH_SOCKETS',
   'HOCUSPOCUS_MAX_PREAUTH_SOCKETS_PER_IP',
   'HOCUSPOCUS_TRUST_PROXY_HEADERS',
+  'HOCUSPOCUS_LOG_FORMAT',
   'HOCUSPOCUS_MESSAGE_BYTES_PER_SEC',
   'HOCUSPOCUS_MESSAGES_PER_SEC',
   'HOCUSPOCUS_AWARENESS_BYTES_PER_SEC',
@@ -166,6 +167,7 @@ export function readRelayConfig(env) {
       PREAUTH_SOCKETS_PER_IP,
     ),
     trustProxyHeaders: !/^(false|0|no)$/i.test(trimmed(env.HOCUSPOCUS_TRUST_PROXY_HEADERS)),
+    logFormat: trimmed(env.HOCUSPOCUS_LOG_FORMAT).toLowerCase() === 'text' ? 'text' : 'json',
     messageBytesPerSec: resolveIntSetting(
       env.HOCUSPOCUS_MESSAGE_BYTES_PER_SEC,
       MESSAGE_BYTES_PER_SEC,

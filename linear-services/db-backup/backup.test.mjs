@@ -30,7 +30,7 @@ function fakeBin(root, { headSize = '4096', lsOutput = '', failReport = false, f
   );
   executable(
     join(bin, 'psql'),
-    `#!/usr/bin/env bash\n${guard}[[ "$PGPASSWORD" == dummy-secret ]] || exit 91\nprintf 'psql %s\\n' "$*" >> ${JSON.stringify(log)}\n${failReport ? 'echo "no table" >&2; exit 3\n' : ''}`,
+    `#!/usr/bin/env bash\n${guard}[[ "$PGPASSWORD" == dummy-secret ]] || exit 91\nsql="$(cat)"\nprintf 'psql %s [stdin=%s]\\n' "$*" "$(printf '%s' "$sql" | tr '\\n' ' ')" >> ${JSON.stringify(log)}\n${failReport ? 'echo "no table" >&2; exit 3\n' : ''}`,
   );
   executable(
     join(bin, 'age'),
@@ -135,7 +135,7 @@ test('tells the app about a published backup, and only costs the warning when it
     assert.equal((calls.match(/^psql /gm) ?? []).length, 1);
     assert.match(
       calls,
-      /'hosted', to_timestamp\(\d+\), now\(\), true, false, 4096, 'linear-pad-\d{8}T\d{6}Z-[0-9a-f]{16}\.dump\.age'/,
+      /^psql -v ON_ERROR_STOP=1 -v started=\d+ -v size=4096 -v name=linear-pad-\d{8}T\d{6}Z-[0-9a-f]{16}\.dump\.age -q \[stdin=.*to_timestamp\(:'started'::bigint\), now\(\), true, false, :'size'::bigint, :'name'\);/m,
     );
     assert.ok(calls.indexOf('aws s3 cp s3:') < calls.indexOf('psql '));
     assert.doesNotMatch(calls, /heartbeat\/abc\/fail/);

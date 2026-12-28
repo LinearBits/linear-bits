@@ -46,3 +46,13 @@ test('SIGTERM flushes stores instead of exiting with the library handler', () =>
   const listenAt = server.lastIndexOf('await server.listen()');
   assert.ok(handlerAt !== -1 && listenAt !== -1 && handlerAt < listenAt);
 });
+
+test('production hocuspocus modules stay within the 600-line ceiling', () => {
+  const dir = fileURLToPath(new URL('.', import.meta.url));
+  const files = readdirSync(dir).filter((name) => name.endsWith('.mjs') && !name.endsWith('.test.mjs'));
+  assert.ok(files.length > 0);
+  for (const name of files) {
+    const loc = read(name).split('\n').length;
+    assert.ok(loc <= 600, `${name} has ${loc} lines (> 600)`);
+  }
+});

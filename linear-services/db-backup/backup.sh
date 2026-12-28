@@ -83,7 +83,7 @@ with_database() {
   # libpq treats PGDATABASE as a database name, not a connection URI.
   local database_url="$1"
   shift
-  DUMP_URL="$database_url" python3 - "$@" <<'PYTHON'
+  DUMP_URL="$database_url" python3 -c '
 import os
 import sys
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -108,7 +108,7 @@ except (KeyError, ValueError):
 for name in ("DATABASE_URL", "BACKUP_LEGACY_JOBS_DATABASE_URL"):
     os.environ.pop(name, None)
 os.execvp(sys.argv[1], sys.argv[1:])
-PYTHON
+' "$@"
 }
 
 # Dumps omit ownership/ACLs (--no-owner --no-acl). After restoring into a fresh
@@ -122,10 +122,12 @@ dump_database() {
 # database that cannot take the row only costs the warning, never the backup.
 report_backup() {
   local name="$1" size="$2" started="$3"
-  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -q -c "SET search_path TO erp, public;
-    INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
-    VALUES ('hosted', to_timestamp(${started}), now(), true, false, ${size}, '${name}')" >/dev/null \
+  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -v started="$started" -v size="$size" -v name="$name" -q <<'SQL' >/dev/null \
     || log "the app could not be told about this backup"
+SET search_path TO erp, public;
+INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
+VALUES ('hosted', to_timestamp(:'started'::bigint), now(), true, false, :'size'::bigint, :'name');
+SQL
 }
 
 backup_database() {
