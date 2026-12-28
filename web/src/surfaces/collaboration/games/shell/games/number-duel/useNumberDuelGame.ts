@@ -4,7 +4,7 @@ import { getArcadeStrings, useGamesLocale } from '../../locale';
 import { useGameRoom } from '../../net/useGameRoom';
 import { useGameChannel } from '../../net/useGameChannel';
 import { useMatchReporter } from '../../net/useMatchReporter';
-import { usePublishState } from '../../net/usePublishState';
+import { usePublishState } from '@linearbits/realtime';
 import {
   mergeNestedRoomState,
   readNestedRoomState,

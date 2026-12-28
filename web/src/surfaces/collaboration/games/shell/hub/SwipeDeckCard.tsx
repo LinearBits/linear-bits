@@ -5,7 +5,7 @@
 import type { CSSProperties } from 'react';
 import { InfoIcon, PlayIcon, StarIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, type GameLocale } from '../locale';
 import { gameCapacity, type GameDef } from '../types';
 import { localizedGameMeta } from '../gameMeta';

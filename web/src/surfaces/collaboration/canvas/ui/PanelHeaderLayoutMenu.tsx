@@ -4,7 +4,7 @@ import { LayoutGridIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useBoard, useBoardStore } from '@/surfaces/collaboration/board';
 import { cn } from '@/lib/utils/cn';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import {
   assignNodeToSlot,

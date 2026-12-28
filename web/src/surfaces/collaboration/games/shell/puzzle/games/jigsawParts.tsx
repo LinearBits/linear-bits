@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { NodeProps } from '@xyflow/react';
 import { PartyPopperIcon, ShuffleIcon, Wand2Icon } from 'lucide-react';
 import { formatPercent } from '@linearbits/sdk/ui';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../../locale';
 import { CatArt, IMG_H, IMG_W, makeGeometry, piecePath } from '../catArt';
 import { TOOL_BTN, WIN_BTN, WinCard } from '../gameCanvas';

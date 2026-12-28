@@ -1,4 +1,4 @@
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 /**
  * Put a ready reason in the field. Words the operator typed stay: the ready one

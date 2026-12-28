@@ -14,7 +14,7 @@ import { publishItem } from '@linearbits/shared/api/contentApi';
 import { type ContentValidationResult } from '@linearbits/shared/api/learningContracts';
 import { type ApiContentCourse } from '@linearbits/shared/api/types';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console';

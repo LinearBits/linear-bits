@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { useCatalogItem } from '@/content/catalogStore';
 import { useCatalogItemAccess } from '@/surfaces/learning/learn/premium/CatalogItemGate';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import type { IdeaNote } from './ideaBoardDocument';
 import { trapDialogTab } from './ideaCardBodyKit';
 import { IdeaNotesEditor } from './ideaCardNotesEditor';

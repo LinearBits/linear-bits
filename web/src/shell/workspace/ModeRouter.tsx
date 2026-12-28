@@ -16,7 +16,11 @@ import {
 } from './RuntimeErrorFallback';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 
-const ProblemPage = lazy(() => import('./ProblemPlayStage'));
+const ProblemPage = lazy(() =>
+  import('@/surfaces/learning/panels/problem/ProblemPage').then((m) => ({
+    default: m.ProblemPage,
+  })),
+);
 const CanvasStage = lazy(async () => {
   const [{ CanvasStage: Stage }, { ensurePanelNodeRegistered }] = await Promise.all([
     import('@/surfaces/collaboration/canvas/CanvasStage'),

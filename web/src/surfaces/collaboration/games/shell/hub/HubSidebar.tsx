@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { EmptyState, focusRing } from '@linearbits/sdk/ui';
 import { noMatchesEmpty } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
 import { gameCapacity, type GameDef } from '../types';

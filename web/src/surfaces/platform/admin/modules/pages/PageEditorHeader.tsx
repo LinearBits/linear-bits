@@ -12,7 +12,7 @@ import {
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { btnCls, dangerCls, primaryBtnCls, UnsavedPill } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 interface PageEditorHeaderProps {
   draft: PageRecord;

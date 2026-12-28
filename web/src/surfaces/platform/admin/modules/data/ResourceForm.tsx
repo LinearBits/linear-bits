@@ -10,7 +10,7 @@ import {
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { fieldLabel, singularLabel } from './dataUi';
 import {
   createResource,

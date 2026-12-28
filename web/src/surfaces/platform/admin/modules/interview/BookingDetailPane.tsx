@@ -1,5 +1,5 @@
 import { CalendarClockIcon, CheckCircle2Icon, VideoIcon, XCircleIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, dangerCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';

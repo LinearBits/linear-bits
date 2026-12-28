@@ -16,10 +16,6 @@ type checkoutClientSecretResponse struct {
 	SessionID    string `json:"session_id"`
 }
 
-type creditPacksResponse struct {
-	Packs []CreditPack `json:"packs"`
-}
-
 type billingPortalResponse struct {
 	URL string `json:"url"`
 }

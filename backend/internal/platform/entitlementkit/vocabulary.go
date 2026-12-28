@@ -65,7 +65,6 @@ const (
 	FlagVideoCreatives   = "video_creatives"
 	FlagLearn            = "learn"
 	FlagGames            = "games"
-	FlagDojo             = "dojo"
 	FlagPlans            = "plans"
 	FlagResumes          = "resumes"
 	FlagJobtrace         = "jobtrace"
@@ -97,7 +96,7 @@ const (
 // every Pro subscriber holds. billing.TestFeatureKeysMatchEntitlementFlags
 // fails the build if the two lists diverge again.
 var AllFlags = []string{
-	FlagCanvas, FlagVideoCreatives, FlagLearn, FlagGames, FlagDojo, FlagPlans, FlagResumes,
+	FlagCanvas, FlagVideoCreatives, FlagLearn, FlagGames, FlagPlans, FlagResumes,
 	FlagJobtrace, FlagAutoApply, FlagAIResume, FlagUnlimitedAI,
 	FlagPrioritySupport, FlagNewFeatures, FlagPremiumContent, FlagProblemScenes,
 	FlagDebugTrace, FlagMemorization, FlagExtraSolutions, FlagScheduling,

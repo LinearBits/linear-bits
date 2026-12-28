@@ -76,7 +76,7 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 		row := planFeatureRow{
 			Key: def.Key, ServiceID: def.ServiceID, DisplayName: def.DisplayName,
 			Description: def.Description, Active: def.Active,
-			FeatureSurface: entitlementkit.FeatureSurfaceFor(def.Key, def.ServiceID),
+			FeatureSurface: entitlementkit.FeatureSurfaceFor(def.Key),
 			Plans:          map[string]bool{}, Offers: map[string]bool{},
 		}
 		for _, rule := range rules {
@@ -178,7 +178,7 @@ func validatePlanFeatureUpdate(key string, body planFeatureUpdate) error {
 			return fmt.Errorf("offer id is required")
 		}
 	}
-	surface := entitlementkit.FeatureSurfaceFor(key, "")
+	surface := entitlementkit.FeatureSurfaceFor(key)
 	if body.Active != nil && surface.ActiveLocked != "" {
 		return fmt.Errorf("%s cannot be switched on or off here. %s", key, surface.ActiveLocked)
 	}

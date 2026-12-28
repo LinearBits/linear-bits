@@ -44,8 +44,8 @@ const personalRoom = vi.hoisted(() => ({ code: null as string | null }));
 
 vi.mock('../../platform', () => ({ getPersonalRoomCode: () => personalRoom.code }));
 
-vi.mock('../net/gameServer', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../net/gameServer')>();
+vi.mock('@linearbits/realtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@linearbits/realtime')>();
   return { ...actual, hasConfiguredServer: () => true };
 });
 

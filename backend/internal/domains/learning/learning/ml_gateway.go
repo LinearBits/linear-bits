@@ -77,20 +77,11 @@ var mlAnomalyMetrics = []string{
 	"signups", "attempts", "submissions", "active_learners", "client_errors", "feedback",
 }
 
-// padMLRawClient is the pass-through surface of *padml.Client. It is kept apart
-// from PadMLClient so the many typed test stubs of that interface stay valid;
-// a configured client that lacks it reads as "not configured" here.
-type padMLRawClient interface {
-	PredictRaw(ctx context.Context, module string, payload any) (json.RawMessage, error)
-	Models(ctx context.Context) (json.RawMessage, error)
-}
-
-func (h *Handler) padMLRaw() padMLRawClient {
+func (h *Handler) padMLRaw() PadMLClient {
 	if h.padML == nil || !h.padML.Available() {
 		return nil
 	}
-	raw, _ := h.padML.(padMLRawClient)
-	return raw
+	return h.padML
 }
 
 // mlAttempt is the spec's shared `attempt` object.
@@ -294,7 +285,7 @@ func withMLBudget(ctx context.Context, budget time.Duration, shed bool) (context
 }
 
 func (h *Handler) callPadML(
-	ctx context.Context, client padMLRawClient, module string, payload any, budget time.Duration, shed bool,
+	ctx context.Context, client PadMLClient, module string, payload any, budget time.Duration, shed bool,
 ) (json.RawMessage, error) {
 	mlCtx, cancel := withMLBudget(ctx, budget, shed)
 	defer cancel()

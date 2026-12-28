@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRightIcon, CheckIcon, LandmarkIcon, XIcon } from 'lucide-react';
 import { track, type BlindspotQuestionId } from '@/lib/analytics/track';
-import { freeRoomEntryHref } from '@/surfaces/marketing/home/walkRoomHref';
+import { freeRoomEntryHref } from '@/lib/navigation/walkRoomHref';
 import { CtaLink } from '@/surfaces/marketing/home/landingLinks';
 import {
   problemRoom,

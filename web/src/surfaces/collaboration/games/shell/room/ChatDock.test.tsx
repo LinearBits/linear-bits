@@ -23,7 +23,8 @@ vi.mock('../net/useGameRoom', () => ({
   useGameRoom: () => ({ self: { id: 'host', name: 'Hana', role: 'host' } }),
 }));
 
-vi.mock('../net/useRoomComms', () => ({
+vi.mock('@linearbits/realtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@linearbits/realtime')>()),
   useRoomComms: () => comms,
   chatAuthorKey: (peer: { id: string }) => peer.id,
 }));

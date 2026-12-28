@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
 import {
   BOOK_THEMES,

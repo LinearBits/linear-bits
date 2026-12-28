@@ -42,7 +42,7 @@ vi.mock('../mobileSession', () => ({
   loadMobileSession: () => sessionRef.current,
   saveMobileSession,
 }));
-vi.mock('@/components/shared', () => ({ SwipeHint: () => null }));
+vi.mock('@linearbits/shared/ui/SwipeHint', () => ({ SwipeHint: () => null }));
 vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', async () => {
   const { createContext } = await import('react');
   return {

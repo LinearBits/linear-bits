@@ -255,8 +255,8 @@ func TestRecommendationsUnchangedWithoutSignals(t *testing.T) {
 		pad  func() PadMLClient
 	}{
 		{name: "pad not configured", pad: func() PadMLClient { return nil }},
-		{name: "typed client without the raw surface", pad: func() PadMLClient {
-			return stubPadMLEchoes{available: true}
+		{name: "pad disabled", pad: func() PadMLClient {
+			return &stubPadMLRaw{available: false}
 		}},
 	}
 	for _, tc := range cases {

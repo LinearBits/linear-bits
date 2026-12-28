@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { FilterIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { SORT_OPTIONS, type AccountFilterValues } from './usersUrlState';
 
 export function AccountFilters({

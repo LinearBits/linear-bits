@@ -8,7 +8,7 @@ import {
   PlusIcon,
   Trash2Icon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { StatCard } from '@admin/shell/StatCard';

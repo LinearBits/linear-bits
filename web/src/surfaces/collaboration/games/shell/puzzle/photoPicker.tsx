@@ -10,7 +10,7 @@ import { announce, ConfirmDialog, focusRing } from '@linearbits/sdk/ui';
 import { rescueFocus } from '@linearbits/sdk/ui';
 import { PageGrid } from '@linearbits/sdk/ui';
 import { formatDate } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { CatArt, IMG_H, IMG_W } from './catArt';
 import {

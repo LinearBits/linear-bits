@@ -6,16 +6,16 @@
 import { useId } from 'react';
 import { ArrowLeftIcon, EyeIcon, PlayIcon, TrophyIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { usePlayCue } from '../../lib/utils/audio';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
-import { useRoomComms } from '../net/useRoomComms';
+import { useRoomComms } from '@linearbits/realtime';
 import { gameCapacity, type GameDef } from '../types';
 import { localizedGameMeta } from '../gameMeta';
 import { gameAccentColor } from '../gamePresentation';
 import { Glyph, TouchButton } from '../ui/gamesUi';
-import { Avatar } from '../ui/Avatar';
+import { Avatar } from '../../design/components/Avatar';
 import { patchRoomState } from '../room/roomState';
 
 /** Wall-clock ms from host start until countdown reaches GO (3 × 700ms ticks). */

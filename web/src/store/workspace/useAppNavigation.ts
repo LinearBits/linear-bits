@@ -24,7 +24,7 @@ import { useOptionalEntitlements } from '@linearbits/shared/billing/Entitlements
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { hasStaffEntitlements } from '@linearbits/shared/permissions';
 import { effectivePlanId, planHeldDuringOutage } from '@/platform/api/billingApi';
-import type { PlanId } from '@/platform/api/types';
+import type { PlanId } from '@linearbits/shared/api/types';
 import { initialBrowseFromHash } from '@/store/navigation/browseNavigation';
 import {
   isUnknownCatalogItem,

@@ -1,9 +1,9 @@
 import { useId, useRef, useState } from 'react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { Avatar } from '../../ui/Avatar';
+import { Avatar } from '../../../design/components/Avatar';
 import { CountdownRing } from '../../ui/effects';
 import { TouchButton, TurnBadge } from '../../ui/gamesUi';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { usePlayCue } from '../../../lib/utils/audio';
 import { BRAND_INK, EYEBROW, FROST_CARD, MATCH_TONE, TAP_MOTION, TILE } from '../shared/chrome';
 import { useReclaimFocus } from '../shared/a11y';

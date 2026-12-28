@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Btn, Field } from '@/components/shared/formControls';
+import { Btn, Field } from '@linearbits/shared/ui/formControls';
 
 const DIRECTIONS = ['up', 'down', 'up-down', 'down-up'] as const;
 type ArpeggiatorDirection = (typeof DIRECTIONS)[number];

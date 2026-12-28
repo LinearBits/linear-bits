@@ -18,7 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { bookingIcsUrl, type CalendlyBooking, type CalendlyEventType } from '@/platform';
 import {
   BOOKING_STATUS_META,

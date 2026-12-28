@@ -1,5 +1,5 @@
 import type { Node, NodeProps } from '@xyflow/react';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { CatArt, IMG_H, IMG_W } from '../catArt';
 import type { TileFlowNode } from './slidingLib';
 

@@ -19,7 +19,7 @@ vi.mock('@/lib/siteConfig', async (importOriginal) => {
   return { ...actual, isFeatureEnabled: () => false };
 });
 
-import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
+import { DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import { RouteGuard, type RouteEntry } from './routes';
 
 const mounted = vi.fn();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarXIcon, TriangleAlertIcon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import {
   cancelBookingByToken,
   fetchManageSlots,

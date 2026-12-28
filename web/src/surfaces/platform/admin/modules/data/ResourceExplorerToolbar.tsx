@@ -11,7 +11,7 @@ import {
   UploadIcon,
   XIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';

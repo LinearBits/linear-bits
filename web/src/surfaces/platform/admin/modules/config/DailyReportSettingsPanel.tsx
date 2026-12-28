@@ -23,7 +23,7 @@ import {
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useIsPlatformOwner } from '@admin/shell/useAdminPermission';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { READABLE_DATE_TIME, dateTimeFormat } from '@admin/lib/format';
 import {
   fetchDailyPlatformReport,

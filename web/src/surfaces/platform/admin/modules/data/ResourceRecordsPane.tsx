@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, Table2Icon, Trash2Icon, XIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
   dangerCls,

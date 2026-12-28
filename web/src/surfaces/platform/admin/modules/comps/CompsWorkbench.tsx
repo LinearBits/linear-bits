@@ -11,7 +11,7 @@ import { AdminConsoleCanvas } from '@admin/shell/console';
 import { btnCls, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
 import {

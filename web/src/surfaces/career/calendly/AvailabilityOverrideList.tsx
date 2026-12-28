@@ -1,5 +1,5 @@
 import { Trash2Icon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import type { CalendlyOverride } from '@/platform/api/calendlyApi';
 import { formatDateKey, minutesToHHMM } from './calendlyUi';
 

@@ -11,7 +11,7 @@ import {
   type PlatformResult,
 } from '@/platform/api/platformClient';
 import { accountStandingKey } from '@/platform/session/accountStanding';
-import type { Profile } from '@/platform/api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 import {
   AuthContext,
   type AuthApi,

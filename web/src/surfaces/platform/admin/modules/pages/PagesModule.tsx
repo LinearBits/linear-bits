@@ -15,7 +15,7 @@ import {
 } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   addChildBlock,
   findBlockInRoot,

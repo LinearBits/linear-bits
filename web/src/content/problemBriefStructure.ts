@@ -1,4 +1,4 @@
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 
 export function stripInlineMarkdownMarkers(value: string): string {
   return value.replace(/`([^`]+)`/g, '$1').replace(/\*\*(\S(?:[^*]*\S)?)\*\*/g, '$1');

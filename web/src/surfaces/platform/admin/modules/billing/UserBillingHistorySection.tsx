@@ -4,7 +4,7 @@ import { userBillingHistoryQuery } from '@/platform/api/queries/adminBillingQuer
 import { RefreshCwIcon } from 'lucide-react';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { AdminTabs } from '@admin/shell/AdminTabs';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 
 type HistoryTab = 'events' | 'grants' | 'promos' | 'ledger';

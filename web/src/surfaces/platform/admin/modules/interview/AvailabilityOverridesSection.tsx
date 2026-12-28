@@ -1,5 +1,5 @@
 import { Trash2Icon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import type { AdminAvailability } from './schedulingApi';
 import { minuteToTime } from './schedulingShared';

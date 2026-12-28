@@ -32,7 +32,7 @@ import { UserWorkspacePane, type UserDetailTab } from './UserWorkspacePane';
 import { UsersSelectionBar } from './UsersSelectionBar';
 import { buildUsersPageTabs, type UsersPageTab } from './usersWorkbenchTabs';
 import { useUsersExport } from './useUsersExport';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useAuth } from '@admin/shell/adminAuth';
 import { useGuardedAction } from '@admin/shell/navigationGuard';

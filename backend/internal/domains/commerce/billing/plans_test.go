@@ -36,20 +36,6 @@ func TestEffectivePlanID(t *testing.T) {
 	if got := EffectivePlanIDAt(PlanPro, "active", &past, now); got != PlanPro {
 		t.Fatalf("stripe active ignores period end => %s", got)
 	}
-	if got := MonthlyApplyCredits(PlanPro, "comp"); got != 200 {
-		t.Fatalf("comp pro credits => %d, want 200", got)
-	}
-	// MonthlyApplyCredits' tiering itself is independent of catalog features
-	// (only reachable via a custom catalog on this Learn-only service).
-	if got := MonthlyApplyCredits(PlanStarter, "active"); got != 5 {
-		t.Fatalf("starter credits => %d, want 5", got)
-	}
-	if got := MonthlyApplyCredits(PlanFree, "none"); got != 5 {
-		t.Fatalf("free credits => %d, want 5", got)
-	}
-	if got := MonthlyApplyCredits(PlanPro, "canceled"); got != 5 {
-		t.Fatalf("canceled pro credits => %d, want 5 (falls back to free allotment)", got)
-	}
 }
 
 // defaultCatalogHas reads the DB-outage fallback catalog for an effective plan.
@@ -149,17 +135,6 @@ func TestDunningKeepsThePlanUntilTheCollectedPeriodEnds(t *testing.T) {
 		})
 	}
 
-}
-
-func TestExpiredCompCreditsAndFeatures(t *testing.T) {
-	past := time.Now().UTC().Add(-time.Hour)
-	future := time.Now().UTC().Add(24 * time.Hour)
-	if got := MonthlyApplyCreditsAt(PlanPro, "comp", &past); got != 5 {
-		t.Fatalf("expired comp credits => %d want 5", got)
-	}
-	if got := MonthlyApplyCreditsAt(PlanPro, "comp", &future); got != 200 {
-		t.Fatalf("active timed comp credits => %d want 200", got)
-	}
 }
 
 // TestDefaultCatalogMirrorsPersonalizationMigration pins the DB-outage catalog

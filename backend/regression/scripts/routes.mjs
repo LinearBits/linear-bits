@@ -167,7 +167,6 @@ export function allowsServiceUnavailable(route) {
     '/api/auth/otp/',
     '/api/auth/wallet/',
     '/api/billing/checkout',
-    '/api/billing/credits/checkout',
     '/api/billing/addons',
     '/api/billing/portal',
     '/api/billing/webhook',
@@ -186,8 +185,5 @@ export function allowsServiceUnavailable(route) {
 }
 
 export function allowsMethodNotAllowed(route) {
-  return (
-    (route.method === 'GET' && route.pattern === '/api/learning/echoes') ||
-    (route.method === 'DELETE' && route.pattern === '/api/problem-canvases/{itemId}')
-  );
+  return route.method === 'DELETE' && route.pattern === '/api/problem-canvases/{itemId}';
 }

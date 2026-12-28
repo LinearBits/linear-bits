@@ -1,1 +1,0 @@
-export { SwipeHint } from './SwipeHint';

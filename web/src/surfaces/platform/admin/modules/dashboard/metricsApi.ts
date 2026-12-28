@@ -12,16 +12,6 @@ export interface AdminMetrics {
   generatedAt: string;
   users: { total: number; new7d: number; prev7d: number; admins: number };
   /**
-   * Plan-population counts. `paid` counts profiles on a paid plan_id, which
-   * includes trialing and comped accounts — `ops.revenue.payingActive` is the
-   * billed population.
-   *
-   * `mrrCents` used to live here as a hardcoded $2/$5 per month and is gone: it
-   * predated Pro being $17 and ignored the billing cycle entirely. Revenue reads
-   * from `ops.revenue` only.
-   */
-  billing: { starter: number; pro: number; paid: number };
-  /**
    * The customer-operations block. `ops.revenue.mrrCents` prices from the live
    * plan catalog, against the cycle each subscriber actually bought, and excludes
    * trialing/comped accounts. `ops.revenue.mrrUnpriced` counts active
@@ -282,7 +272,6 @@ export type MetricsResult = { ok: true; data: AdminMetrics } | { ok: false; erro
 function normalizeMetrics(data: AdminMetrics | null): MetricsResult {
   if (
     !data?.users ||
-    !data.billing ||
     !data.content ||
     !data.pages ||
     !data.health ||

@@ -12,7 +12,7 @@ import {
   Share2Icon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import type { CalendlyEventType } from '@/platform/api/calendlyApi';
 import { CalChip, InterviewBadge, durationLabel, publicBookingUrl } from './calendlyUi';
 

@@ -221,11 +221,6 @@ function sameDeploymentUrl(path = ''): string {
   return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
-/** The admin console (`/admin`). */
-export function adminAppUrl(path = ''): string {
-  return sameDeploymentUrl(path);
-}
-
 /** Games now live in the ERP (`/erp/games`); legacy paths stay on this origin. */
 export function gamesAppUrl(path = ''): string {
   return sameDeploymentUrl(path);
@@ -241,14 +236,6 @@ export function companyAppUrl(path = ''): string {
   return sameDeploymentUrl(path);
 }
 
-/** Animation Hub is a Learn route. Extra path segments stay on that page. */
-export function animationsAppUrl(path = ''): string {
-  const extra = path ? (path.startsWith('/') ? path : `/${path}`) : '';
-  const hub = `/learn/animation-hub${extra}`;
-  if (typeof location === 'undefined') return `http://localhost:4321${hub}`;
-  return `${trimTrailingSlash(location.origin)}${hub}`;
-}
-
 /** Jobs (`/jobs`) is a Learn route on this origin. */
 export function linearJobAppUrl(path = ''): string {
   return sameDeploymentUrl(path);
@@ -259,11 +246,9 @@ export function knownAppOrigins(): readonly string[] {
   const origins = new Set<string>();
   for (const base of [
     publicAppUrl(),
-    adminAppUrl(),
     gamesAppUrl(),
     memoryAppUrl(),
     companyAppUrl(),
-    animationsAppUrl(),
     linearJobAppUrl(),
   ]) {
     try {

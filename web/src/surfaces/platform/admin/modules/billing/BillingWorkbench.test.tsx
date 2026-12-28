@@ -12,7 +12,6 @@ import { AdminNavigationGuard } from '@admin/shell/navigationGuard';
 import { useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { AdminDetailHost } from '@admin/shell/detail/AdminDetailHost';
 import { BillingWorkbench } from './BillingWorkbench';
-import { fetchCreditPacksResult } from './billingCatalogApi';
 import { fetchAdminMetrics } from '@admin/modules/dashboard/metricsApi';
 
 vi.mock('@admin/shell/console', async () => {
@@ -110,7 +109,6 @@ const canModule = vi.hoisted(() => vi.fn());
 vi.mock('./usePlanOptions', () => ({ usePlanOptions: usePlanOptionsMock }));
 
 vi.mock('./billingCatalogApi', () => ({
-  fetchCreditPacksResult: vi.fn(),
   readSharedAdminBillingCatalog: vi.fn(async () => null),
 }));
 
@@ -209,7 +207,6 @@ describe('BillingWorkbench', () => {
       entitlements: [],
       offers: [],
     });
-    vi.mocked(fetchCreditPacksResult).mockResolvedValue({ ok: true, status: 200, data: [] });
   });
 
   afterEach(() => {
@@ -538,26 +535,6 @@ describe('BillingWorkbench', () => {
     expect(screen.getByTestId('billing-user').getAttribute('data-assignable')).toBe('free,pro');
   });
 
-  it('renders the pack title the API sends and omits a credit count it does not', async () => {
-    // `/api/billing/credits/packs` returns a title and a price; the panel used
-    // to print the title-less id plus an undefined count (" credits · $9.00").
-    vi.mocked(fetchCreditPacksResult).mockResolvedValue({
-      ok: true,
-      status: 200,
-      data: [{ id: 'credits-50', title: 'Starter credits', price_cents: 900 }],
-    });
-
-    render(
-      <MemoryRouter>
-        <BillingWorkbench />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('Starter credits')).toBeTruthy();
-    expect(screen.getByText('$9.00')).toBeTruthy();
-    expect(screen.queryByText(/credits ·/)).toBeNull();
-  });
-
   it('reads the plan catalog this admin is allowed to read', async () => {
     // GET /api/admin/billing/catalog is CanViewBillingCatalog, a grant separate
     // from billing: asking for the admin audience without it 403s and the plan
@@ -669,44 +646,6 @@ describe('BillingWorkbench', () => {
     vi.mocked(listAdminUsers).mockResolvedValueOnce({ rows: [ada], total: 1 });
     fireEvent.click(screen.getByRole('button', { name: 'Search' }));
     expect(await screen.findByText('1–1 of 1')).toBeTruthy();
-  });
-
-  it('reports a failed credit-packs read instead of calling it an empty catalog', async () => {
-    vi.mocked(fetchCreditPacksResult).mockResolvedValue({
-      ok: false,
-      status: 502,
-      error: 'credit packs unavailable',
-    });
-
-    render(
-      <MemoryRouter>
-        <BillingWorkbench />
-      </MemoryRouter>,
-    );
-
-    expect(await screen.findByText('credit packs unavailable')).toBeTruthy();
-    expect(screen.queryByText('No credit packs configured.')).toBeNull();
-  });
-
-  it('names the permission wall on a 403 rather than reporting a broken server', async () => {
-    vi.mocked(fetchCreditPacksResult).mockResolvedValue({
-      ok: false,
-      status: 403,
-      error: 'forbidden',
-    });
-
-    render(
-      <MemoryRouter>
-        <BillingWorkbench />
-      </MemoryRouter>,
-    );
-
-    expect(
-      await screen.findByText('Credit packs unavailable: your role may not read them.'),
-    ).toBeTruthy();
-    // The server's bare "forbidden" is what made a 403 look like every other failure.
-    expect(screen.queryByText('forbidden')).toBeNull();
-    expect(screen.queryByText('No credit packs configured.')).toBeNull();
   });
 
   it('sends the subscription status filter, with past due one click away', async () => {

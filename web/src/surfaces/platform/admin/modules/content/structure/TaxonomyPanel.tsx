@@ -19,7 +19,7 @@ import { useDraft } from '@admin/lib/useDraft';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { useToast } from '@admin/shell/ToastProvider';
 import { ConfirmDialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { Field, inputCls, slugify, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
 import { useConfirmAction, useDiscardGuard } from '../adminUi';
 import {

@@ -20,7 +20,6 @@ const (
 	FeatureVideoCreatives   = "video_creatives"
 	FeatureLearn            = "learn"
 	FeatureGames            = "games"
-	FeatureDojo             = "dojo"
 	FeaturePlans            = "plans"
 	FeatureResumes          = "resumes"
 	FeatureJobs             = "jobtrace"
@@ -88,7 +87,6 @@ func defaultCatalog() []Plan {
 			Features: []string{
 				FeatureCanvas,
 				FeatureLearn,
-				FeatureDojo,
 				FeaturePremiumContent,
 				FeatureScheduling,
 				FeatureMemorization,
@@ -106,7 +104,6 @@ func defaultCatalog() []Plan {
 			Features: []string{
 				FeatureCanvas,
 				FeatureLearn,
-				FeatureDojo,
 				FeaturePremiumContent,
 				FeatureScheduling,
 				FeatureMemorization,
@@ -128,7 +125,6 @@ func defaultCatalog() []Plan {
 				FeatureVideoCreatives,
 				FeatureLearn,
 				FeatureGames,
-				FeatureDojo,
 				FeaturePlans,
 				FeatureResumes,
 				FeatureScheduling,
@@ -151,42 +147,6 @@ func defaultCatalog() []Plan {
 			Highlight: true,
 		},
 	}
-}
-
-// MonthlyApplyCredits is the number of assisted-apply credits granted per
-// billing cycle. Kits and cover letters don't consume credits — only the
-// assisted "Apply" action (POST .../submit and email apply) does. Free and
-// Starter get a small allotment to try it, Pro gets the full monthly quota.
-// Uses the *effective* plan, so a lapsed or canceled Pro subscription falls
-// back to the free allotment. NOTE: since defaultCatalog() no longer grants
-// FeatureAutoApply on linear-pad (that surface lives on linear-pad-jobs now),
-// this is only reachable when a custom DB-driven catalog re-enables the
-// feature — auto-apply lives on linear-pad-jobs now.
-func MonthlyApplyCredits(planID, subscriptionStatus string) int {
-	return MonthlyApplyCreditsAt(planID, subscriptionStatus, nil)
-}
-
-// MonthlyApplyCreditsAt is MonthlyApplyCredits with an optional comp period end
-// so expired comps seed the free allotment rather than Pro's.
-func MonthlyApplyCreditsAt(planID, subscriptionStatus string, periodEnd *time.Time) int {
-	switch EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, time.Now().UTC()) {
-	case PlanPro:
-		return 200
-	case PlanStarter, PlanFree:
-		return 5
-	default:
-		return 0
-	}
-}
-
-// CreditPack describes a one-time purchasable pack of assisted-apply
-// credits. PriceID is resolved from config at handler construction time —
-// a pack with an empty PriceID is not purchasable (Stripe env unset).
-type CreditPack struct {
-	ID         string `json:"id"`
-	Credits    int    `json:"credits"`
-	PriceCents int    `json:"price_cents"`
-	PriceID    string `json:"-"`
 }
 
 const retiredCreditPackID = "pack_50"

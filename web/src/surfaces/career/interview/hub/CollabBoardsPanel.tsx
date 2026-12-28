@@ -2,7 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { CalendarClockIcon, GraduationCapIcon, PlusIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { Tooltip } from '@linearbits/design/components';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useAuth } from '@/platform/session/authContext';
 import { useOptionalPremiumUpgrade } from '@/store/billing/premiumUpgradeContext';
 import { useCollabBridgeStore, type CollabToolkitPanelProps } from '@/store/collab';

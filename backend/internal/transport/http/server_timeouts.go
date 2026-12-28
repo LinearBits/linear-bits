@@ -96,7 +96,6 @@ func aiRouteTimeoutDuration() time.Duration {
 // timeout. Jobs routes declare their own budget (httproute.Budget).
 var aiRoutePrefixes = []string{
 	"/api/learning/ai",
-	"/api/learning/echoes",
 	"/api/learning/mastery",
 	"/api/learning/similar",
 	"/api/learning/misconceptions",

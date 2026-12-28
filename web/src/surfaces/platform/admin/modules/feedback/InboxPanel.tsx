@@ -36,7 +36,7 @@ import {
   Pager,
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { FeedbackTriageChip } from '@admin/modules/ml/FeedbackMlSignals';
 import { type FeedbackSignals } from '@admin/modules/ml/mlLabApi';
 import { TagInput } from './FeedbackTags';

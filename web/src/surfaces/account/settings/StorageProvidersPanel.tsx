@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { CloudIcon, ExternalLinkIcon, LockKeyholeIcon, Trash2Icon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { Notice } from '@linearbits/design/components';
 import { currentAccountSession } from '@/lib/session/accountSession';
 import { cn } from '@/lib/utils/cn';

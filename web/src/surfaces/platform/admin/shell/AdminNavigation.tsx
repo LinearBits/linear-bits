@@ -27,7 +27,7 @@ import {
   SidebarRowIcon,
   SidebarRowLabel,
 } from '@linearbits/design/ui/SidebarFrame';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { ADMIN_MODULE_GROUPS, ADMIN_OVERVIEW_TITLE, adminModules } from './adminRegistry';
 import { type AdminEnvironment } from './adminEnvironment';
 import { AdminSearchButton, EnvironmentChip } from './AdminHeaderControls';

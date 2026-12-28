@@ -28,7 +28,7 @@ import { Tooltip } from '@linearbits/design/components';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { cn } from '@/lib/utils/cn';
 import { countLabel, plural } from '@/lib/utils/plural';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { completionPercent } from '@/lib/utils/completionPercent';
 import { shortcutHint } from '@/lib/utils/keyboard';
 import { lineIndexAt, progress as progressOf } from '@linearbits/typealong/typeAlongEngine';

@@ -191,10 +191,10 @@ func (h *Handler) WebhookEnabled() bool {
 // Register mounts the billing surface.
 //
 // The `billing` release flag is a freeze on STARTING spend, not on ending or
-// repairing it. Exactly three routes close behind requireCheckoutEnabled —
-// POST /checkout, POST /credits/checkout, and POST /addons (engine_api.go) —
-// because those are the only ones that can charge a card or add a paid item to
-// a subscription. Everything else stays open on purpose:
+// repairing it. Exactly two routes close behind requireCheckoutEnabled —
+// POST /checkout and POST /addons (engine_api.go) — because those are the only
+// ones that can charge a card or add a paid item to a subscription. Everything
+// else stays open on purpose:
 //
 //   - POST /portal, DELETE /addons/{offer_id}: a customer must always be able
 //     to change their card, cancel, or drop an addon during a freeze. /portal
@@ -224,8 +224,8 @@ func (h *Handler) WebhookEnabled() bool {
 // customer could upgrade mid-freeze.
 //
 // Note the checkout gate on POST /addons runs BEFORE authentication, matching
-// /checkout and /credits/checkout: a signed-out caller gets the flag refusal
-// rather than 401. That leaks only the operator freeze state.
+// /checkout: a signed-out caller gets the flag refusal rather than 401. That
+// leaks only the operator freeze state.
 //
 // Add a route to the closed set only if it can begin a charge.
 func (h *Handler) Register(mux httproute.Router) {
@@ -235,8 +235,6 @@ func (h *Handler) Register(mux httproute.Router) {
 	mux.HandleFunc("POST /api/billing/portal", h.handlePortal)
 	h.registerCancelIntentRoutes(mux)
 	mux.HandleFunc("POST /api/billing/webhook", h.handleWebhook)
-	mux.HandleFunc("GET /api/billing/credits/packs", h.handleCreditPacks)
-	mux.HandleFunc("POST /api/billing/credits/checkout", h.handleCreditsCheckout)
 	billingAdmin := httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("forbidden"))
 	billingAdmin.HandleFunc("POST /api/billing/admin/resync/{id}", h.handleAdminResync)
 	h.registerSupportOpsRoutes(billingAdmin)
@@ -456,19 +454,6 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		URL:       url,
 		SessionID: sessionID,
 	})
-}
-
-func (h *Handler) handleCreditPacks(w http.ResponseWriter, r *http.Request) {
-	httputil.WriteJSON(w, http.StatusOK, creditPacksResponse{Packs: []CreditPack{}})
-}
-
-func (h *Handler) handleCreditsCheckout(w http.ResponseWriter, r *http.Request) {
-	if !h.requireCheckoutEnabled(w, r) {
-		return
-	}
-	// Apply credits live on linear-pad-jobs after cutover; pad must not sell packs
-	// that grant into the wrong database.
-	httputil.WriteErr(w, http.StatusServiceUnavailable, ErrCreditsMovedToJobs.Error())
 }
 
 func (h *Handler) handlePortal(w http.ResponseWriter, r *http.Request) {

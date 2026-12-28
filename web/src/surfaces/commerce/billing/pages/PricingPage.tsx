@@ -52,7 +52,7 @@ import {
 import '@/styles/marketing-tokens.css';
 import './PricingPage.css';
 import { useFreeTierCopy } from '../catalog/freeTierCopy';
-import { minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { minorToMajor } from '@linearbits/shared/billing/money';
 import { cycleFromUrl, faqEntries, yearOfferFromUrl } from './pricingFaq';
 
 /** ISO 8601 period per cycle, for schema.org `billingDuration`. */

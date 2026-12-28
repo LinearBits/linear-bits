@@ -1,5 +1,5 @@
 import { CopyIcon, DownloadIcon, XIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 
 export function UsersSelectionBar({

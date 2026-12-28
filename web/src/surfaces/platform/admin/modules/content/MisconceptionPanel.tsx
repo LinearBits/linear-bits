@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { BrainIcon, RefreshCwIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { LoadingLine, btnCls } from '@admin/shell/forms/adminFormUi';
 import { fetchMisconceptions, type MisconceptionsResponse } from './misconceptionsApi';

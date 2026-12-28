@@ -24,7 +24,7 @@ import {
   SORT_CALL_RE,
   UNCONDITIONAL_LINEAR_OPS,
 } from './tokens';
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 
 export type EstimateBlocker = 'no-code' | 'unknown-language' | 'recursion' | 'amortized-inner-loop';
 

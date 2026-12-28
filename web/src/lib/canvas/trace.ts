@@ -3,7 +3,7 @@ import type { Frame } from '@linear-anim/runtime/core/types';
 import type { PanelRunState } from './panelFlowTypes';
 import { applyEffect, effectTraceSnippet } from '@linear-anim/runtime';
 import { findConnectedComponents } from './connectedComponents';
-import { MAX_EFFECT_FRAMES } from './frameLimit';
+import { MAX_EFFECT_FRAMES } from '@linear-anim/runtime/core/recordFrames';
 
 export { MAX_EFFECT_FRAMES };
 

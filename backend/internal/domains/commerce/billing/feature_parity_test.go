@@ -12,7 +12,7 @@ import (
 // Feature* constant without adding it here fails TestFeatureKeysCoverConstants
 // below, so this list cannot quietly fall behind either.
 var billingFeatureKeys = []string{
-	FeatureCanvas, FeatureVideoCreatives, FeatureLearn, FeatureGames, FeatureDojo, FeaturePlans,
+	FeatureCanvas, FeatureVideoCreatives, FeatureLearn, FeatureGames, FeaturePlans,
 	FeatureResumes, FeatureJobs, FeatureAutoApply, FeatureAIResume,
 	FeatureUnlimitedAI, FeaturePrioritySupport, FeatureNewFeatures,
 	FeaturePremiumContent, FeatureProblemScenes, FeatureDebugTrace,

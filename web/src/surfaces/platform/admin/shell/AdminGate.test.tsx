@@ -36,7 +36,8 @@ vi.mock('./adminAuth', () => ({
 
 const env = vi.hoisted(() => ({ identifier: '' }));
 
-vi.mock('./adminEnv', () => ({
+vi.mock('@/lib/adminAccess', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/adminAccess')>()),
   configuredAdminIdentifier: () => env.identifier,
 }));
 

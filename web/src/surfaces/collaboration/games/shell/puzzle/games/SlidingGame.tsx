@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider } from '@xyflow/react';
 import { HashIcon, PartyPopperIcon, ShuffleIcon } from 'lucide-react';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../../locale';
 import { IMG_H, IMG_W } from '../catArt';
 import { Confetti, GameBoard, GameToolbar, TOOL_BTN, WIN_BTN, WinCard } from '../gameCanvas';

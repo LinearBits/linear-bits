@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ContactRoundIcon, RefreshCwIcon } from 'lucide-react';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';

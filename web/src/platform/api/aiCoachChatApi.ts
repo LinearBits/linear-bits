@@ -4,7 +4,7 @@ import {
   isServerFailureStatus,
   requestSignal,
 } from '@linearbits/shared/api';
-import { apiServerHttpBase } from './config';
+import { apiServerHttpBase } from '@/lib/network/apiServer';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 
 export type AiCoachContextKind = 'general' | 'learn' | 'jobs' | 'erp' | 'workspace';

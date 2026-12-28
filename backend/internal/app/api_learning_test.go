@@ -233,33 +233,28 @@ func TestLearningProgressFlow(t *testing.T) {
 		t.Fatalf("memory room choices leaked across users: %v", otherRooms.body["choices"])
 	}
 
-	// --- the full-set bookmarks replace is retired: it wiped other devices' bookmarks ---
-	if retired := doJSON(t, ts.URL, http.MethodPut, "/api/bookmarks", client, `{"itemIds":["binary-search"]}`); retired.status != http.StatusGone {
-		t.Fatalf("PUT /api/bookmarks should answer 410, got %d", retired.status)
-	}
-
-	// --- learner problem tags full-set replace + owner isolation ---
-	tagged := doJSON(t, ts.URL, http.MethodPut, "/api/problem-tags", client,
-		`{"items":[{"itemId":"binary-search","tags":[" Tricky ","#Revisit"]}]}`)
+	// --- learner problem tags PATCH delta + owner isolation ---
+	tagged := doJSON(t, ts.URL, http.MethodPatch, "/api/problem-tags", client,
+		`{"add":[{"itemId":"binary-search","tags":[" Tricky ","#Revisit"]}]}`)
 	items, ok := tagged.body["items"].([]any)
 	if !ok || len(items) != 1 {
-		t.Fatalf("problem tags put = %v", tagged.body)
+		t.Fatalf("problem tags patch = %v", tagged.body)
 	}
 	tagRow, _ := items[0].(map[string]any)
 	tagValues, _ := tagRow["tags"].([]any)
 	if tagRow["itemId"] != "binary-search" || len(tagValues) != 2 || tagValues[0] != "tricky" || tagValues[1] != "revisit" {
 		t.Fatalf("problem tags were not normalized: %v", tagRow)
 	}
-	replacedTags := doJSON(t, ts.URL, http.MethodPut, "/api/problem-tags", client,
-		`{"items":[{"itemId":"binary-search","tags":["revisit"]}]}`)
+	replacedTags := doJSON(t, ts.URL, http.MethodPatch, "/api/problem-tags", client,
+		`{"remove":[{"itemId":"binary-search","tags":["tricky"]}]}`)
 	items, ok = replacedTags.body["items"].([]any)
 	if !ok || len(items) != 1 {
-		t.Fatalf("problem tags replace = %v", replacedTags.body)
+		t.Fatalf("problem tags patch remove = %v", replacedTags.body)
 	}
 	tagRow, _ = items[0].(map[string]any)
 	tagValues, _ = tagRow["tags"].([]any)
 	if len(tagValues) != 1 || tagValues[0] != "revisit" {
-		t.Fatalf("problem tags replace did not remove tricky: %v", replacedTags.body)
+		t.Fatalf("problem tags patch remove did not remove tricky: %v", replacedTags.body)
 	}
 	otherTags := doJSON(t, ts.URL, http.MethodGet, "/api/problem-tags", otherLearner, "")
 	if items, ok := otherTags.body["items"].([]any); !ok || len(items) != 0 {

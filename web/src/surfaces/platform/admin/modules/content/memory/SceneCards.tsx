@@ -27,7 +27,7 @@ import {
   StarIcon,
 } from 'lucide-react';
 import { DisableInteraction } from '@linearbits/design/ui/DisableInteraction';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { stampedTime } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';

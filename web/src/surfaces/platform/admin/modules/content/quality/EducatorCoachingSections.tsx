@@ -12,7 +12,7 @@ import type {
   EducatorLearnerDetail,
   LearnerSnapshot,
 } from '@linearbits/shared/api/learningContracts';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { READABLE_DATE_TIME, formatDateTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { StatCard } from '@admin/shell/StatCard';

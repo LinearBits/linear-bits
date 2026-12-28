@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { isPrepPlanArchived, type PrepPlanSummary } from '../data/prepPlansApi';
 import { PlanArt } from '../planArt';
 import { ProgressRing } from './CardChrome';

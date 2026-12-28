@@ -32,7 +32,7 @@ import {
 } from '@admin/shell/detail/useDetailRows';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   listAdminCredentials,
   revokeAdminCredential,

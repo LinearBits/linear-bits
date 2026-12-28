@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CheckIcon, type LucideIcon } from 'lucide-react';
-import { Button, type ButtonProps } from '@/components/shared/formControls';
+import { Button, type ButtonProps } from '@linearbits/shared/ui/formControls';
 import { PRO_LOCK_HOST, ProLockBadge } from '@linearbits/design/components/ProLockBadge';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';

@@ -101,7 +101,7 @@ func readinessHandler(h *hub.Hub, api *app.Service) http.HandlerFunc {
 			if !readinessDetailAllowed(r, api, detailLookups) {
 				body = map[string]any{"status": body["status"], "ok": body["ok"]}
 			} else if api != nil && api.Enabled() {
-				modules, erpStatus := probe.detail(r.Context())
+				modules, erpStatus := probe.detail()
 				body["extensionModules"] = modules
 				if erpStatus != nil {
 					body["erp"] = erpStatus
@@ -282,7 +282,7 @@ func newDBProbe(api *app.Service) *dbProbe {
 	}
 }
 
-func (p *dbProbe) detail(ctx context.Context) (any, any) {
+func (p *dbProbe) detail() (any, any) {
 	if p == nil || p.inspectDetail == nil {
 		return nil, nil
 	}
@@ -318,7 +318,6 @@ func (p *dbProbe) detail(ctx context.Context) (any, any) {
 		p.mu.Unlock()
 		return detailSnapshot{modules: mods, erpStatus: erpSt}, nil
 	})
-	_ = ctx
 	snap := loaded.(detailSnapshot)
 	return snap.modules, snap.erpStatus
 }

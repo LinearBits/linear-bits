@@ -5,7 +5,7 @@ import {
   ExternalLinkIcon,
   Loader2Icon,
 } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { useAuth } from '@/platform/session/authContext';
 import { useCollabBridgeStore } from '@/store/collab';

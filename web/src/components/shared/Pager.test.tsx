@@ -3,7 +3,7 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { Pager } from './Pager';
+import { Pager } from '@linearbits/shared/ui/Pager';
 
 describe('Pager', () => {
   it('reads one-based and steps a page at a time', () => {

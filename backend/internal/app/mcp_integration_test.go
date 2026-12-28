@@ -97,7 +97,7 @@ func TestPlatformMCPEmbedded(t *testing.T) {
 	authorize := func(scope, target string, status int) string {
 		payload, _ := json.Marshal(map[string]string{"clientId": client.ID, "redirectUri": callback, "scope": scope,
 			"resource": target, "codeChallengeMethod": "S256", "codeChallenge": base64.RawURLEncoding.EncodeToString(hash[:])})
-		data := post("/api/jobs/oauth/authorize", jsonType, string(payload), "", status)
+		data := post("/api/mcp/oauth/authorize", jsonType, string(payload), "", status)
 		if status != 200 {
 			return ""
 		}

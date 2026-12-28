@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils/cn';
-import { Btn, Field } from '@/components/shared/formControls';
+import { Btn, Field } from '@linearbits/shared/ui/formControls';
 import { GridToggleButton } from '../components/GridToggleButton';
 import { nodeText } from '@linearbits/design/ui/typography';
 

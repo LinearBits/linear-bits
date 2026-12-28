@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { pagePath } from '@/hooks/appRoute';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { listMyOrbitComments, type OrbitComment } from '@/platform';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';

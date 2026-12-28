@@ -110,10 +110,6 @@ type Store interface {
 	ListBookmarks(ctx context.Context, ownerID string, limit int) ([]string, error)
 	MergeBookmarks(ctx context.Context, ownerID string, itemIDs []string) ([]string, error)
 	ListProblemTags(ctx context.Context, ownerID string, limit int) ([]ProblemTagDTO, error)
-	// ReplaceProblemTags reads the stored set under the per-owner set lock and
-	// writes build(existing) in the same transaction. A build error rolls back
-	// without writing and is returned as is.
-	ReplaceProblemTags(ctx context.Context, ownerID string, build func(existing []ProblemTagDTO) ([]ProblemTagDTO, error)) ([]ProblemTagDTO, error)
 	ListEnrollments(ctx context.Context, ownerID string, limit int) ([]EnrollmentDTO, error)
 	UpsertEnrollments(ctx context.Context, ownerID string, items []EnrollmentDTO) ([]EnrollmentDTO, error)
 	ListReads(ctx context.Context, ownerID string, limit int) ([]LessonReadDTO, error)
@@ -344,11 +340,8 @@ func (h *Handler) Register(mux httproute.Router) {
 	saved.HandleFunc("PUT /api/drafts", h.learnGated(h.handlePutDrafts))
 	free.HandleFunc("DELETE /api/drafts/{itemId}", h.learnGated(h.handleDeleteDraft))
 	free.HandleFunc("GET /api/bookmarks", h.learnGated(h.handleGetBookmarks))
-	// The full-list replace wiped bookmarks other devices saved; it answers 410.
-	free.HandleFunc("PUT /api/bookmarks", h.learnGated(h.handlePutBookmarksRetired))
 	free.HandleFunc("PATCH /api/bookmarks", h.learnGated(h.handlePatchBookmarks))
 	free.HandleFunc("GET /api/problem-tags", h.learnGated(h.handleGetProblemTags))
-	free.HandleFunc("PUT /api/problem-tags", h.learnGated(h.handlePutProblemTags))
 	free.HandleFunc("PATCH /api/problem-tags", h.learnGated(h.handlePatchProblemTags))
 	free.HandleFunc("GET /api/enrollments", h.learnGated(h.handleGetEnrollments))
 	saved.HandleFunc("PUT /api/enrollments", h.learnGated(h.handlePutEnrollments))
@@ -371,7 +364,6 @@ func (h *Handler) Register(mux httproute.Router) {
 	//   GET    /api/learning/mastery           learn + owner session (attempt-derived statistics)
 	//   GET    /api/learning/recommendations   learn + owner session (deterministic ranking)
 	//   GET    /api/learning/fsrs-params       learn + owner session (built-in scheduler defaults)
-	//   GET|POST /api/learning/echoes          learn + owner session
 	free.HandleFunc("POST /api/learning/ai", h.learnGated(h.handleLearningAI))
 	free.HandleFunc("GET /api/learning/ai/history", h.learnGated(h.handleLearningAIHistory))
 	free.HandleFunc("DELETE /api/learning/ai/history", h.learnGated(h.handleClearLearningAIHistory))
@@ -385,8 +377,6 @@ func (h *Handler) Register(mux httproute.Router) {
 	free.HandleFunc("GET /api/learning/similar", h.learnGated(h.handleGetSimilar))
 	saved.HandleFunc("GET /api/learning/misconceptions", h.learnGated(h.handleGetMisconceptions))
 	saved.HandleFunc("GET /api/learning/prereq-audit", h.learnGated(h.handleGetPrereqAudit))
-	saved.HandleFunc("GET /api/learning/echoes", h.learnGated(h.handleGetEchoes))
-	saved.HandleFunc("POST /api/learning/echoes", h.learnGated(h.handlePostEchoes))
 	saved.HandleFunc("POST /api/learning/guest-import", h.learnGated(h.handleGuestImport))
 	// Pad ML gateway route policy table (ml_gateway.go; unknown module = 404,
 	// model outcomes answer 200 {available, module, result} | {available:false, reason}):

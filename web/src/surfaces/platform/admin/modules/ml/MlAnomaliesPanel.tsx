@@ -1,6 +1,6 @@
 import { ArrowDownRightIcon, ArrowRightIcon, ArrowUpRightIcon } from 'lucide-react';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { fetchMlAnomalies, type MlAnomalyMetric } from './mlLabApi';
 import { MlAnomalyChart } from './MlAnomalyChart';

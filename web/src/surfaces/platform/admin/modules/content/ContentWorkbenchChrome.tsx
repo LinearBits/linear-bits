@@ -4,7 +4,7 @@ import { consoleChrome } from '@admin/shell/console';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export function DeferredPanel({ children }: { children: ReactNode }) {
   return (

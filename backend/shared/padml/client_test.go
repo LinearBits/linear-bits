@@ -23,11 +23,11 @@ func TestRetiredCapabilitiesNeverReachGateway(t *testing.T) {
 
 	client := New(Config{BaseURL: srv.URL, APIKey: "test-key"})
 	ctx := context.Background()
-	if _, err := client.TextEmbed(ctx, []string{"one"}); !errors.Is(err, ErrCapabilityRetired) {
-		t.Fatalf("TextEmbed error = %v", err)
+	if _, err := client.PredictRaw(ctx, "text_embed", map[string]any{"texts": []string{"one"}}); !errors.Is(err, ErrCapabilityRetired) {
+		t.Fatalf("text_embed error = %v", err)
 	}
-	if _, err := client.PredictEchoes(ctx, "var x = 1", "go", 1); !errors.Is(err, ErrCapabilityRetired) {
-		t.Fatalf("PredictEchoes error = %v", err)
+	if _, err := client.PredictRaw(ctx, "echoes", map[string]any{"code": "var x = 1"}); !errors.Is(err, ErrCapabilityRetired) {
+		t.Fatalf("echoes error = %v", err)
 	}
 	if _, err := client.PredictRaw(ctx, "knowledge_trace", nil); !errors.Is(err, ErrCapabilityRetired) {
 		t.Fatalf("PredictRaw error = %v", err)
@@ -45,7 +45,7 @@ func TestNotConfigured(t *testing.T) {
 	if c.Available() {
 		t.Fatal("expected unavailable")
 	}
-	_, err := c.PredictEchoes(context.Background(), "x", "", 0)
+	_, err := c.PredictRaw(context.Background(), "skills", map[string]string{"text": "x"})
 	if !errors.Is(err, ErrNotConfigured) {
 		t.Fatalf("err = %v", err)
 	}
@@ -60,8 +60,8 @@ func TestUpstreamErrorsDoNotIncludeResponseBodies(t *testing.T) {
 
 	c := New(Config{BaseURL: srv.URL, APIKey: "test-key"})
 	_, predictErr := c.PredictRaw(context.Background(), "skills", map[string]string{"text": "private learner text"})
-	_, modelErr := c.ModelInfo(context.Background(), "difficulty")
-	for _, err := range []error{predictErr, modelErr} {
+	_, modelsErr := c.Models(context.Background())
+	for _, err := range []error{predictErr, modelsErr} {
 		if err == nil {
 			t.Fatal("expected upstream error")
 		}
@@ -189,7 +189,7 @@ func TestPredictReportsAnOversizedResponse(t *testing.T) {
 	}
 }
 
-func TestModelInfoValidatesModuleNameAndDoesNotFollowRedirects(t *testing.T) {
+func TestPredictRawValidatesModuleNameAndModelsDoesNotFollowRedirects(t *testing.T) {
 	var redirectTargetHit atomic.Int32
 	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		redirectTargetHit.Add(1)
@@ -203,10 +203,10 @@ func TestModelInfoValidatesModuleNameAndDoesNotFollowRedirects(t *testing.T) {
 	defer srv.Close()
 
 	c := New(Config{BaseURL: srv.URL, APIKey: "secret-bearer"})
-	if _, err := c.ModelInfo(context.Background(), "../admin"); err == nil {
+	if _, err := c.PredictRaw(context.Background(), "../admin", map[string]string{}); err == nil {
 		t.Fatal("expected invalid module name to fail")
 	}
-	if _, err := c.ModelInfo(context.Background(), "skills"); err == nil {
+	if _, err := c.Models(context.Background()); err == nil {
 		t.Fatal("expected redirect response to fail without following")
 	}
 	if redirectTargetHit.Load() != 0 {

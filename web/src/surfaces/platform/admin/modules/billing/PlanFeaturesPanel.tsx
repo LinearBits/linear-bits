@@ -38,7 +38,7 @@ import { Dialog } from '@admin/shell/overlays';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   featureTier,
   fetchPlanFeatures,

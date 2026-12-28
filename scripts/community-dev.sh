@@ -193,7 +193,6 @@ pids+=("$!")
   cd web
   exec "${learn_env[@]}" "PAD_API_DEV_UPSTREAM=$api_origin" \
     VITE_DISABLE_EXTERNAL_ANALYTICS=1 \
-    "VITE_JOBS_DEMO_DATA=${VITE_JOBS_DEMO_DATA:-0}" \
     "VITE_API_SERVER_URL=$api_origin" "VITE_PUBLIC_APP_URL=$app_origin" \
     "VITE_HOCUSPOCUS_URL=ws://127.0.0.1:$api_port/collab" "CATALOG_UPSTREAM=$catalog_origin" \
     "VITE_ASSETS_URL=$catalog_origin" \

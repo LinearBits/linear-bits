@@ -51,7 +51,6 @@ func TestBillingFlagClosesEveryChargingRoute(t *testing.T) {
 		path   string
 	}{
 		{"plan checkout", http.MethodPost, "/api/billing/checkout"},
-		{"credit pack checkout", http.MethodPost, "/api/billing/credits/checkout"},
 		// The addon route reaches live Stripe twice: attach-to-existing-sub and
 		// a fresh offer Checkout session. It shipped ungated behind a pure
 		// config predicate and charged cards after the kill switch was pulled.
@@ -85,7 +84,6 @@ func TestBillingFlagOnLetsTheRouteRefuseOnItsOwnTerms(t *testing.T) {
 	}{
 		{"plan checkout", http.MethodPost, "/api/billing/checkout", ErrBillingNotConfigured.Error()},
 		{"addon purchase", http.MethodPost, "/api/billing/addons", ErrBillingNotConfigured.Error()},
-		{"credit pack checkout", http.MethodPost, "/api/billing/credits/checkout", ErrCreditsMovedToJobs.Error()},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			mux := newFlagGateMux(featureflags.StaticGate{featureflags.Billing: true})

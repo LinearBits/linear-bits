@@ -17,7 +17,7 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { stampedTime } from '@admin/lib/format';
 import type { ResourceRow } from '@admin/modules/data/resourceApi';
 import { consoleChrome } from '@admin/shell/console';

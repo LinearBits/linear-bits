@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { usePlayCue } from '../../lib/utils/audio';
 import { useGameRoom } from '../net/useGameRoom';
-import { useRoomComms } from '../net/useRoomComms';
+import { useRoomComms } from '@linearbits/realtime';
 
 /**
  * Chat and reaction cues. The shared room transport no longer plays sounds

@@ -43,7 +43,7 @@ import { CHROME_BTN_MD } from '../../../../shell/chromeMetrics';
 import { useCanvasStatic, useCanvasFrame } from '../CanvasContext';
 import { CanvasActionsBody, CanvasPropsBody, PanelsBody } from './canvasChromeBodies';
 import { HeaderDockToggle } from './HeaderDockToggle';
-import { TransportBar } from './TransportBar';
+import { TransportBar } from './TransportBarCore';
 import { NodePropertiesBody, useHasSelectedPanel } from './NodePropertiesBody';
 import { RightSidebarLayersTab } from './RightSidebarLayersTab';
 import { RightSidebarLiveTab } from './RightSidebarLiveTab';

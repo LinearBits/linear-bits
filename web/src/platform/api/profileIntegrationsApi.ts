@@ -1,5 +1,5 @@
 import { isRecord } from '@/lib/utils/isRecord';
-import { apiServerHttpBase } from './config';
+import { apiServerHttpBase } from '@/lib/network/apiServer';
 import { timeoutSignal } from '@linearbits/shared/api';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { reportBackendFailure } from '@/lib/network/backendStatus';

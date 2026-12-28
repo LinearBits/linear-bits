@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type MouseEvent } from 'react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
 
 /** What a list says about one record; the hook adds identity, position and J/K. */

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Loader2Icon, PlusIcon } from 'lucide-react';
 import { FormCard, FormCardContent, FormCardFooter, FormCardHeader } from '@linearbits/sdk/ui';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   describeCell,
   type UsageLimitCell,

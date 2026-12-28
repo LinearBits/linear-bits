@@ -1,4 +1,4 @@
-import { apiServerHttpBase } from './config';
+import { apiServerHttpBase } from '@/lib/network/apiServer';
 import { platformAuthRequest, platformFetch, platformFetchResult } from './platformClient';
 import type { UsageLimitDenial } from './usageLimitApi';
 import type {

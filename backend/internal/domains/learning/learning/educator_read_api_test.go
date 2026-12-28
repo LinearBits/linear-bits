@@ -21,12 +21,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
-type stubPadMLInfo struct{ stubPadMLEchoes }
-
-func (s stubPadMLInfo) ModelInfo(context.Context, string) (map[string]any, error) {
-	panic("retired calibration contacted the gateway")
-}
-
 type mistakeStore struct {
 	Store
 
@@ -107,7 +101,10 @@ func TestCalibrationAndMisconceptionsAreEditorOnly(t *testing.T) {
 }
 
 func TestCalibrationReportsRetirementWithAnOlderGateway(t *testing.T) {
-	pad := stubPadMLInfo{stubPadMLEchoes{available: true}}
+	pad := newStubPadMLRaw()
+	pad.respond = func(string, map[string]any) (json.RawMessage, error) {
+		panic("retired calibration contacted the gateway")
+	}
 	rec := getEducator(t, educatorMux(&mistakeStore{}, pad, editorProfile()), "/api/learning/calibration")
 	var body struct {
 		Available bool   `json:"available"`

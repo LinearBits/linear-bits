@@ -7,7 +7,7 @@ import {
   RefreshCwIcon,
   SmilePlusIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { csvFilename, downloadTextFile } from '@admin/lib/csv';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
 import { btnCls } from '@admin/shell/forms/adminFormUi';

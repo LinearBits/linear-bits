@@ -26,7 +26,7 @@ import type {
   EducatorLearner,
   EducatorLearnerDetail,
 } from '@linearbits/shared/api/learningContracts';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { ConfirmDialog } from '@admin/shell/overlays';

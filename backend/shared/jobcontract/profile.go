@@ -23,9 +23,6 @@ const (
 	FeatureResume  = "resume"
 	FeatureWriting = "writing"
 	FeatureApply   = "apply"
-
-	ModeUser       = "user"
-	ModeBackground = "background"
 )
 
 var (
@@ -259,10 +256,7 @@ func ResolveAIFeatureClient(
 	fallback *llm.Client,
 	profileID string,
 	feature string,
-	mode string,
 ) (*llm.Client, error) {
-	// Retained for caller compatibility; platform fallback is staff-only in all modes.
-	_ = mode
 	if feature == "" {
 		feature = FeatureResume
 	}

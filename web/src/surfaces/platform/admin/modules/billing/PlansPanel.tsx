@@ -20,7 +20,7 @@ import { type AdminBillingPlanPrice, type BillingPlan } from '@linearbits/shared
 import { consoleChrome } from '@admin/shell/console';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { CatalogList, Panel, PlanCycleEditor, money } from './billingCatalogEditorUi';
 import { CYCLE_LABEL, emptyPlan, sameDraft, upsertCatalogRow } from './billingCatalogDrafts';
 import { useCatalogSection, type BillingCatalogModel } from './useBillingCatalogModel';

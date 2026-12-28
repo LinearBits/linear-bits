@@ -8,7 +8,7 @@ import {
   TerminalSquareIcon,
 } from 'lucide-react';
 import { RawJsonView } from '@linearbits/design/ui/RawJsonView';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import {
   callMcpPlaygroundTool,

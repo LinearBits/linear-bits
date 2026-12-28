@@ -362,18 +362,6 @@ export type AdminBillingGrant = {
   reversed_meter_amount?: number;
 };
 
-export type CreditPack = {
-  id: string;
-  /** Display name the packs endpoint sends. Absent on older builds. */
-  title?: string;
-  /**
-   * Optional: `/api/billing/credits/packs` prices packs but does not report a
-   * credit count, so anything rendering this must tolerate `undefined`.
-   */
-  credits?: number;
-  price_cents: number;
-};
-
 export type CheckoutSession = {
   /** Hosted Checkout redirect URL (ui_mode=hosted). */
   url?: string;

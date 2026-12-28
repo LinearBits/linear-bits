@@ -16,7 +16,7 @@ import { useToast } from '@linearbits/shared/ui/toast';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { TextArea, TextInput } from '@/components/shared/formControls';
+import { TextArea, TextInput } from '@linearbits/shared/ui/formControls';
 import { countLabel } from '@/lib/utils/plural';
 import {
   confirmPrepAutofill,

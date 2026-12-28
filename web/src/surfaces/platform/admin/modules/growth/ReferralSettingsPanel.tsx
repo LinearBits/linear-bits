@@ -8,7 +8,7 @@ import {
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { Btn, FormCard, FormCardContent, FormCardFooter } from '@linearbits/sdk/ui';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   COMP_DURATIONS,
   compDurationPhrase,

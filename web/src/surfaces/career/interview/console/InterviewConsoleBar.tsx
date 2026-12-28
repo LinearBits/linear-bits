@@ -29,8 +29,8 @@ import { QuickNotePopover } from './QuickNotePopover';
 import { RecordMenu } from './RecordMenu';
 import { ShortcutsSheet } from './ShortcutsSheet';
 import { ConsolePopover } from './overlays';
-import { STUDIO_MODE_LABEL, resolveStudioMode } from './studioApi';
-import { OPEN_STUDIO_SHORTCUTS_EVENT } from './studioEvents';
+import { STUDIO_MODE_LABEL, resolveStudioMode } from '@/store/interview/studioApi';
+import { OPEN_STUDIO_SHORTCUTS_EVENT } from '@/lib/navigation/studioShortcuts';
 import { setStudioOverlay, toggleStudioOverlay, useStudioField } from './studioStore';
 import { useStudioSessionData } from './StudioSessionProvider';
 import {

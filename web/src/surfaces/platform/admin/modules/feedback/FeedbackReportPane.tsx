@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from 'react';
 import { ArrowLeftIcon, MessageCircleIcon } from 'lucide-react';
 import type { FeedbackRecord } from '@linearbits/shared/feedback/types';
 import { feedbackStatusLabel } from '@linearbits/shared/feedback/types';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import type { FeatureKey } from '@/platform/api/billingApi';
-import type { PlanId } from '@/platform/api/types';
+import type { PlanId } from '@linearbits/shared/api/types';
 import { useAuthOptional } from '@/platform/session/authContext';
 import {
   resolvePlanAllowance,

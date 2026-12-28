@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AlertTriangleIcon, GiftIcon } from 'lucide-react';
 import type { ApiContentCourse, ApiContentItem } from '@linearbits/shared/api/types';
 import { consoleChrome } from '@admin/shell/console';

@@ -1,6 +1,6 @@
 import { useState, type PointerEvent, type ReactNode } from 'react';
 import { type LucideIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import { TrendLine, type StatTone } from '@admin/shell/StatCard';
 import { Sparkline } from './Sparkline';

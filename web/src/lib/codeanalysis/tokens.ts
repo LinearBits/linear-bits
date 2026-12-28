@@ -1,4 +1,4 @@
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 /**
  * Language token tables for the static solution reader.
  *

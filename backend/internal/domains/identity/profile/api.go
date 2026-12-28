@@ -38,7 +38,6 @@ type Store interface {
 	ProfileByID(ctx context.Context, id string) (*identitykit.Profile, error)
 	GetProfileSettings(ctx context.Context, profileID string) (json.RawMessage, error)
 	SaveProfileSettings(ctx context.Context, profileID string, settings json.RawMessage) error
-	OpenAIKeyStatus(ctx context.Context, profileID string) (OpenAIKeyIntegrationStatus, error)
 }
 
 // Handler serves profile-related HTTP routes.

@@ -24,7 +24,7 @@ import {
   openLearnItemCoachChat,
 } from './AiCoachPanelParts';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useRunQuota } from '@/surfaces/learning/learn/premium/useRunQuota';
 import { cn } from '@/lib/utils/cn';

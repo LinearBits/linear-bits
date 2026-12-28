@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon, type LucideIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
 import { AdminDetailSection, type AdminDetailField } from '@admin/shell/detail/AdminDetailHost';
 import { CopyRowButton, createRenderSignal, LiveDetailActions } from './AdminTableDetailActions';

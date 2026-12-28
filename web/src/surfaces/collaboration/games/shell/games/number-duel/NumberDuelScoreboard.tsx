@@ -1,4 +1,4 @@
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { BRAND_INK, BRAND_TILE, FROST_CARD } from '../shared/chrome';
 import { VsChip } from '../shared/GameChrome';
 

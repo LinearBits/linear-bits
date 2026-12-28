@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PanelFlowNode } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import { LIVE_CHANNELS } from '@/lib/canvas/consoleChannels';
 import { CONSOLE_STACK_Y, layoutConsolePanels, reorderedColumnIds } from './consoleLayout';
 

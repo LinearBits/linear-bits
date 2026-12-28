@@ -10,7 +10,7 @@ import { PlusIcon, TagsIcon } from 'lucide-react';
 import { upsertAdminBillingOffer } from '@linearbits/shared/billing/adminApi';
 import { type BillingOffer } from '@linearbits/shared/billing/types';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { CatalogList, Panel, money } from './billingCatalogEditorUi';
 import {
   centsFromInput,

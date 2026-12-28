@@ -121,8 +121,8 @@ function roomsFixture(): Record<string, ProblemMemoryRoom[]> {
 
 const roomsByProblem: Record<string, ProblemMemoryRoom[]> = roomsFixture();
 
-vi.mock('./listProblemMemoryRoomsForAdmin', () => ({
-  listProblemMemoryRoomsForAdmin: vi.fn(
+vi.mock('@/surfaces/learning/learn/memory-room/entitledProblemMemoryRooms', () => ({
+  rawProblemMemoryRoomsFromPublicArt: vi.fn(
     ({ itemId }: { itemId: string }) => roomsByProblem[itemId] ?? [],
   ),
 }));

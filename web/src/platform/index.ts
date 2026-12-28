@@ -5,7 +5,7 @@ export {
 } from './api/platformClient';
 export type { PlatformResult } from './api/platformClient';
 export type { SyncResult } from '@/lib/network/syncResult';
-export type { Profile, PlanId } from './api/types';
+export type { Profile, PlanId } from '@linearbits/shared/api/types';
 export { createInterviewSession } from './api/interviewApi';
 export { bookingIcsUrl } from './api/calendlyApi';
 export type {

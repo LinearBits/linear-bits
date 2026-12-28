@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useDetailRows } from '@admin/shell/detail/useDetailRows';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import {

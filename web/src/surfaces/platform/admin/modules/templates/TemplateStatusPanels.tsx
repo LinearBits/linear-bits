@@ -9,7 +9,7 @@ import {
   SendIcon,
   ShieldCheckIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { AdminDisclosure } from '@admin/shell/InfoPopover';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';

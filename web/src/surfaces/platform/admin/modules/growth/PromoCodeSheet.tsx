@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Loader2Icon, SaveIcon, TicketPercentIcon } from 'lucide-react';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
 import { usePlanOptions } from '@admin/modules/billing/usePlanOptions';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';

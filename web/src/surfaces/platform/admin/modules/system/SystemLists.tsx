@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { MailIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { CsvColumn } from '@admin/lib/csv';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';

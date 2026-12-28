@@ -3,7 +3,7 @@ import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { sameJsonValue } from '@/lib/utils/sameJsonValue';
 import { platformFetchResult, type PlatformResult } from '@/platform/api/platformClient';
 import type { AuthProviderCapabilities } from '@/platform/session/authContext';
-import type { Profile } from '@/platform/api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 import { readSignedInHint, readSignedInOwner, writeSignedInHint } from '@/store/auth/signedInHint';
 import { requestAccountCleanup } from '@/hooks/accountCleanupGate';
 import { reportCrash } from '@/lib/telemetry/crashReporter';

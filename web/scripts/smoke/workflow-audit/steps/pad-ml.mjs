@@ -3,25 +3,23 @@ import {
   catalogTitleMap,
   hasDeterministicRecommendations,
   hasGroundedSimilarItems,
-  hasRetiredEchoes,
   listField,
 } from '../../learnWorkflowAudit.lib.mjs';
 
 /**
  * Prove the Pad learning surfaces answer with the shipped contracts.
  *
- * Recommendations come from the deterministic ranker, echoes answer with the
- * retired-capability body, and every similar-item neighbour is grounded
- * against the live catalog. It needs `seed` because the recommendation check
- * looks for the due review that step writes.
+ * Recommendations come from the deterministic ranker, and every similar-item
+ * neighbour is grounded against the live catalog. It needs `seed` because the
+ * recommendation check looks for the due review that step writes.
  */
 export const step = {
   id: 'pad-ml',
-  label: 'Pad recommendations, retired echoes, and grounded similar items through Pad API',
+  label: 'Pad recommendations and grounded similar items through Pad API',
   needs: ['seed'],
   async run(ctx) {
     await verifyPadMLThroughPadAPI(ctx);
-    return 'deterministic rank, retired echoes, and embedded neighbors';
+    return 'deterministic rank and embedded neighbors';
   },
 };
 
@@ -51,22 +49,6 @@ async function verifyPadMLThroughPadAPI({ apiRequest, config, delay }) {
   ) {
     throw new Error(
       `Pad recommendations did not rank the seeded due review deterministically (policy=${recommendations.body?.policyVersion ?? 'missing'})`,
-    );
-  }
-
-  const echoRequest = {
-    method: 'POST',
-    body: {
-      code: 'function binarySearch(nums: number[], target: number) { let left = 0; let right = nums.length - 1; while (left <= right) { const mid = Math.floor((left + right) / 2); if (nums[mid] === target) return mid; if (nums[mid] < target) left = mid + 1; else right = mid - 1; } return -1; }',
-      lang: 'typescript',
-      topK: 4,
-    },
-  };
-  await apiRequest('free', '/api/learning/echoes', { ...echoRequest, expected: 402 });
-  const echoes = await apiRequest('pro', '/api/learning/echoes', echoRequest);
-  if (!hasRetiredEchoes(echoes.body)) {
-    throw new Error(
-      `Pad echoes did not answer with the retired-capability body (source=${echoes.body?.source ?? 'missing'}, policy=${echoes.body?.policyVersion ?? 'missing'})`,
     );
   }
 

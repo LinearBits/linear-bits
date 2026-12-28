@@ -123,8 +123,8 @@ var featureSurfaces = map[string]FeatureSurface{
 		Meters:       []string{MeterCertificateClaims, MeterStreakFreezes},
 		Surface:      "Saves notes, progress, drafts, plans, review history, Mistake Journal, ML insights, Tech Prep progress sync, preferences, and basic insights to the account. Without it, guests and Free accounts keep learning in their browser; bookmarks, tags, and appearance follow every account. Pro learners can still keep learning on one device. Verified credentials are a separate paid operation.",
 	},
-	FlagDojo: {
-		Module: "practice", Order: 0, Enforcement: "app", OffMeans: "closed",
+	"dojo": {
+		Module: "practice", Order: 0, Enforcement: "none", OffMeans: "closed",
 		Surface: "Recall Dojo sessions on problems. They are retired in this build, so nothing live reads this flag today; every game, each problem's own game included, follows Games.",
 	},
 	FlagGames: {
@@ -181,11 +181,10 @@ var featureSurfaces = map[string]FeatureSurface{
 // FeatureSurfaceFor describes a flag for the admin console. A flag this
 // service has never heard of (an operator-made one) lands in "other" as a
 // label until something reads it.
-func FeatureSurfaceFor(key, serviceID string) FeatureSurface {
+func FeatureSurfaceFor(key string) FeatureSurface {
 	if s, ok := featureSurfaces[key]; ok {
 		return s
 	}
-	_ = serviceID
 	return FeatureSurface{Module: "other", Enforcement: "none", OffMeans: "closed",
 		Surface: "Not read by this service yet: a plan can include it, but nothing gates on it."}
 }

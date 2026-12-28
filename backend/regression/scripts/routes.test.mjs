@@ -35,8 +35,8 @@ test('bearer and webhook routes reject browser-session-only probes', () => {
     assert.equal(routeRequiresServiceCredential({ pattern }), true, pattern);
   }
   for (const pattern of [
-    '/api/jobs/oauth/authorize',
-    '/api/jobs/connected-apps',
+    '/api/mcp/oauth/authorize',
+    '/api/mcp/connected-apps',
     '/api/extension/v10/claim',
     '/api/mcp/other',
   ]) {

@@ -15,7 +15,7 @@ import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import { libraryLeadRows } from '@/content/problemFamilies';
 import { DEFAULT_LIBRARY_PINS, MAX_LIBRARY_PINS, normalizeLibraryPins } from '@/lib/siteConfig';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import {

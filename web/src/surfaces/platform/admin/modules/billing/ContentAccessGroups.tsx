@@ -7,7 +7,7 @@ import {
 } from '@linearbits/shared/billing/adminApi';
 import { countLabel } from '@/lib/utils/plural';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   type ContentAccessDerived as Derived,
   type ContentAccessDrafts as Drafts,

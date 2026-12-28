@@ -18,7 +18,7 @@ import {
   ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';

@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { ImagesIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { focusRing } from '@linearbits/design/ui/typography';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { CharacterAvatarPopover } from '@/components/shared/CharacterAvatarPopover';
 import { CityGuideMark, CityGuideSigil } from '@/components/shared/CityGuideMark';

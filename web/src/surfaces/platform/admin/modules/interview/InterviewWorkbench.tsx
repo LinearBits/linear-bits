@@ -16,7 +16,7 @@ import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { btnCls, ErrorRetry, LoadingLine, Pager } from '@admin/shell/forms/adminFormUi';
 import { AdminTabs } from '@admin/shell/AdminTabs';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';
 import { SchedulingAdminPanel } from './SchedulingAdminPanel';
 import { SessionDetailPanel, sessionRowLink } from './SessionDetailPanel';

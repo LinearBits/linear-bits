@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeftIcon, LayoutGridIcon, UsersIcon } from 'lucide-react';
 import { PageContainer } from '@linearbits/sdk/ui';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useCollabSurfaceRegistration } from '@/hooks/useCollabSurface';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { readCurrentPage, subscribeAppUrl } from '@/lib/navigation/appRoute';

@@ -5,7 +5,7 @@ import {
   rotateCredentialSlug,
   type Credential,
 } from '@linearbits/shared/api/credentialsApi';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useToast } from '@/shell/ToastProvider';
 
 const CONFIRM_MS = 4000;

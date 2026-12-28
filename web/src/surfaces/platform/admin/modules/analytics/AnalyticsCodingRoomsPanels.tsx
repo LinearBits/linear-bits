@@ -14,7 +14,7 @@ import {
   TargetIcon,
   XCircleIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { type AdminDetailField } from '@admin/shell/detail/AdminDetailHost';
 import { inputCls } from '@admin/shell/forms/adminFormUi';

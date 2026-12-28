@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GamesLocaleProvider } from '../locale';
 import { getGame } from '../registry';
 import { useAuth, type AuthApi } from '../auth';
-import { fetchNewRoomCode } from '../net/gameServer';
+import { fetchNewRoomCode } from '@linearbits/realtime';
 import { OpenGameSheet } from './OpenGameSheet';
 
 const connect = vi.fn();
@@ -23,8 +23,8 @@ vi.mock('../net/useGameRoom', () => ({
   }),
 }));
 
-vi.mock('../net/gameServer', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../net/gameServer')>();
+vi.mock('@linearbits/realtime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@linearbits/realtime')>();
   return { ...actual, fetchNewRoomCode: vi.fn(async () => 'ABCD') };
 });
 

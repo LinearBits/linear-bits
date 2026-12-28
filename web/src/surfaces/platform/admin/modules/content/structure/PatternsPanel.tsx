@@ -16,7 +16,7 @@ import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { useToast } from '@admin/shell/ToastProvider';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { Field, inputCls, slugify, useUnsavedChangesWarning } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useConfirmAction, useDiscardGuard } from '../adminUi';
 import {
   EditorActions,

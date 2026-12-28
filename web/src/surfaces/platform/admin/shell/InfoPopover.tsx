@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { ChevronRightIcon, EyeIcon, EyeOffIcon, type LucideIcon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { Popover } from '@admin/shell/overlays';
 
 /**

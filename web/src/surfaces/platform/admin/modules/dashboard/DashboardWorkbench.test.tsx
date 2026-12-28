@@ -22,7 +22,6 @@ const fixtures = vi.hoisted(() => ({
   metrics: (): AdminMetrics => ({
     generatedAt: '2026-07-13T00:00:00Z',
     users: { total: 10, new7d: 1, prev7d: 1, admins: 1 },
-    billing: { starter: 0, pro: 0, paid: 0 },
     ops: {
       revenue: {
         mrrCents: 0,

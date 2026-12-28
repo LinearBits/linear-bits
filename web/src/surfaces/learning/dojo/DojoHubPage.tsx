@@ -24,7 +24,7 @@ import { useDojoProgressSync } from '@/hooks/useDojoProgressSync';
 import { seoRoute } from '@/lib/seo';
 import { DOJO_GAMES, isDojoGameAvailableOnMobile } from '@/content/dojo/dojoRegistry';
 import { buildDojoSeo } from './dojoSeo';
-import { DOJO_HUB_FREE_PROMISE, DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from './dojoHubCopy';
+import { DOJO_HUB_FREE_PROMISE, DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import { useAppHeader } from '@/shell/AppHeaderContext';
 import {
   closeDojo,

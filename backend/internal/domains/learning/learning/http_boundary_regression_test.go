@@ -197,7 +197,7 @@ func TestOwnerScopedRoutesFailClosedWhenAuthenticationIsUnavailable(t *testing.T
 
 func TestLearningJSONDecoderRejectsTrailingValuesAndReportsBodyLimit(t *testing.T) {
 	t.Run("trailing value", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPut, "/api/bookmarks", strings.NewReader(`{"itemIds":[]} {}`))
+		req := httptest.NewRequest(http.MethodPatch, "/api/bookmarks", strings.NewReader(`{"add":[]} {}`))
 		rec := httptest.NewRecorder()
 		var body any
 		if decode(rec, req, &body) {
@@ -221,7 +221,7 @@ func TestLearningJSONDecoderRejectsTrailingValuesAndReportsBodyLimit(t *testing.
 	})
 
 	t.Run("body limit", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPut, "/api/bookmarks", strings.NewReader(`{"itemIds":["two-sum"]}`))
+		req := httptest.NewRequest(http.MethodPatch, "/api/bookmarks", strings.NewReader(`{"add":["two-sum"]}`))
 		rec := httptest.NewRecorder()
 		req.Body = http.MaxBytesReader(rec, req.Body, 8)
 		var body any

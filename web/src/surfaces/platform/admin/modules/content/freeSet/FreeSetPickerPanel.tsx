@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { BookOpenIcon, CheckIcon, ChevronRightIcon, SearchIcon } from 'lucide-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
 import { flattenVisibleCatalogRows } from '../ContentCatalogTree';

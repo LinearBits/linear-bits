@@ -14,7 +14,7 @@ import { useToast } from '@admin/shell/ToastProvider';
 import { UserBillingPanel } from './UserBillingPanel';
 import { describeUserLookupError, USERS_GRANT_NOTICE } from './usersGrantNotice';
 import { usePlanOptions } from './usePlanOptions';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { stampedTime } from '@admin/lib/format';
 import { downloadCsv } from '@admin/lib/csv';

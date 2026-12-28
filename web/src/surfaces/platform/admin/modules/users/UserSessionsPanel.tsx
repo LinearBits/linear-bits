@@ -7,7 +7,7 @@ import {
 } from '@/platform/api/query/accountQuery';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { stampedTime } from '@admin/lib/format';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';

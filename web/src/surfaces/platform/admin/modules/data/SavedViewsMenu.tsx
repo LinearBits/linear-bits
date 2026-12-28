@@ -3,7 +3,7 @@ import { BookmarkIcon, CheckIcon, PencilIcon, Trash2Icon, XIcon } from 'lucide-r
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { MAX_VIEW_NAME, type SavedView } from './savedViews';
 
 const iconBtn =

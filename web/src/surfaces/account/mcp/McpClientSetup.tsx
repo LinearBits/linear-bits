@@ -1,7 +1,7 @@
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import { useId, useState, type ReactNode } from 'react';
 import { CheckIcon, CopyIcon, ExternalLinkIcon, PlugIcon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { buildClientSetups } from './mcpPermissions';
 

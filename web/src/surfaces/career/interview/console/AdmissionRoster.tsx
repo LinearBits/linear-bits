@@ -4,7 +4,7 @@ import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { CheckIcon, UserXIcon, Loader2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import {
   approveInterviewParticipant,
   kickInterviewParticipant,

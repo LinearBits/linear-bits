@@ -4,7 +4,7 @@ import { DownloadIcon, Loader2Icon, RefreshCwIcon, SearchIcon } from 'lucide-rea
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { AdminTable } from '@admin/shell/AdminTable';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
   btnCls,

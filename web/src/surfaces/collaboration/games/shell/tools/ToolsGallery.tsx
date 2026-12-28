@@ -7,7 +7,7 @@ import { PageGrid, PageSection, PageStack } from '@linearbits/sdk/ui';
 import { useArcadeStrings } from '../locale';
 import type { ArcadeStrings } from '../locale/messages';
 import { ToolsSceneArt } from '../landing/landingArt';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { planningPokerHref, retroBoardHref } from '../../lib/navigation/gamesRoute';
 import { LINKED_TOOLS, TOOLS, type LinkedToolDef, type ToolId } from './toolsCatalog';
 

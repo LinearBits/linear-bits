@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import type { Profile } from '../api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 
 export type PhoneAuthChannel = 'sms' | 'whatsapp';
 

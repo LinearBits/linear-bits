@@ -1,27 +1,21 @@
 package learning
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/shared/padml"
 )
 
-type fsrsRetiredOptimizerProbe struct {
-	stubPadMLEchoes
-}
-
-func (fsrsRetiredOptimizerProbe) OptimizeFsrs(context.Context, string, []map[string]any) (padml.FsrsParams, error) {
-	panic("the scheduler must not invoke the retired optimizer")
-}
-
 func TestFsrsParamsUsesLocalDefaultsEvenWithAPadClient(t *testing.T) {
+	pad := newStubPadMLRaw()
+	pad.respond = func(string, map[string]any) (json.RawMessage, error) {
+		panic("the scheduler must not invoke the retired optimizer")
+	}
 	handler := NewHandler(nil, gradeTestAuth{profile: &identitykit.Profile{ID: "learner-1"}})
-	handler.ConfigurePadML(fsrsRetiredOptimizerProbe{stubPadMLEchoes{available: true}})
+	handler.ConfigurePadML(pad)
 	response := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/learning/fsrs-params", nil)
 	handler.handleGetFsrsParams(response, request)

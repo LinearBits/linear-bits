@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react';
 import { LayoutTemplateIcon, XIcon } from 'lucide-react';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { PageTemplateChoice } from './pageTemplates';
 
 const PageTemplateDialog = lazy(() =>

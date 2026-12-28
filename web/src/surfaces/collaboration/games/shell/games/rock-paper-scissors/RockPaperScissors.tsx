@@ -9,7 +9,7 @@ import {
   TurnBadge,
   WaitingForPeer,
 } from '../../ui/gamesUi';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { CHOICES, NP_ROUNDS, outcome, WIN_TARGET, type Choice } from './logic';
 import { Hand, Scoreboard, TauntBar } from './RpsParts';
 import { COUNTDOWN_SECS, useRpsMatch } from './useRpsMatch';

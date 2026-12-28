@@ -1,5 +1,5 @@
 import type { NodeProps } from '@xyflow/react';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { PLAYER_COLORS } from '../gameCanvas';
 import { CARD_H, CARD_W, type CardFlowNode } from './memoryLib';
 

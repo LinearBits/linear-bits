@@ -76,7 +76,7 @@ func TestJobsDoesNotTakeOverPadNamespaces(t *testing.T) {
 	for _, tc := range []struct{ method, path, want string }{
 		{http.MethodGet, "/api/profiles/me/export", "GET /api/profiles/me/export"},
 		{http.MethodPost, "/api/profiles/me/delete", "POST /api/profiles/me/delete"},
-		{http.MethodGet, "/api/billing/credits/packs", "GET /api/billing/credits/packs"},
+		{http.MethodGet, "/api/billing/catalog", "GET /api/billing/catalog"},
 		{http.MethodGet, "/api/jobs/admin/kpis", "GET /api/jobs/admin/kpis"},
 		{http.MethodGet, "/api/resume/formats", "GET /api/resume/formats"},
 	} {

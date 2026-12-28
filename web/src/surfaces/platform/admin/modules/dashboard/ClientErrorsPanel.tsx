@@ -13,7 +13,7 @@ import { stampedTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
 import { btnCls, LoadingLine, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {
   fetchClientErrorDetail,

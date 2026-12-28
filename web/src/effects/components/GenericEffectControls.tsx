@@ -1,5 +1,5 @@
 import { getEffect } from '../registry';
-import { Field } from '@/components/shared/formControls';
+import { Field } from '@linearbits/shared/ui/formControls';
 import { nodeText } from '@linearbits/design/ui/typography';
 import type { EffectControlsProps } from './effectControlsTypes';
 import { clamp, finiteNumber } from '@/lib/utils/clamp';

@@ -53,10 +53,6 @@ export default {
   ignore: [
     'src/content/_generated/echoConceptSources.ts',
     'src/surfaces/learning/learn/dashboard/analytics/**',
-    'src/shell/{search,workspace}/index.ts',
-    'src/surfaces/career/calendly/index.ts',
-    'src/surfaces/collaboration/collab/yjs/index.ts',
-    'src/surfaces/learning/learn/studio/index.ts',
     'src/platform/api/queries/__templates/**',
   ],
   ignoreIssues: {

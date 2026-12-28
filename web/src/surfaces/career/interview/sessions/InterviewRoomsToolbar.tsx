@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import { ArchiveIcon, RefreshCwIcon, SearchIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { cn } from '@/lib/utils/cn';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
 import { InterviewStatusFilters } from './InterviewStatusFilters';

@@ -1,6 +1,6 @@
 import { defineRoute } from '@linearbits/sdk';
 import { prefetchDojoRouteRoot } from '@/shell/prefetchRouteChunks';
-import { DOJO_HUB_TITLE } from './dojoHubCopy';
+import { DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import { DOJO_HUB_LABEL, DOJO_SUMMARY, pageTitle } from '@/lib/seo/site';
 
 /**

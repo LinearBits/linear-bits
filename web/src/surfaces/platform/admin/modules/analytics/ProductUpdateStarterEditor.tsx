@@ -4,7 +4,7 @@ import { platformFetchStatus } from '@linearbits/shared/api/client';
 import { renderTemplateSegments, templateProblems } from '@linearbits/shared/templates';
 import { TemplateText } from '@linearbits/shared/templates/ui';
 import { slugify } from '@/lib/utils/textCase';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { PRODUCT_UPDATE_VARIABLES, productUpdateContext } from './productUpdateFill';

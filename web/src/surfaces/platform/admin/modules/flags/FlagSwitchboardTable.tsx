@@ -3,7 +3,7 @@ import { InfoIcon, MoreHorizontalIcon, RotateCcwIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 import { overrideChangedAt } from './featureFlagsApi';
 import type { FlagDraft } from './flagDrafts';

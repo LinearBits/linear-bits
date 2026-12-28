@@ -3,7 +3,7 @@ import { AppHeaderActions, useAppHeader } from '@/shell/AppHeaderContext';
 import { AddToBoardButton } from '@/components/shared/surfaceSlots';
 import { useOptionalDojoShell } from '@/store/dojo/dojoShell';
 import { getDojoGame } from '@/content/dojo/dojoRegistry';
-import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
+import { DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import type { DojoFrameIdentity } from './dojoFrameIdentity';
 
 /** App header only when not inside the dialog overlay (dialog has its own chrome). */

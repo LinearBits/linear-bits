@@ -1,5 +1,5 @@
 import { Loader2Icon, SaveIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { Field, inputCls, primaryBtnCls, UnsavedPill } from '@admin/shell/forms/adminFormUi';
 import type { AdminEventType, AdminEventTypeInput } from './schedulingApi';

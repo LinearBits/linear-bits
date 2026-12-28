@@ -22,7 +22,6 @@ import {
   hasCleanupOwnedLearnerState,
   hasDeterministicRecommendations,
   hasGroundedSimilarItems,
-  hasRetiredEchoes,
   isExpectedBrowserCancellation,
   matchesWorkflowDraft,
   normalizeRunnerLanguage,
@@ -728,26 +727,6 @@ test('Pad API evidence matches the shipped policies and grounded neighbors', () 
       contractVersion: 1,
       policyVersion: 'deterministic-v1',
       recommendations: [],
-    }),
-    false,
-  );
-  assert.equal(
-    hasRetiredEchoes({
-      contractVersion: 1,
-      source: 'ml-unavailable',
-      policyVersion: 'echoes-unavailable',
-      hits: [],
-      clusters: [],
-    }),
-    true,
-  );
-  assert.equal(
-    hasRetiredEchoes({
-      contractVersion: 1,
-      source: 'model',
-      policyVersion: 'echoes-padml-v1',
-      hits: [{ itemId: 'binary-search' }],
-      clusters: [],
     }),
     false,
   );

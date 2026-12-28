@@ -231,21 +231,6 @@ func TestCheckoutEnabledRequiresTheStandardPortalConfiguration(t *testing.T) {
 	}
 }
 
-func TestCreditsCheckoutRequiresConfig(t *testing.T) {
-	h := NewHandler(nil, nil, config.Config{
-		StripeSecretKey: "sk_test",
-		AppURL:          "https://app.example.com",
-	})
-	mux := http.NewServeMux()
-	h.Register(mux)
-	req := httptest.NewRequest(http.MethodPost, "/api/billing/credits/checkout", nil)
-	rr := httptest.NewRecorder()
-	mux.ServeHTTP(rr, req)
-	if rr.Code != http.StatusServiceUnavailable {
-		t.Fatalf("credits checkout status=%d want 503 without webhook", rr.Code)
-	}
-}
-
 func TestCheckoutBlocksWhenLiveCatalogPriceCannotBeVerified(t *testing.T) {
 	signedIn := &identitykit.Profile{ID: "profile-1", IsAnonymous: false}
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: signedIn}, checkoutEnabledConfig())

@@ -11,7 +11,7 @@ import {
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { isPlatformOwner } from '@linearbits/shared/permissions';
 import { platformFetchStatus } from '@linearbits/shared/api/client';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { useAuth } from '@admin/shell/adminAuth';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';

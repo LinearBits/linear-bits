@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CheckIcon, Code2Icon, CopyIcon } from 'lucide-react';
 import { writeClipboardText } from '@/platform/clipboard';
-import { Btn, Hint } from '@/components/shared/formControls';
+import { Btn, Hint } from '@linearbits/shared/ui/formControls';
 import { DEFAULT_PROGRAMMING_LANGUAGE } from '@/lib/programmingLanguage';
 import { problemSourceLookupId } from '@/lib/run/problemSourceAvailability';
 import { nodeIconGlyph } from '@linearbits/design/ui/typography';

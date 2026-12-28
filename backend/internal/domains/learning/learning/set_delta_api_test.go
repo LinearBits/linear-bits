@@ -147,13 +147,14 @@ func TestSetDeltaRoutesAreRegistered(t *testing.T) {
 	mux := http.NewServeMux()
 	NewHandler(newSetDeltaTestStore(), nil).Register(mux)
 	for _, path := range []string{"/api/bookmarks", "/api/problem-tags"} {
-		_, pattern := mux.Handler(httptest.NewRequest(http.MethodPatch, path, nil))
-		if pattern != "PATCH "+path {
+		if _, pattern := mux.Handler(httptest.NewRequest(http.MethodGet, path, nil)); pattern != "GET "+path {
+			t.Fatalf("GET %s routed to %q", path, pattern)
+		}
+		if _, pattern := mux.Handler(httptest.NewRequest(http.MethodPatch, path, nil)); pattern != "PATCH "+path {
 			t.Fatalf("PATCH %s routed to %q", path, pattern)
 		}
-		// The full-set route older clients use is still there.
-		if _, pattern := mux.Handler(httptest.NewRequest(http.MethodPut, path, nil)); pattern != "PUT "+path {
-			t.Fatalf("PUT %s routed to %q", path, pattern)
+		if _, pattern := mux.Handler(httptest.NewRequest(http.MethodPut, path, nil)); pattern == "PUT "+path {
+			t.Fatalf("retired PUT %s is still registered", path)
 		}
 	}
 }

@@ -16,7 +16,7 @@ import {
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { TextArea, TextInput } from '@/components/shared/formControls';
+import { TextArea, TextInput } from '@linearbits/shared/ui/formControls';
 import type { InterviewLaunchQuestion } from '@/lib/interview/interviewLaunch';
 import type { QuestionCategory } from '@/platform/api/interviewApi';
 import { newId, QUESTION_CATEGORIES } from '../../interviewDomain';

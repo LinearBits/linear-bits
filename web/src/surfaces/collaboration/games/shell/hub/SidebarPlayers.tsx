@@ -1,11 +1,11 @@
 /** The live room's roster in the desktop sidebar: who is seated, hosting, ready, or watching. */
 import { useId } from 'react';
 import { CheckIcon, CrownIcon, EyeIcon } from 'lucide-react';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
-import { useRoomComms } from '../net/useRoomComms';
-import { Avatar } from '../ui/Avatar';
+import { useRoomComms } from '@linearbits/realtime';
+import { Avatar } from '../../design/components/Avatar';
 
 export const SIDEBAR_HEADING =
   'm-0 px-1 text-[length:var(--fs-2xs)] font-black uppercase tracking-[0.2em] text-ink3';

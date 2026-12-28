@@ -35,7 +35,7 @@ func TestFeatureSurfacesCoverEveryFlag(t *testing.T) {
 		}
 	}
 	for key := range featureSurfaces {
-		if !slices.Contains(AllFlags, key) && key != "problem_videos" {
+		if !slices.Contains(AllFlags, key) && key != "problem_videos" && key != "dojo" {
 			t.Errorf("feature surface %s is not a known flag", key)
 		}
 	}

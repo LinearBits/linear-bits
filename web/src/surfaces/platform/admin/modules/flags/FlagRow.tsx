@@ -1,7 +1,7 @@
 import { InfoIcon, RotateCcwIcon } from 'lucide-react';
 import { overrideChangedAt } from '@admin/modules/flags/featureFlagsApi';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 import {
   flagDerivedNote,

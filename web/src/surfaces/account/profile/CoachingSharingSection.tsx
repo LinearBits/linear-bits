@@ -12,7 +12,7 @@ import type { EligibleEducator, LearnerSharingGrant, CoachingScope } from '@line
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { LIVE_QUERY } from '@/platform/api/query/liveQuery';
 import { FormCard, FormCardContent, FormCardFooter, FormCardHeader } from '@linearbits/sdk/ui';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { openAuthDialog } from '@/platform/session/authDialogStore';

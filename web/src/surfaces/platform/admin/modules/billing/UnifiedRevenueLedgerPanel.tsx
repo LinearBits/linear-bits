@@ -3,7 +3,7 @@ import { RefreshCwIcon } from 'lucide-react';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, ErrorRetry, inputCls, Pager } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatMoney } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {

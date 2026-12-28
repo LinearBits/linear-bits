@@ -18,7 +18,7 @@ import { Tooltip } from '@linearbits/design/components';
 import { useToast } from '@linearbits/shared/ui/toast';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
-import { TextInput } from '@/components/shared/formControls';
+import { TextInput } from '@linearbits/shared/ui/formControls';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import type { InterviewAgendaItem } from '@/lib/interview/interviewLaunch';
 import { newId } from '../../interviewDomain';

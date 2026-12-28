@@ -6,7 +6,7 @@ import {
   MoreHorizontalIcon,
   SearchIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';

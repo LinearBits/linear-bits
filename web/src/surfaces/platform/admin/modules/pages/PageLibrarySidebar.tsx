@@ -12,7 +12,7 @@ import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { consoleChrome } from '@admin/shell/console';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { PageTemplatePicker } from './PageTemplatePicker';
 import type { PageTemplateChoice } from './pageTemplates';

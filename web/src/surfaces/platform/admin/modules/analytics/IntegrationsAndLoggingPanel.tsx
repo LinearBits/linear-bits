@@ -16,7 +16,7 @@ import {
 import { getTelemetrySnapshot, subscribeTelemetryLog } from '@/lib/analytics/telemetryLog';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { downloadAuditedCsv } from '@admin/lib/exportAudit';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminModulePermission } from '@admin/shell/useAdminPermission';

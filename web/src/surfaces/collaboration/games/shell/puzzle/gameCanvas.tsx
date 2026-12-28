@@ -15,7 +15,7 @@ import {
 } from '@xyflow/react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { PageToolbar } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useWorkspace } from '../../store/workspace';
 import { useArcadeStrings } from '../locale';
 

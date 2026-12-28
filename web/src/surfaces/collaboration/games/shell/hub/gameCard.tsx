@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { PlayIcon, StarIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { gameEmoji } from '../gamePresentation';
 import { GameArt } from './gameArt';
 import type { HubWatcher } from './hubPresence';

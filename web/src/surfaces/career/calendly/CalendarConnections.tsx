@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CalendarDaysIcon, CheckCircle2Icon, RefreshCwIcon, TriangleAlertIcon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { Button } from '@linearbits/shared/ui/formControls';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import {
   connectCalendar,
   disconnectCalendar,

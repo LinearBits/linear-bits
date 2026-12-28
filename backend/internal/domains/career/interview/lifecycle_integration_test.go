@@ -46,8 +46,16 @@ func TestInterviewLifecycleSQL(t *testing.T) {
 	guestID := newProfile("Lifecycle guest")
 	repo := NewRepository(database.NewDB(pool))
 
-	session, err := repo.EnsurePersonalInterviewSession(ctx, ownerID, "LIFECYCLEROOM1", "Loop", "")
+	session, err := repo.CreateInterviewSession(ctx, ownerID, "Loop", "interview")
 	if err != nil {
+		t.Fatal(err)
+	}
+	roomCode := "LIFECYCLEROOM1"
+	session, _, err = repo.UpdateInterviewSession(ctx, session.ID, ownerID, InterviewPatch{RoomCode: &roomCode})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := repo.RecordParticipant(ctx, session.ID, ownerID, "host"); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := repo.UpsertJoinRequest(ctx, session.ID, guestID, "Ada"); err != nil {
@@ -153,13 +161,14 @@ func TestInterviewSessionAccessReads(t *testing.T) {
 		_, _ = pool.Exec(ctx, `delete from identity.users where id = $1::uuid`, ownerID)
 	})
 	repo := NewRepository(database.NewDB(pool))
-	const room = "ACCESSROOM23"
-	session, err := repo.EnsurePersonalInterviewSession(ctx, ownerID, room, "Loop", "")
+	room := "ACCESSROOM23"
+	session, err := repo.CreateInterviewSession(ctx, ownerID, "Loop", "interview")
 	if err != nil {
 		t.Fatal(err)
 	}
 	locked := true
 	if _, _, err := repo.UpdateInterviewSession(ctx, session.ID, ownerID, InterviewPatch{
+		RoomCode:     &room,
 		Canvas:       []byte(`{"nodes":[{"id":"n1"}]}`),
 		CanvasLocked: &locked,
 	}); err != nil {

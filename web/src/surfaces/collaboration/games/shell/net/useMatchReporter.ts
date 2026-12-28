@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useGameRoom } from './useGameRoom';
-import { useRoomComms } from './useRoomComms';
+import { useRoomComms } from '@linearbits/realtime';
 import { submitMatchResult } from '../data/db';
 import { saveLocalMatch } from '../data/localHistory';
 import type { RoomMode, SubmitMatchResult } from '../data/types';

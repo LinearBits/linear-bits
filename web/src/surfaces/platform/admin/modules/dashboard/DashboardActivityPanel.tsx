@@ -5,7 +5,7 @@ import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { useAdminDetail } from '@admin/shell/detail/adminDetailContext';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import { GuardedLink } from '@admin/shell/navigationGuard';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { stampedTime } from '@admin/lib/format';
 import { actionColor, actionLabel } from './dashboardAuditActions';
 import { type AuditRow } from './metricsApi';

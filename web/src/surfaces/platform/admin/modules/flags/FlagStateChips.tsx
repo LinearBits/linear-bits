@@ -1,4 +1,4 @@
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { FLAG_STATE_CHIP, flagStatusLabel, type FlagRow } from './flagRows';
 
 const chip = 'rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide';

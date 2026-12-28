@@ -10,7 +10,6 @@ import {
   effectivePlanId,
   entitlementsFor,
   fetchBillingPlans,
-  fetchCreditPacks,
   fetchPromoCodePreview,
   freePlanIncludes,
   hasFeature,
@@ -18,7 +17,6 @@ import {
   openBillingPortal,
   planFeatureList,
   startCheckout,
-  startCreditsCheckout,
   type BillingPlan,
 } from './billingApi';
 
@@ -141,15 +139,6 @@ describe('checkout request identity', () => {
     );
     expect(keys[0]).toBe('x'.repeat(200));
   });
-
-  it('refuses Learn credit-pack checkout after Jobs cutover', async () => {
-    const packs = await fetchCreditPacks();
-    expect(packs).toEqual({ ok: true, status: 200, data: [] });
-    const result = await startCreditsCheckout('credits-50');
-    expect(result.ok).toBe(false);
-    expect(result.status).toBe(503);
-    expect(platformFetchResult).not.toHaveBeenCalled();
-  });
 });
 
 describe('FALLBACK_PLANS', () => {
@@ -269,19 +258,19 @@ describe('catalog-first entitlements', () => {
     const catalog = [plan('free', ['learn'])];
     expect(hasFeature('pro', 'active', 'premium_content', false, catalog)).toBe(true);
     expect(planFeatureList('pro', catalog)).toContain('personalization');
-    expect(freePlanIncludes('dojo', catalog)).toBe(false);
-    expect(freePlanIncludes('dojo')).toBe(true);
+    expect(freePlanIncludes('memorization', catalog)).toBe(false);
+    expect(freePlanIncludes('memorization')).toBe(true);
   });
 
   it('names the cheapest sold plan: Free, then Pro, Starter only as a last resort', () => {
     const catalog = [
       plan('free', ['learn', 'scheduling']),
-      plan('starter', ['code_execution', 'dojo']),
+      plan('starter', ['code_execution', 'games']),
       plan('pro', ['code_execution', 'premium_content']),
     ];
     expect(minPlanForFeature('scheduling', catalog)).toBe('free');
     expect(minPlanForFeature('code_execution', catalog)).toBe('pro');
-    expect(minPlanForFeature('dojo', catalog)).toBe('starter');
+    expect(minPlanForFeature('games', catalog)).toBe('starter');
     expect(minPlanForFeature('premium_content', catalog)).toBe('pro');
     // Nothing grants it: the upsell still names the plan that is sold.
     expect(minPlanForFeature('canvas', catalog)).toBe('pro');

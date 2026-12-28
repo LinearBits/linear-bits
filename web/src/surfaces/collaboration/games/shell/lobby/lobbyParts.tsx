@@ -1,7 +1,7 @@
 /** The name field and error banner shared by the lobby and the open-game sheet. */
 import { useId } from 'react';
 import { AlertCircleIcon } from 'lucide-react';
-import { Avatar } from '../ui/Avatar';
+import { Avatar } from '../../design/components/Avatar';
 
 const NAME_MAX = 24;
 

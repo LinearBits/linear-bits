@@ -7,7 +7,7 @@ import { profileCanAccessModule, type AdminModuleId } from '@linearbits/shared/p
 import { useAuth } from '@admin/shell/adminAuth';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { downloadCsv } from '@admin/lib/csv';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';

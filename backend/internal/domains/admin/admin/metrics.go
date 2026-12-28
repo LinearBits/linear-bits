@@ -158,21 +158,6 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 			"prev7d": counts.usersPrev7d,
 			"admins": counts.admins,
 		},
-		// Plan-population counts only. mrrCents used to live here as
-		// `starter*200 + counts.pro*500` — $2 and $5 a month, prices the product
-		// has not charged since migration 179 put Pro at $17 — and it ignored
-		// the billing cycle entirely. It is removed rather than repaired: the
-		// ops block already computes revenue from the live catalog and the cycle
-		// each subscriber bought, and two fields named mrrCents that disagree is
-		// worse than one.
-		//
-		// `paid` counts profiles on a paid plan_id, which includes trialing and
-		// comped accounts. ops.revenue.payingActive is the billed population.
-		"billing": map[string]any{
-			"starter": counts.starter,
-			"pro":     counts.pro,
-			"paid":    counts.starter + counts.pro,
-		},
 		"content": map[string]any{
 			"courses":  counts.courses,
 			"problems": counts.problems,
@@ -188,9 +173,7 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 			"published": counts.pagesPublished,
 		},
 		// ops is the customer-serving view: revenue actually being billed,
-		// refunds issued, support SLA, and reliability. Separate from the
-		// legacy `billing` block, which counts trialing and comped accounts as
-		// paid and prices them from hardcoded constants.
+		// refunds issued, support SLA, and reliability.
 		"ops":                  ops,
 		"opsAvailable":         opsErr == nil,
 		"acquisition":          acquisition,

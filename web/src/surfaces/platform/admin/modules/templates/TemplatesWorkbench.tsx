@@ -1,6 +1,6 @@
 import { LayersIcon, Loader2Icon, RefreshCwIcon, SendIcon, ShieldCheckIcon } from 'lucide-react';
 import { PageContainer } from '@linearbits/sdk/ui';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import { consoleChrome } from '@admin/shell/console';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';

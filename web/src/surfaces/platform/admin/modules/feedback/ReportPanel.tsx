@@ -36,7 +36,7 @@ import {
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { FeedbackMlSignals, FeedbackPossibleDuplicate } from '@admin/modules/ml/FeedbackMlSignals';
 import { TagEditor } from './FeedbackTags';
 import { ReportActivity } from './ReportActivity';

@@ -15,7 +15,7 @@ import {
   primaryBtnCls,
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   saveSeatPrice,
   type SeatPriceInput,

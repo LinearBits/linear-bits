@@ -6,7 +6,7 @@ import {
   FormCardHeader,
   FormItemLayout,
 } from '@linearbits/sdk/ui';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import type {

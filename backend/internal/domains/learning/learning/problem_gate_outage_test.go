@@ -319,21 +319,19 @@ func TestLearnerStateSyncWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 	})
 }
 
-// Bookmarks and tags (full-set PUT and PATCH delta) dropped every pushed mark
-// as barred on an outage and still wrote the set. They now answer 503 before
-// writing, and the stored set is untouched.
+// Bookmarks and tags PATCH deltas answer 503 before writing when the gate
+// cannot decide, leaving the stored set untouched.
 func TestMarkWritesAnswer503WhenTheGateCannotDecide(t *testing.T) {
 	cases := []struct {
 		name, method, body string
 		handle             func(*Handler, http.ResponseWriter, *http.Request)
 	}{
 		{"patch bookmarks", http.MethodPatch, `{"add":["two-sum"],"remove":["kept"]}`, (*Handler).handlePatchBookmarks},
-		{"put tags", http.MethodPut, `{"items":[{"itemId":"two-sum","tags":["revisit"]}]}`, (*Handler).handlePutProblemTags},
 		{"patch tags", http.MethodPatch, `{"add":[{"itemId":"two-sum","tags":["revisit"]}]}`, (*Handler).handlePatchProblemTags},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			store := &staleMarksStore{setDeltaTestStore: newSetDeltaTestStore()}
+			store := newSetDeltaTestStore()
 			store.bookmarks["owner"] = []string{"kept"}
 			store.tags["owner"] = map[string][]string{"kept": {"x"}}
 			h := setDeltaHandler(store, "owner")

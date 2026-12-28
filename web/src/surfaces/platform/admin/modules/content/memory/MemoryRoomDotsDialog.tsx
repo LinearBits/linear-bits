@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2Icon, MapPinIcon, RefreshCwIcon, SaveIcon, Trash2Icon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { mutationErrorMessage } from '@admin/lib/mutationResult';
 import { createAnimationFrameScheduler } from '@/lib/performance/animationFrameScheduler';

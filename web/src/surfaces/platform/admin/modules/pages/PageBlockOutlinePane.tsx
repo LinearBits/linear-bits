@@ -4,7 +4,7 @@ import { type PageRecord } from '@linearbits/shared/api/usersApi';
 import { getBlockPlugin } from '@linearbits/shared/blocks/registry';
 import { type BlockNode } from '@linearbits/shared/blocks/types';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   BlockDataForm,
   flattenBlockTree,

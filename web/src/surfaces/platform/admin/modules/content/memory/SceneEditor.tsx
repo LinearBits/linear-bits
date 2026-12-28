@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ImageIcon as ImageIcon, Loader2Icon, SaveIcon, UploadIcon, XIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useDraft } from '@admin/lib/useDraft';
 import {
   btnCls,

@@ -3,10 +3,10 @@ import { MessageCircleIcon, ChevronDownIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { useScreenPref } from '@linearbits/sdk/ui';
 import { ChatComposer, ChatMessageLog, ReactionPicker } from '../../components/chat';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { getArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
-import { chatAuthorKey, useRoomComms } from '../net/useRoomComms';
+import { chatAuthorKey, useRoomComms } from '@linearbits/realtime';
 import { unreadLabel } from './chatStrings';
 
 /** Every live-room screen (hub, invite link, game page, poker) shares one chat choice. */

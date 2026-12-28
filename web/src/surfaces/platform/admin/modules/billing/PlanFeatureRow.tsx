@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Loader2Icon } from 'lucide-react';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { featureTier, type PlanFeatureRow, type PlanFeaturesSnapshot } from './planFeaturesApi';
 import {
   chipCls,

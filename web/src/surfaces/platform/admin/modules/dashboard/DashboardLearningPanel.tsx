@@ -11,7 +11,7 @@ import {
 import { consoleChrome } from '@admin/shell/console';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { StatCard } from '@admin/shell/StatCard';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { MetricSection } from './DashboardVisuals';
 import { type AdminMetrics } from './metricsApi';
 import {

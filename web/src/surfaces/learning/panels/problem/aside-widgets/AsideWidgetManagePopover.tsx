@@ -17,7 +17,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { EyeIcon, EyeOffIcon, GripVerticalIcon } from 'lucide-react';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { reorderIds } from '@/lib/dnd';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';

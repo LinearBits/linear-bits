@@ -1,5 +1,5 @@
 import { ArchiveIcon, InboxIcon, LayersIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { FeedbackInboxView } from './useFeedbackModel';
 
 const INBOX_VIEWS: readonly {

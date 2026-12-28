@@ -11,7 +11,7 @@ import {
   isPlatformOwner,
   type AdminModuleId,
 } from '@linearbits/shared/permissions';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { AccessRoleHistory } from './AccessRoleHistory';

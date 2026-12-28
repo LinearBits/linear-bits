@@ -243,16 +243,5 @@ func (h *Handler) handleProfileIntegrations(w http.ResponseWriter, r *http.Reque
 	if h.writeProfileIntegrationsV2(w, r, p) {
 		return
 	}
-	status, err := h.repo.OpenAIKeyStatus(ctx, p.ID)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, openAIKeyStatusResponse{
-		OpenAI: status,
-	})
-}
-
-type openAIKeyStatusResponse struct {
-	OpenAI OpenAIKeyIntegrationStatus `json:"openai"`
+	httputil.WriteErr(w, http.StatusServiceUnavailable, "integrations unavailable")
 }

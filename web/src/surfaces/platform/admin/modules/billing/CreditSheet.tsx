@@ -9,7 +9,7 @@ import {
 } from '@/platform/api/query/accountQuery';
 import { useAccountIdentity } from '@/platform/session/useAccountSession';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { ConfirmDialog, Sheet } from '@admin/shell/overlays';
 import {

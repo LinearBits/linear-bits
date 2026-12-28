@@ -24,7 +24,7 @@ import {
 import { createPortal } from 'react-dom';
 import { CheckIcon, ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import './image-select.css';
 
 export interface ImageSelectOption<V extends string = string> {

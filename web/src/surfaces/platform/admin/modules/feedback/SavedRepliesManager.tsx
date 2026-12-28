@@ -30,7 +30,7 @@ import {
 } from '@admin/shell/forms/adminFormUi';
 import { Dialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   READY_REPLIES,
   SAVED_REPLY_REPORT_VARIABLES,

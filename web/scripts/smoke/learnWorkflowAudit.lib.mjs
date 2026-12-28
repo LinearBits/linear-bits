@@ -679,18 +679,6 @@ export function hasDeterministicRecommendations(body) {
   );
 }
 
-export function hasRetiredEchoes(body) {
-  return (
-    body?.contractVersion === 1 &&
-    body?.source === 'ml-unavailable' &&
-    body?.policyVersion === 'echoes-unavailable' &&
-    Array.isArray(body?.hits) &&
-    body.hits.length === 0 &&
-    Array.isArray(body?.clusters) &&
-    body.clusters.length === 0
-  );
-}
-
 export function hasGroundedSimilarItems(body, targetItemId, catalogTitles) {
   const items = body?.items;
   if (!Array.isArray(items) || items.length === 0) return false;

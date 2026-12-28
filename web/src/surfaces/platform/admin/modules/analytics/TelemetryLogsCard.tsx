@@ -1,6 +1,6 @@
 import { StatusCode, TimestampInfo } from '@linearbits/design/ui/TelemetryPrimitives';
 import { formatDateTime } from '@admin/lib/format';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
 
 export type TelemetryLogRow = {

@@ -13,7 +13,7 @@ import { Tooltip } from '@linearbits/design/components';
 import { EmptyState } from '@linearbits/design/ui/feedback';
 import { ProLockGlyph, PRO_LOCK_SR_SUFFIX } from '@linearbits/design/components/ProLockBadge';
 import { cn } from '@/lib/utils/cn';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { chromeText } from '@/shell/chromeUi';
 import type { SavedCanvasSummary } from './sync/canvasStore';
 

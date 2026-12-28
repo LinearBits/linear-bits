@@ -12,7 +12,7 @@ import { REFERRAL_DISABLE_REASONS } from '@admin/shell/forms/readyReasons';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   disableReferralCode,
   enableReferralCode,

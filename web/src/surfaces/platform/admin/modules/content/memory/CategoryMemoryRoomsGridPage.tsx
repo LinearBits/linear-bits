@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { CompassIcon, LayersIcon, SearchIcon, XIcon } from 'lucide-react';
 import { Button } from '@linearbits/design/ui/formControls';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useCatalog } from '@/content/catalogLive';
 import { getCategoryById } from '@/content/taxonomy';
 import type { SrsCard } from '@/store/persistence/srs';

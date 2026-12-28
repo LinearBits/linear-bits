@@ -82,12 +82,8 @@ func (e *Engine) HasContent(ctx context.Context, opts entitlementkit.ResolveOpti
 	return res.HasContent(refType, refID)
 }
 
-// MonthlyApplyCreditsForPlan returns the resolved job_applies limit for a plan status pair.
-func (e *Engine) MonthlyApplyCreditsForPlan(ctx context.Context, planID, subscriptionStatus string) int {
-	return e.MonthlyApplyCreditsForPlanAt(ctx, planID, subscriptionStatus, nil)
-}
-
-// MonthlyApplyCreditsForPlanAt respects an optional comp period end.
+// MonthlyApplyCreditsForPlanAt returns the resolved job_applies limit for a plan status pair,
+// respecting an optional comp period end.
 func (e *Engine) MonthlyApplyCreditsForPlanAt(ctx context.Context, planID, subscriptionStatus string, periodEnd *time.Time) int {
 	if e == nil || e.Registry == nil {
 		return fallbackMonthlyAppliesAt(planID, subscriptionStatus, periodEnd)

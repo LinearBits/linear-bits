@@ -1,4 +1,4 @@
-import { apiServerHttpBase } from '@/platform/api/config';
+import { apiServerHttpBase } from '@/lib/network/apiServer';
 import type { AuthProviderCapabilities, PhoneAuthChannel } from '@/platform/session/authContext';
 
 // The sign-in options AuthProvider offers and the OAuth redirects it reads back.

@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { SmilePlusIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../lib/utils/cn';
-import { usePopoverDismiss } from '../lib/hooks/usePopoverDismiss';
+import { cn } from '@linearbits/shared/ui/cn';
+import { usePopoverDismiss } from '@linearbits/shared/ui/usePopoverDismiss';
 import { CHAT_REACTIONS } from './reactions';
 
 export interface ReactionPickerProps {

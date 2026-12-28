@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { CrownIcon, CheckIcon, EyeIcon } from 'lucide-react';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { getArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
-import { useRoomComms } from '../net/useRoomComms';
-import { Avatar } from '../ui/Avatar';
-import type { Peer } from '../net/protocol';
+import { useRoomComms } from '@linearbits/realtime';
+import { Avatar } from '../../design/components/Avatar';
+import type { Peer } from '@linearbits/realtime';
 
 /** Spectator avatars shown before the rest collapse into a "+n" chip. */
 const SPECTATOR_FACES = 6;

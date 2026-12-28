@@ -3,7 +3,7 @@ import { currentAcquisitionCampaign } from '@/lib/analytics/acquisitionCampaign'
 import { track } from '@/lib/analytics/track';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
-import { minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { minorToMajor } from '@linearbits/shared/billing/money';
 import { startCheckout, type PurchasablePlanId } from '@/platform';
 import { isTrustedBillingRedirect } from './billingRedirectUrl';
 import { clearPendingPremiumAction } from './pendingPremiumAction';

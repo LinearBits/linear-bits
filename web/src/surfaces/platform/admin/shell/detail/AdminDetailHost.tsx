@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ChevronDownIcon, ChevronUpIcon, PanelRightCloseIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useEscape, useFocusTrap } from '@admin/shell/overlays';
 import { AdminDetailContext, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';
 

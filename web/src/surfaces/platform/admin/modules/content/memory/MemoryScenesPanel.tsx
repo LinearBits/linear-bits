@@ -7,7 +7,7 @@ import {
   SearchIcon,
   ShieldCheckIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import { useLatestRequest } from '@admin/lib/latestRequest';

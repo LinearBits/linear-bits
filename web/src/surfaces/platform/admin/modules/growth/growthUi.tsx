@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { PlugZapIcon, RefreshCwIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { btnCls } from '@admin/shell/forms/adminFormUi';

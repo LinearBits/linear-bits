@@ -1,4 +1,4 @@
-import type { PanelFlowNode } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import {
   PREP_FOCUS_LANES,
   channelFor,

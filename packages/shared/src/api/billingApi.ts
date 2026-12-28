@@ -5,7 +5,6 @@ export type {
   FeatureKey,
   EntitlementKey,
   BillingPlan,
-  CreditPack,
   CheckoutSession,
   BillingCatalog,
   BillingMe,

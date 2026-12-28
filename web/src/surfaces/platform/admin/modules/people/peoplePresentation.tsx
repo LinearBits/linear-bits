@@ -1,5 +1,5 @@
 import { BadgeCheckIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 
 export const MUTED_LINE = 'text-xs text-ink3';

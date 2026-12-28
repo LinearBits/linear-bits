@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { usePlayCue } from '../../../lib/utils/audio';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { SpectatorNote, SummaryCue } from '../shared/GameChrome';
@@ -10,7 +10,7 @@ import { getArcadeStrings, useGamesLocale } from '../../locale';
 import { useGameRoom } from '../../net/useGameRoom';
 import { useGameChannel } from '../../net/useGameChannel';
 import { useMatchReporter } from '../../net/useMatchReporter';
-import { usePublishState } from '../../net/usePublishState';
+import { usePublishState } from '@linearbits/realtime';
 import {
   mergeNestedRoomState,
   useAdoptNestedState,

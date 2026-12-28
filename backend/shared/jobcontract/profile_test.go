@@ -62,7 +62,7 @@ func TestResolveAIFeatureClientBlocksDisabledPlatformFallback(t *testing.T) {
 		staff:    true,
 		disabled: []string{"openai"},
 	}
-	client, err := ResolveAIFeatureClient(context.Background(), store, platform, "staff-id", FeatureResume, ModeUser)
+	client, err := ResolveAIFeatureClient(context.Background(), store, platform, "staff-id", FeatureResume)
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestResolveAIFeatureClientStaffFallsBackToBYOKWhenPlatformDisabled(t *testi
 			"anthropic": {Provider: "anthropic", APIKey: "sk-ant-staff", Model: "claude-sonnet-4-6"},
 		},
 	}
-	client, err := ResolveAIFeatureClient(context.Background(), store, platform, "staff-id", FeatureResume, ModeUser)
+	client, err := ResolveAIFeatureClient(context.Background(), store, platform, "staff-id", FeatureResume)
 	if err != nil || client == nil {
 		t.Fatalf("expected staff BYOK client when platform provider is disabled, got client=%v err=%v", client, err)
 	}

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Edge } from '@xyflow/react';
 import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
-import { estimateRetainedBytes } from '@/lib/utils/estimateRetainedBytes';
+import { estimateRetainedBytes } from '@linear-anim/runtime/core/retainedBytes';
 import { trimToNull } from '@/lib/utils/trimToNull';
 
 export type CanvasHistorySnapshot = {

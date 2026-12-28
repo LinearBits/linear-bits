@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatMoney } from '@admin/lib/format';
 import { formatAmount } from '@/surfaces/commerce/billing/catalog/pricingCatalog';
-import { currencyExponent, minorToMajor } from './currencyMinorUnits';
+import { currencyExponent, minorToMajor } from '@linearbits/shared/billing/money';
 
 describe('currency minor units', () => {
   it('matches the backend exponent table', () => {

@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { CopyIcon, PlusIcon, SparklesIcon, TriangleAlertIcon, Trash2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import {
   AvailabilityRulesChangedError,
   replaceRules,

@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { RefreshCwIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { SessionFilterValues } from './interviewWorkbenchTabs';
 
 export function SessionFilters({

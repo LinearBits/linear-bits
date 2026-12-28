@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
+import { DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import { useNavItems } from './navItems';
 import { settledNavIdForRoute } from './navSettledId';
 

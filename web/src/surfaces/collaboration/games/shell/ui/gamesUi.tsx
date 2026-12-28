@@ -8,7 +8,7 @@ import {
 import { Loader2Icon } from 'lucide-react';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 
 /** Inner-SVG mnemonic glyph, drawn the same way the topic board / landing draw it. */

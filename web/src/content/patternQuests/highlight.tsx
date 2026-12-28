@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 
 function patternForHighlights(highlights: readonly string[]): RegExp | null {
   const tokens = highlights

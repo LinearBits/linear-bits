@@ -1,5 +1,5 @@
 import { normalizeRunLang } from '@/lib/run/runnerTypes';
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 import { memoizeByObject } from '@/lib/utils/pureMemo';
 
 function maskCommentsAndStrings(source: string): string {

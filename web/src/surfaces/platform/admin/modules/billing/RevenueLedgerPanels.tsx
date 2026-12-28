@@ -7,7 +7,7 @@ import { InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard, TrendLine } from '@admin/shell/StatCard';
 import { consoleChrome } from '@admin/shell/console';
 import { Pager } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { LedgerSearchBox } from './LedgerSearchBox';

@@ -18,7 +18,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDownIcon, Code2Icon, ExternalLinkIcon } from 'lucide-react';
 import type { LessonCodeRun } from '@/content/lessons/types';
 import { useCatalogItem } from '@/content/catalogStore';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { runnerSnippetSupported } from '@/lib/run/runnerSnippetSupport';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { cn } from '@/lib/utils/cn';

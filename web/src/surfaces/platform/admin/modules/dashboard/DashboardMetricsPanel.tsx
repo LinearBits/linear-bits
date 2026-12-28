@@ -15,7 +15,7 @@ import {
 import { consoleChrome } from '@admin/shell/console';
 import { LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { StatCard } from '@admin/shell/StatCard';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { FunnelRibbon, MetricSection } from './DashboardVisuals';
 import { type AdminMetrics } from './metricsApi';
 import {
@@ -90,7 +90,7 @@ export function MetricsPanel({ metrics, error }: { metrics: AdminMetrics | null;
               'The ring is paying accounts as a share of every user.',
               'Opens Revenue for subscribers, refunds and the dunning queue.',
             ],
-            note: 'From the customer-operations block, cached by the API for 20 seconds (opsMetricsTTL). Plan access (billing.paid) is not revenue and is not shown.',
+            note: 'From the customer-operations block, cached by the API for 20 seconds (opsMetricsTTL).',
           }}
         />
         <StatCard

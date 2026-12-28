@@ -23,7 +23,7 @@ import { useSchedulerPort } from '@/store/study';
 import { newQuizRunSeed } from '@/lib/quiz';
 import { CompleteScreen } from './CompleteScreen';
 import { MobileDeckCardView } from './MobileDeckCardView';
-import { SwipeHint } from '@/components/shared';
+import { SwipeHint } from '@linearbits/shared/ui/SwipeHint';
 import { readStorageJson, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';

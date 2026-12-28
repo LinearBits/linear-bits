@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { Avatar } from '../../ui/Avatar';
-import { cn } from '../../../lib/utils/cn';
+import { Avatar } from '../../../design/components/Avatar';
+import { cn } from '@linearbits/shared/ui/cn';
 import { BRAND_INK, BRAND_TILE, EYEBROW, FROST_CARD, TAP_MOTION, TILE } from '../shared/chrome';
 import { VsChip } from '../shared/GameChrome';
 

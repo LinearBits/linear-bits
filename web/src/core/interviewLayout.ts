@@ -1,5 +1,5 @@
 import { createPanelByType } from '@/core/panelRegistry';
-import type { PanelFlowNode } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import { layoutEstimate } from '@/core/nodeTokens';
 import { canonicalChannelKind, channelColor } from '@/lib/canvas/consoleChannels';
 import { dedupeConsoleChannelNodes } from '@/lib/canvas/channelNodeDedupe';
