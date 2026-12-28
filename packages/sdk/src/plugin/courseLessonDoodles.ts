@@ -28,12 +28,11 @@ function clip(text: string, length: number): string {
 }
 
 // A 2-card CardsScene fits 280px per card (32px horizontal padding, 15px * 0.56em
-// estimated width in scribbleSpecRuleHelpers.ts → 29 chars max; 28 leaves room
-// for digits and brackets) across up to 3 lines.
-const CONSOLE_LINE_LIMIT = 28;
-const CONSOLE_MAX_LINES = 3;
+// estimated width in scribbleSpecRuleHelpers.ts → 29 chars max) across up to 3 lines.
+const CARD_LINE_LIMIT = 29;
+const CARD_MAX_LINES = 3;
 
-function wrapConsoleLine(line: string, limit: number): string[] {
+function wrapCardLine(line: string, limit: number): string[] {
   const flat = line.trim().replace(/\s+/g, ' ');
   if (flat.length <= limit) return [flat];
   const parts: string[] = [];
@@ -69,6 +68,61 @@ function appendEllipsis(line: string, limit: number): string {
   return line.length >= limit ? `${line.slice(0, limit - 1).trimEnd()}…` : `${line}…`;
 }
 
+function wrapTextBlock(text: string, limit: number): string[] {
+  const rawLines = text
+    .trim()
+    .split('\n')
+    .map((line) => line.trim().replace(/\s+/g, ' '))
+    .filter(Boolean);
+  if (!rawLines.length) return [''];
+  return rawLines.flatMap((line) => wrapCardLine(line, limit));
+}
+
+function fitTextInSlots(text: string, maxSlots: number, isCode: boolean): string[] {
+  const wrapped = wrapTextBlock(text, CARD_LINE_LIMIT);
+  if (wrapped.length <= maxSlots) return wrapped;
+  const shown = wrapped.slice(0, maxSlots);
+  const remaining = wrapped.slice(maxSlots - 1).join(' ');
+  const clipFn = isCode ? clipCode : clip;
+  shown[maxSlots - 1] =
+    remaining.length > CARD_LINE_LIMIT
+      ? clipFn(remaining, CARD_LINE_LIMIT)
+      : appendEllipsis(shown[maxSlots - 1]!, CARD_LINE_LIMIT);
+  return shown;
+}
+
+/** Fit two labeled items (e.g. code + note, or code + output) into a 3-line card. */
+function fitCardPair(
+  primary: string,
+  secondary: string,
+  { primaryIsCode, secondaryIsCode }: { primaryIsCode: boolean; secondaryIsCode: boolean },
+): string[] {
+  const pWrapped = wrapTextBlock(primary, CARD_LINE_LIMIT);
+  const sWrapped = wrapTextBlock(secondary, CARD_LINE_LIMIT);
+  if (pWrapped.length + sWrapped.length <= CARD_MAX_LINES) {
+    return [...pWrapped, ...sWrapped];
+  }
+  if (sWrapped.length === 1) {
+    return [...fitTextInSlots(primary, CARD_MAX_LINES - 1, primaryIsCode), sWrapped[0]!];
+  }
+  if (pWrapped.length === 1) {
+    return [pWrapped[0]!, ...fitTextInSlots(secondary, CARD_MAX_LINES - 1, secondaryIsCode)];
+  }
+  return [
+    ...fitTextInSlots(primary, CARD_MAX_LINES - 1, primaryIsCode),
+    ...fitTextInSlots(secondary, 1, secondaryIsCode),
+  ];
+}
+
+function formatConceptExamples(examples: readonly string[]): string[] {
+  const picked = examples.slice(0, CARD_MAX_LINES);
+  if (picked.length < CARD_MAX_LINES) {
+    const wrapped = picked.flatMap((example) => wrapCardLine(example, CARD_LINE_LIMIT));
+    if (wrapped.length <= CARD_MAX_LINES) return wrapped;
+  }
+  return picked.map((example) => clipCode(example, CARD_LINE_LIMIT));
+}
+
 interface ConsolePreview {
   lines: string[];
   totalLines: number;
@@ -84,47 +138,44 @@ function formatConsolePreview(text: string): ConsolePreview {
 
   // Wrap 1- and 2-line outputs across the 3 card slots so complete outputs fit
   // verbatim instead of clipping early at 20 characters.
-  if (totalLines < CONSOLE_MAX_LINES) {
-    const wrapped = rawLines.flatMap((line) => wrapConsoleLine(line, CONSOLE_LINE_LIMIT));
-    if (wrapped.length <= CONSOLE_MAX_LINES) {
+  if (totalLines < CARD_MAX_LINES) {
+    const wrapped = rawLines.flatMap((line) => wrapCardLine(line, CARD_LINE_LIMIT));
+    if (wrapped.length <= CARD_MAX_LINES) {
       return { lines: wrapped, totalLines, truncated: false };
     }
     if (totalLines === 1) {
-      const shown = wrapped.slice(0, CONSOLE_MAX_LINES);
-      shown[CONSOLE_MAX_LINES - 1] = appendEllipsis(
-        shown[CONSOLE_MAX_LINES - 1]!,
-        CONSOLE_LINE_LIMIT,
-      );
+      const shown = wrapped.slice(0, CARD_MAX_LINES);
+      shown[CARD_MAX_LINES - 1] = appendEllipsis(shown[CARD_MAX_LINES - 1]!, CARD_LINE_LIMIT);
       return { lines: shown, totalLines, truncated: true };
     }
     // Keep both logical lines visible when two lines wrap past 3 visual slots.
     const [first, second] = rawLines as [string, string];
-    const firstWrapped = wrapConsoleLine(first, CONSOLE_LINE_LIMIT);
-    const secondWrapped = wrapConsoleLine(second, CONSOLE_LINE_LIMIT);
+    const firstWrapped = wrapCardLine(first, CARD_LINE_LIMIT);
+    const secondWrapped = wrapCardLine(second, CARD_LINE_LIMIT);
     if (firstWrapped.length === 1) {
-      const tail = secondWrapped.slice(0, CONSOLE_MAX_LINES - 1);
-      tail[tail.length - 1] = appendEllipsis(tail[tail.length - 1]!, CONSOLE_LINE_LIMIT);
+      const tail = secondWrapped.slice(0, CARD_MAX_LINES - 1);
+      tail[tail.length - 1] = appendEllipsis(tail[tail.length - 1]!, CARD_LINE_LIMIT);
       return { lines: [firstWrapped[0]!, ...tail], totalLines, truncated: true };
     }
     if (secondWrapped.length === 1) {
-      const head = firstWrapped.slice(0, CONSOLE_MAX_LINES - 1);
-      head[head.length - 1] = appendEllipsis(head[head.length - 1]!, CONSOLE_LINE_LIMIT);
+      const head = firstWrapped.slice(0, CARD_MAX_LINES - 1);
+      head[head.length - 1] = appendEllipsis(head[head.length - 1]!, CARD_LINE_LIMIT);
       return { lines: [...head, secondWrapped[0]!], totalLines, truncated: true };
     }
     return {
-      lines: [clipCode(first, CONSOLE_LINE_LIMIT), clipCode(second, CONSOLE_LINE_LIMIT)],
+      lines: [clipCode(first, CARD_LINE_LIMIT), clipCode(second, CARD_LINE_LIMIT)],
       totalLines,
       truncated: true,
     };
   }
 
-  const shown = rawLines.slice(0, CONSOLE_MAX_LINES);
-  const clippedLines = shown.map((line) => clipCode(line, CONSOLE_LINE_LIMIT));
+  const shown = rawLines.slice(0, CARD_MAX_LINES);
+  const clippedLines = shown.map((line) => clipCode(line, CARD_LINE_LIMIT));
   const anyClipped = shown.some((line, index) => clippedLines[index] !== line);
   return {
     lines: clippedLines,
     totalLines,
-    truncated: totalLines > CONSOLE_MAX_LINES || anyClipped,
+    truncated: totalLines > CARD_MAX_LINES || anyClipped,
   };
 }
 
@@ -150,7 +201,7 @@ export function courseLessonDoodles(
       ]
     : [clip(anatomy.caption, 240)];
   const predictFooter = outputPreview.truncated
-    ? outputPreview.totalLines > CONSOLE_MAX_LINES
+    ? outputPreview.totalLines > CARD_MAX_LINES
       ? `Baseline lab prints ${outputPreview.totalLines} lines — run the lab to see all.`
       : 'Baseline output trimmed to fit — run the lab to see all.'
     : challenge
@@ -167,11 +218,15 @@ export function courseLessonDoodles(
       scene: {
         kind: 'cards',
         cards: [
-          { title: 'Concept', tone: 'blue', lines: [clip(definition.keyword, 20)] },
+          {
+            title: 'Concept',
+            tone: 'blue',
+            lines: fitTextInSlots(definition.keyword, CARD_MAX_LINES, false),
+          },
           {
             title: 'Examples',
             tone: 'green',
-            lines: definition.examples.slice(0, 3).map((example) => clipCode(example, 20)),
+            lines: formatConceptExamples(definition.examples),
           },
         ],
       },
@@ -186,7 +241,7 @@ export function courseLessonDoodles(
         kind: 'cards',
         cards: annotated.map(({ code, note, tone }, index) => ({
           title: `Line ${index + 1}`,
-          lines: [clipCode(code, 20), clip(note ?? '', 20)],
+          lines: fitCardPair(code, note ?? '', { primaryIsCode: true, secondaryIsCode: false }),
           tone: tone ?? 'pink',
         })),
       },
@@ -202,12 +257,18 @@ export function courseLessonDoodles(
         cards: [
           {
             title: 'First example',
-            lines: [clipCode(first.code, 20), clipCode(first.output, 20)],
+            lines: fitCardPair(first.code, first.output, {
+              primaryIsCode: true,
+              secondaryIsCode: true,
+            }),
             tone: 'teal',
           },
           {
             title: 'Second example',
-            lines: [clipCode(second.code, 20), clipCode(second.output, 20)],
+            lines: fitCardPair(second.code, second.output, {
+              primaryIsCode: true,
+              secondaryIsCode: true,
+            }),
             tone: 'orange',
           },
         ],
