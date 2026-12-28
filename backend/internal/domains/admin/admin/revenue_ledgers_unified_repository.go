@@ -15,9 +15,15 @@ func (h *Handler) queryPadRevenueLedger(
 ) ([]unifiedRevenueRow, error) {
 	out := make([]unifiedRevenueRow, 0, 32)
 	err := database.WithBypassRLSTx(ctx, h.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET LOCAL search_path = erp, public"); err != nil {
+			return err
+		}
 		if searchQuery != "" {
 			matchedTenantIDs, err := erpcontract.SearchTenantIDsByName(ctx, tx, likeContains(searchQuery))
-			if err == nil && len(matchedTenantIDs) > 0 {
+			if err != nil {
+				return err
+			}
+			if len(matchedTenantIDs) > 0 {
 				lastIdx := len(f.where) - 1
 				if lastIdx >= 0 {
 					tph := f.arg(matchedTenantIDs)

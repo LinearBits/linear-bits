@@ -526,7 +526,7 @@ func (r *Runner) Migrate(ctx context.Context, pool *pgxpool.Pool, approval Appro
 		checksum := Checksum(body)
 		recordedChecksum, alreadyApplied := applied[version]
 		if alreadyApplied {
-			if checksums && recordedChecksum != "" && recordedChecksum != checksum {
+			if checksums && recordedChecksum != "" && !matchesBaseline(version, recordedChecksum, checksum) {
 				return fmt.Errorf("%w: %s recorded=%s current=%s", ErrDrift, version, recordedChecksum, checksum)
 			}
 			continue
