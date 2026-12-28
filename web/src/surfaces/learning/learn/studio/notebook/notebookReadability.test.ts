@@ -11,6 +11,7 @@ function readCssBundle(url: URL): string {
 }
 
 const lessonCss = readCssBundle(new URL('./notebook-skin.css', import.meta.url));
+const lessonSurfaceCss = readCssBundle(new URL('../lesson-surface.css', import.meta.url));
 const problemCss = readCssBundle(new URL('./problem/notebook-problem.css', import.meta.url));
 const runCss = readCssBundle(new URL('../../../../../styles/typealong.css', import.meta.url));
 const criticalCss = readCssBundle(
@@ -257,5 +258,38 @@ describe('notebook readability contract', () => {
       /\.problem-panel--columns\s*>\s*\.problem-panel__columns\s*\{[\s\S]*?transform:\s*scale\(/,
     );
     expect(problemCss).not.toMatch(/^\s*zoom:/m);
+  });
+
+  it('allocates a dedicated non-overlapping track or row for the lesson masthead pager across widths', () => {
+    // Wide facing spreads (> 64rem): 3-column grid puts the binding pager in
+    // its own center column between col 1 (left leaf) and col 3 (right leaf).
+    expect(lessonSurfaceCss).toMatch(
+      /\.lesson-surface--book-pages \.lesson-topbar__inner--book\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto minmax\(0, 1fr\);/,
+    );
+    expect(lessonSurfaceCss).toMatch(
+      /\.lesson-surface--book-pages \.lesson-book-masthead__leaf--right\s*\{[\s\S]*?grid-column:\s*3;[\s\S]*?grid-row:\s*1;/,
+    );
+    expect(lessonSurfaceCss).toMatch(
+      /\.lesson-surface--book-pages \.lesson-book-masthead__binding\s*\{[\s\S]*?grid-column:\s*2;[\s\S]*?grid-row:\s*1;/,
+    );
+    expect(lessonSurfaceCss).toMatch(
+      /\.lesson-surface--book-pages \.lesson-book-masthead__binding:empty\s*\{\s*display:\s*none;\s*\}/,
+    );
+
+    // Mid-width facing spreads (48rem < width <= 64rem, e.g. 795px Safari):
+    // both leaves keep full 1fr tracks on row 1 and the pager drops to row 2.
+    const midIdx = lessonSurfaceCss.indexOf('@container lesson-surface (max-width: 64rem)');
+    const narrowIdx = lessonSurfaceCss.indexOf('@container lesson-surface (max-width: 48rem)');
+    expect(midIdx).toBeGreaterThan(-1);
+    expect(narrowIdx).toBeGreaterThan(midIdx);
+
+    const midBand = lessonSurfaceCss.slice(midIdx, narrowIdx);
+    expect(midBand).toMatch(
+      /\.lesson-topbar__inner--book\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\);/,
+    );
+    expect(midBand).toMatch(/\.lesson-book-masthead__leaf--right\s*\{[\s\S]*?grid-column:\s*2;/);
+    expect(midBand).toMatch(
+      /\.lesson-book-masthead__binding\s*\{[\s\S]*?grid-column:\s*1 \/ -1;[\s\S]*?grid-row:\s*2;/,
+    );
   });
 });

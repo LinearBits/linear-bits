@@ -333,6 +333,31 @@ describe('NotebookLessonView', () => {
     expect(container.querySelector('.nb-masthead__pager, .nb-masthead__binding')).toBeTruthy();
   });
 
+  it('keeps long lesson titles in a separate masthead leaf track from the binding pager', () => {
+    const longTitle = 'Starred unpacking and slice assignment reshape sequences in place';
+    const { container } = render(
+      <NotebookLessonView
+        {...baseProps('python-micro-slice-unpack-surgery')}
+        title={longTitle}
+        microLanguage="Python"
+        topicTitle="Lists & Grids"
+        position={{ current: 9, total: 50 }}
+      />,
+    );
+    const grid = container.querySelector('.lesson-topbar__inner--book');
+    const leftLeaf = grid?.querySelector(':scope > .lesson-book-masthead__leaf--left');
+    const binding = grid?.querySelector(':scope > .lesson-book-masthead__binding');
+    const rightLeaf = grid?.querySelector(':scope > .lesson-book-masthead__leaf--right');
+    const heading = leftLeaf?.querySelector('h1.nb-masthead__title');
+
+    expect(leftLeaf).toBeTruthy();
+    expect(binding).toBeTruthy();
+    expect(rightLeaf).toBeTruthy();
+    expect(heading?.textContent).toBe(longTitle);
+    expect(leftLeaf?.contains(binding as Node)).toBe(false);
+    expect(binding?.querySelector('[aria-label="Lesson pagination"]')).toBeTruthy();
+  });
+
   it('renders the masthead labels and controls as notebook chips', () => {
     const { container } = render(
       <NotebookLessonView

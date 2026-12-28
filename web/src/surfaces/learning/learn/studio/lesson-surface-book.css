@@ -638,6 +638,30 @@
   }
 }
 
+/* Mid-width two-page spreads (48rem < width <= 64rem, e.g. ~795px guest Safari
+   or desktop with a sidebar): keep both masthead leaves at full 1fr width on
+   row 1 and place the catalog pager on its own centered row below so it never
+   overlaps long titles or crowds either leaf. */
+@container lesson-surface (max-width: 64rem) {
+  .lesson-surface--book-pages .lesson-topbar__inner--book {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--book-leaf-gap);
+  }
+
+  .lesson-surface--book-pages .lesson-book-masthead__leaf--right {
+    grid-column: 2;
+  }
+
+  .lesson-surface--book-pages .lesson-book-masthead__binding {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: center;
+    max-width: none;
+    padding-top: calc(0.08rem * var(--book-type-scale, 1));
+    padding-bottom: calc(0.06rem * var(--book-type-scale, 1));
+  }
+}
+
 /* Below the two-page book breakpoint: title + folio share the top row;
    pager and summary stack underneath.
 
