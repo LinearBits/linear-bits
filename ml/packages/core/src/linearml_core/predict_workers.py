@@ -6,20 +6,35 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import suppress
 from typing import TypeVar
 
+__all__ = ["CapacityBusyError", "PredictWorkers"]
+
 T = TypeVar("T")
 
 
+class CapacityBusyError(RuntimeError):
+    """All worker slots are occupied."""
+
+
 class PredictWorkers:
-    def __init__(self, concurrency: int) -> None:
+    def __init__(self, concurrency: int, *, thread_name_prefix: str = "linearml-predict") -> None:
+        if concurrency < 1:
+            raise ValueError("concurrency must be positive")
         self._slots = asyncio.Semaphore(concurrency)
         self._executor = ThreadPoolExecutor(
-            max_workers=concurrency, thread_name_prefix="linearml-predict"
+            max_workers=concurrency, thread_name_prefix=thread_name_prefix
         )
 
-    async def run(self, work: Callable[[], T], *, timeout: float | None) -> T:
+    async def run(
+        self, work: Callable[[], T], *, timeout: float | None, fail_fast: bool = False
+    ) -> T:
         loop = asyncio.get_running_loop()
         deadline = loop.time() + timeout if timeout is not None else None
-        await asyncio.wait_for(self._slots.acquire(), timeout=timeout)
+        if fail_fast:
+            if self._slots.locked():
+                raise CapacityBusyError("worker capacity is busy")
+            await self._slots.acquire()
+        else:
+            await asyncio.wait_for(self._slots.acquire(), timeout=timeout)
         try:
             if deadline is not None and loop.time() >= deadline:
                 raise TimeoutError

@@ -11,7 +11,7 @@ primitives exposed here:
 - :mod:`linearml_core.tracking` — best-effort MLflow experiment tracking + model catalog.
 - :mod:`linearml_core.monitoring` — Evidently data-drift (with a numpy fallback).
 - :mod:`linearml_core.hpo` — Optuna study helpers with optional MLflow logging.
-- :mod:`linearml_core.model_zoo` — CPU-first classical variations (source only).
+- :mod:`linearml_core.model_zoo` — CPU-first classical variations.
 - :mod:`linearml_core.embeddings` — embedding space IDs and a SentenceTransformer cache.
 - :mod:`linearml_core.model_policy` — revision/license gates for remote weights.
 

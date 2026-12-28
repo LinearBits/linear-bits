@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from linearml_core.config import resolve_environment
+
 DEFAULT_ALLOWED_ORIGINS = (
     "http://localhost:4321",
     "http://127.0.0.1:4321",
@@ -141,16 +143,7 @@ class Settings:
         return cls(
             host=os.getenv("HOST", "127.0.0.1"),
             port=_positive_int("PORT", os.getenv("PORT", "8091")),
-            environment=(
-                os.getenv("RESUME_PARSER_ENVIRONMENT")
-                or os.getenv("LINEAR_ML_ENVIRONMENT")
-                or os.getenv("APP_ENV")
-                or os.getenv("GO_ENV")
-                or os.getenv("ENVIRONMENT")
-                or os.getenv("RAILWAY_ENVIRONMENT_NAME")
-                or os.getenv("RAILWAY_ENVIRONMENT")
-                or "development"
-            ),
+            environment=resolve_environment(("RESUME_PARSER_ENVIRONMENT",)),
             api_key=(
                 os.getenv("RESUME_PARSER_API_KEY")
                 or os.getenv("LINEAR_ML_API__API_KEY")

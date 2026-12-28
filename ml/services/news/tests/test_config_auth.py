@@ -63,3 +63,21 @@ def test_flat_key_does_not_leak_between_settings_instances(monkeypatch):
     unconfigured = NewsSettings(_env_file=None)
     assert configured.api.api_key == "flat-test-secret"
     assert unconfigured.api.api_key is None
+
+
+def test_staging_environment_resolves_and_requires_api_key(monkeypatch):
+    for var in (
+        "LINEAR_ML_ENVIRONMENT",
+        "APP_ENV",
+        "GO_ENV",
+        "ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT_NAME",
+        "LINEAR_ML_API__API_KEY",
+        "LINEAR_ML_API_KEY",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "staging")
+    settings = NewsSettings(news_engine="hash", _env_file=None)
+    assert settings.environment == "staging"
+    with pytest.raises(RuntimeError, match="LINEAR_ML_API__API_KEY"):
+        create_app(settings)

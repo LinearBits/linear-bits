@@ -11,15 +11,9 @@ import httpx
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from linearml_core.auth import is_production, make_api_key_dependency, require_production_api_key
-from linearml_core.contracts import ServiceEndpoint, ServiceManifest, add_manifest_route
-from linearml_core.middleware import (
-    DEFAULT_MAX_REQUEST_BYTES,
-    BodySizeLimitMiddleware,
-    RequestIdMiddleware,
-)
-from linearml_core.openapi import docs_urls
-from linearml_core.serving import add_health_routes
+from linearml_core.auth import is_production, make_api_key_dependency
+from linearml_core.contracts import ServiceEndpoint, ServiceManifest
+from linearml_core.serving import create_service_app
 
 from linearml_hub import __version__
 from linearml_hub.config import HubSettings, get_settings
@@ -38,23 +32,12 @@ def create_app(
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
-    require_production_api_key(
-        settings.environment, settings.api_key, env_name="LINEAR_ML_HUB__API_KEY"
-    )
     production = is_production(settings.environment)
     is_placeholder_key = bool(
         settings.api_key and settings.api_key.strip().casefold().startswith("change-me")
     )
     if production and is_placeholder_key:
         raise RuntimeError("LINEAR_ML_HUB__API_KEY must not use a change-me placeholder")
-    if not settings.api_key:
-        log.warning(
-            "LINEAR_ML_HUB__API_KEY unset — /api/v1/* and /metrics are UNAUTHENTICATED (dev only)"
-        )
-    elif is_placeholder_key:
-        log.warning(
-            "LINEAR_ML_HUB__API_KEY uses a change-me placeholder — replace before shared deploy"
-        )
     require_api_key = make_api_key_dependency(settings.api_key)
     api_auth = [Depends(require_api_key)]
     registry = registry or load_registry(settings.manifest_path)
@@ -72,23 +55,6 @@ def create_app(
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
         await plane.close()
-
-    app = FastAPI(
-        title="LinearBits ML Hub",
-        summary="One control plane for every LinearBits machine-learning service.",
-        description=(
-            "Manifest-driven discovery, normalized catalogs, fleet readiness, and open-source "
-            "MLOps navigation without coupling application services together."
-        ),
-        version=__version__,
-        lifespan=lifespan,
-        **docs_urls(settings.environment),
-    )
-    app.add_middleware(BodySizeLimitMiddleware, max_bytes=DEFAULT_MAX_REQUEST_BYTES)
-    app.add_middleware(ObservabilityMiddleware, metrics=metrics)
-    app.add_middleware(RequestIdMiddleware)
-    app.state.control_plane = plane
-    app.state.registry = registry
 
     def _ready() -> dict[str, object]:
         # Process readiness stays 200 when the hub registry loaded — k8s probes
@@ -114,9 +80,21 @@ def create_app(
             "degraded": degraded,
         }
 
-    add_health_routes(
-        app,
+    app = create_service_app(
         service="linearml-hub",
+        title="LinearBits ML Hub",
+        summary="One control plane for every LinearBits machine-learning service.",
+        description=(
+            "Manifest-driven discovery, normalized catalogs, fleet readiness, and open-source "
+            "MLOps navigation without coupling application services together."
+        ),
+        version=__version__,
+        environment=settings.environment,
+        api_key=settings.api_key,
+        api_key_env_name="LINEAR_ML_HUB__API_KEY",
+        lifespan=lifespan,
+        extra_middlewares=((ObservabilityMiddleware, {"metrics": metrics}),),
+        include_metrics=False,
         live=lambda: {
             "ok": True,
             "service": "linearml-hub",
@@ -124,10 +102,7 @@ def create_app(
             "environment": settings.environment,
         },
         ready=_ready,
-    )
-    add_manifest_route(
-        app,
-        ServiceManifest(
+        manifest=ServiceManifest(
             service="linearml-hub",
             version=__version__,
             application="hub",
@@ -152,6 +127,16 @@ def create_app(
             ),
         ),
     )
+    if not settings.api_key:
+        log.warning(
+            "LINEAR_ML_HUB__API_KEY unset — /api/v1/* and /metrics are UNAUTHENTICATED (dev only)"
+        )
+    elif is_placeholder_key:
+        log.warning(
+            "LINEAR_ML_HUB__API_KEY uses a change-me placeholder — replace before shared deploy"
+        )
+    app.state.control_plane = plane
+    app.state.registry = registry
 
     @app.get(
         "/api/v1/overview",

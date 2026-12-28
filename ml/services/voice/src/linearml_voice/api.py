@@ -13,13 +13,10 @@ from typing import Any
 from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from linearml_core.auth import is_production, make_api_key_dependency, require_production_api_key
-from linearml_core.contracts import ServiceEndpoint, ServiceManifest, add_manifest_route
-from linearml_core.metrics import add_metrics_route
-from linearml_core.middleware import BodySizeLimitMiddleware, RequestIdMiddleware
-from linearml_core.openapi import docs_urls
+from linearml_core.auth import is_production, make_api_key_dependency
+from linearml_core.contracts import ServiceEndpoint, ServiceManifest
 from linearml_core.predict_workers import PredictWorkers
-from linearml_core.serving import add_health_routes
+from linearml_core.serving import create_service_app
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from linearml_voice import __version__
@@ -105,9 +102,6 @@ def create_app(
     audio: FFmpegAudio | None = None,
 ) -> FastAPI:
     resolved = settings or VoiceSettings.from_env()
-    require_production_api_key(resolved.environment, resolved.api_key, env_name="VOICE_ML_API_KEY")
-    if not resolved.api_key:
-        log.warning("VOICE_ML_API_KEY unset — /clone and /dub are UNAUTHENTICATED (dev only)")
     require_api_key = make_api_key_dependency(resolved.api_key)
     audio = audio or FFmpegAudio(
         ffmpeg_bin=resolved.ffmpeg_bin,
@@ -121,6 +115,25 @@ def create_app(
     )
     backend = backend or StubBackend(audio)
     inference_workers = PredictWorkers(2)
+    mode = backend.mode if fixture_enabled else "retired"
+
+    def live() -> dict[str, Any]:
+        return {"ok": True, "service": "linearml-voice", "mode": mode}
+
+    def ready() -> dict[str, Any]:
+        if not fixture_enabled:
+            return {"ready": True, "mode": mode}
+        tools = audio.availability()
+        body: dict[str, Any] = {
+            "ready": backend.ready and all(tools.values()),
+            "mode": backend.mode,
+            "model": backend.model_id,
+            "model_status": backend.status,
+            **tools,
+        }
+        if backend.error:
+            body["error"] = backend.error
+        return body
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -136,19 +149,39 @@ def create_app(
         finally:
             inference_workers.close()
 
-    app = FastAPI(
+    metrics_deps = [Depends(require_api_key)] if (resolved.api_key or "").strip() else None
+    app = create_service_app(
+        service="linearml-voice",
         title="LinearBits Voice Clone API",
         version=__version__,
+        environment=resolved.environment,
+        api_key=resolved.api_key,
+        api_key_env_name="VOICE_ML_API_KEY",
         lifespan=lifespan,
-        **docs_urls(resolved.environment),
+        max_request_bytes=64 << 10,
+        include_validation_handler=False,
+        metrics_dependencies=metrics_deps,
+        live=live,
+        ready=ready,
+        manifest=ServiceManifest(
+            service="linearml-voice",
+            version=__version__,
+            application="voice-clone",
+            description="Voice API compatibility and deterministic audio fixtures.",
+            owner="Linear Tools",
+            capabilities=("voice.dev-fixture",) if fixture_enabled else (),
+            endpoints=(
+                ServiceEndpoint(name="manifest", method="GET", path="/manifest"),
+                ServiceEndpoint(name="liveness", method="GET", path="/healthz"),
+                ServiceEndpoint(name="readiness", method="GET", path="/readyz"),
+                ServiceEndpoint(name="models", method="GET", path="/models"),
+                ServiceEndpoint(name="clone", method="POST", path="/clone"),
+                ServiceEndpoint(name="dub", method="POST", path="/dub"),
+            ),
+        ),
     )
-    app.add_middleware(
-        BodySizeLimitMiddleware,
-        max_bytes=64 << 10,
-    )
-    app.add_middleware(RequestIdMiddleware)
-    metrics_deps = [Depends(require_api_key)] if (resolved.api_key or "").strip() else None
-    add_metrics_route(app, service="linearml-voice", dependencies=metrics_deps)
+    if not resolved.api_key:
+        log.warning("VOICE_ML_API_KEY unset — /clone and /dub are UNAUTHENTICATED (dev only)")
     app.state.settings = resolved
     app.state.backend = backend
     app.state.audio = audio
@@ -186,47 +219,6 @@ def create_app(
             status_code=500,
             content={"ok": False, "error": "internal server error"},
         )
-
-    mode = backend.mode if fixture_enabled else "retired"
-
-    def live() -> dict[str, Any]:
-        return {"ok": True, "service": "linearml-voice", "mode": mode}
-
-    def ready() -> dict[str, Any]:
-        if not fixture_enabled:
-            return {"ready": True, "mode": mode}
-        tools = audio.availability()
-        body: dict[str, Any] = {
-            "ready": backend.ready and all(tools.values()),
-            "mode": backend.mode,
-            "model": backend.model_id,
-            "model_status": backend.status,
-            **tools,
-        }
-        if backend.error:
-            body["error"] = backend.error
-        return body
-
-    add_health_routes(app, service="linearml-voice", live=live, ready=ready)
-    add_manifest_route(
-        app,
-        ServiceManifest(
-            service="linearml-voice",
-            version=__version__,
-            application="voice-clone",
-            description="Voice API compatibility and deterministic audio fixtures.",
-            owner="Linear Tools",
-            capabilities=("voice.dev-fixture",) if fixture_enabled else (),
-            endpoints=(
-                ServiceEndpoint(name="manifest", method="GET", path="/manifest"),
-                ServiceEndpoint(name="liveness", method="GET", path="/healthz"),
-                ServiceEndpoint(name="readiness", method="GET", path="/readyz"),
-                ServiceEndpoint(name="models", method="GET", path="/models"),
-                ServiceEndpoint(name="clone", method="POST", path="/clone"),
-                ServiceEndpoint(name="dub", method="POST", path="/dub"),
-            ),
-        ),
-    )
 
     @app.get("/models", dependencies=[Depends(require_api_key)])
     def models() -> list[dict[str, Any]]:

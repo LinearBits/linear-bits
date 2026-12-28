@@ -3,13 +3,24 @@
 import json
 import logging
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
+
+from linearml_core.auth import is_production, require_production_api_key
+from linearml_core.contracts import ServiceManifest, add_manifest_route
+from linearml_core.logging import configure_json_logging
+from linearml_core.metrics import add_metrics_route
+from linearml_core.middleware import (
+    DEFAULT_MAX_REQUEST_BYTES,
+    BodySizeLimitMiddleware,
+    RequestIdMiddleware,
+)
+from linearml_core.openapi import docs_urls
 
 logger = logging.getLogger(__name__)
 
@@ -151,4 +162,71 @@ def add_health_routes(
     """Register both ``/healthz`` and ``/readyz`` — see the two route helpers."""
     add_liveness_route(app, service=service, live=live)
     add_readiness_route(app, service=service, ready=ready)
+    return app
+
+
+def create_service_app(
+    *,
+    service: str,
+    title: str,
+    version: str,
+    environment: str,
+    api_key: str | Callable[[], str | None] | None = None,
+    api_key_env_name: str | None = None,
+    summary: str | None = None,
+    description: str = "",
+    lifespan: Any | None = None,
+    configure_logging: bool = True,
+    configure_monitoring: bool = True,
+    max_request_bytes: int | None = DEFAULT_MAX_REQUEST_BYTES,
+    extra_middlewares: Sequence[tuple[Any, dict[str, Any]]] = (),
+    include_request_id: bool = True,
+    include_validation_handler: bool = True,
+    include_metrics: bool = True,
+    metrics_dependencies: Sequence[Any] | None = None,
+    live: Callable[[], dict[str, Any]] | None = None,
+    ready: Callable[[], bool | dict[str, Any]] | None = None,
+    include_liveness: bool = True,
+    include_readiness: bool = True,
+    manifest: ServiceManifest | None = None,
+) -> FastAPI:
+    """Construct a FastAPI service app with shared auth, logging, middleware, and probes."""
+    if api_key_env_name:
+        raw_key = api_key() if callable(api_key) else api_key
+        require_production_api_key(environment, raw_key, env_name=api_key_env_name)
+    if configure_logging and is_production(environment):
+        configure_json_logging()
+    if configure_monitoring:
+        configure_error_monitoring(service=service, environment=environment)
+
+    fastapi_kwargs: dict[str, Any] = {
+        "title": title,
+        "version": version,
+        "description": description,
+        "lifespan": lifespan,
+        **docs_urls(environment),
+    }
+    if summary is not None:
+        fastapi_kwargs["summary"] = summary
+    app = FastAPI(**fastapi_kwargs)
+
+    # Starlette executes middleware last-added outermost: add body limits first,
+    # then service-specific middlewares (e.g. security headers), then request ID
+    # and metrics so 413 responses still carry request IDs and security headers.
+    if max_request_bytes is not None:
+        app.add_middleware(BodySizeLimitMiddleware, max_bytes=max_request_bytes)
+    for middleware_cls, kwargs in extra_middlewares:
+        app.add_middleware(middleware_cls, **kwargs)
+    if include_request_id:
+        app.add_middleware(RequestIdMiddleware)
+    if include_metrics:
+        add_metrics_route(app, service=service, dependencies=metrics_dependencies)
+    if include_validation_handler:
+        add_validation_error_handler(app)
+    if include_liveness:
+        add_liveness_route(app, service=service, live=live)
+    if include_readiness:
+        add_readiness_route(app, service=service, ready=ready)
+    if manifest is not None:
+        add_manifest_route(app, manifest)
     return app
