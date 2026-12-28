@@ -16,6 +16,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mail"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
 // Read-only registry of the transactional mail this service sends.
@@ -137,13 +138,15 @@ type templateTestSender interface {
 // templateTestSendInterval is the per-operator spacing between test sends. A
 // test send costs one slot of the daily mail cap, so a held-down button must
 // not be able to spend the day's budget on the operator's own inbox.
-const templateTestSendInterval = 15 * time.Second
+const (
+	templateTestSendInterval = 15 * time.Second
+	maxTemplateTestSendKeys  = 512
+)
 
-// testSendLimiter remembers each operator's last test send. In-memory on
-// purpose: a replica restart forgetting it costs at most one extra mail.
+// testSendLimiter remembers each operator's last test send in a bounded LRU table.
 type testSendLimiter struct {
 	mu   sync.Mutex
-	last map[string]time.Time
+	last *ratelimit.Table[time.Time]
 }
 
 // allow reports whether actorID may send now, and how long to wait if not.
@@ -159,26 +162,17 @@ func (l *testSendLimiter) allowWithInterval(actorID string, now time.Time, inter
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if l.last == nil {
-		l.last = map[string]time.Time{}
+		l.last = ratelimit.NewTable[time.Time](maxTemplateTestSendKeys)
 	}
-	if prev, ok := l.last[actorID]; ok {
+	if l.last.Has(actorID) {
+		prev := l.last.Get(actorID, func() time.Time { return time.Time{} })
 		if wait := interval - now.Sub(prev); wait > 0 {
 			return false, wait
 		}
 	}
-	l.last[actorID] = now
-	// Bounded: entries older than the interval no longer gate anyone.
-	if len(l.last) > 512 {
-		for id, at := range l.last {
-			if now.Sub(at) >= interval {
-				delete(l.last, id)
-			}
-		}
-	}
+	l.last.Set(actorID, now)
 	return true, 0
 }
-
-var templateTestSends testSendLimiter
 
 // templateSampleSubject finds the catalog entry and the subject a test of it
 // carries: the message's own subject line, or the template's name when the
@@ -245,7 +239,7 @@ func (h *Handler) handleTestSendTemplate(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	interval := time.Duration(h.RuntimeLimits(r.Context()).TemplateTestSendIntervalSeconds) * time.Second
-	if allowed, wait := templateTestSends.allowWithInterval(actor.ID, time.Now(), interval); !allowed {
+	if allowed, wait := h.templateTestSends.allowWithInterval(actor.ID, time.Now(), interval); !allowed {
 		secs := int((wait + time.Second - 1) / time.Second)
 		w.Header().Set("Retry-After", strconv.Itoa(secs))
 		httputil.WriteErr(w, http.StatusTooManyRequests,

@@ -94,9 +94,12 @@ type Handler struct {
 	otp                 OTPProvider
 	oauthCipher         *oauthStateCipher
 	authCache           *authProfileCache
-	limiterMu           sync.Mutex
-	passwordSignupLimit *keyedLimiter
-	passwordResetLimits *passwordResetLimiterSet
+	limiterMu              sync.Mutex
+	passwordSignupLimit    *keyedLimiter
+	passwordResetLimits    *passwordResetLimiterSet
+	passwordLoginByIP      *keyedLimiter
+	passwordLoginByIPAndID *keyedLimiter
+	passwordLoginByID      *keyedLimiter
 	nativeStartLimit    *keyedLimiter
 	nativeExchangeLimit *keyedLimiter
 	oauthStartLimit     *keyedLimiter

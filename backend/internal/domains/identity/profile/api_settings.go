@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"reflect"
@@ -88,7 +89,9 @@ func storedSettingsRevisions(value any) map[string]int64 {
 func mergeProfileSettingsPatch(existingRaw json.RawMessage, patch map[string]any, expected map[string]int64) (json.RawMessage, error) {
 	merged := map[string]any{}
 	if len(existingRaw) > 0 {
-		_ = json.Unmarshal(existingRaw, &merged)
+		if err := json.Unmarshal(existingRaw, &merged); err != nil {
+			slog.Warn("profile: corrupt stored settings JSON reset during merge", "error", err)
+		}
 		if merged == nil {
 			merged = map[string]any{}
 		}

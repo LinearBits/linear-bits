@@ -122,8 +122,9 @@ type Handler struct {
 	erpInspector     ERPModulesInspector
 	erpRevenue       erpcontract.SaaSRevenueReader
 	erpSync          func(ctx context.Context, profileID, email, displayName string)
-	erpSyncState     erpSyncDispatcher
-	visitSalt        referralVisitSaltState
+	erpSyncState      erpSyncDispatcher
+	templateTestSends testSendLimiter
+	visitSalt         referralVisitSaltState
 	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
 	mcpTokenRevoker  mcpTokenRevokerFunc
 	h1               H1Ports

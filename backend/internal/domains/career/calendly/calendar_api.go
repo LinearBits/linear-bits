@@ -304,7 +304,9 @@ func (h *Handler) saveCalendarGrant(ctx context.Context, store calendarStore, cl
 	}); err != nil {
 		slog.Error("calendly: save calendar connection failed", "profile_id", profileID, "provider", provider.ID(), "error", err)
 		if switched {
-			_ = store.QueueAvailabilitySync(ctx, profileID, provider.ID())
+			if qErr := store.QueueAvailabilitySync(ctx, profileID, provider.ID()); qErr != nil {
+				slog.ErrorContext(ctx, "calendly: queue availability sync after failed switch", "profile_id", profileID, "provider", provider.ID(), "error", qErr)
+			}
 		}
 		return "save_failed"
 	}

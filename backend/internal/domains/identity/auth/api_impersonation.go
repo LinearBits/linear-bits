@@ -44,7 +44,9 @@ func (s *Handler) handleStopImpersonation(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		if errors.Is(err, errAccountSuspended) || errors.Is(err, errSessionRevoked) {
 			if s.sessions != nil {
-				_ = s.sessions.Destroy(r.Context())
+				if destroyErr := s.sessions.Destroy(r.Context()); destroyErr != nil {
+					slog.WarnContext(r.Context(), "auth: destroy session failed while stopping impersonation", "error", destroyErr)
+				}
 			}
 			if errors.Is(err, errSessionRevoked) {
 				httputil.WriteErr(w, http.StatusUnauthorized, "session revoked")

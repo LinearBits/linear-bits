@@ -13,6 +13,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // skippedModule is a registered module that is not mounted, and why.
@@ -341,7 +342,8 @@ func (s *Service) probeModuleHealth(ctx context.Context, out []ModuleStatus) {
 		s.healthInFlight[i] = true
 		s.healthMu.Unlock()
 		pending[i] = true
-		go func(idx int, checker HealthModule) {
+		idx, checker := i, hm
+		safe.Go(probeCtx, "app.module_health."+checker.Name(), func(gctx context.Context) {
 			defer func() {
 				s.healthMu.Lock()
 				delete(s.healthInFlight, idx)
@@ -350,12 +352,12 @@ func (s *Service) probeModuleHealth(ctx context.Context, out []ModuleStatus) {
 			defer func() {
 				if v := recover(); v != nil {
 					observability.CapturePanic(v, map[string]string{"module": checker.Name(), "op": "health_check"})
-					slog.Error("app: module health check panic", "module", checker.Name(), "panic", v)
+					slog.ErrorContext(gctx, "app: module health check panic", "module", checker.Name(), "panic", v)
 					results <- healthResult{index: idx, err: fmt.Errorf("health check panicked")}
 				}
 			}()
-			results <- healthResult{index: idx, err: checker.CheckHealth(probeCtx)}
-		}(i, hm)
+			results <- healthResult{index: idx, err: checker.CheckHealth(gctx)}
+		})
 	}
 	for len(pending) > 0 {
 		select {

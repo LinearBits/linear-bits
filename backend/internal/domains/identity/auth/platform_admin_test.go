@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
@@ -20,8 +19,6 @@ import (
 // PLATFORM_ADMIN_PASSWORD is unset and boot skipped creating the row.
 func TestPasswordLoginNeverPromotesPlatformAdmin(t *testing.T) {
 	t.Setenv("PLATFORM_ADMIN_EMAIL", "admin@linearbits.com")
-	passwordLoginByIP = newKeyedLimiter(30, 15*time.Minute)
-	passwordLoginByIPAndID = newKeyedLimiter(10, 15*time.Minute)
 
 	hash, err := bcrypt.GenerateFromPassword([]byte("squatted-password"), bcryptCost)
 	if err != nil {

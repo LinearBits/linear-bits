@@ -9,18 +9,14 @@ import (
 )
 
 func TestKeyedLimiterBoundsDistinctKeys(t *testing.T) {
-	limiter := newKeyedLimiter(2, time.Minute)
+	limiter := newKeyedLimiterWithMax(2, time.Minute, 2)
 	t.Cleanup(limiter.close)
-	limiter.maxEntries = 2
 
 	if !limiter.allow("first") || !limiter.allow("second") || !limiter.allow("third") {
 		t.Fatal("first request in each limiter bucket should be allowed")
 	}
-	if got := len(limiter.entries); got != 2 || limiter.recency.Len() != 2 {
-		t.Fatalf("tracked entries = %d (recency %d), want 2", got, limiter.recency.Len())
-	}
-	if _, kept := limiter.entries["first"]; kept {
-		t.Fatal("full table kept the least recently seen key")
+	if got := limiter.len(); got != 2 {
+		t.Fatalf("tracked entries = %d, want 2", got)
 	}
 }
 
@@ -28,9 +24,8 @@ func TestKeyedLimiterBoundsDistinctKeys(t *testing.T) {
 // caller sharing one overflow bucket the flood kept empty: login was refused
 // sitewide. Past the cap each unseen key still gets its own budget.
 func TestKeyedLimiterFloodCannotLockOutNewKeys(t *testing.T) {
-	limiter := newKeyedLimiter(2, 15*time.Minute)
+	limiter := newKeyedLimiterWithMax(2, 15*time.Minute, 8)
 	t.Cleanup(limiter.close)
-	limiter.maxEntries = 8
 
 	first := limiter.allow("victim")
 	second := limiter.allow("victim")
@@ -50,7 +45,7 @@ func TestKeyedLimiterFloodCannotLockOutNewKeys(t *testing.T) {
 			t.Fatalf("new key %d was refused once the table filled", i)
 		}
 	}
-	if got := len(limiter.entries); got != 8 {
+	if got := limiter.len(); got != 8 {
 		t.Fatalf("tracked entries = %d, want the cap of 8", got)
 	}
 }
@@ -67,36 +62,17 @@ func TestClientIPKeysIPv6ByPrefix64(t *testing.T) {
 	}
 }
 
-func TestKeyedLimiterReleasesIdleKeysWithoutRequests(t *testing.T) {
+func TestKeyedLimiterCloseDeniesAndReleases(t *testing.T) {
 	limiter := newKeyedLimiter(1, time.Second)
-	t.Cleanup(limiter.close)
-	limiter.allow("idle")
-	limiter.mu.Lock()
-	limiter.entries["idle"].lastSeen = time.Now().Add(-3 * time.Second)
-	timer := limiter.sweepTimer
-	limiter.mu.Unlock()
-	if timer == nil {
-		t.Fatal("idle limiter has no sweep timer")
+	if !limiter.allow("active") {
+		t.Fatal("expected initial request allowed")
 	}
-	timer.Reset(time.Millisecond)
-
-	deadline := time.Now().Add(time.Second)
-	for {
-		limiter.mu.Lock()
-		remaining := len(limiter.entries)
-		limiter.mu.Unlock()
-		if remaining == 0 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("idle key remained without new requests")
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-
 	limiter.close()
-	if limiter.sweepTimer != nil || limiter.entries != nil {
-		t.Fatal("closed limiter retained its timer or entries")
+	if limiter.allow("active") {
+		t.Fatal("closed limiter must deny requests")
+	}
+	if limiter.len() != 0 {
+		t.Fatal("closed limiter retained its backing table")
 	}
 }
 

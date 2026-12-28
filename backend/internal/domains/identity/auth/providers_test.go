@@ -407,8 +407,6 @@ func TestIssueSessionRejectsSuspendedAccount(t *testing.T) {
 }
 
 func TestUsernameLoginSetsCookieAndAuthenticatesMe(t *testing.T) {
-	passwordLoginByIP = newKeyedLimiter(30, 15*time.Minute)
-	passwordLoginByIPAndID = newKeyedLimiter(10, 15*time.Minute)
 	store := newMockAuthStore()
 	hash, err := bcrypt.GenerateFromPassword([]byte("correct-password"), bcryptCost)
 	if err != nil {

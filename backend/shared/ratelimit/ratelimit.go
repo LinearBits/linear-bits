@@ -50,6 +50,26 @@ func (t *Table[V]) Get(key string, create func() V) V {
 	return entry.value
 }
 
+// Set stores value for key (updating recency), evicting the LRU key if full.
+func (t *Table[V]) Set(key string, value V) {
+	if elem, ok := t.entries[key]; ok {
+		t.recency.MoveToFront(elem)
+		elem.Value.(*tableEntry[V]).value = value
+		return
+	}
+	if oldest := t.recency.Back(); oldest != nil && len(t.entries) >= t.max {
+		delete(t.entries, t.recency.Remove(oldest).(*tableEntry[V]).key)
+	}
+	entry := &tableEntry[V]{key: key, value: value}
+	t.entries[key] = t.recency.PushFront(entry)
+}
+
+// Has reports whether key is currently present in the table without updating recency.
+func (t *Table[V]) Has(key string) bool {
+	_, ok := t.entries[key]
+	return ok
+}
+
 // Len is the number of keys held.
 func (t *Table[V]) Len() int { return len(t.entries) }
 
@@ -109,6 +129,20 @@ func (k *Keyed) AllowWithLimit(key string, burst int, window time.Duration) bool
 		}
 	}
 	return k.buckets.Get(key, func() *rate.Limiter { return rate.NewLimiter(k.limit, k.burst) }).Allow()
+}
+
+// AllowOrOverflow spends one request from key's bucket. If key is unseen and
+// the table is already at capacity, onFull is called outside the lock instead
+// of evicting an existing key.
+func (k *Keyed) AllowOrOverflow(key string, onFull func() bool) bool {
+	k.mu.Lock()
+	if !k.buckets.Has(key) && k.buckets.Len() >= k.buckets.max && onFull != nil {
+		k.mu.Unlock()
+		return onFull()
+	}
+	lim := k.buckets.Get(key, func() *rate.Limiter { return rate.NewLimiter(k.limit, k.burst) })
+	k.mu.Unlock()
+	return lim.Allow()
 }
 
 // Len is the number of keys currently tracked.
