@@ -2,8 +2,12 @@
  * @vitest-environment happy-dom
  */
 import { catalogAssetUrl } from '@linearbits/shared/assets';
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { registerSurfaceSlots } from '@/components/shared/surfaceSlotRegistry';
+import { loadProblemMemoryRoomButton } from '@/shell/memoryLanguageChunks';
+import { DataStructureCabinGalleryButton } from '@/surfaces/learning/learn/memory-scenes/DataStructureCabinGallery';
+import { palaceMemorySceneAssetPath } from '@/lib/memory/palaceMemorySceneAssets';
 import type { LessonDef } from '@/content/lessons';
 import { packLessonById } from '@/plugins/authoringCatalog.testSupport';
 import NotebookLessonView from './NotebookLessonView';
@@ -15,6 +19,21 @@ import type { LessonBookViewProps } from '../LessonBookView';
 // hold the payload idle, which is the state they were written against.
 // The masthead carries the orbit trigger, whose first read is a network call
 // this harness forbids. These tests are about the masthead, not reactions.
+const enterMemoryRooms = vi.hoisted(() => vi.fn());
+
+vi.mock('@/store/workspace', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/workspace')>()),
+  useOptionalWorkspaceNavigation: () => ({
+    openProblem: vi.fn(),
+    enterMemoryRooms,
+  }),
+}));
+
+vi.mock('@/surfaces/learning/learn/premium/CatalogItemGate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/surfaces/learning/learn/premium/CatalogItemGate')>()),
+  useCatalogItemAccess: () => ({ state: 'open' as const }),
+}));
+
 vi.mock('@/surfaces/learning/learn/orbit/OrbitButton', () => ({
   OrbitButton: () => null,
 }));
@@ -109,6 +128,14 @@ function expectFullNotebookDressing(container: HTMLElement) {
 }
 
 describe('NotebookLessonView', () => {
+  afterEach(() => {
+    cleanup();
+    enterMemoryRooms.mockReset();
+    registerSurfaceSlots({
+      ProblemMemoryRoomButton: null,
+      DataStructureCabinGalleryButton: null,
+    });
+  });
   it('boxes the first paragraph after a heading and reads the rest of the block on below it', async () => {
     const left: IndexedLessonBlock[] = [
       { index: 0, block: { kind: 'heading', level: 2, text: 'What is a limit?' } },
@@ -380,6 +407,80 @@ describe('NotebookLessonView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Return memory room to compact view' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Meet in the Middle' })).toBeNull();
+  });
+
+  it('opens the Binary Search Tree Cabin scene for Data Structures > Trees > Recursion instead of routing to Memory House', async () => {
+    const { ProblemMemoryRoomButton } = await loadProblemMemoryRoomButton();
+    registerSurfaceSlots({
+      ProblemMemoryRoomButton,
+      DataStructureCabinGalleryButton: DataStructureCabinGalleryButton as never,
+    });
+
+    render(
+      <NotebookLessonView
+        {...baseProps('trees-recursion-subtree')}
+        title="Recursion on trees: a subtree is a smaller tree"
+        topicTitle="Trees"
+        courseTitle="Data Structures"
+        isMicroCodingLesson={false}
+      />,
+    );
+
+    // Must not render a broken problem Memory Room button that falls through to
+    // Memory House door 1 (Two Sum II).
+    expect(
+      screen.queryByRole('button', {
+        name: /Open memory room for Recursion on trees: a subtree is a smaller tree/i,
+      }),
+    ).toBeNull();
+    expect(enterMemoryRooms).not.toHaveBeenCalled();
+
+    // Must expose the lesson's designated Binary Search Tree Cabin scene.
+    const sceneButton = await screen.findByRole('button', {
+      name: 'Open memory scene for Binary Search Tree',
+    });
+    fireEvent.click(sceneButton);
+
+    const dialog = await screen.findByRole('dialog', { name: 'Every Branch Chooses a Side' });
+    expect(
+      dialog
+        .querySelector('img[data-data-structure-cabin-scene="binary-search-tree"]')
+        ?.getAttribute('src'),
+    ).toBe(palaceMemorySceneAssetPath('binary-search-tree'));
+    expect(enterMemoryRooms).not.toHaveBeenCalled();
+  });
+
+  it('does not render a broken problem Memory Room button on Algorithm Patterns or roomless lessons', async () => {
+    const { ProblemMemoryRoomButton } = await loadProblemMemoryRoomButton();
+    registerSurfaceSlots({
+      ProblemMemoryRoomButton,
+      DataStructureCabinGalleryButton: DataStructureCabinGalleryButton as never,
+    });
+
+    const { rerender } = render(
+      <NotebookLessonView
+        {...baseProps('pattern-two-pointers')}
+        title="Two pointers"
+        isMicroCodingLesson={false}
+      />,
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Open memory scene for Two Pointers' }),
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Open memory room for Two pointers/i })).toBeNull();
+
+    rerender(
+      <NotebookLessonView
+        {...baseProps('dp-longest-increasing-subsequence')}
+        title="Longest increasing subsequence"
+        isMicroCodingLesson={false}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', {
+        name: /Open memory room for Longest increasing subsequence/i,
+      }),
+    ).toBeNull();
   });
 
   it('falls through to the standard renderer when a lesson has no registry entry', () => {

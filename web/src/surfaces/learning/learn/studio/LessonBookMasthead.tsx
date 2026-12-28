@@ -3,7 +3,9 @@ import {
   DataStructureCabinGalleryButtonSlot,
   ProblemMemoryRoomButtonSlot,
 } from '@/components/shared/surfaceSlots';
+import { hasMemoryRoomSpecIdentity } from '@/content/memoryRoomSpecIdentities';
 import { MicroCodingLogoMark } from '@/content/microCodingLogos';
+import { canonicalItemId } from '@/lib/content/itemAliases';
 import { dataStructureMemorySceneIdForLesson } from '@/lib/memory/dataStructureLessonMemoryScenes';
 import { cn } from '@/lib/utils/cn';
 import { BookAppearancePopover, BookMastheadFrame } from '@/surfaces/learning/book';
@@ -52,6 +54,8 @@ export function LessonBookMasthead({
   onToggleComplete,
 }: LessonBookMastheadProps) {
   const memorySceneId = dataStructureMemorySceneIdForLesson(itemId);
+  const hasAuthoredMemoryRoom =
+    Boolean(itemId) && hasMemoryRoomSpecIdentity(canonicalItemId(itemId), itemId);
   const progress = position
     ? Math.min(100, Math.max(0, (position.current / position.total) * 100))
     : 0;
@@ -123,7 +127,7 @@ export function LessonBookMasthead({
               ) : null}
             </div>
             <div className="lesson-book-masthead__actions">
-              {itemId ? (
+              {hasAuthoredMemoryRoom ? (
                 <ProblemMemoryRoomButtonSlot
                   itemId={itemId}
                   label={title}

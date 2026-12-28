@@ -298,6 +298,42 @@ describe('entitled problem Memory Room raster policy', () => {
     }
   });
 
+  it('never fuzzy-matches reading lessons without authored room specs to unrelated problem plates', () => {
+    for (const identity of [
+      {
+        itemId: 'trees-recursion-subtree',
+        label: 'Recursion on trees: a subtree is a smaller tree',
+      },
+      {
+        itemId: 'trees-recursion-subtree',
+        label: 'Recursion on trees: a subtree is a smaller tree',
+        courseId: 'trees',
+      },
+      {
+        itemId: 'dp-longest-increasing-subsequence',
+        label: 'Longest increasing subsequence',
+      },
+      {
+        itemId: 'dp-longest-increasing-subsequence',
+        label: 'Longest increasing subsequence',
+        courseId: 'dynamic-programming',
+      },
+      {
+        itemId: 'design-constant-time-state',
+        label: 'Designing an O(1) LRU cache',
+        courseId: 'design',
+      },
+      {
+        itemId: 'arrays-two-pointer-sorted',
+        label: 'Two pointers on sorted data',
+        courseId: 'arrays',
+      },
+    ]) {
+      expect(rawProblemMemoryRoomsFromPublicArt(identity), identity.itemId).toEqual([]);
+      expect(hasPublicProblemMemoryRoom(identity), identity.itemId).toBe(false);
+    }
+  });
+
   it('requires a server-owned payload before learner rooms are constructed', () => {
     const selection = PROBLEM_ROOM_SELECTION_POLICY.selections.find(
       (candidate) => !TWO_POINTER_MEMORY_BY_ID.has(candidate.itemId),

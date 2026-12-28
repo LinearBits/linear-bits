@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { registerSurfaceSlots } from '@/components/shared/surfaceSlotRegistry';
 import type { SpecStep } from '../scribble/spec/scribbleSpec';
 import { lessonBookExtrasFromBody } from '../lessonBookExtras';
 
@@ -140,6 +141,7 @@ describe('LessonStudyRow', () => {
   afterEach(() => {
     cleanup();
     openProblem.mockReset();
+    registerSurfaceSlots({ ProblemMemoryRoomButton: null });
   });
 
   it('shows Animate, Games, Similar and Doodles chips and opens each', async () => {
@@ -199,5 +201,51 @@ describe('LessonStudyRow', () => {
     expect(within(row).queryByRole('button', { name: /Animate/ })).toBeNull();
     expect(within(row).queryByRole('button', { name: /doodles/ })).toBeNull();
     expect(within(row).queryByRole('button', { name: /similar/i })).toBeNull();
+  });
+
+  it('mounts ProblemMemoryRoomButton only when the lesson id has an authored Memory Room spec', () => {
+    registerSurfaceSlots({
+      ProblemMemoryRoomButton: ({ itemId, label }) => (
+        <button type="button" data-testid="memory-room-slot">
+          {itemId}:{label}
+        </button>
+      ),
+    });
+
+    const { rerender } = render(
+      <div className="lesson-surface" data-lesson-skin="notebook">
+        <LessonStudyRow
+          lessonId="trees-recursion-subtree"
+          title="Recursion on trees: a subtree is a smaller tree"
+          extras={{}}
+        />
+      </div>,
+    );
+    expect(screen.queryByTestId('memory-room-slot')).toBeNull();
+
+    rerender(
+      <div className="lesson-surface" data-lesson-skin="notebook">
+        <LessonStudyRow lessonId="pattern-two-pointers" title="Two pointers" extras={{}} />
+      </div>,
+    );
+    expect(screen.queryByTestId('memory-room-slot')).toBeNull();
+
+    rerender(
+      <div className="lesson-surface" data-lesson-skin="notebook">
+        <LessonStudyRow
+          lessonId="dp-longest-increasing-subsequence"
+          title="Longest increasing subsequence"
+          extras={{}}
+        />
+      </div>,
+    );
+    expect(screen.queryByTestId('memory-room-slot')).toBeNull();
+
+    rerender(
+      <div className="lesson-surface" data-lesson-skin="notebook">
+        <LessonStudyRow lessonId="two-sum-sorted" title="Two Sum II" extras={{}} />
+      </div>,
+    );
+    expect(screen.getByTestId('memory-room-slot').textContent).toBe('two-sum-sorted:Two Sum II');
   });
 });

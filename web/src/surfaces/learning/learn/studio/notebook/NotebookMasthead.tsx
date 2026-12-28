@@ -1,6 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { CheckCircle2Icon, CircleIcon, Clock3Icon } from 'lucide-react';
+import { DataStructureCabinGalleryButtonSlot } from '@/components/shared/surfaceSlots';
 import { MicroCodingLogoMark } from '@/content/microCodingLogos';
+import { dataStructureMemorySceneIdForLesson } from '@/lib/memory/dataStructureLessonMemoryScenes';
 import { cn } from '@/lib/utils/cn';
 import { BookAppearancePopover, BookMastheadFrame } from '@/surfaces/learning/book';
 import { ProblemPager } from '@/surfaces/learning/learn/studio/chrome/ProblemPager';
@@ -65,6 +67,15 @@ export function NotebookMasthead({
   extras = NO_EXTRAS,
   tags,
 }: NotebookMastheadProps) {
+  const dataStructureSceneId = lessonId ? dataStructureMemorySceneIdForLesson(lessonId) : null;
+  const lessonFamilyMemoryScene = lessonId?.startsWith('pattern-') ? (
+    <Suspense fallback={null}>
+      <LazyPatternMemorySceneButton lessonId={lessonId} />
+    </Suspense>
+  ) : dataStructureSceneId ? (
+    <DataStructureCabinGalleryButtonSlot variant="lesson" sceneId={dataStructureSceneId} />
+  ) : undefined;
+
   return (
     <BookMastheadFrame
       className="lesson-topbar lesson-topbar--book-masthead nb-masthead"
@@ -99,15 +110,7 @@ export function NotebookMasthead({
               title={title}
               extras={extras}
               {...(tags ? { tags } : {})}
-              {...(lessonId.startsWith('pattern-')
-                ? {
-                    extra: (
-                      <Suspense fallback={null}>
-                        <LazyPatternMemorySceneButton lessonId={lessonId} />
-                      </Suspense>
-                    ),
-                  }
-                : {})}
+              {...(lessonFamilyMemoryScene ? { extra: lessonFamilyMemoryScene } : {})}
             />
           ) : null}
           {lessonId ? <LessonEncyclopediaChips lessonId={lessonId} className="mt-1.5" /> : null}
