@@ -44,11 +44,11 @@ func openERPSubsystem(
 	flags featureflags.Gate,
 ) (*erpbridge.Handler, bool, error) {
 	for _, name := range cfg.ERPRetiredSettings {
-		slog.Warn("erp: retired setting ignored; the ERP schema is part of the migrations RUN_MIGRATIONS applies", "setting", name)
+		slog.WarnContext(ctx, "erp: retired setting ignored; the ERP schema is part of the migrations RUN_MIGRATIONS applies", "setting", name)
 	}
 	mode := strings.ToLower(strings.TrimSpace(cfg.ERPEnabledMode))
 	if mode == "false" {
-		slog.Info("erp subsystem disabled via ERP_ENABLED=false")
+		slog.InfoContext(ctx, "erp subsystem disabled via ERP_ENABLED=false")
 		return nil, false, nil
 	}
 	erpDSN := strings.TrimSpace(cfg.ERPDatabaseURL)
@@ -60,7 +60,7 @@ func openERPSubsystem(
 		if requested {
 			return nil, true, erp.ErrNotCompiled
 		}
-		slog.Info("erp subsystem not compiled into this binary (no ERP provider registered); serving Pad without ERP")
+		slog.InfoContext(ctx, "erp subsystem not compiled into this binary (no ERP provider registered); serving Pad without ERP")
 		return nil, false, nil
 	}
 	dsn := erpDSN
@@ -78,7 +78,7 @@ func openERPSubsystem(
 			return nil, false, fmt.Errorf("look for the ERP schema: %w", err)
 		}
 		if !hasERP {
-			slog.Info("erp subsystem not mounted: the database holds no ERP schema yet (apply the migrations, or set ERP_ENABLED=true to make this fatal)")
+			slog.InfoContext(ctx, "erp subsystem not mounted: the database holds no ERP schema yet (apply the migrations, or set ERP_ENABLED=true to make this fatal)")
 			return nil, false, nil
 		}
 	}
@@ -158,7 +158,7 @@ func openERPSubsystem(
 	})
 	if err != nil {
 		if errors.Is(err, erp.ErrNotCompiled) && !requested {
-			slog.Info("erp subsystem not compiled in this build; serving Pad without ERP")
+			slog.InfoContext(ctx, "erp subsystem not compiled in this build; serving Pad without ERP")
 			return nil, false, nil
 		}
 		return nil, true, err
@@ -166,7 +166,7 @@ func openERPSubsystem(
 	if events != nil {
 		wirePadToERPEvents(events, rt.PublishExternalEvent)
 	}
-	slog.Info("erp subsystem mounted in-process",
+	slog.InfoContext(ctx, "erp subsystem mounted in-process",
 		"modules", len(rt.Modules()),
 		"required", requested,
 	)

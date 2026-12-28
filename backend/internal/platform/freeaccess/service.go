@@ -357,7 +357,7 @@ func (s *Service) loadCourseTitles(ctx context.Context, ids []string) map[string
 	}
 	loaded, err := s.readCourseTitles(ctx, ids)
 	if err != nil {
-		slog.Warn("freeaccess: course title lookup failed", "error", err)
+		slog.WarnContext(ctx, "freeaccess: course title lookup failed", "error", err)
 		return out
 	}
 	if loaded == nil {
@@ -373,7 +373,7 @@ func (s *Service) loadSettings(ctx context.Context) Settings {
 	raw, found, err := s.readRawSettings(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
-			slog.Warn("freeaccess: load settings failed — falling back to defaults", "error", err)
+			slog.WarnContext(ctx, "freeaccess: load settings failed — falling back to defaults", "error", err)
 		}
 		return DefaultSettings()
 	}
@@ -382,7 +382,7 @@ func (s *Service) loadSettings(ctx context.Context) Settings {
 	}
 	out := DefaultSettings()
 	if err := json.Unmarshal(raw, &out); err != nil {
-		slog.Warn("freeaccess: settings row is not valid JSON — falling back to defaults", "error", err)
+		slog.WarnContext(ctx, "freeaccess: settings row is not valid JSON — falling back to defaults", "error", err)
 		return DefaultSettings()
 	}
 	return sanitize(out)
@@ -525,7 +525,7 @@ func (s *Service) listSnapshot(ctx context.Context) *cachedList {
 			if loadCtx.Err() != nil {
 				return previous()
 			}
-			slog.Warn("freeaccess: curated list refresh failed — treating the free set as not configured", "error", err)
+			slog.WarnContext(loadCtx, "freeaccess: curated list refresh failed — treating the free set as not configured", "error", err)
 			ids = nil
 		}
 		snap := &cachedList{ids: ids, rank: make(map[string]int, len(ids)), loadedAt: time.Now()}

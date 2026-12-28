@@ -284,7 +284,7 @@ func (h *Handler) handleOAuthRegister(w http.ResponseWriter, r *http.Request) {
 	}
 	clientID, err := randomToken("lbc_")
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "registration failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "registration failed")
 		return
 	}
 	var clientSecret string
@@ -293,7 +293,7 @@ func (h *Handler) handleOAuthRegister(w http.ResponseWriter, r *http.Request) {
 	if isConfidentialAuthMethod(authMethod) {
 		clientSecret, err = randomToken("lbs_")
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "registration failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "registration failed")
 			return
 		}
 		clientSecretHash = hashSecret(clientSecret)
@@ -311,7 +311,7 @@ func (h *Handler) handleOAuthRegister(w http.ResponseWriter, r *http.Request) {
 		LogoURI:                 optionalHTTPSURL(body.LogoURI),
 	}
 	if err := h.svc.store.CreateOAuthClient(r.Context(), client); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "registration failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "registration failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -351,7 +351,7 @@ func (h *Handler) handleOAuthClientInfo(w http.ResponseWriter, r *http.Request) 
 			httputil.WriteErr(w, http.StatusBadRequest, "unable to verify client metadata document")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if client == nil {
@@ -430,7 +430,7 @@ func (h *Handler) handleOAuthAuthorize(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid client metadata document")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if client == nil || !matchesRegisteredRedirectURI(client.RedirectURIs, body.RedirectURI) {
@@ -455,11 +455,11 @@ func (h *Handler) handleOAuthAuthorize(w http.ResponseWriter, r *http.Request) {
 	}
 	code, err := randomToken("lbo_")
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not approve")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not approve")
 		return
 	}
 	if err := h.svc.store.CreateOAuthCode(ctx, hashSecret(code), client.ClientID, p.ID, body.RedirectURI, body.CodeChallenge, scope, time.Now().Add(oauthCodeTTL)); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not approve")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not approve")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

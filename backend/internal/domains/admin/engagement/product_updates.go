@@ -56,7 +56,7 @@ func (h *Handler) handleGetProductUpdates(w http.ResponseWriter, r *http.Request
 	}
 	out, err := h.productUpdateView(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "product updates unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "product updates unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -129,11 +129,11 @@ func (h *Handler) handlePostProductUpdates(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if errors.Is(err, errProductUpdateAudit) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "product update audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "product update audit failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "product update unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "product update unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -215,14 +215,14 @@ func (h *Handler) RunProductUpdateWorker(ctx context.Context) {
 		for i := 0; i < 5; i++ {
 			c, ok, err := h.claimNextProductCampaign(cycleCtx)
 			if err != nil {
-				slog.Warn("product campaign claim failed", "error", err)
+				slog.WarnContext(ctx, "product campaign claim failed", "error", err)
 				break
 			}
 			if !ok {
 				break
 			}
 			if err = h.prepareProductCampaign(cycleCtx, c); err != nil {
-				slog.Warn("product campaign preparation failed", "error", err)
+				slog.WarnContext(ctx, "product campaign preparation failed", "error", err)
 				h.failProductCampaign(cycleCtx, c, err)
 			}
 		}

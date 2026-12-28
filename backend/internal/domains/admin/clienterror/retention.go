@@ -91,7 +91,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	if s == nil || s.store == nil {
 		return
 	}
-	slog.Info("clienterror: retention sweeper started",
+	slog.InfoContext(ctx, "clienterror: retention sweeper started",
 		"windowDays", int(s.cfg.Window/(24*time.Hour)),
 		"intervalMinutes", int(s.cfg.Interval/time.Minute),
 		"batch", s.cfg.BatchSize)
@@ -101,7 +101,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Info("clienterror: retention sweeper stopped")
+			slog.InfoContext(ctx, "clienterror: retention sweeper stopped")
 			return
 		case <-ticker.C:
 			runSweep(ctx, s.store, s.cfg, time.Now, sleep)

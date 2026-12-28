@@ -489,7 +489,7 @@ func (h *Handler) recordParticipant(ctx context.Context, sessionID, profileID, r
 	}
 	if err := h.interviews.RecordParticipant(ctx, sessionID, profileID, role); err != nil {
 		h.participants.forget(key)
-		slog.Warn("collab: record interview participant failed",
+		slog.WarnContext(ctx, "collab: record interview participant failed",
 			"session", sessionID, "role", role, "error", err)
 	}
 }

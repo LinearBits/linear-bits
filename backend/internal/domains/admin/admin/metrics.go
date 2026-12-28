@@ -36,7 +36,7 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		return h.dashboardCounts(loadCtx)
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "metrics unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "metrics unavailable")
 		return
 	}
 	// Run independent dashboard blocks concurrently and memoize the previously

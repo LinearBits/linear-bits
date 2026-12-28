@@ -46,7 +46,7 @@ func (h *Handler) submissionPriority(ctx context.Context, profileID *string) str
 	}
 	priority, err := h.tiers.HasPrioritySupport(ctx, *profileID)
 	if err != nil {
-		slog.Warn("feedback: priority-support lookup failed; filing at normal priority",
+		slog.WarnContext(ctx, "feedback: priority-support lookup failed; filing at normal priority",
 			"profile", *profileID, "error", err)
 		return ""
 	}

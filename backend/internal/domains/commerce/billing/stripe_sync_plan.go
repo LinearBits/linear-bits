@@ -152,7 +152,7 @@ func (h *Handler) clearSubscriptionForEvent(
 		return err
 	}
 	if !applied {
-		slog.Info("billing: ignoring stale deleted-subscription webhook",
+		slog.InfoContext(r.Context(), "billing: ignoring stale deleted-subscription webhook",
 			"profile", profileID, "subscription", sub.ID, "event_at", eventAt)
 	} else {
 		h.invalidateProfileAccess(profileID)
@@ -310,7 +310,7 @@ func (h *Handler) clearSubscription(r *http.Request, sub *stripe.Subscription) e
 		if sub.Customer != nil {
 			customerID = sub.Customer.ID
 		}
-		slog.Warn("billing: clear subscription skipped — unresolved profile",
+		slog.WarnContext(r.Context(), "billing: clear subscription skipped — unresolved profile",
 			"subscription", sub.ID, "customer", customerID)
 		return nil
 	}
@@ -327,7 +327,7 @@ func (h *Handler) clearSubscription(r *http.Request, sub *stripe.Subscription) e
 		// has no plan subscription, so cancelling an add-on bought on top of it
 		// used to clear the plan to Free and cancel every other add-on.
 		if recorded == "" || recorded != sub.ID {
-			slog.Info("billing: clear subscription skipped — different subscription",
+			slog.InfoContext(r.Context(), "billing: clear subscription skipped — different subscription",
 				"profile", profileID, "subscription", sub.ID, "plan_subscription", recorded)
 			// Cancel addons scoped to the deleted non-plan subscription only.
 			if h.engine != nil {

@@ -73,7 +73,7 @@ func (h *Handler) handleCreateItem(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusConflict, "an item or problem with this id already exists")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	if body.CreateProblem {
@@ -121,7 +121,7 @@ func (h *Handler) handleUpdateItem(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusBadRequest, "referenced course, topic, or problem does not exist")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if it == nil {
@@ -212,7 +212,7 @@ func (h *Handler) handleReorderItem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reorder failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reorder failed")
 		return
 	}
 	if it == nil {
@@ -257,7 +257,7 @@ func (h *Handler) handleCreateProblem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	h.invalidatePaywalls()
@@ -291,7 +291,7 @@ func (h *Handler) handleUpdateProblem(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if p == nil {
@@ -398,7 +398,7 @@ func (h *Handler) handleCreateQuestion(w http.ResponseWriter, r *http.Request) {
 		if writeCreateConflict(w, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	h.recordContentAudit(actor, r, "create", "quiz_questions", q.ID, q.Prompt)
@@ -432,7 +432,7 @@ func (h *Handler) handleUpdateQuestion(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusConflict, "choice id belongs to another question")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if q == nil {

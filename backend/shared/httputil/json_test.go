@@ -34,6 +34,12 @@ func TestWriteClientErrMasksUntaggedErrors(t *testing.T) {
 }
 
 func TestWriteClientErrAllowsExplicitClientError(t *testing.T) {
+	if !errors.Is(errors.Join(NewClientError("same msg")), NewClientError("same msg")) {
+		t.Fatal("expected errors.Is to match wrapped identical ClientError")
+	}
+	if errors.Is(NewClientError("msg a"), NewClientError("msg b")) {
+		t.Fatal("expected errors.Is to distinguish different ClientError messages")
+	}
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/items", nil)
 	req = req.WithContext(logging.WithRequestID(req.Context(), "req-abc"))

@@ -22,7 +22,7 @@ func (h *Handler) handleGetAvailability(w http.ResponseWriter, r *http.Request) 
 	}
 	av, err := h.repo.GetAvailability(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, av)
@@ -62,12 +62,12 @@ func (h *Handler) handleReplaceRules(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusConflict, "availability changed since it was loaded; reload and try again")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	av, err := h.repo.GetAvailability(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, av)
@@ -101,7 +101,7 @@ func (h *Handler) handleUpsertOverride(w http.ResponseWriter, r *http.Request) {
 	}
 	ov, err := h.repo.UpsertOverride(ctx, p.ID, in)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, overrideResponse{Override: ov})
@@ -116,7 +116,7 @@ func (h *Handler) handleDeleteOverride(w http.ResponseWriter, r *http.Request) {
 	}
 	ok, err := h.repo.DeleteOverride(ctx, r.PathValue("id"), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !ok {
@@ -181,7 +181,7 @@ func (h *Handler) handleListBookings(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListBookings(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	hasMore := len(list) > listBookingsLimit
@@ -213,7 +213,7 @@ func (h *Handler) handleOwnerBookingICS(w http.ResponseWriter, r *http.Request) 
 	}
 	bk, err := h.repo.GetBooking(ctx, r.PathValue("id"), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if bk == nil {
@@ -247,7 +247,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 	case "cancel":
 		existing, err := h.repo.GetBooking(ctx, id, p.ID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if existing == nil {
@@ -264,7 +264,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		}
 		et, err := h.repo.GetEventTypeByID(ctx, existing.EventTypeID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if et == nil {
@@ -280,7 +280,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			EventType: *et, Notification: NotifyCanceled,
 		})
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "cancel failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "cancel failed")
 			return
 		}
 		if !ok {
@@ -297,7 +297,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		}
 		bk, ok, err := h.repo.LinkBookingJob(ctx, id, p.ID, jobID, appID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "link failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "link failed")
 			return
 		}
 		if !ok {
@@ -317,7 +317,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		}
 		owns, err := h.linkTargets.OwnsInterviewSession(ctx, p.ID, sessionID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "link failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "link failed")
 			return
 		}
 		if !owns {
@@ -326,7 +326,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		}
 		bk, ok, err := h.repo.LinkBookingInterview(ctx, id, p.ID, sessionID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "link failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "link failed")
 			return
 		}
 		if !ok {
@@ -337,7 +337,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 	case "complete", "noShow":
 		existing, err := h.repo.GetBooking(ctx, id, p.ID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if existing == nil {
@@ -358,7 +358,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 		}
 		ok, err := h.repo.UpdateBookingStatus(ctx, id, p.ID, status)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 			return
 		}
 		if !ok {
@@ -368,7 +368,7 @@ func (h *Handler) handleUpdateBooking(w http.ResponseWriter, r *http.Request) {
 			// never succeed, so say so rather than inviting a pointless retry.
 			existing, err := h.repo.GetBooking(ctx, id, p.ID)
 			if err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 				return
 			}
 			if existing != nil {
@@ -395,12 +395,12 @@ func (h *Handler) handleAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := h.repo.BookingStats(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	daily, err := h.repo.BookingsDaily(ctx, p.ID, sanitizeTimezone(r.URL.Query().Get("tz")))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, Analytics{Stats: *stats, Daily: daily})

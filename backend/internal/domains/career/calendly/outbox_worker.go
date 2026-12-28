@@ -19,14 +19,14 @@ func (h *Handler) RunBookingEffectWorker(ctx context.Context) {
 		return
 	}
 	workerID := uuid.NewString()
-	slog.Info("calendly: booking effect worker started")
+	slog.InfoContext(ctx, "calendly: booking effect worker started")
 	h.runBookingEffectPass(ctx, queue, workerID)
 	ticker := time.NewTicker(bookingEffectTick)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Info("calendly: booking effect worker stopped")
+			slog.InfoContext(ctx, "calendly: booking effect worker stopped")
 			return
 		case <-ticker.C:
 			h.runBookingEffectPass(ctx, queue, workerID)
@@ -40,14 +40,14 @@ func (h *Handler) runBookingEffectPass(ctx context.Context, queue bookingEffectQ
 	}
 	effects, err := queue.ClaimBookingEffects(ctx, workerID, bookingEffectBatch, bookingEffectLease)
 	if err != nil {
-		slog.Warn("calendly: booking effect claim failed", "error", err)
+		slog.WarnContext(ctx, "calendly: booking effect claim failed", "error", err)
 		return
 	}
 	for _, effect := range effects {
 		if ctx.Err() != nil {
 			releaseCtx, releaseCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			if deferErr := queue.DeferBookingEffect(releaseCtx, effect.ID, workerID, 0, "worker shutting down"); deferErr != nil {
-				slog.Warn("calendly: booking effect shutdown release failed", "effectId", effect.ID, "error", deferErr)
+				slog.WarnContext(ctx, "calendly: booking effect shutdown release failed", "effectId", effect.ID, "error", deferErr)
 			}
 			releaseCancel()
 			continue
@@ -55,7 +55,7 @@ func (h *Handler) runBookingEffectPass(ctx context.Context, queue bookingEffectQ
 		if err := queue.RenewBookingEffect(ctx, effect.ID, workerID, bookingEffectLease); err != nil {
 			// Not ours any more (or the renewal itself failed): whoever holds the
 			// row now delivers it, and an unrenewed row is reclaimed after expiry.
-			slog.Warn("calendly: booking effect lease not renewed, skipping", "effectId", effect.ID, "error", err)
+			slog.WarnContext(ctx, "calendly: booking effect lease not renewed, skipping", "effectId", effect.ID, "error", err)
 			continue
 		}
 		dispatchCtx, cancel := context.WithTimeout(ctx, bookingEffectDispatchTimeout)
@@ -64,7 +64,7 @@ func (h *Handler) runBookingEffectPass(ctx context.Context, queue bookingEffectQ
 		if err == nil {
 			completeCtx, completeCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			if completeErr := queue.CompleteBookingEffect(completeCtx, effect.ID, workerID); completeErr != nil {
-				slog.Warn("calendly: booking effect completion failed", "effectId", effect.ID, "error", completeErr)
+				slog.WarnContext(ctx, "calendly: booking effect completion failed", "effectId", effect.ID, "error", completeErr)
 			}
 			completeCancel()
 			continue
@@ -76,16 +76,16 @@ func (h *Handler) runBookingEffectPass(ctx context.Context, queue bookingEffectQ
 			midnight := now.Truncate(24 * time.Hour).Add(24 * time.Hour)
 			deferCtx, deferCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			if deferErr := queue.DeferBookingEffect(deferCtx, effect.ID, workerID, midnight.Sub(now), err.Error()); deferErr != nil {
-				slog.Warn("calendly: booking effect deferral failed", "effectId", effect.ID, "error", deferErr)
+				slog.WarnContext(ctx, "calendly: booking effect deferral failed", "effectId", effect.ID, "error", deferErr)
 			}
 			deferCancel()
-			slog.Warn("calendly: booking effect held for the daily send cap", "effectId", effect.ID, "kind", effect.Kind)
+			slog.WarnContext(ctx, "calendly: booking effect held for the daily send cap", "effectId", effect.ID, "kind", effect.Kind)
 			continue
 		}
 		if ctx.Err() != nil {
 			releaseCtx, releaseCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			if deferErr := queue.DeferBookingEffect(releaseCtx, effect.ID, workerID, 0, "worker shutting down"); deferErr != nil {
-				slog.Warn("calendly: booking effect shutdown release failed", "effectId", effect.ID, "error", deferErr)
+				slog.WarnContext(ctx, "calendly: booking effect shutdown release failed", "effectId", effect.ID, "error", deferErr)
 			}
 			releaseCancel()
 			continue
@@ -93,12 +93,12 @@ func (h *Handler) runBookingEffectPass(ctx context.Context, queue bookingEffectQ
 		deadLetter := effect.Attempts >= bookingEffectMaxAttempts || errors.Is(err, errPermanentDelivery)
 		retryAfter := bookingEffectRetry(effect.Attempts)
 		if failErr := queue.FailBookingEffect(ctx, effect.ID, workerID, retryAfter, err.Error(), deadLetter); failErr != nil {
-			slog.Warn("calendly: booking effect failure update failed", "effectId", effect.ID, "error", failErr)
+			slog.WarnContext(ctx, "calendly: booking effect failure update failed", "effectId", effect.ID, "error", failErr)
 		}
 		if deadLetter {
-			slog.Error("calendly: booking effect dead-lettered", "effectId", effect.ID, "kind", effect.Kind, "error", err)
+			slog.ErrorContext(ctx, "calendly: booking effect dead-lettered", "effectId", effect.ID, "kind", effect.Kind, "error", err)
 		} else {
-			slog.Warn("calendly: booking effect will retry", "effectId", effect.ID, "kind", effect.Kind, "attempt", effect.Attempts, "error", err)
+			slog.WarnContext(ctx, "calendly: booking effect will retry", "effectId", effect.ID, "kind", effect.Kind, "attempt", effect.Attempts, "error", err)
 		}
 	}
 }

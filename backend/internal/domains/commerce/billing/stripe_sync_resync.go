@@ -40,7 +40,7 @@ func (h *Handler) handleAdminResync(w http.ResponseWriter, r *http.Request) {
 	targetID := r.PathValue("id")
 	state, err := h.repo.GetByProfileID(r.Context(), targetID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		return
 	}
 	if state == nil {
@@ -61,7 +61,7 @@ func (h *Handler) handleAdminResync(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var fetchErr *stripeFetchError
 		if errors.As(err, &fetchErr) {
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, err.Error())
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, err.Error())
 			return
 		}
 		httputil.WriteErr(w, http.StatusConflict, err.Error())
@@ -71,7 +71,7 @@ func (h *Handler) handleAdminResync(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	sub, err := h.stripe.client.V1Subscriptions.Retrieve(sctx, subID, &stripe.SubscriptionRetrieveParams{})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "stripe fetch failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "stripe fetch failed")
 		return
 	}
 	if err := h.assertResyncSubscriptionOwned(state, sub); err != nil {
@@ -79,12 +79,12 @@ func (h *Handler) handleAdminResync(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.applySubscriptionForProfile(r, targetID, sub, time.Time{}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "apply failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "apply failed")
 		return
 	}
 	updated, err := h.repo.GetByProfileID(r.Context(), targetID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "read failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "read failed")
 		return
 	}
 	afterPayload := map[string]any{"subscription_id": subID}
@@ -224,7 +224,7 @@ func (h *Handler) firstActiveSubscriptionID(r *http.Request, customerID string) 
 		var fallback string
 		for sub, err := range h.stripe.client.V1Subscriptions.List(sctx, params) {
 			if err != nil {
-				slog.Warn("billing: list customer subscriptions failed",
+				slog.WarnContext(r.Context(), "billing: list customer subscriptions failed",
 					"customer", customerID, "status", status, "error", err)
 				break
 			}

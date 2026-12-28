@@ -330,7 +330,7 @@ from billing.token_prices where ($1 or active) order by action_key`, includeInac
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == pgErrUndefinedTable {
-			slog.Warn("billing: billing.token_prices missing, token spending unavailable")
+			slog.WarnContext(ctx, "billing: billing.token_prices missing, token spending unavailable")
 			return nil
 		}
 		return err
@@ -354,7 +354,7 @@ from billing.plan_prices where ($1 or active) order by plan_id, sort_order, pric
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == pgErrUndefinedTable {
-			slog.Warn("billing: billing.plan_prices missing, paid checkout unavailable")
+			slog.WarnContext(ctx, "billing: billing.plan_prices missing, paid checkout unavailable")
 			return nil
 		}
 		return err

@@ -200,7 +200,7 @@ func (p *revenuePoster) tick(ctx context.Context) (int, error) {
 			return posted, nil
 		}
 		if err != nil {
-			slog.Warn("erpbridge: platform revenue posting failed; will retry",
+			slog.WarnContext(ctx, "erpbridge: platform revenue posting failed; will retry",
 				"stripe_object_id", row.StripeObjectID, "kind", row.Kind, "attempts", row.Attempts+1, "error", err)
 			if markErr := p.store.MarkRevenueFailed(ctx, row, err.Error(), p.now().Add(revenueRetryDelay(row.Attempts))); markErr != nil {
 				return posted, markErr
@@ -208,7 +208,7 @@ func (p *revenuePoster) tick(ctx context.Context) (int, error) {
 			continue
 		}
 		if booking == nil {
-			slog.Warn("erpbridge: platform revenue posting returned nil booking; will retry",
+			slog.WarnContext(ctx, "erpbridge: platform revenue posting returned nil booking; will retry",
 				"stripe_object_id", row.StripeObjectID, "kind", row.Kind)
 			if markErr := p.store.MarkRevenueFailed(ctx, row, "empty revenue booking response", p.now().Add(revenueRetryDelay(row.Attempts))); markErr != nil {
 				return posted, markErr
@@ -256,9 +256,9 @@ func (p *revenuePoster) run(ctx context.Context) {
 	defer ticker.Stop()
 	for {
 		if n, err := p.tick(ctx); err != nil {
-			slog.Warn("erpbridge: platform revenue poster tick failed", "error", err)
+			slog.WarnContext(ctx, "erpbridge: platform revenue poster tick failed", "error", err)
 		} else if n > 0 {
-			slog.Info("erpbridge: platform revenue booked", "postings", n)
+			slog.InfoContext(ctx, "erpbridge: platform revenue booked", "postings", n)
 		}
 		select {
 		case <-ctx.Done():

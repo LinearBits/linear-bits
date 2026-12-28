@@ -103,7 +103,7 @@ func (h *Handler) handleSetItemPublished(w http.ResponseWriter, r *http.Request,
 			httputil.WriteErr(w, http.StatusBadRequest, validation.Error())
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "publish failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "publish failed")
 		return
 	}
 	if item == nil {
@@ -146,7 +146,7 @@ func (h *Handler) handleItemRevisions(w http.ResponseWriter, r *http.Request) {
 	}
 	revisions, err := store.ListItemRevisions(r.Context(), id, 50)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revision query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revision query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, itemRevisionsResponse{Revisions: revisions})

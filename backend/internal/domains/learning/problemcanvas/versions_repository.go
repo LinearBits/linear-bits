@@ -53,7 +53,7 @@ where profile_id = $1::uuid and item_id = $2 and canvas_updated_at = $3
 			return &v, nil
 		}
 		if len(v.Doc) > 0 {
-			slog.Warn("problemcanvas: version bucket read failed; falling back to legacy DB bytes",
+			slog.WarnContext(ctx, "problemcanvas: version bucket read failed; falling back to legacy DB bytes",
 				"item", item, "error", loadErr)
 			return &v, nil
 		}

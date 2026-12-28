@@ -55,7 +55,7 @@ func (s *Handler) handleStopImpersonation(w http.ResponseWriter, r *http.Request
 			httputil.WriteErr(w, http.StatusForbidden, "account suspended")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not stop impersonation")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not stop impersonation")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, stopImpersonationResponse{Stopped: stopped})
@@ -72,7 +72,7 @@ type stopImpersonationResponse struct {
 func (s *Handler) validateImpersonator(ctx context.Context, impID string) (*identitykit.Profile, int, string) {
 	imp, impEpoch, err := s.profileAndEpoch(ctx, impID)
 	if err != nil {
-		slog.Error("auth: impersonator lookup failed", "error", err, "profile", impID)
+		slog.ErrorContext(ctx, "auth: impersonator lookup failed", "error", err, "profile", impID)
 		return nil, http.StatusInternalServerError, "database error"
 	}
 	if imp == nil || erasedAccount(imp) {

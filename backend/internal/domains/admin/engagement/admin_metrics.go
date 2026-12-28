@@ -74,7 +74,7 @@ func QueryEventMetrics(ctx context.Context, q Queryer, queries []EventMetricQuer
 		ptrs[i] = &dest[i]
 	}
 	if err := q.QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
-		slog.Warn("engagement: alert metrics unreadable", "error", err)
+		slog.WarnContext(ctx, "engagement: alert metrics unreadable", "error", err)
 		return nil, false
 	}
 	out := make([]float64, len(queries))

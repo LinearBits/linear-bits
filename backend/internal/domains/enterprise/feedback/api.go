@@ -95,7 +95,7 @@ func (h *Handler) notifyInBackground(ctx context.Context, item Item, failure str
 		select {
 		case h.notifySlots <- struct{}{}:
 		default:
-			slog.Warn("feedback: notification queue saturated, skipping background notify", "reference", item.Reference)
+			slog.WarnContext(ctx, "feedback: notification queue saturated, skipping background notify", "reference", item.Reference)
 			return
 		}
 	}
@@ -107,7 +107,7 @@ func (h *Handler) notifyInBackground(ctx context.Context, item Item, failure str
 		notifyCtx, cancel := context.WithTimeout(notifyCtx, notifyTimeout)
 		defer cancel()
 		if err := h.notifier.Notify(notifyCtx, item); err != nil {
-			slog.Warn(failure, "error", err, "reference", item.Reference)
+			slog.WarnContext(notifyCtx, failure, "error", err, "reference", item.Reference)
 		}
 	})
 }
@@ -235,7 +235,7 @@ func (h *Handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.repo.Create(r.Context(), normalized, profileID, r.UserAgent(), ip)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save your feedback — please try again")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save your feedback — please try again")
 		return
 	}
 
@@ -250,7 +250,7 @@ func (h *Handler) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	// mystery. Never surfaced to the reporter: they came here to report a bug,
 	// not to debug our uploader.
 	if normalized.screenshotDropped != "" {
-		slog.Warn("feedback: screenshot dropped",
+		slog.WarnContext(r.Context(), "feedback: screenshot dropped",
 			"reason", normalized.screenshotDropped, "reference", item.Reference)
 	}
 
@@ -288,7 +288,7 @@ func (h *Handler) handleListMine(w http.ResponseWriter, r *http.Request) {
 	}
 	items, err := h.repo.ListForProfile(r.Context(), p.ID, 50)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Threads first, then redact: attachReplies applies publicView per reply,

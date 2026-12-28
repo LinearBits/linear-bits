@@ -96,7 +96,7 @@ func RecordEntryWithMeta(ctx context.Context, exec Executor, actor *identitykit.
 		return
 	}
 	if err := InsertEntryWithMeta(ctx, exec, actor, meta, e); err != nil {
-		slog.Warn("admin: audit insert failed", "error", err, "action", e.Action, "resource", e.Resource)
+		slog.WarnContext(ctx, "admin: audit insert failed", "error", err, "action", e.Action, "resource", e.Resource)
 	}
 }
 

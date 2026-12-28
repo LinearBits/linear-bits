@@ -39,7 +39,7 @@ func (h *Handler) handlePreviewComp(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusNotFound, "This invitation is no longer valid.")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		return
 	}
 	if planID != "pro" {
@@ -118,7 +118,7 @@ func (h *Handler) handleRedeemComp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "redeem failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "redeem failed")
 		return
 	}
 	if !committed {

@@ -36,13 +36,13 @@ func (s *Handler) hydrateAccountFlags(ctx context.Context, p *identitykit.Profil
 	port := s.requireProfileAuth()
 	if s == nil || s.sqlDB == nil || port == nil {
 		if isAdminShaped {
-			slog.Warn("auth: admin module grants unavailable (no db handle or profile port)", "profile", p.ID)
+			slog.WarnContext(ctx, "auth: admin module grants unavailable (no db handle or profile port)", "profile", p.ID)
 		}
 		return
 	}
 	raw, verifiedAt, termsVersion, found, err := port.AccountFlagsByIDSQL(ctx, s.sqlDB, p.ID)
 	if err != nil {
-		slog.Error("auth: account flag lookup failed", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: account flag lookup failed", "error", err, "profile", p.ID)
 		return
 	}
 	if !found {

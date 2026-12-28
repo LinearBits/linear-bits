@@ -316,7 +316,7 @@ func (h *Handler) handleUpdateMe(w http.ResponseWriter, r *http.Request) {
 	}
 	updated, err := h.repo.UpdateProfile(ctx, p.ID, body.DisplayName, body.AvatarSeed)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed", "profile_id", p.ID)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed", "profile_id", p.ID)
 		return
 	}
 	if updated == nil {
@@ -378,7 +378,7 @@ func (h *Handler) handleGetProfiles(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ProfilesByIDs(ctx, ids)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	out := make([]PublicProfile, 0, len(list))
@@ -406,7 +406,7 @@ func (h *Handler) handleGetProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := h.repo.ProfileByID(ctx, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", id)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed", "profile_id", id)
 		return
 	}
 	if p == nil {

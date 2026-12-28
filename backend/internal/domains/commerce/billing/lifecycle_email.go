@@ -69,7 +69,7 @@ func (h *Handler) billingEmailFor(ctx context.Context, customerID string) (profi
 	}
 	state, err := h.repo.GetByStripeCustomerID(ctx, customerID)
 	if err != nil {
-		slog.Warn("billing: lifecycle mail customer lookup failed", "customer", customerID, "error", err)
+		slog.WarnContext(ctx, "billing: lifecycle mail customer lookup failed", "customer", customerID, "error", err)
 		return "", ""
 	}
 	if state == nil {
@@ -77,7 +77,7 @@ func (h *Handler) billingEmailFor(ctx context.Context, customerID string) (profi
 	}
 	addr, err := h.support.ProfileEmail(ctx, state.ProfileID)
 	if err != nil {
-		slog.Warn("billing: lifecycle mail recipient lookup failed",
+		slog.WarnContext(ctx, "billing: lifecycle mail recipient lookup failed",
 			"profile", state.ProfileID, "error", err)
 		return state.ProfileID, ""
 	}
@@ -106,10 +106,10 @@ func (h *Handler) sendLifecycleMail(ctx context.Context, event, to string, mail 
 		mail.ActionURL = h.accountURL()
 	}
 	if err := h.mailer.SendNotification(ctx, to, mail); err != nil {
-		slog.Warn("billing: lifecycle mail failed", "event", event, "error", err)
+		slog.WarnContext(ctx, "billing: lifecycle mail failed", "event", event, "error", err)
 		return
 	}
-	slog.Info("billing: lifecycle mail sent", "event", event)
+	slog.InfoContext(ctx, "billing: lifecycle mail sent", "event", event)
 }
 
 // notifyTrialWillEnd warns a trialing customer before the first real charge.

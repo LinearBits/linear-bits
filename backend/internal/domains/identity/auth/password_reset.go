@@ -117,27 +117,27 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		// Still opaque to the caller, but a lookup outage must not look like
 		// "no such account" in the logs.
-		slog.Error("auth: forgot-password lookup failed", "error", err)
+		slog.ErrorContext(r.Context(), "auth: forgot-password lookup failed", "error", err)
 	}
 	if err != nil || p == nil || hash == "" || p.IsSuspended() {
 		writeOpaqueOK()
 		return
 	}
 	if s.mail == nil || !s.mail.Available() {
-		slog.Warn("auth: password reset skipped — mail not configured", "profile", p.ID)
+		slog.WarnContext(r.Context(), "auth: password reset skipped — mail not configured", "profile", p.ID)
 		writeOpaqueOK()
 		return
 	}
 	base := strings.TrimRight(s.mail.AppBaseURL(), "/")
 	if base == "" {
-		slog.Warn("auth: password reset skipped — APP_URL not set")
+		slog.WarnContext(r.Context(), "auth: password reset skipped — APP_URL not set")
 		writeOpaqueOK()
 		return
 	}
 
 	raw, err := database.NewSessionToken()
 	if err != nil {
-		slog.Error("auth: mint reset token failed", "error", err)
+		slog.ErrorContext(r.Context(), "auth: mint reset token failed", "error", err)
 		writeOpaqueOK()
 		return
 	}
@@ -154,7 +154,7 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 		time.Now().UTC().Add(passwordResetTTL),
 	)
 	if err != nil {
-		slog.Error("auth: store reset token failed", "error", err)
+		slog.ErrorContext(r.Context(), "auth: store reset token failed", "error", err)
 		writeOpaqueOK()
 		return
 	}
@@ -175,9 +175,9 @@ func (s *Handler) handleForgotPassword(w http.ResponseWriter, r *http.Request) {
 
 func (s *Handler) sendPasswordReset(ctx context.Context, profileID, tokenID, email string, data mail.PasswordResetData) {
 	if err := s.mail.SendPasswordReset(ctx, email, data); err != nil {
-		slog.Error("auth: send password reset failed", "error", err, "profile", profileID)
+		slog.ErrorContext(ctx, "auth: send password reset failed", "error", err, "profile", profileID)
 		if _, invErr := s.profiles.MarkPasswordResetTokenUsed(ctx, tokenID); invErr != nil {
-			slog.Error("auth: invalidate reset token after send failure", "error", invErr, "profile", profileID)
+			slog.ErrorContext(ctx, "auth: invalidate reset token after send failure", "error", invErr, "profile", profileID)
 		}
 	}
 }
@@ -220,7 +220,7 @@ func (s *Handler) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 
 	tok, err := s.profiles.PasswordResetTokenByHash(r.Context(), tokenHash)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
 	if tok == nil || tok.UsedAt != nil || time.Now().UTC().After(tok.ExpiresAt.UTC()) {
@@ -229,7 +229,7 @@ func (s *Handler) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	target, err := s.profiles.ProfileByID(r.Context(), tok.ProfileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
 	if target == nil || target.IsSuspended() {
@@ -238,12 +238,12 @@ func (s *Handler) handleResetPassword(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not hash password")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not hash password")
 		return
 	}
 	profileID, err := s.profiles.ConsumePasswordReset(r.Context(), tokenHash, string(hash))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update password")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not update password")
 		return
 	}
 	if profileID == "" {
@@ -269,7 +269,7 @@ func (s *Handler) sendWelcomeEmail(ctx context.Context, email, displayName strin
 		data.Problems = mail.StarterPracticeProblems(base)
 	}
 	if err := s.mail.SendNotification(ctx, email, data); err != nil {
-		slog.Warn("auth: welcome email failed", "error", err)
+		slog.WarnContext(ctx, "auth: welcome email failed", "error", err)
 	}
 }
 

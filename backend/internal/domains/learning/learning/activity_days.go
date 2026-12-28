@@ -156,7 +156,7 @@ func (h *Handler) handleActivityPing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.activityDays.RecordActivityDay(r.Context(), p.ID, kind, time.Now()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -187,7 +187,7 @@ func (h *Handler) handleActivitySummary(w http.ResponseWriter, r *http.Request) 
 	}
 	state, err := h.learningStreak(r.Context(), p.ID, h.learnerZone(r.Context(), p.ID, r), h.clock(), 0)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, activitySummaryResponse{

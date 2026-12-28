@@ -38,7 +38,7 @@ func (h *Handler) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 	if mounted {
 		list, err := h.runtime.ListAllTenants(r.Context(), 100)
 		if err != nil {
-			slog.Warn("erpbridge: list admin tenants failed", "error", err)
+			slog.WarnContext(r.Context(), "erpbridge: list admin tenants failed", "error", err)
 		} else if list != nil {
 			tenants = list
 			tenantSummary.Total = len(list)

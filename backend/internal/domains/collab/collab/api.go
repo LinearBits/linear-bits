@@ -264,7 +264,7 @@ func (h *Handler) handleMintToken(w http.ResponseWriter, r *http.Request) {
 			sid, err := h.interviewSessionFor(r.Context(), doc)
 			if err != nil && !errors.Is(err, ErrDocumentNotFound) && !errors.Is(err, ErrDocumentUnresolvable) {
 				// A lookup failure is not a refusal: the client retries a 5xx.
-				httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "lookup unavailable")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "lookup unavailable")
 				return
 			}
 			if err != nil || sid == "" {
@@ -312,7 +312,7 @@ func (h *Handler) handleMintToken(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrDocumentNotFound), errors.Is(err, ErrDocumentUnresolvable):
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		}
 		return
 	}
@@ -339,7 +339,7 @@ func (h *Handler) handleMintToken(w http.ResponseWriter, r *http.Request) {
 	}
 	token, exp, err := MintScoped(secret, p.ID, doc, gth, access.ReadOnly(), access.Deny())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mint failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "mint failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, mintTokenResponse{

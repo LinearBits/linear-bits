@@ -339,7 +339,7 @@ select pg_advisory_unlock(
 			// is until MaxConnLifetime. End the session instead of handing it back
 			// to the pool, so the lock dies with it rather than hanging every later
 			// grade for this one learner.
-			slog.Error("learning: checkpoint grade advisory unlock failed; closing the connection",
+			slog.ErrorContext(ctx, "learning: checkpoint grade advisory unlock failed; closing the connection",
 				"error", unlockErr, "owner", ownerID, "checkpoint", checkpointID)
 			database.CloseDetachedSession(conn.Hijack())
 		}

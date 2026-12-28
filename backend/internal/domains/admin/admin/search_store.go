@@ -13,7 +13,7 @@ func (h *Handler) searchResource(ctx context.Context, d resourceDef, query, patt
 	if err != nil {
 		// Same reason as the rows.Err log below: a resource whose query always
 		// fails (a renamed column) otherwise vanishes from the palette silently.
-		slog.Warn("admin: search resource failed", "resource", d.Name, "error", err)
+		slog.WarnContext(ctx, "admin: search resource failed", "resource", d.Name, "error", err)
 		return nil
 	}
 	defer rows.Close()
@@ -36,7 +36,7 @@ func (h *Handler) searchResource(ctx context.Context, d resourceDef, query, patt
 	// but a truncated stream looks exactly like "no more matches" — log it
 	// so a persistently half-empty palette is diagnosable.
 	if err := rows.Err(); err != nil {
-		slog.Warn("admin: search resource truncated", "resource", d.Name, "error", err)
+		slog.WarnContext(ctx, "admin: search resource truncated", "resource", d.Name, "error", err)
 	}
 	return out
 }

@@ -120,7 +120,7 @@ func (h *Handler) handlePreviewTemplate(w http.ResponseWriter, r *http.Request) 
 		// same to the caller, so a probe learns nothing. But a sample whose type
 		// stopped matching its template is a real bug, and without this line it
 		// would be indistinguishable from a typo in the query string.
-		slog.Warn("admin: template preview failed", "id", id, "error", err)
+		slog.WarnContext(r.Context(), "admin: template preview failed", "id", id, "error", err)
 		httputil.WriteErr(w, http.StatusNotFound, "no such template")
 		return
 	}
@@ -256,13 +256,13 @@ func (h *Handler) handleTestSendTemplate(w http.ResponseWriter, r *http.Request)
 		body, err = mail.RenderTemplateSample(id)
 	}
 	if err != nil {
-		slog.Warn("admin: template test render failed", "id", id, "error", err)
+		slog.WarnContext(r.Context(), "admin: template test render failed", "id", id, "error", err)
 		httputil.WriteErr(w, http.StatusNotFound, "no such template")
 		return
 	}
 	subject = "[Test] " + subject
 	if err := sender.SendRaw(r.Context(), to, subject, body); err != nil {
-		slog.Warn("admin: template test send failed", "id", id, "kind", kind, "error", err)
+		slog.WarnContext(r.Context(), "admin: template test send failed", "id", id, "kind", kind, "error", err)
 		httputil.WriteErr(w, http.StatusBadGateway, "the mail provider did not accept the test send")
 		return
 	}

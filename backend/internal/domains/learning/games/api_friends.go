@@ -22,7 +22,7 @@ func (h *Handler) handleGetFriends(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListFriends(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, list)
@@ -70,7 +70,7 @@ func (h *Handler) handleAddFriend(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusTooManyRequests, "too many friend requests today — try again tomorrow")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "add failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "add failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -116,7 +116,7 @@ func (h *Handler) decideFriendRequest(w http.ResponseWriter, r *http.Request, ac
 	}
 	found, err := settle(r.Context(), p.ID, requesterID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !found {

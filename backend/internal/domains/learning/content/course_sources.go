@@ -31,7 +31,7 @@ func (h *Handler) handleAdminCourses(w http.ResponseWriter, r *http.Request) {
 	}
 	sources, err := h.repo.AdminCourseSources(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, sources)

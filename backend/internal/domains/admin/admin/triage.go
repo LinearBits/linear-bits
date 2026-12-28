@@ -94,7 +94,7 @@ func (h *Handler) handleTriageClientError(w http.ResponseWriter, r *http.Request
 	ctx := r.Context()
 	hasTriage, err := opsalert.HasTriageTable(ctx, h.db.Pool())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "triage lookup failed")
 		return
 	}
 	if !hasTriage {
@@ -115,13 +115,13 @@ func (h *Handler) handleTriageClientError(w http.ResponseWriter, r *http.Request
 		var stepErr *triageStepError
 		if errors.As(err, &stepErr) {
 			if strings.HasPrefix(stepErr.msg, "audit write failed") {
-				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg, "fingerprint", fingerprint)
+				httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg, "fingerprint", fingerprint)
 				return
 			}
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "triage update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "triage update failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, clientErrorTriageResponse{Triage: after})

@@ -3,21 +3,21 @@ package config
 // CoreConfig holds configuration owned by Core Platform (HTTP serving,
 // identity, billing, origins, and internal service-to-service auth).
 type CoreConfig struct {
-	Env                Environment
-	Database           Database
-	Proxy              Proxy
-	Secrets            Secrets
-	PlatformAdmin      PlatformAdmin
-	Origins            Origins
-	Port               string
-	DatabaseURL        string
-	AllowedOrigins     []string
-	APIRateLimit       int
-	TokenRateLimit     int
-	APIMaxInflight     int
-	AppURL             string
-	MCPRegistryAuth    string
-	StripeSecretKey    string
+	Env                 Environment
+	Database            Database
+	Proxy               Proxy
+	Secrets             Secrets
+	PlatformAdmin       PlatformAdmin
+	Origins             Origins
+	Port                string
+	DatabaseURL         string
+	AllowedOrigins      []string
+	APIRateLimit        int
+	TokenRateLimit      int
+	APIMaxInflight      int
+	AppURL              string
+	MCPRegistryAuth     string
+	StripeSecretKey     string
 	StripeWebhookSecret string
 	// InternalServiceJWTSecret enables /api/internal/v1/* for standalone
 	// Learn, ERP, and Jobs backends authenticating with shared/serviceauth.

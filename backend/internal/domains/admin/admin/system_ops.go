@@ -124,12 +124,12 @@ func (h *Handler) handleSystemMail(w http.ResponseWriter, r *http.Request) {
 
 	hasOutbox, err := notificationemail.HasOutboxTable(ctx, h.db.Pool())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "mail lookup failed")
 		return
 	}
 	summary, err := h.systemMailSummary(ctx, hasOutbox)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail summary failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "mail summary failed")
 		return
 	}
 	if !hasOutbox {
@@ -141,10 +141,10 @@ func (h *Handler) handleSystemMail(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var stepErr *systemMailStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "mail list failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemMailListResponse{

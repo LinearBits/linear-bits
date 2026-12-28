@@ -239,9 +239,9 @@ func Start(ctx context.Context, apiPort string, opts ...StartOption) (*Relay, er
 	relay.adopt(first)
 
 	if err := relay.Healthy(ctx); err != nil {
-		slog.Warn("collab relay started but is not healthy yet", "addr", first.upstream, "error", err)
+		slog.WarnContext(ctx, "collab relay started but is not healthy yet", "addr", first.upstream, "error", err)
 	} else {
-		slog.Info("collab relay listening", "addr", first.upstream, "dir", dir)
+		slog.InfoContext(ctx, "collab relay listening", "addr", first.upstream, "dir", dir)
 	}
 	safe.GoFunc("collabrelay.supervise", func() {
 		relay.supervise(first)

@@ -87,14 +87,14 @@ func (s *learnSync) onCourseActivity(ctx context.Context, profileID, courseID st
 	progress := erp.LearnCourseProgress{ProfileID: profileID, CourseID: courseID, StartedAt: &at}
 	row, err := s.store.LearnProgressOf(ctx, profileID, courseID)
 	if err != nil {
-		slog.Warn("erpbridge: read learn progress failed", "course_id", courseID, "error", err)
+		slog.WarnContext(ctx, "erpbridge: read learn progress failed", "course_id", courseID, "error", err)
 		return
 	}
 	if row != nil {
 		progress = progressOf(*row)
 	}
 	if _, err := s.erp.SyncLearnCourseProgress(ctx, progress); err != nil {
-		slog.Warn("erpbridge: learn progress sync failed; the catch-up will retry", "course_id", courseID, "error", err)
+		slog.WarnContext(ctx, "erpbridge: learn progress sync failed; the catch-up will retry", "course_id", courseID, "error", err)
 	}
 }
 
@@ -144,7 +144,7 @@ func (s *learnSync) onCredentialActivity(ctx context.Context, profileID string, 
 	}
 	if credStore, ok := s.store.(credentialSyncStore); ok {
 		if row, err := credStore.LearnCredentialByID(ctx, p.CredentialID); err != nil {
-			slog.Warn("erpbridge: read credential for HR sync failed", "credential_id", p.CredentialID, "error", err)
+			slog.WarnContext(ctx, "erpbridge: read credential for HR sync failed", "credential_id", p.CredentialID, "error", err)
 		} else if row != nil {
 			syncReq = credentialSyncOf(*row)
 		}
@@ -153,7 +153,7 @@ func (s *learnSync) onCredentialActivity(ctx context.Context, profileID string, 
 		return
 	}
 	if _, err := certPort.SyncEmployeeCertification(ctx, syncReq); err != nil {
-		slog.Warn("erpbridge: employee certification sync failed", "credential_id", p.CredentialID, "error", err)
+		slog.WarnContext(ctx, "erpbridge: employee certification sync failed", "credential_id", p.CredentialID, "error", err)
 	}
 }
 
@@ -206,7 +206,7 @@ func (s *learnSync) catchUp(ctx context.Context) (int, error) {
 			}
 			for _, row := range rows {
 				if _, err := s.erp.SyncLearnCourseProgress(ctx, progressOf(row)); err != nil {
-					slog.Warn("erpbridge: learn catch-up sync failed; will retry", "course_id", row.CourseID, "error", err)
+					slog.WarnContext(ctx, "erpbridge: learn catch-up sync failed; will retry", "course_id", row.CourseID, "error", err)
 					if held == nil {
 						at := row.UpdatedAt.Add(-time.Microsecond)
 						held = &at
@@ -255,7 +255,7 @@ func (s *learnSync) reconcile(ctx context.Context) (int, error) {
 				return synced, ctx.Err()
 			}
 			if _, err := s.erp.SyncLearnCourseProgress(ctx, progressOf(row)); err != nil {
-				slog.Warn("erpbridge: learn reconcile sync failed", "course_id", row.CourseID, "error", err)
+				slog.WarnContext(ctx, "erpbridge: learn reconcile sync failed", "course_id", row.CourseID, "error", err)
 				continue
 			}
 			synced++
@@ -288,7 +288,7 @@ func (s *learnSync) reconcile(ctx context.Context) (int, error) {
 							}
 							n, err := certPort.SyncEmployeeCertification(ctx, credentialSyncOf(cred))
 							if err != nil {
-								slog.Warn("erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
+								slog.WarnContext(ctx, "erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
 								continue
 							}
 							synced += n
@@ -310,7 +310,7 @@ func (s *learnSync) reconcile(ctx context.Context) (int, error) {
 						}
 						n, err := certPort.SyncEmployeeCertification(ctx, credentialSyncOf(cred))
 						if err != nil {
-							slog.Warn("erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
+							slog.WarnContext(ctx, "erpbridge: credential reconcile sync failed", "credential_id", cred.CredentialID, "error", err)
 							continue
 						}
 						synced += n
@@ -333,15 +333,15 @@ func (s *learnSync) run(ctx context.Context) {
 	for tick := 0; ; tick++ {
 		if tick%learnReconcileEvery == 0 {
 			if n, err := s.reconcile(ctx); err != nil {
-				slog.Warn("erpbridge: learn assignment reconcile failed", "error", err)
+				slog.WarnContext(ctx, "erpbridge: learn assignment reconcile failed", "error", err)
 			} else if n > 0 {
-				slog.Info("erpbridge: learn assignment reconcile", "synced", n)
+				slog.InfoContext(ctx, "erpbridge: learn assignment reconcile", "synced", n)
 			}
 		}
 		if n, err := s.catchUp(ctx); err != nil {
-			slog.Warn("erpbridge: learn progress catch-up failed", "error", err)
+			slog.WarnContext(ctx, "erpbridge: learn progress catch-up failed", "error", err)
 		} else if n > 0 {
-			slog.Info("erpbridge: learn progress catch-up", "synced", n)
+			slog.InfoContext(ctx, "erpbridge: learn progress catch-up", "synced", n)
 		}
 		select {
 		case <-ctx.Done():

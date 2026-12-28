@@ -395,7 +395,7 @@ func (h *Handler) queryCoalescedTelemetryAlerts(
 		pgkit.LiteralSQL(" from platform.analytics_telemetry_logs where created_at >= now() - ($1::int * interval '1 hour')"),
 	}, "").SQL()
 	if err := h.db.Pool().QueryRow(ctx, sqlText, args...).Scan(ptrs...); err != nil {
-		slog.Warn("admin: telemetry alert metrics unreadable; their rules read as zero", "error", err)
+		slog.WarnContext(ctx, "admin: telemetry alert metrics unreadable; their rules read as zero", "error", err)
 		return
 	}
 	for i, mk := range keys {

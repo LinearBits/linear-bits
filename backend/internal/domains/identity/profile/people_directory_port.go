@@ -265,7 +265,7 @@ func (r *Repository) ListFeedbackAdminCandidates(ctx context.Context, limit int)
 		var parsed map[string]string
 		if len(raw) > 0 {
 			if err := json.Unmarshal(raw, &parsed); err != nil {
-				slog.Error("profile: admin module grants malformed",
+				slog.ErrorContext(ctx, "profile: admin module grants malformed",
 					"profile", candidate.ID, "error", err)
 				parsed = nil
 			}

@@ -95,7 +95,7 @@ func (s *Handler) handleWalletNonce(w http.ResponseWriter, r *http.Request) {
 		var err error
 		binding, err = randomURLToken(32)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "sign-in unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "sign-in unavailable")
 			return
 		}
 		s.sessions.Put(r.Context(), walletBindingKey, binding)
@@ -103,7 +103,7 @@ func (s *Handler) handleWalletNonce(w http.ResponseWriter, r *http.Request) {
 	// SIWE nonce charset is [a-zA-Z0-9]; hex satisfies it (base64url would not).
 	nonce, err := randomHex(16)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "sign-in unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "sign-in unavailable")
 		return
 	}
 	store, _ := s.authProviderStore()
@@ -111,7 +111,7 @@ func (s *Handler) handleWalletNonce(w http.ResponseWriter, r *http.Request) {
 		r.Context(), s.currentAuthenticatedProfileID(r),
 		hashAuthToken(nonce), hashAuthToken(binding), domain, time.Now().UTC().Add(siweChallengeTTL),
 	); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "sign-in unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "sign-in unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -192,7 +192,7 @@ func (s *Handler) handleWalletVerify(w http.ResponseWriter, r *http.Request) {
 	store, _ := s.authProviderStore()
 	domain, challengeProfileID, ok, err := store.ConsumeSIWEChallenge(r.Context(), hashAuthToken(fields.Nonce), hashAuthToken(binding))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "sign-in unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "sign-in unavailable")
 		return
 	}
 	if !ok {
@@ -228,7 +228,7 @@ func (s *Handler) handleWalletVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil || p == nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not complete sign-in")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not complete sign-in")
 		return
 	}
 	s.announceCreatedAccount(p, created)

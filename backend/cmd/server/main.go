@@ -195,7 +195,7 @@ func run() error {
 			ctx, cancel := context.WithTimeout(ctx, relayShutdownTimeout)
 			defer cancel()
 			if shutErr := r.Shutdown(ctx); shutErr != nil {
-				slog.Error("collab relay shutdown", "error", shutErr)
+				slog.ErrorContext(ctx, "collab relay shutdown", "error", shutErr)
 			}
 		})
 	}
@@ -289,7 +289,7 @@ func closeWithin(ctx context.Context, stop func(context.Context)) {
 	select {
 	case <-done:
 	case <-ctx.Done():
-		slog.Error("shutdown budget spent before the app finished closing", "budget", shutdownBudget.String())
+		slog.ErrorContext(ctx, "shutdown budget spent before the app finished closing", "budget", shutdownBudget.String())
 	}
 }
 
@@ -298,7 +298,7 @@ func closeWithin(ctx context.Context, stop func(context.Context)) {
 func serve(ctx context.Context, stopCtx func() context.Context, srv *http.Server, listen func() error) error {
 	errCh := make(chan error, 1)
 	safe.Go(ctx, "http-server-listen", func(context.Context) {
-		slog.Info("server listening", "addr", srv.Addr)
+		slog.InfoContext(ctx, "server listening", "addr", srv.Addr)
 		errCh <- listen()
 	})
 
@@ -311,7 +311,7 @@ func serve(ctx context.Context, stopCtx func() context.Context, srv *http.Server
 	case <-ctx.Done():
 	}
 
-	slog.Info("server shutting down")
+	slog.InfoContext(ctx, "server shutting down")
 	// Above every per-route budget in internal/transport/http/server.go
 	// (storageRouteTimeout=75s is the longest) so Shutdown's request-drain
 	// window can never be shorter than a route we deliberately allow to run

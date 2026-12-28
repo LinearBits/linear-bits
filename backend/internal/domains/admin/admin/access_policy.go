@@ -53,12 +53,12 @@ func (h *Handler) handleGetAccessPolicy(w http.ResponseWriter, r *http.Request) 
 	}
 	domains, err := h.allowedAdminDomains(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "admin access policy unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "admin access policy unavailable")
 		return
 	}
 	rows, err := h.listAdminAccessRows(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

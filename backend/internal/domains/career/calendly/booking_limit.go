@@ -66,7 +66,7 @@ func (h *Handler) allowAnotherBookingLink(w http.ResponseWriter, r *http.Request
 	ctx := r.Context()
 	list, err := h.repo.ListEventTypes(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return 0, allowance, false
 	}
 	active := 0
@@ -85,7 +85,7 @@ func (h *Handler) allowAnotherBookingLink(w http.ResponseWriter, r *http.Request
 		CurrentPeriodEnd: p.CurrentPeriodEnd, IsAdmin: p.HasStaffEntitlements(),
 	}, entitlementkit.MeterBookingLinks, active)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "booking link allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "booking link allowance unavailable")
 		return 0, allowance, false
 	}
 	if !allowed {

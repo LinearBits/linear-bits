@@ -86,7 +86,7 @@ func (s *Handler) handleOTPStart(w http.ResponseWriter, r *http.Request) {
 		var err error
 		binding, err = randomURLToken(32)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "verification unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "verification unavailable")
 			return
 		}
 		s.sessions.Put(r.Context(), otpBindingKey, binding)
@@ -101,13 +101,13 @@ func (s *Handler) handleOTPStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "verification unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "verification unavailable")
 		return
 	}
 	if admitted, firstRefusal := otpStartGlobal.take(); !admitted {
 		cancelOTPChallenge(context.WithoutCancel(r.Context()), store, challenge.ID, "rate_limited")
 		if firstRefusal {
-			slog.Warn("auth: phone verification hourly cap reached; refusing new sends", "cap", otpStartGlobal.max)
+			slog.WarnContext(r.Context(), "auth: phone verification hourly cap reached; refusing new sends", "cap", otpStartGlobal.max)
 		}
 		httputil.WriteErr(w, http.StatusTooManyRequests, "verification temporarily unavailable")
 		return
@@ -127,7 +127,7 @@ func (s *Handler) handleOTPStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := store.ActivateOTPChallenge(sendCtx, challenge.ID, providerID); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "verification unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "verification unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -212,7 +212,7 @@ func (s *Handler) handleOTPVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil || p == nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not complete verification")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not complete verification")
 		return
 	}
 	s.announceCreatedAccount(p, created)

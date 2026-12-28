@@ -104,7 +104,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	if s == nil || s.store == nil {
 		return
 	}
-	slog.Info("feedback: screenshot retention sweeper started",
+	slog.InfoContext(ctx, "feedback: screenshot retention sweeper started",
 		"windowDays", int(s.cfg.Window/(24*time.Hour)),
 		"intervalMinutes", int(s.cfg.Interval/time.Minute),
 		"batch", s.cfg.BatchSize)
@@ -114,7 +114,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Info("feedback: screenshot retention sweeper stopped")
+			slog.InfoContext(ctx, "feedback: screenshot retention sweeper stopped")
 			return
 		case <-ticker.C:
 			s.pass(ctx)

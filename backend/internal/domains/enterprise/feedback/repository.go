@@ -206,7 +206,7 @@ func (r *Repository) Create(
 		key, uploaded, upErr := uploadFeedbackScreenshot(ctx, r.screenshots, shotMime, in.screenshot.Data)
 		switch {
 		case upErr != nil:
-			slog.Warn("feedback: screenshot bucket upload failed; falling back to database copy", "error", upErr)
+			slog.WarnContext(ctx, "feedback: screenshot bucket upload failed; falling back to database copy", "error", upErr)
 			shotData = in.screenshot.Data
 		case uploaded:
 			shotKey = &key
@@ -270,7 +270,7 @@ left join shot s on s.feedback_id = f.id`,
 					deleteFeedbackScreenshot(ctx, r.screenshots, *shotKey)
 				}
 				shotMime, shotW, shotH, siz, shotData, shotKey = "", 0, 0, 0, nil, nil
-				slog.Warn("feedback: screenshot insert rejected, retrying without it", "error", err)
+				slog.WarnContext(ctx, "feedback: screenshot insert rejected, retrying without it", "error", err)
 				continue
 			}
 			return Item{}, err
@@ -312,7 +312,7 @@ where feedback_id = $1`, database.PgUUIDString(uid)).Scan(&mime, &storageKey, &d
 			return mime, loaded, nil
 		}
 		if len(data) > 0 {
-			slog.Warn("feedback: screenshot bucket read failed; falling back to legacy DB bytes",
+			slog.WarnContext(ctx, "feedback: screenshot bucket read failed; falling back to legacy DB bytes",
 				"feedback_id", id, "error", loadErr)
 			return mime, data, nil
 		}

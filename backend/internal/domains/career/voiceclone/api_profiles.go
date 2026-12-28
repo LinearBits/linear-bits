@@ -25,7 +25,7 @@ func (h *Handler) handleListProfiles(w http.ResponseWriter, r *http.Request) {
 	}
 	profiles, err := h.repo.ListProfiles(r.Context(), caller.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	response := make([]profileResponse, len(profiles))
@@ -80,7 +80,7 @@ func validateAudioUpload(
 	}
 	if err != nil {
 		if errors.Is(err, errFFprobeUnavailable) {
-			slog.Warn(
+			slog.WarnContext(ctx,
 				"voiceclone: audio validation failed",
 				"mime", kind.MIME,
 				"bytes", len(data),
@@ -97,7 +97,7 @@ func validateAudioUpload(
 		// Browser MediaRecorder blobs sometimes fail ffprobe even when the container
 		// magic is valid; trust a client clock duration that is already in range.
 		if requireDuration && validSampleDuration(fallbackDurationMS) && trustClientDurationMIME(kind.MIME) {
-			slog.Warn(
+			slog.WarnContext(ctx,
 				"voiceclone: accepting sample via client duration after probe failure",
 				"mime", kind.MIME,
 				"bytes", len(data),
@@ -106,7 +106,7 @@ func validateAudioUpload(
 			)
 			return fallbackDurationMS, true
 		}
-		slog.Warn(
+		slog.WarnContext(ctx,
 			"voiceclone: audio validation failed",
 			"mime", kind.MIME,
 			"bytes", len(data),
@@ -130,14 +130,14 @@ func validateAudioUpload(
 		// Only audio the server could not measure falls back to the client
 		// clock; a measured duration outside 6–30 s is final.
 		if fallbackDurationMS > 0 {
-			slog.Info(
+			slog.InfoContext(ctx,
 				"voiceclone: using client sample duration",
 				"mime", kind.MIME,
 				"fallback_ms", fallbackDurationMS,
 			)
 			return fallbackDurationMS, true
 		}
-		slog.Warn(
+		slog.WarnContext(ctx,
 			"voiceclone: sample duration unavailable",
 			"mime", kind.MIME,
 			"bytes", len(data),
@@ -252,7 +252,7 @@ func (h *Handler) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 	// enforces the cap atomically.
 	existing, err := h.repo.ListProfiles(r.Context(), caller.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if len(existing) >= maxProfilesPerOwner {
@@ -265,7 +265,7 @@ func (h *Handler) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	files, err := h.storage.SaveProfileSample(upload.Kind, upload.Data)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not store voice sample")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not store voice sample")
 		return
 	}
 	value, err := h.repo.CreateProfile(
@@ -273,7 +273,7 @@ func (h *Handler) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 	)
 	if err != nil {
 		if cleanupErr := h.storage.DeleteProfile(files.SamplePath); cleanupErr != nil {
-			slog.Error("voiceclone: clean rejected profile sample", "error", cleanupErr)
+			slog.ErrorContext(r.Context(), "voiceclone: clean rejected profile sample", "error", cleanupErr)
 		}
 		// The check above is only a shortcut that spares the upload; this is the
 		// one that holds when a burst of uploads all passed it together.
@@ -281,7 +281,7 @@ func (h *Handler) handleCreateProfile(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusTooManyRequests, "voice profile limit reached")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create voice profile")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create voice profile")
 		return
 	}
 	if !h.processor.submit(
@@ -315,7 +315,7 @@ func (h *Handler) runClone(
 	if err != nil {
 		// A profile left pending cannot be deleted (handleDeleteProfile answers
 		// 409), so any reload failure must reach a terminal state.
-		slog.Error("voiceclone: reload pending profile", "profile_id", profileID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: reload pending profile", "profile_id", profileID, "error", err)
 		h.failProfile(ctx, profileID, ownerKey, processingFailure(ctx))
 		return
 	}
@@ -345,17 +345,17 @@ func (h *Handler) runClone(
 	}
 	artifactPath, err := h.storage.ResolveArtifactPath(value.SamplePath, result.ArtifactPath, artifactDir)
 	if err != nil {
-		slog.Error("voiceclone: resolve profile artifact", "profile_id", profileID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: resolve profile artifact", "profile_id", profileID, "error", err)
 		h.failProfile(ctx, profileID, ownerKey, publicWorkerMessage("Voice model did not produce a valid artifact"))
 		return
 	}
 	if err := h.storage.VerifyArtifact(artifactPath); err != nil {
-		slog.Error("voiceclone: verify profile artifact", "profile_id", profileID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: verify profile artifact", "profile_id", profileID, "error", err)
 		h.failProfile(ctx, profileID, ownerKey, publicWorkerMessage("Voice model did not produce a valid artifact"))
 		return
 	}
 	if _, err := h.repo.MarkProfileReady(ctx, profileID, ownerKey, artifactPath, duration); err != nil {
-		slog.Error("voiceclone: mark profile ready", "profile_id", profileID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: mark profile ready", "profile_id", profileID, "error", err)
 		h.failProfile(ctx, profileID, ownerKey, processingFailure(ctx))
 	}
 }
@@ -403,7 +403,7 @@ func (h *Handler) handleDeleteProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	active, err := h.repo.CountActiveJobsForProfile(r.Context(), id, caller.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if active > 0 {
@@ -411,13 +411,13 @@ func (h *Handler) handleDeleteProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.storage.DeleteProfile(value.SamplePath); err != nil {
-		slog.Error("voiceclone: delete profile files", "profile_id", id, "error", err)
+		slog.ErrorContext(r.Context(), "voiceclone: delete profile files", "profile_id", id, "error", err)
 		httputil.WriteErr(w, http.StatusInternalServerError, "local file cleanup failed")
 		return
 	}
 	deleted, err := h.repo.DeleteProfile(r.Context(), id, caller.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {

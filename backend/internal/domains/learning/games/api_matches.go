@@ -36,7 +36,7 @@ func (h *Handler) handleStatsMe(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := h.repo.GameStats(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if stats == nil {
@@ -58,7 +58,7 @@ func (h *Handler) handleMatchesMe(w http.ResponseWriter, r *http.Request) {
 	limit := 25
 	history, err := h.repo.MatchHistory(r.Context(), p.ID, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if history == nil {
@@ -219,7 +219,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 	}
 	game, err := h.repo.GetGame(r.Context(), body.GameID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if game == nil {
@@ -242,7 +242,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 	// ceiling every replica shares.
 	recent, err := h.repo.RecentMatchResults(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if recent >= dailyLimit || (h.dailyResults != nil && !h.dailyResults.AllowWithLimit(p.ID, dailyLimit, 24*time.Hour)) {
@@ -264,7 +264,7 @@ func (h *Handler) handleSubmitMatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "submit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "submit failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)

@@ -114,21 +114,21 @@ type Handler struct {
 	siteConfig   siteConfigCache
 	limitsReader *runtimeconfig.Reader
 	// dashCountsCache and jobsOverlay serve the dashboard's 30s poll.
-	dashCountsCache  metricsCache[dashCounts]
-	extraCaches      dashboardExtraCaches
-	jobsOverlay      jobsOverlayCache
-	extInspector     ExtensionModulesInspector
-	coreInspector    CoreModulesInspector
-	erpInspector     ERPModulesInspector
-	erpRevenue       erpcontract.SaaSRevenueReader
-	erpSync          func(ctx context.Context, profileID, email, displayName string)
+	dashCountsCache   metricsCache[dashCounts]
+	extraCaches       dashboardExtraCaches
+	jobsOverlay       jobsOverlayCache
+	extInspector      ExtensionModulesInspector
+	coreInspector     CoreModulesInspector
+	erpInspector      ERPModulesInspector
+	erpRevenue        erpcontract.SaaSRevenueReader
+	erpSync           func(ctx context.Context, profileID, email, displayName string)
 	erpSyncState      erpSyncDispatcher
 	templateTestSends testSendLimiter
 	visitSalt         referralVisitSaltState
-	interviewRevoker func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
-	mcpTokenRevoker  mcpTokenRevokerFunc
-	h1               H1Ports
-	h2               H2Ports
+	interviewRevoker  func(ctx context.Context, sessionID, roomCode string, ejectGuests bool)
+	mcpTokenRevoker   mcpTokenRevokerFunc
+	h1                H1Ports
+	h2                H2Ports
 }
 
 // ProfileStore is the identity domain's account reads and the platform AI
@@ -186,7 +186,7 @@ func (h *Handler) handlePublicPage(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimSpace(r.PathValue("slug"))
 	page, err := h.pageBySlug(r.Context(), slug, false)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if page == nil {
@@ -195,7 +195,7 @@ func (h *Handler) handlePublicPage(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := json.Marshal(page)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Published CMS pages are the same for every viewer. A short max-age lets
@@ -220,7 +220,7 @@ func (h *Handler) handleListPages(w http.ResponseWriter, r *http.Request) {
 	}
 	pages, err := h.listPages(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, pagesListResponse{Rows: pages})
@@ -237,7 +237,7 @@ func (h *Handler) handleGetPage(w http.ResponseWriter, r *http.Request) {
 	}
 	page, err := h.pageByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if page == nil {

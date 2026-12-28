@@ -116,7 +116,7 @@ func (h *Handler) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		webhook.ConstructEventOptions{IgnoreAPIVersionMismatch: true},
 	)
 	if err != nil {
-		slog.Warn("billing: webhook rejected",
+		slog.WarnContext(r.Context(), "billing: webhook rejected",
 			"error", err,
 			"sdk_api_version", stripe.APIVersion)
 		telemetry.BillingEvent(r.Context(), "webhook_signature_rejected", "", "failure", "reason", "invalid_signature")
@@ -130,34 +130,34 @@ func (h *Handler) handleWebhook(w http.ResponseWriter, r *http.Request) {
 	// duplicate from unfinished work and leases abandoned claims after a crash.
 	claimToken, err := newWebhookClaimToken()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook processing failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook processing failed")
 		return
 	}
 	claimed, err := h.repo.TryRecordWebhookEvent(r.Context(), event.ID, string(event.Type), claimToken)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook processing failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook processing failed")
 		return
 	}
 	if !claimed {
 		processed, processedErr := h.repo.WebhookEventProcessed(r.Context(), event.ID)
 		if processedErr != nil {
-			httputil.LogAndWriteErr(w, processedErr, http.StatusInternalServerError, "webhook processing failed")
+			httputil.LogAndWriteErrForRequest(w, r, processedErr, http.StatusInternalServerError, "webhook processing failed")
 			return
 		}
 		if processed {
-			slog.Info("billing: duplicate webhook ignored", "event", event.ID, "type", event.Type)
+			slog.InfoContext(r.Context(), "billing: duplicate webhook ignored", "event", event.ID, "type", event.Type)
 			w.WriteHeader(http.StatusOK)
 			return
 		}
 		// Another delivery owns a live claim, or the process that owned it died.
 		// Do not ACK an unfinished event: Stripe must retry until the first worker
 		// commits it or the lease expires and a new worker can reclaim it.
-		slog.Warn("billing: webhook claim still processing", "event", event.ID, "type", event.Type)
+		slog.WarnContext(r.Context(), "billing: webhook claim still processing", "event", event.ID, "type", event.Type)
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "webhook still processing")
 		return
 	}
 
-	slog.Info("billing: webhook", "event", event.ID, "type", event.Type, "api_version", event.APIVersion)
+	slog.InfoContext(r.Context(), "billing: webhook", "event", event.ID, "type", event.Type, "api_version", event.APIVersion)
 
 	applyCtx, cancelApply := webhookApplyContext(r.Context(), string(event.Type))
 	defer cancelApply()
@@ -170,10 +170,10 @@ func (h *Handler) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		}
 		telemetry.BillingEvent(r.Context(), "webhook_failed", "", "failure", "stripe_event_type", string(event.Type), "status", code)
 		if relErr := h.releaseWebhookClaim(r.Context(), event.ID, claimToken, webhookFailureReason(code, err)); relErr != nil {
-			slog.Error("billing: release webhook claim failed", "event", event.ID, "error", relErr)
+			slog.ErrorContext(r.Context(), "billing: release webhook claim failed", "event", event.ID, "error", relErr)
 		}
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, code, "webhook processing failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, code, "webhook processing failed")
 			return
 		}
 		httputil.WriteErr(w, code, "invalid event payload")
@@ -186,10 +186,10 @@ func (h *Handler) handleWebhook(w http.ResponseWriter, r *http.Request) {
 		// leaving a permanently ambiguous processing row.
 		reason := webhookFailureReason(http.StatusInternalServerError, fmt.Errorf("completion not recorded: %w", err))
 		if relErr := h.releaseWebhookClaim(r.Context(), event.ID, claimToken, reason); relErr != nil {
-			slog.Error("billing: release uncommitted webhook claim failed",
+			slog.ErrorContext(r.Context(), "billing: release uncommitted webhook claim failed",
 				"event", event.ID, "error", relErr)
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook processing failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook processing failed")
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -252,7 +252,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		// Fulfilling here would grant entitlements for a payment that may never
 		// clear; async_payment_succeeded fulfils it once it does.
 		if !checkoutSessionPaid(&sess) {
-			slog.Info("billing: checkout session not paid, deferring fulfilment",
+			slog.InfoContext(r.Context(), "billing: checkout session not paid, deferring fulfilment",
 				"session", sess.ID, "payment_status", sess.PaymentStatus)
 			return 0, nil
 		}
@@ -267,7 +267,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		if err := json.Unmarshal(event.Data.Raw, &sess); err != nil {
 			return http.StatusBadRequest, nil
 		}
-		slog.Warn("billing: async checkout payment failed", "session", sess.ID)
+		slog.WarnContext(r.Context(), "billing: async checkout payment failed", "session", sess.ID)
 		h.notifyAsyncPaymentFailed(r.Context(), &sess)
 	case "customer.subscription.created", "customer.subscription.updated":
 		var sub stripe.Subscription
@@ -305,7 +305,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 				if !subscriptionHasClearHints(&sub) {
 					return http.StatusBadGateway, err
 				}
-				slog.Warn("billing: deleted subscription refresh failed; using event payload",
+				slog.WarnContext(r.Context(), "billing: deleted subscription refresh failed; using event payload",
 					"subscription", sub.ID, "error", err)
 			} else if fetched != nil {
 				sub = *fetched
@@ -369,7 +369,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 			}
 			subID := invoiceSubscriptionID(&inv)
 			if subID == "" {
-				slog.Info("billing: invoice payment failed without a subscription",
+				slog.InfoContext(r.Context(), "billing: invoice payment failed without a subscription",
 					"invoice", inv.ID)
 				h.notifyPaymentFailed(r.Context(), &inv)
 				return 0, nil
@@ -405,7 +405,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 				if !chargeHasRevokeHints(&ch) {
 					return http.StatusBadGateway, err
 				}
-				slog.Warn("billing: charge refresh failed; using event payload",
+				slog.WarnContext(r.Context(), "billing: charge refresh failed; using event payload",
 					"charge", ch.ID, "error", err)
 			} else if fetched != nil {
 				ch = *fetched
@@ -420,7 +420,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 			return http.StatusBadRequest, nil
 		}
 		if dispute.Charge == nil || dispute.Charge.ID == "" {
-			slog.Warn("billing: dispute without charge", "dispute", dispute.ID)
+			slog.WarnContext(r.Context(), "billing: dispute without charge", "dispute", dispute.ID)
 			return 0, nil
 		}
 		// Dispute payloads often nest a thin charge (id only). Expand via Get
@@ -434,7 +434,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 				if !chargeHasRevokeHints(dispute.Charge) {
 					return http.StatusBadGateway, err
 				}
-				slog.Warn("billing: dispute charge refresh failed; using event payload",
+				slog.WarnContext(r.Context(), "billing: dispute charge refresh failed; using event payload",
 					"charge", dispute.Charge.ID, "error", err)
 			} else if fetched != nil {
 				dispute.Charge = fetched
@@ -445,7 +445,7 @@ func (h *Handler) applyWebhookEvent(r *http.Request, event stripe.Event) (int, e
 		}
 		h.alertDispute(r.Context(), dispute.ID, dispute.Charge.ID, dispute.Amount, string(dispute.Currency), string(dispute.Reason))
 	default:
-		slog.Info("billing: unhandled webhook event type acknowledged",
+		slog.InfoContext(r.Context(), "billing: unhandled webhook event type acknowledged",
 			"event", event.ID, "type", event.Type)
 	}
 	return 0, nil

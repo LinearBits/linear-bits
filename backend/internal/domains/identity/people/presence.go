@@ -30,7 +30,7 @@ func (h *Handler) presence(ctx context.Context, profileID, verifiedEmail string,
 	if h.learn != nil {
 		learn, ok, err := h.learn.LearnPresence(ctx, profileID)
 		if err != nil {
-			slog.Warn("people: learn presence failed", "error", err)
+			slog.WarnContext(ctx, "people: learn presence failed", "error", err)
 		} else if ok {
 			if learn.Courses == nil {
 				learn.Courses = []CourseProgress{}
@@ -41,7 +41,7 @@ func (h *Handler) presence(ctx context.Context, profileID, verifiedEmail string,
 	if h.jobs != nil {
 		jobs, ok, err := h.jobs.JobsPresence(ctx, profileID)
 		if err != nil {
-			slog.Warn("people: jobs presence failed", "error", err)
+			slog.WarnContext(ctx, "people: jobs presence failed", "error", err)
 		} else if ok {
 			if jobs.Employers == nil {
 				jobs.Employers = []EmployerMembership{}
@@ -58,7 +58,7 @@ func (h *Handler) presence(ctx context.Context, profileID, verifiedEmail string,
 		if out.ERP.EmailVerified {
 			workspaces, err := h.erp.Workspaces(ctx, verifiedEmail)
 			if err != nil {
-				slog.Warn("people: erp presence failed", "error", err)
+				slog.WarnContext(ctx, "people: erp presence failed", "error", err)
 				out.ERP.Available = false
 			} else if workspaces != nil {
 				out.ERP.Workspaces = workspaces

@@ -153,7 +153,7 @@ func (w *Worker) checkAnomalies(ctx context.Context) {
 	ran, err := w.anomalyLock.TryRun(ctx, scan)
 	switch {
 	case err != nil:
-		slog.Warn("opsalert: anomaly scan lock failed", "error", err)
+		slog.WarnContext(ctx, "opsalert: anomaly scan lock failed", "error", err)
 		w.anomalyRetryAt = now.Add(anomalyRetryAfter)
 	case !ran:
 		w.anomalyRetryAt = now.Add(anomalyLockedRetry)
@@ -165,7 +165,7 @@ func (w *Worker) scanAnomalies(ctx context.Context, now, today, day time.Time) {
 	result, err := w.anomalies.ScanDay(sctx, day)
 	cancel()
 	if err != nil {
-		slog.Warn("opsalert: anomaly scan failed", "day", day.Format(time.DateOnly), "error", err)
+		slog.WarnContext(ctx, "opsalert: anomaly scan failed", "day", day.Format(time.DateOnly), "error", err)
 		w.anomalyRetryAt = now.Add(anomalyRetryAfter)
 		return
 	}

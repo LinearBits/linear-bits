@@ -97,12 +97,12 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 	}
 	opts, _, err := h.authoritativeBillingOptions(r.Context(), p)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing state unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "billing state unavailable")
 		return
 	}
 	res, err := h.engine.Resolve(r.Context(), opts)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "resolve failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "resolve failed")
 		return
 	}
 	filter := strings.TrimSpace(r.URL.Query().Get("meter"))
@@ -158,7 +158,7 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 		r.Context(), opts, res, periodKeys, initialGrants(wanted, periodKeys, limits), now,
 		h.engine.LedgerRead(r.Context(), p.ID, ledgerMeter, 50, &ledger))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing usage unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "billing usage unavailable")
 		return
 	}
 	maps.Copy(read, balances)
@@ -176,7 +176,7 @@ func (h *Handler) handleBillingUsage(w http.ResponseWriter, r *http.Request) {
 			var ok bool
 			bal, ok = read[key]
 			if !ok {
-				slog.Error("billing: meter balance absent", "profile", p.ID, "meter", key)
+				slog.ErrorContext(r.Context(), "billing: meter balance absent", "profile", p.ID, "meter", key)
 				httputil.WriteErr(w, http.StatusInternalServerError, "billing usage unavailable")
 				return
 			}
@@ -209,7 +209,7 @@ func (h *Handler) handleBillingPurchases(w http.ResponseWriter, r *http.Request)
 	}
 	purchases, err := h.engine.ListPurchases(r.Context(), p.ID, 50)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, billingPurchasesResponse{Purchases: purchases})
@@ -289,7 +289,7 @@ func (h *Handler) handleAddAddon(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(attachErr, ErrBillingNotConfigured):
 			httputil.WriteErr(w, http.StatusServiceUnavailable, ErrBillingNotConfigured.Error())
 		default:
-			httputil.LogAndWriteErr(w, attachErr, http.StatusBadGateway, "addon attach failed")
+			httputil.LogAndWriteErrForRequest(w, r, attachErr, http.StatusBadGateway, "addon attach failed")
 		}
 		return
 	}
@@ -304,7 +304,7 @@ func (h *Handler) handleAddAddon(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrAlreadySubscribed):
 			httputil.WriteClientErr(w, err, http.StatusConflict, "already subscribed")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "checkout failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "checkout failed")
 		}
 		return
 	}
@@ -339,7 +339,7 @@ func (h *Handler) handleRemoveAddon(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		telemetry.BillingEvent(r.Context(), "addon_remove", p.PlanID, "failure", "offer_id", offerID)
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "cancel failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "cancel failed")
 		return
 	}
 	h.invalidateProfileAccess(p.ID)
@@ -447,7 +447,7 @@ func (h *Handler) fulfillOfferCheckoutSession(r *http.Request, profileID string,
 		// Acknowledged without granting: the money is already back with the
 		// customer, and charge.refunded found nothing to revoke when it ran
 		// ahead of this (retried) event.
-		slog.Warn("billing: checkout payment already refunded or disputed; offer not fulfilled",
+		slog.WarnContext(r.Context(), "billing: checkout payment already refunded or disputed; offer not fulfilled",
 			"session", sess.ID, "profile", profileID)
 		return nil
 	}

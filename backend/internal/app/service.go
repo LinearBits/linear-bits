@@ -222,7 +222,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	padClient := padml.New(padCfg)
 	if padClient.Available() {
-		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
+		slog.InfoContext(ctx, "app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
 	}
 	lateJobs, lateValueSummary := &lateBillingJobs{}, &lateBillingValueSummary{}
 	lateProfile, lateAuth := &lateProfileHooks{}, &lateAuthHooks{}

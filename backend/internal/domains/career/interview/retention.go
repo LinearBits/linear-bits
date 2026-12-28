@@ -78,7 +78,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	if s == nil || s.store == nil {
 		return
 	}
-	slog.Info("interview: idle-close sweeper started",
+	slog.InfoContext(ctx, "interview: idle-close sweeper started",
 		"windowDays", int(s.cfg.Window/(24*time.Hour)),
 		"intervalMinutes", int(s.cfg.Interval/time.Minute),
 		"batch", s.cfg.BatchSize)
@@ -88,7 +88,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Info("interview: idle-close sweeper stopped")
+			slog.InfoContext(ctx, "interview: idle-close sweeper stopped")
 			return
 		case <-ticker.C:
 			runIdleSweep(ctx, s.store, s.cfg, time.Now, idleSleep)
@@ -209,7 +209,7 @@ func (r *Repository) closeIfIdle(ctx context.Context, session *InterviewSession)
 	}
 	ended, err := r.endIdleSession(ctx, session.ID, cutoff)
 	if err != nil {
-		slog.Warn("interview: idle close failed", "session_id", session.ID, "error", err)
+		slog.WarnContext(ctx, "interview: idle close failed", "session_id", session.ID, "error", err)
 		return session
 	}
 	if ended == nil {

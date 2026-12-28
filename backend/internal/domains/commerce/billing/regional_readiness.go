@@ -344,7 +344,7 @@ func (h *Handler) validatePortalConfigurationForBook(
 func (h *Handler) portalConfigurationToFreeze(
 	ctx context.Context, configurationID, priceBook string, validationErr error,
 ) (*stripe.BillingPortalConfiguration, error) {
-	slog.Error("billing: portal configuration failed validation; serving its frozen twin",
+	slog.ErrorContext(ctx, "billing: portal configuration failed validation; serving its frozen twin",
 		"configuration", configurationID, "price_book", priceBook, "error", validationErr)
 	h.alert(ctx, "billing.portal_validation."+priceBook, "warning",
 		"The customer portal fell back to cancel-only",

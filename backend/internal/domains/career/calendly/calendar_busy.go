@@ -130,7 +130,7 @@ func (h *Handler) externalBusy(ctx context.Context, ownerID string, from, to tim
 func (h *Handler) loadExternalBusy(ctx context.Context, store calendarStore, ownerID string, from, to time.Time) []Slot {
 	conns, err := store.CalendarConnections(ctx, ownerID)
 	if err != nil {
-		slog.Warn("calendly: calendar connection lookup failed", "owner_id", ownerID, "error", err)
+		slog.WarnContext(ctx, "calendly: calendar connection lookup failed", "owner_id", ownerID, "error", err)
 		return nil
 	}
 	results := make([][]Slot, len(conns))
@@ -146,7 +146,7 @@ func (h *Handler) loadExternalBusy(ctx context.Context, store calendarStore, own
 		wg.Go(func() {
 			busy, err := h.connectionBusy(ctx, store, conn, from, to)
 			if err != nil {
-				slog.Warn("calendly: calendar busy lookup failed", "owner_id", ownerID, "provider", conn.Provider, "error", err)
+				slog.WarnContext(ctx, "calendly: calendar busy lookup failed", "owner_id", ownerID, "provider", conn.Provider, "error", err)
 			}
 			results[i], failed[i] = busy, err != nil
 		})

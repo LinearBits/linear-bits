@@ -154,7 +154,7 @@ func (h *Handler) subscriptionProfileID(r *http.Request, sub *stripe.Subscriptio
 func (h *Handler) applySubscriptionForProfile(r *http.Request, profileID string, sub *stripe.Subscription, eventAt time.Time) error {
 	err := h.applySubscriptionToProfile(r, profileID, sub, eventAt)
 	if errors.Is(err, ErrBillingProfileNotFound) {
-		slog.Warn("billing: subscription names a missing profile; acknowledging",
+		slog.WarnContext(r.Context(), "billing: subscription names a missing profile; acknowledging",
 			"profile", profileID, "subscription", sub.ID, "error", err)
 		return nil
 	}
@@ -175,7 +175,7 @@ func (h *Handler) applySubscriptionToProfile(r *http.Request, profileID string, 
 func (h *Handler) livePlanSubscriptionID(ctx context.Context, profileID string) string {
 	state, err := h.repo.GetByProfileID(ctx, profileID)
 	if err != nil {
-		slog.Warn("billing: duplicate plan check skipped; prior subscription unreadable", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "billing: duplicate plan check skipped; prior subscription unreadable", "profile", profileID, "error", err)
 		return ""
 	}
 	if state == nil || !planSubscriptionBilling(state.SubscriptionStatus) {
@@ -206,7 +206,7 @@ func (h *Handler) checkDuplicatePlanSubscription(ctx context.Context, profileID,
 	}
 	state, err := h.repo.GetByProfileID(ctx, profileID)
 	if err != nil {
-		slog.Warn("billing: duplicate plan check skipped; current subscription unreadable",
+		slog.WarnContext(ctx, "billing: duplicate plan check skipped; current subscription unreadable",
 			"profile", profileID, "previous_subscription", prior, "error", err)
 		return
 	}
@@ -217,7 +217,7 @@ func (h *Handler) checkDuplicatePlanSubscription(ctx context.Context, profileID,
 	if current == "" || current == prior {
 		return
 	}
-	slog.Error("billing: profile holds two billing plan subscriptions",
+	slog.ErrorContext(ctx, "billing: profile holds two billing plan subscriptions",
 		"profile", profileID, "customer", state.StripeCustomerID,
 		"subscription", current, "previous_subscription", prior)
 	h.alertDuplicatePlanSubscription(ctx, profileID, state.StripeCustomerID, prior, current)
@@ -248,7 +248,7 @@ func (h *Handler) applySubscriptionSnapshotForEvent(r *http.Request, profileID s
 			return err
 		}
 		if !applied {
-			slog.Info("billing: ignoring stale subscription webhook",
+			slog.InfoContext(r.Context(), "billing: ignoring stale subscription webhook",
 				"profile", profileID, "subscription", sub.ID, "event_at", eventAt)
 		} else {
 			h.invalidateProfileAccess(profileID)
@@ -264,7 +264,7 @@ func (h *Handler) applySubscriptionSnapshotForEvent(r *http.Request, profileID s
 			return err
 		}
 		if !ok {
-			slog.Info("billing: ignoring stale subscription webhook",
+			slog.InfoContext(r.Context(), "billing: ignoring stale subscription webhook",
 				"profile", profileID, "subscription", sub.ID, "event_at", eventAt)
 			return nil
 		}
@@ -316,7 +316,7 @@ func (h *Handler) applySubscriptionSnapshot(r *http.Request, profileID string, s
 				// An empty `recorded` counts as different too: writing an add-on or
 				// credits subscription onto the empty plan row made every later
 				// plan checkout fail with 409 already-subscribed, forever.
-				slog.Info("billing: skipping plan update for non-plan subscription",
+				slog.InfoContext(r.Context(), "billing: skipping plan update for non-plan subscription",
 					"profile", profileID, "subscription", sub.ID, "plan_subscription", recorded)
 				if err := h.syncSubscriptionAddons(r, profileID, sub); err != nil {
 					return err
@@ -486,7 +486,7 @@ func (h *Handler) recordSubscriptionTransition(r *http.Request, profileID, planI
 	}
 	prev, err := h.repo.GetByProfileID(r.Context(), profileID)
 	if err != nil {
-		slog.Warn("billing: subscription history read failed", "profile", profileID, "error", err)
+		slog.WarnContext(r.Context(), "billing: subscription history read failed", "profile", profileID, "error", err)
 		return
 	}
 	var prevStatus, prevPlan string
@@ -500,6 +500,6 @@ func (h *Handler) recordSubscriptionTransition(r *http.Request, profileID, planI
 		ProfileID: profileID, Status: status, PreviousStatus: prevStatus,
 		PlanID: planID, PreviousPlan: prevPlan, StripeSubscriptionID: subID,
 	}); err != nil {
-		slog.Warn("billing: subscription history write failed", "profile", profileID, "error", err)
+		slog.WarnContext(r.Context(), "billing: subscription history write failed", "profile", profileID, "error", err)
 	}
 }

@@ -348,7 +348,7 @@ func (h *Handler) handleContentCatalog(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusServiceUnavailable, "catalog temporarily unavailable")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	writeCatalogResponse(w, r, entry, signedIn)
@@ -521,7 +521,7 @@ func (h *Handler) handleAdminCatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	courses, err := h.repo.AdminContentCatalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if courses == nil {
@@ -536,7 +536,7 @@ func (h *Handler) handleAdminCatalogSummary(w http.ResponseWriter, r *http.Reque
 	}
 	summary, err := h.repo.AdminContentCatalogSummary(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if summary == nil {
@@ -560,7 +560,7 @@ func (h *Handler) handleAdminItem(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.repo.AdminContentItemByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if item == nil {
@@ -580,7 +580,7 @@ func (h *Handler) handleAdminProblem(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := h.repo.AdminContentProblemByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if p == nil {

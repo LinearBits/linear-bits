@@ -306,7 +306,7 @@ func (h *Handler) handleResourceList(w http.ResponseWriter, r *http.Request) {
 		var listErr *resourceListError
 		if errors.As(err, &listErr) {
 			if listErr.msg == "scan failed" {
-				httputil.LogAndWriteErr(w, listErr.err, http.StatusInternalServerError, listErr.msg,
+				httputil.LogAndWriteErrForRequest(w, r, listErr.err, http.StatusInternalServerError, listErr.msg,
 					"resource", def.Name)
 				return
 			}
@@ -400,7 +400,7 @@ func (h *Handler) handleResourceReveal(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var listErr *resourceListError
 		if errors.As(err, &listErr) {
-			httputil.LogAndWriteErr(w, listErr.err, http.StatusInternalServerError, listErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, listErr.err, http.StatusInternalServerError, listErr.msg)
 			return
 		}
 		writeResourceReadErr(w, err, "query failed")

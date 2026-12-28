@@ -289,14 +289,14 @@ func (h *Handler) handleCloseRoom(closed bool) http.HandlerFunc {
 		if validDocumentName(raw) {
 			found, err = h.store.UpdateClosed(r.Context(), raw, p.ID, closed)
 			if err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 				return
 			}
 		}
 		if !found && validDocumentName(canon) && canon != raw {
 			found, err = h.store.UpdateClosed(r.Context(), canon, p.ID, closed)
 			if err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 				return
 			}
 			if found {

@@ -227,7 +227,7 @@ func (r *Registry) load(ctx context.Context) (*catalogSnapshot, error) {
 			r.mu.RUnlock()
 		}
 		if stale != nil {
-			slog.Warn("entitlement: catalog refresh failed, serving stale snapshot",
+			slog.WarnContext(ctx, "entitlement: catalog refresh failed, serving stale snapshot",
 				"error", result.Err, "loaded_at", stale.LoadedAt)
 			return stale, nil
 		}

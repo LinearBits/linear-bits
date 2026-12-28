@@ -365,7 +365,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 			case errors.Is(err, ErrAlreadySubscribed):
 				httputil.WriteClientErr(w, err, http.StatusConflict, "already subscribed")
 			default:
-				httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not start checkout")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not start checkout")
 			}
 			return
 		}
@@ -384,7 +384,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		found, reason, err := h.evaluatePromo(r.Context(), code, NormalizePlanID(planID), normalizeInterval(body.Interval), p)
 		if err != nil {
 			w.Header().Set("Retry-After", "30")
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "could not verify the promo code — try again")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "could not verify the promo code — try again")
 			return
 		}
 		if reason != "" {
@@ -428,7 +428,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 			writePromoRejection(w, rejection.Reason)
 		case errors.Is(err, ErrPromoEligibilityUnavailable), errors.Is(err, ErrTrialEligibilityUnavailable):
 			w.Header().Set("Retry-After", "30")
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, err.Error())
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, err.Error())
 		case errors.Is(err, ErrInvalidPlan), errors.Is(err, ErrInvalidReturnURL),
 			errors.Is(err, ErrCycleNotConfigured), errors.Is(err, ErrInvalidInterval),
 			errors.Is(err, ErrInvalidCheckoutUIMode):
@@ -438,7 +438,7 @@ func (h *Handler) handleCheckout(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrCheckoutPriceChanged):
 			httputil.WriteErr(w, http.StatusConflict, ErrCheckoutPriceChanged.Error())
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not start checkout")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not start checkout")
 		}
 		return
 	}
@@ -504,7 +504,7 @@ func (h *Handler) handlePortal(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, ErrInvalidReturnURL):
 			httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid request")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not open billing portal")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not open billing portal")
 		}
 		return
 	}

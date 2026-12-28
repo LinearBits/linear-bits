@@ -277,8 +277,8 @@ func Open(ctx context.Context, cfg config.Database, opts ...OpenOption) (*DB, er
 		if err != nil {
 			return nil, err
 		}
-		slog.Info("database: migration lifecycle ready", "version", LatestMigration())
-		slog.Info("database: achievement seed complete", "status", result.Status, "rows", result.RowCount)
+		slog.InfoContext(ctx, "database: migration lifecycle ready", "version", LatestMigration())
+		slog.InfoContext(ctx, "database: achievement seed complete", "status", result.Status, "rows", result.RowCount)
 	}
 	if !cfg.RunMigrations && cfg.Production {
 		status, err := InspectMigrations(ctx, lifecyclePool)
@@ -294,14 +294,14 @@ func Open(ctx context.Context, cfg config.Database, opts ...OpenOption) (*DB, er
 		if err != nil {
 			return nil, err
 		}
-		slog.Info("database: learning content seed complete", "status", result.Status, "rows", result.RowCount)
+		slog.InfoContext(ctx, "database: learning content seed complete", "status", result.Status, "rows", result.RowCount)
 	}
 	if cfg.RunJobtraceSeed {
 		result, err := SeedJobtraceCompaniesWithResult(ctx, lifecyclePool, options.seedProbes)
 		if err != nil {
 			return nil, err
 		}
-		slog.Info("database: jobs company seed complete", "status", result.Status, "rows", result.RowCount)
+		slog.InfoContext(ctx, "database: jobs company seed complete", "status", result.Status, "rows", result.RowCount)
 	}
 	if ownerPool != nil {
 		if err := grantRuntimeSchemaDMLWithOptions(ctx, ownerPool, poolCfg.ConnConfig.User, false); err != nil {
@@ -313,7 +313,7 @@ func Open(ctx context.Context, cfg config.Database, opts ...OpenOption) (*DB, er
 			}
 		}
 	}
-	slog.Info("database: connected to postgres",
+	slog.InfoContext(ctx, "database: connected to postgres",
 		"maxConns", poolCfg.MaxConns, "minConns", poolCfg.MinConns,
 		"sessionPoolMaxOpen", SessionPoolMaxOpen, "rlsBypassPool", bypass != nil)
 	d := NewDB(pool)

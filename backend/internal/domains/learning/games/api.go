@@ -180,7 +180,7 @@ func (h *Handler) handleLeaderboardGame(w http.ResponseWriter, r *http.Request) 
 		return h.repo.LeaderboardGame(ctx, game, 50)
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, rows)
@@ -191,7 +191,7 @@ func (h *Handler) handleLeaderboardGlobal(w http.ResponseWriter, r *http.Request
 		return h.repo.LeaderboardGlobal(ctx, 50)
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, rows)
@@ -230,7 +230,7 @@ func (h *Handler) handleLeaderboardRecent(w http.ResponseWriter, r *http.Request
 		return h.repo.LeaderboardRecent(ctx, since, game, 50)
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, rows)
@@ -249,7 +249,7 @@ func (h *Handler) handleAchievements(w http.ResponseWriter, r *http.Request) {
 		}
 		ids, err := h.repo.UnlockedAchievementIDs(r.Context(), p.ID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		httputil.WriteJSON(w, http.StatusOK, ids)
@@ -257,7 +257,7 @@ func (h *Handler) handleAchievements(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListAchievements(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, list)
@@ -286,7 +286,7 @@ func (h *Handler) handleAchievementAction(w http.ResponseWriter, r *http.Request
 	}
 	granted, err := h.evaluateAchievements(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "evaluation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "evaluation failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, achievementsResponse{Unlocked: granted})
@@ -324,7 +324,7 @@ func validMatchMode(mode string) bool {
 func (h *Handler) handleListGames(w http.ResponseWriter, r *http.Request) {
 	games, err := h.repo.ListGames(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if games == nil {
@@ -348,7 +348,7 @@ func (h *Handler) handleResetDojoProgress(w http.ResponseWriter, r *http.Request
 	}
 	cleared, err := h.repo.ResetDojoProgress(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reset failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reset failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, dojoResetResponse{Cleared: cleared})
@@ -362,7 +362,7 @@ func (h *Handler) handleGetGame(w http.ResponseWriter, r *http.Request) {
 	}
 	game, err := h.repo.GetGame(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if game == nil {

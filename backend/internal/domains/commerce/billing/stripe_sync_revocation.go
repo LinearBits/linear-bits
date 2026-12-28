@@ -26,12 +26,12 @@ func (h *Handler) markInvoicePastDueAt(r *http.Request, inv *stripe.Invoice, eve
 		return nil
 	}
 	if inv.Status == stripe.InvoiceStatusPaid || inv.Status == stripe.InvoiceStatusVoid {
-		slog.Info("billing: ignoring stale invoice payment failure",
+		slog.InfoContext(r.Context(), "billing: ignoring stale invoice payment failure",
 			"invoice", inv.ID, "status", inv.Status)
 		return nil
 	}
 	if inv.Customer == nil || inv.Customer.ID == "" {
-		slog.Warn("billing: invoice payment failed with no customer", "invoice", inv.ID)
+		slog.WarnContext(r.Context(), "billing: invoice payment failed with no customer", "invoice", inv.ID)
 		return nil
 	}
 	state, err := h.repo.GetByStripeCustomerID(r.Context(), inv.Customer.ID)
@@ -39,7 +39,7 @@ func (h *Handler) markInvoicePastDueAt(r *http.Request, inv *stripe.Invoice, eve
 		return err
 	}
 	if state == nil {
-		slog.Warn("billing: invoice payment failed for unknown customer", "customer", inv.Customer.ID)
+		slog.WarnContext(r.Context(), "billing: invoice payment failed for unknown customer", "customer", inv.Customer.ID)
 		return nil
 	}
 	// Only the subscription backing the profile's plan can move it to past_due.
@@ -47,13 +47,13 @@ func (h *Handler) markInvoicePastDueAt(r *http.Request, inv *stripe.Invoice, eve
 	// invoice with no parent subscription must not suspend the plan.
 	invSub := invoiceSubscriptionID(inv)
 	if invSub == "" {
-		slog.Info("billing: invoice payment failed with no subscription — ignoring for plan status",
+		slog.InfoContext(r.Context(), "billing: invoice payment failed with no subscription — ignoring for plan status",
 			"invoice", inv.ID, "profile", state.ProfileID)
 		return nil
 	}
 	recorded := strings.TrimSpace(state.StripeSubscriptionID)
 	if recorded == "" || recorded != invSub {
-		slog.Info("billing: invoice payment failed on non-plan subscription",
+		slog.InfoContext(r.Context(), "billing: invoice payment failed on non-plan subscription",
 			"invoice", inv.ID, "profile", state.ProfileID,
 			"subscription", invSub, "plan_subscription", recorded)
 		return nil
@@ -67,7 +67,7 @@ func (h *Handler) markInvoicePastDueAt(r *http.Request, inv *stripe.Invoice, eve
 			if freshState == nil || strings.TrimSpace(freshState.StripeSubscriptionID) != invSub {
 				return nil
 			}
-			slog.Info("billing: invoice payment failed", "invoice", inv.ID, "profile", freshState.ProfileID)
+			slog.InfoContext(r.Context(), "billing: invoice payment failed", "invoice", inv.ID, "profile", freshState.ProfileID)
 			locked := *h
 			locked.repo = txStore
 			locked.recordSubscriptionTransition(r, freshState.ProfileID, freshState.PlanID, "past_due", freshState.StripeSubscriptionID)
@@ -80,7 +80,7 @@ func (h *Handler) markInvoicePastDueAt(r *http.Request, inv *stripe.Invoice, eve
 			return err
 		}
 		if !applied {
-			slog.Info("billing: ignoring stale invoice.payment_failed webhook",
+			slog.InfoContext(r.Context(), "billing: ignoring stale invoice.payment_failed webhook",
 				"profile", state.ProfileID, "subscription", invSub, "event_at", eventAt)
 			return nil
 		}
@@ -93,12 +93,12 @@ func (h *Handler) markInvoicePastDueAt(r *http.Request, inv *stripe.Invoice, eve
 			return err
 		}
 		if !ok {
-			slog.Info("billing: ignoring stale invoice.payment_failed webhook",
+			slog.InfoContext(r.Context(), "billing: ignoring stale invoice.payment_failed webhook",
 				"profile", state.ProfileID, "subscription", invSub, "event_at", eventAt)
 			return nil
 		}
 	}
-	slog.Info("billing: invoice payment failed", "invoice", inv.ID, "profile", state.ProfileID)
+	slog.InfoContext(r.Context(), "billing: invoice payment failed", "invoice", inv.ID, "profile", state.ProfileID)
 	h.recordSubscriptionTransition(r, state.ProfileID, state.PlanID, "past_due", state.StripeSubscriptionID)
 	if err := h.repo.UpdateSubscription(
 		r.Context(), state.ProfileID, state.PlanID, "past_due",
@@ -201,7 +201,7 @@ func (h *Handler) revokeChargeWithMovement(r *http.Request, ch *stripe.Charge, r
 	}
 	if profileID == "" {
 		// Nothing to claw back from; ACK so Stripe stops retrying forever.
-		slog.Warn("billing: "+reason+" for unresolved profile", "charge", ch.ID)
+		slog.WarnContext(r.Context(), "billing: "+reason+" for unresolved profile", "charge", ch.ID)
 		return nil
 	}
 
@@ -213,7 +213,7 @@ func (h *Handler) revokeChargeWithMovement(r *http.Request, ch *stripe.Charge, r
 			}
 			h.recordWebhookRefundMovements(r.Context(), profileID, ch, refs, reason, movementID, movementAmount)
 		}
-		slog.Info("billing: partial refund does not revoke whole purchase",
+		slog.InfoContext(r.Context(), "billing: partial refund does not revoke whole purchase",
 			"charge", ch.ID, "amount", ch.Amount, "amount_refunded", ch.AmountRefunded)
 		return nil
 	}
@@ -239,7 +239,7 @@ func (h *Handler) revokeChargeWithMovement(r *http.Request, ch *stripe.Charge, r
 			if err := h.engine.ReverseMeterGrantsByRef(r.Context(), profileID, ref, reason); err != nil {
 				return err
 			}
-			slog.Info("billing: revoked purchase", "reason", reason,
+			slog.InfoContext(r.Context(), "billing: revoked purchase", "reason", reason,
 				"profile", profileID, "ref", ref, "grants", revoked, "purchases", purchases)
 		}
 	}
@@ -303,7 +303,7 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 				return err
 			}
 		}
-		slog.Info("billing: canceled subscription for disputed charge",
+		slog.InfoContext(r.Context(), "billing: canceled subscription for disputed charge",
 			"profile", profileID, "subscription", subID, "charge", ch.ID)
 		return nil
 	}
@@ -328,7 +328,7 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 		return err
 	}
 	if period == refundedPeriodEarlier {
-		slog.Info("billing: refunded charge paid for an earlier period; plan left as is",
+		slog.InfoContext(r.Context(), "billing: refunded charge paid for an earlier period; plan left as is",
 			"profile", profileID, "subscription", subID, "charge", ch.ID)
 		return nil
 	}
@@ -399,7 +399,7 @@ func (h *Handler) revokeChargeSubscription(r *http.Request, profileID string, ch
 		}
 	}
 	h.invalidateProfileAccess(profileID)
-	slog.Info("billing: marked subscription past_due for refunded charge",
+	slog.InfoContext(r.Context(), "billing: marked subscription past_due for refunded charge",
 		"profile", profileID, "subscription", subID, "charge", ch.ID, "access_ended", current)
 	return nil
 }
@@ -433,7 +433,7 @@ func (h *Handler) revokeChargeAddonSubscription(r *http.Request, profileID, subI
 		}
 	}
 	h.invalidateProfileAccess(profileID)
-	slog.Info("billing: canceled add-on subscription for "+reason,
+	slog.InfoContext(r.Context(), "billing: canceled add-on subscription for "+reason,
 		"profile", profileID, "subscription", subID, "charge", ch.ID)
 	return nil
 }
@@ -533,7 +533,7 @@ func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (st
 			return "", "", fmt.Errorf("list checkout sessions for charge %s: %w", ch.ID, err)
 		}
 		if s != nil && s.Subscription != nil && s.Subscription.ID != "" {
-			slog.Info("billing: resolved charge subscription via checkout session", "charge", ch.ID)
+			slog.InfoContext(ctx, "billing: resolved charge subscription via checkout session", "charge", ch.ID)
 			return s.Subscription.ID, stripe.InvoiceBillingReasonSubscriptionCreate, nil
 		}
 	}
@@ -561,7 +561,7 @@ func (h *Handler) chargeSubscription(ctx context.Context, ch *stripe.Charge) (st
 			return "", "", fmt.Errorf("refresh invoice for charge %s: %w", ch.ID, err)
 		}
 		if subID := invoiceSubscriptionID(inv); subID != "" {
-			slog.Info("billing: resolved charge subscription via invoice payment", "charge", ch.ID)
+			slog.InfoContext(ctx, "billing: resolved charge subscription via invoice payment", "charge", ch.ID)
 			return subID, inv.BillingReason, nil
 		}
 	}

@@ -106,7 +106,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not hash password")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not hash password")
 		return
 	}
 	// The platform admin address is claimed by boot (BootstrapPlatformAdmin),
@@ -138,7 +138,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create account")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create account")
 		return
 	}
 	sess.AccountCreated = !mergedExisting
@@ -274,7 +274,7 @@ func (s *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 	}
 	p, hash, err := s.profiles.ProfileByIdentifier(r.Context(), identifier)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
 	hashForCompare := dummyPasswordHash

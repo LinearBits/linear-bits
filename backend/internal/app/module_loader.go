@@ -366,7 +366,7 @@ func (s *Service) probeModuleHealth(ctx context.Context, out []ModuleStatus) {
 			setHealth(&out[res.index], res.err)
 		case <-probeCtx.Done():
 			for i := range pending {
-				slog.Warn("app: module health check timed out", "module", s.modules[i].Name())
+				slog.WarnContext(ctx, "app: module health check timed out", "module", s.modules[i].Name())
 				setHealth(&out[i], context.DeadlineExceeded)
 			}
 			return

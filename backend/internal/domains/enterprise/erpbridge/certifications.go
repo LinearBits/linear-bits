@@ -55,7 +55,7 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 		}
 		workspaces, wsErr := h.runtime.WorkspacePresenceForEmail(ctx, p.Email)
 		if wsErr != nil {
-			httputil.LogAndWriteErr(w, wsErr, http.StatusInternalServerError, "could not verify workspace membership")
+			httputil.LogAndWriteErrForRequest(w, r, wsErr, http.StatusInternalServerError, "could not verify workspace membership")
 			return
 		}
 		var matched *erp.PersonWorkspace
@@ -138,7 +138,7 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 		}
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load certifications")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to load certifications")
 		return
 	}
 	if rows == nil {

@@ -190,7 +190,7 @@ func (w *Worker) Run(ctx context.Context) {
 	if w == nil || w.notifier == nil {
 		return
 	}
-	slog.Info("opsalert: worker started", "probes", len(w.probes), "interval", w.interval.String())
+	slog.InfoContext(ctx, "opsalert: worker started", "probes", len(w.probes), "interval", w.interval.String())
 	ticker := time.NewTicker(w.interval)
 	defer ticker.Stop()
 	for {
@@ -394,7 +394,7 @@ func (w *Worker) checkStripeBacklog(ctx context.Context) {
 	backlog, stuck, err := w.backlog.StuckWebhooks(queryCtx, w.thresholds.WebhookBacklog, stuckWebhookScan)
 	cancel()
 	if err != nil {
-		slog.Warn("opsalert: stripe backlog query failed", "error", err)
+		slog.WarnContext(ctx, "opsalert: stripe backlog query failed", "error", err)
 		return
 	}
 	if !w.thresholds.WebhookBacklogExceeded(backlog) {

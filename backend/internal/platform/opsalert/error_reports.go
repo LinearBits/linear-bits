@@ -90,7 +90,7 @@ func (w *Worker) checkErrorReports(ctx context.Context) {
 	browser, backend, err := w.errorReports.RecentErrors(queryCtx)
 	cancel()
 	if err != nil {
-		slog.Warn("opsalert: error report count failed", "error", err)
+		slog.WarnContext(ctx, "opsalert: error report count failed", "error", err)
 		return
 	}
 	for _, sample := range []struct {

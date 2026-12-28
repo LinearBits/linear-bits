@@ -305,7 +305,7 @@ func (h *Handler) handleOperatorReply(w http.ResponseWriter, r *http.Request) {
 
 	item, err := h.repo.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if item == nil {
@@ -325,7 +325,7 @@ func (h *Handler) handleOperatorReply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save reply")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save reply")
 		return
 	}
 	if stored.replayed {
@@ -375,17 +375,17 @@ func (h *Handler) deliverOperatorReply(ctx context.Context, item Item, rp Reply)
 	now := time.Now().UTC()
 	if err != nil {
 		rp.EmailError = clip(err.Error(), 500)
-		slog.Warn("feedback: support reply mail failed",
+		slog.WarnContext(ctx, "feedback: support reply mail failed",
 			"reference", item.Reference, "error", err)
 		if markErr := h.replies.MarkReplyDelivery(ctx, rp.ID, nil, rp.EmailError); markErr != nil {
-			slog.Warn("feedback: reply delivery mark failed", "error", markErr)
+			slog.WarnContext(ctx, "feedback: reply delivery mark failed", "error", markErr)
 		}
 		return rp
 	}
 	rp.EmailSent = true
 	rp.EmailError = ""
 	if markErr := h.replies.MarkReplyDelivery(ctx, rp.ID, &now, ""); markErr != nil {
-		slog.Warn("feedback: reply delivery mark failed", "error", markErr)
+		slog.WarnContext(ctx, "feedback: reply delivery mark failed", "error", markErr)
 	}
 	return rp
 }
@@ -444,7 +444,7 @@ func (h *Handler) handleReporterReply(w http.ResponseWriter, r *http.Request) {
 
 	item, err := h.repo.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Ownership is answered with 404, not 403: confirming a ticket exists for
@@ -474,7 +474,7 @@ func (h *Handler) handleReporterReply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save reply")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save reply")
 		return
 	}
 	if stored.replayed {
@@ -485,7 +485,7 @@ func (h *Handler) handleReporterReply(w http.ResponseWriter, r *http.Request) {
 	// A closed ticket that gets a follow-up is not closed.
 	if closedStatuses[item.Status] {
 		if err := h.replies.ReopenForReporterReply(r.Context(), item.ID); err != nil {
-			slog.Warn("feedback: reopen after reporter reply failed",
+			slog.WarnContext(r.Context(), "feedback: reopen after reporter reply failed",
 				"reference", item.Reference, "error", err)
 		}
 	}
@@ -557,7 +557,7 @@ func (h *Handler) attachReplies(ctx context.Context, items []Item, public bool) 
 	}
 	byID, err := h.replies.ListReplies(ctx, ids)
 	if err != nil {
-		slog.Warn("feedback: thread load failed", "error", err)
+		slog.WarnContext(ctx, "feedback: thread load failed", "error", err)
 		return items
 	}
 	for i := range items {

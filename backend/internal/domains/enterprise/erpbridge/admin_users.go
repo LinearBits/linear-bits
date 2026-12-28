@@ -63,7 +63,7 @@ func (h *Handler) handleAdminUserWorkspaces(w http.ResponseWriter, r *http.Reque
 	}
 	email, verified, found, err := h.profileEmail(r.Context(), profileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load account")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to load account")
 		return
 	}
 	if !found {
@@ -77,7 +77,7 @@ func (h *Handler) handleAdminUserWorkspaces(w http.ResponseWriter, r *http.Reque
 	if verified && email != "" {
 		list, err := h.runtime.ListWorkspacesForEmail(r.Context(), email)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load ERP workspaces")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to load ERP workspaces")
 			return
 		}
 		for _, ws := range list {
@@ -95,7 +95,7 @@ func (h *Handler) handleAdminUserWorkspaces(w http.ResponseWriter, r *http.Reque
 		}
 		pending, err := h.runtime.ListInvitationsForEmail(r.Context(), email)
 		if err != nil {
-			slog.Warn("erpbridge: list invitations failed", "profile_id", profileID, "error", err)
+			slog.WarnContext(r.Context(), "erpbridge: list invitations failed", "profile_id", profileID, "error", err)
 		}
 		for _, inv := range invitationsForUnjoinedCompanies(list, pending) {
 			invitations = append(invitations, adminInvitationDTO{

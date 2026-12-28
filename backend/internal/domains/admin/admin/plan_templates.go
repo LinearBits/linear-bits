@@ -78,7 +78,7 @@ func (h *Handler) handleListAdminPlanTemplates(w http.ResponseWriter, r *http.Re
 			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list plan templates failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list plan templates failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, planTemplatesListResponse{Rows: rows, Total: len(rows)})
@@ -90,7 +90,7 @@ func (h *Handler) handleGetAdminPlanTemplate(w http.ResponseWriter, r *http.Requ
 	}
 	row, err := h.loadAdminPlanTemplate(r.Context(), nil, r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "get plan template failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "get plan template failed")
 		return
 	}
 	if row == nil {
@@ -121,10 +121,10 @@ func (h *Handler) handleCreateAdminPlanTemplate(w http.ResponseWriter, r *http.R
 	if err != nil {
 		var stepErr *planTemplateStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create plan template failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create plan template failed")
 		return
 	}
 	h.invalidatePlanTemplateCaches()
@@ -166,10 +166,10 @@ func (h *Handler) handleUpdateAdminPlanTemplate(w http.ResponseWriter, r *http.R
 		}
 		var stepErr *planTemplateStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update plan template failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update plan template failed")
 		return
 	}
 	h.invalidatePlanTemplateCaches()

@@ -50,7 +50,7 @@ func (h *Handler) handleDailyChallenge(w http.ResponseWriter, r *http.Request) {
 		row, err = h.repo.GetDailyChallenge(r.Context(), date)
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if row == nil {
@@ -62,16 +62,16 @@ func (h *Handler) handleDailyChallenge(w http.ResponseWriter, r *http.Request) {
 		// played yet is handed back rather than minting a row per page view.
 		nonce, err := h.repo.OpenDailyAttempt(r.Context(), p.ID, date)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if nonce == "" {
 			if nonce, err = newAttemptNonce(); err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 				return
 			}
 			if err := h.repo.StartDailyAttempt(r.Context(), p.ID, date, nonce); err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 				return
 			}
 		}
@@ -79,7 +79,7 @@ func (h *Handler) handleDailyChallenge(w http.ResponseWriter, r *http.Request) {
 		// so before the learner starts, and the leaderboard keeps that score.
 		standing, scored, err := h.repo.DailyScore(r.Context(), p.ID, date)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		seed, _ := row["seed"].(string)
@@ -138,7 +138,7 @@ func (h *Handler) handleDailyScore(w http.ResponseWriter, r *http.Request) {
 	}
 	attempt, err := h.repo.DailyAttemptByNonce(r.Context(), body.Nonce)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "submit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "submit failed")
 		return
 	}
 	if attempt == nil || attempt.ProfileID != p.ID {
@@ -151,7 +151,7 @@ func (h *Handler) handleDailyScore(w http.ResponseWriter, r *http.Request) {
 	}
 	challenge, err := h.repo.GetDailyChallenge(r.Context(), attempt.Date)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "submit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "submit failed")
 		return
 	}
 	if challenge == nil {
@@ -166,7 +166,7 @@ func (h *Handler) handleDailyScore(w http.ResponseWriter, r *http.Request) {
 	score, correct := scoreDailyAnswers(seed, body.Answers)
 	result, err := h.repo.ScoreDailyAttempt(r.Context(), body.Nonce, p.ID, attempt.Date, score)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "submit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "submit failed")
 		return
 	}
 	if !result.Scored {

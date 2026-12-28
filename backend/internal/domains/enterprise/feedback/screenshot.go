@@ -61,7 +61,7 @@ func (h *Handler) serveScreenshot(w http.ResponseWriter, r *http.Request, ownerI
 	}
 	item, err := h.repo.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Ownership is answered with 404, not 403: a 403 confirms that a report with
@@ -74,7 +74,7 @@ func (h *Handler) serveScreenshot(w http.ResponseWriter, r *http.Request, ownerI
 
 	mime, data, err := h.repo.Screenshot(r.Context(), item.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if mime == "" || len(data) == 0 {
@@ -100,7 +100,7 @@ func (h *Handler) serveScreenshot(w http.ResponseWriter, r *http.Request, ownerI
 	if _, err := w.Write(data); err != nil {
 		// The status line is already sent; there is nothing left to tell the
 		// client. Log it so a pattern of truncated reads is visible.
-		slog.Warn("feedback: screenshot write failed",
+		slog.WarnContext(r.Context(), "feedback: screenshot write failed",
 			"reference", item.Reference, "error", err)
 	}
 }

@@ -446,7 +446,7 @@ func (h *Handler) handleYouTubeStudioDeleteArticle(w http.ResponseWriter, r *htt
 		return
 	}
 	if err != nil {
-		slog.Error("admin: youtube studio delete failed", "record", "article", "error", err)
+		slog.ErrorContext(r.Context(), "admin: youtube studio delete failed", "record", "article", "error", err)
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "could not delete the article; try again")
 		return
 	}

@@ -72,7 +72,7 @@ func (c *CompanyPlans) applyWebhookEvent(r *http.Request, event stripe.Event) (h
 		if object.Metadata[companyMetaKind] != companyKind {
 			return false, charge, 0, nil
 		}
-		slog.Error("billing: stripe event for an unknown company", "event", event.ID, "type", event.Type, "object", object.ID)
+		slog.ErrorContext(r.Context(), "billing: stripe event for an unknown company", "event", event.ID, "type", event.Type, "object", object.ID)
 		c.billing.alert(ctx, "billing.company_unknown."+object.Metadata[companyMetaID], "critical",
 			"Stripe has a plan for a company that does not exist",
 			fmt.Sprintf("Event %s (%s) names company %s, which is not on record. Check the subscription in Stripe and refund it if nobody can use it.",
@@ -161,7 +161,7 @@ func (c *CompanyPlans) applyCompanyCheckout(ctx context.Context, company *Compan
 		sess = *fetched
 	}
 	if !checkoutSessionPaid(&sess) || sess.Subscription == nil || sess.Subscription.ID == "" {
-		slog.Info("billing: company checkout not paid yet", "session", sess.ID, "company", company.ID)
+		slog.InfoContext(ctx, "billing: company checkout not paid yet", "session", sess.ID, "company", company.ID)
 		return nil
 	}
 	before, after, err := c.syncSubscription(ctx, company.ID, sess.Subscription.ID, sess.Subscription)
@@ -176,7 +176,7 @@ func (c *CompanyPlans) applyCompanyCheckout(ctx context.Context, company *Compan
 	if after.Unlimited() {
 		seats = "unlimited seats"
 	}
-	slog.Info("billing: company plan started", "company", company.ID, "seats", after.Seats, "renewed", before.StripeSubscriptionID != "")
+	slog.InfoContext(ctx, "billing: company plan started", "company", company.ID, "seats", after.Seats, "renewed", before.StripeSubscriptionID != "")
 	c.mailManagers(ctx, "company_plan_started", company.ID, LifecycleMail{
 		Title: company.Name + " is on LinearBits Enterprise",
 		Message: "Your plan is active with " + seats + ". Invite people by email, or let everyone with your company's " +
@@ -255,7 +255,7 @@ func (c *CompanyPlans) revokeCompanyCharge(r *http.Request, company *CompanyAcco
 		return err
 	}
 	if !current {
-		slog.Info("billing: company refund leaves access alone", "company", company.ID, "charge", charge.ID)
+		slog.InfoContext(r.Context(), "billing: company refund leaves access alone", "company", company.ID, "charge", charge.ID)
 		return nil
 	}
 	before, after, err := c.store.UpdateBilling(ctx, company.ID, func(current CompanyAccount, _ int) (*CompanyAccount, error) {
@@ -274,7 +274,7 @@ func (c *CompanyPlans) revokeCompanyCharge(r *http.Request, company *CompanyAcco
 	}
 	c.afterBillingChange(ctx, before, after)
 	c.takeBackPeriodCredits(ctx, before, "company refund "+charge.ID)
-	slog.Info("billing: company access ended for a refunded period", "company", company.ID, "charge", charge.ID)
+	slog.InfoContext(r.Context(), "billing: company access ended for a refunded period", "company", company.ID, "charge", charge.ID)
 	return nil
 }
 

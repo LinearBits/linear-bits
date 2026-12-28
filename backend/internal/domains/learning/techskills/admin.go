@@ -145,7 +145,7 @@ func (h *Handler) handleCreateSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.ensureSeeded(store, r); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "seed failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "seed failed")
 		return
 	}
 	var skill *Skill
@@ -195,7 +195,7 @@ func (h *Handler) handleUpdateSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.ensureSeeded(store, r); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "seed failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "seed failed")
 		return
 	}
 	var skill *Skill
@@ -230,12 +230,12 @@ func (h *Handler) handleDeleteSkill(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.ensureSeeded(store, r); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "seed failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "seed failed")
 		return
 	}
 	deleted, err := store.DeleteSkill(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {
@@ -296,7 +296,7 @@ func (h *Handler) writeCategory(
 		return
 	}
 	if err := h.ensureSeeded(store, r); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "seed failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "seed failed")
 		return
 	}
 	// PUT upserts, so it must not mint an id POST refuses; a category created
@@ -304,7 +304,7 @@ func (h *Handler) writeCategory(
 	if pathID != "" && !techSkillIDPattern.MatchString(in.ID) {
 		exists, err := store.CategoryExists(r.Context(), in.ID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save category")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save category")
 			return
 		}
 		if !exists {
@@ -338,7 +338,7 @@ func (h *Handler) handleDeleteCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.ensureSeeded(store, r); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "seed failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "seed failed")
 		return
 	}
 	deleted, err := store.DeleteCategory(r.Context(), id)
@@ -347,7 +347,7 @@ func (h *Handler) handleDeleteCategory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {

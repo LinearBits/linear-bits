@@ -154,7 +154,7 @@ func (h *Handler) handleGrowthReferralOverview(w http.ResponseWriter, r *http.Re
 	start := referralWindowStart(time.Now(), days)
 	out, err := h.referralOverview(ctx, start, days)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the referral program")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -253,11 +253,11 @@ func (h *Handler) handleGrowthReferralClaims(w http.ResponseWriter, r *http.Requ
 	start, end := parsePagination(r)
 	items, total, err := h.listGrowthReferralClaims(r.Context(), search, status, start, end)
 	if errors.Is(err, errReferralScanFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

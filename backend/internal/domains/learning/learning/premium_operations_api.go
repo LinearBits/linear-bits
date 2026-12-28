@@ -136,7 +136,7 @@ func (h *Handler) spendPremiumOperationAllowance(
 		}
 		probe, known, err := h.engine.AllowanceFor(r.Context(), opts, meter, time.Now())
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "usage allowance unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "usage allowance unavailable")
 			return entitlementkit.Allowance{}, false, false
 		}
 		if !known || probe.Unlimited {
@@ -151,13 +151,13 @@ func (h *Handler) spendPremiumOperationAllowance(
 	}
 	ref, err := h.premiumOperationRef(r.Context(), opts.ProfileID, targetID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "usage allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "usage allowance unavailable")
 		return entitlementkit.Allowance{}, false, false
 	}
 	allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), opts, meter, 1,
 		"premium_operation:"+operation, operation+":"+ref, time.Now())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "usage allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "usage allowance unavailable")
 		return entitlementkit.Allowance{}, false, false
 	}
 	if !known {

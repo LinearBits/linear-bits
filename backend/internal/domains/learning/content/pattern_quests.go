@@ -18,7 +18,7 @@ func (h *Handler) handleListPatternQuests(w http.ResponseWriter, r *http.Request
 		if requestWasCanceled(r, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	setBrowseNoStore(w)

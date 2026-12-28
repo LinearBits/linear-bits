@@ -257,7 +257,7 @@ func (h *Handler) ownerSession(w http.ResponseWriter, r *http.Request) (*identit
 	// host console, and the full row carries the board (up to ~3 MB).
 	session, err := h.sessionAccess(ctx, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return nil, nil, false
 	}
 	if session == nil || session.OwnerProfileID == nil || *session.OwnerProfileID != p.ID {

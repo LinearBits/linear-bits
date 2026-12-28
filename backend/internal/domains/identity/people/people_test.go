@@ -146,17 +146,22 @@ func TestDirectoryNeedsTheUsersGrant(t *testing.T) {
 		name   string
 		caller *identitykit.Profile
 		status int
-		body   string
+		want   string
 	}{
-		{"member", &identitykit.Profile{ID: "m"}, http.StatusForbidden, `{"error":"admin required"}`},
-		{"editor", &identitykit.Profile{ID: "e", AdminRole: identitykit.RoleEditor}, http.StatusForbidden, `{"error":"forbidden"}`},
-		{"admin without the users grant", &identitykit.Profile{ID: "a", AdminRole: identitykit.RoleAdmin}, http.StatusForbidden, `{"error":"forbidden"}`},
+		{"member", &identitykit.Profile{ID: "m"}, http.StatusForbidden, "admin required"},
+		{"editor", &identitykit.Profile{ID: "e", AdminRole: identitykit.RoleEditor}, http.StatusForbidden, "forbidden"},
+		{"admin without the users grant", &identitykit.Profile{ID: "a", AdminRole: identitykit.RoleAdmin}, http.StatusForbidden, "forbidden"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, path := range []string{"/api/admin/people", "/api/admin/people/11111111-1111-4111-8111-111111111111"} {
 				rec := serve(NewHandler(nil, stubAuth{p: tc.caller}), http.MethodGet, path)
-				if rec.Code != tc.status || rec.Body.String() != tc.body+"\n" {
-					t.Fatalf("%s = %d %s, want %d %s", path, rec.Code, rec.Body, tc.status, tc.body)
+				var prob struct {
+					Status int    `json:"status"`
+					Detail string `json:"detail"`
+					Error  string `json:"error"`
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &prob); err != nil || rec.Code != tc.status || prob.Status != tc.status || prob.Detail != tc.want || prob.Error != tc.want {
+					t.Fatalf("%s = %d %s, want %d %q", path, rec.Code, rec.Body, tc.status, tc.want)
 				}
 			}
 		})

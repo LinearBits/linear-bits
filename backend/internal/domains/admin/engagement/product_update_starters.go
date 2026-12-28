@@ -372,7 +372,7 @@ func (h *Handler) handleListProductUpdateStarters(w http.ResponseWriter, r *http
 	appURL := configuredStarterAppURL()
 	starters, err := h.productUpdateStarters.list(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
 	for i := range starters {

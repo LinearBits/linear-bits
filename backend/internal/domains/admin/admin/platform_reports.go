@@ -215,7 +215,7 @@ func (h *Handler) handleGetPlatformReportRun(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "platform report unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "platform report unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -228,7 +228,7 @@ func (h *Handler) handleGetPlatformReport(w http.ResponseWriter, r *http.Request
 	}
 	view, err := h.platformReportView(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "platform report unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "platform report unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -261,12 +261,12 @@ func (h *Handler) handlePutPlatformReport(w http.ResponseWriter, r *http.Request
 			httputil.WriteErr(w, http.StatusConflict, "platform report configuration changed; refresh and retry")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "platform report update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "platform report update failed")
 		return
 	}
 	view, err := h.platformReportView(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "platform report query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "platform report query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -280,7 +280,7 @@ func (h *Handler) handleSendPlatformReport(w http.ResponseWriter, r *http.Reques
 	}
 	cfg, err := h.loadPlatformReportConfig(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "platform report unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "platform report unavailable")
 		return
 	}
 	if len(cfg.Recipients) == 0 {
@@ -296,12 +296,12 @@ func (h *Handler) handleSendPlatformReport(w http.ResponseWriter, r *http.Reques
 	if h.platformReportMail == nil || !h.platformReportMail.Available() {
 		runID, _, createErr := h.createPlatformReportRun(r.Context(), "manual", cfg, actor, r, now, requestKey, true)
 		if createErr != nil {
-			httputil.LogAndWriteErr(w, createErr, http.StatusInternalServerError, "platform report send failed")
+			httputil.LogAndWriteErrForRequest(w, r, createErr, http.StatusInternalServerError, "platform report send failed")
 			return
 		}
 		view, viewErr := h.platformReportViewForRun(r.Context(), runID)
 		if viewErr != nil {
-			httputil.LogAndWriteErr(w, viewErr, http.StatusInternalServerError, "platform report query failed")
+			httputil.LogAndWriteErrForRequest(w, r, viewErr, http.StatusInternalServerError, "platform report query failed")
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -310,12 +310,12 @@ func (h *Handler) handleSendPlatformReport(w http.ResponseWriter, r *http.Reques
 	}
 	runID, _, err := h.createPlatformReportRun(r.Context(), "manual", cfg, actor, r, now, requestKey, false)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "platform report send failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "platform report send failed")
 		return
 	}
 	view, viewErr := h.platformReportViewForRun(r.Context(), runID)
 	if viewErr != nil {
-		httputil.LogAndWriteErr(w, viewErr, http.StatusInternalServerError, "platform report query failed")
+		httputil.LogAndWriteErrForRequest(w, r, viewErr, http.StatusInternalServerError, "platform report query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

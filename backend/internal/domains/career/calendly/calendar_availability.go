@@ -242,7 +242,7 @@ func (h *Handler) clearAvailability(ctx context.Context, store calendarStore, co
 	defer cancel()
 	conn.SyncAvailability = false
 	if err := h.syncAvailability(ctx, store, &conn, time.Now()); err != nil {
-		slog.Warn("calendly: availability left in a disconnected calendar", "profile_id", conn.ProfileID, "provider", conn.Provider, "error", err)
+		slog.WarnContext(ctx, "calendly: availability left in a disconnected calendar", "profile_id", conn.ProfileID, "provider", conn.Provider, "error", err)
 	}
 }
 
@@ -273,7 +273,7 @@ func (h *Handler) runAvailabilitySyncPass(ctx context.Context, store calendarSto
 		}
 		claims, err := store.ClaimAvailabilitySyncs(ctx, 1, availabilitySyncLease)
 		if err != nil {
-			slog.Warn("calendly: availability sync claim failed", "error", err)
+			slog.WarnContext(ctx, "calendly: availability sync claim failed", "error", err)
 			return
 		}
 		if len(claims) == 0 {
@@ -300,13 +300,13 @@ func (h *Handler) runAvailabilitySync(ctx context.Context, store calendarStore, 
 	case errors.Is(err, errCalendarForbidden):
 		record = store.FailAvailabilitySync(doneCtx, claim, 0, "The calendar refused your availability. Pick another calendar for it.")
 	case claim.Attempts >= availabilitySyncMaxAttempts && ctx.Err() == nil:
-		slog.Error("calendly: availability sync given up", "profile_id", claim.Connection.ProfileID, "provider", claim.Connection.Provider, "error", err)
+		slog.ErrorContext(ctx, "calendly: availability sync given up", "profile_id", claim.Connection.ProfileID, "provider", claim.Connection.Provider, "error", err)
 		record = store.FailAvailabilitySync(doneCtx, claim, 0, "Your availability could not be copied. Save it again to retry.")
 	default:
-		slog.Warn("calendly: availability sync will retry", "profile_id", claim.Connection.ProfileID, "provider", claim.Connection.Provider, "attempt", claim.Attempts, "error", err)
+		slog.WarnContext(ctx, "calendly: availability sync will retry", "profile_id", claim.Connection.ProfileID, "provider", claim.Connection.Provider, "attempt", claim.Attempts, "error", err)
 		record = store.FailAvailabilitySync(doneCtx, claim, bookingEffectRetry(claim.Attempts), "")
 	}
 	if record != nil {
-		slog.Warn("calendly: availability sync result not stored", "profile_id", claim.Connection.ProfileID, "provider", claim.Connection.Provider, "error", record)
+		slog.WarnContext(ctx, "calendly: availability sync result not stored", "profile_id", claim.Connection.ProfileID, "provider", claim.Connection.Provider, "error", record)
 	}
 }

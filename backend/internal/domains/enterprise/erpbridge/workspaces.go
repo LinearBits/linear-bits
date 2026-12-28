@@ -68,7 +68,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 
 	workspaces, err := h.runtime.ListWorkspacesForProfile(r.Context(), p.ID, p.Email)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to load ERP workspaces")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to load ERP workspaces")
 		return
 	}
 
@@ -83,7 +83,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 
 	invitations := []erp.WorkspaceInvitation{}
 	if pending, err := h.runtime.ListInvitationsForEmail(r.Context(), p.Email); err != nil {
-		slog.Warn("erpbridge: list invitations failed", "profile_id", p.ID, "error", err)
+		slog.WarnContext(r.Context(), "erpbridge: list invitations failed", "profile_id", p.ID, "error", err)
 	} else {
 		invitations = invitationsForUnjoinedCompanies(workspaces, pending)
 	}
@@ -91,7 +91,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	var deleted []erp.DeletedWorkspace
 	if recovery := h.recoveryPort(); recovery != nil && !impersonating {
 		if deleted, err = recovery.DeletedWorkspacesForProfile(r.Context(), p.ID, p.Email); err != nil {
-			slog.Warn("erpbridge: list deleted workspaces failed", "profile_id", p.ID, "error", err)
+			slog.WarnContext(r.Context(), "erpbridge: list deleted workspaces failed", "profile_id", p.ID, "error", err)
 		}
 	}
 
@@ -100,7 +100,7 @@ func (h *Handler) handleListWorkspaces(w http.ResponseWriter, r *http.Request) {
 	if isPlatformOwner(p) || h.selfServeFlagOn(r.Context()) {
 		quota, err = h.runtime.WorkspaceCreationQuotaForProfile(r.Context(), p.ID, p.Email)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to check ERP workspace creation")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to check ERP workspace creation")
 			return
 		}
 		canCreate = quota.CanCreate
@@ -137,7 +137,7 @@ func (h *Handler) handleHostContext(w http.ResponseWriter, r *http.Request) {
 	}
 	info, err := h.runtime.ResolveWorkspaceHost(r.Context(), host)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to resolve workspace host")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to resolve workspace host")
 		return
 	}
 	if info == nil {
@@ -206,7 +206,7 @@ func (h *Handler) handleProvisionWorkspace(w http.ResponseWriter, r *http.Reques
 			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to provision ERP workspace")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to provision ERP workspace")
 		return
 	}
 
@@ -252,7 +252,7 @@ func (h *Handler) handleRestoreWorkspace(w http.ResponseWriter, r *http.Request)
 		case errors.As(err, &clientErr) && clientErr.Status >= 400 && clientErr.Status < 500:
 			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to restore ERP workspace")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to restore ERP workspace")
 		}
 		return
 	}
@@ -296,7 +296,7 @@ func (h *Handler) handleAcceptInvitation(w http.ResponseWriter, r *http.Request)
 		case errors.As(err, &clientErr) && clientErr.Status >= 400 && clientErr.Status < 500:
 			httputil.WriteErr(w, clientErr.Status, clientErr.Message)
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to accept ERP invitation")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to accept ERP invitation")
 		}
 		return
 	}

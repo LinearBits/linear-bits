@@ -246,7 +246,7 @@ func (h *Handler) handleUpdateInterview(w http.ResponseWriter, r *http.Request) 
 		} else {
 			allowed, err := h.mayBindRoomCode(ctx, id, code, p.ID)
 			if err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 				return
 			}
 			if !allowed {
@@ -267,7 +267,7 @@ func (h *Handler) handleUpdateInterview(w http.ResponseWriter, r *http.Request) 
 	if body.Canvas != nil {
 		current, err := h.sessionAccess(ctx, id)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 			return
 		}
 		if current != nil && current.OwnerProfileID != nil && *current.OwnerProfileID == p.ID &&
@@ -316,7 +316,7 @@ func (h *Handler) handleUpdateInterview(w http.ResponseWriter, r *http.Request) 
 			httputil.WriteErr(w, http.StatusConflict, "room code belongs to another session")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !ok {

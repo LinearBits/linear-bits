@@ -25,7 +25,7 @@ func calendarCredentialScope(profileID, provider string) string {
 
 func markCalendarReauth(ctx context.Context, store calendarStore, conn *calendarConnection) {
 	if err := store.MarkCalendarReauth(ctx, conn.ProfileID, conn.Provider, calendarReauthMessage); err != nil {
-		slog.Warn("calendly: mark calendar for reconnect failed", "profile_id", conn.ProfileID, "provider", conn.Provider, "error", err)
+		slog.WarnContext(ctx, "calendly: mark calendar for reconnect failed", "profile_id", conn.ProfileID, "provider", conn.Provider, "error", err)
 	}
 	conn.Status = calendarStatusReauth
 }
@@ -63,7 +63,7 @@ func (h *Handler) openCalendar(ctx context.Context, store calendarStore, conn *c
 			err = store.UpdateCalendarCredential(ctx, conn.ProfileID, conn.Provider, conn.CredentialsEnc, sealed)
 		}
 		if err != nil {
-			slog.Warn("calendly: store refreshed calendar token failed", "profile_id", conn.ProfileID, "provider", conn.Provider, "error", err)
+			slog.WarnContext(ctx, "calendly: store refreshed calendar token failed", "profile_id", conn.ProfileID, "provider", conn.Provider, "error", err)
 		} else {
 			conn.CredentialsEnc = sealed
 		}
@@ -153,7 +153,7 @@ func (h *Handler) syncBookingTo(ctx context.Context, store calendarStore, conn *
 	}
 	provider, token, err := h.openCalendar(ctx, store, conn)
 	if errors.Is(err, connectkit.ErrReauth) {
-		slog.Info("calendly: calendar sync skipped until reconnect", "booking_id", bookingID, "provider", conn.Provider)
+		slog.InfoContext(ctx, "calendly: calendar sync skipped until reconnect", "booking_id", bookingID, "provider", conn.Provider)
 		return nil
 	}
 	if err != nil {
@@ -218,7 +218,7 @@ func bookingSyncFailure(ctx context.Context, store calendarStore, conn *calendar
 		markCalendarReauth(ctx, store, conn)
 		return nil
 	case errors.Is(err, errCalendarForbidden):
-		slog.Warn("calendly: calendar refused a booking event", "owner_id", conn.ProfileID, "provider", conn.Provider)
+		slog.WarnContext(ctx, "calendly: calendar refused a booking event", "owner_id", conn.ProfileID, "provider", conn.Provider)
 		return nil
 	default:
 		return err

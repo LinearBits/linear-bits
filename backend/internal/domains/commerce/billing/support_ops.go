@@ -83,7 +83,7 @@ func refuseSelfSupport(w http.ResponseWriter, actor *identitykit.Profile, r *htt
 func (h *Handler) targetBillingState(w http.ResponseWriter, r *http.Request) *BillingState {
 	state, err := h.repo.GetByProfileID(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		return nil
 	}
 	if state == nil {
@@ -129,7 +129,7 @@ func (h *Handler) handleAdminPayments(w http.ResponseWriter, r *http.Request) {
 	// with years of renewals does not pull every charge on each panel open.
 	for ch, err := range h.stripe.client.V1Charges.List(sctx, params) {
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read payment history")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not read payment history")
 			return
 		}
 		payments = append(payments, chargeToView(ch))
@@ -150,7 +150,7 @@ func (h *Handler) refundLedger(ctx context.Context, profileID string) []RefundRe
 	}
 	rows, err := h.support.ListRefunds(ctx, profileID, 50)
 	if err != nil {
-		slog.Warn("billing: refund ledger read failed", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "billing: refund ledger read failed", "profile", profileID, "error", err)
 		return []RefundRecord{}
 	}
 	if rows == nil {
@@ -207,7 +207,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 	// and the ledger row would then attribute the money to the wrong account.
 	ch, err := h.stripe.refreshCharge(r.Context(), body.ChargeID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read charge")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not read charge")
 		return
 	}
 	if ch == nil || ch.Customer == nil || ch.Customer.ID == "" ||
@@ -248,7 +248,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 
 	created, err := h.stripe.client.V1Refunds.Create(sctx, params)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "refund failed at stripe")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "refund failed at stripe")
 		return
 	}
 
@@ -279,7 +279,7 @@ func (h *Handler) handleAdminRefund(w http.ResponseWriter, r *http.Request) {
 		err := h.support.RecordRefund(writeCtx, rec)
 		cancelWrite()
 		if err != nil {
-			slog.Error("billing: refund issued but ledger write failed",
+			slog.ErrorContext(r.Context(), "billing: refund issued but ledger write failed",
 				"refund", created.ID, "charge", ch.ID, "profile", state.ProfileID, "error", err)
 		}
 	}
@@ -350,7 +350,7 @@ func (h *Handler) handleAdminCancelSubscription(w http.ResponseWriter, r *http.R
 		action = "set to cancel at period end"
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "stripe rejected the change")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "stripe rejected the change")
 		return
 	}
 
@@ -359,7 +359,7 @@ func (h *Handler) handleAdminCancelSubscription(w http.ResponseWriter, r *http.R
 	// page to already be right. The webhook still arrives and is idempotent.
 	applyReq, cleared := withPlanClearReport(r)
 	if err := h.applySubscriptionForProfile(applyReq, state.ProfileID, sub, time.Time{}); err != nil {
-		slog.Warn("billing: local apply after support cancel failed; webhook will reconcile",
+		slog.WarnContext(r.Context(), "billing: local apply after support cancel failed; webhook will reconcile",
 			"profile", state.ProfileID, "subscription", subID, "error", err)
 	} else if ended := cleared.clearedSubscription(); ended != nil {
 		// An immediate cancel clears the plan here, before Stripe's deletion
@@ -423,7 +423,7 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 
 	current, err := h.stripe.fetchSubscriptionForBilling(r.Context(), subID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not read subscription")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not read subscription")
 		return
 	}
 	opRef := trialExtensionRef(r, subID, body.Days)
@@ -478,11 +478,11 @@ func (h *Handler) handleAdminExtendTrial(w http.ResponseWriter, r *http.Request)
 				"this extension is already being applied; refresh to see the new trial end")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "stripe rejected the trial change")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "stripe rejected the trial change")
 		return
 	}
 	if err := h.applySubscriptionForProfile(r, state.ProfileID, sub, time.Time{}); err != nil {
-		slog.Warn("billing: local apply after trial extension failed; webhook will reconcile",
+		slog.WarnContext(r.Context(), "billing: local apply after trial extension failed; webhook will reconcile",
 			"profile", state.ProfileID, "subscription", subID, "error", err)
 	}
 

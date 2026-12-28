@@ -51,7 +51,7 @@ func (h *Handler) spendDebugTrace(w http.ResponseWriter, r *http.Request, p *ide
 	allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), tokenResolveOptions(p),
 		entitlementkit.MeterDebugTraces, 1, reasonDebugTrace, "debug:"+nonce, time.Now())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "debug allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "debug allowance unavailable")
 		return RunQuota{}, nil, false
 	}
 	if known && (allowance.Unlimited || allowed) {

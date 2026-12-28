@@ -145,7 +145,7 @@ func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 	if h.store != nil {
 		persistErr = h.store.SaveLead(r.Context(), msg)
 		if persistErr != nil {
-			slog.Warn("company: lead persist failed", "error", persistErr, "id", id)
+			slog.WarnContext(r.Context(), "company: lead persist failed", "error", persistErr, "id", id)
 		}
 	}
 
@@ -158,7 +158,7 @@ func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 			ctx, cancel := context.WithTimeout(ctx, notifyTimeout)
 			defer cancel()
 			if err := h.notifier.Notify(ctx, msg); err != nil {
-				slog.Warn("company: notify failed", "error", err, "id", id)
+				slog.WarnContext(ctx, "company: notify failed", "error", err, "id", id)
 			}
 		})
 		httputil.WriteJSON(w, http.StatusOK, ContactResult{OK: true, ID: id})
@@ -167,13 +167,13 @@ func (h *Handler) handleContact(w http.ResponseWriter, r *http.Request) {
 
 	notifyErr := h.notifier.Notify(r.Context(), msg)
 	if notifyErr != nil {
-		slog.Warn("company: notify failed", "error", notifyErr, "id", id)
+		slog.WarnContext(r.Context(), "company: notify failed", "error", notifyErr, "id", id)
 	}
 	// With no stored copy and only the log channel, a "sent" reply would be a
 	// lie: the log line does not carry the message, so it is gone.
 	if notifyErr == nil && !notifierDelivers(h.notifier) {
 		notifyErr = errors.New("no delivery channel configured")
-		slog.Error("company: contact message not kept anywhere", "id", id, "persisted", false)
+		slog.ErrorContext(r.Context(), "company: contact message not kept anywhere", "id", id, "persisted", false)
 	}
 
 	if notifyErr != nil {

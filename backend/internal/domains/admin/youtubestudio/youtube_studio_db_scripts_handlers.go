@@ -480,7 +480,7 @@ func (h *Handler) handleYouTubeStudioDeleteScript(w http.ResponseWriter, r *http
 		return
 	}
 	if err != nil {
-		slog.Error("admin: youtube studio delete failed", "record", "script", "error", err)
+		slog.ErrorContext(r.Context(), "admin: youtube studio delete failed", "record", "script", "error", err)
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "could not delete the script; try again")
 		return
 	}

@@ -75,7 +75,7 @@ func (w *ProgressSummaryWorker) lockedPass(ctx context.Context) {
 	if err := withPassLock(ctx, w.pool, progressSummaryPassLockKey, func(ctx context.Context) {
 		w.pass(ctx, now)
 	}); err != nil {
-		slog.Warn("progress summary pass lock failed", "error", err)
+		slog.WarnContext(ctx, "progress summary pass lock failed", "error", err)
 	}
 }
 
@@ -101,7 +101,7 @@ type progressWeekBucket struct {
 
 func (w *ProgressSummaryWorker) pass(ctx context.Context, now time.Time) {
 	if w.profiles == nil || w.auth == nil || w.learning == nil {
-		slog.Warn("progress summary ownership ports not configured")
+		slog.WarnContext(ctx, "progress summary ownership ports not configured")
 		return
 	}
 	cursor := "00000000-0000-0000-0000-000000000000"
@@ -115,7 +115,7 @@ from learn.learning_engagement_email_preferences pref
 where pref.progress_summary and pref.profile_id > $1::uuid
 order by pref.profile_id limit 200`, cursor)
 		if err != nil {
-			slog.Warn("progress summary recipient query failed", "error", err)
+			slog.WarnContext(ctx, "progress summary recipient query failed", "error", err)
 			return
 		}
 		raw := make([]progressRecipient, 0, 200)
@@ -133,7 +133,7 @@ order by pref.profile_id limit 200`, cursor)
 		}
 		rows.Close()
 		if err != nil {
-			slog.Warn("progress summary recipient scan failed", "error", err)
+			slog.WarnContext(ctx, "progress summary recipient scan failed", "error", err)
 			return
 		}
 		if len(raw) == 0 {
@@ -142,7 +142,7 @@ order by pref.profile_id limit 200`, cursor)
 		cursor = raw[len(raw)-1].ID
 		profs, err := w.profiles.DripProfilesByIDs(ctx, ids)
 		if err != nil {
-			slog.Warn("progress summary profile lookup failed", "error", err)
+			slog.WarnContext(ctx, "progress summary profile lookup failed", "error", err)
 			return
 		}
 		needVerify := make(map[string]string)
@@ -157,7 +157,7 @@ order by pref.profile_id limit 200`, cursor)
 		}
 		verifiedIDs, err := w.auth.VerifiedEmailIdentityProfileIDs(ctx, needVerify)
 		if err != nil {
-			slog.Warn("progress summary identity lookup failed", "error", err)
+			slog.WarnContext(ctx, "progress summary identity lookup failed", "error", err)
 			return
 		}
 		recipients := make([]progressRecipient, 0, len(raw))
@@ -174,7 +174,7 @@ order by pref.profile_id limit 200`, cursor)
 		}
 		if len(recipients) > 0 {
 			if err := w.enqueuePage(ctx, w.pool, now, recipients); err != nil {
-				slog.Warn("progress summary page enqueue failed", "error", err)
+				slog.WarnContext(ctx, "progress summary page enqueue failed", "error", err)
 			}
 		}
 		if len(raw) < 200 {
@@ -196,7 +196,7 @@ func (w *ProgressSummaryWorker) enqueuePage(ctx context.Context, db notification
 			if len(recipients) == 1 {
 				return err
 			}
-			slog.Warn("progress summary invalid timezone", "timezone", recipient.Timezone, "error", err)
+			slog.WarnContext(ctx, "progress summary invalid timezone", "timezone", recipient.Timezone, "error", err)
 			continue
 		}
 		local := now.In(location)
@@ -335,7 +335,7 @@ func (w *ProgressSummaryWorker) enqueueBucket(ctx context.Context, db notificati
 			if len(active) == 1 {
 				return fmt.Errorf("unsubscribe URL unavailable")
 			}
-			slog.Warn("progress summary unsubscribe URL unavailable", "profile_id", r.ID)
+			slog.WarnContext(ctx, "progress summary unsubscribe URL unavailable", "profile_id", r.ID)
 			continue
 		}
 		stats := statsByID[r.ID]

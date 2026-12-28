@@ -298,7 +298,7 @@ func recoverModule(name string, next http.Handler) http.Handler {
 			if err, ok := v.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 				panic(v)
 			}
-			slog.Error("app: module handler panic", "module", name, "path", r.URL.Path, "panic", v)
+			slog.ErrorContext(r.Context(), "app: module handler panic", "module", name, "path", r.URL.Path, "panic", v)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
 			_, _ = w.Write([]byte(`{"error":"module failed"}`))

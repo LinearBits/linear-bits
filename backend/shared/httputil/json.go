@@ -108,6 +108,13 @@ type ClientError struct {
 
 func (e ClientError) Error() string { return e.Msg }
 
+// Is compares ClientError values by Status, Code, and Msg because the Fields
+// map makes ClientError non-comparable under Go's default errors.Is equality.
+func (e ClientError) Is(target error) bool {
+	t, ok := target.(ClientError)
+	return ok && e.Status == t.Status && e.Code == t.Code && e.Msg == t.Msg
+}
+
 // NewClientError returns an explicitly allowlisted client-safe error.
 func NewClientError(msg string) error { return ClientError{Msg: msg} }
 

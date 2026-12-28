@@ -57,7 +57,7 @@ func (h *Handler) handleAdminPlanFeatures(w http.ResponseWriter, r *http.Request
 	// same uncached read.
 	cat, rules, err := h.engine.CatalogAllWithRules(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
 	plans := make([]catalogPlanOption, 0, len(cat.Plans))
@@ -223,7 +223,7 @@ func (h *Handler) handleAdminUpdatePlanFeature(w http.ResponseWriter, r *http.Re
 			httputil.WriteErr(w, http.StatusBadRequest, inputErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "feature update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "feature update failed")
 		return
 	}
 	// commitBillingCatalogMutation already dropped the registry and the content

@@ -63,23 +63,23 @@ func (s *Handler) issueActivation(ctx context.Context, p *identitykit.Profile) e
 		return nil
 	}
 	if s.sqlDB == nil {
-		slog.Warn("auth: activation skipped — no database handle", "profile", p.ID)
+		slog.WarnContext(ctx, "auth: activation skipped — no database handle", "profile", p.ID)
 		return errActivationUnavailable
 	}
 	if s.mail == nil || !s.mail.Available() {
-		slog.Warn("auth: activation skipped — mail not configured", "profile", p.ID)
+		slog.WarnContext(ctx, "auth: activation skipped — mail not configured", "profile", p.ID)
 		return errActivationUnavailable
 	}
 	base := strings.TrimRight(s.mail.AppBaseURL(), "/")
 	if base == "" {
 		// The link is the entire message. Sending mail whose only button goes
 		// nowhere trains people to ignore activation mail.
-		slog.Warn("auth: activation skipped — APP_URL unset", "profile", p.ID)
+		slog.WarnContext(ctx, "auth: activation skipped — APP_URL unset", "profile", p.ID)
 		return errActivationUnavailable
 	}
 	raw, err := randomURLToken(32)
 	if err != nil {
-		slog.Error("auth: activation token generation failed", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: activation token generation failed", "error", err, "profile", p.ID)
 		return err
 	}
 	email := strings.ToLower(strings.TrimSpace(p.Email))
@@ -89,14 +89,14 @@ func (s *Handler) issueActivation(ctx context.Context, p *identitykit.Profile) e
 	// land together, or a failed insert leaves the user with no live link.
 	tx, err := s.sqlDB.BeginTx(ctx, nil)
 	if err != nil {
-		slog.Error("auth: activation token tx begin failed", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: activation token tx begin failed", "error", err, "profile", p.ID)
 		return err
 	}
 	defer tx.Rollback() //nolint:errcheck
 	if _, err := tx.ExecContext(ctx,
 		`update identity.email_activation_tokens set used_at = now()
 		 where profile_id = $1::uuid and used_at is null`, p.ID); err != nil {
-		slog.Error("auth: could not supersede activation tokens", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: could not supersede activation tokens", "error", err, "profile", p.ID)
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `
@@ -104,11 +104,11 @@ insert into identity.email_activation_tokens (profile_id, email, token_hash, exp
 values ($1::uuid, $2, $3, $4)`,
 		p.ID, email, hashPasswordResetToken(raw), time.Now().Add(activationTTL),
 	); err != nil {
-		slog.Error("auth: activation token insert failed", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: activation token insert failed", "error", err, "profile", p.ID)
 		return err
 	}
 	if err := tx.Commit(); err != nil {
-		slog.Error("auth: activation token commit failed", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: activation token commit failed", "error", err, "profile", p.ID)
 		return err
 	}
 	url := base + "/activate?token=" + raw
@@ -126,9 +126,9 @@ values ($1::uuid, $2, $3, $4)`,
 			 where profile_id = $1::uuid and used_at is null`, p.ID)
 		cleanCancel()
 		if derr != nil {
-			slog.Error("auth: could not invalidate unsent activation token", "error", derr, "profile", p.ID)
+			slog.ErrorContext(ctx, "auth: could not invalidate unsent activation token", "error", derr, "profile", p.ID)
 		}
-		slog.Error("auth: activation email failed", "error", err, "profile", p.ID)
+		slog.ErrorContext(ctx, "auth: activation email failed", "error", err, "profile", p.ID)
 		return err
 	}
 	return nil
@@ -160,7 +160,7 @@ func (s *Handler) handleActivateAccount(w http.ResponseWriter, r *http.Request) 
 
 	tx, err := s.sqlDB.BeginTx(r.Context(), nil)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "activation failed")
 		return
 	}
 	defer tx.Rollback() //nolint:errcheck
@@ -182,17 +182,17 @@ returning profile_id::text, email`,
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "activation failed")
 		return
 	}
 	port := s.requireProfileAuth()
 	if port == nil {
-		httputil.LogAndWriteErr(w, errProfileAuthPortUnavailable, http.StatusInternalServerError, "activation failed")
+		httputil.LogAndWriteErrForRequest(w, r, errProfileAuthPortUnavailable, http.StatusInternalServerError, "activation failed")
 		return
 	}
 	updated, err := port.MarkEmailVerifiedSQLTx(r.Context(), tx, profileID, email)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "activation failed")
 		return
 	}
 	if updated != 1 {
@@ -201,7 +201,7 @@ returning profile_id::text, email`,
 		return
 	}
 	if err := tx.Commit(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "activation failed")
 		return
 	}
 	s.InvalidateAuthCache(profileID)
@@ -221,7 +221,7 @@ func (s *Handler) handleResendActivation(w http.ResponseWriter, r *http.Request)
 	// the session must still be one ProfileFromRequest would honor.
 	p, epoch, err := s.profileAndEpoch(r.Context(), pid)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
 	if p == nil || s.sessionRevokedWithEpoch(r.Context(), epoch) {
@@ -314,7 +314,7 @@ func (s *Handler) activationRequired(ctx context.Context) bool {
 			}
 			return true
 		}
-		slog.Error("auth: activation gate lookup failed", "error", err)
+		slog.ErrorContext(ctx, "auth: activation gate lookup failed", "error", err)
 		s.activationGateMu.Lock()
 		if s.activationGateKnown {
 			required = s.activationGateOn

@@ -178,7 +178,7 @@ func (h *Handler) handleCreateBrowseCategory(w http.ResponseWriter, r *http.Requ
 	}
 	c, err := h.repo.UpsertBrowseCategory(r.Context(), body)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	h.recordContentAudit(actor, r, "create", "browse_categories", c.ID, c.Title)
@@ -209,7 +209,7 @@ func (h *Handler) handleUpdateBrowseCategory(w http.ResponseWriter, r *http.Requ
 	}
 	c, err := h.repo.UpdateBrowseCategory(r.Context(), id, body)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if c == nil {

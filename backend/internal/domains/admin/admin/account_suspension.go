@@ -106,9 +106,9 @@ func (h *Handler) accountChangeRefusedEarly(
 		case errors.Is(err, errAccountNotFound):
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 		case errors.Is(err, errAccountSafetyFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "admin safety check failed")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "account lookup failed")
 		}
 		return true
 	}
@@ -186,7 +186,7 @@ func (h *Handler) handleAccountStatusChange(w http.ResponseWriter, r *http.Reque
 		}
 		canceled, cancelErr := h.closureBilling.CancelForAccountSuspension(r.Context(), targetID)
 		if cancelErr != nil {
-			httputil.LogAndWriteErr(w, cancelErr, http.StatusBadGateway,
+			httputil.LogAndWriteErrForRequest(w, r, cancelErr, http.StatusBadGateway,
 				"could not stop their subscription, so the account was not suspended")
 			return
 		}
@@ -205,15 +205,15 @@ func (h *Handler) handleAccountStatusChange(w http.ResponseWriter, r *http.Reque
 		case errors.Is(err, errAccountNotFound):
 			httputil.WriteErr(w, http.StatusNotFound, "not found")
 		case errors.Is(err, errAccountLookupFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "account lookup failed")
 		case errors.Is(err, errAccountSafetyFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "admin safety check failed")
 		case errors.Is(err, errAccountSecFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account security update failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "account security update failed")
 		case errors.Is(err, errAccountAuditFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; account was not changed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit write failed; account was not changed")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account status update failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "account status update failed")
 		}
 		return
 	}

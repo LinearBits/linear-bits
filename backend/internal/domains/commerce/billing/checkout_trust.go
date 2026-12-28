@@ -78,6 +78,6 @@ func (h *Handler) stampCheckoutConsent(ctx context.Context, profileID string, se
 		return
 	}
 	if err := h.terms.RecordTermsAcceptance(ctx, profileID, "checkout"); err != nil {
-		slog.Warn("billing: checkout consent not recorded", "profile", profileID, "session", sess.ID, "error", err)
+		slog.WarnContext(ctx, "billing: checkout consent not recorded", "profile", profileID, "session", sess.ID, "error", err)
 	}
 }
