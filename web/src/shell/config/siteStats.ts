@@ -22,8 +22,12 @@ export type SiteStats = Readonly<{
   freeCount: number;
   /** Interactive mind-map topics. */
   mindMapCount: number;
-  /** BigO City districts: one cast guide per data-structure world. */
+  /** BigO City cast data-structure worlds: one cast guide per data structure (`MEMORY_DISTRICTS`). */
   districtCount: number;
+  /** BigO City character guides (`BIGO_CITY_CAST_IDS`). */
+  castGuideCount: number;
+  /** Interactive 3D BigO City districts in `@linearbits/rooms-3d` (`BIG_O_CITY.rooms`). */
+  city3dDistrictCount: number;
 }>;
 
 /** Authored plugins less the retired same-problem twins (migration 375). */
@@ -32,6 +36,11 @@ export const LIBRARY_PROBLEM_COUNT_FALLBACK =
 /** Every published problem is free by default before the live catalog arrives. */
 export const FREE_PROBLEM_COUNT_FALLBACK = LIBRARY_PROBLEM_COUNT_FALLBACK;
 export const DISTRICT_COUNT = BIGO_CITY_CAST_IDS.length;
+/**
+ * Boot-safe count of interactive 3D rooms in `packages/rooms-3d/src/data/big-o-city.json`
+ * (`BIG_O_CITY.rooms.length`). Kept out of the boot bundle and pinned in `siteStats.test.ts`.
+ */
+export const CITY_3D_DISTRICT_COUNT = 16;
 const MIND_MAP_COUNT = MIND_MAP_TOPIC_COUNT;
 
 /** Unique published problems in an API catalog; the build constant otherwise. */
@@ -71,6 +80,8 @@ export function siteStatsFromCatalog(catalog: Pick<Catalog, 'items'>): SiteStats
     freeCount: freeProblemCount(catalog),
     mindMapCount: MIND_MAP_COUNT,
     districtCount: DISTRICT_COUNT,
+    castGuideCount: DISTRICT_COUNT,
+    city3dDistrictCount: CITY_3D_DISTRICT_COUNT,
   };
 }
 

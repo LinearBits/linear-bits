@@ -1,8 +1,10 @@
 /**
  * @vitest-environment happy-dom
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BIG_O_CITY } from '@linearbits/rooms-3d/big-o-city/world';
+import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
 
 const apiMocks = vi.hoisted(() => ({
   startCheckout: vi.fn(),
@@ -233,5 +235,67 @@ describe('Artistic Memory-First Landing Showcase (/) & session awareness', () =>
 
     fireEvent.click(screen.getByRole('link', { name: 'Explore curriculum' }));
     expect(scrollSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('routes Two Sum hash-map CTAs to prep-arrays-two-sum and distinguishes 11 cast guides from 16 3D districts', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ enabled: false, plans: [] }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
+    const matchMediaSpy = vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query === '(prefers-reduced-motion: reduce)',
+          media: query,
+          onchange: null,
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+
+    try {
+      await act(async () => {
+        render(<CompanySitePage />);
+      });
+
+      // Lower CTA promises the Two Sum hash-map room and must open prep-arrays-two-sum,
+      // not two-sum-sorted (Two Sum II / opposing two pointers).
+      const lowerCtaHeading = screen.getByRole('heading', {
+        name: /Lock in your first invariant right now/i,
+      });
+      const lowerCtaBand = lowerCtaHeading.closest('.lbx-cta') as HTMLElement;
+      expect(lowerCtaBand.textContent).toContain('Two Sum room');
+      expect(lowerCtaBand.textContent).toContain('hash-map trace');
+      expect(
+        within(lowerCtaBand)
+          .getByRole('link', { name: /Start learning free/i })
+          .getAttribute('href'),
+      ).toBe('/learn/studio?item=prep-arrays-two-sum');
+
+      // Animation showcase Two Sum link must also open Two Sum (hash map) visualize mode.
+      expect(
+        screen.getByRole('link', { name: /Step Two Sum live in Studio/i }).getAttribute('href'),
+      ).toBe('/learn/studio?item=prep-arrays-two-sum&mode=visualize&focus=problem');
+
+      // Hero BigO City stat & 3D palace teaser match the 16 interactive 3D Big O City districts,
+      // while the Act III cast card counts the 11 character guides.
+      const heroSection = document.getElementById('top') as HTMLElement;
+      expect(within(heroSection).getByText(`${BIG_O_CITY.rooms.length} 3D districts`)).toBeTruthy();
+
+      const memorySection = document.getElementById('memory-language') as HTMLElement;
+      expect(within(memorySection).getByText(`${BIGO_CITY_CAST_IDS.length} guides`)).toBeTruthy();
+      expect(
+        within(memorySection).getByText(
+          new RegExp(`${BIG_O_CITY.rooms.length} interactive 3D districts`),
+        ),
+      ).toBeTruthy();
+    } finally {
+      matchMediaSpy.mockRestore();
+    }
   });
 });

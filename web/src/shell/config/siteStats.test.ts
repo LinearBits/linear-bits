@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { BIG_O_CITY } from '@linearbits/rooms-3d/big-o-city/world';
 import type { Catalog } from '@/content/catalog';
 import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
 import {
+  CITY_3D_DISTRICT_COUNT,
   DISTRICT_COUNT,
   LIBRARY_PROBLEM_COUNT_FALLBACK,
   libraryProblemCount,
@@ -32,8 +34,13 @@ describe('siteStats', () => {
     expect(LIBRARY_PROBLEM_COUNT_FALLBACK).toBe(373);
   });
 
-  it('has one district per cast guide', () => {
+  it('separates the 11 cast guides/worlds from the 16 interactive 3D BigO City districts', () => {
+    const stats = siteStatsFromCatalog(catalogOf([]));
     expect(DISTRICT_COUNT).toBe(BIGO_CITY_CAST_IDS.length);
-    expect(siteStatsFromCatalog(catalogOf([])).districtCount).toBe(DISTRICT_COUNT);
+    expect(stats.districtCount).toBe(DISTRICT_COUNT);
+    expect(stats.castGuideCount).toBe(BIGO_CITY_CAST_IDS.length);
+    expect(CITY_3D_DISTRICT_COUNT).toBe(BIG_O_CITY.rooms.length);
+    expect(stats.city3dDistrictCount).toBe(BIG_O_CITY.rooms.length);
+    expect(stats.city3dDistrictCount).not.toBe(stats.castGuideCount);
   });
 });

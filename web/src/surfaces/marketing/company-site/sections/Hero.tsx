@@ -11,9 +11,9 @@ import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 
 export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
-  const { problemCount, districtCount } = useSiteStats();
+  const { problemCount, city3dDistrictCount } = useSiteStats();
   const animatedProblems = useAnimatedCount(problemCount);
-  const animatedDistricts = useAnimatedCount(districtCount);
+  const animatedCity3dDistricts = useAnimatedCount(city3dDistrictCount);
   const [motionPaused, setMotionPaused] = useState(false);
 
   const learnPrimaryHref = viewer.continueItem
@@ -131,11 +131,11 @@ export function Hero({ viewer }: { readonly viewer: LandingViewerState }) {
                   </dd>
                 </div>
               )}
-              {districtCount > 0 && (
+              {city3dDistrictCount > 0 && (
                 <div className="lbx-stat lbx-stat--violet">
                   <dt>BigO City</dt>
                   <dd>
-                    <strong>{countLabel(animatedDistricts, 'district')}</strong>
+                    <strong>{countLabel(animatedCity3dDistricts, '3D district')}</strong>
                   </dd>
                 </div>
               )}

@@ -112,7 +112,7 @@ export function CallToAction({ viewer }: { readonly viewer: LandingViewerState }
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <LandingLink
-              href="/learn/studio?item=two-sum-sorted"
+              href="/learn/studio?item=prep-arrays-two-sum"
               className="lb-btn lb-btn--primary lbx-btn-glow"
             >
               <span>Start learning free</span>

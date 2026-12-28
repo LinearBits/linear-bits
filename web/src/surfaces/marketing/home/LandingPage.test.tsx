@@ -3,6 +3,8 @@
  */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
+import { HOME_HREFS } from './homeContent';
 
 const navMocks = vi.hoisted(() => ({
   enterBrowse: vi.fn(),
@@ -113,6 +115,10 @@ describe('Level 2 Learn LandingPage (/home)', () => {
     expect(screen.getAllByRole('link', { name: /Animation Hub/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /BigO City/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole('link', { name: /Courses/i }).length).toBeGreaterThan(0);
+    expect(screen.getByText(`${BIGO_CITY_CAST_IDS.length} cast guides`)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /Watch Two Sum replay/i }).getAttribute('href')).toBe(
+      HOME_HREFS.replay,
+    );
 
     // Retired essay guide links are gone
     expect(screen.queryByRole('link', { name: /Why you forget/i })).toBeNull();

@@ -19,6 +19,7 @@ import {
 } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 import { BIGO_CITY_CAST_SUMMARY } from './city/bigOCityCastSummary';
+import { HOME_HREFS } from './homeContent';
 
 const SORT_STEPS = [
   { bars: [68, 32, 84, 46, 58], active: [0, 1] as const, note: 'Compare 68 and 32 → swap left.' },
@@ -39,7 +40,7 @@ const LAB_ITEMS = [
 ] as const;
 
 export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewerState }) {
-  const { districtCount, problemCount } = useSiteStats();
+  const { castGuideCount, problemCount } = useSiteStats();
   const [sortStep, setSortStep] = useState(0);
   const cast = BIGO_CITY_CAST_SUMMARY.slice(0, 6);
   const currentSort = SORT_STEPS[sortStep] ?? SORT_STEPS[0];
@@ -69,7 +70,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                   Memory Language &amp; BigO City
                 </span>
                 <span className="text-xs text-foreground-lighter">
-                  {countLabel(districtCount, 'district')}
+                  {countLabel(castGuideCount, 'cast guide')}
                 </span>
               </div>
               <h3 className="text-lg font-bold text-foreground">
@@ -239,7 +240,7 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
                 <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </LandingLink>
               <LandingLink
-                href="/learn/studio?item=two-sum-sorted&mode=visualize&focus=problem"
+                href={HOME_HREFS.replay}
                 className="font-medium text-foreground-light hover:text-foreground"
               >
                 Watch Two Sum replay →
