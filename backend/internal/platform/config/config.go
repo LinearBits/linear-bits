@@ -82,6 +82,9 @@ type Config struct {
 	// MCPRegistryAuth is optional HTTP domain verification text served at
 	// /.well-known/mcp-registry-auth (e.g. `v=MCPv1; k=ed25519; p=<base64>`).
 	MCPRegistryAuth string
+	// InternalServiceJWTSecret enables /api/internal/v1/* for standalone
+	// Learn, ERP, and Jobs services using shared/serviceauth HS256 JWTs.
+	InternalServiceJWTSecret string
 
 	// Embedded Linear Jobs subsystem configuration.
 	// JobsEnabledMode is "true" (must boot), "false" (disabled / lean mode), or
@@ -210,6 +213,7 @@ func LoadFrom(get Lookup) Config {
 	cfg.RunnerSessionSecret = strings.TrimSpace(get("RUNNER_SESSION_SECRET"))
 	cfg.CodeRunnerDisabled = envEnabled(get, "CODE_RUNNER_DISABLED")
 	cfg.MCPRegistryAuth = strings.TrimSpace(get("MCP_REGISTRY_AUTH"))
+	cfg.InternalServiceJWTSecret = strings.TrimSpace(get("INTERNAL_SERVICE_JWT_SECRET"))
 	cfg.JobsEnabledMode = parseERPEnabledMode(get("JOBS_ENABLED"))
 	cfg.JobsPrivateWorkspace = loadJobsPrivateWorkspace(get)
 	cfg.JobsHostedEmbeddingsMode = parseERPEnabledMode(get("JOBS_HOSTED_EMBEDDINGS"))

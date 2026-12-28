@@ -1,0 +1,354 @@
+package app
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/domains/enterprise/erpbridge"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	"github.com/LinearBits/linear-bits/shared/serviceauth"
+)
+
+type internalUserFileStoreAdapter struct {
+	jobsUserFileStoreAdapter
+}
+
+func (a internalUserFileStoreAdapter) UpsertResumeOriginalFile(ctx context.Context, file jobcontract.UserFile) (string, error) {
+	return a.repo.UpsertResumeOriginalFile(ctx, profile.UserFile{
+		ID:             file.ID,
+		OwnerProfileID: file.OwnerProfileID,
+		Purpose:        file.Purpose,
+		StorageKey:     file.StorageKey,
+		FileName:       file.FileName,
+		ContentType:    file.ContentType,
+		SizeBytes:      file.SizeBytes,
+		SHA256:         file.SHA256,
+		CreatedAt:      file.CreatedAt,
+	})
+}
+
+func (a internalUserFileStoreAdapter) DeleteUserFileReturningKey(ctx context.Context, fileID, ownerID string) (string, bool, error) {
+	return a.repo.DeleteUserFileReturningKey(ctx, fileID, ownerID)
+}
+
+func (a internalUserFileStoreAdapter) PurgeExpiredUserFile(ctx context.Context, fileID, purpose string, before time.Time) (bool, error) {
+	return a.repo.PurgeExpiredUserFile(ctx, fileID, purpose, before)
+}
+
+func openInternalAPIHandler(
+	cfg config.CoreConfig,
+	authSvc *auth.Handler,
+	profileRepo *profile.Repository,
+	learningRepo *learning.Repository,
+	credentialRepo *credential.Repository,
+	entEngine *entitlement.Engine,
+	techskillsHandler *techskills.Handler,
+	events *domainevents.Bus,
+) (*internalAPIHandler, error) {
+	secret := strings.TrimSpace(cfg.InternalServiceJWTSecret)
+	if secret == "" {
+		return nil, nil
+	}
+	verifier, err := serviceauth.NewVerifier(secret, "linear-core", []string{"linear-jobs", "linear-erp", "linear-learn"})
+	if err != nil {
+		return nil, err
+	}
+	var resolver func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error)
+	if authSvc != nil {
+		padRes := erpbridge.NewPadSessionResolver(authSvc)
+		resolver = func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error) {
+			req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
+			if reqErr != nil {
+				return nil, reqErr
+			}
+			if strings.TrimSpace(cookieHeader) != "" {
+				req.Header.Set("Cookie", cookieHeader)
+			}
+			ident, _, _ := padRes(ctx, req)
+			return ident, nil
+		}
+	}
+	var publish func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
+	if events != nil {
+		publish = func(_ context.Context, eventType, tenantID, entityID string, _ map[string]any) error {
+			domainevents.Publish(events, domainevents.ERPDomainEvent, "", domainevents.ERPDomainEventPayload{
+				EventType: eventType,
+				TenantID:  tenantID,
+				EntityID:  entityID,
+			})
+			return nil
+		}
+	}
+	var studyEvents studyEventCounter
+	if learningRepo != nil {
+		studyEvents = learningRepo
+	}
+	var userFiles jobcontract.UserFileStorePort
+	if profileRepo != nil {
+		userFiles = internalUserFileStoreAdapter{jobsUserFileStoreAdapter{repo: profileRepo}}
+	}
+	return newInternalAPIHandler(InternalCoreDeps{
+		Verifier:         verifier,
+		Profiles:         newJobsProfileLookupAdapter(profileRepo),
+		ProfileSnapshots: newJobsProfileStoreAdapter(profileRepo),
+		UserFiles:        userFiles,
+		LearningEvidence: newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
+		SkillPrep:        newJobsTechSkillsAdapter(techskillsHandler),
+		Entitlements:     newJobsEntitlementAdapter(entEngine),
+		ResolveSession:   resolver,
+		PublishERPEvent:  publish,
+	}), nil
+}
+
+// InternalCoreDeps supplies transport-agnostic ports backing /api/internal/v1/*
+// so standalone ERP and Jobs services can call Core Platform over HTTP with
+// short-lived HS256 serviceauth JWTs.
+type InternalCoreDeps struct {
+	Verifier         *serviceauth.Verifier
+	Profiles         jobcontract.ProfileLookupPort
+	ProfileSnapshots interface {
+		ProfileByID(ctx context.Context, id string) (*jobcontract.Profile, error)
+	}
+	UserFiles        jobcontract.UserFileStorePort
+	LearningEvidence jobcontract.LearningEvidencePort
+	SkillPrep        jobcontract.SkillPrepProvider
+	Entitlements     jobcontract.EntitlementEngine
+	ResolveSession   func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error)
+	PublishERPEvent  func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
+	RevenuePostings  func(ctx context.Context, limit int) ([]erpcontract.PlatformRevenuePosting, error)
+}
+
+// internalAPIHandler serves /api/internal/v1/* behind serviceauth.Middleware.
+type internalAPIHandler struct {
+	deps InternalCoreDeps
+}
+
+func newInternalAPIHandler(deps InternalCoreDeps) *internalAPIHandler {
+	if deps.Verifier == nil {
+		return nil
+	}
+	return &internalAPIHandler{deps: deps}
+}
+
+func (h *internalAPIHandler) Mount(mux *http.ServeMux) {
+	if h == nil || h.deps.Verifier == nil {
+		return
+	}
+	inner := http.NewServeMux()
+	// ERP -> Core
+	inner.HandleFunc("POST /api/internal/v1/auth/resolve-session", h.handleResolveSession)
+	inner.HandleFunc("POST /api/internal/v1/events/erp", h.handlePublishERPEvent)
+	inner.HandleFunc("GET /api/internal/v1/billing/revenue-postings", h.handleListRevenuePostings)
+	// Jobs -> Core (Profiles)
+	inner.HandleFunc("GET /api/internal/v1/profiles/by-verified-email", h.handleProfileByVerifiedEmail)
+	inner.HandleFunc("GET /api/internal/v1/profiles/with-email", h.handleProfilesWithEmail)
+	inner.HandleFunc("GET /api/internal/v1/profiles/search", h.handleSearchProfiles)
+	inner.HandleFunc("POST /api/internal/v1/profiles/summaries", h.handleProfileSummaries)
+	inner.HandleFunc("GET /api/internal/v1/profiles/{id}/summary", h.handleProfileSummary)
+	inner.HandleFunc("GET /api/internal/v1/profiles/{id}", h.handleProfileByID)
+	// Jobs -> Learn evidence
+	inner.HandleFunc("GET /api/internal/v1/learn/profiles/{id}/credentials", h.handleProfileCredentials)
+	inner.HandleFunc("GET /api/internal/v1/learn/profiles/{id}/portfolio-progress", h.handlePortfolioProgress)
+	inner.HandleFunc("GET /api/internal/v1/learn/profiles/{id}/weekly-progress", h.handleWeeklyProgress)
+	inner.HandleFunc("POST /api/internal/v1/learn/skill-prep", h.handleSkillPrep)
+	// Jobs -> User files
+	inner.HandleFunc("PUT /api/internal/v1/user-files/resume-original", h.handleUpsertResumeOriginal)
+	inner.HandleFunc("GET /api/internal/v1/user-files/expired", h.handleListExpiredFiles)
+	inner.HandleFunc("GET /api/internal/v1/user-files", h.handleListUserFileKeys)
+	inner.HandleFunc("GET /api/internal/v1/user-files/{id}", h.handleGetUserFile)
+	inner.HandleFunc("DELETE /api/internal/v1/user-files/{id}", h.handleDeleteUserFile)
+	inner.HandleFunc("POST /api/internal/v1/user-files/{id}/purge", h.handlePurgeUserFile)
+	// Jobs -> Entitlements
+	inner.HandleFunc("POST /api/internal/v1/entitlements/require", h.handleRequireEntitlement)
+	inner.HandleFunc("POST /api/internal/v1/entitlements/allowance", h.handleAllowanceFor)
+	inner.HandleFunc("POST /api/internal/v1/entitlements/spend", h.handleSpendAllowance)
+	inner.HandleFunc("POST /api/internal/v1/entitlements/refund", h.handleRefundAllowance)
+
+	guarded := serviceauth.Middleware(h.deps.Verifier, func(w http.ResponseWriter, r *http.Request, _ error) {
+		httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "invalid_service_token", "valid service token required")
+	})(inner)
+	mux.Handle("/api/internal/v1/", guarded)
+}
+
+func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http.Request) {
+	if h.deps.ResolveSession == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "session resolver unavailable")
+		return
+	}
+	var req struct {
+		Cookie string `json:"cookie"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid request body")
+		return
+	}
+	ident, err := h.deps.ResolveSession(r.Context(), req.Cookie)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "session lookup failed")
+		return
+	}
+	if ident == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "unauthorized", "no valid session")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, ident)
+}
+
+func (h *internalAPIHandler) handlePublishERPEvent(w http.ResponseWriter, r *http.Request) {
+	if h.deps.PublishERPEvent == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "event bus unavailable")
+		return
+	}
+	var req struct {
+		EventType string         `json:"event_type"`
+		TenantID  string         `json:"tenant_id"`
+		EntityID  string         `json:"entity_id"`
+		Payload   map[string]any `json:"payload"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 64<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid event payload")
+		return
+	}
+	if err := h.deps.PublishERPEvent(r.Context(), req.EventType, req.TenantID, req.EntityID, req.Payload); err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "event publish failed")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *internalAPIHandler) handleListRevenuePostings(w http.ResponseWriter, r *http.Request) {
+	if h.deps.RevenuePostings == nil {
+		httputil.WriteJSON(w, http.StatusOK, []erpcontract.PlatformRevenuePosting{})
+		return
+	}
+	limit := parseIntQuery(r, "limit", 100, 1, 500)
+	rows, err := h.deps.RevenuePostings(r.Context(), limit)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revenue postings failed")
+		return
+	}
+	if rows == nil {
+		rows = []erpcontract.PlatformRevenuePosting{}
+	}
+	httputil.WriteJSON(w, http.StatusOK, rows)
+}
+
+func (h *internalAPIHandler) handleProfileSummary(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Profiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "profile port unavailable")
+		return
+	}
+	out, err := h.deps.Profiles.ProfileSummaryByID(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile lookup failed")
+		return
+	}
+	if out == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "not_found", "profile not found")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleProfileSummaries(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Profiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "profile port unavailable")
+		return
+	}
+	var req struct {
+		IDs []string `json:"ids"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 64<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid request body")
+		return
+	}
+	out, err := h.deps.Profiles.ProfileSummariesByIDs(r.Context(), req.IDs)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile summaries failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleProfileByVerifiedEmail(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Profiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "profile port unavailable")
+		return
+	}
+	out, err := h.deps.Profiles.ProfileSummaryByVerifiedEmail(r.Context(), strings.TrimSpace(r.URL.Query().Get("email")))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile lookup failed")
+		return
+	}
+	if out == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "not_found", "profile not found")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleProfilesWithEmail(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Profiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "profile port unavailable")
+		return
+	}
+	limit := parseIntQuery(r, "limit", 50, 1, 500)
+	out, err := h.deps.Profiles.ListProfileSummariesWithEmail(r.Context(), r.URL.Query().Get("after_id"), limit)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile list failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleSearchProfiles(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Profiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "profile port unavailable")
+		return
+	}
+	q := r.URL.Query().Get("q")
+	limit := parseIntQuery(r, "limit", 25, 1, 200)
+	var (
+		out []string
+		err error
+	)
+	if r.URL.Query().Get("email_only") == "1" {
+		out, err = h.deps.Profiles.ListProfileIDsMatchingEmail(r.Context(), q, limit)
+	} else {
+		out, err = h.deps.Profiles.ListProfileIDsMatchingNameOrEmail(r.Context(), q, limit)
+	}
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile search failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleProfileByID(w http.ResponseWriter, r *http.Request) {
+	if h.deps.ProfileSnapshots == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "profile snapshots unavailable")
+		return
+	}
+	out, err := h.deps.ProfileSnapshots.ProfileByID(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile lookup failed")
+		return
+	}
+	if out == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "not_found", "profile not found")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}

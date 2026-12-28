@@ -108,6 +108,7 @@ type Service struct {
 	people          *people.Handler
 	notifications   *notifications.Handler
 	mcpHandler      *hostmcp.Handler
+	internalAPI     *internalAPIHandler
 
 	notifyEmail     *notificationemail.Worker
 	reviewDigest    *reminders.ReviewDigestWorker
@@ -382,6 +383,14 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
+	internalAPI, err := openInternalAPIHandler(
+		cfg.Core(), identity.authSvc, identity.profileRepo,
+		learnBundle.learningRepo, learnBundle.credRepo, identity.entEngine,
+		learnBundle.techskillsHandler, events,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("internal API: %w", err)
+	}
 	cleanup = append(cleanup, func() {
 		closeCtx, cancel := context.WithTimeout(context.Background(), ERPCloseTimeout)
 		defer cancel()
@@ -411,6 +420,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		people:          peopleHandler,
 		notifications:   notificationsHandler,
 		mcpHandler:      mcpHandler,
+		internalAPI:     internalAPI,
 		prep:            learnBundle.prepHandler,
 		learning:        learnBundle.learningHandler,
 		voiceclone:      careerBundle.voicecloneHandler,

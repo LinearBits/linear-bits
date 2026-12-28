@@ -1,0 +1,312 @@
+package app
+
+import (
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
+)
+
+func (h *internalAPIHandler) handleProfileCredentials(w http.ResponseWriter, r *http.Request) {
+	if h.deps.LearningEvidence == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "learning evidence unavailable")
+		return
+	}
+	limit := parseIntQuery(r, "limit", 20, 1, 100)
+	out, err := h.deps.LearningEvidence.ListIssuedPublicCredentials(r.Context(), r.PathValue("id"), limit)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "credentials lookup failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handlePortfolioProgress(w http.ResponseWriter, r *http.Request) {
+	if h.deps.LearningEvidence == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "learning evidence unavailable")
+		return
+	}
+	out, err := h.deps.LearningEvidence.ResumePortfolioProgress(r.Context(), r.PathValue("id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "portfolio progress failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleWeeklyProgress(w http.ResponseWriter, r *http.Request) {
+	if h.deps.LearningEvidence == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "learning evidence unavailable")
+		return
+	}
+	since, err := time.Parse(time.RFC3339, r.URL.Query().Get("since"))
+	if err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_since", "since must be RFC3339")
+		return
+	}
+	until, err := time.Parse(time.RFC3339, r.URL.Query().Get("until"))
+	if err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_until", "until must be RFC3339")
+		return
+	}
+	out, err := h.deps.LearningEvidence.WeeklyLearningProgress(r.Context(), r.PathValue("id"), since, until)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "weekly progress failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleSkillPrep(w http.ResponseWriter, r *http.Request) {
+	if h.deps.SkillPrep == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "skill prep provider unavailable")
+		return
+	}
+	var req jobcontract.SkillPrepRequest
+	if err := httputil.DecodeStrictJSON(w, r, &req, 64<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid skill-prep request")
+		return
+	}
+	out, err := h.deps.SkillPrep.BuildSkillPrep(r.Context(), req)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "skill prep failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleUpsertResumeOriginal(w http.ResponseWriter, r *http.Request) {
+	if h.deps.UserFiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "user files port unavailable")
+		return
+	}
+	var file jobcontract.UserFile
+	if err := httputil.DecodeStrictJSON(w, r, &file, 64<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid file payload")
+		return
+	}
+	id, err := h.deps.UserFiles.UpsertResumeOriginalFile(r.Context(), file)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file upsert failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		ID string `json:"id"`
+	}{ID: id})
+}
+
+func (h *internalAPIHandler) handleGetUserFile(w http.ResponseWriter, r *http.Request) {
+	if h.deps.UserFiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "user files port unavailable")
+		return
+	}
+	out, err := h.deps.UserFiles.GetUserFileByIDAndOwner(r.Context(), r.PathValue("id"), r.URL.Query().Get("owner_id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file lookup failed")
+		return
+	}
+	if out == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "not_found", "file not found")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleDeleteUserFile(w http.ResponseWriter, r *http.Request) {
+	if h.deps.UserFiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "user files port unavailable")
+		return
+	}
+	key, deleted, err := h.deps.UserFiles.DeleteUserFileReturningKey(r.Context(), r.PathValue("id"), r.URL.Query().Get("owner_id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file delete failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		StorageKey string `json:"storage_key"`
+		Deleted    bool   `json:"deleted"`
+	}{StorageKey: key, Deleted: deleted})
+}
+
+func (h *internalAPIHandler) handleListUserFileKeys(w http.ResponseWriter, r *http.Request) {
+	if h.deps.UserFiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "user files port unavailable")
+		return
+	}
+	out, err := h.deps.UserFiles.ListUserFileKeysByOwner(r.Context(), r.URL.Query().Get("owner_id"))
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file list failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handleListExpiredFiles(w http.ResponseWriter, r *http.Request) {
+	if h.deps.UserFiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "user files port unavailable")
+		return
+	}
+	before, err := time.Parse(time.RFC3339, r.URL.Query().Get("before"))
+	if err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_before", "before must be RFC3339")
+		return
+	}
+	limit := parseIntQuery(r, "limit", 50, 1, 500)
+	out, err := h.deps.UserFiles.ListUserFilesByPurposeBefore(r.Context(), r.URL.Query().Get("purpose"), before, r.URL.Query().Get("after_id"), limit)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "expired files lookup failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, out)
+}
+
+func (h *internalAPIHandler) handlePurgeUserFile(w http.ResponseWriter, r *http.Request) {
+	if h.deps.UserFiles == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "user files port unavailable")
+		return
+	}
+	var req struct {
+		Purpose string `json:"purpose"`
+		Before  string `json:"before"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid purge payload")
+		return
+	}
+	before, err := time.Parse(time.RFC3339, req.Before)
+	if err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_before", "before must be RFC3339")
+		return
+	}
+	purged, err := h.deps.UserFiles.PurgeExpiredUserFile(r.Context(), r.PathValue("id"), req.Purpose, before)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file purge failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		Purged bool `json:"purged"`
+	}{Purged: purged})
+}
+
+func (h *internalAPIHandler) handleRequireEntitlement(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Entitlements == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")
+		return
+	}
+	var req struct {
+		Opts jobcontract.ResolveOptions `json:"opts"`
+		Flag string                     `json:"flag"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid entitlement request")
+		return
+	}
+	status, msg := h.deps.Entitlements.Require(r.Context(), req.Opts, req.Flag)
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		Status  int    `json:"status"`
+		Message string `json:"message"`
+	}{Status: status, Message: msg})
+}
+
+func (h *internalAPIHandler) handleAllowanceFor(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Entitlements == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")
+		return
+	}
+	var req struct {
+		Opts     jobcontract.ResolveOptions `json:"opts"`
+		MeterKey string                     `json:"meter_key"`
+		Now      string                     `json:"now"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid allowance request")
+		return
+	}
+	now, err := time.Parse(time.RFC3339Nano, req.Now)
+	if err != nil {
+		now = time.Now().UTC()
+	}
+	allowance, found, err := h.deps.Entitlements.AllowanceFor(r.Context(), req.Opts, req.MeterKey, now)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "allowance lookup failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		Allowance jobcontract.Allowance `json:"allowance"`
+		Found     bool                  `json:"found"`
+	}{Allowance: allowance, Found: found})
+}
+
+func (h *internalAPIHandler) handleSpendAllowance(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Entitlements == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")
+		return
+	}
+	var req struct {
+		Opts     jobcontract.ResolveOptions `json:"opts"`
+		MeterKey string                     `json:"meter_key"`
+		Amount   int                        `json:"amount"`
+		Reason   string                     `json:"reason"`
+		SpendRef string                     `json:"spend_ref"`
+		Now      string                     `json:"now"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid spend request")
+		return
+	}
+	now, err := time.Parse(time.RFC3339Nano, req.Now)
+	if err != nil {
+		now = time.Now().UTC()
+	}
+	allowance, allowed, replayed, err := h.deps.Entitlements.SpendAllowance(r.Context(), req.Opts, req.MeterKey, req.Amount, req.Reason, req.SpendRef, now)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "spend allowance failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		Allowance jobcontract.Allowance `json:"allowance"`
+		Allowed   bool                  `json:"allowed"`
+		Replayed  bool                  `json:"replayed"`
+	}{Allowance: allowance, Allowed: allowed, Replayed: replayed})
+}
+
+func (h *internalAPIHandler) handleRefundAllowance(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Entitlements == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")
+		return
+	}
+	var req struct {
+		ProfileID string `json:"profile_id"`
+		MeterKey  string `json:"meter_key"`
+		Amount    int    `json:"amount"`
+		Reason    string `json:"reason"`
+		RefID     string `json:"ref_id"`
+	}
+	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid refund request")
+		return
+	}
+	bal, err := h.deps.Entitlements.Refund(r.Context(), req.ProfileID, req.MeterKey, req.Amount, req.Reason, req.RefID)
+	if err != nil {
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "refund failed")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		Balance int `json:"balance"`
+	}{Balance: bal})
+}
+
+func parseIntQuery(r *http.Request, key string, fallback, lo, hi int) int {
+	raw := strings.TrimSpace(r.URL.Query().Get(key))
+	if raw == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil {
+		return fallback
+	}
+	return min(max(n, lo), hi)
+}
