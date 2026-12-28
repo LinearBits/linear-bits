@@ -120,7 +120,8 @@ vi.mock('@/surfaces/learning/panels/problem/useOverviewView', () => ({
   useOverviewView: () => ['animate', vi.fn()],
 }));
 
-import { ProblemPage, ProblemPageHeader } from './ProblemPage';
+import { ProblemPage } from './ProblemPage';
+import { ProblemPageHeader } from './ProblemPageHeader';
 
 describe('ProblemPageHeader save toggle', () => {
   afterEach(() => vi.useRealTimers());
@@ -212,7 +213,7 @@ describe('ProblemPage mobile segmented views', () => {
     codeContent.reference = null;
   });
 
-  it('renders segmented view tabs on mobile screens and switches active views', () => {
+  it('renders segmented view tabs on mobile screens and switches active views', async () => {
     const mockPlugin = {
       meta: { static: false },
       run: vi.fn(),
@@ -239,7 +240,7 @@ describe('ProblemPage mobile segmented views', () => {
       />,
     );
 
-    const tablist = screen.getByRole('tablist', { name: 'Problem views' });
+    const tablist = await screen.findByRole('tablist', { name: 'Problem views' });
     expect(tablist).toBeTruthy();
 
     const statementTab = screen.getByRole('tab', { name: 'Statement' });
@@ -259,7 +260,7 @@ describe('ProblemPage mobile segmented views', () => {
     expect(visualizeTab.getAttribute('aria-selected')).toBe('false');
   });
 
-  it('falls back to Statement when the next problem has no tab for the last pick', () => {
+  it('falls back to Statement when the next problem has no tab for the last pick', async () => {
     const mockPlugin = {
       meta: { static: false },
       run: vi.fn(),
@@ -281,7 +282,7 @@ describe('ProblemPage mobile segmented views', () => {
         frames={[{ id: '1' }, { id: '2' }] as any}
       />,
     );
-    fireEvent.click(screen.getByRole('tab', { name: 'Code & Recall' }));
+    fireEvent.click(await screen.findByRole('tab', { name: 'Code & Recall' }));
 
     // A prefetched switch keeps the page mounted: no board and no source here.
     codeContent.reference = null;
