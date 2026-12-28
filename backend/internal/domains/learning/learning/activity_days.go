@@ -155,7 +155,7 @@ func (h *Handler) handleActivityPing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.activityDays.RecordActivityDay(r.Context(), p.ID, kind, time.Now()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
