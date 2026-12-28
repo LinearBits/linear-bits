@@ -51,6 +51,7 @@ interface MemoryAlphabetContentPanelsProps {
   onStorySavePreparationChange: (prepare: (() => boolean) | null) => void;
   onStoryDraftDirtyChange: (dirty: boolean) => void;
   onSelectSpelledPeg: (id: string, queue?: readonly string[]) => void;
+  onStartBuilding: () => void;
   total: number;
   onGoToMode: (mode: Mode) => void;
 }
@@ -73,6 +74,7 @@ export function MemoryAlphabetContentPanels({
   onStorySavePreparationChange,
   onStoryDraftDirtyChange,
   onSelectSpelledPeg,
+  onStartBuilding,
   total,
   onGoToMode,
 }: MemoryAlphabetContentPanelsProps) {
@@ -200,9 +202,11 @@ export function MemoryAlphabetContentPanels({
                 <PegRules
                   chosenCount={total}
                   readyPictureCount={readyPictureCount}
-                  onAction={() =>
-                    onGoToMode(memoryAlphabetRulesDestination(total, readyPictureCount))
-                  }
+                  onAction={() => {
+                    const destination = memoryAlphabetRulesDestination(total, readyPictureCount);
+                    if (destination === 'build') onStartBuilding();
+                    else onGoToMode(destination);
+                  }}
                 />
               </Suspense>
             </div>

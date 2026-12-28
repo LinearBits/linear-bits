@@ -656,4 +656,52 @@ describe('Memory Alphabet studio', () => {
       Object.defineProperty(window, 'innerHeight', { configurable: true, value: prevHeight });
     }
   });
+
+  it.each(['Atlas', 'Recall', 'Focus'] as const)(
+    'opens the first peg picker when clicking Start building from How it works in %s mode',
+    async (boardLabel) => {
+      render(<MemoryAlphabetContent />);
+      fireEvent.click(screen.getByRole('radio', { name: boardLabel }));
+
+      fireEvent.click(screen.getByRole('tab', { name: 'How it works' }));
+      const rulesDrawer = screen.getByRole('dialog', { name: 'How it works' });
+      const startBuilding = await within(rulesDrawer).findByRole('button', {
+        name: 'Start building',
+      });
+      expect(within(rulesDrawer).getByText('Choose your first picture')).toBeTruthy();
+      expect(within(rulesDrawer).getByText('Start with the peg already open.')).toBeTruthy();
+
+      fireEvent.click(startBuilding);
+
+      expect(screen.queryByRole('dialog', { name: 'How it works' })).toBeNull();
+      expect(screen.getByRole('tab', { name: 'My alphabet' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+      expect(screen.getByRole('dialog', { name: 'Choose a picture for 0' })).toBeTruthy();
+      expect(document.getElementById('alphabet-card-n0')?.getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+    },
+  );
+
+  it('opens the next empty peg on Continue building from How it works, while closing the drawer leaves the picker closed', async () => {
+    render(<MemoryAlphabetContent />);
+
+    // Dismissing the drawer via Close does not pop open the picker.
+    fireEvent.click(screen.getByRole('tab', { name: 'How it works' }));
+    await screen.findByRole('button', { name: 'Start building' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close rules drawer' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Choosing 0 then clicking Continue building from How it works opens peg 1 (even if filtered out).
+    pick();
+    closePicker();
+    fireEvent.click(screen.getByRole('button', { name: 'Letters A–Z' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'How it works' }));
+    const continueBuilding = await screen.findByRole('button', { name: 'Continue building' });
+    fireEvent.click(continueBuilding);
+
+    expect(screen.queryByRole('dialog', { name: 'How it works' })).toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Choose a picture for 1' })).toBeTruthy();
+  });
 });

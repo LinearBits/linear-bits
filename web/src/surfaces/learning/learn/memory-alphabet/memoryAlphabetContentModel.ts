@@ -68,6 +68,20 @@ export function nextEmptyPeg(selectedId: string, choices: MemoryAlphabetChoices)
 }
 
 /**
+ * The peg to open when a Build CTA promises a peg ready to fill: keep the
+ * currently selected peg if it is still empty, otherwise advance to the next
+ * empty peg.
+ */
+export function startingEmptyPeg(
+  selectedId: string,
+  choices: MemoryAlphabetChoices,
+): Peg | undefined {
+  const current = ALL_PEGS.find((peg) => peg.id === selectedId);
+  if (current && !pegOption(current, choices[current.id])) return current;
+  return nextEmptyPeg(selectedId, choices) ?? firstUnchosenPeg(ALL_PEGS, choices);
+}
+
+/**
  * Roving-focus target for a key in a horizontal group, mirrored for
  * right-to-left text. Null when the key does not move focus.
  */
