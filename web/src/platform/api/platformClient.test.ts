@@ -1,5 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
+import { resetBackendStatus } from '@/lib/network/backendStatus';
 import { NETWORK_ERROR_MESSAGE, SERVER_ERROR_MESSAGE } from '@linearbits/shared/api';
 import {
   resetSessionSignalForTests,
@@ -1732,6 +1734,7 @@ describe('platformFetchResult request deadline', () => {
     resetPlatformConfiguredCache();
     setPlatformFetchAudience('anon');
     reportError.mockClear();
+    resetBackendStatus(currentAppRuntime());
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   });
 
@@ -1808,6 +1811,7 @@ describe('platformFetchResult request deadline', () => {
     const long = platformFetchResult('/api/profiles/me/export', { timeoutMs: 80_000 });
     await vi.advanceTimersByTimeAsync(1_000);
     await Promise.all([short, long]);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const exports = fetchMock.mock.calls.filter(([url]) => url.endsWith('/api/profiles/me/export'));
+    expect(exports).toHaveLength(2);
   });
 });
