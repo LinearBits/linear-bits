@@ -11,7 +11,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mcp"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 type personalTokensResponse struct {
@@ -145,23 +145,23 @@ func (h *Handler) handleOverview(w http.ResponseWriter, r *http.Request) {
 		servers          []ExternalServer
 		recentAuditCount int
 	)
-	g, gCtx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("mcp.overview.apps", func(gCtx context.Context) error {
 		var err error
 		apps, err = h.svc.store.ListConnectedApps(gCtx, p.ID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("mcp.overview.tokens", func(gCtx context.Context) error {
 		var err error
 		tokens, err = h.svc.store.ListPersonalTokens(gCtx, p.ID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("mcp.overview.servers", func(gCtx context.Context) error {
 		var err error
 		servers, err = h.svc.store.ListExternalServers(gCtx, p.ID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("mcp.overview.audit_count", func(gCtx context.Context) error {
 		if counter, ok := h.svc.store.(interface {
 			CountRecentAuditLogs(ctx context.Context, profileID string, limit int) (int, error)
 		}); ok {

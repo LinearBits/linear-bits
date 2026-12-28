@@ -1,6 +1,7 @@
 package admin
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"strings"
@@ -8,7 +9,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 func (h *Handler) registerSearchRoutes(mux httproute.Router) {
@@ -102,11 +103,11 @@ func (h *Handler) handleGlobalSearch(w http.ResponseWriter, r *http.Request) {
 	// summing their latencies. Results are merged in resource order below, so
 	// the ranking and the cap are the same as a sequential pass.
 	hits := make([][]searchHit, len(queries))
-	var group errgroup.Group
+	group, _ := safe.NewErrGroup(r.Context())
 	group.SetLimit(globalSearchParallelism)
 	for i, rq := range queries {
-		group.Go(func() error {
-			hits[i] = h.searchResource(r.Context(), rq.def, rq.query, pattern)
+		group.Go("admin.search."+rq.def.Name, func(gctx context.Context) error {
+			hits[i] = h.searchResource(gctx, rq.def, rq.query, pattern)
 			return nil
 		})
 	}

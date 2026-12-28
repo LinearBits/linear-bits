@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/connectkit"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -189,13 +189,13 @@ func (h *Handler) busyBetween(ctx context.Context, ownerID string, from, to time
 		booked   []Slot
 		external []Slot
 	)
-	g, gCtx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("calendly.booked", func(gCtx context.Context) error {
 		var err error
 		booked, err = h.repo.ConfirmedBookingsInRange(gCtx, ownerID, from, to)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("calendly.external_busy", func(gCtx context.Context) error {
 		external = h.externalBusy(gCtx, ownerID, from, to, fresh)
 		return nil
 	})

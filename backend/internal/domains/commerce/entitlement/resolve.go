@@ -13,8 +13,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgtype"
-	"golang.org/x/sync/errgroup"
 )
 
 const (
@@ -140,13 +140,13 @@ func (e *Engine) resolveUncached(ctx context.Context, opts entitlementkit.Resolv
 		addons []SubscriptionItem
 		grants []Grant
 	)
-	g, gCtx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("entitlement.addons", func(gCtx context.Context) error {
 		var err error
 		addons, err = e.listActiveAddons(gCtx, opts.ProfileID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("entitlement.grants", func(gCtx context.Context) error {
 		var err error
 		grants, err = e.listActiveGrants(gCtx, opts.ProfileID)
 		return err

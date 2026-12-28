@@ -7,8 +7,8 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgtype"
-	"golang.org/x/sync/errgroup"
 )
 
 func (r *Repository) ContentProblemByID(ctx context.Context, id string) (*ContentProblem, error) {
@@ -226,24 +226,24 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 		questions []qSrc
 		choices   []sqlcgen.LearnQuizChoice
 	)
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("content.problem_tags", func(gctx context.Context) error {
 		var err error
 		tags, err = r.q.ContentProblemTags(gctx, problemID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("content.problem_animations", func(gctx context.Context) error {
 		var err error
 		anims, err = r.problemAnimations(gctx, problemID)
 		return err
 	})
 	if includeSecrets {
-		g.Go(func() error {
+		g.Go("content.problem_solutions", func(gctx context.Context) error {
 			var err error
 			sols, err = r.q.ContentProblemSolutions(gctx, problemID)
 			return err
 		})
-		g.Go(func() error {
+		g.Go("content.problem_quiz_questions", func(gctx context.Context) error {
 			pid := pgtype.Text{String: problemID, Valid: true}
 			if admin {
 				aq, err := r.q.AdminContentProblemQuizQuestions(gctx, pid)
@@ -270,7 +270,7 @@ func (r *Repository) populateProblemDetails(ctx context.Context, p *ContentProbl
 			}
 			return nil
 		})
-		g.Go(func() error {
+		g.Go("content.problem_quiz_choices", func(gctx context.Context) error {
 			pid := pgtype.Text{String: problemID, Valid: true}
 			var err error
 			if admin {
