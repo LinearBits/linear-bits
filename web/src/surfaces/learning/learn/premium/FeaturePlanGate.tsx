@@ -24,8 +24,11 @@ export function FeaturePlanGate({
   bypass = false,
   headerTitle,
   wallHead,
+  onFollowDetails,
 }: {
   feature: FeatureKey;
+  /** Dismiss the containing dialog on same-tab navigation from the inline wall. */
+  onFollowDetails?: () => void;
   children: ReactNode;
   /**
    * Route walls only: names the tab while the wall stands in for a page whose
@@ -78,6 +81,7 @@ export function FeaturePlanGate({
         data-testid={`feature-plan-gate-${feature}`}
       >
         <PremiumFeatureUpsell
+          onFollowDetails={onFollowDetails}
           feature={feature}
           title={title ?? `${label} comes with ${planName}`}
           lede={lede ?? `${label} is included in the ${planName} plan.`}

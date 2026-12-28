@@ -1,15 +1,25 @@
 // @vitest-environment happy-dom
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CalendlyEventType } from '@/platform/api/calendlyApi';
 
 const calendly = vi.hoisted(() => ({
   eventTypes: [] as Partial<CalendlyEventType>[] | null,
 }));
+const auth = vi.hoisted(() => ({
+  loading: false,
+  userId: 'member' as string | null,
+  isAnonymous: false,
+}));
+vi.mock('@/platform/session/authContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/session/authContext')>()),
+  useAuthOptional: () => auth,
+}));
+const listEventTypes = vi.hoisted(() => vi.fn(async () => calendly.eventTypes));
 const copyText = vi.hoisted(() => vi.fn(async () => true));
 vi.mock('@/platform/api/calendlyApi', () => ({
-  listEventTypes: async () => calendly.eventTypes,
+  listEventTypes,
 }));
 vi.mock('@/platform/clipboard', () => ({ copyText }));
 
@@ -27,6 +37,33 @@ vi.mock('@/surfaces/learning/learn/premium/featurePlanAccess', async (importOrig
 import { EcosystemPulseRow } from './EcosystemPulseRow';
 
 describe('EcosystemPulseRow', () => {
+  beforeEach(() => {
+    Object.assign(auth, { loading: false, userId: 'member', isAnonymous: false });
+    listEventTypes.mockClear();
+  });
+
+  it.each([null, 'anonymous-id'])('skips private scheduling reads for guest %s', (userId) => {
+    Object.assign(auth, { userId, isAnonymous: !!userId });
+    const onSelectTab = vi.fn();
+    render(<EcosystemPulseRow onSelectTab={onSelectTab} />);
+    expect(listEventTypes).not.toHaveBeenCalled();
+    expect(screen.getByText('Sign in required')).toBeTruthy();
+    expect(screen.queryByText('Availability active')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Set Up Booking Link' }));
+    expect(onSelectTab).toHaveBeenCalledWith('scheduling');
+  });
+
+  it('waits for identity and reports a failed scheduling read without claiming availability', async () => {
+    auth.loading = true;
+    listEventTypes.mockResolvedValueOnce(null);
+    const view = render(<EcosystemPulseRow onSelectTab={vi.fn()} />);
+    expect(listEventTypes).not.toHaveBeenCalled();
+    auth.loading = false;
+    view.rerender(<EcosystemPulseRow onSelectTab={vi.fn()} />);
+    expect(await screen.findByText('Availability unknown')).toBeTruthy();
+    expect(listEventTypes).toHaveBeenCalledTimes(1);
+  });
+
   it('copies the live booking link page, never the bare /book route', async () => {
     calendly.eventTypes = [
       { publicToken: 'off-token', linkEnabled: false, status: 'active' },
@@ -35,6 +72,7 @@ describe('EcosystemPulseRow', () => {
     render(<EcosystemPulseRow onSelectTab={vi.fn()} />);
     const copyButton = screen.getByRole('button', { name: /Copy Booking Link/i });
     await waitFor(() => expect((copyButton as HTMLButtonElement).disabled).toBe(false));
+    expect(screen.getByText('Booking link active')).toBeTruthy();
     fireEvent.click(copyButton);
     await waitFor(() => expect(copyText).toHaveBeenCalled());
     expect(copyText).toHaveBeenCalledWith(`${window.location.origin}/book/live-token`);
@@ -47,6 +85,7 @@ describe('EcosystemPulseRow', () => {
     const onSelectTab = vi.fn();
     render(<EcosystemPulseRow onSelectTab={onSelectTab} />);
     fireEvent.click(await screen.findByRole('button', { name: /Set Up Booking Link/i }));
+    expect(screen.getByText('No active link')).toBeTruthy();
     expect(onSelectTab).toHaveBeenCalledWith('scheduling');
     expect(copyText).not.toHaveBeenCalled();
     calendly.eventTypes = [];

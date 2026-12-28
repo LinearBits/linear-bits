@@ -7,6 +7,7 @@ import { useCatalogItem } from '@/content/catalogStore';
 import { briefFor } from '@/content/runtimeProblemBriefs';
 import { usePublicProblemBriefReady } from '@/content/usePublicProblemBriefReady';
 import { formatRunnableInput, parseRunnableInput } from '@/lib/run/runnerHarness';
+import { coursePracticeStdin } from '@/lib/run/coursePracticeStdin';
 import { withheldSampleIds } from '@/lib/run/judgeCases';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import {
@@ -80,6 +81,7 @@ export function useScratchProblemExamples(
           label: `Example ${index + 1}`,
           detail: caseDetail(sample.label || briefCase?.label),
           input: sample.value,
+          stdin: coursePracticeStdin(problemContentIdForItem(item), sample.id, sample.value),
           ...(output !== undefined ? { workedOutcome: displayOutput(output) } : {}),
           ...(runnerCase ? { expected: displayOutput(runnerCaseDisplayExpected(runnerCase)) } : {}),
         };

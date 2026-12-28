@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { BoxIcon, Building2Icon, CastleIcon, CompassIcon, SparklesIcon } from 'lucide-react';
 import { PALACES as STUDIO_3D_PALACES } from '@linearbits/rooms-3d/rooms';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
@@ -13,6 +13,7 @@ import {
 import { countLabel } from '@/lib/utils/plural';
 import { MEMORY_DIORAMA_ASSETS, PALACE_WINGS } from '@/lib/memory/memoryDioramaCatalog';
 import { RoomsStudioContent } from '@/surfaces/learning/rooms-studio/RoomsStudioContent';
+import { isPalaceStage } from './memoryWorldsSeo';
 
 const LazyCityWorldStage = lazy(() =>
   loadMemoryHubCityStage().then((m) => ({ default: m.CityWorldStage })),
@@ -25,6 +26,7 @@ export interface MemoryWorldsTabProps {
   readonly worldId?: string | undefined;
   readonly chamberId?: string | undefined;
   readonly worldKind?: '2d' | '3d' | undefined;
+  readonly onPalacesLoaded: (cards: readonly PalaceWorldCardMeta[]) => void;
   readonly onSelectWorld: (worldId: string | undefined, kind?: '2d' | '3d') => void;
   readonly onSelectChamber: (worldId: string, chamberId: string) => void;
 }
@@ -51,6 +53,7 @@ function WorldsBody({
   worldId,
   chamberId,
   worldKind,
+  onPalacesLoaded,
   onSelectWorld,
   onSelectChamber,
   attachedData,
@@ -67,6 +70,7 @@ function WorldsBody({
   const setFilter = (value: WorldFilter) => setFilterOverride({ key: worldKind, value });
 
   const { cityCard, palaceCards, readPalaceSnapshot } = attachedData;
+  useEffect(() => onPalacesLoaded(palaceCards), [onPalacesLoaded, palaceCards]);
   const palaceSnapshot = readPalaceSnapshot();
 
   const studio3DCards = useMemo(
@@ -85,13 +89,12 @@ function WorldsBody({
 
   // Active stage routing: explicit `?kind=2d` or a 2D-only world opens 2D PalaceWorldStage.
   if (worldId) {
-    const is2D =
-      worldKind === '2d' ||
-      worldId === 'array-city' ||
-      (worldKind !== '3d' &&
-        palaceCards.some((card) => card.id === worldId) &&
-        !studio3DCards.some((card) => card.id === worldId) &&
-        worldId !== 'big-o-city');
+    const is2D = isPalaceStage(
+      worldId,
+      worldKind,
+      palaceCards.some((card) => card.id === worldId),
+      studio3DCards.some((card) => card.id === worldId),
+    );
 
     if (is2D) {
       return (

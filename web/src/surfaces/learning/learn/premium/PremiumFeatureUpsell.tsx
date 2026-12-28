@@ -38,9 +38,11 @@ export function PremiumFeatureUpsell({
   intent,
   compact = false,
   token,
+  onFollowDetails,
   tokenLabel = 'this',
 }: {
   feature: FeatureKey;
+  onFollowDetails?: (() => void) | undefined;
   title: string;
   lede: string;
   className?: string;
@@ -66,7 +68,7 @@ export function PremiumFeatureUpsell({
   const planName = planDisplayName(minPlan(feature), catalog);
   const offer = useUnlockOffer(token ?? null);
   const staff = useStaffAccess();
-  const detailsLink = useProFeatureLink(feature);
+  const detailsLink = useProFeatureLink(feature, onFollowDetails);
   const guest = offer.ask === 'sign-in';
   const spendable = offer.outcome === 'token' && offer.target && offer.cost !== null;
   // Priced here, and the wallet is KNOWN not to cover it. Without this the

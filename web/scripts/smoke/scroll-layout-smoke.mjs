@@ -59,12 +59,6 @@ const routes =
     .filter(Boolean) ||
   scrollRouteInventory({
     routeSource,
-    adminSource: requireAdmin
-      ? await readFile(
-          new URL('../../src/surfaces/platform/admin/shell/adminRegistry.tsx', import.meta.url),
-          'utf8',
-        )
-      : '',
     role: session.role,
     admin: requireAdmin,
     missingPath,

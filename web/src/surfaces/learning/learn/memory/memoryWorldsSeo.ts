@@ -4,6 +4,7 @@
  * `build-seo-assets.mts` so cold HTML and hydrated metadata match.
  */
 import type { Palace } from '@linearbits/rooms-3d/rooms';
+import type { PalaceWorldCardMeta } from '@/lib/memory/memoryHubHosts';
 import type { PageSeoOptions } from '@/lib/seo/pageSeoOptions';
 import {
   breadcrumbNode,
@@ -29,11 +30,26 @@ export function memoryWorldDescription(palace: Pick<Palace, 'tagline' | 'descrip
   return fitPageDescription(combined);
 }
 
+export function isPalaceStage(
+  id: string,
+  kind: '2d' | '3d' | undefined,
+  hasCard: boolean,
+  hasStudio: boolean,
+): boolean {
+  return (
+    kind === '2d' ||
+    id === 'array-city' ||
+    (kind !== '3d' && hasCard && !hasStudio && id !== 'big-o-city')
+  );
+}
+
 export function buildMemoryWorldsSeo(input: {
   origin: string;
   route: SeoRoute;
   palaces: readonly Palace[];
   worldId?: string | undefined;
+  worldKind?: '2d' | '3d' | undefined;
+  palaceCards?: readonly PalaceWorldCardMeta[] | undefined;
 }): PageSeoOptions {
   const { origin, route, palaces, worldId } = input;
   if (!worldId) {
@@ -70,7 +86,19 @@ export function buildMemoryWorldsSeo(input: {
   }
 
   const palace = palaces.find((entry) => entry.id === worldId);
-  if (!palace) {
+  const card = input.palaceCards?.find((entry) => entry.id === worldId);
+  const is2D = isPalaceStage(worldId, input.worldKind, !!card, !!palace);
+  if (is2D) {
+    // Interactive 2D views have no static SEO shell. Preserve their indexing policy.
+    if (card)
+      return {
+        title: pageTitle(card.name),
+        description: memoryWorldDescription(card),
+        robots: 'noindex,nofollow',
+      };
+    if (!input.palaceCards) return { title: pageTitle('2D Palaces'), robots: 'noindex,nofollow' };
+  }
+  if (!palace || is2D) {
     // Unknown IDs stay noindex instead of collapsing onto the hub canonical.
     return { title: pageTitle('World not found'), robots: 'noindex,nofollow' };
   }

@@ -35,17 +35,15 @@ vi.mock('@/hooks/useTokens', () => ({ useTokens: () => tokens }));
 const engagement = vi.hoisted(() => ({ record: vi.fn() }));
 vi.mock('@/lib/analytics/engagement', () => ({ recordEngagement: engagement.record }));
 
-/** Plan decisions are FeaturePlanGate's (tested there); this pins where it wraps. */
 const planGate = vi.hoisted(() => ({ locked: new Set<string>() }));
-vi.mock('@/surfaces/learning/learn/premium/FeaturePlanGate', () => ({
-  FeaturePlanGate: ({ feature, children }: { feature: string; children: React.ReactNode }) =>
-    planGate.locked.has(feature) ? (
-      <div data-testid="feature-plan-wall" data-feature={feature}>
-        Plan wall
-      </div>
-    ) : (
-      children
-    ),
+vi.mock('@/surfaces/learning/learn/premium/featurePlanAccess', () => ({
+  useFeaturePlanAccess: (feature: string) => ({
+    open: !planGate.locked.has(feature),
+    minPlan: 'pro',
+  }),
+}));
+vi.mock('@/hooks/useEntitlements', () => ({
+  useEntitlements: () => ({ minPlan: () => 'pro', catalog: [] }),
 }));
 
 const siteFlags = vi.hoisted(() => ({ off: new Set<string>() }));
@@ -171,6 +169,7 @@ vi.mock('@/content/dojo/dojoRegistry', () => ({
 }));
 
 vi.mock('@/store/workspace/useWorkspace', () => ({
+  useWorkspaceNavigation: () => ({ enterProfile: vi.fn() }),
   useWorkspaceAppearance: () => ({ setTheme: vi.fn() }),
 }));
 
@@ -243,7 +242,7 @@ describe('DojoDialogHost', () => {
     planGate.locked.add('games');
     act(() => openDojo({ gameId: 'two-pointers' }));
     const walled = render(<DojoDialogHost />);
-    expect(screen.getByTestId('feature-plan-wall')).toBeTruthy();
+    expect(screen.getByTestId('feature-plan-gate-games')).toBeTruthy();
     walled.unmount();
 
     // A problem's own game is counted by its page, past its catalog gate.
@@ -272,12 +271,25 @@ describe('DojoDialogHost', () => {
     expect(screen.getByTestId('dojo-game-problem-arcade')).toBeTruthy();
   });
 
+  it('follows the game details link without leaving the guest wall over the destination', () => {
+    planGate.locked.add('games');
+    openDojo({ gameId: 'problem-arcade:two-sum', identity: { title: 'Two Sum' } });
+    render(<DojoDialogHost />);
+    const link = screen.getByRole('link', { name: 'See how it works' });
+    expect(link.getAttribute('href')).toContain('game-dojos');
+    fireEvent.click(link, { metaKey: true });
+    expect(getDojoDialogState().open).toBe(true);
+    fireEvent.click(link);
+    expect(getDojoDialogState().open).toBe(false);
+    expect(screen.queryByRole('button', { name: 'Close dojo' })).toBeNull();
+  });
+
   it('walls a game inside the dialog once the catalog takes games off the plan', () => {
     planGate.locked.add('games');
     act(() => openDojo({ gameId: 'problem-arcade:two-sum', identity: { title: 'Two Sum' } }));
     render(<DojoDialogHost />);
 
-    expect(screen.getByTestId('feature-plan-wall').getAttribute('data-feature')).toBe('games');
+    expect(screen.getByTestId('feature-plan-gate-games')).toBeTruthy();
     expect(screen.queryByTestId('dojo-game-problem-arcade')).toBeNull();
     // The chrome stays, so the learner can still close the dialog.
     expect(screen.getByRole('button', { name: 'Close dojo' })).toBeTruthy();

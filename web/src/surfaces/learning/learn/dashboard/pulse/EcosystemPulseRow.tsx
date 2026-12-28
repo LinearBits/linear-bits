@@ -16,22 +16,24 @@ import { countLabel } from '@/lib/utils/plural';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
 import { calendlyEventTypesQuery } from '@/platform/api/queries/calendlyQueries';
+import { useAuthOptional } from '@/platform/session/authContext';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useFeaturePlanPrompt } from '@/surfaces/learning/learn/premium/featurePlanAccess';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import type { LearnTabId } from '../tabs/useLearnTab';
 
-/**
- * The public token of the learner's first live booking link: undefined while
- * it loads, null when there is none to share (or the read failed). A booking
- * page is per event type (`/book/{token}`); bare `/book` is "Invalid link".
- */
-function useShareableBookingToken(): string | null | undefined {
-  const result = useAccountQuery(calendlyEventTypesQuery);
-  if (result.isPending) return undefined;
-  if (result.isError || !result.data) return null;
-  const shareable = result.data.find((et) => et.linkEnabled && et.status === 'active');
-  return shareable?.publicToken ?? null;
+function useBookingLink() {
+  const auth = useAuthOptional();
+  const hasAccount = !auth?.loading && !!auth?.userId && !auth.isAnonymous;
+  const result = useAccountQuery(hasAccount ? calendlyEventTypesQuery : null);
+  if (auth?.loading) return { token: undefined, status: 'Checking account…' };
+  if (!hasAccount) return { token: null, status: 'Sign in required' };
+  if (result.isPending) return { token: undefined, status: 'Checking link…' };
+  if (result.isError || !result.data) return { token: null, status: 'Availability unknown' };
+  const token = result.data.find(
+    (et) => et.linkEnabled && et.status === 'active' && et.publicToken,
+  )?.publicToken;
+  return { token: token || null, status: token ? 'Booking link active' : 'No active link' };
 }
 
 export interface EcosystemPulseRowProps {
@@ -87,7 +89,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
     setBoardTitle('');
   }, [boardPromptOpen, boardTitle, onCreateStudyBoard]);
 
-  const bookingToken = useShareableBookingToken();
+  const { token: bookingToken, status: bookingStatus } = useBookingLink();
   const handleCopyBookingLink = useCallback(() => {
     if (bookingLocked) {
       bookingPlan.prompt();
@@ -222,7 +224,7 @@ export const EcosystemPulseRow = memo(function EcosystemPulseRow({
                 </span>
               ) : (
                 <span className="rounded-full bg-panel2 px-2 py-0.5 text-2xs font-medium text-ink3">
-                  Availability active
+                  {bookingStatus}
                 </span>
               )}
             </div>

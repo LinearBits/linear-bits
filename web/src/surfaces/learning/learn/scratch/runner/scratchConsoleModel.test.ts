@@ -1,7 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { scratchConsoleCases } from './scratchConsoleModel';
+import { prepareScratchRun, scratchConsoleCases } from './scratchConsoleModel';
 
 describe('scratchConsoleCases', () => {
+  it('pipes the course sample directly to the program without JSON quoting', () => {
+    const stdin = '6 18\n1 8 18 18 26 40\n';
+    const [row] = scratchConsoleCases({
+      problemExamples: [
+        { id: 'example', label: 'Example', input: stdin, stdin, workedOutcome: '2' },
+      ],
+      customStdin: '',
+    });
+    expect(prepareScratchRun('package main\nfunc main() {}', 'go', row!)).toMatchObject({
+      ok: true,
+      stdin,
+    });
+    expect(row?.outcome?.text).toBe('2');
+  });
+
   it('strips Java type prefixes from imported argument keys', () => {
     const [imported] = scratchConsoleCases({
       examples: [{ id: 'a', label: 'Example 1', input: '{"int[] nums":[2,7],"int target":9}' }],

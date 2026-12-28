@@ -539,6 +539,22 @@ describe('ProblemCaseIo', () => {
     expect(code.querySelector('[data-eq-kind="lhs"]')).toBeNull();
   });
 
+  it.each(['ext-go-leaderboard', 'ext-go-first-thermostat'])(
+    'copies only the live stdin for %s and keeps the worked output separate',
+    async (id) => {
+      const { getPackProblemStudy, loadPackAnimation } = await import('@/core/packAnimations');
+      const { inputs } = await loadPackAnimation(id);
+      const { stdin, stdout } = getPackProblemStudy(id)!.brief!.example;
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+      render(<ProblemCaseIo input={inputs[0]!.value} output={stdout.trimEnd()} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Copy input value' }));
+      expect(writeText).toHaveBeenLastCalledWith(stdin);
+      fireEvent.click(screen.getByRole('button', { name: 'Copy output value' }));
+      expect(writeText).toHaveBeenLastCalledWith(stdout.trimEnd());
+    },
+  );
+
   it('copies a single port value from the node action', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {

@@ -29,6 +29,25 @@ const PRO_PLAN: PricingPlan = {
 };
 
 describe('Billing Learner enhancements', () => {
+  it.each(['week', 'month'] as const)('names the monthly baseline when %s is selected', (cycle) => {
+    render(
+      <CycleSavingsBanner
+        paidPlan={{
+          ...PRO_PLAN,
+          priceCents: 1700,
+          availableCycles: ['week', 'month', 'year'],
+          cyclePriceCents: { week: 700, month: 1700, year: 7900 },
+        }}
+        activeCycle={cycle}
+      />,
+    );
+    const banner = screen.getByTestId('cycle-savings-banner');
+    expect(banner.textContent).toContain(cycle === 'week' ? '$7/week' : '$17/month');
+    expect(banner.textContent).toContain(
+      'Yearly saves $125 (61%) compared with 12 monthly payments',
+    );
+  });
+
   it('shows annual dollar savings, effective monthly rate, and trial badge', () => {
     render(
       <CycleSavingsBanner

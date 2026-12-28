@@ -1,3 +1,5 @@
+import { ADMIN_WORKFLOW_MODULES } from '../smoke/learnWorkflowAudit.lib.mjs';
+
 const memberExtras = [
   '/jobs/search',
   '/jobs/companies',
@@ -70,19 +72,13 @@ const memberRoots = new Set([
   '/ext',
 ]);
 
-export function scrollRouteInventory({
-  routeSource,
-  adminSource = '',
-  role = 'public',
-  admin = false,
-  missingPath,
-}) {
+export function scrollRouteInventory({ routeSource, role = 'public', admin = false, missingPath }) {
   if (admin)
     return [
       ...new Set([
         '/admin',
         '/admin/overview',
-        ...Array.from(adminSource.matchAll(/path:\s*'([^']+)'/g), (match) => `/admin/${match[1]}`),
+        ...ADMIN_WORKFLOW_MODULES.map(({ path }) => `/admin/${path}`),
       ]),
     ];
   const declared = Array.from(

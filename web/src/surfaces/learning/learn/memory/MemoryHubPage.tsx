@@ -15,6 +15,7 @@ import { usePageSeo } from '@/hooks/useDocumentTitle';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { buildMemoryLanguageSeo } from '@/lib/memory/memoryLanguageSeo';
 import {
+  type PalaceWorldCardMeta,
   loadMemoryHubBible,
   loadMemoryHubGrammarDrawer,
   loadMemoryHubRooms,
@@ -143,6 +144,8 @@ export function MemoryHubPage() {
 
   const routeMeta = seoRoute('learn-memory');
   const activeTabMeta = MEMORY_HUB_TABS.find((t) => t.id === activeTab) ?? MEMORY_HUB_TABS[0]!;
+  // Reuse the stage's lazy catalog without loading the games on other tabs.
+  const [palaceCards, setPalaceCards] = useState<readonly PalaceWorldCardMeta[]>();
   const hubSeo = useMemo(() => {
     const origin = publicAppUrl();
     if (activeTab === 'recall') {
@@ -213,10 +216,21 @@ export function MemoryHubPage() {
         route: routeMeta,
         palaces: STUDIO_3D_PALACES,
         worldId: loc.worldId,
+        worldKind: loc.worldKind,
+        palaceCards,
       });
     }
     return buildCodeToPatternSeo({ origin, route: routeMeta });
-  }, [activeTab, loc.chapterId, loc.mapId, loc.recallView, loc.worldId, routeMeta]);
+  }, [
+    activeTab,
+    loc.chapterId,
+    loc.mapId,
+    loc.recallView,
+    loc.worldId,
+    loc.worldKind,
+    palaceCards,
+    routeMeta,
+  ]);
 
   usePageSeo(hubSeo);
 
@@ -349,6 +363,7 @@ export function MemoryHubPage() {
             worldId={loc.worldId}
             chamberId={loc.chamberId}
             worldKind={loc.worldKind}
+            onPalacesLoaded={setPalaceCards}
             onSelectWorld={selectWorld}
             onSelectChamber={selectChamber}
           />

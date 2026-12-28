@@ -1101,24 +1101,33 @@
 
 /* ── Narrow / short viewports ──────────────────────────────────────────── */
 
-/* Stacked: the board keeps a fixed stage height (the fit box needs a height to
-   scale into) and the code column takes whatever is left. */
+/* Keep the header and method tabs in place. The notice, board, transport
+   and code must share one scroll surface when their combined height grows. */
 @media (max-width: 900px) {
-  .problem-animation-dialog__panel {
-    height: min(44rem, calc(100dvh - 1.5rem));
+  .problem-animation-dialog__body {
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
   }
 
-  .anim-replay,
-  .anim-replay[data-code] {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-    overflow: hidden;
+  .problem-animation-dialog__body .anim-replay {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
   }
 
   .anim-replay__board {
-    grid-column: 1;
-    grid-row: 1;
-    grid-template-rows: 24rem;
+    flex: none;
+    /* The fit box needs a definite height. Leave room for the wrapped header,
+       method notice, caption and controls before growing to the full stage. */
+    grid-template-rows: clamp(8rem, 100dvh - 23rem, 24rem);
+  }
+
+  .problem-animation-dialog__body .anim-transport {
+    flex-wrap: wrap;
+  }
+
+  .problem-animation-dialog__body .anim-replay__caption {
+    overscroll-behavior-y: auto;
   }
 
   /* A design scene brings its own play bar inside the board slot. */
@@ -1138,14 +1147,8 @@
   }
 
   .anim-replay__code {
-    grid-column: 1;
-    grid-row: 2;
+    flex: 1 0 14rem;
     margin: 0 0.55rem 0.55rem;
-  }
-
-  .anim-replay[data-focus='animation'] .anim-replay__board,
-  .anim-replay[data-focus='code'] .anim-replay__code {
-    grid-row: 1;
   }
 
   .anim-code__scroll {
