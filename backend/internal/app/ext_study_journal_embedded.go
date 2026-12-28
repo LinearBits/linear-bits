@@ -6,7 +6,6 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
@@ -83,8 +82,32 @@ type studyJournalModule struct {
 	*extstudyjournal.Handler
 }
 
-func (*studyJournalModule) PrivacyPlan() privacy.Plan {
-	return profile.StudyJournalPrivacyPlan()
+func (m *studyJournalModule) PrivacyPlan() privacy.Plan {
+	scope, err := privacy.ExtensionScope(m.Name())
+	if err != nil {
+		panic(err)
+	}
+	plan := privacy.Plan{
+		Owner: privacy.ExtensionOwner(m.Name()),
+		Scope: scope,
+	}
+	for _, rule := range m.PrivacyTables() {
+		plan.ErasureRules = append(plan.ErasureRules, privacy.ErasureRule{
+			Table:    rule.Table,
+			Column:   rule.OwnerColumn,
+			Action:   privacy.ErasureAction(rule.Action),
+			Optional: true,
+		})
+		if rule.ExportKey != "" && rule.ExportSQL != "" {
+			plan.ExportQueries = append(plan.ExportQueries, privacy.ExportQuery{
+				Key:      rule.ExportKey,
+				Table:    rule.Table,
+				Optional: true,
+				SQL:      rule.ExportSQL,
+			})
+		}
+	}
+	return plan
 }
 
 func newStudyJournalModule(deps ModuleDeps) (Module, error) {

@@ -8,16 +8,16 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"sync"
-	"sync/atomic"
-	"time"
 	"unicode/utf8"
 
+	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/extkit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -39,16 +39,19 @@ type SessionAuth = extcontract.SessionAuth
 // FeatureGateFn checks whether a site feature flag is enabled.
 type FeatureGateFn = extcontract.FeatureGateFn
 
-// Handler serves /api/ext/study-journal/* and background lifecycle hooks.
+// Handler serves /api/ext/study-journal/* and lifecycle hooks.
 type Handler struct {
-	store       Store
-	auth        SessionAuth
-	gate        FeatureGateFn
-	notifierMu  sync.RWMutex
-	notifier    extcontract.Notifier
-	workerTicks atomic.Int64
-	verifiedBus atomic.Int64
+	store      Store
+	auth       SessionAuth
+	gate       FeatureGateFn
+	notifierMu sync.RWMutex
+	notifier   extcontract.Notifier
 }
+
+var (
+	_ extcontract.MigrationProvider = (*Handler)(nil)
+	_ extcontract.PrivacyProvider   = (*Handler)(nil)
+)
 
 func (h *Handler) kit() extkit.HandlerKit {
 	return extkit.HandlerKit{
@@ -154,26 +157,26 @@ func (h *Handler) CheckHealth(ctx context.Context) error {
 	return h.store.Ping(ctx)
 }
 
-// StartWorkers satisfies app.WorkerSource. The tick-only housekeeping loop is a
-// contract reference demonstration (incrementing workerTicks for diagnostics).
-func (h *Handler) StartWorkers(ctx context.Context, run func(name string, fn func(ctx context.Context))) {
-	run("housekeeping", func(workerCtx context.Context) {
-		ticker := time.NewTicker(5 * time.Minute)
-		defer ticker.Stop()
-		h.workerTicks.Add(1)
-		for {
-			select {
-			case <-workerCtx.Done():
-				return
-			case <-ticker.C:
-				h.workerTicks.Add(1)
-			}
-		}
-	})
-}
+// MigrationModule satisfies extcontract.MigrationProvider.
+func (*Handler) MigrationModule() string { return "study_journal" }
 
-// WorkerTicks reports housekeeping iterations for tests and diagnostics.
-func (h *Handler) WorkerTicks() int64 { return h.workerTicks.Load() }
+// Migrations satisfies extcontract.MigrationProvider.
+func (*Handler) Migrations() fs.FS { return sjmigrations.FS() }
+
+// PrivacyTables satisfies extcontract.PrivacyProvider.
+func (*Handler) PrivacyTables() []extcontract.PrivacyTableRule {
+	return []extcontract.PrivacyTableRule{
+		{
+			Table:       "learn.ext_study_journal_entries",
+			OwnerColumn: "profile_id",
+			Action:      "delete",
+			ExportKey:   "ext_study_journal_entries",
+			ExportSQL: `select item_id, language, takeaway, invariant_note, verified_solves, created_at, updated_at
+                from learn.ext_study_journal_entries where profile_id = $1
+                order by updated_at desc`,
+		},
+	}
+}
 
 // Register mounts Study Journal routes on mux.
 func (h *Handler) Register(mux *http.ServeMux) {
@@ -187,10 +190,18 @@ func validItemID(id string) bool {
 	return itemIDPattern.MatchString(id) && id != "." && id != ".."
 }
 
+type listEntriesResponse struct {
+	Entries []Entry `json:"entries"`
+}
+
+type upsertEntryResponse struct {
+	Entry Entry `json:"entry"`
+}
+
 func (h *Handler) handleList(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
 	itemID := strings.TrimSpace(r.URL.Query().Get("itemId"))
 	if itemID != "" && !validItemID(itemID) {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid itemId")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_item_id", "invalid itemId")
 		return
 	}
 	entries, err := h.store.List(r.Context(), viewer.ID, itemID)
@@ -199,23 +210,23 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request, viewer extc
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"entries": entries})
+	httputil.WriteJSON(w, http.StatusOK, listEntriesResponse{Entries: entries})
 }
 
 func (h *Handler) handleUpsert(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
 	itemID := strings.TrimSpace(r.PathValue("itemId"))
 	if !validItemID(itemID) {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid itemId")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_item_id", "invalid itemId")
 		return
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBytes))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "entry payload too large")
+			httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "payload_too_large", "entry payload too large")
 			return
 		}
-		httputil.WriteErr(w, http.StatusBadRequest, "could not read body")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_body", "could not read body")
 		return
 	}
 	var body struct {
@@ -224,27 +235,27 @@ func (h *Handler) handleUpsert(w http.ResponseWriter, r *http.Request, viewer ex
 		Language      string `json:"language"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid JSON body")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid JSON body")
 		return
 	}
 	takeaway := strings.TrimSpace(body.Takeaway)
 	invariant := strings.TrimSpace(body.InvariantNote)
 	language := strings.TrimSpace(body.Language)
 	if takeaway == "" || utf8.RuneCountInString(takeaway) > maxTakeawayChars {
-		httputil.WriteErr(w, http.StatusBadRequest, "takeaway must be 1-4000 characters")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_takeaway", "takeaway must be 1-4000 characters")
 		return
 	}
 	if utf8.RuneCountInString(invariant) > maxInvariantChars {
-		httputil.WriteErr(w, http.StatusBadRequest, "invariantNote must be at most 2000 characters")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_invariant_note", "invariantNote must be at most 2000 characters")
 		return
 	}
 	if utf8.RuneCountInString(language) > maxLanguageChars {
-		httputil.WriteErr(w, http.StatusBadRequest, "language must be at most 48 characters")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_language", "language must be at most 48 characters")
 		return
 	}
 	// Postgres text cannot hold a NUL; the insert failed and answered 500.
 	if strings.ContainsRune(takeaway+invariant+language, 0) {
-		httputil.WriteErr(w, http.StatusBadRequest, "entry text must not contain NUL characters")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_characters", "entry text must not contain NUL characters")
 		return
 	}
 
@@ -255,7 +266,7 @@ func (h *Handler) handleUpsert(w http.ResponseWriter, r *http.Request, viewer ex
 		InvariantNote: invariant,
 	})
 	if errors.Is(err, ErrEntryLimit) {
-		httputil.WriteErr(w, http.StatusConflict, "journal entry limit reached")
+		httputil.WriteErrForRequest(w, r, http.StatusConflict, "entry_limit_reached", "journal entry limit reached")
 		return
 	}
 	if err != nil {
@@ -263,18 +274,18 @@ func (h *Handler) handleUpsert(w http.ResponseWriter, r *http.Request, viewer ex
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	httputil.WriteJSON(w, http.StatusOK, map[string]any{"entry": entry})
+	httputil.WriteJSON(w, http.StatusOK, upsertEntryResponse{Entry: entry})
 }
 
 func (h *Handler) handleDelete(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
 	itemID := strings.TrimSpace(r.PathValue("itemId"))
 	if !validItemID(itemID) {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid itemId")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_item_id", "invalid itemId")
 		return
 	}
 	err := h.store.Delete(r.Context(), viewer.ID, itemID)
 	if errors.Is(err, ErrNotFound) {
-		httputil.WriteErr(w, http.StatusNotFound, "entry not found")
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "not_found", "entry not found")
 		return
 	}
 	if err != nil {
@@ -291,9 +302,8 @@ func (h *Handler) onProblemVerified(ctx context.Context, e extcontract.ProblemVe
 	if h.gate != nil && !h.gate(ctx, FeatureFlagKey) {
 		return
 	}
-	h.verifiedBus.Add(1)
 	if err := h.store.IncrementVerifiedSolve(ctx, e.ProfileID, e.ProblemID, e.Language); err != nil {
-		slog.Warn("study-journal: failed to increment verified solve", "problem", e.ProblemID, "error", err)
+		slog.WarnContext(ctx, "study-journal: failed to increment verified solve", "problem", e.ProblemID, "error", err)
 	}
 	h.notifierMu.RLock()
 	notifier := h.notifier
@@ -312,7 +322,7 @@ func (h *Handler) onProblemVerified(ctx context.Context, e extcontract.ProblemVe
 				EntityType:   "problem",
 				EntityID:     e.ProblemID,
 			}); err != nil {
-				slog.Warn("study-journal: failed to send reminder notification", "problem", e.ProblemID, "error", err)
+				slog.WarnContext(ctx, "study-journal: failed to send reminder notification", "problem", e.ProblemID, "error", err)
 			}
 		}
 	}
@@ -326,6 +336,6 @@ func (h *Handler) onLessonCompleted(ctx context.Context, e extcontract.LessonCom
 		return
 	}
 	if err := h.store.IncrementVerifiedSolve(ctx, e.ProfileID, e.LessonID, ""); err != nil {
-		slog.Warn("study-journal: failed to increment lesson completion", "lesson", e.LessonID, "error", err)
+		slog.WarnContext(ctx, "study-journal: failed to increment lesson completion", "lesson", e.LessonID, "error", err)
 	}
 }
