@@ -565,7 +565,7 @@ registered through the `backend/shared/erpcontract` plugin seam via
 `backend/internal/app/subsystem_erp_embedded.go`; build with `-tags no_erp` to
 compile the standalone Pad API with zero ERP code linked, see
 [ARCHITECTURE.md](ARCHITECTURE.md)) on the Pad database. Its schema is part of
-`backend/db/migrations/erp/` (and later `erp_` migrations), so the release
+`linear-erp/backend/db/migrations/erp/` (and later `erp_` migrations), so the release
 step (`server --migrate-only`) applies it with Pad's and `/readyz` reports
 it with every other module migration (controlled by `MIGRATION_MODULES`: `shop` or `all`); see [DATABASE.md](DATABASE.md#embedded-linear-erp-schema).
 In the default auto mode the ERP mounts when the database holds the `erp` schema. When it mounts, a failed

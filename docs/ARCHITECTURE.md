@@ -392,8 +392,13 @@ This repository keeps only the integration contract:
   `-tags jobs_embedded` through `backend/shared/jobcontract` and
   `backend/internal/app/subsystem_jobs_embedded.go`; the host never imports Jobs packages
   elsewhere.
-- **Data:** Jobs owns the `jobs` schema, migrated from this repository's
-  `backend/db/migrations/jobs/` (see [DATABASE.md](DATABASE.md)).
+- **Data:** Jobs owns the `jobs` schema, migrated from `linear-job/backend/db/migrations/jobs/`
+  (registered via `backend/shared/migrate`; see [DATABASE.md](DATABASE.md)).
+- **Standalone readiness (Learn, ERP, Jobs):** All three scopes share `backend/shared/`
+  (`logging`, unified top-level RFC 7807 `Problem` errors in `httputil`, `safe`, `ratelimit`,
+  `serviceauth`, `migrate`), co-located migrations, and `/api/internal/v1/*` transport-agnostic HTTP
+  ports (`shared/erpcontract/httpport`, `shared/jobcontract/httpport`) so each scope can run
+  independently or embedded in the unified `linearbits-app` binary.
 - The optional Jobs private workspace receives its own download-only object store, verified
   admin email and encryption key through `shared/jobcontract.PrivateWorkspace`. Its
   `JOBS_PRIVATE_*` settings are independent of the media bucket. Incomplete settings or
