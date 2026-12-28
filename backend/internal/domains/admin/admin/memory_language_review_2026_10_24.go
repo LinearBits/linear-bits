@@ -50,6 +50,7 @@ func (h *Handler) handleMemoryLanguageReview(w http.ResponseWriter, r *http.Requ
 	if root == "" {
 		root = config.PrivateAsset(memoryLanguageReviewRoot, "backend/private/memory-language/review-2026-10-24")
 	}
+	//nolint:gosec // G703: kind is allowlisted and name matches memoryLanguageReviewName above.
 	file, err := os.Open(filepath.Join(root, kind, name))
 	if err != nil {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "review item unavailable")

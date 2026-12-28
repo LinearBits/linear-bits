@@ -5,6 +5,7 @@ import (
 
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 )
 
 // RegionalPriceValidator validates regional and standard access price books before writes.
@@ -36,6 +37,11 @@ func WithCoreModulesInspector(fn CoreModulesInspector) HandlerOption {
 // WithERPModulesInspector wires the embedded ERP domain module catalog into Admin -> Platform -> Modules.
 func WithERPModulesInspector(fn ERPModulesInspector) HandlerOption {
 	return func(h *Handler) { h.erpInspector = fn }
+}
+
+// WithERPRevenueReader wires ERP SaaS invoice reads into the unified revenue ledger.
+func WithERPRevenueReader(r erpcontract.SaaSRevenueReader) HandlerOption {
+	return func(h *Handler) { h.erpRevenue = r }
 }
 
 // WithFreeAccessService wires the curated free set into the admin routes.

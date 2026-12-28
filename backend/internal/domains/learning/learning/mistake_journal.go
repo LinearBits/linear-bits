@@ -115,7 +115,7 @@ func (h *Handler) handleListMistakeJournal(w http.ResponseWriter, r *http.Reques
 	}
 	items, err := store.ListMistakeEntries(r.Context(), p.ID, includeResolved, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mistake journal query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "mistake journal query failed")
 		return
 	}
 	now := time.Now().UTC()
@@ -182,7 +182,7 @@ func (h *Handler) handleCreateMistakeJournal(w http.ResponseWriter, r *http.Requ
 		Confidence:    conf,
 	}, time.Now().UTC())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create mistake entry")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create mistake entry")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, mistakeEntryResponse{Entry: entry})
@@ -236,7 +236,7 @@ func (h *Handler) handleUpdateMistakeJournal(w http.ResponseWriter, r *http.Requ
 		body.AdvanceReview, body.Resolve, body.Reopen, time.Now().UTC(),
 	)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update mistake entry")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not update mistake entry")
 		return
 	}
 	if updated == nil {
@@ -262,7 +262,7 @@ func (h *Handler) handleDeleteMistakeJournal(w http.ResponseWriter, r *http.Requ
 	}
 	deleted, err := store.DeleteMistakeEntry(r.Context(), p.ID, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {

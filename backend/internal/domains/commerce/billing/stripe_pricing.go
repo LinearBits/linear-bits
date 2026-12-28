@@ -451,7 +451,7 @@ func (h *Handler) bindOrLoadStripeCustomer(ctx context.Context, profileID, candi
 	if state == nil || strings.TrimSpace(state.StripeCustomerID) == "" {
 		return "", ErrStripeCustomerConflict
 	}
-	slog.Warn("billing: concurrent Stripe customer creation used existing binding",
+	slog.WarnContext(ctx, "billing: concurrent Stripe customer creation used existing binding",
 		"profile", profileID, "candidate", candidateID, "winner", state.StripeCustomerID)
 	return state.StripeCustomerID, nil
 }
@@ -460,7 +460,7 @@ func (h *Handler) bindOrLoadStripeCustomer(ctx context.Context, profileID, candi
 // Jobs cutover. Returning an error releases the webhook claim so Stripe retries
 // instead of treating an empty ACK as fulfillment.
 func (h *Handler) applyCreditPackCheckoutSession(r *http.Request, profileID string, sess *stripe.CheckoutSession) error {
-	slog.Error("billing: credit-pack fulfillment refused on pad after Jobs cutover",
+	slog.ErrorContext(r.Context(), "billing: credit-pack fulfillment refused on pad after Jobs cutover",
 		"session", sess.ID, "profile", profileID)
 	return ErrCreditsMovedToJobs
 }

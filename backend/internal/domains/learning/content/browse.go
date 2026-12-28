@@ -270,7 +270,7 @@ func (h *Handler) handleContentBrowse(w http.ResponseWriter, r *http.Request) {
 		if requestWasCanceled(r, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "browse taxonomy unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "browse taxonomy unavailable")
 		return
 	}
 	setBrowseNoStore(w)
@@ -291,7 +291,7 @@ func (h *Handler) handleAdminBrowse(w http.ResponseWriter, r *http.Request) {
 	}
 	data, err := h.repo.AdminBrowseTaxonomy(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "browse taxonomy unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "browse taxonomy unavailable")
 		return
 	}
 	if data == nil {

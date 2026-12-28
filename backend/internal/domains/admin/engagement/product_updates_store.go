@@ -301,6 +301,6 @@ set status=$3,lease_token=null,lease_until=null,
 where id=$1::uuid and lease_token=$2::uuid`,
 		c.ID, c.LeaseToken, status, truncateDigestError(sendErr))
 	if err != nil {
-		slog.Warn("product campaign retry update failed", "error", err)
+		slog.WarnContext(ctx, "product campaign retry update failed", "error", err)
 	}
 }

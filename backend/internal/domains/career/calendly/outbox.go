@@ -385,7 +385,7 @@ func (h *Handler) dispatchBookingEffect(ctx context.Context, effect bookingEffec
 				return err
 			}
 			if stale {
-				slog.Info("calendly: dropping stale booking notice", "effectId", effect.ID, "kind", effect.Kind, "bookingId", bk.ID)
+				slog.InfoContext(ctx, "calendly: dropping stale booking notice", "effectId", effect.ID, "kind", effect.Kind, "bookingId", bk.ID)
 				return nil
 			}
 		}

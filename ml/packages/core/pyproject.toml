@@ -44,7 +44,6 @@ linear-ml-monitor = "linearml_core.monitoring:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/linearml_core"]
-exclude = ["/src/linearml_core/model_zoo.py"]
 
 [tool.ruff]
 line-length = 100

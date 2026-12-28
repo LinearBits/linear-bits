@@ -62,9 +62,11 @@ func TestDatabaseTestsCarryTheIntegrationTag(t *testing.T) {
 
 	baselinePath := filepath.Join(root, filepath.FromSlash(untaggedDatabaseTestsFile))
 	baseline := map[string]bool{}
+	baselineMissing := false
 	f, err := os.Open(baselinePath)
 	switch {
 	case os.IsNotExist(err):
+		baselineMissing = true
 	case err != nil:
 		t.Fatal(err)
 	default:
@@ -76,15 +78,15 @@ func TestDatabaseTestsCarryTheIntegrationTag(t *testing.T) {
 		}
 		f.Close()
 	}
-	if os.Getenv(untaggedDatabaseTestsEnv) == "1" || len(baseline) == 0 {
+	if os.Getenv(untaggedDatabaseTestsEnv) == "1" || baselineMissing {
 		next := map[string]bool{}
 		for file := range found {
-			if baseline[file] || len(baseline) == 0 {
+			if baseline[file] || baselineMissing {
 				next[file] = true
 			}
 		}
 		writeUntaggedDatabaseTests(t, baselinePath, next)
-		if len(baseline) == 0 {
+		if baselineMissing {
 			t.Fatalf("wrote %s with %d files; review and commit it", untaggedDatabaseTestsFile, len(next))
 		}
 		baseline = next

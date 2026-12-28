@@ -1,4 +1,4 @@
-//go:build erp_embedded && !no_erp && jobs_embedded && !no_jobs
+//go:build integration && erp_embedded && !no_erp && jobs_embedded && !no_jobs
 
 package app
 
@@ -88,9 +88,8 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 	defer events.Close(2 * time.Second)
 
 	erpRT, err := erp.Open(ctx, erp.Options{
-		AppEnv:       "development",
-		DatabaseURL:  dsn,
-		SharedDBPool: db.Pool(),
+		AppEnv:      "development",
+		DatabaseURL: dsn,
 	})
 	if err != nil {
 		t.Fatalf("erp.Open: %v", err)
@@ -141,6 +140,9 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 
 	// Seed clean test entities under bypass RLS, with full teardown on cleanup.
 	err = database.WithBypassRLSTx(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "select set_config('search_path', $1, true)", erp.SuiteSearchPath()); err != nil {
+			return err
+		}
 		for _, p := range []*identitykit.Profile{member, owner} {
 			if _, err := tx.Exec(ctx, `
 				INSERT INTO identity.users (id, email, display_name, is_anonymous, email_verified_at)
@@ -262,6 +264,9 @@ func TestEnterpriseContinuityEndToEnd(t *testing.T) {
 		cleanCtx, cleanCancel := context.WithTimeout(context.Background(), 20*time.Second)
 		defer cleanCancel()
 		_ = database.WithBypassRLSTx(cleanCtx, db, func(tx pgx.Tx) error {
+			if _, err := tx.Exec(cleanCtx, "select set_config('search_path', $1, true)", erp.SuiteSearchPath()); err != nil {
+				return err
+			}
 			_, _ = tx.Exec(cleanCtx, `DELETE FROM billing.erp_revenue_postings WHERE stripe_object_id = $1`, "ch_"+suffix)
 			_, _ = tx.Exec(cleanCtx, `DELETE FROM platform.audit_logs WHERE source_domain = 'erp' AND resource = 'invoice' AND record_id = 'inv-1' AND summary = $1`, "ERP posted "+uniqueToken)
 			_, _ = tx.Exec(cleanCtx, `DELETE FROM platform.notifications WHERE profile_id = $1::uuid`, memberID)

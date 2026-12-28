@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from linearml_core.config import resolve_environment
+
 
 def _positive_int(name: str, value: str | int) -> int:
     parsed = int(value)
@@ -103,12 +105,8 @@ class VoiceSettings:
         )
         return cls(
             host=os.getenv("VOICE_ML_HOST", "127.0.0.1"),
-            port=_positive_int("VOICE_ML_PORT", os.getenv("VOICE_ML_PORT", "8095")),
-            environment=(
-                os.getenv("VOICE_ML_ENVIRONMENT")
-                or os.getenv("LINEAR_ML_ENVIRONMENT")
-                or "development"
-            ),
+            port=_positive_int("PORT", os.getenv("PORT") or os.getenv("VOICE_ML_PORT", "8095")),
+            environment=resolve_environment(("VOICE_ML_ENVIRONMENT",)),
             api_key=(
                 os.getenv("VOICE_ML_API_KEY")
                 or os.getenv("LINEAR_ML_API__API_KEY")

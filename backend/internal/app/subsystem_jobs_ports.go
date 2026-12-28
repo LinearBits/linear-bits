@@ -23,6 +23,43 @@ func newJobsProfileLookupAdapter(repo *profile.Repository) jobcontract.ProfileLo
 	return jobsProfileLookupAdapter{repo: repo}
 }
 
+// jobsProfileLookupPortAdapter wraps jobsProfileLookupAdapter without exposing
+// LockProfileSummaryTx so separate-DB Jobs never receives a cross-pool tx port.
+type jobsProfileLookupPortAdapter struct {
+	inner jobsProfileLookupAdapter
+}
+
+func newJobsProfileLookupPortAdapter(repo *profile.Repository) jobcontract.ProfileLookupPort {
+	if repo == nil {
+		return nil
+	}
+	return jobsProfileLookupPortAdapter{inner: jobsProfileLookupAdapter{repo: repo}}
+}
+
+func (a jobsProfileLookupPortAdapter) ProfileSummaryByID(ctx context.Context, id string) (*jobcontract.ProfileSummary, error) {
+	return a.inner.ProfileSummaryByID(ctx, id)
+}
+
+func (a jobsProfileLookupPortAdapter) ProfileSummariesByIDs(ctx context.Context, ids []string) (map[string]jobcontract.ProfileSummary, error) {
+	return a.inner.ProfileSummariesByIDs(ctx, ids)
+}
+
+func (a jobsProfileLookupPortAdapter) ProfileSummaryByVerifiedEmail(ctx context.Context, email string) (*jobcontract.ProfileSummary, error) {
+	return a.inner.ProfileSummaryByVerifiedEmail(ctx, email)
+}
+
+func (a jobsProfileLookupPortAdapter) ListProfileSummariesWithEmail(ctx context.Context, afterID string, limit int) ([]jobcontract.ProfileSummary, error) {
+	return a.inner.ListProfileSummariesWithEmail(ctx, afterID, limit)
+}
+
+func (a jobsProfileLookupPortAdapter) ListProfileIDsMatchingNameOrEmail(ctx context.Context, query string, limit int) ([]string, error) {
+	return a.inner.ListProfileIDsMatchingNameOrEmail(ctx, query, limit)
+}
+
+func (a jobsProfileLookupPortAdapter) ListProfileIDsMatchingEmail(ctx context.Context, query string, limit int) ([]string, error) {
+	return a.inner.ListProfileIDsMatchingEmail(ctx, query, limit)
+}
+
 func profileSummaryToContract(p *profile.ProfileSummary) *jobcontract.ProfileSummary {
 	if p == nil {
 		return nil
@@ -100,6 +137,60 @@ func newJobsUserFileStoreAdapter(repo *profile.Repository) jobcontract.UserFileS
 		return nil
 	}
 	return jobsUserFileStoreAdapter{repo: repo}
+}
+
+// jobsUserFileStorePortAdapter exposes only the transport-agnostic
+// UserFileStorePort methods (no *Tx methods) for separate-DB Jobs deployments.
+type jobsUserFileStorePortAdapter struct {
+	repo *profile.Repository
+}
+
+func newJobsUserFileStorePortAdapter(repo *profile.Repository) jobcontract.UserFileStorePort {
+	if repo == nil {
+		return nil
+	}
+	return jobsUserFileStorePortAdapter{repo: repo}
+}
+
+func (a jobsUserFileStorePortAdapter) UpsertResumeOriginalFile(ctx context.Context, file jobcontract.UserFile) (string, error) {
+	id, err := a.repo.UpsertResumeOriginalFile(ctx, userFileFromContract(file))
+	if errors.Is(err, profile.ErrUserFileKeyOwnedElsewhere) {
+		return "", jobcontract.ErrUserFileKeyOwnedElsewhere
+	}
+	return id, err
+}
+
+func (a jobsUserFileStorePortAdapter) GetUserFileByIDAndOwner(ctx context.Context, fileID, ownerID string) (*jobcontract.UserFile, error) {
+	f, err := a.repo.GetUserFileByIDAndOwner(ctx, fileID, ownerID)
+	return userFileToContract(f), err
+}
+
+func (a jobsUserFileStorePortAdapter) DeleteUserFile(ctx context.Context, fileID, ownerID string) error {
+	return a.repo.DeleteUserFile(ctx, fileID, ownerID)
+}
+
+func (a jobsUserFileStorePortAdapter) DeleteUserFileReturningKey(ctx context.Context, fileID, ownerID string) (string, bool, error) {
+	return a.repo.DeleteUserFileReturningKey(ctx, fileID, ownerID)
+}
+
+func (a jobsUserFileStorePortAdapter) ListUserFileKeysByOwner(ctx context.Context, ownerID string) ([]string, error) {
+	return a.repo.ListUserFileKeysByOwner(ctx, ownerID)
+}
+
+func (a jobsUserFileStorePortAdapter) ListUserFilesByPurposeBefore(ctx context.Context, purpose string, before time.Time, afterID string, limit int) ([]jobcontract.UserFile, error) {
+	rows, err := a.repo.ListUserFilesByPurposeBefore(ctx, purpose, before, afterID, limit)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]jobcontract.UserFile, len(rows))
+	for i, v := range rows {
+		out[i] = userFileValueToContract(v)
+	}
+	return out, nil
+}
+
+func (a jobsUserFileStorePortAdapter) PurgeExpiredUserFile(ctx context.Context, fileID, purpose string, before time.Time) (bool, error) {
+	return a.repo.PurgeExpiredUserFile(ctx, fileID, purpose, before)
 }
 
 func userFileToContract(f *profile.UserFile) *jobcontract.UserFile {

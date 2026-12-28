@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { readModularMigrations } from './cmsMigrationFiles.testSupport';
 import { replayCmsPages, type MigrationFile } from './cmsPagesFromMigrations';
 
 const MIGRATIONS_DIR = join(
@@ -9,29 +9,8 @@ const MIGRATIONS_DIR = join(
   '../../../../backend/db/migrations',
 );
 
-const MODULE_ORDER = [
-  'base',
-  'identity',
-  'platform',
-  'erp',
-  'billing',
-  'learn',
-  'jobs',
-  'collab',
-  'video',
-];
-
 function repoMigrations(): MigrationFile[] {
-  const out: MigrationFile[] = [];
-  for (const mod of MODULE_ORDER) {
-    const modDir = join(MIGRATIONS_DIR, mod);
-    for (const name of readdirSync(modDir)) {
-      if (/^\d+_.+\.sql$/.test(name)) {
-        out.push({ name: `${mod}/${name}`, sql: readFileSync(join(modDir, name), 'utf8') });
-      }
-    }
-  }
-  return out;
+  return readModularMigrations(MIGRATIONS_DIR);
 }
 
 const SEED = `insert into platform.pages (slug, title, summary, published, content) values

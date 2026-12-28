@@ -89,7 +89,7 @@ func (h *Handler) profileTrialEligible(ctx context.Context, p *identitykit.Profi
 	}
 	ever, err := h.localEverSubscribed(ctx, p, state)
 	if err != nil {
-		slog.Warn("billing: local trial eligibility lookup failed; hiding trial",
+		slog.WarnContext(ctx, "billing: local trial eligibility lookup failed; hiding trial",
 			"profile", p.ID, "error", err)
 		return false
 	}
@@ -141,7 +141,7 @@ func (h *Handler) customerEverSubscribed(r *http.Request, customerID string) (bo
 	params.Limit = stripe.Int64(10)
 	for sub, err := range h.stripe.client.V1Subscriptions.List(lctx, params) {
 		if err != nil {
-			slog.Warn("billing: trial eligibility check failed; denying trial",
+			slog.WarnContext(r.Context(), "billing: trial eligibility check failed; denying trial",
 				"customer", customerID, "error", err)
 			return false, err
 		}

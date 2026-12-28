@@ -381,7 +381,7 @@ func (h *Handler) fulfillAddonCheckoutSession(r *http.Request, profileID string,
 		return ErrInvalidPlan
 	}
 	if checkoutPaymentReversed(sess) {
-		slog.Warn("billing: add-on checkout payment already refunded or disputed; not fulfilled",
+		slog.WarnContext(r.Context(), "billing: add-on checkout payment already refunded or disputed; not fulfilled",
 			"session", sess.ID, "profile", profileID)
 		return nil
 	}
@@ -423,7 +423,7 @@ func (h *Handler) fulfillAddonCheckoutSession(r *http.Request, profileID string,
 		// applied. The sync above closed the local row; there is nothing left to
 		// fulfil, and failing would make Stripe redeliver an event no retry can
 		// ever satisfy for its whole three-day window.
-		slog.Info("billing: add-on checkout for an ended subscription acknowledged",
+		slog.InfoContext(r.Context(), "billing: add-on checkout for an ended subscription acknowledged",
 			"session", sess.ID, "subscription", sub.ID, "status", sub.Status)
 		return nil
 	}
@@ -485,7 +485,7 @@ func (h *Handler) syncSubscriptionAddons(r *http.Request, profileID string, sub 
 	// Guard against Stripe's default 10-item page truncation: when HasMore is true
 	// we cannot prove omitted items were removed, so skip local cancellation sweep.
 	if sub.Items.HasMore {
-		slog.Warn("billing: subscription has more items than one page; skipping addon cancel sweep",
+		slog.WarnContext(r.Context(), "billing: subscription has more items than one page; skipping addon cancel sweep",
 			"profile", profileID, "subscription", sub.ID)
 		return nil
 	}

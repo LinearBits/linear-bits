@@ -12,7 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
-func TestPadPoolSearchPathMatchesERPSuites(t *testing.T) {
+func TestPadPoolSearchPathDecoupledFromERPSuites(t *testing.T) {
 	split := func(raw string) []string {
 		parts := strings.Split(raw, ",")
 		out := make([]string, 0, len(parts))
@@ -25,14 +25,25 @@ func TestPadPoolSearchPathMatchesERPSuites(t *testing.T) {
 	}
 	hostSchemas := split(database.DefaultSearchPath)
 	erpSchemas := split(erp.SuiteSearchPath())
-	publicIdx := slices.Index(hostSchemas, "public")
-	if publicIdx < 0 {
+	if !slices.Contains(hostSchemas, "public") {
 		t.Fatalf("database.DefaultSearchPath %q must include public", database.DefaultSearchPath)
 	}
+	for _, s := range []string{"erp", "jobs"} {
+		if slices.Contains(hostSchemas, s) {
+			t.Fatalf("database.DefaultSearchPath = %q, must not include decoupled scope schema %q", database.DefaultSearchPath, s)
+		}
+	}
+	erpIdx := slices.Index(erpSchemas, "erp")
+	erpPublicIdx := slices.Index(erpSchemas, "public")
+	if erpIdx < 0 || erpPublicIdx < 0 || erpIdx > erpPublicIdx {
+		t.Fatalf("erp.SuiteSearchPath() = %q, must include erp before public", erp.SuiteSearchPath())
+	}
 	for _, s := range erpSchemas {
-		idx := slices.Index(hostSchemas, s)
-		if idx < 0 || (s != "public" && idx > publicIdx) {
-			t.Fatalf("database.DefaultSearchPath = %q, must include ERP schema %q before public (%s)", database.DefaultSearchPath, s, erp.SuiteSearchPath())
+		if s == "public" {
+			continue
+		}
+		if slices.Contains(hostSchemas, s) {
+			t.Fatalf("database.DefaultSearchPath = %q, must not include ERP suite schema %q (%s)", database.DefaultSearchPath, s, erp.SuiteSearchPath())
 		}
 	}
 }

@@ -204,7 +204,7 @@ func (s *Handler) handleNativeOAuthExchange(w http.ResponseWriter, r *http.Reque
 	store := s.profiles.(nativeOAuthStore)
 	code, found, err := store.ConsumeNativeOAuthCode(r.Context(), hashAuthToken(body.Code), hashAuthToken(body.CodeVerifier), body.ClientID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "native sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "native sign-in failed")
 		return
 	}
 	if !found {
@@ -216,7 +216,7 @@ func (s *Handler) handleNativeOAuthExchange(w http.ResponseWriter, r *http.Reque
 		if errors.Is(err, errAccountSuspended) || errors.Is(err, errSessionRevoked) {
 			httputil.WriteErr(w, http.StatusBadRequest, "invalid or expired sign-in code")
 		} else {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "native sign-in failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "native sign-in failed")
 		}
 		return
 	}

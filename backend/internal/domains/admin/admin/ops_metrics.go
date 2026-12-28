@@ -196,14 +196,14 @@ func (h *Handler) opsMetrics(ctx context.Context) (*opsSnapshot, error) {
 func (h *Handler) loadOpsMetrics(ctx context.Context) (*opsSnapshot, error) {
 	s, err := h.collectOpsSnapshotCore(ctx)
 	if err != nil {
-		slog.Warn("admin: ops metrics query failed", "error", err)
+		slog.WarnContext(ctx, "admin: ops metrics query failed", "error", err)
 		return nil, err
 	}
 
 	refundsRead := false
 	if h.billing != nil {
 		if totals, err := h.billing.RefundSummary(ctx); err != nil {
-			slog.Warn("admin: refund summary failed", "error", err)
+			slog.WarnContext(ctx, "admin: refund summary failed", "error", err)
 		} else {
 			refundsRead = true
 			s.Refunds = opsRefunds{

@@ -68,3 +68,25 @@ def test_parse_experience_deduplicates_orgs_and_caps_blocks() -> None:
     assert entries[0]["company"] == "Acme Labs 0"
     assert entries[0]["role"] == "Software Engineer"
     assert elapsed < 0.5
+
+
+def test_resume_dev_aliases_allow_unset_keys_and_staging_fails_closed(tmp_path) -> None:
+    import pytest
+
+    from linearml_resume.api import create_app
+    from linearml_resume.config import Settings
+
+    for dev_env in ("dev", "development", "local", "test"):
+        app = create_app(
+            parser_registry=type("R", (), {"descriptors": lambda self: []})(),
+            extractor_registry=type("E", (), {"descriptors": lambda self: []})(),
+            settings=Settings(environment=dev_env, llm_config_path=tmp_path / "llm.json"),
+        )
+        assert app is not None
+
+    with pytest.raises(RuntimeError, match="RESUME_PARSER_ADMIN_API_KEY"):
+        create_app(
+            parser_registry=type("R", (), {"descriptors": lambda self: []})(),
+            extractor_registry=type("E", (), {"descriptors": lambda self: []})(),
+            settings=Settings(environment="staging", llm_config_path=tmp_path / "llm.json"),
+        )

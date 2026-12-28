@@ -181,12 +181,12 @@ func wsHandlerWithSession(
 			cancelAdmission()
 			conn, err := ws.Upgrade(w, r)
 			if err != nil {
-				slog.Warn("upgrade failed", "request_id", r.Header.Get("X-Request-ID"), "error", err)
+				slog.WarnContext(r.Context(), "upgrade failed", "request_id", r.Header.Get("X-Request-ID"), "error", err)
 				return
 			}
-			slog.Info("room connected", "request_id", r.Header.Get("X-Request-ID"), "spectator", opts.AsSpectator, "authenticated", profileID != "", "members_only", opts.MembersOnly)
+			slog.InfoContext(r.Context(), "room connected", "request_id", r.Header.Get("X-Request-ID"), "spectator", opts.AsSpectator, "authenticated", profileID != "", "members_only", opts.MembersOnly)
 			hub.Serve(h, conn, code, name, pid, opts)
-			slog.Info("room disconnected", "request_id", r.Header.Get("X-Request-ID"))
+			slog.InfoContext(r.Context(), "room disconnected", "request_id", r.Header.Get("X-Request-ID"))
 		}
 		admitted := r.WithContext(admissionCtx)
 		if withSession != nil {

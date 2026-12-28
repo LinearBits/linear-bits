@@ -38,7 +38,7 @@ var monthWords = [12][]string{
 		"أكتوبر", "اكتوبر", "تشرين الأول", "تشرين الاول"},
 	{"november", "nov", "noviembre", "novembre", "novembro",
 		"نوفمبر", "تشرين الثاني", "نونبر"},
-	{"december", "dec", "diciembre", "dic", "décembre", "déc", "decembre", "dezember", "dez", "dezembro", "dicembre",
+	{"december", "dec", "diciembre", "dic", "décembre", "déc", "decembre", "dezember", "dez", "dezembro", "dicembre", //nolint:misspell // French month name without accent
 		"ديسمبر", "كانون الأول", "كانون الاول", "دجنبر"},
 }
 
@@ -49,7 +49,7 @@ var presentWords = []string{
 	"presente", "actualidad", "actual", "actualmente", "hoy", "la fecha",
 	"présent", "aujourd'hui", "aujourd’hui", "à ce jour", "en cours", "actuel", "ce jour",
 	"heute", "aktuell", "derzeit", "jetzt", "dato",
-	"atual", "atualmente", "hoje", "o momento", "momento",
+	"atual", "atualmente", "hoje", "o momento", "momento", //nolint:misspell // Portuguese word
 	"oggi", "in corso", "attuale", "attualmente",
 	"heden", "nu", "huidig", "vandaag",
 	"الآن", "الان", "حتى الآن", "حتى الان", "حاليا", "حاليًا", "حالياً", "للآن", "حتى تاريخه", "حتى اليوم",

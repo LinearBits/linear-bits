@@ -166,7 +166,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListProblemCanvases(r.Context(), p.ID, h.maxCanvasesLimit(r.Context()))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	out := make([]summaryJSON, len(list))
@@ -187,7 +187,7 @@ func (h *Handler) handleGet(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := h.repo.GetProblemCanvas(r.Context(), p.ID, itemID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if c == nil {
@@ -257,7 +257,7 @@ func (h *Handler) handlePut(w http.ResponseWriter, r *http.Request) {
 	}
 	res, err := h.repo.SaveProblemCanvas(r.Context(), p.ID, itemID, doc, body.Reset, base, h.maxCanvasesLimit(r.Context()))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	switch res.Status {

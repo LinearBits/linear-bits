@@ -60,7 +60,7 @@ func (c *CompanyPlans) afterBillingChange(ctx context.Context, before, after *Co
 	}
 	ids, err := c.store.SeatedProfileIDs(context.WithoutCancel(ctx), after.ID)
 	if err != nil {
-		slog.Warn("billing: company members not refreshed; their cached plan expires on its own",
+		slog.WarnContext(ctx, "billing: company members not refreshed; their cached plan expires on its own",
 			"company", after.ID, "error", err)
 		return
 	}
@@ -94,7 +94,7 @@ func (c *CompanyPlans) grantPeriodCredits(ctx context.Context, company *CompanyA
 		err = c.billing.grantBillingCycleMeters(r, profileID, PlanPro, "active", company.CurrentPeriodEnd)
 	}
 	if err != nil {
-		slog.Warn("billing: company member credits not granted", "company", company.ID, "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "billing: company member credits not granted", "company", company.ID, "profile", profileID, "error", err)
 	}
 }
 
@@ -108,7 +108,7 @@ func (c *CompanyPlans) takeBackPeriodCredits(ctx context.Context, company *Compa
 	periodEnd := *company.CurrentPeriodEnd
 	ids, err := c.store.SeatedProfileIDs(context.WithoutCancel(ctx), company.ID)
 	if err != nil {
-		slog.Warn("billing: company credits not taken back", "company", company.ID, "error", err)
+		slog.WarnContext(ctx, "billing: company credits not taken back", "company", company.ID, "error", err)
 		return
 	}
 	if len(ids) == 0 {
@@ -117,7 +117,7 @@ func (c *CompanyPlans) takeBackPeriodCredits(ctx context.Context, company *Compa
 	c.inBackground(ctx, "billing.company_credits_back", func(ctx context.Context) {
 		for _, id := range ids {
 			if err := c.billing.reverseBillingCycleMeters(ctx, id, periodEnd, reason); err != nil {
-				slog.Warn("billing: company member credits not taken back", "company", company.ID, "profile", id, "error", err)
+				slog.WarnContext(ctx, "billing: company member credits not taken back", "company", company.ID, "profile", id, "error", err)
 			}
 		}
 	})
@@ -145,7 +145,7 @@ func (c *CompanyPlans) memberJoined(ctx context.Context, company *CompanyAccount
 func (c *CompanyPlans) reconcileStale(ctx context.Context) {
 	stale, err := c.store.StaleCompanies(ctx, time.Now().Add(-reconcileStaleAfter), reconcileBatch)
 	if err != nil {
-		slog.Error("billing: company reconcile failed", "error", err)
+		slog.ErrorContext(ctx, "billing: company reconcile failed", "error", err)
 		return
 	}
 	for _, company := range stale {
@@ -153,10 +153,10 @@ func (c *CompanyPlans) reconcileStale(ctx context.Context) {
 			return
 		}
 		if _, _, err := c.syncSubscription(ctx, company.ID, company.StripeSubscriptionID, nil); err != nil {
-			slog.Warn("billing: company not reconciled", "company", company.ID,
+			slog.WarnContext(ctx, "billing: company not reconciled", "company", company.ID,
 				"subscription", company.StripeSubscriptionID, "error", err)
 			if err := c.store.DeferReconcile(ctx, company.ID); err != nil {
-				slog.Warn("billing: company reconcile not deferred", "company", company.ID, "error", err)
+				slog.WarnContext(ctx, "billing: company reconcile not deferred", "company", company.ID, "error", err)
 			}
 			if stripeNotFound(err) {
 				c.billing.alert(ctx, "billing.company_missing."+company.ID, "critical",
@@ -223,7 +223,7 @@ func (c *CompanyPlans) stopRenewing(ctx context.Context, company *CompanyAccount
 			return fmt.Errorf("stop renewing company subscription after its owner %s: %w", why, err)
 		}
 		if _, _, err := c.syncSubscription(ctx, company.ID, company.StripeSubscriptionID, nil); err != nil {
-			slog.Warn("billing: company not refreshed after its owner left; the webhook will", "company", company.ID, "error", err)
+			slog.WarnContext(ctx, "billing: company not refreshed after its owner left; the webhook will", "company", company.ID, "error", err)
 		}
 	}
 	if others > 0 {

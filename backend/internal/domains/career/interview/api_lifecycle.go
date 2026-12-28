@@ -48,7 +48,7 @@ func (h *Handler) runOwnerActionFor(w http.ResponseWriter, r *http.Request, owne
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !ok {
@@ -190,7 +190,7 @@ func (h *Handler) ejectGuests(ctx context.Context, session *InterviewSession, st
 	}
 	participants, err := h.repo.ListParticipants(ctx, session.ID)
 	if err != nil {
-		slog.Warn("interview: waiting guests not ejected", "session_id", session.ID, "error", err)
+		slog.WarnContext(ctx, "interview: waiting guests not ejected", "session_id", session.ID, "error", err)
 		return
 	}
 	for _, p := range participants {

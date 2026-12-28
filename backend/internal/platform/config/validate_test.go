@@ -63,6 +63,7 @@ func TestValidateRefusesEachMissingProductionValue(t *testing.T) {
 		{func(v map[string]string) { v["CREDENTIAL_SIGNING_KEY"] = "  " }, "CREDENTIAL_SIGNING_KEY"},
 		{func(v map[string]string) { delete(v, "HOCUSPOCUS_AUTH_SECRET") }, "HOCUSPOCUS_AUTH_SECRET"},
 		{func(v map[string]string) { delete(v, "RUN_RESULT_VERIFY_KEYS") }, "RUN_RESULT_VERIFY_KEYS"},
+		{func(v map[string]string) { v["ERP_DATABASE_URL"] = "postgres://erp@db/erp" }, "ERP_DATABASE_URL is retired"},
 	} {
 		vars := productionVars()
 		tc.change(vars)

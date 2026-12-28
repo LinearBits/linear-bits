@@ -162,8 +162,7 @@ jobs:
               workSearchExport.test.ts WorkSearchExportDialog.test.tsx
           fi
           df -h "$RUNNER_TEMP"
-          npm --prefix linear-services/hocuspocus test
-          npm run test:db-backup
+          make test-services
           npm run test:edge-workers
           npm run test:piston-image-pin
           npm run test:piston-runtime-contract
@@ -257,3 +256,7 @@ jobs:
           python -m pip install uv==0.13.6
           uv lock --check
           make test
+          uv run --no-sync ruff format --check .
+          uv run --no-sync ruff check .
+          make arch
+          make typecheck

@@ -50,7 +50,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
@@ -109,6 +108,7 @@ type Service struct {
 	people          *people.Handler
 	notifications   *notifications.Handler
 	mcpHandler      *hostmcp.Handler
+	internalAPI     *internalAPIHandler
 
 	notifyEmail     *notificationemail.Worker
 	reviewDigest    *reminders.ReviewDigestWorker
@@ -222,7 +222,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	padClient := padml.New(padCfg)
 	if padClient.Available() {
-		slog.Info("app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
+		slog.InfoContext(ctx, "app: linearml-pad client configured", "baseURL", padCfg.BaseURL)
 	}
 	lateJobs, lateValueSummary := &lateBillingJobs{}, &lateBillingValueSummary{}
 	lateProfile, lateAuth := &lateProfileHooks{}, &lateAuthHooks{}
@@ -298,7 +298,10 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	var erpDetach profile.ERPDetachHook
 	if erpHandler.Mounted() {
-		adminOpts = append(adminOpts, admin.WithERPSyncHook(erpHandler.SyncPadProfile))
+		adminOpts = append(adminOpts,
+			admin.WithERPSyncHook(erpHandler.SyncPadProfile),
+			admin.WithERPRevenueReader(erpHandler),
+		)
 		lateProfile.erpSync = erpHandler.SyncPadProfile
 		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
 		lateProfile.erpDetach = erpHandler.DetachPadProfile
@@ -380,6 +383,14 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		RegistryAuth: cfg.MCPRegistryAuth,
 	})
 	learnBundle.learningHandler.ConfigureAIMCP(aiCoachMCPAdapter{svc: mcpHandler.Service()})
+	internalAPI, err := openInternalAPIHandler(
+		cfg.Core(), identity.authSvc, identity.profileRepo,
+		learnBundle.learningRepo, learnBundle.credRepo, identity.entEngine,
+		learnBundle.techskillsHandler, events,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("internal API: %w", err)
+	}
 	cleanup = append(cleanup, func() {
 		closeCtx, cancel := context.WithTimeout(context.Background(), ERPCloseTimeout)
 		defer cancel()
@@ -409,6 +420,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		people:          peopleHandler,
 		notifications:   notificationsHandler,
 		mcpHandler:      mcpHandler,
+		internalAPI:     internalAPI,
 		prep:            learnBundle.prepHandler,
 		learning:        learnBundle.learningHandler,
 		voiceclone:      careerBundle.voicecloneHandler,
@@ -526,63 +538,6 @@ func timeWithin(ctx context.Context, limit time.Duration) time.Duration {
 		return limit
 	}
 	return max(0, min(limit, time.Until(deadline)))
-}
-
-// Shutdown stops background loops, the event bus, modules and the database.
-// Each step takes its own timeout or the time ctx has left, whichever is less.
-func (s *Service) Shutdown(ctx context.Context) {
-	if s == nil {
-		return
-	}
-	if s.stopBackground != nil {
-		s.stopBackground()
-	}
-	if s.callbacks != nil {
-		s.callbacks.CloseAndWait()
-	}
-	// Drain queued domain events before closing the embedded ERP runtime and DB
-	// pools so subscribers complete against live dependencies.
-	s.events.Close(timeWithin(ctx, EventDrainTimeout))
-	s.waitForWorkers(timeWithin(ctx, WorkerDrainTimeout))
-	if s.erp.Mounted() {
-		erpCtx, erpCancel := context.WithTimeout(ctx, ERPCloseTimeout)
-		if err := s.erp.Close(erpCtx); err != nil {
-			slog.Warn("app: erp close failed", "error", err)
-		}
-		erpCancel()
-	}
-	if s.collab != nil {
-		collabCtx, collabCancel := context.WithTimeout(ctx, collabCloseTimeout)
-		s.collab.Close(collabCtx)
-		collabCancel()
-	}
-	if s.voiceclone != nil {
-		s.voiceclone.Close()
-	}
-	if s.auth != nil {
-		s.auth.Close()
-	}
-	if s.telemetryUnwind != nil {
-		s.telemetryUnwind()
-	} else if s.backendErrors != nil {
-		observability.SetErrorSink(nil)
-		s.backendErrors.Close()
-	}
-	closeModules(s.modules)
-	if s.platform != nil {
-		s.platform.CloseTelemetryLogs(timeWithin(ctx, admin.TelemetryLogDrainTimeout))
-	}
-	s.jobsPrivacy.Close()
-	if s.catalogWG != nil {
-		s.catalogWG.Wait()
-	}
-	if s.entEngine != nil {
-		s.entEngine.Wait()
-	}
-	if s.flags != nil {
-		s.flags.Wait()
-	}
-	s.db.Close()
 }
 
 type cachedMCPContent struct {

@@ -314,7 +314,7 @@ func (h *Handler) handleIssueRunChallenge(w http.ResponseWriter, r *http.Request
 			rctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 5*time.Second)
 			defer cancel()
 			if _, err := refunder.refund(rctx, p.ID, "run:"+chargeKey); err != nil {
-				slog.Warn("learning: run quota refund failed", "profile", p.ID, "charge_key", chargeKey, "error", err)
+				slog.WarnContext(r.Context(), "learning: run quota refund failed", "profile", p.ID, "charge_key", chargeKey, "error", err)
 			}
 		}
 	}

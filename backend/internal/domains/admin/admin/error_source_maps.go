@@ -63,10 +63,6 @@ func (h *Handler) handleUploadErrorSourceMap(w http.ResponseWriter, r *http.Requ
 	}
 }
 
-func (h *Handler) symbolicateErrorStack(r *http.Request, release, stack string) string {
-	return h.newErrorStackSymbolicator(r).symbolicate(release, stack)
-}
-
 // errorStackSymbolicator resolves stack frames for one request, reading and
 // parsing each (release, asset) map (up to 8 MiB) at most once, misses included.
 type errorStackSymbolicator struct {

@@ -111,7 +111,7 @@ func (c *MLClient) post(ctx context.Context, path string, payload, out any) erro
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(body))
 	if err != nil {
 		// The error quotes VOICE_ML_API_URL; a service it cannot reach is not ready.
-		slog.Warn("voiceclone: ML service URL unusable", "error", err)
+		slog.WarnContext(ctx, "voiceclone: ML service URL unusable", "error", err)
 		return ErrModelNotReady
 	}
 	request.Header.Set("Accept", "application/json")
@@ -128,14 +128,14 @@ func (c *MLClient) post(ctx context.Context, path string, payload, out any) erro
 	if err != nil {
 		// The error becomes the job's user-visible message, and a dropped
 		// connection names both ends' internal addresses.
-		slog.Warn("voiceclone: ML response unreadable", "status", response.StatusCode, "error", err)
+		slog.WarnContext(ctx, "voiceclone: ML response unreadable", "status", response.StatusCode, "error", err)
 		return serviceMessageError(http.StatusBadGateway, "")
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		return decodeServiceError(response.StatusCode, raw)
 	}
 	if err := json.Unmarshal(raw, out); err != nil {
-		slog.Warn("voiceclone: ML response undecodable", "error", err)
+		slog.WarnContext(ctx, "voiceclone: ML response undecodable", "error", err)
 		return serviceMessageError(http.StatusBadGateway, "")
 	}
 	return nil

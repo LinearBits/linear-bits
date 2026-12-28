@@ -41,7 +41,12 @@ test('a complete hosted relay loads with its defaults', () => {
   assert.deepEqual(config.allowedOrigins, ['https://linearbits.example']);
   assert.equal(config.authzIntervalMs, 60_000);
   assert.equal(config.storeDebounceMs, 2000);
-  assert.equal(config.trustProxyHeaders, true);
+  assert.equal(config.trustProxyHeaders, false);
+  assert.equal(
+    loadRelayConfig(deployed({ PORT: '8080', HOCUSPOCUS_TRUST_PROXY_HEADERS: 'true' }))
+      .trustProxyHeaders,
+    true,
+  );
   assert.ok(Object.isFrozen(config));
 });
 

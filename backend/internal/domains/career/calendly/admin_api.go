@@ -285,7 +285,7 @@ func (h *Handler) handleAdminBookings(w http.ResponseWriter, r *http.Request) {
 		From:           from, To: to, Offset: offset, Limit: limit,
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -319,7 +319,7 @@ func (h *Handler) handleAdminEventTypes(w http.ResponseWriter, r *http.Request) 
 		OwnerProfileID: ownerProfileID, Offset: offset, Limit: limit,
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

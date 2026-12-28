@@ -111,11 +111,11 @@ func (h *Handler) handleGeneratePrepPlan(w http.ResponseWriter, r *http.Request)
 		},
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "generation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "generation failed")
 		return
 	}
 	if draft == nil {
-		httputil.LogAndWriteErr(w, errors.New("session generator returned nil draft"), http.StatusInternalServerError, "generation failed")
+		httputil.LogAndWriteErrForRequest(w, r, errors.New("session generator returned nil draft"), http.StatusInternalServerError, "generation failed")
 		return
 	}
 	draftItemIDs := make([]string, len(draft.Items))

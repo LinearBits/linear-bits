@@ -43,7 +43,7 @@ func (h *Handler) handleYouTubeStudioGetPreferences(w http.ResponseWriter, r *ht
 	}
 	pref, err := h.loadStudioPreferences(r.Context(), h.currentStudioProfileID(r))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not load studio preferences")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not load studio preferences")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, pref)
@@ -86,7 +86,7 @@ func (h *Handler) handleYouTubeStudioPutPreferences(w http.ResponseWriter, r *ht
 		return h.saveStudioPreferencesIn(r.Context(), q, loaded)
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save studio preferences")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save studio preferences")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, pref)

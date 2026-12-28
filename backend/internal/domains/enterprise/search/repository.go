@@ -3,11 +3,11 @@ package search
 import (
 	"context"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/pgkit"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // PlanSearcher searches prep plans owned by domains/learning/prep.
@@ -65,8 +65,6 @@ func NewRepository(db *database.DB, opts ...RepositoryOption) *Repository {
 	}
 	return r
 }
-
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 type branchCall struct {
 	fn    OwnerBranchSearcher
@@ -128,7 +126,7 @@ func (r *Repository) search(ctx context.Context, ownerID, query string, limit in
 	if !ok {
 		return []Hit{}, nil
 	}
-	pat := "%" + likeEscaper.Replace(query) + "%"
+	pat := "%" + pgkit.EscapeLike(query) + "%"
 	titlesOnly := kinds != nil
 	includeLearnExtras := scope == "" || scope == "all" || scope == "learn"
 
@@ -156,13 +154,17 @@ func (r *Repository) search(ctx context.Context, ownerID, query string, limit in
 		mu.Unlock()
 	}
 
-	g, gctx := errgroup.WithContext(ctx)
+	g, _ := safe.NewErrGroup(ctx)
 	for _, b := range branches {
 		if b.fn == nil || !anyKindAllowed(kinds, b.kinds) {
 			continue
 		}
 		fn := b.fn
-		g.Go(func() error {
+		name := "search.branch"
+		if len(b.kinds) > 0 {
+			name = "search.branch." + b.kinds[0]
+		}
+		g.Go(name, func(gctx context.Context) error {
 			hits, err := fn(gctx, ownerID, query, pat, limit, titlesOnly)
 			if err != nil {
 				return err
@@ -172,7 +174,7 @@ func (r *Repository) search(ctx context.Context, ownerID, query string, limit in
 		})
 	}
 	if includeLearnExtras && r.searchPlans != nil && kindAllowed(kinds, "plan") {
-		g.Go(func() error {
+		g.Go("search.branch.plan", func(gctx context.Context) error {
 			hits, err := r.searchPlans(gctx, ownerID, query, pat, limit, titlesOnly)
 			if err != nil {
 				return err
@@ -182,7 +184,7 @@ func (r *Repository) search(ctx context.Context, ownerID, query string, limit in
 		})
 	}
 	if includeLearnExtras && r.searchGames != nil && kindAllowed(kinds, "game") {
-		g.Go(func() error {
+		g.Go("search.branch.game", func(gctx context.Context) error {
 			hits, err := r.searchGames(gctx, query, limit)
 			if err != nil {
 				return err

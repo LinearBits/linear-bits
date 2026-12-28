@@ -50,7 +50,7 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 	}
 	client, err := h.svc.resolveExistingOAuthClient(ctx, clientID)
 	if err != nil && !errors.Is(err, errInvalidCIMD) {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
 		return
 	}
 	if err != nil {
@@ -73,7 +73,7 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 	case "authorization_code":
 		gotClient, profileID, redirectURI, challenge, scope, found, err := h.svc.store.TakeOAuthCode(ctx, hashSecret(r.PostForm.Get("code")))
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		pkceOK := false
@@ -92,7 +92,7 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		}
 		member, err := h.profiles.ProfileByID(ctx, profileID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
 			return
 		}
 		if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
@@ -101,16 +101,16 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		}
 		access, err := randomToken(mcpTokenPrefix)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		refresh, err := randomToken("lbr_")
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		if err := h.svc.store.IssueOAuthTokens(ctx, clientID, profileID, scope, hashSecret(access), hashSecret(refresh), now.Add(accessTokenTTL), now.Add(refreshTokenTTL)); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		w.Header().Set("Cache-Control", "no-store")
@@ -131,18 +131,18 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		// return 503 without consuming the client's refresh token.
 		ownerID, _, ownerFound, err := h.svc.store.LookupRefreshToken(ctx, refreshHash, clientID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		if ownerFound {
 			member, err := h.profiles.ProfileByID(ctx, ownerID)
 			if err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
 				return
 			}
 			if member == nil || member.IsAnonymous || member.AccountStatus == "suspended" {
 				if _, revokeErr := h.svc.store.RevokeConnectedApp(ctx, ownerID, clientID); revokeErr != nil {
-					httputil.LogAndWriteErr(w, revokeErr, http.StatusInternalServerError, "token revocation failed")
+					httputil.LogAndWriteErrForRequest(w, r, revokeErr, http.StatusInternalServerError, "token revocation failed")
 					return
 				}
 				writeOAuthError(w, http.StatusBadRequest, "invalid_grant", "account is inactive or suspended")
@@ -151,17 +151,17 @@ func (h *Handler) handleOAuthToken(w http.ResponseWriter, r *http.Request) {
 		}
 		access, err := randomToken(mcpTokenPrefix)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		refresh, err := randomToken("lbr_")
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		_, scope, rotated, _, err := h.svc.store.RotateRefreshToken(ctx, refreshHash, clientID, hashSecret(access), hashSecret(refresh), now.Add(accessTokenTTL), now.Add(refreshTokenTTL))
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token failed")
 			return
 		}
 		if !rotated {
@@ -205,7 +205,7 @@ func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
 	if clientID != "" {
 		client, err := h.svc.resolveExistingOAuthClient(ctx, clientID)
 		if err != nil && !errors.Is(err, errInvalidCIMD) {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "client verification temporarily unavailable")
 			return
 		}
 		if err != nil || client == nil {
@@ -226,7 +226,7 @@ func (h *Handler) handleOAuthRevoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.svc.revokeToken(ctx, token, clientID); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "the token was not revoked; try again")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "the token was not revoked; try again")
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -287,7 +287,7 @@ func (h *Handler) handleListConnectedApps(w http.ResponseWriter, r *http.Request
 	}
 	apps, err := h.svc.store.ListConnectedApps(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, connectedAppsResponse{
@@ -314,7 +314,7 @@ func (h *Handler) handleRevokeConnectedApp(w http.ResponseWriter, r *http.Reques
 	}
 	revoked, err := h.svc.store.RevokeConnectedApp(r.Context(), p.ID, clientID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revoke failed")
 		return
 	}
 	if !revoked {

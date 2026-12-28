@@ -32,18 +32,6 @@ func NewPostgresStore(db transactionBeginner) *PostgresStore {
 	}
 }
 
-// newPostgresStoreInSchema reads every target from one schema (integration tests).
-func newPostgresStoreInSchema(db transactionBeginner, schema string) *PostgresStore {
-	return &PostgresStore{
-		db:             db,
-		schema:         schema,
-		usersTable:     "profiles",
-		jobSchema:      schema,
-		crmOpsSchema:   schema,
-		platformSchema: schema,
-	}
-}
-
 func (s *PostgresStore) RewriteBatch(
 	ctx context.Context,
 	target Target,

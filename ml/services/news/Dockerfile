@@ -24,7 +24,8 @@ RUN uv sync --frozen --no-dev --no-editable --package linearml-news
 
 FROM python:3.12.16-slim
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     HOME=/home/linearml \
     LINEAR_ML_ENVIRONMENT=production
@@ -38,4 +39,6 @@ COPY --from=builder /app/.venv /app/.venv
 
 USER 10001:10001
 EXPOSE 8094
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s \
+  CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or '8094'; u.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=3)"
 CMD ["sh", "-c", "exec linear-ml-news serve --host 0.0.0.0 --port ${PORT:-8094}"]

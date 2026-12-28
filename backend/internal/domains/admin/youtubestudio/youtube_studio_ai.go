@@ -57,7 +57,7 @@ func (h *Handler) resolveYouTubeStudioAIClient(
 	// the encrypted profile key and the server key still resolve below.
 	dbPref, err := h.loadStudioPreferences(ctx, profileID)
 	if err != nil {
-		slog.Warn("admin: youtube studio AI preferences unreadable", "error", err)
+		slog.WarnContext(ctx, "admin: youtube studio AI preferences unreadable", "error", err)
 		dbPref = nil
 	}
 	if dbPref != nil {
@@ -248,7 +248,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		if aiProfiles := h.studioProfileAIStore(); aiProfiles != nil && profileID != "" {
 			store := func(key string, enabled bool) {
 				if err := aiProfiles.SaveAIProviderForProfile(r.Context(), profileID, "openai", key, model, enabled); err != nil {
-					slog.Warn("admin: youtube studio AI key not stored encrypted", "error", err)
+					slog.WarnContext(r.Context(), "admin: youtube studio AI key not stored encrypted", "error", err)
 					return
 				}
 				encrypted = key != ""
@@ -287,7 +287,7 @@ func (h *Handler) handleYouTubeStudioAIConfig(w http.ResponseWriter, r *http.Req
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save the studio AI settings")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save the studio AI settings")
 		return
 	}
 	// A key held in the encrypted store is resolved from it on every call, so
@@ -342,7 +342,7 @@ func (h *Handler) handleYouTubeStudioAIGenerate(w http.ResponseWriter, r *http.R
 			// The platform's AI budget is spent (or AI is switched off): the
 			// call was never made. Say so rather than dress the template up as
 			// an answer; the studio client falls back to its local draft.
-			slog.Warn("admin: youtube studio AI refused by the spend guard", "error", err)
+			slog.WarnContext(r.Context(), "admin: youtube studio AI refused by the spend guard", "error", err)
 			httputil.WriteErr(w, http.StatusServiceUnavailable, "studio AI is paused: the monthly AI budget is spent")
 			return
 		}
@@ -357,7 +357,7 @@ func (h *Handler) handleYouTubeStudioAIGenerate(w http.ResponseWriter, r *http.R
 			return
 		}
 		if err != nil {
-			slog.Warn("admin: youtube studio AI completion failed; returning template draft", "action", action, "provider", client.Provider(), "error", err)
+			slog.WarnContext(r.Context(), "admin: youtube studio AI completion failed; returning template draft", "action", action, "provider", client.Provider(), "error", err)
 		} else if strings.TrimSpace(completion) != "" {
 			resp.Source = "openai"
 			resp.Provider = client.Provider()

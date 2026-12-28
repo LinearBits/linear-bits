@@ -214,7 +214,7 @@ func (w *ReferralRewardWorker) withLock(ctx context.Context, fn func(context.Con
 			_, unlockErr = conn.Exec(unlockCtx, `reset idle_session_timeout`)
 		}
 		if unlockErr != nil {
-			slog.Error("referrals: advisory unlock failed", "error", unlockErr)
+			slog.ErrorContext(ctx, "referrals: advisory unlock failed", "error", unlockErr)
 			closeCtx, closeCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 			_ = conn.Conn().Close(closeCtx)
 			closeCancel()

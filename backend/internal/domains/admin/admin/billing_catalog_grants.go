@@ -243,7 +243,7 @@ func (h *Handler) handleAdminListGrants(w http.ResponseWriter, r *http.Request) 
 	start, end := parsePagination(r)
 	out, total, err := h.listAdminGrants(r.Context(), whereSQL, args, start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "grant list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "grant list failed")
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))

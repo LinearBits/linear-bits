@@ -2,31 +2,28 @@ package admin
 
 import (
 	"context"
-	"strconv"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/jackc/pgx/v5"
 )
 
-func (h *Handler) queryUnifiedRevenueLedger(
+func (h *Handler) queryPadRevenueLedger(
 	ctx context.Context,
 	f ledgerFilter,
 	searchQuery string,
-	start, end int,
-) ([]unifiedRevenueRow, []unifiedRevenueTotal, int, error) {
-	totals := make([]unifiedRevenueTotal, 0, 4)
+) ([]unifiedRevenueRow, error) {
 	out := make([]unifiedRevenueRow, 0, 32)
-	total := 0
-
 	err := database.WithBypassRLSTx(ctx, h.db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, "SET LOCAL search_path = erp, public"); err != nil {
+			return err
+		}
 		if searchQuery != "" {
 			matchedTenantIDs, err := erpcontract.SearchTenantIDsByName(ctx, tx, likeContains(searchQuery))
 			if err != nil {
 				return err
 			}
 			if len(matchedTenantIDs) > 0 {
-				// Expand the trailing text search OR clause to include matching ERP tenants.
 				lastIdx := len(f.where) - 1
 				if lastIdx >= 0 {
 					tph := f.arg(matchedTenantIDs)
@@ -35,33 +32,6 @@ func (h *Handler) queryUnifiedRevenueLedger(
 			}
 		}
 
-		from := `
-from billing.unified_revenue_ledger u
-where ` + f.sql()
-
-		totalRows, err := tx.Query(ctx, `
-			select u.source, u.currency, count(*)::int, coalesce(sum(u.amount_minor), 0)::bigint`+from+`
-			group by u.source, u.currency
-			order by u.source, u.currency`, f.args...)
-		if err != nil {
-			return err
-		}
-		for totalRows.Next() {
-			var t unifiedRevenueTotal
-			if err := totalRows.Scan(&t.Source, &t.Currency, &t.Count, &t.AmountMinor); err != nil {
-				totalRows.Close()
-				return err
-			}
-			total += t.Count
-			totals = append(totals, t)
-		}
-		totalRows.Close()
-		if err := totalRows.Err(); err != nil {
-			return err
-		}
-
-		listArgs := append(append([]any{}, f.args...), start, end-start)
-		n := len(f.args)
 		rows, err := tx.Query(ctx, `
 			select u.source,
 			       coalesce(u.external_id, ''),
@@ -73,9 +43,11 @@ where ` + f.sql()
 			       u.erp_invoice_number,
 			       u.status,
 			       to_char(u.occurred_at at time zone 'UTC', `+ledgerTimestamp+`),
-			       to_char(u.posted_at at time zone 'UTC', `+ledgerTimestamp+`)`+from+`
+			       to_char(u.posted_at at time zone 'UTC', `+ledgerTimestamp+`)
+			from billing.unified_revenue_ledger u
+			where `+f.sql()+`
 			order by u.occurred_at desc, u.external_id desc
-			offset $`+strconv.Itoa(n+1)+` limit $`+strconv.Itoa(n+2), listArgs...)
+			limit 5000`, f.args...)
 		if err != nil {
 			return err
 		}
@@ -103,18 +75,16 @@ where ` + f.sql()
 			for id := range tenantIDSet {
 				ids = append(ids, id)
 			}
-			names, err := erpcontract.TenantNamesByIDs(ctx, tx, ids)
-			if err != nil {
-				return err
-			}
-			for i := range out {
-				out[i].TenantName = names[out[i].TenantID]
+			if names, err := erpcontract.TenantNamesByIDs(ctx, tx, ids); err == nil {
+				for i := range out {
+					out[i].TenantName = names[out[i].TenantID]
+				}
 			}
 		}
 		return nil
 	})
 	if err != nil {
-		return nil, nil, 0, err
+		return nil, err
 	}
-	return out, totals, total, nil
+	return out, nil
 }

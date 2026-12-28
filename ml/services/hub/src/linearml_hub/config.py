@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 
 from linearml_core.config import resolve_environment
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,7 +18,10 @@ class HubSettings(BaseSettings):
     )
 
     host: str = "127.0.0.1"
-    port: int = 8088
+    port: int = Field(
+        default=8088,
+        validation_alias=AliasChoices("PORT", "LINEAR_ML_HUB__PORT"),
+    )
     # Prefer LINEAR_ML_HUB__ENVIRONMENT; fall back to shared platform env vars.
     # populate_by_name=True accepts HubSettings(environment=...) in Python/tests.
     environment: str = Field(
@@ -30,7 +33,6 @@ class HubSettings(BaseSettings):
     manifest_path: Path = Field(default_factory=lambda: Path(__file__).with_name("services.toml"))
     probe_timeout_seconds: float = Field(default=2.5, ge=0.1, le=30)
     cache_ttl_seconds: float = Field(default=10, ge=0, le=300)
-    training_cache_ttl_seconds: float = Field(default=30, ge=0, le=600)
 
 
 @lru_cache(maxsize=1)

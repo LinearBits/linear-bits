@@ -328,7 +328,7 @@ func TestLegacyStateClampsFutureMergeClocks(t *testing.T) {
 			func(body []byte) (time.Time, error) {
 				var out struct{ Problems []ProblemProgressDTO }
 				if err := json.Unmarshal(body, &out); err != nil || len(out.Problems) != 1 || out.Problems[0].LastAttemptAt == nil {
-					return time.Time{}, fmt.Errorf("unexpected body %s (%v)", body, err)
+					return time.Time{}, fmt.Errorf("unexpected body %s (%w)", body, err)
 				}
 				return *out.Problems[0].LastAttemptAt, nil
 			},
@@ -340,7 +340,7 @@ func TestLegacyStateClampsFutureMergeClocks(t *testing.T) {
 			func(body []byte) (time.Time, error) {
 				var out struct{ Notes []NoteDTO }
 				if err := json.Unmarshal(body, &out); err != nil || len(out.Notes) != 1 {
-					return time.Time{}, fmt.Errorf("unexpected body %s (%v)", body, err)
+					return time.Time{}, fmt.Errorf("unexpected body %s (%w)", body, err)
 				}
 				return out.Notes[0].UpdatedAt, nil
 			},
@@ -352,7 +352,7 @@ func TestLegacyStateClampsFutureMergeClocks(t *testing.T) {
 			func(body []byte) (time.Time, error) {
 				var out struct{ Drafts []CodeDraftDTO }
 				if err := json.Unmarshal(body, &out); err != nil || len(out.Drafts) != 1 {
-					return time.Time{}, fmt.Errorf("unexpected body %s (%v)", body, err)
+					return time.Time{}, fmt.Errorf("unexpected body %s (%w)", body, err)
 				}
 				return out.Drafts[0].UpdatedAt, nil
 			},

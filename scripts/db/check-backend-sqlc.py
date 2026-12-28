@@ -25,10 +25,8 @@ MODULE_ORDER = [
     "base",
     "identity",
     "platform",
-    "erp",
     "billing",
     "learn",
-    "jobs",
     "collab",
     "video",
 ]

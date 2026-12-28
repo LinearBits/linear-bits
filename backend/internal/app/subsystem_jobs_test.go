@@ -70,3 +70,15 @@ func TestJobsFileStoreAdapter_CanReleaseDatabaseCopy(t *testing.T) {
 		})
 	}
 }
+
+func TestJobsProfileLookupPortHidesTxMethods(t *testing.T) {
+	t.Parallel()
+	var port jobcontract.ProfileLookupPort = jobsProfileLookupPortAdapter{}
+	if _, ok := port.(jobcontract.ProfileLookup); ok {
+		t.Fatal("separate-DB ProfileLookupPort must not expose same-DB LockProfileSummaryTx")
+	}
+	var filePort jobcontract.UserFileStorePort = jobsUserFileStorePortAdapter{}
+	if _, ok := filePort.(jobcontract.UserFileStore); ok {
+		t.Fatal("separate-DB UserFileStorePort must not expose same-DB *Tx methods")
+	}
+}

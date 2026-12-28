@@ -255,6 +255,7 @@ where id = $1`, childStr, parentID, "Merged into "+parentRef, actor.ID); err != 
 func (r *Repository) Rate(ctx context.Context, id, profileID string, score int, comment string) (*Item, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID matches no submission
 		return nil, nil
 	}
 	item, err := scanRow(r.db.Pool().QueryRow(ctx, `
@@ -523,6 +524,7 @@ returning id::text, title, body, use_count, updated_at`, title, body, actorID,
 	} else {
 		uid, perr := database.ParseUUID(id)
 		if perr != nil {
+			//nolint:nilerr // malformed UUID matches no saved reply
 			return nil, nil
 		}
 		err = r.db.Pool().QueryRow(ctx, `
@@ -544,6 +546,7 @@ returning id::text, title, body, use_count, updated_at`, uid, title, body,
 func (r *Repository) DeleteSavedReply(ctx context.Context, id string) (bool, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID deletes no saved reply
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `delete from platform.feedback_saved_replies where id = $1`, uid)
@@ -556,6 +559,7 @@ func (r *Repository) DeleteSavedReply(ctx context.Context, id string) (bool, err
 func (r *Repository) MarkSavedReplyUsed(ctx context.Context, id string) error {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID is a no-op for usage counter
 		return nil
 	}
 	_, err = r.db.Pool().Exec(ctx,

@@ -68,10 +68,10 @@ func (h *Handler) handlePlanTemplateLifecycle(w http.ResponseWriter, r *http.Req
 		}
 		var stepErr *planTemplateStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, operation+" plan template failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, operation+" plan template failed")
 		return
 	}
 	if changed {
@@ -119,10 +119,10 @@ func (h *Handler) handleDeleteAdminPlanTemplate(w http.ResponseWriter, r *http.R
 	if err != nil {
 		var stepErr *planTemplateStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete plan template failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete plan template failed")
 		return
 	}
 	h.invalidatePlanTemplateCaches()
@@ -166,16 +166,16 @@ func (h *Handler) handleReorderAdminPlanTemplates(w http.ResponseWriter, r *http
 		}
 		var stepErr *planTemplateStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reorder plan templates failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reorder plan templates failed")
 		return
 	}
 	h.invalidatePlanTemplateCaches()
 	result, err := h.listAdminPlanTemplates(r.Context(), "", "all")
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "read reordered plan templates failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "read reordered plan templates failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, planTemplatesListResponse{Rows: result, Total: len(result)})

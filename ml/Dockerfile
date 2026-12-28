@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 FROM python:3.12.16-slim AS base
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH"
 
 WORKDIR /app
@@ -51,5 +52,5 @@ RUN printf '%s\n' "$SHIP_BUILD_ID" > /app/release-id && chmod 0444 /app/release-
 USER 10001:10001
 EXPOSE 8088
 HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=30s \
-  CMD python -c "import os, urllib.request as u; u.urlopen('http://localhost:' + os.environ.get('PORT', '8088') + '/readyz', timeout=4)"
+  CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or '8088'; u.urlopen(f'http://127.0.0.1:{port}/readyz', timeout=4)"
 CMD ["linear-ml-gateway"]

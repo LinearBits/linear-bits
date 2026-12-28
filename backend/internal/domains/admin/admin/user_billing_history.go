@@ -71,10 +71,10 @@ func (h *Handler) handleUserBillingHistory(w http.ResponseWriter, r *http.Reques
 	if err != nil {
 		var stepErr *userBillingHistoryStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing history query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "billing history query failed")
 		return
 	}
 

@@ -3,6 +3,7 @@
 import os
 from typing import Literal, Self
 
+from linearml_core.config import resolve_environment
 from pydantic import AliasChoices, BaseModel, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -25,7 +26,7 @@ class NewsSettings(BaseSettings):
     )
 
     news_engine: Literal["real", "hash"] = "hash"
-    environment: str = "development"
+    environment: str = Field(default_factory=resolve_environment)
     api: APISettings = APISettings()
     database_url: str | None = Field(
         default=None,

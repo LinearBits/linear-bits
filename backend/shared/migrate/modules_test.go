@@ -11,7 +11,7 @@ func TestParseModulesAndOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := strings.Join(all, ","); got != "base,identity,platform,erp,billing,learn,jobs,collab,video" {
+	if got := strings.Join(all, ","); got != "base,identity,platform,billing,learn,collab,video,erp,jobs" {
 		t.Fatalf("all = %q", got)
 	}
 
@@ -53,7 +53,7 @@ func TestModularTreeFiltersModulesAndSortsCanonicalOrder(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantFull := "base/001_init,identity/001_id,platform/001_plat,erp/001_erp,billing/001_billing,learn/001_learn,jobs/001_jobs,collab/001_collab,video/001_video"
+	wantFull := "base/001_init,identity/001_id,platform/001_plat,billing/001_billing,learn/001_learn,collab/001_collab,video/001_video,erp/001_erp,jobs/001_jobs"
 	if got := strings.Join(fullVersions, ","); got != wantFull {
 		t.Fatalf("full versions = %q, want %q", got, wantFull)
 	}

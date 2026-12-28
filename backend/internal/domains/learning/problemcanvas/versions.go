@@ -112,7 +112,7 @@ func (h *Handler) handleListVersions(w http.ResponseWriter, r *http.Request) {
 	}
 	versions, err := store.listVersions(r.Context(), p.ID, item)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "version history unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "version history unavailable")
 		return
 	}
 	canCapture, _ := h.canCaptureVersion(r.Context(), p)
@@ -141,7 +141,7 @@ func (h *Handler) handleCaptureVersion(w http.ResponseWriter, r *http.Request) {
 	}
 	allowed, err := h.canCaptureVersion(r.Context(), p)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "plan service unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "plan service unavailable")
 		return
 	}
 	if !allowed {
@@ -156,7 +156,7 @@ func (h *Handler) handleCaptureVersion(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "version could not be saved")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "version could not be saved")
 		return
 	}
 	if version == nil {
@@ -178,7 +178,7 @@ func (h *Handler) handleGetVersion(w http.ResponseWriter, r *http.Request) {
 	}
 	version, err := store.getVersion(r.Context(), p.ID, item, t)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "version could not be loaded")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "version could not be loaded")
 		return
 	}
 	if version == nil {
@@ -202,7 +202,7 @@ func (h *Handler) handleDeleteVersion(w http.ResponseWriter, r *http.Request) {
 	}
 	deleted, err := store.deleteVersion(r.Context(), p.ID, item, t)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "version could not be deleted")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "version could not be deleted")
 		return
 	}
 	if !deleted {

@@ -269,7 +269,11 @@ register(
   hermetic,
   'github.com/LinearBits/linear-bits/internal/transport/http',
   'DATABASE_URL not set',
-  ['TestGuestSessionCookieSameSiteProd', 'TestGuestSessionCookieCrossSite'],
+  [
+    'TestGuestSessionCookieSameSiteProd',
+    'TestGuestSessionCookieCrossSite',
+    'TestInternalAPIBypassesBrowserOriginAndPreservesRequestID',
+  ],
 );
 
 register(
@@ -1135,6 +1139,34 @@ register(
     'TestJobsPlanDepartsFromTheSchemaOnlyWhereItSaysWhy',
     'TestLegacyJobsPrivacyAcrossDatabases',
   ],
+);
+
+// The OSS checkout contains only the core migrations. The full workspace
+// runs each of these contracts against the pinned sibling migration files.
+register(
+  hermetic,
+  'github.com/LinearBits/linear-bits/internal/platform/database',
+  'sibling migration ../../../../../linear-erp/backend/db/migrations/erp/001_erp_schema.sql not present',
+  ['TestEnterpriseSchemaContracts/erp_single_schema_and_workspace_identity'],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-bits/internal/platform/database',
+  'sibling migration ../../../../../linear-job/backend/db/migrations/jobs/001_jobs_schema.sql not present',
+  ['TestEnterpriseSchemaContracts/jobs_schema_and_resume_ingestion'],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-bits/internal/platform/notificationemail',
+  'sibling linear-job checkout not present',
+  ['TestNotificationEmailOutboxMigrationContract'],
+);
+
+register(
+  hermetic,
+  'github.com/LinearBits/linear-bits/shared/migrate',
+  'sibling linear-erp checkout not present',
+  ['TestERPBaselineObjectsParseFromTheBaseline'],
 );
 
 export function isAllowedGoSkip(mode, packageName, testName, reason) {

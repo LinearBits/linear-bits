@@ -80,14 +80,14 @@ func openBridgeRuntime(t *testing.T) (*erp.Runtime, *pgxpool.Pool) {
 			return
 		}
 		if poolConfig.ConnConfig.RuntimeParams["search_path"] == "" {
-			poolConfig.ConnConfig.RuntimeParams["search_path"] = database.DefaultSearchPath
+			poolConfig.ConnConfig.RuntimeParams["search_path"] = "erp, " + database.DefaultSearchPath
 		}
 		itPool, itErr = pgxpool.NewWithConfig(ctx, poolConfig)
 		if itErr != nil {
 			return
 		}
 		itRuntime, itErr = erp.Open(ctx, erp.Options{
-			AppEnv: "development", DatabaseURL: dsn, OwnerDatabaseURL: dsn, SharedDBPool: itPool,
+			AppEnv: "development", DatabaseURL: dsn, OwnerDatabaseURL: dsn, SharedDBPool: nil,
 		})
 	})
 	if itErr != nil {

@@ -180,7 +180,7 @@ func (h *Handler) handleContentCheckpoint(w http.ResponseWriter, r *http.Request
 	}
 	item, err := h.repo.PublicContentItemByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !isPublicContentItem(item) {

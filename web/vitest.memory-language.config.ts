@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
@@ -6,7 +7,7 @@ import { missingSuiteDirs, resolveSiblingSuite } from './scripts/lib/siblingSuit
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const suite = resolveSiblingSuite(here, 'memory-language');
-const sourceRoots = suite.testDirs;
+const sourceRoots = suite.testDirs.map((directory) => realpathSync(directory));
 
 export default defineConfig((configEnv) => {
   const missing = missingSuiteDirs(suite, sourceRoots);

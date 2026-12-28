@@ -92,7 +92,7 @@ func deleteCanvasVersionObject(ctx context.Context, store VersionStorage, key st
 	delCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), canvasVersionDeleteTimeout)
 	defer cancel()
 	if err := store.Delete(delCtx, key); err != nil && !errors.Is(err, storage.ErrNotFound) {
-		slog.Warn("problemcanvas: failed to delete version object", "key", key, "error", err)
+		slog.WarnContext(ctx, "problemcanvas: failed to delete version object", "key", key, "error", err)
 	}
 }
 
@@ -113,7 +113,7 @@ where profile_id = $1::uuid
   and storage_key is not null
   and storage_key <> ''`, database.PgUUIDString(uid))
 	if err != nil {
-		slog.Warn("problemcanvas: list versions for profile purge failed", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "problemcanvas: list versions for profile purge failed", "profile", profileID, "error", err)
 		return
 	}
 	defer rows.Close()
@@ -121,13 +121,13 @@ where profile_id = $1::uuid
 	for rows.Next() {
 		var key string
 		if err := rows.Scan(&key); err != nil {
-			slog.Error("problemcanvas: a drawing version was not purged with its account", "profile", profileID, "error", err)
+			slog.ErrorContext(ctx, "problemcanvas: a drawing version was not purged with its account", "profile", profileID, "error", err)
 			continue
 		}
 		keys = append(keys, key)
 	}
 	if err := rows.Err(); err != nil {
-		slog.Warn("problemcanvas: iterate versions for profile purge failed", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "problemcanvas: iterate versions for profile purge failed", "profile", profileID, "error", err)
 	}
 	for _, key := range keys {
 		deleteCanvasVersionObject(ctx, r.versions, key)
@@ -156,7 +156,7 @@ func (r *Repository) HydrateExportedVersions(ctx context.Context, profileID stri
 		}
 		version, err := r.getVersion(ctx, profileID, itemID, when)
 		if err != nil {
-			slog.Error("problemcanvas: exported drawing is missing its content", "profile", profileID, "item", itemID, "error", err)
+			slog.ErrorContext(ctx, "problemcanvas: exported drawing is missing its content", "profile", profileID, "item", itemID, "error", err)
 			continue
 		}
 		if version == nil || len(version.Doc) == 0 {

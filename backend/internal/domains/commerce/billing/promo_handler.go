@@ -87,7 +87,7 @@ func (h *Handler) handlePromoCodePreview(w http.ResponseWriter, r *http.Request)
 	c, reason, err := h.evaluatePromo(r.Context(), code, planID, interval, h.optionalProfile(r))
 	if err != nil {
 		w.Header().Set("Retry-After", "30")
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "promo codes are temporarily unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "promo codes are temporarily unavailable")
 		return
 	}
 	if reason == "" && invalidInterval {
@@ -168,7 +168,7 @@ func (h *Handler) releasePromoReservation(ctx context.Context, id string) {
 		return
 	}
 	if err := h.promos.ReleasePromoRedemption(context.WithoutCancel(ctx), id); err != nil {
-		slog.Warn("billing: release promo reservation failed", "redemption", id, "error", err)
+		slog.WarnContext(ctx, "billing: release promo reservation failed", "redemption", id, "error", err)
 	}
 }
 
@@ -178,13 +178,13 @@ func (h *Handler) attachPromoSession(ctx context.Context, id, sessionID string) 
 	}
 	ctx = context.WithoutCancel(ctx)
 	if err := h.promos.AttachPromoCheckoutSession(ctx, id, sessionID); err != nil {
-		slog.Warn("billing: attach promo checkout session failed",
+		slog.WarnContext(ctx, "billing: attach promo checkout session failed",
 			"redemption", id, "session", sessionID, "error", err)
 		return
 	}
 	older, err := h.promos.SupersedePromoSessions(ctx, id)
 	if err != nil {
-		slog.Warn("billing: supersede promo checkouts failed", "redemption", id, "error", err)
+		slog.WarnContext(ctx, "billing: supersede promo checkouts failed", "redemption", id, "error", err)
 		return
 	}
 	if h.secret == "" || len(older) == 0 {
@@ -197,7 +197,7 @@ func (h *Handler) attachPromoSession(ctx context.Context, id, sessionID string) 
 			}
 			sctx, cancel := boundStripeContext(ctx)
 			if _, err := h.stripe.client.V1CheckoutSessions.Expire(sctx, old, &stripe.CheckoutSessionExpireParams{}); err != nil {
-				slog.Info("billing: could not expire superseded promo checkout",
+				slog.InfoContext(ctx, "billing: could not expire superseded promo checkout",
 					"session", old, "error", err)
 			}
 			cancel()
@@ -232,7 +232,7 @@ func (h *Handler) recordPromoCheckoutCompleted(ctx context.Context, sess *stripe
 		ProfileID: profileID, PlanID: NormalizePlanID(sess.Metadata["plan_id"]),
 		Interval: interval, TrialDays: trialDays,
 	}); err != nil {
-		slog.Warn("billing: promo redemption trialing update failed",
+		slog.WarnContext(ctx, "billing: promo redemption trialing update failed",
 			"session", sess.ID, "promo_code_id", promoID, "error", err)
 		return err
 	}
@@ -256,7 +256,7 @@ func (h *Handler) recordPromoSubscriptionOutcome(ctx context.Context, sub *strip
 		profileID = validProfileID(sub.Metadata["profile_id"])
 	}
 	if err := h.promos.MarkPromoSubscription(ctx, sub.ID, promoID, profileID, outcome); err != nil {
-		slog.Warn("billing: promo redemption outcome update failed",
+		slog.WarnContext(ctx, "billing: promo redemption outcome update failed",
 			"subscription", sub.ID, "promo_code_id", promoID, "outcome", outcome, "error", err)
 		return err
 	}

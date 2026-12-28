@@ -171,6 +171,7 @@ func (r *Registry) runErasureRules(ctx context.Context, db Querier, profileID an
 	if err != nil {
 		return err
 	}
+	var originalPath string
 	for _, rule := range rules {
 		if preProfileOnly && !rule.BeforeProfileScrub {
 			continue
@@ -182,8 +183,21 @@ func (r *Registry) runErasureRules(ctx context.Context, db Querier, profileID an
 		if _, ok := present[rule.Table]; rule.Optional && !ok {
 			continue
 		}
+		if strings.HasPrefix(rule.Table, "erp.") && originalPath == "" {
+			if err := db.QueryRow(ctx, "SHOW search_path").Scan(&originalPath); err != nil {
+				return fmt.Errorf("read erasure scope: %w", err)
+			}
+			if _, err := db.Exec(ctx, "SET LOCAL search_path = erp, public"); err != nil {
+				return fmt.Errorf("set ERP erasure scope: %w", err)
+			}
+		}
 		if _, err := db.Exec(ctx, stmt, profileID); err != nil {
 			return fmt.Errorf("erase %s.%s: %w", rule.Table, rule.Column, err)
+		}
+	}
+	if originalPath != "" {
+		if _, err := db.Exec(ctx, "select set_config('search_path', $1, true)", originalPath); err != nil {
+			return fmt.Errorf("restore erasure scope: %w", err)
 		}
 	}
 	return nil

@@ -27,6 +27,17 @@ type AccountKVLimits struct {
 	MaxBytesPerAccount  int64
 }
 
+// DefaultAccountKVLimits returns the canonical shared storage quotas used by
+// both AccountKVStore and PGKVResourceStore.
+func DefaultAccountKVLimits() AccountKVLimits {
+	return AccountKVLimits{
+		MaxStoredValueBytes: 64 << 10,
+		MaxKeysPerExtension: 100,
+		MaxKeysPerAccount:   1000,
+		MaxBytesPerAccount:  1 << 20,
+	}
+}
+
 var (
 	// ErrKVValueTooLarge reports a jsonb payload exceeding MaxStoredValueBytes.
 	ErrKVValueTooLarge = errors.New("extkit: value too large")

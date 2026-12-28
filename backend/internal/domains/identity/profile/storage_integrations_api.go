@@ -89,12 +89,12 @@ func (h *Handler) handleStorageOAuthStart(w http.ResponseWriter, r *http.Request
 	}
 	state, err := randomURLToken(32)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "OAuth start failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "OAuth start failed")
 		return
 	}
 	verifier, err := randomURLToken(48)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "OAuth start failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "OAuth start failed")
 		return
 	}
 	verifierEnc, err := sharedcrypto.EncryptSecretScoped(verifier, storageOAuthStateScope(p.ID, provider, state))
@@ -106,7 +106,7 @@ func (h *Handler) handleStorageOAuthStart(w http.ResponseWriter, r *http.Request
 	if err := store.SaveStorageOAuthState(r.Context(), storageStateHash(state), storageOAuthState{
 		ProfileID: p.ID, Provider: provider, VerifierEnc: verifierEnc, Activate: body.Activate, ExpiresAt: expiresAt,
 	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "OAuth start failed", "profile_id", p.ID, "provider", provider)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "OAuth start failed", "profile_id", p.ID, "provider", provider)
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -136,7 +136,7 @@ func (h *Handler) handleStorageOAuthCallback(w http.ResponseWriter, r *http.Requ
 	}
 	state, found, err := store.ConsumeStorageOAuthState(r.Context(), storageStateHash(stateValue), provider)
 	if err != nil {
-		slog.Error("profile: consume storage OAuth state failed", "provider", provider, "error", err)
+		slog.ErrorContext(r.Context(), "profile: consume storage OAuth state failed", "provider", provider, "error", err)
 	}
 	if err != nil || !found {
 		h.redirectStorageOAuthResult(w, r, provider, "invalid_state")
@@ -162,7 +162,7 @@ func (h *Handler) handleStorageOAuthCallback(w http.ResponseWriter, r *http.Requ
 	}
 	_, hadExistingIntegration, err := store.GetStorageIntegration(r.Context(), state.ProfileID, provider)
 	if err != nil {
-		slog.Error("profile: storage OAuth callback lookup failed", "profile_id", state.ProfileID, "provider", provider, "error", err)
+		slog.ErrorContext(r.Context(), "profile: storage OAuth callback lookup failed", "profile_id", state.ProfileID, "provider", provider, "error", err)
 		h.redirectStorageOAuthResult(w, r, provider, "server_error")
 		return
 	}
@@ -213,7 +213,7 @@ func (h *Handler) handleStorageOAuthCallback(w http.ResponseWriter, r *http.Requ
 		Config: json.RawMessage(`{}`), Scopes: grantedScopes, TokenExpiresAt: &credential.ExpiresAt,
 	}, state.Activate)
 	if err != nil {
-		slog.Error("profile: storage OAuth integration save failed", "profile_id", state.ProfileID, "provider", provider, "error", err)
+		slog.ErrorContext(r.Context(), "profile: storage OAuth integration save failed", "profile_id", state.ProfileID, "provider", provider, "error", err)
 		h.redirectStorageOAuthResult(w, r, provider, "save_failed")
 		return
 	}
@@ -309,7 +309,7 @@ func (h *Handler) handleS3StorageIntegration(w http.ResponseWriter, r *http.Requ
 		if writeStorageOperationBusy(w, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", "s3")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", "s3")
 		return
 	}
 	_ = h.writeProfileIntegrationsV2(w, r, p)
@@ -346,7 +346,7 @@ func (h *Handler) handleDeleteStorageIntegration(w http.ResponseWriter, r *http.
 		if writeStorageOperationBusy(w, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed", "profile_id", p.ID, "provider", provider)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed", "profile_id", p.ID, "provider", provider)
 		return
 	}
 	_ = h.writeProfileIntegrationsV2(w, r, p)
@@ -378,7 +378,7 @@ func (h *Handler) handleStorageRuntime(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusUnprocessableEntity, "storage provider is not configured")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", body.Provider)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", body.Provider)
 		return
 	}
 	_ = h.writeProfileIntegrationsV2(w, r, p)
@@ -400,7 +400,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 	}
 	integration, configured, err := store.GetStorageIntegration(r.Context(), p.ID, provider)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
 		return
 	}
 	if !configured {
@@ -451,7 +451,7 @@ func (h *Handler) handleTestStorageIntegration(w http.ResponseWriter, r *http.Re
 					if writeStorageOperationBusy(w, err) {
 						return
 					}
-					httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "refresh failed", "profile_id", p.ID, "provider", provider)
+					httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "refresh failed", "profile_id", p.ID, "provider", provider)
 				}
 				return
 			}

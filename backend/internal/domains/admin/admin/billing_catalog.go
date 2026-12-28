@@ -30,12 +30,12 @@ func (h *Handler) handleAdminBillingCatalog(w http.ResponseWriter, r *http.Reque
 	// from the same uncached read.
 	cat, rules, paywalls, err := h.engine.CatalogAllWithRulesAndPaywalls(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
 	prices, err := h.loadAdminPlanPrices(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "plan prices failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "plan prices failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -110,7 +110,7 @@ func (h *Handler) handleAdminUpsertPlanPrice(w http.ResponseWriter, r *http.Requ
 			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -146,7 +146,7 @@ func (h *Handler) handleAdminDeletePlanPrice(w http.ResponseWriter, r *http.Requ
 			httputil.WriteErr(w, http.StatusConflict, err.Error())
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -185,7 +185,7 @@ func (h *Handler) handleAdminUpsertPlan(w http.ResponseWriter, r *http.Request) 
 		SortOrder: body.SortOrder, Visible: body.Visible, Active: body.Active,
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()

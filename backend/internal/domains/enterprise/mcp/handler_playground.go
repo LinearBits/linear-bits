@@ -102,7 +102,7 @@ func (h *Handler) handlePlaygroundCatalog(w http.ResponseWriter, r *http.Request
 	}
 	servers, err := h.svc.store.ListExternalServers(ctx, p.ID)
 	if err != nil {
-		slog.Warn("mcp: playground catalog is missing the member's external servers", "profile_id", p.ID, "error", err)
+		slog.WarnContext(r.Context(), "mcp: playground catalog is missing the member's external servers", "profile_id", p.ID, "error", err)
 	} else {
 		for _, srv := range servers {
 			if !srv.Enabled {
@@ -221,7 +221,7 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 	}
 	client, err := h.svc.newRemoteClient(ctx, p.ID, rec)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadRequest, "external server could not be configured")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadRequest, "external server could not be configured")
 		return
 	}
 	res, err := client.CallTool(ctx, body.Tool, body.Arguments)
@@ -231,7 +231,7 @@ func (h *Handler) handlePlaygroundCall(w http.ResponseWriter, r *http.Request) {
 			Direction: "playground", ActorName: rec.Name, Method: "tools/call",
 			Target: body.Tool, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
 		})
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "external server call failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "external server call failed")
 		return
 	}
 	h.svc.RecordAudit(ctx, p.ID, AuditEntry{
@@ -308,7 +308,7 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 	}
 	client, err := h.svc.newRemoteClient(ctx, p.ID, rec)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadRequest, "external server could not be configured")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadRequest, "external server could not be configured")
 		return
 	}
 	contents, err := client.ReadResource(ctx, body.URI)
@@ -318,7 +318,7 @@ func (h *Handler) handlePlaygroundReadResource(w http.ResponseWriter, r *http.Re
 			Direction: "playground", ActorName: rec.Name, Method: "resources/read",
 			Target: body.URI, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
 		})
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "external server resource read failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "external server resource read failed")
 		return
 	}
 	h.svc.RecordAudit(ctx, p.ID, AuditEntry{
@@ -399,7 +399,7 @@ func (h *Handler) handlePlaygroundGetPrompt(w http.ResponseWriter, r *http.Reque
 	}
 	client, err := h.svc.newRemoteClient(ctx, p.ID, rec)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadRequest, "external server could not be configured")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadRequest, "external server could not be configured")
 		return
 	}
 	res, err := client.GetPrompt(ctx, body.Prompt, body.Arguments)
@@ -409,7 +409,7 @@ func (h *Handler) handlePlaygroundGetPrompt(w http.ResponseWriter, r *http.Reque
 			Direction: "playground", ActorName: rec.Name, Method: "prompts/get",
 			Target: body.Prompt, OK: false, ErrorCode: -1, ErrorSummary: clampRunes(err.Error(), 240), DurationMs: dur,
 		})
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "external server prompt failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "external server prompt failed")
 		return
 	}
 	h.svc.RecordAudit(ctx, p.ID, AuditEntry{
@@ -441,7 +441,7 @@ func (h *Handler) handleListAuditLogs(w http.ResponseWriter, r *http.Request) {
 	}
 	entries, err := h.svc.store.ListAuditLogs(r.Context(), p.ID, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, auditListResponse{Entries: entries})

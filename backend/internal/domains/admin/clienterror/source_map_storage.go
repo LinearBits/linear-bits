@@ -104,6 +104,6 @@ func deleteSourceMapObject(ctx context.Context, store SourceMapStorage, key stri
 	delCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sourceMapDeleteTimeout)
 	defer cancel()
 	if err := store.Delete(delCtx, key); err != nil && !errors.Is(err, storage.ErrNotFound) {
-		slog.Warn("clienterror: failed to delete source map object", "key", key, "error", err)
+		slog.WarnContext(ctx, "clienterror: failed to delete source map object", "key", key, "error", err)
 	}
 }

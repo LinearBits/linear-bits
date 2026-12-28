@@ -209,10 +209,10 @@ func (h *Handler) handleInterviewSessionPatch(w http.ResponseWriter, r *http.Req
 	if err != nil {
 		var stepErr *interviewOpsStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	ending := patch.Status != nil && *patch.Status == "ended"

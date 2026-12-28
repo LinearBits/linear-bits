@@ -167,7 +167,7 @@ func (h *Handler) handleRefundLedger(w http.ResponseWriter, r *http.Request) {
 	start, end := parsePagination(r)
 	out, totals, total, err := h.queryRefundLedger(ctx, f, r.URL.Query().Get("q"), start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "refund ledger failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "refund ledger failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -207,7 +207,7 @@ func (h *Handler) handleSubscriptionEventFeed(w http.ResponseWriter, r *http.Req
 	start, end := parsePagination(r)
 	out, total, err := h.querySubscriptionEventFeed(ctx, f, r.URL.Query().Get("q"), start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "event feed failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "event feed failed")
 		return
 	}
 	// The statuses actually present, so the type filter offers real values
@@ -216,7 +216,7 @@ func (h *Handler) handleSubscriptionEventFeed(w http.ResponseWriter, r *http.Req
 	// console falls back to its known statuses, so it is logged, not fatal.
 	types, err := h.recentEventTypes(ctx)
 	if err != nil {
-		slog.Warn("admin: subscription event types facet failed", "error", err)
+		slog.WarnContext(r.Context(), "admin: subscription event types facet failed", "error", err)
 		types = []string{}
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -252,7 +252,7 @@ func (h *Handler) handlePastDueQueue(w http.ResponseWriter, r *http.Request) {
 	start, end := parsePagination(r)
 	out, total, err := h.queryPastDueQueue(ctx, start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "past-due queue failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "past-due queue failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -322,7 +322,7 @@ func (h *Handler) handlePayingSeries(w http.ResponseWriter, r *http.Request) {
 	}
 	today, current, deltas, err := h.queryPayingSeriesData(r.Context(), days)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "paying series failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "paying series failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

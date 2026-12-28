@@ -79,7 +79,7 @@ func writeBadRequest(w http.ResponseWriter, err error) bool {
 func (h *Handler) conflictIfExists(w http.ResponseWriter, r *http.Request, entity, id string) bool {
 	exists, err := h.repo.RowExists(r.Context(), entity, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return true
 	}
 	if exists {
@@ -272,7 +272,7 @@ func (h *Handler) handleCreateCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	h.recordContentAudit(actor, r, "create", "courses", c.ID, c.Title)
@@ -304,7 +304,7 @@ func (h *Handler) handleUpdateCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if c == nil {
@@ -399,7 +399,7 @@ func (h *Handler) handleCreateTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	h.recordContentAudit(actor, r, "create", "topics", t.ID, t.Title)
@@ -431,7 +431,7 @@ func (h *Handler) handleUpdateTopic(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if t == nil {

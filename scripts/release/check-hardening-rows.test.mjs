@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const root = new URL('../../', import.meta.url);
@@ -10,8 +10,9 @@ const schemaFiles = [
   'billing/001_billing_schema.sql',
   'platform/001_platform_schema.sql',
   'collab/001_collab_schema.sql',
-  'erp/001_erp_schema.sql',
 ].map((name) => read(`backend/db/migrations/${name}`));
+const erpSchema = new URL('../linear-erp/backend/db/migrations/erp/001_erp_schema.sql', root);
+if (existsSync(erpSchema)) schemaFiles.push(readFileSync(erpSchema, 'utf8'));
 
 function stripOuterParens(expr) {
   let s = expr.trim();

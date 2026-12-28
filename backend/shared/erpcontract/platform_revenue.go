@@ -1,6 +1,7 @@
 package erpcontract
 
 import (
+	"context"
 	"errors"
 	"strings"
 	"time"
@@ -67,6 +68,30 @@ type PlatformRevenuePosting struct {
 	PaymentID     string `json:"paymentId,omitempty"`
 	// Replayed is set when the event had been booked already.
 	Replayed bool `json:"replayed"`
+}
+
+// UnifiedRevenueEntry is a normalized revenue row merged across Pad Stripe
+// postings (`billing.erp_revenue_postings`) and ERP SaaS invoices
+// (`erp.stripe_invoices`) in Go instead of a cross-schema SQL view.
+type UnifiedRevenueEntry struct {
+	Source           string     `json:"source"`
+	ExternalID       string     `json:"external_id"`
+	EntryKind        string     `json:"entry_kind"`
+	TenantID         string     `json:"tenant_id"`
+	TenantName       string     `json:"tenant_name,omitempty"`
+	AmountMinor      int64      `json:"amount_minor"`
+	Currency         string     `json:"currency"`
+	ERPInvoiceID     *string    `json:"erp_invoice_id,omitempty"`
+	ERPInvoiceNumber *string    `json:"erp_invoice_number,omitempty"`
+	Status           string     `json:"status"`
+	OccurredAt       time.Time  `json:"occurred_at"`
+	PostedAt         *time.Time `json:"posted_at,omitempty"`
+}
+
+// SaaSRevenueReader is implemented by *erp.Runtime to expose ERP SaaS invoices
+// to Core Platform's unified revenue ledger without a cross-schema SQL view.
+type SaaSRevenueReader interface {
+	ListSaaSRevenueEntries(ctx context.Context, since time.Time, searchQuery string) ([]UnifiedRevenueEntry, error)
 }
 
 // ERPSearchHit is a tenant-scoped entity match returned to LinearBits global search.

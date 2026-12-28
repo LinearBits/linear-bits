@@ -273,7 +273,7 @@ func (s *YjsSweeper) Run(ctx context.Context) {
 	if s == nil || s.store == nil {
 		return
 	}
-	slog.Info("collab: yjs retention sweeper started",
+	slog.InfoContext(ctx, "collab: yjs retention sweeper started",
 		"windowDays", int(s.cfg.Window/(24*time.Hour)),
 		"intervalMinutes", int(s.cfg.Interval/time.Minute),
 		"batch", s.cfg.BatchSize)
@@ -283,7 +283,7 @@ func (s *YjsSweeper) Run(ctx context.Context) {
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Info("collab: yjs retention sweeper stopped")
+			slog.InfoContext(ctx, "collab: yjs retention sweeper stopped")
 			return
 		case <-ticker.C:
 			runYjsSweep(ctx, s.store, s.cfg, time.Now, yjsSleep)

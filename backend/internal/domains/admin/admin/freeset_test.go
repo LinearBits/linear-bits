@@ -156,7 +156,7 @@ func TestResolvedFreeSetCountUsesPublicProblemVisibility(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer tx.Rollback(context.Background())
+	defer func() { _ = tx.Rollback(context.Background()) }()
 
 	prefix := fmt.Sprintf("free-set-visible-%d", time.Now().UnixNano())
 	liveCourse, archivedCourse := prefix+"-course", prefix+"-archived-course"

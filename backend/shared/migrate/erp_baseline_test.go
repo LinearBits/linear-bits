@@ -1,13 +1,18 @@
 package migrate
 
 import (
-	"io/fs"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestERPBaselineObjectsParseFromTheBaseline(t *testing.T) {
-	body, err := fs.ReadFile(repoTree(t), ERPBaselineVersion+".sql")
+	erpPath := filepath.Join("..", "..", "..", "..", "linear-erp", "backend", "db", "migrations", ERPBaselineVersion+".sql")
+	body, err := os.ReadFile(erpPath)
+	if os.IsNotExist(err) {
+		t.Skip("sibling linear-erp checkout not present")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

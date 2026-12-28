@@ -29,6 +29,7 @@ func scanEnrollmentProgress(row pgx.CollectableRow) (EnrollmentProgressRow, erro
 // EnrollmentProgressOf returns the member's enrollment in courseID, or nil when absent.
 func (r *Repository) EnrollmentProgressOf(ctx context.Context, profileID, courseID string) (*EnrollmentProgressRow, error) {
 	if _, perr := uuid.Parse(profileID); perr != nil || strings.TrimSpace(courseID) == "" {
+		//nolint:nilerr // malformed profile UUID has no enrollment
 		return nil, nil
 	}
 	rows, err := r.db.Pool().Query(ctx, `

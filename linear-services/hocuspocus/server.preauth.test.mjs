@@ -295,6 +295,7 @@ before(async () => {
       startRelay({
         HOCUSPOCUS_MAX_PREAUTH_SOCKETS_PER_IP: '2',
         HOCUSPOCUS_AUTH_TIMEOUT_MS: '60000',
+        HOCUSPOCUS_TRUST_PROXY_HEADERS: 'true',
       }),
       // The smallest rates: 100 frames and 8 KiB of awareness in a burst.
       startRelay({ HOCUSPOCUS_MESSAGES_PER_SEC: '20', HOCUSPOCUS_AWARENESS_BYTES_PER_SEC: '1024' }),

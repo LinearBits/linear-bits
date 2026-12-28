@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -30,7 +30,7 @@ function fakeBin(root, { headSize = '4096', lsOutput = '', failReport = false, f
   );
   executable(
     join(bin, 'psql'),
-    `#!/usr/bin/env bash\n${guard}[[ "$PGPASSWORD" == dummy-secret ]] || exit 91\nprintf 'psql %s\\n' "$*" >> ${JSON.stringify(log)}\n${failReport ? 'echo "no table" >&2; exit 3\n' : ''}`,
+    `#!/usr/bin/env bash\n${guard}[[ "$PGPASSWORD" == dummy-secret ]] || exit 91\nsql="$(cat)"\nprintf 'psql %s [stdin=%s]\\n' "$*" "$(printf '%s' "$sql" | tr '\\n' ' ')" >> ${JSON.stringify(log)}\n${failReport ? 'echo "no table" >&2; exit 3\n' : ''}`,
   );
   executable(
     join(bin, 'age'),
@@ -79,6 +79,8 @@ function run(root, bin, extraEnv = {}) {
       BACKUP_S3_BUCKET: 'linear-pad-backups',
       BACKUP_S3_ENDPOINT: 'https://s3.example.test',
       BACKUP_AGE_RECIPIENT: 'age1examplerecipient',
+      AWS_ACCESS_KEY_ID: 'test-access-key',
+      AWS_SECRET_ACCESS_KEY: 'test-secret-key',
       BACKUP_HEARTBEAT_URL: 'https://uptime.example.test/api/v1/heartbeat/abc',
       BACKUP_KEEP_LAST: '1',
       ...extraEnv,
@@ -135,7 +137,7 @@ test('tells the app about a published backup, and only costs the warning when it
     assert.equal((calls.match(/^psql /gm) ?? []).length, 1);
     assert.match(
       calls,
-      /'hosted', to_timestamp\(\d+\), now\(\), true, false, 4096, 'linear-pad-\d{8}T\d{6}Z-[0-9a-f]{16}\.dump\.age'/,
+      /^psql -v ON_ERROR_STOP=1 -v started=\d+ -v size=4096 -v name=linear-pad-\d{8}T\d{6}Z-[0-9a-f]{16}\.dump\.age -q \[stdin=.*to_timestamp\(:'started'::bigint\), now\(\), true, false, :'size'::bigint, :'name'\);/m,
     );
     assert.ok(calls.indexOf('aws s3 cp s3:') < calls.indexOf('psql '));
     assert.doesNotMatch(calls, /heartbeat\/abc\/fail/);
@@ -321,3 +323,61 @@ test('uses the remote database and TLS mode without passing credentials in argv'
   assert.match(readFileSync(log, 'utf8'), /target=service[+]user@private[.]example:5434[/]db-name\] \[sslmode=require\]/);
   assert.doesNotMatch(result.stdout + result.stderr, /dummy-secret|dummy%2Dsecret/);
 });
+
+test('SIGTERM cancels an active dump pipeline, deletes staging object, and pings /fail', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'db-backup-sigterm-'));
+  const { bin, log } = fakeBin(root);
+  const readyFile = join(root, 'dump.started');
+  executable(
+    join(bin, 'pg_dump'),
+    `#!/usr/bin/env bash\ntouch ${JSON.stringify(readyFile)}\nsleep 30\n`,
+  );
+  const child = spawn('bash', [script], {
+    env: {
+      PATH: `${bin}:${process.env.PATH}`,
+      HOME: root,
+      DATABASE_URL: secretUrl,
+      BACKUP_S3_BUCKET: 'linear-pad-backups',
+      BACKUP_S3_ENDPOINT: 'https://s3.example.test',
+      BACKUP_AGE_RECIPIENT: 'age1examplerecipient',
+      AWS_ACCESS_KEY_ID: 'test-access-key',
+      AWS_SECRET_ACCESS_KEY: 'test-secret-key',
+      BACKUP_HEARTBEAT_URL: 'https://uptime.example.test/api/v1/heartbeat/abc',
+    },
+  });
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
+    try {
+      readFileSync(readyFile);
+      break;
+    } catch {
+      await new Promise((r) => setTimeout(r, 25));
+    }
+  }
+  const started = Date.now();
+  child.kill('SIGTERM');
+  const code = await new Promise((resolve) => child.once('exit', resolve));
+  const elapsedMs = Date.now() - started;
+  assert.notEqual(code, 0);
+  assert.ok(elapsedMs < 4000, `expected prompt SIGTERM exit, took ${elapsedMs}ms`);
+  const calls = readFileSync(log, 'utf8');
+  assert.match(calls, /aws s3 rm s3:\/\/linear-pad-backups\/postgres\/linear-pad-.*\.dump\.age\.pending --only-show-errors/);
+  assert.match(calls, /\/heartbeat\/abc\/fail/);
+});
+
+for (const [label, extraEnv, want] of [
+  ['non-HTTPS S3 endpoint', { BACKUP_S3_ENDPOINT: 'http://s3.example.test' }, /must use https:\/\//],
+  ['traversal in BACKUP_PREFIX', { BACKUP_PREFIX: 'prod/../secret' }, /BACKUP_PREFIX must not contain/],
+  ['invalid BACKUP_ARCHIVE_PREFIX', { BACKUP_ARCHIVE_PREFIX: 'Bad_Slug!' }, /BACKUP_ARCHIVE_PREFIX must match/],
+  ['query string in BACKUP_HEARTBEAT_URL', { BACKUP_HEARTBEAT_URL: 'https://uptime.example.test/hb?x=1' }, /without query strings/],
+  ['missing AWS_ACCESS_KEY_ID', { AWS_ACCESS_KEY_ID: '' }, /AWS_ACCESS_KEY_ID is required/],
+]) {
+  test(`refuses ${label} before dumping`, () => {
+    const root = mkdtempSync(join(tmpdir(), 'db-backup-test-'));
+    const { bin, log } = fakeBin(root);
+    const result = run(root, bin, extraEnv);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, want);
+    assert.throws(() => readFileSync(log, 'utf8'));
+  });
+}

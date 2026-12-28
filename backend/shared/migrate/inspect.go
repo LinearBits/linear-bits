@@ -45,7 +45,7 @@ func (r *Runner) Inspect(ctx context.Context, pool *pgxpool.Pool) (Status, error
 			status.Unverified = append(status.Unverified, version)
 			continue
 		}
-		if recorded != expected[version] {
+		if !matchesBaseline(version, recorded, expected[version]) {
 			status.Drifted = append(status.Drifted, version)
 		}
 	}

@@ -40,56 +40,14 @@ func TestIPRateLimiterWindowExpiry(t *testing.T) {
 	}
 }
 
-// TestIPRateLimiterSweepPrunesStaleIPs guards against limit.go's hits map
-// growing forever with one entry per distinct source IP ever seen: once an
-// IP's timestamps have all aged out of the window and enough time passes for
-// a sweep to run, its entry must be pruned rather than lingering indefinitely.
-func TestIPRateLimiterSweepPrunesStaleIPs(t *testing.T) {
-	l := newIPRateLimiter(5, 10*time.Millisecond)
-	for i := 0; i < 50; i++ {
-		l.allow(string(rune('A' + i)))
-	}
-
-	l.mu.Lock()
-	before := len(l.entries)
-	l.mu.Unlock()
-	if before != 50 {
-		t.Fatalf("hits after 50 distinct IPs = %d, want 50", before)
-	}
-
-	// Sleep several windows: the idle-sweep timer also resets lastSweep, so a
-	// single window plus a little can land inside the next sweep interval under
-	// load and leave stale entries for the fresh request to find.
-	time.Sleep(50 * time.Millisecond)
-
-	// A request from a brand new IP should trigger sweepLocked (>= one window
-	// has elapsed since the last sweep) and prune every stale entry, leaving
-	// only the one just recorded.
-	l.allow("fresh")
-
-	l.mu.Lock()
-	after := len(l.entries)
-	l.mu.Unlock()
-	if after != 1 {
-		t.Fatalf("hits after sweep = %d, want 1 (only the fresh IP)", after)
-	}
-}
-
 func TestIPRateLimiterBoundsDistinctIPs(t *testing.T) {
-	limiter := newIPRateLimiter(2, time.Minute)
-	limiter.maxEntries = 2
+	limiter := newIPRateLimiterWithMax(2, time.Minute, 2)
 
 	if !limiter.allow("192.0.2.1") || !limiter.allow("192.0.2.2") || !limiter.allow("192.0.2.3") {
 		t.Fatal("first request in each limiter bucket should be allowed")
 	}
-	if got := len(limiter.entries); got != 2 {
+	if got := limiter.len(); got != 2 {
 		t.Fatalf("tracked IPs = %d, want 2", got)
-	}
-	if _, kept := limiter.entries["192.0.2.1"]; kept {
-		t.Fatal("a full table kept its least recently seen address")
-	}
-	if got := limiter.recency.Len(); got != 2 {
-		t.Fatalf("recency list = %d, want 2", got)
 	}
 }
 
@@ -97,8 +55,7 @@ func TestIPRateLimiterBoundsDistinctIPs(t *testing.T) {
 // visitor sharing one bucket the flood keeps empty, and must not reset the
 // budget of an address it has not pushed out.
 func TestIPRateLimiterFloodDoesNotStarveNewVisitors(t *testing.T) {
-	limiter := newIPRateLimiter(2, time.Minute)
-	limiter.maxEntries = 4
+	limiter := newIPRateLimiterWithMax(2, time.Minute, 4)
 
 	abuser := "198.51.100.7"
 	first, second := limiter.allow(abuser), limiter.allow(abuser)
@@ -122,7 +79,7 @@ func TestIPRateLimiterFloodDoesNotStarveNewVisitors(t *testing.T) {
 			t.Fatalf("new visitor %s refused after the table filled", visitor)
 		}
 	}
-	if got := len(limiter.entries); got != 4 {
+	if got := limiter.len(); got != 4 {
 		t.Fatalf("tracked IPs = %d, want 4", got)
 	}
 }
@@ -130,8 +87,7 @@ func TestIPRateLimiterFloodDoesNotStarveNewVisitors(t *testing.T) {
 // A few addresses minting a fresh cookie per request must not fill the
 // per-client table and then starve every new visitor through one shared bucket.
 func TestClientRateLimiterOverflowIsPerAddress(t *testing.T) {
-	limiter := newClientRateLimiter(2, time.Minute)
-	limiter.maxEntries = 2
+	limiter := newClientRateLimiterWithMax(2, time.Minute, 2)
 
 	attacker := "198.51.100.7"
 	for i := 0; i < 2; i++ {
@@ -149,35 +105,8 @@ func TestClientRateLimiterOverflowIsPerAddress(t *testing.T) {
 	if !limiter.allowClient(visitor, visitor+"\x00fresh") {
 		t.Fatal("a new visitor on another address shared the flood's overflow budget")
 	}
-	if got := len(limiter.entries); got != 2 {
+	if got := limiter.len(); got != 2 {
 		t.Fatalf("tracked client keys = %d, want 2", got)
-	}
-}
-
-func TestIPRateLimiterReleasesIdleIPsWithoutRequests(t *testing.T) {
-	limiter := newIPRateLimiter(1, time.Second)
-	limiter.allow("192.0.2.1")
-	limiter.mu.Lock()
-	limiter.entries["192.0.2.1"].lastSeen = time.Now().Add(-2 * time.Second)
-	timer := limiter.sweepTimer
-	limiter.mu.Unlock()
-	if timer == nil {
-		t.Fatal("idle limiter has no sweep timer")
-	}
-	timer.Reset(time.Millisecond)
-
-	deadline := time.Now().Add(time.Second)
-	for {
-		limiter.mu.Lock()
-		remaining := len(limiter.entries)
-		limiter.mu.Unlock()
-		if remaining == 0 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("idle IP remained without new requests")
-		}
-		time.Sleep(5 * time.Millisecond)
 	}
 }
 

@@ -32,6 +32,7 @@ type learnCursor struct {
 // none.
 func (r *Repository) LearnProgressOf(ctx context.Context, profileID, courseID string) (*LearnProgress, error) {
 	if _, perr := uuid.Parse(profileID); perr != nil || strings.TrimSpace(courseID) == "" {
+		//nolint:nilerr // malformed profile UUID has no enrollment
 		return nil, nil
 	}
 	if r.ports.Enrollments == nil {
@@ -172,6 +173,7 @@ func (r *Repository) hydrateCredentialTitles(ctx context.Context, rows []Credent
 // LearnCredentialByID reads one Learn credential with its evidence metadata.
 func (r *Repository) LearnCredentialByID(ctx context.Context, credentialID string) (*LearnCredentialRow, error) {
 	if _, err := uuid.Parse(strings.TrimSpace(credentialID)); err != nil {
+		//nolint:nilerr // malformed credential UUID is not found
 		return nil, nil
 	}
 	if r.ports.Credentials == nil {

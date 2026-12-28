@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -42,6 +44,9 @@ type stubCatalog struct {
 }
 
 func (e *erasureRecorder) Exec(_ context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if sql == "SET LOCAL search_path = erp, public" || sql == "select set_config('search_path', $1, true)" {
+		return pgconn.CommandTag{}, nil
+	}
 	e.statements = append(e.statements, sql)
 	e.args = append(e.args, args...)
 	if e.failOn == len(e.statements) {
@@ -50,14 +55,15 @@ func (e *erasureRecorder) Exec(_ context.Context, sql string, args ...any) (pgco
 	return pgconn.CommandTag{}, nil
 }
 
-func (e *erasureRecorder) QueryRow(_ context.Context, _ string, args ...any) pgx.Row {
-	return stubRow{present: e.present, catalog: e.catalog, erpProbe: len(args) == 1 && args[0] == "erp"}
+func (e *erasureRecorder) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
+	return stubRow{searchPath: sql == "SHOW search_path", present: e.present, catalog: e.catalog, erpProbe: len(args) == 1 && args[0] == "erp"}
 }
 
 type stubRow struct {
-	present  []string
-	catalog  stubCatalog
-	erpProbe bool
+	searchPath bool
+	present    []string
+	catalog    stubCatalog
+	erpProbe   bool
 }
 
 func (r stubRow) Scan(dest ...any) error {
@@ -75,6 +81,10 @@ func (r stubRow) Scan(dest ...any) error {
 	}
 	if len(dest) != 1 {
 		return errors.New("unexpected scan arity")
+	}
+	if r.searchPath {
+		*dest[0].(*string) = "identity, public"
+		return nil
 	}
 	if r.erpProbe {
 		target, ok := dest[0].(*string)
@@ -212,11 +222,14 @@ var unreferencedProfileColumns = map[tableColumn]string{
 	{"platform.audit_logs_archive", "actor_profile_id"}: "Historical audit archive actor link.",
 }
 
-func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map[tableColumn]bool) {
+type migrationSQLFile struct {
+	name string
+	body []byte
+}
+
+func allMigrationSQLForTest(t *testing.T) []migrationSQLFile {
 	t.Helper()
-	refs = map[tableColumn]bool{}
-	ownerish = map[tableColumn]bool{}
-	dropped := map[string]bool{}
+	var out []migrationSQLFile
 	err := fs.WalkDir(db.Migrations, "migrations", func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".sql") {
 			return err
@@ -225,7 +238,51 @@ func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map
 		if err != nil {
 			return fmt.Errorf("read %s: %w", path, err)
 		}
-		src := string(body)
+		out = append(out, migrationSQLFile{name: strings.TrimPrefix(path, "migrations/"), body: body})
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("read migrations: %v", err)
+	}
+	extraRoots := []string{
+		filepath.Join("..", "..", "..", "..", "..", "extensions", "study-journal", "backend", "migrations"),
+		filepath.Join("..", "..", "..", "..", "..", "..", "linear-erp", "backend", "db", "migrations"),
+		filepath.Join("..", "..", "..", "..", "..", "..", "linear-job", "backend", "db", "migrations"),
+	}
+	for _, root := range extraRoots {
+		if _, statErr := os.Stat(root); statErr != nil {
+			continue
+		}
+		walkErr := filepath.WalkDir(root, func(p string, d fs.DirEntry, wErr error) error {
+			if wErr != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".sql") {
+				return wErr
+			}
+			rel, rErr := filepath.Rel(root, p)
+			if rErr != nil {
+				return rErr
+			}
+			body, rErr := os.ReadFile(p)
+			if rErr != nil {
+				return rErr
+			}
+			out = append(out, migrationSQLFile{name: filepath.ToSlash(rel), body: body})
+			return nil
+		})
+		if walkErr != nil {
+			t.Fatalf("walk %s: %v", root, walkErr)
+		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].name < out[j].name })
+	return out
+}
+
+func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map[tableColumn]bool) {
+	t.Helper()
+	refs = map[tableColumn]bool{}
+	ownerish = map[tableColumn]bool{}
+	dropped := map[string]bool{}
+	for _, file := range allMigrationSQLForTest(t) {
+		src := string(file.body)
 		for _, drop := range dropTablePattern.FindAllStringSubmatch(src, -1) {
 			dropped[strings.ToLower(drop[1])] = true
 		}
@@ -272,10 +329,6 @@ func schemaProfileColumns(t *testing.T) (refs map[tableColumn]bool, ownerish map
 				}
 			}
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("read migrations: %v", err)
 	}
 	// A table that was dropped cannot hold anything.
 	for key := range refs {

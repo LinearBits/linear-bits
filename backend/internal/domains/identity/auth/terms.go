@@ -17,10 +17,10 @@ func WithTermsRecorder(record func(ctx context.Context, profileID, surface strin
 // into a 500 that would leave a created account with no session.
 func (s *Handler) recordTermsAcceptance(ctx context.Context, profileID string) {
 	if s == nil || s.termsRecorder == nil {
-		slog.Warn("auth: terms acceptance not recorded (no recorder wired)", "profile", profileID)
+		slog.WarnContext(ctx, "auth: terms acceptance not recorded (no recorder wired)", "profile", profileID)
 		return
 	}
 	if err := s.termsRecorder(ctx, profileID, "signup"); err != nil {
-		slog.Error("auth: terms acceptance failed to record", "profile", profileID, "error", err, "sentry", true)
+		slog.ErrorContext(ctx, "auth: terms acceptance failed to record", "profile", profileID, "error", err, "sentry", true)
 	}
 }

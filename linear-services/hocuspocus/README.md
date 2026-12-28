@@ -89,6 +89,7 @@ and restarts it if it stops. It can also run as a separate service.
 | `HOCUSPOCUS_STORE_DEBOUNCE_MS` | `2000` | Wait before saving, from 500 to 2000 |
 | `HOCUSPOCUS_AUTHZ_INTERVAL_MS` | `60000` | Time between access checks |
 | `HOCUSPOCUS_PG_POOL_MAX` | `10` | PostgreSQL connections |
+| `HOCUSPOCUS_TRUST_PROXY_HEADERS` | `false` (standalone) / `true` (embedded) | Trust the proxy-appended client IP header for rate and pre-auth connection limits |
 
 Once you set `HOCUSPOCUS_ALLOWED_ORIGINS`, or run on a hosted platform, the relay treats itself as deployed.
 It then also requires the allowed origins, `HOCUSPOCUS_AUTHZ_URL`, and `DATABASE_URL`. `RELAY_SETTINGS` in
@@ -99,6 +100,10 @@ It then also requires the allowed origins, `HOCUSPOCUS_AUTHZ_URL`, and `DATABASE
 | File | Contents |
 | --- | --- |
 | `server.mjs` | The server, its routes, and connection handling |
+| `server-http.mjs` | HTTP helpers, Postgres pool options, and internal routes (`/healthz`, `/`, `/revoke`) |
+| `server-authz.mjs` | Live authorization checks, revocation, and connection tracking |
+| `server-hooks.mjs` | Hocuspocus lifecycle hooks (`onAuthenticate`, `onLoadDocument`, message filtering) |
+| `logger.mjs` | Structured JSON/text relay logger |
 | `config.mjs` | Settings and startup checks |
 | `auth.mjs` | Token checks |
 | `policy*.mjs` | Origins, rate limits, access checks, and document rules |

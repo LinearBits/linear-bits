@@ -99,7 +99,7 @@ func (r *Repository) FreeDailyPool(ctx context.Context, limit int) ([]string, er
 	}
 	if curated, authoritative := r.dailyPoolAllowlist(ctx); authoritative {
 		if len(curated) == 0 {
-			slog.Warn("learning: free-set policy has no catalog ids the daily challenge can safely serve")
+			slog.WarnContext(ctx, "learning: free-set policy has no catalog ids the daily challenge can safely serve")
 			return []string{}, nil
 		}
 		return r.curatedDailyPool(ctx, curated, limit)
@@ -176,7 +176,7 @@ func (r *Repository) curatedDailyPool(ctx context.Context, curated []string, lim
 		return nil, err
 	}
 	if len(out) == 0 {
-		slog.Warn("learning: curated free set is active but no curated id resolves to a published, unpaywalled problem — the daily challenge has nothing to serve",
+		slog.WarnContext(ctx, "learning: curated free set is active but no curated id resolves to a published, unpaywalled problem — the daily challenge has nothing to serve",
 			"curatedCount", len(curated))
 	}
 	return out, nil

@@ -195,7 +195,7 @@ func heroBlock(key string) template.HTML {
 	}
 	src := html.EscapeString(heroURL(key))
 	alt := html.EscapeString(heroAlt[key])
-	return template.HTML(`<tr><td class="lb-hero" bgcolor="` + colorTile + `" style="background-color:` + colorTile + `;font-size:0;line-height:0;border-radius:20px 20px 0 0">` +
+	return template.HTML(`<tr><td class="lb-hero" bgcolor="` + colorTile + `" style="background-color:` + colorTile + `;font-size:0;line-height:0;border-radius:20px 20px 0 0">` + //nolint:gosec // src/alt escaped above; rest are package constants
 		`<img src="` + src + `" width="` + strconv.Itoa(heroWidth) + `" height="` + strconv.Itoa(heroHeight) + `" alt="` + alt + `" style="display:block;width:100%;max-width:` + strconv.Itoa(heroWidth) + `px;height:auto;border:0;border-radius:20px 20px 0 0;color:` + colorInk + `;font-family:` + fontStack + `;font-size:12px;line-height:1.4;text-align:center;background-color:` + colorTile + `">` +
 		`</td></tr>`)
 }
@@ -223,7 +223,7 @@ func capabilityGrid(keys []string) template.HTML {
 		b.WriteString(`</tr>`)
 	}
 	b.WriteString(`</table></td></tr></table>`)
-	return template.HTML(b.String())
+	return template.HTML(b.String()) //nolint:gosec // dynamic values escaped inside capabilityCell
 }
 
 func capabilityCell(c Capability) string {
@@ -248,7 +248,7 @@ func highlightList(items []string) template.HTML {
 	if rows.Len() == 0 {
 		return ""
 	}
-	return template.HTML(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:2px 0 14px">` + rows.String() + `</table>`)
+	return template.HTML(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:2px 0 14px">` + rows.String() + `</table>`) //nolint:gosec // items escaped via formatRichPlainText
 }
 
 // Stat is one figure in a notification's stat row.
@@ -271,7 +271,7 @@ func statTiles(stats []Stat) template.HTML {
 	if len(tiles) == 0 {
 		return ""
 	}
-	return template.HTML(statRow(tiles...))
+	return template.HTML(statRow(tiles...)) //nolint:gosec // tile Value/Label escaped above
 }
 
 // Step is one numbered item in a notification's "what happens next" list.
@@ -294,18 +294,18 @@ func stepList(heading string, items []Step) template.HTML {
 	if strings.TrimSpace(heading) == "" {
 		heading = "Next steps"
 	}
-	return template.HTML(steps(html.EscapeString(heading), rows...))
+	return template.HTML(steps(html.EscapeString(heading), rows...)) //nolint:gosec // heading/Title escaped, Body via formatRichPlainText
 }
 
 func toneCallout(tone, title, body string) template.HTML {
 	if strings.TrimSpace(title) == "" && strings.TrimSpace(body) == "" {
 		return ""
 	}
-	return template.HTML(callout(normalizeTone(tone), html.EscapeString(title), formatRichPlainText(body)))
+	return template.HTML(callout(normalizeTone(tone), html.EscapeString(title), formatRichPlainText(body))) //nolint:gosec // tone normalized, title/body escaped
 }
 
 func toneEyebrow(tone, text string) template.HTML {
-	return template.HTML(eyebrow(html.EscapeString(text), normalizeTone(tone)))
+	return template.HTML(eyebrow(html.EscapeString(text), normalizeTone(tone))) //nolint:gosec // text escaped, tone normalized
 }
 
 // richText turns composed copy into paragraphs: a blank line starts a new
@@ -342,7 +342,7 @@ func richText(s string) template.HTML {
 		}
 		b.WriteString(`</p>`)
 	}
-	return template.HTML(b.String())
+	return template.HTML(b.String()) //nolint:gosec // dynamic values escaped inside capabilityCell
 }
 
 // listItems reports whether every line is a bullet ("- ", "* ", "• ") or
@@ -402,7 +402,7 @@ func postalAddressLine() template.HTML {
 	if addr == "" {
 		return ""
 	}
-	return template.HTML(`<p class="lb-f" style="margin:0 0 4px;color:` + colorFaint + `;font-size:11px;line-height:1.5">` + html.EscapeString(addr) + `</p>`)
+	return template.HTML(`<p class="lb-f" style="margin:0 0 4px;color:` + colorFaint + `;font-size:11px;line-height:1.5">` + html.EscapeString(addr) + `</p>`) //nolint:gosec // addr escaped
 }
 
 // initialTile is a company's first letter on a tinted square: the job card's
@@ -413,7 +413,7 @@ func initialTile(name string) template.HTML {
 		letter = strings.ToUpper(string(r))
 		break
 	}
-	return template.HTML(`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="lb-btn lb-btn-t" width="40" height="40" align="center" valign="middle" bgcolor="` + colorTile2 + `" style="width:40px;height:40px;border-radius:12px;background-color:` + colorTile2 + `;color:` + colorTeal + `;font-family:` + monoStack + `;font-size:17px;font-weight:700;line-height:40px;text-align:center">` + html.EscapeString(letter) + `</td></tr></table>`)
+	return template.HTML(`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="lb-btn lb-btn-t" width="40" height="40" align="center" valign="middle" bgcolor="` + colorTile2 + `" style="width:40px;height:40px;border-radius:12px;background-color:` + colorTile2 + `;color:` + colorTeal + `;font-family:` + monoStack + `;font-size:17px;font-weight:700;line-height:40px;text-align:center">` + html.EscapeString(letter) + `</td></tr></table>`) //nolint:gosec // letter escaped
 }
 
 // quotedLines renders a block of "> " lines — a quoted original message — as

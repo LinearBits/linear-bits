@@ -11,7 +11,7 @@ import (
 
 func TestEmbeddedChecksumsAreMemoizedFromTheEmbed(t *testing.T) {
 	var entries []string
-	if err := fs.WalkDir(db.Migrations, "migrations", func(path string, d fs.DirEntry, err error) error {
+	if err := fs.WalkDir(MigrationFiles(), ".", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -22,7 +22,7 @@ func TestEmbeddedChecksumsAreMemoizedFromTheEmbed(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	checksums, err := migrations.Checksums()
+	checksums, err := migrationRunner().Checksums()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,11 +30,11 @@ func TestEmbeddedChecksumsAreMemoizedFromTheEmbed(t *testing.T) {
 		t.Fatalf("memoized %d migration checksums, embed has %d", len(checksums), len(entries))
 	}
 	for _, name := range entries {
-		body, err := db.Migrations.ReadFile(name)
+		body, err := fs.ReadFile(MigrationFiles(), name)
 		if err != nil {
 			t.Fatal(err)
 		}
-		version := strings.TrimSuffix(strings.TrimPrefix(name, "migrations/"), ".sql")
+		version := strings.TrimSuffix(name, ".sql")
 		if checksums[version] != migrate.Checksum(body) {
 			t.Fatalf("%s checksum mismatch", name)
 		}

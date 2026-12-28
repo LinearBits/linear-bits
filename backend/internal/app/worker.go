@@ -70,7 +70,7 @@ func runWorkerOnce(ctx context.Context, name string, fn func(context.Context)) (
 	defer func() {
 		if v := recover(); v != nil {
 			panicked = true
-			slog.Error("worker panic recovered", "worker", name, "error", fmt.Sprint(v), "stack", string(debug.Stack()))
+			slog.ErrorContext(ctx, "worker panic recovered", "worker", name, "error", fmt.Sprint(v), "stack", string(debug.Stack()))
 			observability.CapturePanic(v, map[string]string{"source": "panic", "worker": name})
 		}
 	}()

@@ -48,7 +48,7 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "account lookup failed")
 		return
 	}
 	if refusal, err := anonymizeRefusal(
@@ -57,7 +57,7 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 		func() (int, error) { return h.h1.Profiles.CountOtherActiveFullAdmins(r.Context(), nil, uid) },
 		func() (int, error) { return h.h1.Profiles.CountOtherActivePlatformOwners(r.Context(), nil, uid) },
 	); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "admin safety check failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "admin safety check failed")
 		return
 	} else if refusal != nil {
 		httputil.WriteErr(w, refusal.Status, refusal.Message)
@@ -67,7 +67,7 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 	// below runs on the RLS bypass pool. Resolved before anything irreversible
 	// (billing, Jobs, ERP, stored files), so a missing pool erases nothing.
 	if _, err := h.db.BypassPool(r.Context()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable,
 			"cross-tenant erasure is unavailable, so nothing was erased")
 		return
 	}
@@ -88,7 +88,7 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 	}
 	subscriptionEnded, cancelErr := h.closureBilling.CancelForAccountClosure(r.Context(), id)
 	if cancelErr != nil {
-		httputil.LogAndWriteErr(w, cancelErr, http.StatusBadGateway,
+		httputil.LogAndWriteErrForRequest(w, r, cancelErr, http.StatusBadGateway,
 			"could not cancel their subscription, so nothing was erased")
 		return
 	}
@@ -99,13 +99,13 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 	email := pre.email
 	targetEmailVerified := pre.targetEmailVerified
 	if err := h.erasure.EraseJobsAccount(ctx, id, email, targetEmailVerified); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway,
 			"could not erase their Jobs data, so nothing was anonymized")
 		return
 	}
 	// ERP accounts are matched by the email the transaction below clears.
 	if err := h.erasure.DetachERPAccounts(ctx, id, email, targetEmailVerified); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway,
 			"could not close their ERP workspace accounts, so nothing was anonymized")
 		return
 	}
@@ -125,10 +125,10 @@ func (h *Handler) handleAnonymizeUser(w http.ResponseWriter, r *http.Request) {
 	} else if err != nil {
 		var stepErr *usersAnonymizeStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "anonymize failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "anonymize failed")
 		return
 	} else if refusal != nil {
 		httputil.WriteErr(w, refusal.Status, refusal.Message)
@@ -166,7 +166,7 @@ func (h *Handler) handleUserActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := h.queryUserActivityRows(r.Context(), id, actor.IsPlatformOwner())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if h.auditStaffView(w, r, actor, id, staffViewActivity) {
@@ -221,7 +221,7 @@ func (h *Handler) handleAddUserNote(w http.ResponseWriter, r *http.Request) {
 	id := database.PgUUIDString(uid)
 	exists, err := h.profileExists(r.Context(), uid)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "note failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "note failed")
 		return
 	}
 	if !exists {
@@ -231,7 +231,7 @@ func (h *Handler) handleAddUserNote(w http.ResponseWriter, r *http.Request) {
 	if err := insertAudit(r.Context(), h.db.Pool(), actor, r, auditEntry{
 		Action: "note", Resource: "profiles", RecordID: id, Summary: body,
 	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "note could not be saved")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "note could not be saved")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})
@@ -262,7 +262,7 @@ func (h *Handler) handleSendPasswordReset(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "account lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "account lookup failed")
 		return
 	}
 	if refusal := passwordResetRefusal(actor, t); refusal != nil {
@@ -283,7 +283,7 @@ func (h *Handler) handleSendPasswordReset(w http.ResponseWriter, r *http.Request
 			errors.Is(err, identitykit.ErrAdminResetNoEmail), errors.Is(err, identitykit.ErrAdminResetNoPassword):
 			httputil.WriteErr(w, http.StatusConflict, err.Error())
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "the reset email could not be sent")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "the reset email could not be sent")
 		}
 		return
 	}
@@ -294,7 +294,7 @@ func (h *Handler) handleSendPasswordReset(w http.ResponseWriter, r *http.Request
 		if revokeErr := issuer.RevokeAdminPasswordReset(context.WithoutCancel(r.Context()), id); revokeErr != nil {
 			err = errors.Join(err, revokeErr)
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit write failed; the reset link was revoked")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit write failed; the reset link was revoked")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})

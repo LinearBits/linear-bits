@@ -78,7 +78,7 @@ func deleteFeedbackScreenshot(ctx context.Context, store ScreenshotStorage, key 
 	delCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), feedbackScreenshotDeleteTimeout)
 	defer cancel()
 	if err := store.Delete(delCtx, key); err != nil && !errors.Is(err, storage.ErrNotFound) {
-		slog.Warn("feedback: failed to delete screenshot object", "key", key, "error", err)
+		slog.WarnContext(ctx, "feedback: failed to delete screenshot object", "key", key, "error", err)
 	}
 }
 
@@ -100,7 +100,7 @@ where f.reporter_profile_id = $1::uuid
   and s.storage_key is not null
   and s.storage_key <> ''`, database.PgUUIDString(uid))
 	if err != nil {
-		slog.Warn("feedback: list screenshots for profile purge failed", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "feedback: list screenshots for profile purge failed", "profile", profileID, "error", err)
 		return
 	}
 	defer rows.Close()
@@ -112,7 +112,7 @@ where f.reporter_profile_id = $1::uuid
 		}
 	}
 	if err := rows.Err(); err != nil {
-		slog.Warn("feedback: iterate screenshots for profile purge failed", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "feedback: iterate screenshots for profile purge failed", "profile", profileID, "error", err)
 	}
 	for _, key := range keys {
 		deleteFeedbackScreenshot(ctx, r.screenshots, key)

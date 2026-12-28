@@ -232,6 +232,7 @@ func (s *Storage) VerifyOutput(path string) error {
 	if err != nil {
 		return err
 	}
+	//nolint:gosec // G703: safe is validated by resolveExistingSafePath above.
 	info, err := os.Lstat(safe)
 	if err != nil {
 		return err
@@ -247,6 +248,7 @@ func (s *Storage) VerifyArtifact(path string) error {
 	if err != nil {
 		return err
 	}
+	//nolint:gosec // G703: safe is validated by resolveExistingSafePath above.
 	info, err := os.Lstat(safe)
 	if err != nil {
 		return err
@@ -264,11 +266,13 @@ func (s *Storage) Open(path string) (*os.File, fs.FileInfo, error) {
 	}
 	// Verify leaf is not a symlink and open only after confirming the full
 	// resolved path stays inside the resolved data root.
+	//nolint:gosec // G703: safe is validated by resolveExistingSafePath above.
 	if link, err := os.Lstat(safe); err != nil {
 		return nil, nil, err
 	} else if link.Mode()&os.ModeSymlink != 0 {
 		return nil, nil, errors.New("voice asset is not a regular file")
 	}
+	//nolint:gosec // G703: safe is validated by resolveExistingSafePath and Lstat above.
 	file, err := os.Open(safe)
 	if err != nil {
 		return nil, nil, err
@@ -290,6 +294,7 @@ func (s *Storage) DeleteProfile(samplePath string) error {
 	if err != nil {
 		return err
 	}
+	//nolint:gosec // G703: root is validated by profileRoot above.
 	return os.RemoveAll(root)
 }
 
@@ -357,6 +362,7 @@ func (s *Storage) DeleteSourceAudio(sourcePath string) error {
 	if err != nil {
 		return err
 	}
+	//nolint:gosec // G703: safe is validated by safePath above.
 	if err := os.Remove(safe); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}

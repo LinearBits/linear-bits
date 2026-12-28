@@ -349,7 +349,7 @@ func (h *Handler) seedScriptsOnce(ctx context.Context, root string) ([]*YouTubeS
 		}
 		if prev, exists := existingByID[s.ID]; !exists {
 			if err := h.upsertScriptDB(ctx, s); err != nil {
-				slog.Warn("admin: youtube studio script seed failed", "id", s.ID, "error", err)
+				slog.WarnContext(ctx, "admin: youtube studio script seed failed", "id", s.ID, "error", err)
 				if upsertErr == nil {
 					upsertErr = err
 				}
@@ -360,7 +360,7 @@ func (h *Handler) seedScriptsOnce(ctx context.Context, root string) ([]*YouTubeS
 			prev.CategoryID = s.CategoryID
 			prev.Series = s.Series
 			if err := h.upsertScriptDB(ctx, prev); err != nil {
-				slog.Warn("admin: youtube studio script seed failed", "id", prev.ID, "error", err)
+				slog.WarnContext(ctx, "admin: youtube studio script seed failed", "id", prev.ID, "error", err)
 				if upsertErr == nil {
 					upsertErr = err
 				}

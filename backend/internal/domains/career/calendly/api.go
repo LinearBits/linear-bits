@@ -193,7 +193,7 @@ func (h *Handler) verifyLinkTargets(ctx context.Context, ownerID, jobID, appID s
 	if jobID != "" {
 		owns, err := h.linkTargets.OwnsJob(ctx, ownerID, jobID)
 		if err != nil {
-			slog.Warn("calendly: job ownership check failed", "jobId", jobID, "error", err)
+			slog.WarnContext(ctx, "calendly: job ownership check failed", "jobId", jobID, "error", err)
 			return http.StatusInternalServerError, "link failed"
 		}
 		if !owns {
@@ -203,7 +203,7 @@ func (h *Handler) verifyLinkTargets(ctx context.Context, ownerID, jobID, appID s
 	if appID != "" {
 		owns, err := h.linkTargets.OwnsApplication(ctx, ownerID, appID)
 		if err != nil {
-			slog.Warn("calendly: application ownership check failed", "applicationId", appID, "error", err)
+			slog.WarnContext(ctx, "calendly: application ownership check failed", "applicationId", appID, "error", err)
 			return http.StatusInternalServerError, "link failed"
 		}
 		if !owns {

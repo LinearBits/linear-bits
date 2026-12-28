@@ -21,12 +21,19 @@ def main(argv: list[str] | None = None) -> int:
         print("\n".join(sorted(PREDICTORS)))
         return 0
 
+    import os
+
     import uvicorn
+    from linearml_core.auth import is_production
 
     settings = get_settings()
-    uvicorn.run(
-        create_app(settings),
-        host=args.host or settings.host,
-        port=args.port or settings.port,
-    )
+    uvicorn_kwargs: dict[str, object] = {
+        "host": args.host or settings.host,
+        "port": args.port or settings.port,
+        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "timeout_graceful_shutdown": 20,
+    }
+    if is_production(settings.environment):
+        uvicorn_kwargs["log_config"] = None
+    uvicorn.run(create_app(settings), **uvicorn_kwargs)
     return 0

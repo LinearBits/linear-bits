@@ -145,6 +145,13 @@ a check that stops new code from reading the environment outside `internal/platf
 Jobs modules with `replace` directives. CI and Docker build with `GOWORK=off`, so those directives, not
 the root `go.work` file, decide what they link.
 
+`shared/` provides the common Go foundation across Learn, ERP, and Jobs: structured logging
+(`shared/logging`), the unified top-level RFC 7807 `Problem` HTTP error envelope (`shared/httputil`),
+safe concurrency helpers (`shared/safe`), rate limiting (`shared/ratelimit`), service-to-service auth
+(`shared/serviceauth`), the composable migration registry (`shared/migrate`), and transport-agnostic
+internal HTTP ports (`shared/erpcontract/httpport`, `shared/jobcontract/httpport`) served under
+`/api/internal/v1/*` when ERP or Jobs run standalone.
+
 ### Domains
 
 | Domain | Packages | Main routes |

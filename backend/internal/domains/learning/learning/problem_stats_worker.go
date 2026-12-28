@@ -15,11 +15,11 @@ func StartProblemStatsWorker(ctx context.Context, store ProblemStatsStore) {
 	run := func() {
 		n, err := store.RefreshProblemStats(ctx)
 		if err != nil {
-			slog.Warn("learning: problem stats refresh failed", "error", err)
+			slog.WarnContext(ctx, "learning: problem stats refresh failed", "error", err)
 			return
 		}
 		if n > 0 {
-			slog.Info("learning: problem stats refreshed", "rows", n)
+			slog.InfoContext(ctx, "learning: problem stats refreshed", "rows", n)
 		}
 	}
 	if !sleepOrDone(ctx, problemStatsWorkerWait) {

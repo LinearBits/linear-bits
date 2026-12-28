@@ -434,6 +434,7 @@ func (r *Repository) RevokePersonalToken(ctx context.Context, profileID, tokenID
 	}
 	tid, err := database.ParseUUID(tokenID)
 	if err != nil {
+		//nolint:nilerr // malformed token UUID revokes no row
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `

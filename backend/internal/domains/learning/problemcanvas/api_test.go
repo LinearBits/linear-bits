@@ -312,7 +312,7 @@ func TestDeleteIsRefused(t *testing.T) {
 	wantStatus(t, serve(t, store, signedIn(), http.MethodPut, "/api/problem-canvases/two-sum", putBody([]byte{1}, false)), http.StatusOK, "")
 	rec := serve(t, store, signedIn(), http.MethodDelete, "/api/problem-canvases/two-sum", "")
 	wantStatus(t, rec, http.StatusMethodNotAllowed, "study canvases cannot be deleted; reset instead")
-	if !strings.Contains(rec.Header().Get("Content-Type"), "application/json") {
+	if !strings.Contains(rec.Header().Get("Content-Type"), "application/problem+json") {
 		t.Fatalf("content type %q", rec.Header().Get("Content-Type"))
 	}
 	if _, kept := store.rows["two-sum"]; !kept {

@@ -27,8 +27,15 @@ var allowedERPProductionWiring = map[string]bool{
 	"cmd/migrate/erp_embedded.go":            true,
 }
 
-const allowedJobsProductionWiring = "internal/app/subsystem_jobs_embedded.go"
-const allowedStudyJournalProductionWiring = "internal/app/ext_study_journal_embedded.go"
+var allowedJobsProductionWiring = map[string]bool{
+	"internal/app/subsystem_jobs_embedded.go": true,
+	"cmd/migrate/jobs_embedded.go":            true,
+}
+
+var allowedStudyJournalProductionWiring = map[string]bool{
+	"internal/app/ext_study_journal_embedded.go": true,
+	"cmd/migrate/ext_study_journal_embedded.go":  true,
+}
 
 func TestOpenSourceBackendERPIsolation(t *testing.T) {
 	t.Parallel()
@@ -47,7 +54,7 @@ func TestOpenSourceBackendStudyJournalIsolation(t *testing.T) {
 	checkGuardedExtensionImports(
 		t,
 		studyJournalImportRoot,
-		map[string]bool{allowedStudyJournalProductionWiring: true},
+		allowedStudyJournalProductionWiring,
 		"no_ext_study_journal",
 		"ext_study_journal",
 		"github.com/LinearBits/linear-bits/shared/extcontract",
@@ -59,7 +66,7 @@ func TestOpenSourceBackendJobsIsolation(t *testing.T) {
 	checkGuardedExtensionImports(
 		t,
 		jobsImportRoot,
-		map[string]bool{allowedJobsProductionWiring: true},
+		allowedJobsProductionWiring,
 		"no_jobs",
 		"jobs_embedded",
 		"github.com/LinearBits/linear-bits/shared/jobcontract",

@@ -61,12 +61,12 @@ export default {
       return new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
     if (fallback.status >= 500) {
-      await fallback.body?.cancel();
+      await fallback.body?.cancel?.().catch(() => {});
       return new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
     }
     if (![200, 206, 304, 416].includes(fallback.status) ||
         ([200, 206].includes(fallback.status) && !SAFE_TYPE.test(fallback.headers.get('content-type') ?? ''))) {
-      await fallback.body?.cancel();
+      await fallback.body?.cancel?.().catch(() => {});
       if (!object) return new Response('Catalog temporarily unavailable', { status: 503, headers: { 'Cache-Control': 'no-store' } });
       return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'no-store' } });
     }
@@ -83,7 +83,12 @@ export default {
     }
     resultHeaders.set('X-Content-Type-Options', 'nosniff');
     resultHeaders.set('Access-Control-Allow-Origin', '*');
-    const result = new Response(fallback.body, { status: fallback.status, headers: resultHeaders });
+    const emptyBody = fallback.status === 304 || request.method === 'HEAD';
+    if (emptyBody) await fallback.body?.cancel?.().catch(() => {});
+    const result = new Response(emptyBody ? null : fallback.body, {
+      status: fallback.status,
+      headers: resultHeaders,
+    });
     if (request.method === 'GET' && result.status === 200 &&
         /^public, max-age=\d+, immutable$/.test(resultHeaders.get('cache-control') ?? '') &&
         !variesOnAcceptOrWildcard(resultHeaders.get('vary')) &&

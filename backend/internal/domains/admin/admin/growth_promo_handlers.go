@@ -35,11 +35,11 @@ func (h *Handler) handleListPromoCodes(w http.ResponseWriter, r *http.Request) {
 	// after the read.
 	items, err := h.listPromoCodes(r.Context(), q, status)
 	if errors.Is(err, errPromoScanFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	total := len(items)
@@ -80,7 +80,7 @@ func (h *Handler) handleCreatePromoCode(w http.ResponseWriter, r *http.Request) 
 	for attempt := 0; attempt < promoCodeGenAttempts; attempt++ {
 		if generated {
 			if spec.Code, err = newPromoCode(spec.TrialDays); err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not generate a code")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not generate a code")
 				return
 			}
 		}
@@ -103,12 +103,12 @@ func (h *Handler) handleCreatePromoCode(w http.ResponseWriter, r *http.Request) 
 		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		return
 	case err != nil:
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create the promo code")
 		return
 	}
 	row, err := h.loadPromoCode(r.Context(), h.db.Pool(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the promo code")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, row)
@@ -138,7 +138,7 @@ func (h *Handler) replayPromoCreate(w http.ResponseWriter, r *http.Request, ref 
 	}
 	id, found, err := h.findPromoIDByOperationRef(r.Context(), ref)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the promo code")
 		return false, true
 	}
 	if !found {
@@ -146,7 +146,7 @@ func (h *Handler) replayPromoCreate(w http.ResponseWriter, r *http.Request, ref 
 	}
 	row, err := h.loadPromoCode(r.Context(), h.db.Pool(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the promo code")
 		return false, true
 	}
 	httputil.WriteJSON(w, http.StatusOK, row)
@@ -185,17 +185,17 @@ func (h *Handler) handlePatchPromoCode(w http.ResponseWriter, r *http.Request) {
 			msg := strings.TrimPrefix(err.Error(), errPromoInputInvalid.Error()+"\n")
 			httputil.WriteErr(w, http.StatusBadRequest, msg)
 		case errors.Is(err, errPromoLookupFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		case errors.Is(err, errPromoAuditFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not update the promo code")
 		}
 		return
 	}
 	row, err := h.loadPromoCode(ctx, h.db.Pool(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the promo code")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, row)
@@ -223,10 +223,10 @@ func (h *Handler) setPromoCodeArchived(w http.ResponseWriter, r *http.Request, a
 	ctx := r.Context()
 	if err := h.setPromoCodeArchivedTx(ctx, actor, audit.RequestMetaFromRequest(r), id, archive); err != nil {
 		if errors.Is(err, errPromoAuditFailed) {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not update the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not update the promo code")
 		return
 	}
 	row, err := h.loadPromoCode(ctx, h.db.Pool(), id)
@@ -235,7 +235,7 @@ func (h *Handler) setPromoCodeArchived(w http.ResponseWriter, r *http.Request, a
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the promo code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the promo code")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, row)
@@ -272,11 +272,11 @@ func (h *Handler) handleListPromoRedemptions(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if errors.Is(err, errPromoScanFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -310,11 +310,11 @@ func (h *Handler) handlePromoOverview(w http.ResponseWriter, r *http.Request) {
 	start := referralWindowStart(now, days)
 	stats, series, err := h.loadPromoOverview(r.Context(), start, now, days)
 	if errors.Is(err, errPromoScanFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

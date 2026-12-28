@@ -82,6 +82,9 @@ type Config struct {
 	// MCPRegistryAuth is optional HTTP domain verification text served at
 	// /.well-known/mcp-registry-auth (e.g. `v=MCPv1; k=ed25519; p=<base64>`).
 	MCPRegistryAuth string
+	// InternalServiceJWTSecret enables /api/internal/v1/* for standalone
+	// Learn, ERP, and Jobs services using shared/serviceauth HS256 JWTs.
+	InternalServiceJWTSecret string
 
 	// Embedded Linear Jobs subsystem configuration.
 	// JobsEnabledMode is "true" (must boot), "false" (disabled / lean mode), or
@@ -99,8 +102,11 @@ type Config struct {
 	// "auto" (default: boots ERP natively whenever the database holds its
 	// schema unless ERP_ENABLED=false).
 	ERPEnabledMode string
-	// ERPDatabaseURL is the retired ERP_DATABASE_URL, read only so a boot
-	// that still sets it is refused: the ERP runs on DATABASE_URL.
+	// JobsDatabaseURL optionally points embedded Linear Jobs at its own Postgres
+	// database (defaults to DATABASE_URL when unset).
+	JobsDatabaseURL string
+	// ERPDatabaseURL optionally points embedded Linear ERP at its own Postgres
+	// database (defaults to DATABASE_URL when unset).
 	ERPDatabaseURL      string
 	ERPOwnerDatabaseURL string
 	ERPAPIDocsEnabled   bool
@@ -207,11 +213,13 @@ func LoadFrom(get Lookup) Config {
 	cfg.RunnerSessionSecret = strings.TrimSpace(get("RUNNER_SESSION_SECRET"))
 	cfg.CodeRunnerDisabled = envEnabled(get, "CODE_RUNNER_DISABLED")
 	cfg.MCPRegistryAuth = strings.TrimSpace(get("MCP_REGISTRY_AUTH"))
+	cfg.InternalServiceJWTSecret = strings.TrimSpace(get("INTERNAL_SERVICE_JWT_SECRET"))
 	cfg.JobsEnabledMode = parseERPEnabledMode(get("JOBS_ENABLED"))
 	cfg.JobsPrivateWorkspace = loadJobsPrivateWorkspace(get)
 	cfg.JobsHostedEmbeddingsMode = parseERPEnabledMode(get("JOBS_HOSTED_EMBEDDINGS"))
 	cfg.JobsHostedResumeDraftsEnabled = envEnabled(get, "JOBS_HOSTED_RESUME_DRAFTS_ENABLED")
 
+	cfg.JobsDatabaseURL = strings.TrimSpace(get("JOBS_DATABASE_URL"))
 	cfg.ERPEnabledMode = parseERPEnabledMode(get("ERP_ENABLED"))
 	cfg.ERPDatabaseURL = strings.TrimSpace(get("ERP_DATABASE_URL"))
 	cfg.ERPOwnerDatabaseURL = cfg.Database.OwnerURL
@@ -229,6 +237,8 @@ func LoadFrom(get Lookup) Config {
 			cfg.ERPPlatformRevenueSince = since
 		} else if since, err := time.Parse(time.RFC3339, raw); err == nil {
 			cfg.ERPPlatformRevenueSince = since
+		} else {
+			slog.Warn("ignoring invalid ERP_PLATFORM_REVENUE_SINCE (expected YYYY-MM-DD or RFC3339)", "value", raw)
 		}
 	}
 

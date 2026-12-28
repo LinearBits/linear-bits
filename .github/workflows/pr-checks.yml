@@ -719,7 +719,7 @@ jobs:
         with:
           node-version-file: linear-bits/.nvmrc
       - name: Migrate the test database
-        run: make backend-database
+        run: MIGRATIONS_DIR="$GITHUB_WORKSPACE/linear-bits/backend/db/migrations" make backend-database
       # The contract suite migrates its own database.
       - name: Create the API contract database
         env:

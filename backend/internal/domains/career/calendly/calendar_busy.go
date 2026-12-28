@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/connectkit"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -130,7 +130,7 @@ func (h *Handler) externalBusy(ctx context.Context, ownerID string, from, to tim
 func (h *Handler) loadExternalBusy(ctx context.Context, store calendarStore, ownerID string, from, to time.Time) []Slot {
 	conns, err := store.CalendarConnections(ctx, ownerID)
 	if err != nil {
-		slog.Warn("calendly: calendar connection lookup failed", "owner_id", ownerID, "error", err)
+		slog.WarnContext(ctx, "calendly: calendar connection lookup failed", "owner_id", ownerID, "error", err)
 		return nil
 	}
 	results := make([][]Slot, len(conns))
@@ -146,7 +146,7 @@ func (h *Handler) loadExternalBusy(ctx context.Context, store calendarStore, own
 		wg.Go(func() {
 			busy, err := h.connectionBusy(ctx, store, conn, from, to)
 			if err != nil {
-				slog.Warn("calendly: calendar busy lookup failed", "owner_id", ownerID, "provider", conn.Provider, "error", err)
+				slog.WarnContext(ctx, "calendly: calendar busy lookup failed", "owner_id", ownerID, "provider", conn.Provider, "error", err)
 			}
 			results[i], failed[i] = busy, err != nil
 		})
@@ -189,13 +189,13 @@ func (h *Handler) busyBetween(ctx context.Context, ownerID string, from, to time
 		booked   []Slot
 		external []Slot
 	)
-	g, gCtx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("calendly.booked", func(gCtx context.Context) error {
 		var err error
 		booked, err = h.repo.ConfirmedBookingsInRange(gCtx, ownerID, from, to)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("calendly.external_busy", func(gCtx context.Context) error {
 		external = h.externalBusy(gCtx, ownerID, from, to, fresh)
 		return nil
 	})

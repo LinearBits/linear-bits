@@ -237,7 +237,7 @@ function addressKey(address) {
  * single abuser could fill for everyone; those sockets count against the
  * global cap only. IPv6 is keyed by its /64 (see ipv6Prefix64).
  */
-export function clientAddress(request, { trustProxyHeaders = true } = {}) {
+export function clientAddress(request, { trustProxyHeaders = false } = {}) {
   const peer = unmapIPv4(String(request?.socket?.remoteAddress ?? '').trim());
   const family = isIP(peer);
   if (!family) return '';

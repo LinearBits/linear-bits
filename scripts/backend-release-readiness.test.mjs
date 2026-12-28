@@ -141,6 +141,12 @@ test('backend readiness derives migration and Memory Room seed contracts from ca
       migrations.push(`${mod}/${name}`);
     }
   }
+  const journalDir = resolve(repoRoot, 'extensions/study-journal/backend/migrations/study_journal');
+  for (const filename of readdirSync(journalDir).sort()) {
+    if (/^\d+_[^.]+\.sql$/.test(filename)) {
+      migrations.push(`study_journal/${filename.slice(0, -4)}`);
+    }
+  }
   const latestMigration = migrations.at(-1);
   const memoryRoomSeed = readFileSync(resolve(repoRoot, 'backend/db/seeds/memory_room_seed.sql'));
   const sourceDigest = memoryRoomSeed

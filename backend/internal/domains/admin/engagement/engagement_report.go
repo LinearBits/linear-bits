@@ -220,7 +220,7 @@ func (h *Handler) handleEngagementReport(w http.ResponseWriter, r *http.Request)
 	}
 	report, err := h.queryEngagementReport(r.Context(), window)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "analytics unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "analytics unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

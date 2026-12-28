@@ -7,7 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
-	"unicode/utf8"
+
+	"github.com/LinearBits/linear-bits/shared/logging"
 )
 
 // WriteJSON sends a JSON payload.
@@ -15,8 +16,15 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
 	if err := json.NewEncoder(w).Encode(v); err != nil && isEncodeFault(err) {
-		slog.Error("http response could not be encoded; the client got an empty body", "status", status, "error", err)
+		logEncodeFault(context.Background(), status, err)
 	}
+}
+
+func logEncodeFault(ctx context.Context, status int, err error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	slog.ErrorContext(ctx, "http response could not be encoded; the client got an empty body", "status", status, "error", err)
 }
 
 // isEncodeFault separates a value json cannot encode, which is a server bug,
@@ -28,16 +36,19 @@ func isEncodeFault(err error) bool {
 	return errors.As(err, &unsupportedType) || errors.As(err, &unsupportedValue) || errors.As(err, &marshaler)
 }
 
-// WriteErr sends a simple JSON error object.
+// WriteErr sends a unified RFC 7807 superset error envelope.
+// Callers with access to *http.Request should prefer WriteErrForRequest so
+// request_id and trace_id are populated automatically.
 func WriteErr(w http.ResponseWriter, status int, msg string) {
-	WriteJSON(w, status, map[string]string{"error": msg})
+	WriteProblem(w, nil, NewProblem(nil, status, DefaultCodeForStatus(status), msg))
 }
 
 // TimeoutErrBody is the JSON body for http.TimeoutHandler so timed-out routes
-// match WriteErr("request timeout") on the wire (trailing newline from Encode).
-const TimeoutErrBody = `{"error":"request timeout"}` + "\n"
+// match the unified RFC 7807 superset envelope on the wire.
+const TimeoutErrBody = `{"type":"https://linearbits.com/errors/request_timeout","title":"Gateway Timeout","status":504,"detail":"request timeout","error":"request timeout","code":"request_timeout"}` + "\n"
 
 // LogAndWriteErr logs the internal error structuredly and returns a safe public message.
+// Prefer LogAndWriteErrForRequest whenever *http.Request is available.
 func LogAndWriteErr(w http.ResponseWriter, err error, status int, publicMsg string, args ...any) {
 	slog.Error("http handler error", append([]any{"error", err, "status", status}, args...)...)
 	WriteErr(w, status, publicMsg)
@@ -49,85 +60,112 @@ func IsRequestCanceled(r *http.Request, err error) bool {
 		errors.Is(err, context.Canceled)
 }
 
-// LogAndWriteErrForRequest is LogAndWriteErr with the failing request's
-// method, route pattern, and X-Request-ID attached, so a 500 spike shows up in
-// Sentry/stdout already tagged with the endpoint and joinable back to the
-// per-request access-log line — instead of an undifferentiated stream of
-// identical "http handler error" events that can only be told apart by
-// cross-referencing timestamps. The matched pattern is used instead of URL.Path
-// so learner/profile ids embedded in routes never enter error logs.
+// LogAndWriteErrForRequest logs the internal error with context correlation
+// (method, matched route pattern, request_id, trace_id) and writes a safe
+// unified RFC 7807 superset error response.
 func LogAndWriteErrForRequest(
 	w http.ResponseWriter, r *http.Request, err error, status int, publicMsg string, args ...any,
 ) {
 	if IsRequestCanceled(r, err) {
-		slog.Debug("http handler canceled", "error", err)
+		slog.DebugContext(r.Context(), "http handler canceled", "error", err)
 		return
 	}
 	route := "unmatched"
-	if r.Pattern != "" {
-		route = r.Pattern
+	reqID := ""
+	method := ""
+	ctx := context.Background()
+	if r != nil {
+		ctx = r.Context()
+		method = r.Method
+		if r.Pattern != "" {
+			route = r.Pattern
+		}
+		reqID = logging.RequestIDFromContext(ctx)
+		if reqID == "" {
+			reqID = strings.TrimSpace(r.Header.Get(logging.RequestIDHeader))
+		}
+		if len(reqID) > 128 {
+			reqID = reqID[:128]
+		}
 	}
-	reqID := strings.TrimSpace(r.Header.Get("X-Request-ID"))
-	if len(reqID) > 128 {
-		reqID = reqID[:128]
-	}
-	LogAndWriteErr(w, err, status, publicMsg,
-		append([]any{"method", r.Method, "route", route, "request_id", reqID}, args...)...)
+	slog.ErrorContext(
+		ctx,
+		"http handler error",
+		append([]any{"error", err, "status", status, "method", method, "route", route, "request_id", reqID}, args...)...,
+	)
+	WriteErrForRequest(w, r, status, DefaultCodeForStatus(status), publicMsg)
 }
 
-// ClientError marks an error message explicitly approved for HTTP responses.
+// ClientError marks an error explicitly approved for HTTP responses.
+// Only errors wrapped with NewClientError / NewCodedClientError are echoed
+// verbatim by WriteClientErr and WriteClientErrForRequest.
 type ClientError struct {
-	Msg string
+	Status int
+	Code   string
+	Msg    string
+	Fields map[string]any
 }
 
 func (e ClientError) Error() string { return e.Msg }
 
-// NewClientError returns an error whose message WriteClientErr returns verbatim.
+// Is compares ClientError values by Status, Code, and Msg because the Fields
+// map makes ClientError non-comparable under Go's default errors.Is equality.
+func (e ClientError) Is(target error) bool {
+	t, ok := target.(ClientError)
+	return ok && e.Status == t.Status && e.Code == t.Code && e.Msg == t.Msg
+}
+
+// NewClientError returns an explicitly allowlisted client-safe error.
 func NewClientError(msg string) error { return ClientError{Msg: msg} }
 
-// WriteClientErr reflects err.Error() when wrapped as ClientError or when it
-// looks like a short curated client message. Otherwise it logs the real error
-// and returns publicMsg.
+// NewCodedClientError returns an allowlisted client-safe error with status,
+// machine-readable code, and optional structured field errors.
+func NewCodedClientError(status int, code, msg string, fields map[string]any) error {
+	return ClientError{
+		Status: status,
+		Code:   strings.TrimSpace(code),
+		Msg:    msg,
+		Fields: fields,
+	}
+}
+
+// WriteClientErr reflects err ONLY when wrapped as an explicit ClientError.
+// All other errors are logged internally and masked with publicMsg to prevent
+// accidental internal/driver/SDK detail leaks.
 func WriteClientErr(w http.ResponseWriter, err error, status int, publicMsg string, args ...any) {
+	writeClientErr(w, nil, err, status, publicMsg, args...)
+}
+
+// WriteClientErrForRequest is the request-correlated version of WriteClientErr.
+func WriteClientErrForRequest(w http.ResponseWriter, r *http.Request, err error, status int, publicMsg string, args ...any) {
+	writeClientErr(w, r, err, status, publicMsg, args...)
+}
+
+func writeClientErr(w http.ResponseWriter, r *http.Request, err error, status int, publicMsg string, args ...any) {
 	if err == nil {
-		WriteErr(w, status, publicMsg)
+		WriteErrForRequest(w, r, status, DefaultCodeForStatus(status), publicMsg)
 		return
 	}
 	var ce ClientError
 	if errors.As(err, &ce) && strings.TrimSpace(ce.Msg) != "" {
-		WriteErr(w, status, strings.TrimSpace(ce.Msg))
+		respStatus := status
+		if ce.Status > 0 {
+			respStatus = ce.Status
+		}
+		code := ce.Code
+		if code == "" {
+			code = DefaultCodeForStatus(respStatus)
+		}
+		p := NewProblem(r, respStatus, code, strings.TrimSpace(ce.Msg))
+		if len(ce.Fields) > 0 {
+			p.Fields = ce.Fields
+		}
+		WriteProblem(w, r, p)
 		return
 	}
-	if msg := strings.TrimSpace(err.Error()); isCuratedClientMessage(msg) {
-		WriteErr(w, status, msg)
+	if r != nil {
+		LogAndWriteErrForRequest(w, r, err, status, publicMsg, args...)
 		return
 	}
 	LogAndWriteErr(w, err, status, publicMsg, args...)
-}
-
-func isCuratedClientMessage(msg string) bool {
-	if msg == "" || utf8.RuneCountInString(msg) > 160 {
-		return false
-	}
-	if strings.ContainsAny(msg, "\n\r\t") {
-		return false
-	}
-	lower := strings.ToLower(msg)
-	if lower == "eof" {
-		return false
-	}
-	for _, needle := range []string{
-		"sqlstate", "pq:", "pgx", "driver:", "connection refused",
-		"dial tcp", "read tcp", "write tcp", "stack", "panic:",
-		"runtime error", "violates", "x509:", "tls:", "ssl:",
-		"no such host", "i/o timeout", "context deadline exceeded",
-		"context canceled", "unexpected eof", "lookup ", "certificate",
-		"broken pipe", "reset by peer", "server misbehaving",
-		"no route to host", "network is unreachable", "net/http:",
-	} {
-		if strings.Contains(lower, needle) {
-			return false
-		}
-	}
-	return true
 }

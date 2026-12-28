@@ -80,7 +80,7 @@ func (h *Handler) handleTokenState(w http.ResponseWriter, r *http.Request) {
 	}
 	wallet, err := h.engine.TokenWalletFor(r.Context(), tokenResolveOptions(p))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token balance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "token balance unavailable")
 		return
 	}
 	state := wallet.State
@@ -179,7 +179,7 @@ func (h *Handler) writeProblemAlreadyOpen(w http.ResponseWriter, r *http.Request
 	setTokenCacheHeaders(w)
 	price, priced, priceErr := h.engine.TokenPriceForE(r.Context(), actionKey)
 	if priceErr != nil {
-		httputil.LogAndWriteErr(w, priceErr, http.StatusServiceUnavailable, "token pricing unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, priceErr, http.StatusServiceUnavailable, "token pricing unavailable")
 		return
 	}
 	if !priced {
@@ -188,7 +188,7 @@ func (h *Handler) writeProblemAlreadyOpen(w http.ResponseWriter, r *http.Request
 	}
 	state, err := h.engine.TokenStateFor(r.Context(), tokenResolveOptions(p))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token balance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "token balance unavailable")
 		return
 	}
 	balance := state.Balance
@@ -248,7 +248,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 		problemID, open, err := h.problemUnlockTarget(r.Context(), p, req.TargetID)
 		if err != nil {
 			setTokenCacheHeaders(w)
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "entitlement service unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "entitlement service unavailable")
 			return
 		}
 		if problemID == "" {
@@ -315,7 +315,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusPaymentRequired, body)
 		return
 	case err != nil:
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token spend unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "token spend unavailable")
 		return
 	}
 	h.notifyIfWalletJustEmptied(r.Context(), p, result)

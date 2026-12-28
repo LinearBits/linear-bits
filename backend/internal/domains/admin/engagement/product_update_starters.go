@@ -17,6 +17,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
+//nolint:gosec // G101: URL placeholder token, not a credential.
 const starterAppURLToken = "{{APP_URL}}"
 
 var productUpdateStarterIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,79}$`)
@@ -372,7 +373,7 @@ func (h *Handler) handleListProductUpdateStarters(w http.ResponseWriter, r *http
 	appURL := configuredStarterAppURL()
 	starters, err := h.productUpdateStarters.list(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "campaign starters unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "campaign starters unavailable")
 		return
 	}
 	for i := range starters {

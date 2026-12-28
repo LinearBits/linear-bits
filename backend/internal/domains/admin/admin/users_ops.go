@@ -67,7 +67,7 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 	}
 	target, err := h.profiles.ProfileByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		return
 	}
 	if target == nil {
@@ -97,7 +97,7 @@ func (h *Handler) handleImpersonate(w http.ResponseWriter, r *http.Request) {
 		} else {
 			err = fmt.Errorf("audit failed and authenticator cannot roll back impersonation: %w", err)
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed; impersonation was not started")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed; impersonation was not started")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, okResponse{OK: true})
@@ -136,10 +136,10 @@ func (h *Handler) handleForceLogout(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var stepErr *userOpsStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "force logout failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "force logout failed")
 		return
 	}
 	h.invalidateAccessCaches(id)
@@ -222,10 +222,10 @@ func (h *Handler) handleAdjustXP(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var stepErr *userOpsStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, xpAdjustResponse{XP: newXP, Replayed: replayed})

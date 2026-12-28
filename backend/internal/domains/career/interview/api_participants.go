@@ -31,7 +31,7 @@ func (h *Handler) allowAnotherGuest(w http.ResponseWriter, r *http.Request, host
 	}
 	list, err := h.repo.ListParticipants(r.Context(), sessionID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return 0, allowance, false
 	}
 	approved := 0
@@ -49,7 +49,7 @@ func (h *Handler) allowAnotherGuest(w http.ResponseWriter, r *http.Request, host
 	allowance, allowed, known, err := h.engine.CountAllowance(r.Context(), boardResolveOptions(host),
 		entitlementkit.MeterBoardGuests, approved)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "guest allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "guest allowance unavailable")
 		return 0, allowance, false
 	}
 	// Re-approving an approved guest still takes the locked count with the real
@@ -86,7 +86,7 @@ func (h *Handler) handleJoinRequest(w http.ResponseWriter, r *http.Request) {
 	}
 	session, err := h.repo.GetInterviewSessionByToken(ctx, token)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if session == nil || !session.GuestLinkEnabled || session.Status != "active" {
@@ -136,7 +136,7 @@ func (h *Handler) handleJoinRequest(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "join request failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "join request failed")
 		return
 	}
 	if participant == nil {
@@ -185,7 +185,7 @@ func (h *Handler) handleListParticipants(w http.ResponseWriter, r *http.Request)
 	}
 	list, counts, err := h.participantRoster(r.Context(), session.ID, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, participantRosterResponse{
@@ -267,7 +267,7 @@ func (h *Handler) handleAdmissionChange(w http.ResponseWriter, r *http.Request, 
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !found || participant == nil {

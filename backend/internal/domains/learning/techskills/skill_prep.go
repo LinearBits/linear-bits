@@ -498,7 +498,7 @@ func (h *Handler) handleSkillPrep(w http.ResponseWriter, r *http.Request) {
 	}
 	plan, err := h.BuildSkillPrep(r.Context(), req)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "skill prep unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "skill prep unavailable")
 		return
 	}
 	setCatalogNoStore(w)
@@ -520,7 +520,7 @@ func (h *Handler) handleEvaluateSkillAnswer(w http.ResponseWriter, r *http.Reque
 	}
 	eval, err := h.EvaluateSkillAnswer(r.Context(), req)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "skill answer evaluation unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "skill answer evaluation unavailable")
 		return
 	}
 	setCatalogNoStore(w)

@@ -34,7 +34,7 @@ func (w *Worker) checkERP(ctx context.Context) {
 		unread[part] = true
 	}
 	if len(unread) > 0 {
-		slog.Warn("opsalert: ERP operations not fully read", "parts", strings.Join(ops.Unavailable, ","))
+		slog.WarnContext(ctx, "opsalert: ERP operations not fully read", "parts", strings.Join(ops.Unavailable, ","))
 	}
 	if !unread["dead_letters"] {
 		w.checkERPBacklog(ctx, ops.DeadLetters, erpBacklogAlert{

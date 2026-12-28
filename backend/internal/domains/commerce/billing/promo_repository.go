@@ -92,6 +92,7 @@ func (s *PromoCodeStore) CustomerPaidBefore(ctx context.Context, profileID strin
 	}
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {
+		//nolint:nilerr // malformed profile UUID matches no purchase history
 		return false, nil
 	}
 	var prior, purchased bool

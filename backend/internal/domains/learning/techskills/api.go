@@ -210,7 +210,7 @@ func (h *Handler) handleAdminCatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	catalog, err := h.resolveCatalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
 	setCatalogNoStore(w)
@@ -220,7 +220,7 @@ func (h *Handler) handleAdminCatalog(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleCatalog(w http.ResponseWriter, r *http.Request) {
 	snap, err := h.publicCatalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
 	setViewerNoStore(w)
@@ -230,7 +230,7 @@ func (h *Handler) handleCatalog(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) handleCategories(w http.ResponseWriter, r *http.Request) {
 	snap, err := h.publicCatalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
 	setCatalogNoStore(w)
@@ -241,7 +241,7 @@ func (h *Handler) handleSkill(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSpace(r.PathValue("id"))
 	snap, err := h.publicCatalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
 	if skill := h.viewFor(r, snap).byID[id]; skill != nil {
@@ -265,7 +265,7 @@ func (h *Handler) handleLookup(w http.ResponseWriter, r *http.Request) {
 	}
 	snap, err := h.publicCatalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tech skills unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "tech skills unavailable")
 		return
 	}
 	byLower := h.viewFor(r, snap).lookup

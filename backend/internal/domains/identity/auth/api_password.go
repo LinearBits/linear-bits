@@ -21,17 +21,25 @@ const bcryptCost = 12
 // Sign-ups per address per hour: a class onboarding together shares one.
 const passwordSignupsPerHour = 30
 
-var (
-	passwordLoginByIP      = newKeyedLimiter(PerReplicaLimit(60), 15*time.Minute)
-	passwordLoginByIPAndID = newKeyedLimiter(PerReplicaLimit(10), 15*time.Minute)
+var dummyPasswordHash = []byte("$2y$12$Li9XxZ9cGlhaUgl48bIDvOA7S.bCPN6s/MTTpsIlUyUbgi2JL3eKu")
+
+func (s *Handler) ensurePasswordLoginLimiters() (byIP, byIPAndID, byID *keyedLimiter) {
+	s.limiterMu.Lock()
+	defer s.limiterMu.Unlock()
+	if s.passwordLoginByIP == nil {
+		s.passwordLoginByIP = newKeyedLimiter(PerReplicaLimit(60), 15*time.Minute)
+	}
+	if s.passwordLoginByIPAndID == nil {
+		s.passwordLoginByIPAndID = newKeyedLimiter(PerReplicaLimit(10), 15*time.Minute)
+	}
 	// passwordLoginByID bounds guesses against one account from every address
-	// at once. The two buckets above are both keyed on the caller's IP, so a
-	// script rotating addresses got a fresh 10 guesses per IP per window,
-	// without limit. Keyed on the identifier as typed, never on whether it
-	// resolved, so a 429 here says nothing about which accounts exist.
-	passwordLoginByID = newKeyedLimiter(PerReplicaLimit(30), 15*time.Minute)
-	dummyPasswordHash = []byte("$2y$12$Li9XxZ9cGlhaUgl48bIDvOA7S.bCPN6s/MTTpsIlUyUbgi2JL3eKu")
-)
+	// at once. Keyed on the identifier as typed, never on whether it resolved,
+	// so a 429 here says nothing about which accounts exist.
+	if s.passwordLoginByID == nil {
+		s.passwordLoginByID = newKeyedLimiter(PerReplicaLimit(30), 15*time.Minute)
+	}
+	return s.passwordLoginByIP, s.passwordLoginByIPAndID, s.passwordLoginByID
+}
 
 func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -98,7 +106,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not hash password")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not hash password")
 		return
 	}
 	// The platform admin address is claimed by boot (BootstrapPlatformAdmin),
@@ -130,7 +138,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create account")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create account")
 		return
 	}
 	sess.AccountCreated = !mergedExisting
@@ -180,7 +188,8 @@ func (s *Handler) adoptExistingPasswordOnEmailConflict(
 	// This is a password check against an existing account, so it spends the
 	// same per-account budget as login; otherwise signup is a second guessing
 	// endpoint that only the per-address limits slow down.
-	if !passwordLoginByID.allow(email) {
+	_, _, byID := s.ensurePasswordLoginLimiters()
+	if !byID.allow(email) {
 		return nil, false
 	}
 	p, hash, err := s.profiles.ProfileByIdentifier(ctx, email)
@@ -256,15 +265,16 @@ func (s *Handler) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ip := clientIP(r)
-	if !passwordLoginByIP.allow(ip) || !passwordLoginByIPAndID.allow(ip+"\x00"+identifier) ||
-		!passwordLoginByID.allow(identifier) {
+	byIP, byIPAndID, byID := s.ensurePasswordLoginLimiters()
+	if !byIP.allow(ip) || !byIPAndID.allow(ip+"\x00"+identifier) ||
+		!byID.allow(identifier) {
 		telemetry.Event(r.Context(), "auth.login", "outcome", "failure", "method", "password", "reason", "rate_limited")
 		httputil.WriteErr(w, http.StatusTooManyRequests, "rate limit exceeded")
 		return
 	}
 	p, hash, err := s.profiles.ProfileByIdentifier(r.Context(), identifier)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
 	hashForCompare := dummyPasswordHash

@@ -25,6 +25,7 @@ const (
 	// runTokenExpiredMessage answers a replay after the window has closed. The
 	// learn client shows it verbatim and matches it (runChargeNonce.ts) to give
 	// the learner a fresh charge key, so the wording is part of the contract.
+	//nolint:gosec // G101: user-facing error message, not a credential.
 	runTokenExpiredMessage = "This run has expired. Start a new run."
 )
 

@@ -49,7 +49,7 @@ func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 	if pid := s.profileIDFromContext(r.Context()); pid != "" {
 		p, epoch, err := s.profileAndEpoch(r.Context(), pid)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 			return
 		}
 		if p != nil && !erasedAccount(p) {
@@ -67,7 +67,7 @@ func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 	}
 	sess, err := s.profiles.CreateGuest(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create guest profile")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create guest profile")
 		return
 	}
 	if err := s.issueSession(r.Context(), sess.ProfileID, signInGuest); err != nil {
@@ -87,7 +87,7 @@ func (s *Handler) handleLogout(w http.ResponseWriter, r *http.Request) {
 	if s.sessions != nil {
 		if err := s.sessions.Destroy(r.Context()); err != nil {
 			telemetry.Failure(r.Context(), "auth.logout", err, "stage", "session")
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not sign out")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not sign out")
 			return
 		}
 	}
@@ -117,7 +117,7 @@ func (s *Handler) handleMe(w http.ResponseWriter, r *http.Request) {
 	}
 	p, epoch, err := s.profileAndEpoch(r.Context(), pid)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "database error")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "database error")
 		return
 	}
 	if p == nil || erasedAccount(p) {
@@ -184,7 +184,7 @@ func (s *Handler) ProfileFromRequest(ctx context.Context, r *http.Request) (*ide
 		// Sentry only as the observability middleware's content-free
 		// "Internal Server Error: <route>" event — true for every
 		// authenticated route at once.
-		slog.Error("auth: profile lookup failed", "error", err, "profile", pid)
+		slog.ErrorContext(ctx, "auth: profile lookup failed", "error", err, "profile", pid)
 		return nil, http.StatusInternalServerError, "database error"
 	}
 	if p == nil || erasedAccount(p) {

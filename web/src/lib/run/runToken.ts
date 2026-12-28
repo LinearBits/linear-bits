@@ -271,9 +271,16 @@ export async function acquireRunToken(
     };
   }
   if (!response.ok || !body.token) {
+    if (response.status >= 500 && response.status !== 501) {
+      return denial('unavailable', 'The run service is unavailable right now. Try again shortly.');
+    }
+    const problem = body as { detail?: unknown; error?: unknown; title?: unknown };
+    const msg = [problem.detail, problem.error, problem.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
+    );
     return denial(
       'unavailable',
-      body.error?.trim() || 'The run service is unavailable right now. Try again shortly.',
+      msg?.trim() || 'The run service is unavailable right now. Try again shortly.',
     );
   }
 

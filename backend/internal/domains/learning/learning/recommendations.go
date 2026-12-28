@@ -11,7 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -186,9 +186,9 @@ func (h *Handler) buildRecommendations(
 	var due []ReviewCardDTO
 	var stats []SkillMasteryStat
 	_, hasMastery := h.repo.(MasteryStore)
-	group, groupCtx := errgroup.WithContext(ctx)
+	group, _ := safe.NewErrGroup(ctx)
 	if reviewPracticeAvailable {
-		group.Go(func() error {
+		group.Go("learning.reco.due_reviews", func(groupCtx context.Context) error {
 			var err error
 			// Accessible cards only: a deck whose oldest due cards are locked
 			// (a lapsed Pro plan) otherwise filled the whole read with them and
@@ -198,7 +198,7 @@ func (h *Handler) buildRecommendations(
 		})
 	}
 	if hasMastery {
-		group.Go(func() error {
+		group.Go("learning.reco.mastery", func(groupCtx context.Context) error {
 			var err error
 			stats, err = h.loadSkillMasteryStats(groupCtx, owner)
 			return err

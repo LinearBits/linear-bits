@@ -560,3 +560,26 @@ def test_clone_and_dub_return_504_on_inference_timeout(tmp_path: Path) -> None:
             assert response.json() == {"ok": False, "error": "voice dub timed out"}
         finally:
             release.set()
+
+
+def test_voice_staging_environment_resolves_and_fails_closed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    for var in (
+        "VOICE_ML_ENVIRONMENT",
+        "LINEAR_ML_ENVIRONMENT",
+        "APP_ENV",
+        "GO_ENV",
+        "ENVIRONMENT",
+        "RAILWAY_ENVIRONMENT_NAME",
+        "VOICE_ML_API_KEY",
+        "LINEAR_ML_API__API_KEY",
+        "LINEAR_ML_API_KEY",
+    ):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "staging")
+    monkeypatch.setenv("VOICE_ML_DATA_DIR", str(tmp_path))
+    settings = VoiceSettings.from_env()
+    assert settings.environment == "staging"
+    with pytest.raises(RuntimeError, match="VOICE_ML_API_KEY"):
+        create_app(settings)

@@ -20,6 +20,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
+	"github.com/LinearBits/linear-bits/shared/logging"
 	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -33,7 +34,7 @@ type options struct {
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintf(os.Stderr, "migrate failed: %v\n", err)
+		fmt.Fprintf(os.Stderr, "migrate failed: %s\n", logging.RedactText(err.Error()))
 		os.Exit(1)
 	}
 }
@@ -72,7 +73,16 @@ func resolveMigrationsFS(dirOverride string) (fs.FS, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		return os.DirFS(abs), abs, nil
+		diskFS := os.DirFS(abs)
+		// Compose registered co-located modules underneath diskFS so disk
+		// copies (e.g. /out/migrations in the container image) still win while
+		// unified checkouts never skip erp/, jobs/, or study_journal/.
+		overlays := migrate.RegisteredModuleFS()
+		if len(overlays) == 0 {
+			return diskFS, abs, nil
+		}
+		overlays = append(overlays, migrate.ModuleFS{FS: diskFS})
+		return migrate.ComposeFS(nil, overlays...), abs, nil
 	}
 	return database.MigrationFiles(), "embedded:backend/db/migrations", nil
 }

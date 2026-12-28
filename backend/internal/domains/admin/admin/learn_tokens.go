@@ -114,14 +114,14 @@ func (h *Handler) handleGetLearnTokens(w http.ResponseWriter, r *http.Request) {
 		CurrentPeriodEnd:   target.CurrentPeriodEnd, IsAdmin: target.HasStaffEntitlements(),
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "wallet unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "wallet unavailable")
 		return
 	}
 	ledger, err := h.engine.ListLedger(
 		r.Context(), target.ID, entitlementkit.MeterLearnTokens, ledgerLimit(r),
 	)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "ledger unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "ledger unavailable")
 		return
 	}
 	unlocks, err := h.engine.ListTokenUnlocks(r.Context(), target.ID)
@@ -158,7 +158,7 @@ func (h *Handler) learnTokenTarget(w http.ResponseWriter, r *http.Request, id st
 	}
 	target, err := h.profiles.ProfileByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "user lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "user lookup failed")
 		return nil, false
 	}
 	if target == nil {
@@ -242,7 +242,7 @@ func (h *Handler) handleAdjustLearnTokens(w http.ResponseWriter, r *http.Request
 		CurrentPeriodEnd:   target.CurrentPeriodEnd, IsAdmin: target.HasStaffEntitlements(),
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "wallet unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "wallet unavailable")
 		return
 	}
 	if state.Unlimited {
@@ -255,7 +255,7 @@ func (h *Handler) handleAdjustLearnTokens(w http.ResponseWriter, r *http.Request
 
 	ref, err := learnTokenAdjustRef(actor, r)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "adjustment failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "adjustment failed")
 		return
 	}
 	// The audit row is written inside the ledger transaction, and only for a
@@ -279,7 +279,7 @@ func (h *Handler) handleAdjustLearnTokens(w http.ResponseWriter, r *http.Request
 		},
 	)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "adjustment failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "adjustment failed")
 		return
 	}
 	if !applied {
@@ -307,7 +307,7 @@ func (h *Handler) handleListTokenPrices(w http.ResponseWriter, r *http.Request) 
 	}
 	prices, err := h.engine.TokenPricesAll(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "token prices unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "token prices unavailable")
 		return
 	}
 	if prices == nil {
@@ -365,7 +365,7 @@ func (h *Handler) handleUpsertTokenPrice(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	// Without this the change waits out the registry's cache TTL, and an

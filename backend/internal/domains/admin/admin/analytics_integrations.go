@@ -71,7 +71,7 @@ func (h *Handler) handleGetAnalyticsIntegrations(w http.ResponseWriter, r *http.
 
 	providers, missing, err := h.listAnalyticsIntegrations(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics integrations")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to load analytics integrations")
 		return
 	}
 	if missing {
@@ -82,7 +82,7 @@ func (h *Handler) handleGetAnalyticsIntegrations(w http.ResponseWriter, r *http.
 
 	rules, rulesMissing, err := h.listAnalyticsAlertRules(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics alert rules")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to load analytics alert rules")
 		return
 	}
 	if !rulesMissing {
@@ -94,7 +94,7 @@ func (h *Handler) handleGetAnalyticsIntegrations(w http.ResponseWriter, r *http.
 
 	summary, err := h.loadAnalyticsTelemetrySummary(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics summary")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to load analytics summary")
 		return
 	}
 	out.Summary = summary
@@ -128,7 +128,7 @@ func (h *Handler) handleGetAnalyticsIntegrations(w http.ResponseWriter, r *http.
 	}
 	recentLogs, err := h.listAnalyticsTelemetryLogs(ctx, qCategory, qOutcome, qPattern, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to load analytics telemetry logs")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to load analytics telemetry logs")
 		return
 	}
 	out.RecentLogs = recentLogs
@@ -195,11 +195,11 @@ func (h *Handler) handleUpdateAnalyticsIntegration(w http.ResponseWriter, r *htt
 		return
 	}
 	if errors.Is(err, errAnalyticsAuditFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to update integration config")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to update integration config")
 		return
 	}
 	h.invalidateIntegrationCache()
@@ -269,11 +269,11 @@ func (h *Handler) handleCreateAnalyticsAlertRule(w http.ResponseWriter, r *http.
 
 	rule, err := h.upsertAnalyticsAlertRuleTx(r.Context(), actor, audit.RequestMetaFromRequest(r), in)
 	if errors.Is(err, errAnalyticsAuditFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to save alert rule")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to save alert rule")
 		return
 	}
 	if rule.Enabled {
@@ -300,11 +300,11 @@ func (h *Handler) handleDeleteAnalyticsAlertRule(w http.ResponseWriter, r *http.
 		return
 	}
 	if errors.Is(err, errAnalyticsAuditFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "failed to delete alert rule")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "failed to delete alert rule")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

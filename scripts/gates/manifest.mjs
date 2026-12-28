@@ -73,7 +73,7 @@ export const GATES = [
     command: 'make --no-print-directory test-edge-workers',
   },
   { id: 'services-test', tier: 'release', command: 'make --no-print-directory test-services' },
-  // The in-repo NLP service. Its UI is the /erp/resume-parser module, covered
+  // The in-repo NLP service. Its UI is the /jobs/resume-parser module, covered
   // by the Learn gates.
   { id: 'resume-ml-check', tier: 'release', command: 'make --no-print-directory resume-ml-check' },
   // typecheck:all, not typecheck:ci-core — the latter is linear-learn alone.

@@ -32,7 +32,7 @@ var staffViewSummaries = map[string]string{
 func (h *Handler) auditStaffView(w http.ResponseWriter, r *http.Request, actor *identitykit.Profile, subjectID, block string) bool {
 	if _, err := audit.InsertViewOnce(r.Context(), h.db.Pool(), actor, audit.RequestMetaFromRequest(r),
 		"profiles", subjectID, block, staffViewSummaries[block]+subjectID, staffViewWindow); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed; the "+block+" read was not returned")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed; the "+block+" read was not returned")
 		return false
 	}
 	return true

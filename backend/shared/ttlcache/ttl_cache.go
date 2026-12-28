@@ -111,7 +111,11 @@ func (c *TTLCache[K, V]) bumpKeyEpochLocked(key K) {
 
 // Get returns the cached value when present and unexpired.
 func (c *TTLCache[K, V]) Get(key K) (V, bool) {
-	now := c.now()
+	return c.GetAt(c.now(), key)
+}
+
+// GetAt returns the cached value when present and unexpired at now.
+func (c *TTLCache[K, V]) GetAt(now time.Time, key K) (V, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.items == nil {
@@ -148,7 +152,47 @@ func (c *TTLCache[K, V]) Set(key K, value V, ttl time.Duration) {
 	c.setLocked(key, value, exp)
 }
 
+// SetAt inserts or updates key expiring at now+ttl. Non-positive TTL values delete the key.
+func (c *TTLCache[K, V]) SetAt(now time.Time, key K, value V, ttl time.Duration) {
+	if ttl <= 0 {
+		c.Invalidate(key)
+		return
+	}
+	exp := now.Add(ttl)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.initLocked()
+	c.bumpKeyEpochLocked(key)
+	c.setLockedAt(now, key, value, exp)
+}
+
+// DeleteWhere deletes every entry for which pred returns true and bumps its key epoch.
+func (c *TTLCache[K, V]) DeleteWhere(pred func(K, V) bool) {
+	if pred == nil {
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.order == nil {
+		return
+	}
+	for elem := c.order.Front(); elem != nil; {
+		next := elem.Next()
+		entry := elem.Value.(*cacheEntry[K, V])
+		if pred(entry.key, entry.value) {
+			c.bumpKeyEpochLocked(entry.key)
+			c.order.Remove(elem)
+			delete(c.items, entry.key)
+		}
+		elem = next
+	}
+}
+
 func (c *TTLCache[K, V]) setLocked(key K, value V, exp time.Time) {
+	c.setLockedAt(c.now(), key, value, exp)
+}
+
+func (c *TTLCache[K, V]) setLockedAt(now time.Time, key K, value V, exp time.Time) {
 	if elem, ok := c.items[key]; ok {
 		entry := elem.Value.(*cacheEntry[K, V])
 		entry.value = value
@@ -157,7 +201,7 @@ func (c *TTLCache[K, V]) setLocked(key K, value V, exp time.Time) {
 		return
 	}
 	if len(c.items) >= c.maxEntries {
-		c.pruneExpiredTailLocked(c.now(), 16)
+		c.pruneExpiredTailLocked(now, 16)
 	}
 	for len(c.items) >= c.maxEntries {
 		back := c.order.Back()

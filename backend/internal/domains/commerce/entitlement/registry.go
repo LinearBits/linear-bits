@@ -227,7 +227,7 @@ func (r *Registry) load(ctx context.Context) (*catalogSnapshot, error) {
 			r.mu.RUnlock()
 		}
 		if stale != nil {
-			slog.Warn("entitlement: catalog refresh failed, serving stale snapshot",
+			slog.WarnContext(ctx, "entitlement: catalog refresh failed, serving stale snapshot",
 				"error", result.Err, "loaded_at", stale.LoadedAt)
 			return stale, nil
 		}
@@ -269,6 +269,7 @@ func jitteredRefreshDelay(base time.Duration) time.Duration {
 	if spread <= 0 {
 		return base
 	}
+	//nolint:gosec // G404: non-security cache refresh jitter.
 	return base + time.Duration(rand.Int64N(int64(spread)+1))
 }
 

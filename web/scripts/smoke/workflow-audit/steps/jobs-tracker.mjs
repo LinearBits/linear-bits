@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 const applications = '/api/jobs/applications';
 const tracker = '/jobs/pipeline';
-const add = 'button[aria-label="Add application"]';
+const add =
+  'section[aria-label="Get started with the tracker"] button[aria-haspopup="dialog"], button[aria-label="Add application"]';
 const form = 'form[aria-label="Add an application from a link"]';
 const weeklyGoal = '#settings-weekly-goal';
 

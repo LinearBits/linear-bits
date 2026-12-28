@@ -6,13 +6,13 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
-	"golang.org/x/sync/errgroup"
 
 	contentsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	learningsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // Fetch caps: a session draft holds at most 10 items, so a couple hundred due
@@ -76,22 +76,22 @@ func (g *SessionGenerator) GenerateDraft(
 		dueCards     []learning.ReviewCardDTO
 		masteryStats []learning.SkillMasteryStat
 	)
-	reads, readCtx := errgroup.WithContext(ctx)
-	reads.Go(func() (err error) {
+	reads, _ := safe.NewErrGroup(ctx)
+	reads.Go("prep.candidates", func(readCtx context.Context) (err error) {
 		rows, err = g.catalog.ListSessionCandidateItems(readCtx, nil)
 		return err
 	})
-	reads.Go(func() (err error) {
+	reads.Go("prep.progress", func(readCtx context.Context) (err error) {
 		progressRows, err = g.catalog.ListSessionProblemProgress(readCtx, uid)
 		return err
 	})
 	if req.IncludeDueReviews {
-		reads.Go(func() (err error) {
+		reads.Go("prep.due_reviews", func(readCtx context.Context) (err error) {
 			dueCards, err = g.signals.ListDueReviews(readCtx, ownerID, req.Now, generatorDueReviewLimit)
 			return err
 		})
 	}
-	reads.Go(func() (err error) {
+	reads.Go("prep.mastery", func(readCtx context.Context) (err error) {
 		masteryStats, err = g.signals.SkillMastery(readCtx, ownerID, generatorMasteryLimit)
 		return err
 	})

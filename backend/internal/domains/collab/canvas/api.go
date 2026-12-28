@@ -159,7 +159,7 @@ func (h *Handler) handleListCanvases(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListCanvases(r.Context(), p.ID, before)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if list == nil {
@@ -215,7 +215,7 @@ func (h *Handler) handleCreateCanvas(w http.ResponseWriter, r *http.Request) {
 	title := canvasTitle(body.Title)
 	roomCode, err := database.NewPersonalRoomCode()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	var (
@@ -232,7 +232,7 @@ func (h *Handler) handleCreateCanvas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, canvasCreatedResponse{
@@ -256,7 +256,7 @@ func (h *Handler) handleGetCanvas(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	c, err := h.repo.GetCanvas(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Respond 404 for both missing and unauthorized canvases so ids cannot be
@@ -340,7 +340,7 @@ func (h *Handler) handleUpdateCanvas(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	if !ok {
@@ -409,7 +409,7 @@ func (h *Handler) handleDeleteCanvas(w http.ResponseWriter, r *http.Request) {
 		ok, err = h.repo.DeleteCanvas(r.Context(), id, p.ID)
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !ok {
@@ -446,7 +446,7 @@ func (h *Handler) setCanvasArchived(w http.ResponseWriter, r *http.Request, arch
 	}
 	at, ok, err := h.repo.UpdateCanvasArchived(r.Context(), id, p.ID, archived)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "archive failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "archive failed")
 		return
 	}
 	if !ok {

@@ -33,7 +33,7 @@ func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {
 	}
 	cat, err := h.engine.Catalog(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
 	// Pilot access is disclosed to eligible editors and account owners only.
@@ -64,7 +64,7 @@ func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {
 		}
 		moved, err := offerMovedToJobs(r.Context(), h.engine, offer.ID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "catalog failed")
 			return
 		}
 		if !moved {
@@ -211,12 +211,12 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 	}
 	opts, state, err := h.authoritativeBillingOptions(r.Context(), p)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing state unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "billing state unavailable")
 		return
 	}
 	res, err := h.engine.Resolve(r.Context(), opts)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "resolve failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "resolve failed")
 		return
 	}
 	balances := map[string]int{}
@@ -271,7 +271,7 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 			switch {
 			case meterErr != nil:
 				if !httputil.IsRequestCanceled(r, meterErr) {
-					slog.Error("billing: meter allowance unavailable", "profile", p.ID, "meter", key, "error", meterErr)
+					slog.ErrorContext(r.Context(), "billing: meter allowance unavailable", "profile", p.ID, "meter", key, "error", meterErr)
 				}
 				unavailable = append(unavailable, key)
 			case known:
@@ -284,7 +284,7 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 	if len(wanted) > 0 {
 		read, balErr := h.engine.Balances(r.Context(), p.ID, wanted)
 		if balErr != nil && !httputil.IsRequestCanceled(r, balErr) {
-			slog.Error("billing: meter balances unavailable", "profile", p.ID, "error", balErr)
+			slog.ErrorContext(r.Context(), "billing: meter balances unavailable", "profile", p.ID, "error", balErr)
 		}
 		for key := range wanted {
 			bal, ok := read[key]
@@ -299,7 +299,7 @@ func (h *Handler) handleBillingMe(w http.ResponseWriter, r *http.Request) {
 	addons := account.addons
 	if !batched {
 		if addons, err = h.engine.ListActiveAddons(r.Context(), p.ID); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "billing add-ons unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "billing add-ons unavailable")
 			return
 		}
 	}

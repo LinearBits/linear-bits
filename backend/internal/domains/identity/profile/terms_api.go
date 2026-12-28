@@ -77,7 +77,7 @@ func (h *Handler) handleTermsAcceptance(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not record acceptance", "profile_id", p.ID)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not record acceptance", "profile_id", p.ID)
 		return
 	}
 	if inv, ok := h.auth.(interface{ InvalidateAuthCache(string) }); ok {

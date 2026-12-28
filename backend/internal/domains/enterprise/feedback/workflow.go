@@ -107,7 +107,7 @@ func (h *Handler) handleAdminTags(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := store.TagCounts(r.Context(), 200)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "tags failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "tags failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, feedbackTagCountsResponse{Rows: rows})
@@ -135,7 +135,7 @@ func (h *Handler) handleAdminExport(w http.ResponseWriter, r *http.Request) {
 	filter := listFilterFromRequest(r, actor)
 	items, err := store.Export(r.Context(), filter)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "export failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "export failed")
 		return
 	}
 	h.recordAudit(actor, r, "export", "", "Exported "+strconv.Itoa(len(items))+" feedback rows")
@@ -151,7 +151,7 @@ func (h *Handler) handleAdminExport(w http.ResponseWriter, r *http.Request) {
 	}
 	cw.Flush()
 	if err := cw.Error(); err != nil {
-		slog.Warn("feedback: csv export write failed", "error", err)
+		slog.WarnContext(r.Context(), "feedback: csv export write failed", "error", err)
 	}
 }
 
@@ -247,7 +247,7 @@ func (h *Handler) handleAdminBulk(w http.ResponseWriter, r *http.Request) {
 		}
 		switch {
 		case err != nil:
-			slog.Warn("feedback: bulk update failed", "id", id, "error", err)
+			slog.WarnContext(r.Context(), "feedback: bulk update failed", "id", id, "error", err)
 			out.Failed = append(out.Failed, id)
 		case item == nil:
 			out.Missing = append(out.Missing, id)
@@ -299,7 +299,7 @@ func (h *Handler) handleAdminMerge(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "merge failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "merge failed")
 		return
 	}
 	if item == nil {
@@ -322,7 +322,7 @@ func (h *Handler) handleAdminDuplicates(w http.ResponseWriter, r *http.Request) 
 	}
 	rows, err := store.Duplicates(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, feedbackRowsResponse{Rows: rows})
@@ -338,7 +338,7 @@ func (h *Handler) handleAdminActivity(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.repo.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if item == nil {
@@ -348,7 +348,7 @@ func (h *Handler) handleAdminActivity(w http.ResponseWriter, r *http.Request) {
 	withThread := h.attachReplies(r.Context(), []Item{*item}, false)
 	rows, err := store.Activity(r.Context(), withThread[0])
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "activity failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "activity failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, feedbackActivityResponse{Rows: rows})
@@ -364,7 +364,7 @@ func (h *Handler) handleSavedRepliesList(w http.ResponseWriter, r *http.Request)
 	}
 	rows, err := store.SavedReplies(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, feedbackSavedRepliesResponse{Rows: rows})
@@ -404,7 +404,7 @@ func (h *Handler) handleSavedReplySave(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := store.SaveReply(r.Context(), r.PathValue("id"), title, body, actor.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	if saved == nil {
@@ -430,7 +430,7 @@ func (h *Handler) handleSavedReplyDelete(w http.ResponseWriter, r *http.Request)
 	}
 	deleted, err := store.DeleteSavedReply(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {
@@ -450,7 +450,7 @@ func (h *Handler) handleSavedReplyUse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := store.MarkSavedReplyUsed(r.Context(), r.PathValue("id")); err != nil {
-		slog.Warn("feedback: saved reply use count failed", "error", err)
+		slog.WarnContext(r.Context(), "feedback: saved reply use count failed", "error", err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
@@ -480,7 +480,7 @@ func (h *Handler) handleReporterRating(w http.ResponseWriter, r *http.Request) {
 	comment := stripControl(clip(strings.TrimSpace(in.Comment), maxCSATComment))
 	item, err := store.Rate(r.Context(), r.PathValue("id"), p.ID, in.Score, comment)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "rating failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "rating failed")
 		return
 	}
 	if item == nil {
@@ -521,7 +521,7 @@ func (h *Handler) notifyStatusInBackground(ctx context.Context, items ...Item) {
 		select {
 		case h.notifySlots <- struct{}{}:
 		default:
-			slog.Warn("feedback: notification queue saturated, skipping status mail batch", "count", len(pending))
+			slog.WarnContext(ctx, "feedback: notification queue saturated, skipping status mail batch", "count", len(pending))
 			return
 		}
 	}
@@ -545,7 +545,7 @@ func closesDuplicates(item Item) bool {
 func (h *Handler) sendStatusMail(ctx context.Context, mailer StatusMailer, item Item) {
 	defer func() {
 		if rec := recover(); rec != nil {
-			slog.Error("feedback: status notify panic", "error", rec, "reference", item.Reference)
+			slog.ErrorContext(ctx, "feedback: status notify panic", "error", rec, "reference", item.Reference)
 		}
 	}()
 	recipients := []Item{item}
@@ -555,7 +555,7 @@ func (h *Handler) sendStatusMail(ctx context.Context, mailer StatusMailer, item 
 			dups, err := store.Duplicates(lookupCtx, item.ID)
 			cancel()
 			if err != nil {
-				slog.Warn("feedback: load duplicates for status mail", "reference", item.Reference, "error", err)
+				slog.WarnContext(ctx, "feedback: load duplicates for status mail", "reference", item.Reference, "error", err)
 			}
 			recipients = append(recipients, dups...)
 		}
@@ -584,7 +584,7 @@ func (h *Handler) sendStatusMail(ctx context.Context, mailer StatusMailer, item 
 		})
 		cancel()
 		if err != nil {
-			slog.Warn("feedback: status mail failed", "reference", it.Reference, "error", err)
+			slog.WarnContext(ctx, "feedback: status mail failed", "reference", it.Reference, "error", err)
 		}
 	}
 }

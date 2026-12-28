@@ -118,7 +118,7 @@ func (h *Handler) handlePublicEventType(w http.ResponseWriter, r *http.Request) 
 	ctx := r.Context()
 	et, err := h.repo.GetEventTypeByToken(ctx, r.PathValue("token"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !h.publicBookable(ctx, et) {
@@ -132,7 +132,7 @@ func (h *Handler) handlePublicSlots(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	et, err := h.repo.GetEventTypeByToken(ctx, r.PathValue("token"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !h.publicBookable(ctx, et) {
@@ -141,7 +141,7 @@ func (h *Handler) handlePublicSlots(w http.ResponseWriter, r *http.Request) {
 	}
 	slots, truncated, err := h.computeSlots(ctx, et, r.URL.Query().Get("from"), r.URL.Query().Get("to"), nil)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, slotsResponse(slots, truncated, et.Timezone))
@@ -160,7 +160,7 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 	}
 	et, err := h.repo.GetEventTypeByToken(ctx, r.PathValue("token"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !h.publicBookable(ctx, et) {
@@ -191,13 +191,13 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 	}
 	rules, overrides, err := h.availabilityFor(ctx, et.OwnerProfileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	startUTC = startUTC.UTC()
 	booked, err := h.busyBetween(ctx, et.OwnerProfileID, startUTC.Add(-24*time.Hour-bufferPad(et)), startUTC.Add(48*time.Hour+bufferPad(et)), nil, true)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	endUTC, ok := ValidateSlot(*et, rules, overrides, booked, startUTC, time.Now())
@@ -241,7 +241,7 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 	if effects.ProvisionInterview {
 		effects.InterviewBoardLimit, err = h.interviewBoardLimit(ctx, et.OwnerProfileID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "interview availability unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "interview availability unavailable")
 			return
 		}
 	}
@@ -258,7 +258,7 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reserve failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reserve failed")
 		return
 	}
 	writePublicBooking(w, http.StatusCreated, bk, et.Location)
@@ -288,7 +288,7 @@ func (h *Handler) handleManageGet(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	bk, err := h.repo.GetBookingByToken(ctx, r.PathValue("manageToken"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if bk == nil {
@@ -297,7 +297,7 @@ func (h *Handler) handleManageGet(w http.ResponseWriter, r *http.Request) {
 	}
 	et, err := h.repo.GetEventTypeByID(ctx, bk.EventTypeID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	publicOK := h.publicBookable(ctx, et)
@@ -330,7 +330,7 @@ func (h *Handler) handleManageSlots(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	bk, err := h.repo.GetBookingByToken(ctx, r.PathValue("manageToken"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if bk == nil {
@@ -349,7 +349,7 @@ func (h *Handler) handleManageSlots(w http.ResponseWriter, r *http.Request) {
 	}
 	et, err := h.repo.GetEventTypeByID(ctx, bk.EventTypeID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !h.publicBookable(ctx, et) {
@@ -358,7 +358,7 @@ func (h *Handler) handleManageSlots(w http.ResponseWriter, r *http.Request) {
 	}
 	slots, truncated, err := h.computeSlots(ctx, et, r.URL.Query().Get("from"), r.URL.Query().Get("to"), bk)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, slotsResponse(slots, truncated, et.Timezone))
@@ -370,7 +370,7 @@ func (h *Handler) handleManageCancel(w http.ResponseWriter, r *http.Request) {
 	token := r.PathValue("manageToken")
 	bk, err := h.repo.GetBookingByToken(ctx, token)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if bk == nil {
@@ -387,7 +387,7 @@ func (h *Handler) handleManageCancel(w http.ResponseWriter, r *http.Request) {
 	}
 	et, err := h.repo.GetEventTypeByID(ctx, bk.EventTypeID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if et == nil {
@@ -403,7 +403,7 @@ func (h *Handler) handleManageCancel(w http.ResponseWriter, r *http.Request) {
 		EventType: *et, Notification: NotifyCanceled,
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "cancel failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "cancel failed")
 		return
 	}
 	if !ok {
@@ -424,7 +424,7 @@ func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request)
 	token := r.PathValue("manageToken")
 	bk, err := h.repo.GetBookingByToken(ctx, token)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if bk == nil {
@@ -441,7 +441,7 @@ func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request)
 	}
 	et, err := h.repo.GetEventTypeByID(ctx, bk.EventTypeID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !h.publicBookable(ctx, et) {
@@ -467,12 +467,12 @@ func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request)
 	}
 	rules, overrides, err := h.availabilityFor(ctx, et.OwnerProfileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	booked, err := h.busyBetween(ctx, et.OwnerProfileID, startUTC.Add(-24*time.Hour-bufferPad(et)), startUTC.Add(48*time.Hour+bufferPad(et)), bk, true)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	endUTC, ok := ValidateSlot(*et, rules, overrides, booked, startUTC, time.Now())
@@ -499,7 +499,7 @@ func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reschedule failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reschedule failed")
 		return
 	}
 	if nb == nil {
@@ -516,7 +516,7 @@ func (h *Handler) handleBookingICS(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	bk, err := h.repo.GetBookingByToken(ctx, r.PathValue("manageToken"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if bk == nil {
@@ -529,7 +529,7 @@ func (h *Handler) handleBookingICS(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) writeBookingICS(w http.ResponseWriter, ctx context.Context, bk *Booking, manageURL string, invitee bool) {
 	et, err := h.repo.GetEventTypeByID(ctx, bk.EventTypeID)
 	if err != nil {
-		slog.Warn("calendly: ics event type lookup failed", "error", err, "booking", bk.ID)
+		slog.WarnContext(ctx, "calendly: ics event type lookup failed", "error", err, "booking", bk.ID)
 	}
 	if et == nil {
 		et = &EventType{Title: "Meeting"}

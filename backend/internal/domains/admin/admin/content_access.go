@@ -162,7 +162,7 @@ func (h *Handler) handleGetContentAccess(w http.ResponseWriter, r *http.Request)
 	}
 	snap, err := h.loadContentAccess(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "content access unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "content access unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

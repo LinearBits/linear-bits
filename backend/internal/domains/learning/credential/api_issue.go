@@ -81,7 +81,7 @@ func (h *Handler) handleAttestInterview(w http.ResponseWriter, r *http.Request) 
 
 	in, timeline, found, err := h.repo.GetInterviewForAttest(r.Context(), interviewID, host.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !found {
@@ -241,7 +241,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.List(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, credentialsListResponse{Credentials: list})
@@ -272,7 +272,7 @@ func (h *Handler) handleRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	revoked, found, err := h.repo.Revoke(r.Context(), id, p.ID, reason)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revoke failed")
 		return
 	}
 	if !found {
@@ -300,12 +300,12 @@ func (h *Handler) handleRotateSlug(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	slug, err := database.NewSessionToken()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "slug generation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "slug generation failed")
 		return
 	}
 	cred, found, err := h.repo.RotateSlug(r.Context(), id, p.ID, slug)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "rotate failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "rotate failed")
 		return
 	}
 	if !found {
@@ -319,7 +319,7 @@ func (h *Handler) handlePublic(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 	pc, found, err := h.repo.GetPublic(r.Context(), slug)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !found {
@@ -339,7 +339,7 @@ func (h *Handler) handlePublic(w http.ResponseWriter, r *http.Request) {
 		pc.Evidence = map[string]any{}
 	} else if h.signer != nil {
 		if err := h.signer.VerifyPersistedCredential(pc); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "credential trust record unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "credential trust record unavailable")
 			return
 		}
 	} else if config.IsProduction() {
@@ -355,7 +355,7 @@ func (h *Handler) handleTokenMetadata(w http.ResponseWriter, r *http.Request) {
 	slug := r.PathValue("slug")
 	pc, found, err := h.repo.GetPublic(r.Context(), slug)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !found {
@@ -367,7 +367,7 @@ func (h *Handler) handleTokenMetadata(w http.ResponseWriter, r *http.Request) {
 	if pc.Status == StatusIssued {
 		if h.signer != nil {
 			if err := h.signer.VerifyPersistedCredential(pc); err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "credential trust record unavailable")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "credential trust record unavailable")
 				return
 			}
 		} else if config.IsProduction() {

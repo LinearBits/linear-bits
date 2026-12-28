@@ -11,8 +11,8 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"golang.org/x/sync/errgroup"
 )
 
 var errDatabaseLifecycleUnavailable = errors.New("database lifecycle inspection unavailable")
@@ -96,24 +96,24 @@ func (s *Service) ReadinessLifecycle(ctx context.Context) (ReadinessLifecycle, e
 		freePractice database.FreePracticeContractStatus
 		erpHealthErr error
 	)
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("readiness.migrations", func(gctx context.Context) error {
 		var err error
 		migrations, err = database.InspectMigrations(gctx, s.db.Pool())
 		return err
 	})
-	g.Go(func() error {
+	g.Go("readiness.seeds", func(gctx context.Context) error {
 		var err error
 		seeds, err = s.db.InspectSeeds(gctx)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("readiness.free_practice", func(gctx context.Context) error {
 		var err error
 		freePractice, err = inspectFreePracticeContract(gctx, s.db.Pool())
 		return err
 	})
 	if s.erpRequired && s.erp.Mounted() {
-		g.Go(func() error {
+		g.Go("readiness.erp", func(gctx context.Context) error {
 			erpHealthErr = s.erp.CheckHealth(gctx)
 			return nil
 		})

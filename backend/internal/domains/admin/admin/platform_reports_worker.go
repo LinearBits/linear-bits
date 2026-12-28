@@ -338,48 +338,48 @@ func (h *Handler) runPlatformReportWorkerCycle(ctx context.Context, now time.Tim
 		return
 	}
 	if _, err := h.loadPlatformReportConfig(ctx); err != nil {
-		slog.Warn("admin: daily platform report settings unavailable", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report settings unavailable", "error", err)
 		return
 	}
 	automatic := PlatformReportAutomaticDeliveryEnabled()
 	if automatic {
 		if _, err := h.ensureScheduledPlatformReport(ctx, now); err != nil {
-			slog.Warn("admin: daily platform report scheduling failed", "error", err)
+			slog.WarnContext(ctx, "admin: daily platform report scheduling failed", "error", err)
 			return
 		}
 	}
 	terminalizedRunIDs, err := h.terminalizeIneligiblePlatformReportDeliveries(ctx, automatic)
 	if err != nil {
-		slog.Warn("admin: daily platform report policy sweep failed", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report policy sweep failed", "error", err)
 		return
 	}
 	for _, runID := range terminalizedRunIDs {
 		if _, err := h.finalizePlatformReportRun(ctx, runID); err != nil {
-			slog.Warn("admin: daily platform report policy finalization failed", "error", err, "run_id", runID)
+			slog.WarnContext(ctx, "admin: daily platform report policy finalization failed", "error", err, "run_id", runID)
 		}
 	}
 	if err := h.reconcileTerminalPlatformReportRuns(ctx); err != nil {
-		slog.Warn("admin: daily platform report reconciliation failed", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report reconciliation failed", "error", err)
 		return
 	}
 	rows, err := h.db.Pool().Query(ctx, duePlatformReportRunsQuery,
 		platformReportMaxAttempts, automatic, allowLegacyPlatformReportSettings())
 	if err != nil {
-		slog.Warn("admin: daily platform report retry query failed", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report retry query failed", "error", err)
 		return
 	}
 	var runIDs []int64
 	for rows.Next() {
 		var id int64
 		if err := rows.Scan(&id); err != nil {
-			slog.Warn("admin: daily platform report retry scan failed", "error", err)
+			slog.WarnContext(ctx, "admin: daily platform report retry scan failed", "error", err)
 			continue
 		}
 		runIDs = append(runIDs, id)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		slog.Warn("admin: daily platform report retry query interrupted", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report retry query interrupted", "error", err)
 	}
 	sort.Slice(runIDs, func(i, j int) bool { return runIDs[i] < runIDs[j] })
 	for _, runID := range runIDs {
@@ -387,7 +387,7 @@ func (h *Handler) runPlatformReportWorkerCycle(ctx context.Context, now time.Tim
 		err := h.processPlatformReportRun(runCtx, runID)
 		cancel()
 		if err != nil {
-			slog.Warn("admin: daily platform report delivery incomplete", "error", err, "run_id", runID)
+			slog.WarnContext(ctx, "admin: daily platform report delivery incomplete", "error", err, "run_id", runID)
 		}
 	}
 }

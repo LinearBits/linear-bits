@@ -6,6 +6,7 @@ import {
   hasRequiredKeys,
   isServerFailureStatus,
   parseJsonText,
+  readProblemMessage,
   requestAbortScope,
 } from './request';
 import { publishSessionUnauthorized } from './sessionSignal';
@@ -60,6 +61,8 @@ export type FetchResult<T> =
   | { ok: true; status: number; data: T }
   | { ok: false; status: number; error: string };
 
+type ErrorBody = { detail?: unknown; error?: unknown; title?: unknown };
+
 async function request<T>(
   path: string,
   init: RequestInit,
@@ -80,10 +83,10 @@ async function request<T>(
     }
     const text = await res.text();
     if (!res.ok) {
-      const body = parseJsonText<{ error?: string }>(text);
+      const body = parseJsonText<ErrorBody>(text);
       const error = isServerFailureStatus(res.status)
         ? SERVER_ERROR_MESSAGE
-        : (body?.error ?? `Request failed (${res.status})`);
+        : (readProblemMessage(body) ?? `Request failed (${res.status})`);
       // Protected requests are hints; /me is already the authoritative check.
       if (
         path !== '/api/auth/me' &&

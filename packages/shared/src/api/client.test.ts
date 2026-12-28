@@ -103,4 +103,42 @@ describe('shared client session signal', () => {
     await vi.advanceTimersByTimeAsync(285_000);
     await expect(pending).resolves.toMatchObject({ ok: false, status: 0 });
   });
+
+  it('reads RFC 7807 Problem detail and detects suspension via detail', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          jsonResponse(
+            {
+              type: 'https://linearbits.com/errors/bad_request',
+              title: 'Bad Request',
+              status: 400,
+              detail: 'invalid slug',
+              code: 'bad_request',
+              request_id: 'req-1',
+            },
+            400,
+          ),
+        )
+        .mockResolvedValueOnce(
+          jsonResponse({ detail: 'account suspended', title: 'Forbidden' }, 403),
+        ),
+    );
+    const listener = vi.fn();
+    subscribeSessionUnauthorized(listener);
+
+    await expect(platformFetchStatus('/api/admin/items')).resolves.toEqual({
+      ok: false,
+      status: 400,
+      error: 'invalid slug',
+    });
+    await expect(platformFetchStatus('/api/admin/whoami')).resolves.toEqual({
+      ok: false,
+      status: 403,
+      error: 'account suspended',
+    });
+    expect(listener).toHaveBeenCalledWith('/api/admin/whoami');
+  });
 });

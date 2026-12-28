@@ -16,8 +16,8 @@ import {
 
 export const DEFAULT_PORT = 1234;
 /** Debounce Postgres writes per document (ms). Coalesces rapid collab edits. */
-export const STORE_DEBOUNCE = { fallback: 2000, min: 500, max: 2000 };
-export const DEFAULT_MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
+const STORE_DEBOUNCE = { fallback: 2000, min: 500, max: 2000 };
+const DEFAULT_MAX_DOCUMENT_BYTES = 8 * 1024 * 1024;
 /** How often every live connection is re-authorized against the pad API.
  *  60s default reduces pad-API chatter under concurrent interview rooms. */
 const AUTHZ_INTERVAL = { fallback: 60_000, min: 5_000, max: 300_000 };
@@ -57,6 +57,7 @@ export const RELAY_SETTINGS = Object.freeze([
   'HOCUSPOCUS_MAX_PREAUTH_SOCKETS',
   'HOCUSPOCUS_MAX_PREAUTH_SOCKETS_PER_IP',
   'HOCUSPOCUS_TRUST_PROXY_HEADERS',
+  'HOCUSPOCUS_LOG_FORMAT',
   'HOCUSPOCUS_MESSAGE_BYTES_PER_SEC',
   'HOCUSPOCUS_MESSAGES_PER_SEC',
   'HOCUSPOCUS_AWARENESS_BYTES_PER_SEC',
@@ -72,7 +73,7 @@ export const RELAY_SETTINGS = Object.freeze([
 ]);
 
 /** HOCUSPOCUS_MAX_DOCUMENT_BYTES, clamped to [64 KiB, 64 MiB]. */
-export function parseMaxDocumentBytes(value) {
+function parseMaxDocumentBytes(value) {
   const parsed = Number(value ?? DEFAULT_MAX_DOCUMENT_BYTES);
   if (!Number.isFinite(parsed) || parsed < 64 * 1024) return DEFAULT_MAX_DOCUMENT_BYTES;
   return Math.min(Math.floor(parsed), 64 * 1024 * 1024);
@@ -165,7 +166,8 @@ export function readRelayConfig(env) {
       env.HOCUSPOCUS_MAX_PREAUTH_SOCKETS_PER_IP,
       PREAUTH_SOCKETS_PER_IP,
     ),
-    trustProxyHeaders: !/^(false|0|no)$/i.test(trimmed(env.HOCUSPOCUS_TRUST_PROXY_HEADERS)),
+    trustProxyHeaders: /^(true|1|yes)$/i.test(trimmed(env.HOCUSPOCUS_TRUST_PROXY_HEADERS)),
+    logFormat: trimmed(env.HOCUSPOCUS_LOG_FORMAT).toLowerCase() === 'text' ? 'text' : 'json',
     messageBytesPerSec: resolveIntSetting(
       env.HOCUSPOCUS_MESSAGE_BYTES_PER_SEC,
       MESSAGE_BYTES_PER_SEC,

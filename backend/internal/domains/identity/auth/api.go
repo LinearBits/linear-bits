@@ -88,19 +88,22 @@ type Handler struct {
 	onboardingDrip        func(context.Context, string)
 	events                *domainevents.Bus
 	// termsRecorder stamps terms acceptance (migration 288); nil logs only.
-	termsRecorder       func(ctx context.Context, profileID, surface string) error
-	google              GoogleProvider
-	github              GitHubProvider
-	otp                 OTPProvider
-	oauthCipher         *oauthStateCipher
-	authCache           *authProfileCache
-	limiterMu           sync.Mutex
-	passwordSignupLimit *keyedLimiter
-	passwordResetLimits *passwordResetLimiterSet
-	nativeStartLimit    *keyedLimiter
-	nativeExchangeLimit *keyedLimiter
-	oauthStartLimit     *keyedLimiter
-	activationLimit     *keyedLimiter
+	termsRecorder          func(ctx context.Context, profileID, surface string) error
+	google                 GoogleProvider
+	github                 GitHubProvider
+	otp                    OTPProvider
+	oauthCipher            *oauthStateCipher
+	authCache              *authProfileCache
+	limiterMu              sync.Mutex
+	passwordSignupLimit    *keyedLimiter
+	passwordResetLimits    *passwordResetLimiterSet
+	passwordLoginByIP      *keyedLimiter
+	passwordLoginByIPAndID *keyedLimiter
+	passwordLoginByID      *keyedLimiter
+	nativeStartLimit       *keyedLimiter
+	nativeExchangeLimit    *keyedLimiter
+	oauthStartLimit        *keyedLimiter
+	activationLimit        *keyedLimiter
 	// activationRedeemLimit is the per-address budget for redeeming links;
 	// activationLimit stays the per-account resend budget.
 	activationRedeemLimit *keyedLimiter
@@ -328,7 +331,7 @@ func (s *Handler) provisionApplyInbox(ctx context.Context, p *identitykit.Profil
 		return
 	}
 	if err := s.applyInboxProvisioner(ctx, p.ID); err != nil {
-		slog.Warn("auth: apply inbox provisioning failed", "profile", p.ID, "error", err)
+		slog.WarnContext(ctx, "auth: apply inbox provisioning failed", "profile", p.ID, "error", err)
 	}
 }
 
@@ -342,7 +345,7 @@ func (s *Handler) withCompanySeat(ctx context.Context, p *identitykit.Profile) *
 	}
 	seated, err := s.claimCompanySeat(ctx, p.ID, p.Email)
 	if err != nil {
-		slog.Warn("auth: company seat not claimed", "profile", p.ID, "error", err)
+		slog.WarnContext(ctx, "auth: company seat not claimed", "profile", p.ID, "error", err)
 		return p
 	}
 	if !seated {
@@ -351,7 +354,7 @@ func (s *Handler) withCompanySeat(ctx context.Context, p *identitykit.Profile) *
 	s.InvalidateAuthCache(p.ID)
 	fresh, _, err := s.profileAndEpoch(ctx, p.ID)
 	if err != nil || fresh == nil {
-		slog.Warn("auth: seated profile not reloaded", "profile", p.ID, "error", err)
+		slog.WarnContext(ctx, "auth: seated profile not reloaded", "profile", p.ID, "error", err)
 		return p
 	}
 	return fresh
@@ -410,7 +413,7 @@ func (s *Handler) maybePromotePlatformAdmin(ctx context.Context, email string) {
 		return
 	}
 	if _, err := s.profiles.PromoteAdmin(ctx, email); err != nil {
-		slog.Error("auth: platform admin promotion failed; the account keeps member access", "error", err)
+		slog.ErrorContext(ctx, "auth: platform admin promotion failed; the account keeps member access", "error", err)
 		return
 	}
 	if p, _, err := s.profiles.ProfileByEmail(ctx, email); err == nil && p != nil {

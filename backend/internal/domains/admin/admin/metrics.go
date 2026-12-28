@@ -12,7 +12,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -36,7 +36,7 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		return h.dashboardCounts(loadCtx)
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "metrics unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "metrics unavailable")
 		return
 	}
 	// Run independent dashboard blocks concurrently and memoize the previously
@@ -63,38 +63,38 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		funnelErr        error
 		costs            costMetrics
 	)
-	var eg errgroup.Group
+	eg, _ := safe.NewErrGroup(ctx)
 	eg.SetLimit(6)
-	eg.Go(func() error {
-		overlay, overlayOK = h.cachedJobsDashboardMetrics(ctx)
+	eg.Go("admin.metrics.jobs_overlay", func(gctx context.Context) error {
+		overlay, overlayOK = h.cachedJobsDashboardMetrics(gctx)
 		return nil
 	})
-	eg.Go(func() error {
+	eg.Go("admin.metrics.signups", func(gctx context.Context) error {
 		loaded, sparkErr := h.extraCaches.signupSeries.get("", dashboardCountsTTL, func() ([]map[string]any, error) {
-			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(gctx), 10*time.Second)
 			defer cancel()
 			return h.querySignupSeries(loadCtx)
 		})
 		if sparkErr != nil {
-			slog.Warn("admin: signup sparkline query failed", "error", sparkErr)
+			slog.WarnContext(gctx, "admin: signup sparkline query failed", "error", sparkErr)
 			return nil
 		}
 		signups = loaded
 		signupsAvailable = true
 		return nil
 	})
-	eg.Go(func() error {
-		elapsed, err := h.measureDBLatencyMs(ctx)
+	eg.Go("admin.metrics.db_latency", func(gctx context.Context) error {
+		elapsed, err := h.measureDBLatencyMs(gctx)
 		if err != nil {
-			slog.Warn("admin: metrics db latency probe failed", "error", err)
+			slog.WarnContext(gctx, "admin: metrics db latency probe failed", "error", err)
 			return nil
 		}
 		dbLatencyMs = &elapsed
 		return nil
 	})
-	eg.Go(func() error {
+	eg.Go("admin.metrics.migrations", func(gctx context.Context) error {
 		migrationStatus, migrationErr = h.extraCaches.migrationStatus.get("", analyticsMetricsTTL, func() (database.MigrationStatus, error) {
-			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(gctx), 10*time.Second)
 			defer cancel()
 			return database.InspectMigrations(loadCtx, h.db.Pool())
 		})
@@ -103,34 +103,34 @@ func (h *Handler) handleMetrics(w http.ResponseWriter, r *http.Request) {
 		}
 		return nil
 	})
-	eg.Go(func() error {
+	eg.Go("admin.metrics.seeds", func(gctx context.Context) error {
 		seedStates, seedErr = h.extraCaches.seedStates.get("", analyticsMetricsTTL, func() (map[string]database.SeedState, error) {
-			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			loadCtx, cancel := context.WithTimeout(context.WithoutCancel(gctx), 10*time.Second)
 			defer cancel()
 			return h.db.InspectSeeds(loadCtx)
 		})
 		return nil
 	})
-	eg.Go(func() error {
-		ops, opsErr = h.opsMetrics(ctx)
+	eg.Go("admin.metrics.ops", func(gctx context.Context) error {
+		ops, opsErr = h.opsMetrics(gctx)
 		// The cost side of MRR — see cost_metrics.go.
-		costs = h.costMetrics(ctx, ops)
+		costs = h.costMetrics(gctx, ops)
 		return nil
 	})
-	eg.Go(func() error {
-		acquisition, acquisitionErr = h.acquisitionMetrics(ctx)
+	eg.Go("admin.metrics.acquisition", func(gctx context.Context) error {
+		acquisition, acquisitionErr = h.acquisitionMetrics(gctx)
 		return nil
 	})
-	eg.Go(func() error {
-		wallet, walletErr = h.walletMetrics(ctx)
+	eg.Go("admin.metrics.wallet", func(gctx context.Context) error {
+		wallet, walletErr = h.walletMetrics(gctx)
 		return nil
 	})
-	eg.Go(func() error {
-		runQuota, runQuotaErr = h.runQuotaMetrics(ctx)
+	eg.Go("admin.metrics.run_quota", func(gctx context.Context) error {
+		runQuota, runQuotaErr = h.runQuotaMetrics(gctx)
 		return nil
 	})
-	eg.Go(func() error {
-		funnel, funnelErr = h.funnelMetrics(ctx)
+	eg.Go("admin.metrics.funnel", func(gctx context.Context) error {
+		funnel, funnelErr = h.funnelMetrics(gctx)
 		return nil
 	})
 	_ = eg.Wait()

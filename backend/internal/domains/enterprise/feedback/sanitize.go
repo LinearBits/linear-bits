@@ -438,11 +438,13 @@ func normalizeContext(raw json.RawMessage) ([]byte, error) {
 	}
 	var probe map[string]any
 	if err := json.Unmarshal([]byte(trimmed), &probe); err != nil {
+		//nolint:nilerr // invalid context JSON degrades to empty object
 		return []byte("{}"), nil
 	}
 	// jsonb refuses \u0000, so one NUL in any value failed the insert.
 	compact, err := json.Marshal(stripContextNUL(probe))
 	if err != nil {
+		//nolint:nilerr // unmarshalable sanitized context degrades to empty object
 		return []byte("{}"), nil
 	}
 	// The column checks octet_length(context::text), and jsonb prints a space

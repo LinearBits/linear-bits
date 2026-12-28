@@ -26,14 +26,14 @@ func StartContentEmbeddingWorker(
 	onEmbedded func(),
 ) {
 	if store == nil || ai == nil || !ai.Enabled() {
-		slog.Info("learning: content embedding worker disabled (no AI embeddings)")
+		slog.InfoContext(ctx, "learning: content embedding worker disabled (no AI embeddings)")
 		return
 	}
 	run := func() {
 		ran, err := store.WithEmbeddingWorkerLock(ctx, func(ctx context.Context) error {
 			n, embedErr := embedPendingPass(ctx, store, ai)
 			if n > 0 {
-				slog.Info("learning: content embedding pass", "embedded", n)
+				slog.InfoContext(ctx, "learning: content embedding pass", "embedded", n)
 				if onEmbedded != nil {
 					onEmbedded()
 				}
@@ -43,15 +43,15 @@ func StartContentEmbeddingWorker(
 		if spendCeilingReached(err) {
 			// Not a failure: the month's AI budget is spent (or the kill switch
 			// is on). The queue waits; nothing is marked, nothing retries hot.
-			slog.Info("learning: content embedding pass skipped (AI spend ceiling)", "reason", err)
+			slog.InfoContext(ctx, "learning: content embedding pass skipped (AI spend ceiling)", "reason", err)
 			return
 		}
 		if err != nil {
-			slog.Warn("learning: content embedding pass failed", "error", err)
+			slog.WarnContext(ctx, "learning: content embedding pass failed", "error", err)
 			return
 		}
 		if !ran {
-			slog.Info("learning: content embedding pass skipped (another replica is running it)")
+			slog.InfoContext(ctx, "learning: content embedding pass skipped (another replica is running it)")
 		}
 	}
 	if !sleepOrDone(ctx, contentEmbeddingWorkerWait) {
@@ -153,7 +153,7 @@ func embedPendingItems(ctx context.Context, store ContentEmbeddingStore, ai cont
 	updated := 0
 	for i, err := range errs {
 		if err != nil {
-			slog.Warn("learning: set content embedding failed", "item", writes[i].ItemID, "error", err)
+			slog.WarnContext(ctx, "learning: set content embedding failed", "item", writes[i].ItemID, "error", err)
 			continue
 		}
 		updated++

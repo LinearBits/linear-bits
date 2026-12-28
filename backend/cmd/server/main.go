@@ -24,6 +24,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	httptransport "github.com/LinearBits/linear-bits/internal/transport/http"
 	"github.com/LinearBits/linear-bits/realtime/hub"
+	"github.com/LinearBits/linear-bits/shared/logging"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
@@ -60,8 +61,9 @@ func run() error {
 	// workers started below are capturable, and the unset-DSN production
 	// warning fires at boot. Init is Once-guarded; the later call is a no-op.
 	observability.Init()
-	slog.SetDefault(slog.New(observability.NewSentryHandler(jsonHandler)))
+	slog.SetDefault(slog.New(logging.NewRedactingHandler(logging.NewContextAttrsHandler(observability.NewSentryHandler(jsonHandler)))))
 	safe.SetPanicHandler(func(ctx context.Context, name string, recovered any, stack []byte) {
+		observability.CapturePanic(recovered, map[string]string{"goroutine": name})
 		slog.ErrorContext(ctx, "recovered goroutine panic",
 			"goroutine", name,
 			"panic", recovered,
@@ -101,6 +103,7 @@ func run() error {
 	// Shutdown runs after stopRoot() returns; the context expires once after the
 	// budget so we intentionally retain cancel only until process exit.
 	stopCtx := sync.OnceValue(func() context.Context {
+		//nolint:gosec // G118: shutdown context lives until process exit.
 		ctx, cancel := context.WithTimeout(context.Background(), shutdownBudget-sentryFlushTimeout)
 		_ = cancel
 		return ctx
@@ -193,7 +196,7 @@ func run() error {
 			ctx, cancel := context.WithTimeout(ctx, relayShutdownTimeout)
 			defer cancel()
 			if shutErr := r.Shutdown(ctx); shutErr != nil {
-				slog.Error("collab relay shutdown", "error", shutErr)
+				slog.ErrorContext(ctx, "collab relay shutdown", "error", shutErr)
 			}
 		})
 	}
@@ -287,7 +290,7 @@ func closeWithin(ctx context.Context, stop func(context.Context)) {
 	select {
 	case <-done:
 	case <-ctx.Done():
-		slog.Error("shutdown budget spent before the app finished closing", "budget", shutdownBudget.String())
+		slog.ErrorContext(ctx, "shutdown budget spent before the app finished closing", "budget", shutdownBudget.String())
 	}
 }
 
@@ -296,7 +299,7 @@ func closeWithin(ctx context.Context, stop func(context.Context)) {
 func serve(ctx context.Context, stopCtx func() context.Context, srv *http.Server, listen func() error) error {
 	errCh := make(chan error, 1)
 	safe.Go(ctx, "http-server-listen", func(context.Context) {
-		slog.Info("server listening", "addr", srv.Addr)
+		slog.InfoContext(ctx, "server listening", "addr", srv.Addr)
 		errCh <- listen()
 	})
 
@@ -309,7 +312,7 @@ func serve(ctx context.Context, stopCtx func() context.Context, srv *http.Server
 	case <-ctx.Done():
 	}
 
-	slog.Info("server shutting down")
+	slog.InfoContext(ctx, "server shutting down")
 	// Above every per-route budget in internal/transport/http/server.go
 	// (storageRouteTimeout=75s is the longest) so Shutdown's request-drain
 	// window can never be shorter than a route we deliberately allow to run

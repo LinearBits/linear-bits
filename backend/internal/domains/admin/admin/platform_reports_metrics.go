@@ -17,25 +17,25 @@ order by 2 desc limit 5`
 
 func (h *Handler) platformReportStorage(ctx context.Context, health *reportHealth) {
 	if err := h.db.Pool().QueryRow(ctx, `select pg_database_size(current_database())`).Scan(&health.DatabaseBytes); err != nil {
-		slog.Warn("admin: database size probe failed", "error", err)
+		slog.WarnContext(ctx, "admin: database size probe failed", "error", err)
 		return
 	}
 	rows, err := h.db.Pool().Query(ctx, topTablesQuery)
 	if err != nil {
-		slog.Warn("admin: top tables probe failed", "error", err)
+		slog.WarnContext(ctx, "admin: top tables probe failed", "error", err)
 		return
 	}
 	defer rows.Close()
 	for rows.Next() {
 		var size reportTableSize
 		if err := rows.Scan(&size.Name, &size.Bytes); err != nil {
-			slog.Warn("admin: top tables scan failed", "error", err)
+			slog.WarnContext(ctx, "admin: top tables scan failed", "error", err)
 			return
 		}
 		health.TopTables = append(health.TopTables, size)
 	}
 	if err := rows.Err(); err != nil {
-		slog.Warn("admin: top tables probe failed", "error", err)
+		slog.WarnContext(ctx, "admin: top tables probe failed", "error", err)
 	}
 }
 
@@ -57,24 +57,24 @@ func (h *Handler) collectPlatformReportSnapshot(ctx context.Context, start, end 
 	}
 	daily, err := h.dailyPlatformReportActivity(ctx, start, end, timezone)
 	if err != nil {
-		slog.Warn("admin: daily platform report activity unavailable", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report activity unavailable", "error", err)
 	} else {
 		daily.Available = true
 		snapshot.Daily = daily
 	}
 	dashboard, err := h.platformReportDashboard(ctx)
 	if err != nil {
-		slog.Warn("admin: daily platform report dashboard metrics unavailable", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report dashboard metrics unavailable", "error", err)
 	} else {
 		snapshot.Dashboard = dashboard
 	}
 	if ops, err := h.platformReportOpsMetrics(ctx); err != nil {
-		slog.Warn("admin: daily platform report operations metrics unavailable", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report operations metrics unavailable", "error", err)
 	} else {
 		snapshot.Ops, snapshot.OpsAvailable = ops, true
 	}
 	if acquisition, err := h.acquisitionMetrics(ctx); err != nil {
-		slog.Warn("admin: daily platform report acquisition metrics unavailable", "error", err)
+		slog.WarnContext(ctx, "admin: daily platform report acquisition metrics unavailable", "error", err)
 	} else {
 		snapshot.Acquisition, snapshot.AcquisitionAvailable = acquisition, true
 	}

@@ -1,5 +1,5 @@
 import { platformAuthRequest, platformFetchStatus } from '@linearbits/shared/api/client';
-import { apiUrl } from '@linearbits/shared/api/request';
+import { apiUrl, readProblemMessage } from '@linearbits/shared/api/request';
 
 /** Entity kinds a comment or an orbit reaction can hang on. */
 export const COMMENT_ENTITY_TYPES = [
@@ -295,9 +295,12 @@ export async function fetchCommentExport(filters: CommentFilters): Promise<Resul
     const res = await fetch(apiUrl(commentExportPath(filters)), { credentials: 'include' });
     const text = await res.text();
     if (!res.ok) {
+      if (res.status >= 500 && res.status !== 501 && res.status !== 503) {
+        return { ok: false, error: `Export failed (${res.status}). Please try again.` };
+      }
       const body = parseJson(text);
-      const message = typeof body?.error === 'string' && body.error ? body.error : '';
-      return { ok: false, error: message || `Export failed (${res.status})` };
+      const message = readProblemMessage(body);
+      return { ok: false, error: message ?? `Export failed (${res.status})` };
     }
     const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
     if (!contentType.includes('text/csv')) {

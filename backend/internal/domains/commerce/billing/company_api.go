@@ -187,7 +187,7 @@ func (c *CompanyPlans) member(w http.ResponseWriter, r *http.Request, manage boo
 func (c *CompanyPlans) handlePricing(w http.ResponseWriter, r *http.Request) {
 	prices, err := c.store.SeatPrices(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "pricing unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "pricing unavailable")
 		return
 	}
 	view := enterprisePricingView{
@@ -394,7 +394,7 @@ func (c *CompanyPlans) handleSeats(w http.ResponseWriter, r *http.Request) {
 		writeCompanyErr(w, err, "could not change the seats")
 		return
 	}
-	slog.Info("billing: company seats changed", "company", company.ID, "by", p.ID, "from", company.Seats, "to", body.Seats)
+	slog.InfoContext(r.Context(), "billing: company seats changed", "company", company.ID, "by", p.ID, "from", company.Seats, "to", body.Seats)
 	c.writePage(w, r, p)
 }
 

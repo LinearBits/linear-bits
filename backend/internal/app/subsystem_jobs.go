@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -30,6 +31,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/padml"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // jobsBridge adapts an embedded jobcontract.Runtime (from
@@ -38,8 +40,17 @@ import (
 // When Jobs is not compiled or disabled, rt is nil and every method degrades
 // cleanly without panicking.
 type jobsBridge struct {
-	rt    jobcontract.Runtime
-	flags featureflags.Gate
+	rt       jobcontract.Runtime
+	flags    featureflags.Gate
+	jobsPool *pgxpool.Pool
+}
+
+// Close releases any dedicated Jobs database pool opened via JOBS_DATABASE_URL.
+func (b *jobsBridge) Close() {
+	if b != nil && b.jobsPool != nil {
+		b.jobsPool.Close()
+		b.jobsPool = nil
+	}
 }
 
 type jobsBridgeOption func(*jobsBridge)
@@ -221,18 +232,58 @@ func openJobsSubsystem(
 	}
 
 	pool := db.Pool()
+	var dedicatedPool *pgxpool.Pool
+	separateDB := strings.TrimSpace(cfg.JobsDatabaseURL) != ""
+	if separateDB {
+		pCfg, parseErr := pgxpool.ParseConfig(strings.TrimSpace(cfg.JobsDatabaseURL))
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		if pCfg.ConnConfig.RuntimeParams == nil {
+			pCfg.ConnConfig.RuntimeParams = map[string]string{}
+		}
+		pCfg.ConnConfig.RuntimeParams["search_path"] = "jobs,public"
+		opened, openErr := pgxpool.NewWithConfig(context.Background(), pCfg)
+		if openErr != nil {
+			return nil, openErr
+		}
+		pingCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if pingErr := opened.Ping(pingCtx); pingErr != nil {
+			cancel()
+			opened.Close()
+			return nil, fmt.Errorf("jobs database ping failed: %w", pingErr)
+		}
+		cancel()
+		dedicatedPool = opened
+		pool = opened
+	}
 	var studyEvents studyEventCounter
-	if pool != nil && learningRepo != nil {
+	if db.Pool() != nil && learningRepo != nil {
 		studyEvents = learningRepo
 	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
+	var profileLookup jobcontract.ProfileLookup
+	var profileLookupPort jobcontract.ProfileLookupPort
+	var userFiles jobcontract.UserFileStore
+	var userFileStorePort jobcontract.UserFileStorePort
+	if separateDB {
+		if profileRepo != nil {
+			profileLookupPort = newJobsProfileLookupPortAdapter(profileRepo)
+			userFileStorePort = newJobsUserFileStorePortAdapter(profileRepo)
+		}
+	} else {
+		profileLookup = newJobsProfileLookupAdapter(profileRepo)
+		userFiles = newJobsUserFileStoreAdapter(profileRepo)
+	}
 	deps := jobcontract.Deps{
 		PrivateWorkspace:      openJobsPrivateWorkspace(cfg.JobsPrivateWorkspace),
 		Pool:                  pool,
 		Auth:                  newJobsAuthAdapter(authSvc),
 		Profiles:              newJobsProfileStoreAdapter(profileRepo),
-		ProfileLookup:         newJobsProfileLookupAdapter(profileRepo),
-		UserFiles:             newJobsUserFileStoreAdapter(profileRepo),
+		ProfileLookup:         profileLookup,
+		ProfileLookupPort:     profileLookupPort,
+		UserFiles:             userFiles,
+		UserFileStorePort:     userFileStorePort,
 		LearningEvidence:      newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
 		Entitlements:          newJobsEntitlementAdapter(entEngine),
 		Mail:                  mailSvc,
@@ -240,24 +291,29 @@ func openJobsSubsystem(
 		HostedDraftSpendGuard: hostedDraftSpendGuard,
 		TechSkills:            newJobsTechSkillsAdapter(techskillsHandler),
 		AdminAudit: func(ctx context.Context, actor *jobcontract.Profile, r *http.Request, action, recordID, summary string) {
-			if pool == nil {
+			if db.Pool() == nil {
 				return
 			}
-			audit.Record(ctx, pool, profileFromContract(actor), r, action, "jobs", recordID, summary)
+			audit.Record(ctx, db.Pool(), profileFromContract(actor), r, action, "jobs", recordID, summary)
 		},
 	}
 	rt, err := jobcontract.Open(deps, jobcontract.Config{
 		HostManagedMCP: true,
 	})
 	if err != nil {
+		if dedicatedPool != nil {
+			dedicatedPool.Close()
+		}
 		if requested || !errors.Is(err, jobcontract.ErrNotCompiled) {
 			return nil, err
 		}
 		slog.Info("jobs subsystem not compiled in this build; serving Pad without Jobs")
 		return newJobsBridge(nil, flags), nil
 	}
-	slog.Info("jobs subsystem mounted in-process", "required", requested)
-	return newJobsBridge(rt, flags, opts...), nil
+	slog.Info("jobs subsystem mounted in-process", "required", requested, "separate_db", separateDB)
+	b := newJobsBridge(rt, flags, opts...)
+	b.jobsPool = dedicatedPool
+	return b, nil
 }
 
 // --- Host adapters ---
@@ -437,109 +493,4 @@ func (a jobsProfileStoreAdapter) UploadToActiveStorage(ctx context.Context, prof
 		URL:         res.URL,
 		UploadedAt:  res.UploadedAt,
 	}, nil
-}
-
-type jobsEntitlementAdapter struct {
-	engine *entitlement.Engine
-}
-
-func newJobsEntitlementAdapter(engine *entitlement.Engine) jobcontract.EntitlementEngine {
-	if engine == nil {
-		return nil
-	}
-	return jobsEntitlementAdapter{engine: engine}
-}
-
-func entOptsFromContract(opts jobcontract.ResolveOptions) entitlementkit.ResolveOptions {
-	return entitlementkit.ResolveOptions{
-		ProfileID:          opts.ProfileID,
-		PlanID:             opts.PlanID,
-		SubscriptionStatus: opts.SubscriptionStatus,
-		CurrentPeriodEnd:   opts.CurrentPeriodEnd,
-		IsAdmin:            opts.IsAdmin,
-	}
-}
-
-func allowanceToContract(a entitlementkit.Allowance) jobcontract.Allowance {
-	return jobcontract.Allowance{
-		Key:       a.Key,
-		Unlimited: a.Unlimited,
-		Limit:     a.Limit,
-		Remaining: a.Remaining,
-		Period:    a.Period,
-		ResetsAt:  a.ResetsAt,
-		ChargedAt: a.ChargedAt,
-		Replayed:  a.Replayed,
-	}
-}
-
-func allowanceFromContract(a jobcontract.Allowance) entitlementkit.Allowance {
-	return entitlementkit.Allowance{
-		Key:       a.Key,
-		Unlimited: a.Unlimited,
-		Limit:     a.Limit,
-		Remaining: a.Remaining,
-		Period:    a.Period,
-		ResetsAt:  a.ResetsAt,
-		ChargedAt: a.ChargedAt,
-		Replayed:  a.Replayed,
-	}
-}
-
-func allowanceFromContractPtr(a *jobcontract.Allowance) *entitlementkit.Allowance {
-	if a == nil {
-		return nil
-	}
-	out := allowanceFromContract(*a)
-	return &out
-}
-
-func (a jobsEntitlementAdapter) Require(ctx context.Context, opts jobcontract.ResolveOptions, flag string) (int, string) {
-	return entitlement.Require(ctx, a.engine, entOptsFromContract(opts), flag)
-}
-
-func (a jobsEntitlementAdapter) MeterLimit(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string) int {
-	return a.engine.MeterLimit(ctx, entOptsFromContract(opts), meterKey)
-}
-
-func (a jobsEntitlementAdapter) MonthlyApplyCredits(ctx context.Context, opts jobcontract.ResolveOptions) int {
-	return entitlement.MonthlyApplyCredits(ctx, a.engine, entOptsFromContract(opts))
-}
-
-func (a jobsEntitlementAdapter) GrantedByAnyPlan(ctx context.Context, flag string) bool {
-	if a.engine == nil || a.engine.Registry == nil {
-		return false
-	}
-	for _, planID := range []string{"free", "starter", "pro"} {
-		for _, rule := range a.engine.Registry.RulesFor(ctx, entitlement.RuleSourcePlan, planID) {
-			if rule.EntitlementKey == flag && rule.ContentRefType == "" && rule.ContentRefID == "" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
-func (a jobsEntitlementAdapter) AllowanceFor(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, now time.Time) (jobcontract.Allowance, bool, error) {
-	al, known, err := a.engine.AllowanceFor(ctx, entOptsFromContract(opts), meterKey, now)
-	if errors.Is(err, entitlement.ErrAllowanceUnavailable) {
-		err = jobcontract.ErrAllowanceUnavailable
-	}
-	return allowanceToContract(al), known, err
-}
-
-func (a jobsEntitlementAdapter) SpendAllowance(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, amount int, reason, spendRef string, now time.Time) (jobcontract.Allowance, bool, bool, error) {
-	al, allowed, known, err := a.engine.SpendAllowance(ctx, entOptsFromContract(opts), meterKey, amount, reason, spendRef, now)
-	if errors.Is(err, entitlement.ErrAllowanceUnavailable) {
-		err = jobcontract.ErrAllowanceUnavailable
-	}
-	return allowanceToContract(al), allowed, known, err
-}
-
-func (a jobsEntitlementAdapter) Refund(ctx context.Context, profileID, meterKey string, amount int, reason, refID string) (int, error) {
-	return a.engine.Refund(ctx, profileID, meterKey, amount, reason, refID)
-}
-
-func (a jobsEntitlementAdapter) LimitReachedBody(al jobcontract.Allowance, feature string) map[string]any {
-	return entitlementkit.LimitReachedBody(a.engine, allowanceFromContract(al), feature)
 }

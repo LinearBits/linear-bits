@@ -210,7 +210,7 @@ func (n *Notifier) Notify(ctx context.Context, event Event) (bool, error) {
 		event.Severity = SeverityWarning
 	}
 	if !n.allowSend {
-		slog.Info("opsalert: suppressed outside production", "key", event.Key, "title", event.Title)
+		slog.InfoContext(ctx, "opsalert: suppressed outside production", "key", event.Key, "title", event.Title)
 		return false, ErrSuppressed
 	}
 	now := n.now().UTC()
@@ -231,16 +231,16 @@ func (n *Notifier) Notify(ctx context.Context, event Event) (bool, error) {
 	if ledgerDown {
 		// An unreadable ledger must not silence an alert: deliver, and let the
 		// in-memory copy debounce the rest of this process's life.
-		slog.Warn("opsalert: debounce ledger unreadable; delivering", "key", event.Key, "error", err)
+		slog.WarnContext(ctx, "opsalert: debounce ledger unreadable; delivering", "key", event.Key, "error", err)
 	} else if !claimed {
 		return false, ErrDebounced
 	}
 	if err := n.sink.Send(ctx, event); err != nil {
-		slog.Error("opsalert: delivery failed", "key", event.Key, "error", err, "sentry", true)
+		slog.ErrorContext(ctx, "opsalert: delivery failed", "key", event.Key, "error", err, "sentry", true)
 		if !ledgerDown {
 			releaseCtx, cancelRelease := n.ledgerContext(context.WithoutCancel(ctx))
 			if err := n.store.Release(releaseCtx, event.Key, now, prev); err != nil {
-				slog.Warn("opsalert: debounce ledger release failed", "key", event.Key, "error", err)
+				slog.WarnContext(ctx, "opsalert: debounce ledger release failed", "key", event.Key, "error", err)
 			}
 			cancelRelease()
 		}
@@ -274,7 +274,7 @@ func (n *Notifier) NotifyAsync(ctx context.Context, event Event) {
 	select {
 	case n.inflight <- struct{}{}:
 	default:
-		slog.Error("opsalert: too many alerts in flight; logged instead", "key", event.Key,
+		slog.ErrorContext(ctx, "opsalert: too many alerts in flight; logged instead", "key", event.Key,
 			"title", event.Title, "message", event.Message, "sentry", true)
 		return
 	}
@@ -334,7 +334,7 @@ func (n *Notifier) Recover(ctx context.Context, key, title, message string) (boo
 	if sent {
 		n.remember(context.WithoutCancel(ctx), event.Key, n.now().UTC(), message)
 		if err != nil {
-			slog.Warn("opsalert: recovery delivered while ledger unavailable", "key", key, "error", err)
+			slog.WarnContext(ctx, "opsalert: recovery delivered while ledger unavailable", "key", key, "error", err)
 		}
 		return true, nil
 	}
@@ -377,7 +377,7 @@ func (n *Notifier) FiredWithinEach(ctx context.Context, keys []string, window ti
 	if err != nil {
 		// An unreadable ledger must not silence an alert: deliver, and let the
 		// in-memory copy debounce the rest of this process's life.
-		slog.Warn("opsalert: debounce ledger unreadable; delivering", "keys", len(ask), "error", err)
+		slog.WarnContext(ctx, "opsalert: debounce ledger unreadable; delivering", "keys", len(ask), "error", err)
 		return fired
 	}
 	for _, key := range ask {
@@ -430,14 +430,14 @@ func (n *Notifier) MarkFiredMany(ctx context.Context, keys []string, message str
 		ledgerCtx, cancel := n.ledgerContext(ctx)
 		defer cancel()
 		if err := bm.MarkFiredMany(ledgerCtx, cleaned, now, message); err != nil {
-			slog.Warn("opsalert: batch debounce ledger write failed", "count", len(cleaned), "error", err)
+			slog.WarnContext(ctx, "opsalert: batch debounce ledger write failed", "count", len(cleaned), "error", err)
 		}
 		return
 	}
 	for _, key := range cleaned {
 		ledgerCtx, cancel := n.ledgerContext(ctx)
 		if err := n.store.MarkFired(ledgerCtx, key, now, message); err != nil {
-			slog.Warn("opsalert: debounce ledger write failed", "key", key, "error", err)
+			slog.WarnContext(ctx, "opsalert: debounce ledger write failed", "key", key, "error", err)
 		}
 		cancel()
 	}
@@ -460,7 +460,7 @@ func (n *Notifier) remember(ctx context.Context, key string, now time.Time, mess
 	ctx, cancel := n.ledgerContext(ctx)
 	defer cancel()
 	if err := n.store.MarkFired(ctx, key, now, message); err != nil {
-		slog.Warn("opsalert: debounce ledger write failed", "key", key, "error", err)
+		slog.WarnContext(ctx, "opsalert: debounce ledger write failed", "key", key, "error", err)
 	}
 }
 

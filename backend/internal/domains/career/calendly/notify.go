@@ -383,7 +383,7 @@ func (e *emailNotifier) Deliver(ctx context.Context, ev NotificationEvent) error
 			Attachments:    []mail.Attachment{icsAttachment(ev, true)},
 			IdempotencyKey: ev.IdempotencyKey + ":invitee",
 		}); err != nil {
-			slog.Warn("calendly email send failed", "to", "invitee", "error", err)
+			slog.WarnContext(ctx, "calendly email send failed", "to", "invitee", "error", err)
 			errs = append(errs, err)
 		}
 	}
@@ -396,7 +396,7 @@ func (e *emailNotifier) Deliver(ctx context.Context, ev NotificationEvent) error
 			Attachments:    []mail.Attachment{icsAttachment(ev, false)},
 			IdempotencyKey: ev.IdempotencyKey + ":owner",
 		}); err != nil {
-			slog.Warn("calendly email send failed", "to", "owner", "error", err)
+			slog.WarnContext(ctx, "calendly email send failed", "to", "owner", "error", err)
 			errs = append(errs, err)
 		}
 	}
@@ -461,12 +461,12 @@ func (s *smsNotifier) Deliver(ctx context.Context, ev NotificationEvent) error {
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	resp, err := s.client.Do(req)
 	if err != nil {
-		slog.Warn("calendly sms send failed", "error", err)
+		slog.WarnContext(ctx, "calendly sms send failed", "error", err)
 		return err
 	}
 	defer func() { _ = safe.DrainAndClose(resp.Body, 0) }()
 	if resp.StatusCode >= 300 {
-		slog.Warn("calendly sms non-2xx", "status", resp.StatusCode)
+		slog.WarnContext(ctx, "calendly sms non-2xx", "status", resp.StatusCode)
 		if twilioRejected(resp.StatusCode) {
 			return fmt.Errorf("%w: twilio status %d", errPermanentDelivery, resp.StatusCode)
 		}

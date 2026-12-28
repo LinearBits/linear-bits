@@ -13,7 +13,7 @@ func (r *Registry) StartRefresh(ctx context.Context) {
 		return
 	}
 	if _, err := r.Load(ctx); err != nil {
-		slog.Warn("entitlement: load catalog failed", "error", err)
+		slog.WarnContext(ctx, "entitlement: load catalog failed", "error", err)
 	}
 	safe.GoWG(ctx, &r.refreshWG, "entitlement.registry.refresh", func(ctx context.Context) {
 		for {
@@ -21,7 +21,7 @@ func (r *Registry) StartRefresh(ctx context.Context) {
 				return
 			}
 			if _, err := r.Load(ctx); err != nil {
-				slog.Warn("entitlement: refresh catalog failed", "error", err)
+				slog.WarnContext(ctx, "entitlement: refresh catalog failed", "error", err)
 			}
 		}
 	})

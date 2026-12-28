@@ -336,6 +336,8 @@ var allowanceClaimReasons = []string{reasonPeriodGrant, "monthly_grant", reasonR
 // protectedCreditSQL is the net of every ledger ref holding a non-allowance
 // credit, for profile $1, meter $2 and allowanceClaimReasons $3. Spends name no
 // source, so it is an upper bound: what a claim must leave alone.
+//
+//nolint:gosec // G101: SQL query string, not a credential.
 const protectedCreditSQL = `
 select coalesce(sum(l.delta), 0)::bigint from billing.meter_ledger l
 where l.profile_id = $1 and l.meter_key = $2 and l.reason <> all($3::text[])

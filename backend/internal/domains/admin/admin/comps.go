@@ -114,7 +114,7 @@ func (h *Handler) handleCreateComp(w http.ResponseWriter, r *http.Request) {
 	opRef := compOperationRef(actor, r)
 	prior, err := findCompByOperationRef(r.Context(), h.db.Pool(), opRef)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		return
 	}
 	if writeCompReplay(w, prior, email, planID, duration) {
@@ -128,7 +128,7 @@ func (h *Handler) handleCreateComp(w http.ResponseWriter, r *http.Request) {
 	// link goes to the inbox, so only its owner can take the gift.
 	target, err := h.lookupCompRecipient(r.Context(), email)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		return
 	}
 	if target.Found && target.Verified {
@@ -187,7 +187,7 @@ func (h *Handler) grantCompToExistingUser(
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not apply the gift")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not apply the gift")
 		return
 	}
 	if !committed {
@@ -221,7 +221,7 @@ func (h *Handler) inviteCompByEmail(
 	}
 	raw, err := newCompToken()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not mint a token")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not mint a token")
 		return
 	}
 	id, prior, err := h.inviteCompByEmailTx(r.Context(), actor, r, mailer, base, email, planID, duration, note, opRef, raw)
@@ -231,13 +231,13 @@ func (h *Handler) inviteCompByEmail(
 	if err != nil {
 		switch {
 		case errors.Is(err, errCompReplaceFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not replace the previous invitation")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not replace the previous invitation")
 		case errors.Is(err, errCompAuditFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		case errors.Is(err, errCompMailSendFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not send the invitation email")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not send the invitation email")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save the invitation")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save the invitation")
 		}
 		return
 	}
@@ -252,7 +252,7 @@ func (h *Handler) sendCompGranted(
 ) {
 	mailer, ok := h.compMailer()
 	if !ok {
-		slog.Warn("admin: comp granted mail skipped — mail not configured", "email", email)
+		slog.WarnContext(ctx, "admin: comp granted mail skipped — mail not configured", "email", email)
 		return
 	}
 	action := strings.TrimRight(mailer.AppBaseURL(), "/")
@@ -268,7 +268,7 @@ func (h *Handler) sendCompGranted(
 		ActionURL: action,
 	}); err != nil {
 		// The access is already live; the mail is the courtesy, not the grant.
-		slog.Error("admin: comp granted email failed", "error", err, "email", email)
+		slog.ErrorContext(ctx, "admin: comp granted email failed", "error", err, "email", email)
 	}
 }
 
@@ -314,24 +314,24 @@ func (h *Handler) handleResendComp(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, errCompResendBeginFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "resend failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "resend failed")
 		case errors.Is(err, errCompNotFound):
 			httputil.WriteErr(w, http.StatusNotFound, "no gift with that id")
 		case errors.Is(err, errCompLookupFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		case errors.Is(err, errCompNotPending):
 			httputil.WriteErr(w, http.StatusConflict,
 				fmt.Sprintf("only a pending invitation can be resent; this gift is %s", res.Status))
 		case errors.Is(err, errCompInvalidPlan):
 			httputil.WriteErr(w, http.StatusBadRequest, "This invitation offers an unsupported plan.")
 		case errors.Is(err, errCompTokenMintFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not mint a token")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not mint a token")
 		case errors.Is(err, errCompAuditFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		case errors.Is(err, errCompMailSendFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "could not send the invitation email")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "could not send the invitation email")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not save the invitation")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not save the invitation")
 		}
 		return
 	}

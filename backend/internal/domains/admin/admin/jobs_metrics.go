@@ -19,7 +19,7 @@ func (h *Handler) nativeJobsDashboardMetrics(ctx context.Context) (jobsDashboard
 	}
 	m, err := h.jobsOverlay.source.DashboardMetrics(ctx)
 	if err != nil {
-		slog.Warn("admin: Jobs dashboard metrics failed", "error", err)
+		slog.WarnContext(ctx, "admin: Jobs dashboard metrics failed", "error", err)
 		return jobsDashboardOverlay{}, false
 	}
 	return jobsDashboardOverlay{

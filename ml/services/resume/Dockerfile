@@ -5,7 +5,8 @@ FROM python:3.12.16-slim AS base
 
 RUN python -m pip install --no-cache-dir --upgrade 'pip==26.3'
 
-ENV PYTHONUNBUFFERED=1 \
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
@@ -54,5 +55,7 @@ RUN install -d -o 10001 -g 10001 /app/services/resume/.runtime
 USER 10001:10001
 
 EXPOSE 8091
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=15s \
+  CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or '8091'; u.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=3)"
 # Railway injects PORT; fall back to 8091 for local/compose runs.
-CMD ["sh", "-c", "uvicorn linearml_resume.main:app --host 0.0.0.0 --port ${PORT:-8091}"]
+CMD ["linear-ml-resume"]

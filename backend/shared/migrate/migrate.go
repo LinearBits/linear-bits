@@ -218,7 +218,7 @@ func (r *Runner) Versions() ([]string, error) {
 		for _, name := range modNames {
 			v := strings.TrimSuffix(name, ".sql")
 			mod, _ := cutModule(v)
-			if moduleRank(mod) >= len(ModuleOrder) {
+			if moduleRank(mod) >= len(ModuleOrder) && !IsRegisteredModule(mod) {
 				return nil, fmt.Errorf("unknown migration module directory %q in %s", mod, name)
 			}
 			if allowed != nil && !allowed[mod] {
@@ -526,7 +526,7 @@ func (r *Runner) Migrate(ctx context.Context, pool *pgxpool.Pool, approval Appro
 		checksum := Checksum(body)
 		recordedChecksum, alreadyApplied := applied[version]
 		if alreadyApplied {
-			if checksums && recordedChecksum != "" && recordedChecksum != checksum {
+			if checksums && recordedChecksum != "" && !matchesBaseline(version, recordedChecksum, checksum) {
 				return fmt.Errorf("%w: %s recorded=%s current=%s", ErrDrift, version, recordedChecksum, checksum)
 			}
 			continue

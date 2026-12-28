@@ -232,6 +232,7 @@ func (h *Handler) handleYouTubeStudioRedirect(w http.ResponseWriter, r *http.Req
 	if r.URL.RawQuery != "" {
 		target += "?" + r.URL.RawQuery
 	}
+	//nolint:gosec // G710: constant relative path; only RawQuery is appended.
 	http.Redirect(w, r, target, http.StatusMovedPermanently)
 }
 
@@ -245,6 +246,7 @@ func (h *Handler) handleYouTubeStudio(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusNotFound, "studio file unavailable")
 		return
 	}
+	//nolint:gosec // G703: rel is validated by youtubeStudioFile (fs.ValidPath, no dotfiles, allowlist).
 	file, err := os.Open(filepath.Join(youtubeStudioRootDir(), filepath.FromSlash(rel)))
 	if err != nil {
 		if os.IsNotExist(err) && rel != "index.html" {

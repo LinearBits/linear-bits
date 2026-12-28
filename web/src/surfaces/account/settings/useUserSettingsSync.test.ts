@@ -256,19 +256,20 @@ describe('useUserSettingsSync', () => {
 
   it('treats a 404 settings read as an empty store', async () => {
     api.getUserSettings.mockResolvedValue({ ok: false, status: 404, error: 'not found' });
+    vi.useFakeTimers();
     const { rerender } = renderHook(() => useUserSettingsSync());
-    await waitFor(() => expect(api.getUserSettings).toHaveBeenCalledTimes(1));
     await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(0);
     });
+    expect(api.getUserSettings).toHaveBeenCalledTimes(1);
+    expect(api.mergeUserSettings).not.toHaveBeenCalled();
+
     appearance.theme = 'dark';
     rerender();
-    await waitFor(() =>
-      expect(api.mergeUserSettings).toHaveBeenCalledWith(
-        expect.objectContaining({ theme: 'dark' }),
-      ),
-    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    expect(api.mergeUserSettings).toHaveBeenCalledWith(expect.objectContaining({ theme: 'dark' }));
   });
 
   it('surfaces a failed initial push of a locally-touched appearance', async () => {

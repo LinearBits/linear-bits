@@ -282,7 +282,7 @@ func (w *Worker) withSendLock(ctx context.Context, fn func(context.Context)) (ra
 			_, unlockErr = conn.Exec(unlockCtx, `reset idle_session_timeout`)
 		}
 		if unlockErr != nil {
-			slog.Error("learndrip: advisory unlock failed; closing session", "error", unlockErr)
+			slog.ErrorContext(ctx, "learndrip: advisory unlock failed; closing session", "error", unlockErr)
 			_ = conn.Conn().Close(unlockCtx)
 		}
 	}()

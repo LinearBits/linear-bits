@@ -73,6 +73,7 @@ func Enqueue(ctx context.Context, db DBTX, params Params, prefs PreferenceSource
 	}
 	parsed, err := mail.ParseAddress(toAddress)
 	if err != nil || !strings.EqualFold(parsed.Address, toAddress) {
+		//nolint:nilerr // invalid email address skips enqueue
 		return false, nil
 	}
 

@@ -44,7 +44,7 @@ func (h *Handler) handleGetReferralSettings(w http.ResponseWriter, r *http.Reque
 	}
 	program, err := loadReferralProgramWith(r.Context(), h.db.Pool(), h.h1.Profiles)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the referral program")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -83,12 +83,12 @@ func (h *Handler) handlePutReferralSettings(w http.ResponseWriter, r *http.Reque
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	program, err := loadReferralProgramWith(ctx, h.db.Pool(), h.h1.Profiles)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the referral program")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, referralSettingsViewOf(program))
@@ -166,11 +166,11 @@ func (h *Handler) setReferralCodeDisabled(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if errors.Is(err, errReferralSettingsAuditFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	out := map[string]any{"code": code, "disabled_at": rfc3339OrNil(disabledAt)}

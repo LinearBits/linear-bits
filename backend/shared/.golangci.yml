@@ -1,0 +1,50 @@
+version: "2"
+run:
+  timeout: 5m
+linters:
+  enable:
+    - bodyclose
+    - errcheck
+    - errorlint
+    - gosec
+    - govet
+    - ineffassign
+    - misspell
+    - nilerr
+    - noctx
+    - rowserrcheck
+    - sqlclosecheck
+    - staticcheck
+    - unconvert
+    - unused
+  settings:
+    gosec:
+      excludes:
+        - G104
+        - G115
+    staticcheck:
+      checks: ["all", "-ST*", "-QF*"]
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    rules:
+      - path: _test\.go
+        linters:
+          - bodyclose
+          - gosec
+          - noctx
+      # Email component builders escape every dynamic value via html.EscapeString
+      # or formatRichPlainText before wrapping in template.HTML (verified by mail tests).
+      - path: ^mail/
+        linters:
+          - gosec
+        text: "G203"
+formatters:
+  enable:
+    - gofmt
+  exclusions:
+    generated: lax

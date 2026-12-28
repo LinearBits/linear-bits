@@ -135,7 +135,46 @@ export function takeBootFetch(
   return request ?? null;
 }
 
-export type RefusalBody = { error?: string; code?: unknown; cost?: number; balance?: number };
+export type RefusalBody = {
+  detail?: unknown;
+  error?: unknown;
+  title?: unknown;
+  code?: unknown;
+  reason?: unknown;
+  request_id?: unknown;
+  fields?: unknown;
+  cost?: number;
+  balance?: number;
+};
+
+export function refusalMessage(body: RefusalBody | null): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  for (const candidate of [body.detail, body.error, body.title]) {
+    if (typeof candidate === 'string' && candidate.trim() !== '') return candidate;
+    if (
+      candidate &&
+      typeof candidate === 'object' &&
+      !Array.isArray(candidate) &&
+      typeof (candidate as { message?: unknown }).message === 'string' &&
+      (candidate as { message: string }).message.trim() !== ''
+    ) {
+      return (candidate as { message: string }).message;
+    }
+  }
+  return undefined;
+}
+
+export function refusalRequestId(body: RefusalBody | null): string | undefined {
+  return typeof body?.request_id === 'string' && body.request_id.trim() !== ''
+    ? body.request_id
+    : undefined;
+}
+
+export function refusalFields(body: RefusalBody | null): Record<string, unknown> | undefined {
+  return body?.fields && typeof body.fields === 'object' && !Array.isArray(body.fields)
+    ? (body.fields as Record<string, unknown>)
+    : undefined;
+}
 
 export function refusalDetails(
   body: RefusalBody | null,

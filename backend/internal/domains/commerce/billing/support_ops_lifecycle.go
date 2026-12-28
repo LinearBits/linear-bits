@@ -31,7 +31,7 @@ func (h *Handler) recordSupportAudit(r *http.Request, actor *identitykit.Profile
 	writeCtx, cancelWrite := detachedWriteContext(r.Context())
 	defer cancelWrite()
 	if err := h.support.RecordSupportAudit(writeCtx, e); err != nil {
-		slog.Warn("billing: support audit write failed", "action", e.Action, "error", err)
+		slog.WarnContext(r.Context(), "billing: support audit write failed", "action", e.Action, "error", err)
 	}
 }
 
@@ -221,7 +221,7 @@ func (h *Handler) cancelForAccessWithdrawal(ctx context.Context, profileID strin
 		}
 		if h.engine != nil {
 			if err := h.engine.CancelSubscriptionItemsForStripeSubExcept(ctx, profileID, subID, nil); err != nil {
-				slog.Warn("billing: local add-on clear after closure cancel failed; webhook will reconcile",
+				slog.WarnContext(ctx, "billing: local add-on clear after closure cancel failed; webhook will reconcile",
 					"profile", profileID, "subscription", subID, "error", err)
 			}
 		}
@@ -236,7 +236,7 @@ func (h *Handler) cancelForAccessWithdrawal(ctx context.Context, profileID strin
 	if err := h.repo.ClearSubscription(ctx, profileID); err != nil {
 		// Stripe already cancelled, so the money has stopped. Report success and
 		// let the customer.subscription.deleted webhook reconcile local state.
-		slog.Warn("billing: local clear after closure cancel failed; webhook will reconcile",
+		slog.WarnContext(ctx, "billing: local clear after closure cancel failed; webhook will reconcile",
 			"profile", profileID, "subscription", planSubID, "error", err)
 	} else {
 		h.invalidateProfileAccess(profileID)

@@ -18,6 +18,7 @@ import (
 // double-count the same crash (once as Fatal panic, once as Error log).
 var panicAlreadyReported = map[string]struct{}{
 	"panic recovered":              {},
+	"recovered goroutine panic":    {},
 	"worker panic recovered":       {},
 	"voiceclone: background panic": {},
 	// The mounted ERP reports these itself (erpcontract.Options.ReportPanic).

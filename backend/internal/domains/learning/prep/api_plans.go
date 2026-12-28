@@ -31,7 +31,7 @@ func (h *Handler) handleListPrepPlans(w http.ResponseWriter, r *http.Request) {
 	case "full":
 		list, err := h.repo.ListFullPrepPlans(ctx, p.ID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if list == nil {
@@ -59,7 +59,7 @@ func (h *Handler) handleListPrepPlans(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListPrepPlans(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if list == nil {
@@ -137,7 +137,7 @@ func (h *Handler) handleCreatePrepPlan(w http.ResponseWriter, r *http.Request) {
 		}
 		tpl, err := h.publishedTemplate(ctx, s)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "template lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "template lookup failed")
 			return
 		}
 		if tpl == nil {
@@ -212,11 +212,11 @@ func (h *Handler) handleCreatePrepPlan(w http.ResponseWriter, r *http.Request) {
 	}
 	plan, err := h.repo.CreatePrepPlan(ctx, p.ID, title, origin, sourceTemplateID, generationParams, itemIDs)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	if plan == nil {
-		httputil.LogAndWriteErr(w, errors.New("prep store returned nil plan"), http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, errors.New("prep store returned nil plan"), http.StatusInternalServerError, "create failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, projectPrepPlan(plan, locked))
@@ -235,7 +235,7 @@ func (h *Handler) handleGetPrepPlan(w http.ResponseWriter, r *http.Request) {
 	}
 	plan, err := h.repo.GetPrepPlan(ctx, id, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if plan == nil {
@@ -317,7 +317,7 @@ func (h *Handler) handleUpdatePrepPlan(w http.ResponseWriter, r *http.Request) {
 	}
 	current, err := h.repo.GetPrepPlan(ctx, id, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if current == nil {
@@ -362,7 +362,7 @@ func (h *Handler) handleUpdatePrepPlan(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusBadRequest, "completed item is not in plan")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed")
 		return
 	}
 	if !ok {
@@ -370,7 +370,7 @@ func (h *Handler) handleUpdatePrepPlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if plan == nil {
-		httputil.LogAndWriteErr(w, errors.New("prep store returned nil plan"), http.StatusInternalServerError, "save failed")
+		httputil.LogAndWriteErrForRequest(w, r, errors.New("prep store returned nil plan"), http.StatusInternalServerError, "save failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, projectPrepPlan(plan, locked))
@@ -436,7 +436,7 @@ func (h *Handler) handleDeletePrepPlan(w http.ResponseWriter, r *http.Request) {
 	}
 	ok, err := h.repo.DeletePrepPlan(ctx, id, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !ok {
@@ -472,7 +472,7 @@ func (h *Handler) setPrepPlanArchived(w http.ResponseWriter, r *http.Request, ar
 	}
 	at, ok, err := h.repo.UpdatePrepPlanArchived(ctx, id, p.ID, archived)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "archive failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "archive failed")
 		return
 	}
 	if !ok {

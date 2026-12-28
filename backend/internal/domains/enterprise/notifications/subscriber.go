@@ -36,7 +36,7 @@ func (h *Handler) Subscribe(bus *domainevents.Bus) {
 				EntityID:     e.Payload.CourseID,
 			})
 			if err != nil {
-				slog.Warn("notifications: course_completed insert failed", "course_id", e.Payload.CourseID, "error", err)
+				slog.WarnContext(ctx, "notifications: course_completed insert failed", "course_id", e.Payload.CourseID, "error", err)
 			}
 		})
 
@@ -73,7 +73,7 @@ func (h *Handler) Subscribe(bus *domainevents.Bus) {
 				EntityID:     e.Payload.CredentialID,
 			})
 			if err != nil {
-				slog.Warn("notifications: credential_issued insert failed", "credential_id", e.Payload.CredentialID, "error", err)
+				slog.WarnContext(ctx, "notifications: credential_issued insert failed", "credential_id", e.Payload.CredentialID, "error", err)
 			}
 		})
 
@@ -110,7 +110,7 @@ func (h *Handler) Subscribe(bus *domainevents.Bus) {
 				EntityID:     e.Payload.BookingID,
 			})
 			if err != nil {
-				slog.Warn("notifications: booking_changed insert failed", "booking_id", e.Payload.BookingID, "error", err)
+				slog.WarnContext(ctx, "notifications: booking_changed insert failed", "booking_id", e.Payload.BookingID, "error", err)
 			}
 		})
 
@@ -133,7 +133,7 @@ func (h *Handler) Subscribe(bus *domainevents.Bus) {
 				EntityID:     e.Payload.TicketID,
 			})
 			if err != nil {
-				slog.Warn("notifications: ticket_replied insert failed", "ticket_id", e.Payload.TicketID, "error", err)
+				slog.WarnContext(ctx, "notifications: ticket_replied insert failed", "ticket_id", e.Payload.TicketID, "error", err)
 			}
 		})
 }

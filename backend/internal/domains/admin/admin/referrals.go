@@ -48,12 +48,12 @@ func (h *Handler) handleReferralMe(w http.ResponseWriter, r *http.Request) {
 	}
 	code, err := referralCodeFor(ctx, h.db.Pool(), p.ID, mintIfMissing)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read your code")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read your code")
 		return
 	}
 	program, err := loadReferralProgram(ctx, h.db.Pool())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read the referral program")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read the referral program")
 		return
 	}
 	sharePath := ""
@@ -68,7 +68,7 @@ func (h *Handler) handleReferralMe(w http.ResponseWriter, r *http.Request) {
 		History:          []referralHistoryRow{},
 	}
 	if err := h.populateReferralStatus(ctx, p.ID, code, program, &status); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not read your referrals")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not read your referrals")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -112,7 +112,7 @@ func (h *Handler) handleReferralClaim(w http.ResponseWriter, r *http.Request) {
 	}
 	program, err := loadReferralProgram(r.Context(), h.db.Pool())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "claim failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "claim failed")
 		return
 	}
 	if !program.Enabled {
@@ -139,7 +139,7 @@ func (h *Handler) handleReferralClaim(w http.ResponseWriter, r *http.Request) {
 			"You already have a paid subscription, so a free week would replace your plan "+
 				"without stopping the charge.")
 	case err != nil:
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "claim failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "claim failed")
 	case !committed:
 		httputil.WriteErr(w, http.StatusNotFound, "account not found")
 	default:

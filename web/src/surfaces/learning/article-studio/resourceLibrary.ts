@@ -197,7 +197,13 @@ export async function seedResourceLibrary(
     if (!res.ok) {
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not save the library.',
+        error:
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not save the library. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not save the library.',
       };
     }
     const snapshot = snapshotFrom(data);
@@ -240,7 +246,13 @@ export async function saveStudioResource(
     if (!res.ok) {
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not save the link.',
+        error:
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not save the link. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not save the link.',
       };
     }
     const resource = resourceFromWire((data?.resource ?? null) as ResourceWire);
@@ -287,7 +299,13 @@ export async function setStudioResourceArchived(
     if (!res.ok) {
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not update the archive.',
+        error:
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not update the archive. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not update the archive.',
       };
     }
     const saved = resourceFromWire((data?.resource ?? null) as ResourceWire);
@@ -318,7 +336,13 @@ export async function deleteStudioResource(
       const data = await readBody(res);
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not remove the link.',
+        error:
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not remove the link. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not remove the link.',
       };
     }
     return { ok: true };

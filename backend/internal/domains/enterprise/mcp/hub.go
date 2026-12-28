@@ -283,7 +283,7 @@ func (s *Service) RecordAudit(ctx context.Context, profileID string, entry Audit
 	auditCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 	defer cancel()
 	if err := s.store.InsertAuditLog(auditCtx, profileID, entry); err != nil {
-		slog.Warn("mcp: failed to persist audit log", "method", entry.Method, "target", entry.Target, "direction", entry.Direction, "error", err)
+		slog.WarnContext(ctx, "mcp: failed to persist audit log", "method", entry.Method, "target", entry.Target, "direction", entry.Direction, "error", err)
 	}
 }
 

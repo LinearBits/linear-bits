@@ -434,17 +434,23 @@ backend-native: _require-go
 
 backend-build: _require-go backend-native ## Compile unified server & migrate binaries → backend/bin/
 	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/server ./cmd/server
-	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags $(ERP_BUILD_TAG) -o bin/migrate ./cmd/migrate
+	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/migrate ./cmd/migrate
 
 backend-vet: _require-go backend-native ## Run go vet on all backend modules
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off $(GO) vet -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" ./...) || exit 1; done
 
-backend-lint: _require-go backend-native ## Run golangci-lint on backend modules when installed
+backend-lint: _require-go backend-native ## Run golangci-lint on all backend modules
 	@if ! command -v golangci-lint >/dev/null 2>&1; then \
-		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0$(RESET)\n'; \
-		exit 0; \
+		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0$(RESET)\n' >&2; \
+		exit 1; \
 	fi
-	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off golangci-lint run --config .golangci.yml ./...) || exit 1; done
+	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do \
+		cfg=".golangci.yml"; \
+		if [ ! -f "$$m/$$cfg" ]; then cfg="$(CURDIR)/$(BACKEND_DIR)/.golangci.yml"; fi; \
+		tags=""; \
+		if [ "$$m" = "." ]; then tags="--build-tags=$(ERP_BUILD_TAG),ext_study_journal,$(JOBS_BUILD_TAG)"; fi; \
+		(cd "$$m" && GOWORK=off golangci-lint run --config "$$cfg" $$tags ./...) || exit 1; \
+	done
 
 backend-test: _require-node _require-go backend-native ## Run Go tests on all backend modules with explicit skip auditing
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do \
@@ -503,7 +509,7 @@ backend-check-integration: _require-node _require-go db-check backend-native ## 
 	@cd $(BACKEND_DIR) && DATABASE_URL="$$TEST_DATABASE_URL" RUN_MIGRATIONS=true \
 		NATIVE_AUTH_TEST_DATABASE_URL="$${NATIVE_AUTH_TEST_DATABASE_URL:-$$TEST_DATABASE_URL}" \
 		node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=integration --label=integration -- \
-		-count=1 -p=1 -race $(BACKEND_INTEGRATION_FAILFAST) -tags=integration,$(ERP_BUILD_TAG),$(JOBS_BUILD_TAG) $(if $(BACKEND_INTEGRATION_SKIP),'-skip=$(BACKEND_INTEGRATION_SKIP)',)
+		-count=1 -p=1 -race $(BACKEND_INTEGRATION_FAILFAST) -tags=integration,$(ERP_BUILD_TAG),$(JOBS_BUILD_TAG),ext_study_journal $(if $(BACKEND_INTEGRATION_SKIP),'-skip=$(BACKEND_INTEGRATION_SKIP)',)
 
 learn-doctor: _require-node ## Report local Learn API, ML, collab, assets, and runner readiness
 	node scripts/qa/learn-doctor.mjs
@@ -660,4 +666,4 @@ _free-port:
 	        _resume-parser-backend-run _require-node _require-shipping-node _require-go _require-uv _require-deps _require-docker \
 	        _free-dev-ports _free-port
 
-.PHONY: backend-native
+.PHONY: backend-native backend-lint

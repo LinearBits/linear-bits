@@ -36,30 +36,6 @@ class ImpressionFeatureStore(Protocol):
 _FEATURE_IDEMPOTENCY_PREDICATE = " and ".join(
     f"stored.{name} is not distinct from excluded.{name}" for name in FEATURE_NAMES
 )
-_INSERT_SQL = f"""
-insert into {IMPRESSION_FEATURE_TABLE} as stored (
-    request_id,
-    owner_id,
-    story_id,
-    surface,
-    occurred_at,
-    feature_schema_version,
-    {", ".join(FEATURE_NAMES)}
-)
-values (
-    %s, %s, %s, %s, %s, %s,
-    {", ".join(["%s"] * len(FEATURE_NAMES))}
-)
-on conflict (request_id, owner_id, story_id) do update
-set ingested_at = stored.ingested_at
-where stored.surface is not distinct from excluded.surface
-  and stored.occurred_at is not distinct from excluded.occurred_at
-  and stored.feature_schema_version is not distinct from excluded.feature_schema_version
-  and {_FEATURE_IDEMPOTENCY_PREDICATE}
-returning request_id
-"""
-
-
 _ROW_PLACEHOLDERS = f"(%s, %s, %s, %s, %s, %s, {', '.join(['%s'] * len(FEATURE_NAMES))})"
 
 

@@ -115,7 +115,7 @@ func (h *Handler) handleAdminMLTriage(w http.ResponseWriter, r *http.Request) {
 	}
 	docs, err := store.MLTexts(r.Context(), ids)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	rows, reason := h.suggestTriageWithLLM(r.Context(), client, docs)
@@ -156,7 +156,7 @@ func (h *Handler) handleAdminPossibleDuplicates(w http.ResponseWriter, r *http.R
 	}
 	self, candidates, err := store.MLDuplicateCandidates(r.Context(), id, mlDuplicateCandidates)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if self == nil {
@@ -271,7 +271,7 @@ func triageChunk(ctx context.Context, client *resumeopenai.Client, system string
 		} `json:"results"`
 	}
 	if err := json.Unmarshal(raw, &body); err != nil {
-		slog.Warn("feedback ai: malformed triage response", "error", err)
+		slog.WarnContext(ctx, "feedback ai: malformed triage response", "error", err)
 		return nil, err
 	}
 	out := make(map[string]TriageSuggestion, len(body.Results))

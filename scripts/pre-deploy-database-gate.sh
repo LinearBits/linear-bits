@@ -54,14 +54,17 @@ verify_database_tree() (
 
 database_changes_pending() {
   local base="$database_base_sha"
-  local paths=(backend/db/migrations/ backend/db/seeds/)
-  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql')
+  local paths=(backend/db/migrations/ backend/db/seeds/ extensions/study-journal/backend/migrations/)
+  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql' ':(glob)extensions/study-journal/backend/migrations/**/*.sql')
 
   if [[ -n "$(git -C "$ROOT" ls-files --others -- "${untracked_paths[@]}")" ]]; then
     echo "    (untracked migration or seed — assuming the database may change)" >&2
     return 0
   fi
   if [[ -n "$base" ]]; then
+    if ! git -C "$ROOT" diff --quiet "$base" "$pad_sha" -- .github/workspace-revisions.json; then
+      return 0
+    fi
     if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
       # No second commit: compare the base with what is on disk, so an
       # uncommitted migration edit counts as the database change it is.
@@ -499,17 +502,31 @@ release_migration_files() {
   if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
     find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
       sed "s#^$ROOT/backend/db/migrations/##"
+    if [[ -d "$ROOT/extensions/study-journal/backend/migrations" ]]; then
+      find "$ROOT/extensions/study-journal/backend/migrations" -mindepth 2 -maxdepth 2 -type f -name '*.sql' |
+        sed "s#^$ROOT/extensions/study-journal/backend/migrations/##"
+    fi
   else
     git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
       sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p'
+    git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- extensions/study-journal/backend/migrations/ |
+      sed -n 's#^extensions/study-journal/backend/migrations/\(.*\.sql\)$#\1#p'
   fi
+  local repo revision
+  for repo in linear-erp linear-job; do
+    revision="$(git -C "$ROOT" show "$pad_sha:.github/workspace-revisions.json" |
+      node -p "JSON.parse(require('fs').readFileSync(0, 'utf8'))['$repo']")" || return 1
+    [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
+    git -C "$ROOT/../$repo" ls-tree -r --name-only "$revision" -- backend/db/migrations/ |
+      sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p' || return 1
+  done
 }
 
 release_migration_ceilings() {
   local ceilings
   ceilings="$(release_migration_files | LC_ALL=C awk '
     BEGIN {
-      split("base identity platform erp billing learn jobs collab video", modules, " ")
+      split("base identity platform erp billing learn jobs collab video study_journal", modules, " ")
       for (i in modules) rank[modules[i]] = i
     }
     {

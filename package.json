@@ -71,7 +71,7 @@
     "assets:evict": "node scripts/assets-evict.mjs",
     "test:assets-publish": "node --test scripts/assets-publish.test.mjs scripts/assets-pull.test.mjs && node scripts/lib/run-private.mjs test-assets-remote-proof",
     "test:railway-deploy": "node scripts/lib/run-private.mjs test-railway-deploy",
-    "test:edge-workers": "node --test linear-services/workers/*/worker.test.mjs && node linear-services/scripts/check-worker-layout.mjs && node linear-services/scripts/check-worker-routes.mjs",
+    "test:edge-workers": "node --test linear-services/lib/proxy.test.mjs linear-services/workers/*/worker.test.mjs && node linear-services/scripts/check-worker-layout.mjs && node linear-services/scripts/check-worker-routes.mjs",
     "test:migration-numbering": "node --test scripts/check-migrations.test.mjs",
     "test:check-docs": "node --test scripts/check-docs.test.mjs",
     "test:stripe-webhook": "node --test scripts/check-stripe-webhook.test.mjs",

@@ -36,7 +36,7 @@ func TestTreeRulesCoverTheMigrationsThatNeedThem(t *testing.T) {
 	for _, version := range versions {
 		live[version] = true
 	}
-	for _, version := range []string{lifecycleVersion, platformOwnerVersion, ERPBaselineVersion} {
+	for _, version := range []string{lifecycleVersion, platformOwnerVersion} {
 		if !live[version] {
 			t.Fatalf("the tree rules name %s, which is not in the tree", version)
 		}
