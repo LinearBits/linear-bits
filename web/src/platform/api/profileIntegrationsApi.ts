@@ -246,9 +246,12 @@ function serverError(body: unknown, status: number): string {
   }
   if (isRecord(body)) {
     const nested = isRecord(body.error) ? body.error.message : undefined;
-    const candidate = [body.detail, typeof body.error === 'string' ? body.error : undefined, nested, body.title].find(
-      (v): v is string => typeof v === 'string' && v.trim() !== '',
-    );
+    const candidate = [
+      body.detail,
+      typeof body.error === 'string' ? body.error : undefined,
+      nested,
+      body.title,
+    ].find((v): v is string => typeof v === 'string' && v.trim() !== '');
     if (candidate) return candidate.trim();
   }
   return `Request failed (${status})`;
