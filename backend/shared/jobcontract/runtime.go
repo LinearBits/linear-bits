@@ -59,7 +59,9 @@ type Deps struct {
 	Auth                  Authenticator
 	Profiles              ProfileStore
 	ProfileLookup         ProfileLookup
+	ProfileLookupPort     ProfileLookupPort
 	UserFiles             UserFileStore
+	UserFileStorePort     UserFileStorePort
 	LearningEvidence      LearningEvidenceReader
 	Entitlements          EntitlementEngine
 	Mail                  *mail.Service

@@ -123,6 +123,24 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 	return resp.StatusCode, nil
 }
 
+// ResolveSessionProfileID resolves a caller's Cookie header against Core
+// Platform and returns the authenticated profile ID, or "" on 401/404.
+func (c *Client) ResolveSessionProfileID(ctx context.Context, cookieHeader string) (string, error) {
+	var out struct {
+		ProfileID string `json:"ProfileID"`
+	}
+	status, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/auth/resolve-session", map[string]string{
+		"cookie": cookieHeader,
+	}, &out)
+	if status == http.StatusUnauthorized || status == http.StatusNotFound {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return strings.TrimSpace(out.ProfileID), nil
+}
+
 // ProfileSummaryByID fetches a single profile projection from Core Platform.
 func (c *Client) ProfileSummaryByID(ctx context.Context, id string) (*jobcontract.ProfileSummary, error) {
 	var out jobcontract.ProfileSummary

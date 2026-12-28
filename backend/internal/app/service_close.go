@@ -36,6 +36,7 @@ func (s *Service) Shutdown(ctx context.Context) {
 		s.collab.Close(collabCtx)
 		collabCancel()
 	}
+	s.jobs.Close()
 	if s.voiceclone != nil {
 		s.voiceclone.Close()
 	}

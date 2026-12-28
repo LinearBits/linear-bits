@@ -30,6 +30,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/padml"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // jobsBridge adapts an embedded jobcontract.Runtime (from
@@ -38,8 +39,17 @@ import (
 // When Jobs is not compiled or disabled, rt is nil and every method degrades
 // cleanly without panicking.
 type jobsBridge struct {
-	rt    jobcontract.Runtime
-	flags featureflags.Gate
+	rt       jobcontract.Runtime
+	flags    featureflags.Gate
+	jobsPool *pgxpool.Pool
+}
+
+// Close releases any dedicated Jobs database pool opened via JOBS_DATABASE_URL.
+func (b *jobsBridge) Close() {
+	if b != nil && b.jobsPool != nil {
+		b.jobsPool.Close()
+		b.jobsPool = nil
+	}
 }
 
 type jobsBridgeOption func(*jobsBridge)
@@ -221,18 +231,51 @@ func openJobsSubsystem(
 	}
 
 	pool := db.Pool()
+	var dedicatedPool *pgxpool.Pool
+	separateDB := strings.TrimSpace(cfg.JobsDatabaseURL) != ""
+	if separateDB {
+		pCfg, parseErr := pgxpool.ParseConfig(strings.TrimSpace(cfg.JobsDatabaseURL))
+		if parseErr != nil {
+			return nil, parseErr
+		}
+		if pCfg.ConnConfig.RuntimeParams == nil {
+			pCfg.ConnConfig.RuntimeParams = map[string]string{}
+		}
+		pCfg.ConnConfig.RuntimeParams["search_path"] = "jobs,public"
+		opened, openErr := pgxpool.NewWithConfig(context.Background(), pCfg)
+		if openErr != nil {
+			return nil, openErr
+		}
+		dedicatedPool = opened
+		pool = opened
+	}
 	var studyEvents studyEventCounter
-	if pool != nil && learningRepo != nil {
+	if db.Pool() != nil && learningRepo != nil {
 		studyEvents = learningRepo
 	}
 	aiClient = jobsAIWithEmbeddingMode(aiClient, cfg.JobsHostedEmbeddingsMode, padml.ConfigFromEnv().BaseURL != "")
+	var profileLookup jobcontract.ProfileLookup
+	var profileLookupPort jobcontract.ProfileLookupPort
+	var userFiles jobcontract.UserFileStore
+	var userFileStorePort jobcontract.UserFileStorePort
+	if separateDB {
+		if profileRepo != nil {
+			profileLookupPort = newJobsProfileLookupPortAdapter(profileRepo)
+			userFileStorePort = newJobsUserFileStorePortAdapter(profileRepo)
+		}
+	} else {
+		profileLookup = newJobsProfileLookupAdapter(profileRepo)
+		userFiles = newJobsUserFileStoreAdapter(profileRepo)
+	}
 	deps := jobcontract.Deps{
 		PrivateWorkspace:      openJobsPrivateWorkspace(cfg.JobsPrivateWorkspace),
 		Pool:                  pool,
 		Auth:                  newJobsAuthAdapter(authSvc),
 		Profiles:              newJobsProfileStoreAdapter(profileRepo),
-		ProfileLookup:         newJobsProfileLookupAdapter(profileRepo),
-		UserFiles:             newJobsUserFileStoreAdapter(profileRepo),
+		ProfileLookup:         profileLookup,
+		ProfileLookupPort:     profileLookupPort,
+		UserFiles:             userFiles,
+		UserFileStorePort:     userFileStorePort,
 		LearningEvidence:      newJobsLearningEvidenceAdapter(studyEvents, learningRepo, credentialRepo),
 		Entitlements:          newJobsEntitlementAdapter(entEngine),
 		Mail:                  mailSvc,
@@ -240,24 +283,29 @@ func openJobsSubsystem(
 		HostedDraftSpendGuard: hostedDraftSpendGuard,
 		TechSkills:            newJobsTechSkillsAdapter(techskillsHandler),
 		AdminAudit: func(ctx context.Context, actor *jobcontract.Profile, r *http.Request, action, recordID, summary string) {
-			if pool == nil {
+			if db.Pool() == nil {
 				return
 			}
-			audit.Record(ctx, pool, profileFromContract(actor), r, action, "jobs", recordID, summary)
+			audit.Record(ctx, db.Pool(), profileFromContract(actor), r, action, "jobs", recordID, summary)
 		},
 	}
 	rt, err := jobcontract.Open(deps, jobcontract.Config{
 		HostManagedMCP: true,
 	})
 	if err != nil {
+		if dedicatedPool != nil {
+			dedicatedPool.Close()
+		}
 		if requested || !errors.Is(err, jobcontract.ErrNotCompiled) {
 			return nil, err
 		}
 		slog.Info("jobs subsystem not compiled in this build; serving Pad without Jobs")
 		return newJobsBridge(nil, flags), nil
 	}
-	slog.Info("jobs subsystem mounted in-process", "required", requested)
-	return newJobsBridge(rt, flags, opts...), nil
+	slog.Info("jobs subsystem mounted in-process", "required", requested, "separate_db", separateDB)
+	b := newJobsBridge(rt, flags, opts...)
+	b.jobsPool = dedicatedPool
+	return b, nil
 }
 
 // --- Host adapters ---
