@@ -142,23 +142,23 @@ type RuntimeStatus struct {
 
 // PadIdentity describes the signed-in LinearBits member on a request.
 type PadIdentity struct {
-	ProfileID            string
-	Email                string
-	DisplayName          string
-	IsPlatformOwner      bool
-	CanViewERPPlatform   bool
-	CanManageERPPlatform bool
-	EmailVerified        bool
-	IsAnonymous          bool
-	IsSuspended          bool
-	IsImpersonating      bool
+	ProfileID            string `json:"profile_id"`
+	Email                string `json:"email"`
+	DisplayName          string `json:"display_name"`
+	IsPlatformOwner      bool   `json:"is_platform_owner"`
+	CanViewERPPlatform   bool   `json:"can_view_erp_platform"`
+	CanManageERPPlatform bool   `json:"can_manage_erp_platform"`
+	EmailVerified        bool   `json:"email_verified"`
+	IsAnonymous          bool   `json:"is_anonymous"`
+	IsSuspended          bool   `json:"is_suspended"`
+	IsImpersonating      bool   `json:"is_impersonating"`
 	// SignedInAt is when the LinearBits session was issued by a sign-in;
 	// zero when unknown. It bounds a platform operator's time inside a
 	// tenant: signing in again starts a new window.
-	SignedInAt time.Time
+	SignedInAt time.Time `json:"signed_in_at"`
 	// SignInMethod is how they signed in to LinearBits (one of the SignIn
 	// names); empty when unknown.
-	SignInMethod string
+	SignInMethod string `json:"sign_in_method"`
 }
 
 // HasPlatformAccess reports whether this signed-in identity can access ERP

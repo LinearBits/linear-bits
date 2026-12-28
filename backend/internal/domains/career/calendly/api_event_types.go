@@ -22,7 +22,7 @@ func (h *Handler) handleListEventTypes(w http.ResponseWriter, r *http.Request) {
 	}
 	list, err := h.repo.ListEventTypes(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, eventTypesResponse{EventTypes: list})
@@ -37,7 +37,7 @@ func (h *Handler) handleGetEventType(w http.ResponseWriter, r *http.Request) {
 	}
 	et, err := h.repo.GetEventType(ctx, r.PathValue("id"), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if et == nil {
@@ -121,7 +121,7 @@ func (h *Handler) handleCreateEventType(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, eventTypeResponse{EventType: et})
@@ -238,7 +238,7 @@ func (h *Handler) handleUpdateEventType(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !ok {
@@ -257,7 +257,7 @@ func (h *Handler) handleDeleteEventType(w http.ResponseWriter, r *http.Request) 
 	}
 	ok, err := h.repo.DeleteEventType(ctx, r.PathValue("id"), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !ok {
@@ -276,7 +276,7 @@ func (h *Handler) handleRotateToken(w http.ResponseWriter, r *http.Request) {
 	}
 	et, ok, err := h.repo.RotateEventTypeToken(ctx, r.PathValue("id"), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "rotate failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "rotate failed")
 		return
 	}
 	if !ok {

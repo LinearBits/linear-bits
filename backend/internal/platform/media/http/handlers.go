@@ -559,7 +559,7 @@ func (h *Handler) DeletePluginAsset(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) deleteObject(w http.ResponseWriter, r *http.Request, key string) {
 	if err := h.storage.Delete(r.Context(), key); err != nil && !errors.Is(err, storage.ErrNotFound) {
-		slog.Error("media: delete failed", "key", key, "error", err)
+		slog.ErrorContext(r.Context(), "media: delete failed", "key", key, "error", err)
 		httputil.WriteErr(w, http.StatusBadGateway, "storage unavailable")
 		return
 	}

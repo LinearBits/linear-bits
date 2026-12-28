@@ -301,7 +301,7 @@ func (h *Handler) expireOlderPlanCheckouts(ctx context.Context, customerID strin
 	}
 	cancel()
 	if err != nil {
-		slog.Warn("billing: list open plan checkouts failed; relying on the duplicate alert",
+		slog.WarnContext(ctx, "billing: list open plan checkouts failed; relying on the duplicate alert",
 			"customer", customerID, "session", keep.ID, "error", err)
 	}
 	for _, id := range older {
@@ -309,10 +309,10 @@ func (h *Handler) expireOlderPlanCheckouts(ctx context.Context, customerID strin
 		if _, err := h.stripe.client.V1CheckoutSessions.Expire(ectx, id, &stripe.CheckoutSessionExpireParams{}); err != nil {
 			// Completed or expired in the meantime: Stripe refuses, and a
 			// completed one is what the duplicate alert exists for.
-			slog.Info("billing: could not expire an older plan checkout",
+			slog.InfoContext(ctx, "billing: could not expire an older plan checkout",
 				"customer", customerID, "session", id, "kept", keep.ID, "error", err)
 		} else {
-			slog.Info("billing: expired an older plan checkout",
+			slog.InfoContext(ctx, "billing: expired an older plan checkout",
 				"customer", customerID, "session", id, "kept", keep.ID)
 		}
 		cancel()

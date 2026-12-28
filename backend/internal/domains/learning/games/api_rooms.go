@@ -28,7 +28,7 @@ func publicRoomView(row map[string]any) map[string]any {
 func (h *Handler) handleRoomsPublic(w http.ResponseWriter, r *http.Request) {
 	list, err := h.repo.ListPublicRooms(r.Context(), 20)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	public := make([]map[string]any, 0, len(list))
@@ -55,7 +55,7 @@ func (h *Handler) handleRoomTouch(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := h.repo.GetRoom(r.Context(), code)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if row == nil {
@@ -68,7 +68,7 @@ func (h *Handler) handleRoomTouch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.repo.TouchRoom(r.Context(), code); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "touch failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "touch failed")
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -82,7 +82,7 @@ func (h *Handler) handleGetRoom(w http.ResponseWriter, r *http.Request) {
 	}
 	row, err := h.repo.GetRoom(r.Context(), code)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if row == nil {
@@ -126,7 +126,7 @@ func (h *Handler) handleUpsertRoom(w http.ResponseWriter, r *http.Request) {
 	}
 	existing, err := h.repo.GetRoom(r.Context(), code)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if existing != nil {
@@ -158,7 +158,7 @@ func (h *Handler) handleUpsertRoom(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, row)

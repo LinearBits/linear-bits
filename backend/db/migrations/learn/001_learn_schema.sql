@@ -272,23 +272,6 @@ CREATE TABLE learn.daily_challenge_scores (
     created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
-CREATE TABLE learn.ext_study_journal_entries (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    profile_id uuid NOT NULL,
-    item_id text NOT NULL,
-    language text DEFAULT ''::text NOT NULL,
-    takeaway text NOT NULL,
-    invariant_note text DEFAULT ''::text NOT NULL,
-    verified_solves integer DEFAULT 0 NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    updated_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT ext_study_journal_entries_invariant_note_check CHECK ((char_length(invariant_note) <= 2000)),
-    CONSTRAINT ext_study_journal_entries_item_id_check CHECK (((char_length(btrim(item_id)) >= 1) AND (char_length(btrim(item_id)) <= 128))),
-    CONSTRAINT ext_study_journal_entries_language_check CHECK ((char_length(language) <= 48)),
-    CONSTRAINT ext_study_journal_entries_takeaway_check CHECK (((char_length(btrim(takeaway)) >= 1) AND (char_length(btrim(takeaway)) <= 4000))),
-    CONSTRAINT ext_study_journal_entries_verified_solves_check CHECK ((verified_solves >= 0))
-);
-
 CREATE TABLE learn.extension_catalog_state (
     singleton boolean DEFAULT true NOT NULL,
     digest text NOT NULL,
@@ -1791,12 +1774,6 @@ ALTER TABLE ONLY learn.daily_challenge_scores
 ALTER TABLE ONLY learn.daily_challenges
     ADD CONSTRAINT daily_challenges_pkey PRIMARY KEY (challenge_date);
 
-ALTER TABLE ONLY learn.ext_study_journal_entries
-    ADD CONSTRAINT ext_study_journal_entries_pkey PRIMARY KEY (id);
-
-ALTER TABLE ONLY learn.ext_study_journal_entries
-    ADD CONSTRAINT ext_study_journal_entries_profile_id_item_id_key UNIQUE (profile_id, item_id);
-
 ALTER TABLE ONLY learn.extension_catalog_state
     ADD CONSTRAINT extension_catalog_state_pkey PRIMARY KEY (singleton);
 
@@ -2220,8 +2197,6 @@ CREATE INDEX game_stats_leaderboard_idx ON learn.game_stats USING btree (game_id
 CREATE INDEX games_search_idx ON learn.games USING gin (search_vector);
 
 CREATE INDEX games_title_trgm_idx ON learn.games USING gin (title public.gin_trgm_ops);
-
-CREATE INDEX idx_ext_study_journal_entries_profile_updated ON learn.ext_study_journal_entries USING btree (profile_id, updated_at DESC);
 
 CREATE INDEX idx_learning_activity_days_profile_first_at ON learn.learning_activity_days USING btree (profile_id, first_at DESC);
 
@@ -2796,52 +2771,6 @@ begin
   end if;
   return new;
 end
-$$;
-
-CREATE FUNCTION learn.leaderboard_game(p_game text, p_limit integer DEFAULT 50) RETURNS TABLE(rank bigint, profile_id uuid, display_name text, avatar_seed text, level integer, mmr integer, wins integer, losses integer, matches_played integer)
-    LANGUAGE sql STABLE
-    SET search_path TO 'pg_catalog', 'learn', 'identity', 'pg_temp'
-    AS $$
-  select row_number() over (order by gs.mmr desc, gs.wins desc) as rank,
-         p.id, p.display_name, p.avatar_seed, coalesce(lp.level, 1) as level,
-         gs.mmr, gs.wins, gs.losses, gs.matches_played
-  from learn.game_stats gs
-  join identity.users p on p.id = gs.profile_id
-  left join learn.learner_profiles lp on lp.user_id = p.id
-  where gs.game_id = p_game
-  order by gs.mmr desc, gs.wins desc
-  limit greatest(p_limit, 1);
-$$;
-
-CREATE FUNCTION learn.leaderboard_global(p_limit integer DEFAULT 50) RETURNS TABLE(rank bigint, profile_id uuid, display_name text, avatar_seed text, level integer, xp integer)
-    LANGUAGE sql STABLE
-    SET search_path TO 'pg_catalog', 'learn', 'identity', 'pg_temp'
-    AS $$
-    select row_number() over (order by lp.xp desc) as rank,
-           p.id, p.display_name, p.avatar_seed, lp.level, lp.xp
-    from learn.learner_profiles lp
-    join identity.users p on p.id = lp.user_id
-    where not p.is_anonymous
-    order by lp.xp desc
-    limit greatest(p_limit, 1);
-$$;
-
-CREATE FUNCTION learn.leaderboard_recent(p_since timestamp with time zone, p_game text DEFAULT NULL::text, p_limit integer DEFAULT 50) RETURNS TABLE(rank bigint, profile_id uuid, display_name text, avatar_seed text, level integer, wins bigint)
-    LANGUAGE sql STABLE
-    SET search_path TO 'pg_catalog', 'learn', 'identity', 'pg_temp'
-    AS $$
-  select row_number() over (order by count(*) desc) as rank,
-         p.id, p.display_name, p.avatar_seed, coalesce(lp.level, 1) as level, count(*) as wins
-  from learn.match_participants mp
-  join learn.matches m on m.id = mp.match_id
-  join identity.users p on p.id = mp.profile_id
-  left join learn.learner_profiles lp on lp.user_id = p.id
-  where mp.placement = 1
-    and m.ended_at >= p_since
-    and (p_game is null or m.game_id = p_game)
-  group by p.id, p.display_name, p.avatar_seed, coalesce(lp.level, 1)
-  order by wins desc
-  limit greatest(p_limit, 1);
 $$;
 
 CREATE FUNCTION learn.mark_problem_stats_dirty() RETURNS trigger

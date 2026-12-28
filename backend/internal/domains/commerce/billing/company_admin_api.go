@@ -99,7 +99,7 @@ func (c *CompanyPlans) handleStaffPricing(w http.ResponseWriter, r *http.Request
 	}
 	prices, err := c.store.SeatPrices(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "pricing unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "pricing unavailable")
 		return
 	}
 	view := staffPricingView{StripeReady: c.billing.CheckoutEnabled(), Prices: []staffSeatPriceView{}}
@@ -159,12 +159,12 @@ func (c *CompanyPlans) handleStaffCompanies(w http.ResponseWriter, r *http.Reque
 	}
 	companies, err := c.store.Companies(r.Context(), companyStaffListLimit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "companies unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "companies unavailable")
 		return
 	}
 	fewest, err := c.fewestSeats(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "companies unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "companies unavailable")
 		return
 	}
 	view := staffCompaniesView{Companies: []staffCompanyView{}}

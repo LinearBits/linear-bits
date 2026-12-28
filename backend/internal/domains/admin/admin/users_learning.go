@@ -39,10 +39,10 @@ func (h *Handler) handleUserLearning(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var blockErr *userLearningBlockError
 		if errors.As(err, &blockErr) {
-			httputil.LogAndWriteErr(w, blockErr.err, http.StatusInternalServerError, "learning "+blockErr.block+" failed")
+			httputil.LogAndWriteErrForRequest(w, r, blockErr.err, http.StatusInternalServerError, "learning "+blockErr.block+" failed")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "user lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "user lookup failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

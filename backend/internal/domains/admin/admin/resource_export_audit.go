@@ -132,7 +132,7 @@ func (h *Handler) handleResourceExportAudit(w http.ResponseWriter, r *http.Reque
 	}
 	after, err := json.Marshal(entry)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		return
 	}
 	if err := insertAudit(r.Context(), h.db.Pool(), actor, r, auditEntry{
@@ -140,7 +140,7 @@ func (h *Handler) handleResourceExportAudit(w http.ResponseWriter, r *http.Reque
 		Summary: def.exportAuditSummary(entry),
 		After:   after,
 	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError,
 			"audit failed; the export was not recorded", "resource", def.Name)
 		return
 	}

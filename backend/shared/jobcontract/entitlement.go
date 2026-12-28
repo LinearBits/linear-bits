@@ -75,7 +75,7 @@ type EntitlementEngine interface {
 	MonthlyApplyCredits(ctx context.Context, opts ResolveOptions) int
 	GrantedByAnyPlan(ctx context.Context, flag string) bool
 	AllowanceFor(ctx context.Context, opts ResolveOptions, meterKey string, now time.Time) (Allowance, bool, error)
-	SpendAllowance(ctx context.Context, opts ResolveOptions, meterKey string, amount int, reason, spendRef string, now time.Time) (Allowance, bool, bool, error)
+	SpendAllowance(ctx context.Context, opts ResolveOptions, meterKey string, amount int, reason, spendRef string, now time.Time) (allowance Allowance, allowed bool, known bool, err error)
 	Refund(ctx context.Context, profileID, meterKey string, amount int, reason, refID string) (int, error)
 	LimitReachedBody(a Allowance, feature string) map[string]any
 }

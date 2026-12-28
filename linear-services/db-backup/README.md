@@ -28,7 +28,7 @@ After the main database's archive is published, the script adds a row to the `ba
 database, so the app can show how old the newest backup is. If the row cannot be written, the backup still
 counts.
 
-Archives are named `<prefix>/linear-pad-<time>-<run id>.dump.age`.
+Archives are named `<prefix>/<archive-prefix>-<time>-<run id>.dump.age` (default `linear-pad`).
 
 ## Configuration
 
@@ -42,6 +42,7 @@ Archives are named `<prefix>/linear-pad-<time>-<run id>.dump.age`.
 | `BACKUP_AGE_RECOVERY_RECIPIENT` | none | Second public key that can also decrypt |
 | `BACKUP_KEEP_LAST` | `7` | Number of archives to keep |
 | `BACKUP_PREFIX` | `postgres` | Folder in the bucket |
+| `BACKUP_ARCHIVE_PREFIX` | `linear-pad` | Filename prefix slug used for archives and retention pruning |
 | `BACKUP_HEARTBEAT_URL` | none | Address to call after a success. A failure calls `<url>/fail` |
 | `BACKUP_LEGACY_JOBS_DATABASE_URL` | none | A second, older Jobs database to back up |
 

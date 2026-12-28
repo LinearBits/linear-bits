@@ -89,12 +89,12 @@ func (h *Handler) handleCancelOffers(w http.ResponseWriter, r *http.Request) {
 	}
 	state, err := h.repo.GetByProfileID(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "billing unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "billing unavailable")
 		return
 	}
 	offers, err := h.availableCancelOffers(r.Context(), p.ID, state)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "billing unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "billing unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, cancelOffersResponse{Offers: offers})
@@ -209,7 +209,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 	}
 	state, err := h.repo.GetByProfileID(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "billing unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "billing unavailable")
 		return
 	}
 	if state == nil || strings.TrimSpace(state.StripeSubscriptionID) == "" {
@@ -219,7 +219,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 	if offer != saveOfferNone {
 		offers, err := h.availableCancelOffers(r.Context(), p.ID, state)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "billing unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "billing unavailable")
 			return
 		}
 		if !slices.Contains(offers, offer) {
@@ -229,7 +229,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 	}
 	if offer != saveOfferDiscount {
 		if err := store.RecordCancelIntent(r.Context(), p.ID, state.StripeSubscriptionID, state.PlanID, reason, note, offer); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "cancellation feedback unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "cancellation feedback unavailable")
 			return
 		}
 		telemetry.BillingEvent(r.Context(), "cancel_intent_recorded", state.PlanID, "ok", "reason", reason, "offer", offer)
@@ -247,7 +247,7 @@ func (h *Handler) handleCancelIntent(w http.ResponseWriter, r *http.Request) {
 			r.Context(), p.ID, state.StripeSubscriptionID, state.PlanID, reason, note,
 		)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "billing unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "billing unavailable")
 			return
 		}
 		if alreadyTaken {

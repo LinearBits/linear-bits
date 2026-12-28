@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -480,6 +481,8 @@ func (h *Handler) spendPlatformQuotaIfNeeded(ctx context.Context, owner *identit
 	return &bal, func() {
 		rfCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
 		defer cancel()
-		_, _ = h.engine.Refund(rfCtx, owner.ID, entitlementkit.MeterAIRequests, 1, "ai_coach_refund", ref)
+		if _, rfErr := h.engine.Refund(rfCtx, owner.ID, entitlementkit.MeterAIRequests, 1, "ai_coach_refund", ref); rfErr != nil {
+			slog.ErrorContext(rfCtx, "learning: ai coach credit refund failed", "profile_id", owner.ID, "ref", ref, "error", rfErr)
+		}
 	}, nil, false
 }

@@ -86,7 +86,7 @@ func (h *EngagementEmailHandler) handleGet(w http.ResponseWriter, r *http.Reques
 	}
 	out, err := h.get(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -184,12 +184,12 @@ func (h *EngagementEmailHandler) handlePut(w http.ResponseWriter, r *http.Reques
 	}
 	token, err := randomEngagementToken()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
 	}
 	out, err := h.save(r.Context(), p.ID, *in.ProductUpdates, *in.ProgressSummary, in.Timezone, token)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "email preferences unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "email preferences unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

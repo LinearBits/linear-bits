@@ -18,7 +18,8 @@ import (
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 const (
@@ -207,7 +208,7 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	q = strings.TrimSpace(capRunes(q, maxQueryRunes))
+	q = strings.TrimSpace(textutil.ClipRunes(q, maxQueryRunes))
 
 	limit := defaultLimit
 	if rawLim := strings.TrimSpace(r.URL.Query().Get("limit")); rawLim != "" {
@@ -243,12 +244,12 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	)
 	buckets := make([][]Hit, slotExtraBase+len(extraSearchers))
 	var coreErr error
-	var eg errgroup.Group
+	eg, _ := safe.NewErrGroup(ctx)
 	eg.SetLimit(4)
 
 	// The core store also returns "jobs" hits (interview sessions).
 	if scope == "" || scope == "all" || scope == "learn" || scope == "collab" || scope == "knowledge" || scope == "support" || scope == "bookings" || scope == "jobs" {
-		eg.Go(func() error {
+		eg.Go("search.core", func(gctx context.Context) error {
 			var (
 				coreHits []Hit
 				err      error
@@ -256,12 +257,13 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 			if scoped, ok := h.repo.(interface {
 				SearchScoped(ctx context.Context, ownerID, query string, limit int, scope string) ([]Hit, error)
 			}); ok {
-				coreHits, err = scoped.SearchScoped(ctx, p.ID, q, limit, scope)
+				coreHits, err = scoped.SearchScoped(gctx, p.ID, q, limit, scope)
 			} else {
-				coreHits, err = h.repo.Search(ctx, p.ID, q, limit)
+				coreHits, err = h.repo.Search(gctx, p.ID, q, limit)
 			}
 			if err != nil {
 				coreErr = err
+				//nolint:nilerr // captured in coreErr so sibling search buckets still finish
 				return nil
 			}
 			buckets[slotCore] = coreHits
@@ -270,9 +272,9 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if h.jobs != nil && (scope == "" || scope == "all" || scope == "jobs") {
-		eg.Go(func() error {
-			if jobHits, err := h.jobs.SearchJobs(ctx, p.ID, q, min(limit, 12)); err != nil {
-				slog.WarnContext(ctx, "search: jobs search failed", "error", err)
+		eg.Go("search.jobs", func(gctx context.Context) error {
+			if jobHits, err := h.jobs.SearchJobs(gctx, p.ID, q, min(limit, 12)); err != nil {
+				slog.WarnContext(gctx, "search: jobs search failed", "error", err)
 			} else {
 				buckets[slotJobs] = jobHits
 			}
@@ -282,9 +284,9 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 
 	if h.erp != nil && p.EmailVerifiedAt != nil && strings.TrimSpace(p.Email) != "" && !p.IsSuspended() &&
 		(scope == "" || scope == "all" || scope == "erp" || scope == "knowledge" || scope == "support") {
-		eg.Go(func() error {
-			if erpHits, err := h.erp.SearchERP(ctx, p.ID, p.Email, tenantID, q, min(limit, 15)); err != nil {
-				slog.WarnContext(ctx, "search: erp search failed", "error", err)
+		eg.Go("search.erp", func(gctx context.Context) error {
+			if erpHits, err := h.erp.SearchERP(gctx, p.ID, p.Email, tenantID, q, min(limit, 15)); err != nil {
+				slog.WarnContext(gctx, "search: erp search failed", "error", err)
 			} else {
 				buckets[slotERP] = erpHits
 			}
@@ -294,9 +296,9 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 
 	if h.people != nil && p.HasAdminPanelAccess() && p.CanManageUsers() &&
 		(scope == "" || scope == "all" || scope == "people") {
-		eg.Go(func() error {
-			if peopleHits, err := h.people.SearchPeople(ctx, q, min(limit, 8)); err != nil {
-				slog.WarnContext(ctx, "search: people search failed", "error", err)
+		eg.Go("search.people", func(gctx context.Context) error {
+			if peopleHits, err := h.people.SearchPeople(gctx, q, min(limit, 8)); err != nil {
+				slog.WarnContext(gctx, "search: people search failed", "error", err)
 			} else {
 				buckets[slotPeople] = peopleHits
 			}
@@ -312,10 +314,10 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 		slot := slotExtraBase + idx
 		s := searcher
 		name := modName
-		eg.Go(func() error {
-			modHits, err := s.Search(ctx, p.ID, q, min(limit, 8))
+		eg.Go("search.module."+name, func(gctx context.Context) error {
+			modHits, err := s.Search(gctx, p.ID, q, min(limit, 8))
 			if err != nil {
-				slog.WarnContext(ctx, "search: module search failed", "module", name, "error", err)
+				slog.WarnContext(gctx, "search: module search failed", "module", name, "error", err)
 				return nil
 			}
 			converted := make([]Hit, 0, len(modHits))
@@ -376,22 +378,4 @@ func (h *Handler) handleSearch(w http.ResponseWriter, r *http.Request) {
 type searchResponse struct {
 	Hits   []Hit            `json:"hits"`
 	Groups map[string][]Hit `json:"groups"`
-}
-
-// capRunes returns s cut to at most max runes, never in the middle of one.
-func capRunes(s string, max int) string {
-	if max <= 0 {
-		return ""
-	}
-	if len(s) <= max {
-		return s
-	}
-	n := 0
-	for i := range s {
-		if n == max {
-			return s[:i]
-		}
-		n++
-	}
-	return s
 }

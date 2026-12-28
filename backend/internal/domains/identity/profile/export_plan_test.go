@@ -2,14 +2,12 @@ package profile
 
 import (
 	"encoding/json"
-	"io/fs"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/db"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgtype"
 )
@@ -229,26 +227,9 @@ var (
 // schemaColumns replays the migrations to get each table's current columns.
 func schemaColumns(t *testing.T) map[string]map[string]bool {
 	t.Helper()
-	var paths []string
-	err := fs.WalkDir(db.Migrations, "migrations", func(path string, d fs.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".sql") {
-			return err
-		}
-		paths = append(paths, path)
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("read migrations: %v", err)
-	}
-	sort.Strings(paths)
-
 	out := map[string]map[string]bool{}
-	for _, path := range paths {
-		body, err := fs.ReadFile(db.Migrations, path)
-		if err != nil {
-			t.Fatalf("read %s: %v", path, err)
-		}
-		src := string(body)
+	for _, file := range allMigrationSQLForTest(t) {
+		src := string(file.body)
 		for _, table := range createTablePattern.FindAllStringSubmatch(src, -1) {
 			key := strings.ToLower(table[1])
 			if out[key] == nil {

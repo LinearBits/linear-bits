@@ -220,6 +220,7 @@ func (r *Repository) UpdateParticipantAdmission(
 	// A malformed profile id names no participant: not found, not a 500.
 	pid, err := database.ParseUUID(profileID)
 	if err != nil {
+		//nolint:nilerr // malformed UUID matches no participant
 		return nil, false, nil
 	}
 	switch status {
@@ -255,6 +256,7 @@ func (r *Repository) ApproveParticipantWithinLimit(
 	}
 	pid, err := database.ParseUUID(profileID)
 	if err != nil {
+		//nolint:nilerr // malformed UUID matches no participant
 		return nil, false, nil
 	}
 	var (

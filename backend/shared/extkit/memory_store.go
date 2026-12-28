@@ -62,7 +62,7 @@ func (s *MemoryDocumentStore) Create(_ context.Context, viewerID string, payload
 		if err != nil {
 			return nil, err
 		}
-	} else if !safeIDPattern.MatchString(id) {
+	} else if !isValidRecordID(id) {
 		return nil, fmt.Errorf("%w: invalid id", ErrBadInput)
 	}
 	doc["id"] = id

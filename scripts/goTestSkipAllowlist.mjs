@@ -269,7 +269,11 @@ register(
   hermetic,
   'github.com/LinearBits/linear-bits/internal/transport/http',
   'DATABASE_URL not set',
-  ['TestGuestSessionCookieSameSiteProd', 'TestGuestSessionCookieCrossSite'],
+  [
+    'TestGuestSessionCookieSameSiteProd',
+    'TestGuestSessionCookieCrossSite',
+    'TestInternalAPIBypassesBrowserOriginAndPreservesRequestID',
+  ],
 );
 
 register(

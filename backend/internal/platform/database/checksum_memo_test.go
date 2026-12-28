@@ -22,7 +22,7 @@ func TestEmbeddedChecksumsAreMemoizedFromTheEmbed(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	checksums, err := migrations.Checksums()
+	checksums, err := migrationRunner().Checksums()
 	if err != nil {
 		t.Fatal(err)
 	}

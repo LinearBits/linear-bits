@@ -47,6 +47,9 @@ func (c Config) Validate() error {
 		refuse("persistent secrets required in production: %s unset on %s; a generated value would change on every restart",
 			strings.Join(missing, ", "), c.Env.Location())
 	}
+	if s := strings.TrimSpace(c.InternalServiceJWTSecret); s != "" && len(s) < 16 {
+		refuse("INTERNAL_SERVICE_JWT_SECRET must be at least 16 bytes when set")
+	}
 	if missing := c.MissingRunAttestationV2(); len(missing) > 0 {
 		problems = append(problems, RunAttestationV2Error(missing, c.Env.Location()))
 	}

@@ -74,6 +74,8 @@ def publish(stage, destination, expected):
     # A complete immutable generation is linked atomically, including after interruption.
     link = destination.parent / (stage.name + ".link")
     link.symlink_to(os.path.relpath(stage, destination.parent), target_is_directory=True)
+    if destination.exists() and not destination.is_symlink() and destination.is_dir():
+        shutil.rmtree(destination)
     os.replace(link, destination)
 
 

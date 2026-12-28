@@ -27,11 +27,15 @@ var (
 	ErrNullBody = errors.New("request body must not be null")
 )
 
-type discardResponseWriter struct{}
+// DiscardResponseWriter is a no-op http.ResponseWriter for internal middleware
+// adapters that invoke handlers without streaming a response to the network.
+type DiscardResponseWriter struct{}
 
-func (discardResponseWriter) Header() http.Header         { return http.Header{} }
-func (discardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
-func (discardResponseWriter) WriteHeader(int)             {}
+func (DiscardResponseWriter) Header() http.Header         { return http.Header{} }
+func (DiscardResponseWriter) Write(b []byte) (int, error) { return len(b), nil }
+func (DiscardResponseWriter) WriteHeader(int)             {}
+
+type discardResponseWriter = DiscardResponseWriter
 
 // DecodeJSONInto decodes a single non-null JSON object/value into dst, enforcing
 // maxBytes via http.MaxBytesReader, rejecting trailing tokens, and optionally
@@ -70,6 +74,12 @@ func DecodeJSONInto(w http.ResponseWriter, r *http.Request, dst any, maxBytes in
 		return ErrInvalidJSON
 	}
 	return nil
+}
+
+// DecodeStrictJSON decodes a single non-null JSON payload into dst while
+// enforcing maxBytes, rejecting trailing tokens, and disallowing unknown fields.
+func DecodeStrictJSON(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64) error {
+	return DecodeJSONInto(w, r, dst, maxBytes, true)
 }
 
 // IsClientGoneWriteError reports whether a response write error reflects a

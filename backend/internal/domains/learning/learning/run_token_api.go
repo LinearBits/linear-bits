@@ -43,7 +43,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !h.RunnerSessionSecretConfigured() {
-		slog.Error("learning: run-token rejected because RUNNER_SESSION_SECRET is unset")
+		slog.ErrorContext(r.Context(), "learning: run-token rejected because RUNNER_SESSION_SECRET is unset")
 		httputil.WriteErr(w, http.StatusServiceUnavailable,
 			"code execution is not configured (RUNNER_SESSION_SECRET unset on the API)")
 		return
@@ -167,7 +167,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteJSON(w, http.StatusPaymentRequired, body)
 		return
 	case err != nil:
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "run token unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "run token unavailable")
 		return
 	}
 	expiresAt, open := runTokenExpiry(result, time.Now().UTC())
@@ -282,7 +282,7 @@ func (h *Handler) requireCodeExecution(w http.ResponseWriter, r *http.Request, a
 	if action == "run" || action == "submit" {
 		quota, allowed, hasQuota, err := h.spendRunQuota(r.Context(), p, nonce, time.Now())
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "run allowance unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "run allowance unavailable")
 			return RunQuota{}, nil, false
 		}
 		if hasQuota && allowed {
@@ -428,7 +428,7 @@ func (h *Handler) handleRunQuota(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	quota, hasQuota, err := h.runQuotaFor(r.Context(), p, now)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "run allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "run allowance unavailable")
 		return
 	}
 	if !hasQuota && code != 0 {

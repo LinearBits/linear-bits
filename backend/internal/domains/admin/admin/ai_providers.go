@@ -36,12 +36,12 @@ func (h *Handler) handleGetAdminAIProviders(w http.ResponseWriter, r *http.Reque
 	}
 	settings, err := store.GetPlatformAISettings(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "get platform AI settings failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "get platform AI settings failed")
 		return
 	}
 	stats, err := store.GetAIUsageStats(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "get AI usage stats failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "get AI usage stats failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -81,7 +81,7 @@ func (h *Handler) handlePutAdminAIProviders(w http.ResponseWriter, r *http.Reque
 		DisabledProviders:       body.DisabledProviders,
 	}
 	if err := store.UpdatePlatformAISettings(r.Context(), newSettings); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update platform AI settings failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update platform AI settings failed")
 		return
 	}
 	beforeJSON, _ := json.Marshal(before)

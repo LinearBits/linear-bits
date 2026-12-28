@@ -50,6 +50,7 @@ func parseCreateJob(w http.ResponseWriter, r *http.Request) (*createJobInput, bo
 		input.ProfileID, input.Mode, input.Text = body.ProfileID, body.Mode, body.Text
 	case "multipart/form-data":
 		r.Body = http.MaxBytesReader(w, r.Body, maxSourceAudioBytes+multipartHeadroom)
+		//nolint:gosec // G120: r.Body is bounded by http.MaxBytesReader above.
 		if err := r.ParseMultipartForm(256 << 10); err != nil {
 			var maxErr *http.MaxBytesError
 			if errors.As(err, &maxErr) {
@@ -184,12 +185,12 @@ func (h *Handler) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 
 	jobID, err := randomUUID()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create voice job")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create voice job")
 		return
 	}
 	files, err := h.storage.jobFiles(voiceProfile.SamplePath, jobID, input.Kind)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not prepare voice job")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not prepare voice job")
 		return
 	}
 	var sourcePath *string
@@ -204,13 +205,13 @@ func (h *Handler) handleCreateJob(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusTooManyRequests, "Two voice jobs are already running")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create voice job")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create voice job")
 		return
 	}
 	files, err = h.storage.PrepareJob(voiceProfile.SamplePath, job.ID, input.Kind, input.Audio)
 	if err != nil {
 		h.failJob(r.Context(), job.ID, caller.ID, voiceProfile.SamplePath, processingFailure(r.Context()))
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not prepare voice job")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not prepare voice job")
 		return
 	}
 	if !h.processor.submit(
@@ -238,11 +239,11 @@ func (h *Handler) runDub(ctx context.Context, ownerKey, jobID, samplePath, outpu
 	job, err := h.repo.GetJob(ctx, jobID, ownerKey)
 	if err != nil || job == nil {
 		if err != nil {
-			slog.Error("voiceclone: reload queued job", "job_id", jobID, "error", err)
+			slog.ErrorContext(ctx, "voiceclone: reload queued job", "job_id", jobID, "error", err)
 			h.failJob(ctx, jobID, ownerKey, samplePath, processingFailure(ctx))
 		} else {
 			if cleanupErr := h.storage.DeleteJob(samplePath, jobID); cleanupErr != nil {
-				slog.Error("voiceclone: clean missing job", "job_id", jobID, "error", cleanupErr)
+				slog.ErrorContext(ctx, "voiceclone: clean missing job", "job_id", jobID, "error", cleanupErr)
 			}
 		}
 		return
@@ -255,10 +256,10 @@ func (h *Handler) runDub(ctx context.Context, ownerKey, jobID, samplePath, outpu
 	job, err = h.repo.GetJob(ctx, jobID, ownerKey)
 	if err != nil || job == nil {
 		if err != nil {
-			slog.Error("voiceclone: reload locked job", "job_id", jobID, "error", err)
+			slog.ErrorContext(ctx, "voiceclone: reload locked job", "job_id", jobID, "error", err)
 			h.failJob(ctx, jobID, ownerKey, samplePath, processingFailure(ctx))
 		} else if cleanupErr := h.storage.DeleteJob(samplePath, jobID); cleanupErr != nil {
-			slog.Error("voiceclone: clean missing job", "job_id", jobID, "error", cleanupErr)
+			slog.ErrorContext(ctx, "voiceclone: clean missing job", "job_id", jobID, "error", cleanupErr)
 		}
 		return
 	}
@@ -270,7 +271,7 @@ func (h *Handler) runDub(ctx context.Context, ownerKey, jobID, samplePath, outpu
 	samplePath = voiceProfile.SamplePath
 	running, err := h.repo.MarkJobRunning(ctx, jobID, ownerKey)
 	if err != nil {
-		slog.Error("voiceclone: mark job running", "job_id", jobID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: mark job running", "job_id", jobID, "error", err)
 		h.failJob(ctx, jobID, ownerKey, samplePath, processingFailure(ctx))
 		return
 	}
@@ -304,20 +305,20 @@ func (h *Handler) runDub(ctx context.Context, ownerKey, jobID, samplePath, outpu
 	}
 	if err := h.storage.VerifyOutput(outputPath); err != nil {
 		// The stat error names server filesystem paths; log it, don't store it.
-		slog.Error("voiceclone: verify job output", "job_id", jobID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: verify job output", "job_id", jobID, "error", err)
 		h.failJob(ctx, jobID, ownerKey, samplePath, publicWorkerMessage("Voice model did not produce audio"))
 		return
 	}
 	outputMIME := safeOutputMIME(result.MIME)
 	completed, err := h.repo.CompleteJob(ctx, jobID, ownerKey, outputPath, outputMIME)
 	if err != nil {
-		slog.Error("voiceclone: complete job", "job_id", jobID, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: complete job", "job_id", jobID, "error", err)
 		h.failJob(ctx, jobID, ownerKey, samplePath, processingFailure(ctx))
 	} else if !completed {
 		h.failJob(ctx, jobID, ownerKey, samplePath, errors.New("voice job could not be completed"))
 	} else if sourcePath != nil && h.storage != nil {
 		if err := h.storage.DeleteSourceAudio(*sourcePath); err != nil {
-			slog.Error("voiceclone: finished job's source recording was not deleted", "job_id", jobID, "error", err)
+			slog.ErrorContext(ctx, "voiceclone: finished job's source recording was not deleted", "job_id", jobID, "error", err)
 		}
 	}
 }

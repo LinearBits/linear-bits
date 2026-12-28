@@ -120,7 +120,7 @@ func (h *ReminderHandler) handleGet(w http.ResponseWriter, r *http.Request) {
 	}
 	preferences, err := h.repo.Get(r.Context(), learner.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reminders unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reminders unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, preferences)
@@ -170,7 +170,7 @@ func (h *ReminderHandler) handleSave(w http.ResponseWriter, r *http.Request) {
 	}
 	saved, err := h.repo.Save(r.Context(), learner.ID, normalized)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "reminders unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "reminders unavailable")
 		return
 	}
 	telemetry.Event(r.Context(), "notification.review_digest.preference",
@@ -336,6 +336,7 @@ func serveUnsubscribe(
 	r.Body = http.MaxBytesReader(w, r.Body, 4<<10)
 	var parseErr error
 	if strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "multipart/form-data") {
+		//nolint:gosec // G120: r.Body is bounded by http.MaxBytesReader above.
 		parseErr = r.ParseMultipartForm(4 << 10)
 	} else {
 		parseErr = r.ParseForm()

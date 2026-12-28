@@ -268,7 +268,10 @@ prepare_schemas() {
 }
 
 unified_migrate() {
-  (cd "$ROOT/backend" && isolated DATABASE_URL="$TARGET_URL" MIGRATIONS_DIR="$ROOT/backend/db/migrations" go run -tags erp_embedded ./cmd/migrate)
+  local tags=(erp_embedded)
+  [[ -f "$ROOT/../linear-job/backend/go.mod" ]] && tags+=(jobs_embedded)
+  [[ -f "$ROOT/extensions/study-journal/backend/go.mod" ]] && tags+=(ext_study_journal)
+  (cd "$ROOT/backend" && isolated DATABASE_URL="$TARGET_URL" MIGRATIONS_DIR="$ROOT/backend/db/migrations" go run -tags "${tags[*]}" ./cmd/migrate)
 }
 
 cutover() {

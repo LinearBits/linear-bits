@@ -49,7 +49,7 @@ func (h *Handler) handlePublicSiteConfig(w http.ResponseWriter, r *http.Request)
 	w.Header().Set("Cache-Control", "no-cache, must-revalidate")
 	raw, err := json.Marshal(public)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "config failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "config failed")
 		return
 	}
 	digest := sha256.Sum256(raw)
@@ -118,7 +118,7 @@ func (h *Handler) handleAdminSiteConfig(w http.ResponseWriter, r *http.Request) 
 	}
 	cfg, err := h.getSiteConfig(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "config failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "config failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -145,6 +145,7 @@ func splitSiteConfigSave(body json.RawMessage) (json.RawMessage, string, error) 
 	var fields map[string]json.RawMessage
 	if err := json.Unmarshal(body, &fields); err != nil || fields == nil {
 		// Not an object: let mergeSiteConfig reject it with its own message.
+		//nolint:nilerr // non-object body is rejected by mergeSiteConfig
 		return body, "", nil
 	}
 	var expected string
@@ -202,6 +203,6 @@ func (h *Handler) handlePutSiteConfig(w http.ResponseWriter, r *http.Request) {
 			Current: h.adminSiteConfigResponse(r.Context(), conflict.current),
 		})
 	default:
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "site config update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "site config update failed")
 	}
 }

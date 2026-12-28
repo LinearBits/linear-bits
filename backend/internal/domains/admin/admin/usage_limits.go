@@ -70,7 +70,7 @@ func (h *Handler) handleAdminUsageLimits(w http.ResponseWriter, r *http.Request)
 	// with stale TTL-cached rules.
 	cat, rules, err := h.engine.CatalogAllWithRules(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "catalog failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "catalog failed")
 		return
 	}
 	plans := make([]catalogPlanOption, 0, len(cat.Plans))
@@ -278,7 +278,7 @@ func (h *Handler) handleAdminUpsertUsageLimit(w http.ResponseWriter, r *http.Req
 			httputil.WriteErr(w, http.StatusBadRequest, inputErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "usage limit update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "usage limit update failed")
 		return
 	}
 	h.engine.InvalidateCatalog()

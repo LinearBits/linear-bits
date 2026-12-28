@@ -82,11 +82,17 @@ export async function readTrustedJudgeRejection(
 ): Promise<TrustedJudgeRejection | undefined> {
   try {
     const body = (await response.json()) as {
-      error?: { code?: unknown };
+      code?: unknown;
+      error?: { code?: unknown } | string;
       passed?: unknown;
       total?: unknown;
     } | null;
-    const code = body?.error?.code;
+    const code =
+      typeof body?.code === 'string'
+        ? body.code
+        : body?.error && typeof body.error === 'object'
+          ? body.error.code
+          : undefined;
     const passed = body?.passed;
     const total = body?.total;
     if (
@@ -181,8 +187,17 @@ export function retryAfterSeconds(response: Response): number | undefined {
 
 export async function judgeErrorCode(response: Response): Promise<string | undefined> {
   try {
-    const body = (await response.json()) as { error?: { code?: unknown } };
-    return typeof body?.error?.code === 'string' ? body.error.code : undefined;
+    const body = (await response.json()) as {
+      code?: unknown;
+      error?: { code?: unknown } | string;
+    };
+    const code =
+      typeof body?.code === 'string'
+        ? body.code
+        : body?.error && typeof body.error === 'object'
+          ? body.error.code
+          : undefined;
+    return typeof code === 'string' ? code : undefined;
   } catch {
     return undefined;
   }

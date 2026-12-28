@@ -128,7 +128,7 @@ func (h *Handler) handleListPlanTemplates(w http.ResponseWriter, r *http.Request
 	if store, ok := h.repo.(TemplateStore); ok {
 		list, err := h.cachedPlanTemplates(r.Context(), store)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if list != nil {

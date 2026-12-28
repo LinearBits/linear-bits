@@ -95,6 +95,13 @@ def test_effective_environment_fails_closed_on_hosted_prod(monkeypatch):
     assert gateway._effective_environment() == "development"
     monkeypatch.setenv("RAILWAY_ENVIRONMENT", "production")
     assert gateway._effective_environment() == "production"
+    monkeypatch.setenv("RAILWAY_ENVIRONMENT", "staging")
+    assert gateway._effective_environment() == "staging"
+    monkeypatch.setenv("LINEAR_ML_GATEWAY_SERVICES", "pad")
+    monkeypatch.setattr(gateway, "_load_factory", lambda _: child_app)
+    with TestClient(gateway.create_app()) as client:
+        assert client.get("/docs").status_code == 404
+        assert client.get("/openapi.json").status_code == 404
 
 
 def test_readyz_caches_probes_briefly(monkeypatch):

@@ -56,7 +56,7 @@ func (h *Handler) recordWebhookRefundMovements(ctx context.Context, profileID st
 		writeCtx, cancel := detachedWriteContext(ctx)
 		defer cancel()
 		if err := h.support.RecordRefund(writeCtx, rec); err != nil {
-			slog.Error("billing: webhook refund ledger write failed",
+			slog.ErrorContext(ctx, "billing: webhook refund ledger write failed",
 				"refund", rec.StripeRefundID, "charge", rec.StripeChargeID, "profile", profileID, "error", err)
 		}
 	}

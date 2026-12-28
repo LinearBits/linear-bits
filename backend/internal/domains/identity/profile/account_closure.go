@@ -150,14 +150,14 @@ func (h *Handler) handleExportMyData(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not build your export")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not build your export")
 		return
 	}
 	if h.erpExport != nil && p.EmailVerifiedAt != nil && strings.TrimSpace(p.Email) != "" {
 		workspaces, err := h.erpExport(r.Context(), p.ID, strings.TrimSpace(p.Email))
 		if err != nil {
 			// The Jobs rule above: an export missing a section must not look complete.
-			slog.Warn("profile export: ERP workspaces unavailable", "profile", p.ID, "error", err)
+			slog.WarnContext(r.Context(), "profile export: ERP workspaces unavailable", "profile", p.ID, "error", err)
 			w.Header().Set("Retry-After", "60")
 			httputil.WriteErr(w, http.StatusServiceUnavailable,
 				"part of your export is temporarily unavailable; try again in a few minutes")
@@ -176,7 +176,7 @@ func (h *Handler) handleExportMyData(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusRequestEntityTooLarge, "export exceeds maximum download size; contact support for an archive")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not encode your export")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not encode your export")
 		return
 	}
 	payload := buf.buf.Bytes()
@@ -273,7 +273,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 	// external side effects (Stripe cancel, Jobs erasure, ERP detach, OAuth revoke).
 	if readiness, ok := h.closer.(erasureReadiness); ok {
 		if err := readiness.ErasureReady(r.Context()); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable,
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable,
 				"account erasure is temporarily unavailable, so nothing was deleted — please try again")
 			return
 		}
@@ -288,7 +288,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 		}
 		names, err := h.erpAdminCheck(r.Context(), p.ID, verifiedEmail)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable,
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable,
 				"could not check your ERP workspaces, so nothing was deleted — please try again")
 			return
 		}
@@ -309,7 +309,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	billingCanceled, err := h.billingCancel.CancelForAccountClosure(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway,
 			"could not cancel your subscription, so nothing was deleted — please try again")
 		return
 	}
@@ -320,7 +320,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 
 	if err := h.closer.EraseJobsAccount(ctx, p.ID, JobsLinkEmail(email, p.EmailVerifiedAt != nil)); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway,
 			"could not erase Jobs data; your account is still open, and your subscription may have ended — please try again")
 		return
 	}
@@ -328,7 +328,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 	// ERP accounts are matched by this email, so they are shut before the
 	// erasure clears it.
 	if err := DetachERPAccounts(ctx, h.erpDetach, p.ID, email, p.EmailVerifiedAt != nil); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway,
 			"could not close your ERP workspace accounts; your account is still open, and your subscription may have ended — please try again")
 		return
 	}
@@ -337,7 +337,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 
 	found, err := h.closer.AnonymizeProfile(ctx, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError,
 			"could not finish closing your account; billing or Jobs data may have changed — please try again")
 		return
 	}
@@ -353,7 +353,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 	}
 	if sd, ok := h.auth.(sessionDestroyer); ok {
 		if err := sd.DestroyCurrentSession(ctx); err != nil {
-			slog.Error("profile: closed account kept its own session",
+			slog.ErrorContext(r.Context(), "profile: closed account kept its own session",
 				"profile", p.ID, "error", err)
 		}
 	}
@@ -362,7 +362,7 @@ func (h *Handler) handleCloseMyAccount(w http.ResponseWriter, r *http.Request) {
 		summary += " — " + reason
 	}
 	if err := h.closer.RecordClosureAudit(ctx, p.ID, summary); err != nil {
-		slog.Warn("profile: closure audit write failed", "profile", p.ID, "error", err)
+		slog.WarnContext(r.Context(), "profile: closure audit write failed", "profile", p.ID, "error", err)
 	}
 
 	httputil.WriteJSON(w, http.StatusOK, accountClosureResponse{
@@ -432,7 +432,7 @@ func RevokeStorageGrants(ctx context.Context, revoker StorageGrantRevoker, profi
 	defer cancel()
 	integrations, err := revoker.ListStorageIntegrations(ctx, profileID)
 	if err != nil {
-		slog.Warn("profile: closure could not list storage grants", "profile", profileID, "error", err)
+		slog.WarnContext(ctx, "profile: closure could not list storage grants", "profile", profileID, "error", err)
 		return
 	}
 	for _, integration := range integrations {
@@ -440,7 +440,7 @@ func RevokeStorageGrants(ctx context.Context, revoker StorageGrantRevoker, profi
 			continue
 		}
 		if err := revoker.DeleteStorageIntegrationSecure(ctx, profileID, integration.Provider); err != nil {
-			slog.Warn("profile: closure could not revoke a storage grant",
+			slog.WarnContext(ctx, "profile: closure could not revoke a storage grant",
 				"profile", profileID, "provider", integration.Provider, "error", err)
 		}
 	}

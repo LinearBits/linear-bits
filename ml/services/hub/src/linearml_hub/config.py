@@ -30,7 +30,6 @@ class HubSettings(BaseSettings):
     manifest_path: Path = Field(default_factory=lambda: Path(__file__).with_name("services.toml"))
     probe_timeout_seconds: float = Field(default=2.5, ge=0.1, le=30)
     cache_ttl_seconds: float = Field(default=10, ge=0, le=300)
-    training_cache_ttl_seconds: float = Field(default=30, ge=0, le=600)
 
 
 @lru_cache(maxsize=1)

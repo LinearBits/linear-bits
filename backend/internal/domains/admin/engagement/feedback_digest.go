@@ -50,7 +50,7 @@ func (h *Handler) handleGetFeedbackDigest(w http.ResponseWriter, r *http.Request
 	}
 	settings, err := h.feedbackDigestSettings(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "feedback digest unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "feedback digest unavailable")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -79,7 +79,7 @@ func (h *Handler) handlePutFeedbackDigest(w http.ResponseWriter, r *http.Request
 	}
 	err := h.updateFeedbackDigestSettings(r.Context(), actor, r, *input.WeeklyEnabled, *input.MonthlyEnabled, *input.ExpectedAt)
 	if errors.Is(err, errFeedbackDigestUnavailable) {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "feedback digest unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "feedback digest unavailable")
 		return
 	}
 	if errors.Is(err, errFeedbackDigestConflict) {
@@ -87,16 +87,16 @@ func (h *Handler) handlePutFeedbackDigest(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if errors.Is(err, errFeedbackDigestAudit) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "digest settings audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "digest settings audit failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "digest settings update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "digest settings update failed")
 		return
 	}
 	settings, err := h.feedbackDigestSettings(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "feedback digest unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "feedback digest unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, settings)
@@ -257,7 +257,7 @@ func (h *Handler) runFeedbackDigestCycle(ctx context.Context, now time.Time) {
 	}
 	settings, err := h.feedbackDigestSettings(ctx)
 	if err != nil {
-		slog.Warn("admin: feedback digest settings unavailable", "error", err)
+		slog.WarnContext(ctx, "admin: feedback digest settings unavailable", "error", err)
 		return
 	}
 	normalizedRecipients := make([]string, 0, len(settings.Recipients))
@@ -268,7 +268,7 @@ func (h *Handler) runFeedbackDigestCycle(ctx context.Context, now time.Time) {
 	}
 	settings.Recipients = normalizedRecipients
 	if err := h.suppressFeedbackDigests(ctx, settings.WeeklyEnabled, settings.MonthlyEnabled, settings.Recipients); err != nil {
-		slog.Warn("admin: feedback digest suppression failed", "error", err)
+		slog.WarnContext(ctx, "admin: feedback digest suppression failed", "error", err)
 		return
 	}
 	if len(settings.Recipients) == 0 {
@@ -276,12 +276,12 @@ func (h *Handler) runFeedbackDigestCycle(ctx context.Context, now time.Time) {
 	}
 	periods, err := dueFeedbackDigestPeriods(now, settings.Timezone, settings.SendTime, settings.WeeklyEnabled, settings.MonthlyEnabled)
 	if err != nil {
-		slog.Warn("admin: feedback digest schedule invalid", "error", err)
+		slog.WarnContext(ctx, "admin: feedback digest schedule invalid", "error", err)
 		return
 	}
 	for _, period := range periods {
 		if err := h.ensureFeedbackDigest(ctx, period, settings.Recipients); err != nil {
-			slog.Warn("admin: feedback digest preparation failed", "error", err, "period", period.Kind)
+			slog.WarnContext(ctx, "admin: feedback digest preparation failed", "error", err, "period", period.Kind)
 			return
 		}
 	}
@@ -291,11 +291,11 @@ func (h *Handler) runFeedbackDigestCycle(ctx context.Context, now time.Time) {
 			return
 		}
 		if err != nil {
-			slog.Warn("admin: feedback digest claim failed", "error", err)
+			slog.WarnContext(ctx, "admin: feedback digest claim failed", "error", err)
 			return
 		}
 		if err := h.deliverFeedbackDigest(ctx, delivery); err != nil {
-			slog.Warn("admin: feedback digest delivery failed", "error", err, "delivery_id", delivery.ID)
+			slog.WarnContext(ctx, "admin: feedback digest delivery failed", "error", err, "delivery_id", delivery.ID)
 		}
 	}
 }

@@ -149,7 +149,7 @@ func (h *Handler) handleListUserSessions(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "session lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "session lookup failed")
 		return
 	}
 	if h.auditStaffView(w, r, actor, id, staffViewSessions) {
@@ -191,10 +191,10 @@ func (h *Handler) handleRevokeUserSession(w http.ResponseWriter, r *http.Request
 	if err != nil {
 		var stepErr *userSessionsStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revoke failed")
 		return
 	}
 	h.invalidateAccessCaches(id)

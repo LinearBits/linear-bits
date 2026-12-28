@@ -179,7 +179,7 @@ func (h *Handler) handleGetFreeSet(w http.ResponseWriter, r *http.Request) {
 	}
 	view, err := h.freeSetView(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "free set availability unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "free set availability unavailable")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, view)

@@ -297,9 +297,9 @@ func (w *AnchorWorker) Run(ctx context.Context) {
 	defer ticker.Stop()
 	for {
 		if n, err := w.AnchorOnce(ctx); err != nil {
-			slog.Warn("credential anchor worker: batch failed", "error", err)
+			slog.WarnContext(ctx, "credential anchor worker: batch failed", "error", err)
 		} else if n > 0 {
-			slog.Info("credential anchor worker: anchored batch", "credentials", n, "chain_id", w.chainID)
+			slog.InfoContext(ctx, "credential anchor worker: anchored batch", "credentials", n, "chain_id", w.chainID)
 		}
 		select {
 		case <-ctx.Done():

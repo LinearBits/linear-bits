@@ -65,16 +65,16 @@ func sweepOrphanedProfiles(ctx context.Context, repo any, storage *Storage, now 
 	// A failed read must never be mistaken for "no live profiles".
 	paths, err := lister.ListProfileSamplePaths(ctx)
 	if err != nil {
-		slog.Error("voiceclone: list live profiles for orphan sweep", "error", err)
+		slog.ErrorContext(ctx, "voiceclone: list live profiles for orphan sweep", "error", err)
 		return
 	}
 	removed, err := storage.SweepOrphanedProfiles(paths, now.Add(-orphanProfileGrace))
 	if err != nil {
-		slog.Error("voiceclone: orphan profile sweep", "removed", removed, "error", err)
+		slog.ErrorContext(ctx, "voiceclone: orphan profile sweep", "removed", removed, "error", err)
 		return
 	}
 	if removed > 0 {
-		slog.Info("voiceclone: removed orphaned voice profile files", "removed", removed)
+		slog.InfoContext(ctx, "voiceclone: removed orphaned voice profile files", "removed", removed)
 	}
 }
 
@@ -103,24 +103,24 @@ func cleanRecoveredJob(ctx context.Context, repo RecoveryStore, storage *Storage
 	case err == nil:
 		if clearsPending {
 			if clearErr := repo.ClearCleanupPending(ctx, job.ID); clearErr != nil {
-				slog.Error("voiceclone: clear cleanup pending", "job_id", job.ID, "error", clearErr)
+				slog.ErrorContext(ctx, "voiceclone: clear cleanup pending", "job_id", job.ID, "error", clearErr)
 			}
 		}
 	case errors.Is(err, errVoicePathOutsideDataRoot):
-		slog.Info("voiceclone: stale recovery path skipped", "job_id", job.ID)
+		slog.InfoContext(ctx, "voiceclone: stale recovery path skipped", "job_id", job.ID)
 		if clearsPending {
 			if clearErr := repo.ClearCleanupPending(ctx, job.ID); clearErr != nil {
-				slog.Error("voiceclone: clear cleanup pending", "job_id", job.ID, "error", clearErr)
+				slog.ErrorContext(ctx, "voiceclone: clear cleanup pending", "job_id", job.ID, "error", clearErr)
 			}
 		}
 	default:
-		slog.Error(errorLog, "job_id", job.ID, "error", err)
+		slog.ErrorContext(ctx, errorLog, "job_id", job.ID, "error", err)
 		// Whether this job came from the interrupted-work loop (never marked
 		// pending) or the pending-cleanup loop (already marked), a failed
 		// retry here must leave — or put — it in the pending state so the
 		// next restart tries again. Idempotent when it's already set.
 		if markErr := repo.MarkCleanupPending(ctx, job.ID); markErr != nil {
-			slog.Error("voiceclone: mark cleanup pending", "job_id", job.ID, "error", markErr)
+			slog.ErrorContext(ctx, "voiceclone: mark cleanup pending", "job_id", job.ID, "error", markErr)
 		}
 	}
 }

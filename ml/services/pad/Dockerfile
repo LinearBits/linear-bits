@@ -38,4 +38,6 @@ COPY --from=builder /app/.venv /app/.venv
 
 USER 10001:10001
 EXPOSE 8092
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s \
+  CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or '8092'; u.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=3)"
 CMD ["sh", "-c", "exec linear-ml-pad serve --host 0.0.0.0 --port ${PORT:-8092}"]

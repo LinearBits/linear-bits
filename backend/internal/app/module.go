@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -25,6 +24,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/httproute"
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 // SessionResolver resolves the signed-in profile from an incoming HTTP request
@@ -233,25 +233,27 @@ func mountGatedModule(core httproute.Router, mod Module, enabled func(context.Co
 	}()
 	if healthMod, ok := mod.(HealthModule); ok {
 		probePath := "/api/ext/" + name + "/_health"
-		probeReq, _ := http.NewRequest(http.MethodGet, probePath, nil)
+		probeReq, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, probePath, nil)
 		if probeReq != nil {
 			if _, pattern := sub.Handler(probeReq); pattern == "" {
 				sub.HandleFunc("GET "+probePath, func(w http.ResponseWriter, r *http.Request) {
-					w.Header().Set("Content-Type", "application/json")
+					type moduleHealthResponse struct {
+						OK     bool   `json:"ok"`
+						Module string `json:"module"`
+						Error  string `json:"error,omitempty"`
+					}
 					if err := healthMod.CheckHealth(r.Context()); err != nil {
-						slog.Warn("app: module health check failed", "module", name, "error", err)
-						w.WriteHeader(http.StatusServiceUnavailable)
-						_ = json.NewEncoder(w).Encode(map[string]any{
-							"ok":     false,
-							"module": name,
-							"error":  "unavailable",
+						slog.WarnContext(r.Context(), "app: module health check failed", "module", name, "error", err)
+						httputil.WriteJSON(w, http.StatusServiceUnavailable, moduleHealthResponse{
+							OK:     false,
+							Module: name,
+							Error:  "unavailable",
 						})
 						return
 					}
-					w.WriteHeader(http.StatusOK)
-					_ = json.NewEncoder(w).Encode(map[string]any{
-						"ok":     true,
-						"module": name,
+					httputil.WriteJSON(w, http.StatusOK, moduleHealthResponse{
+						OK:     true,
+						Module: name,
 					})
 				})
 			}
@@ -296,7 +298,7 @@ func recoverModule(name string, next http.Handler) http.Handler {
 			if err, ok := v.(error); ok && errors.Is(err, http.ErrAbortHandler) {
 				panic(v)
 			}
-			slog.Error("app: module handler panic", "module", name, "path", r.URL.Path, "panic", v)
+			slog.ErrorContext(r.Context(), "app: module handler panic", "module", name, "path", r.URL.Path, "panic", v)
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
 			_, _ = w.Write([]byte(`{"error":"module failed"}`))

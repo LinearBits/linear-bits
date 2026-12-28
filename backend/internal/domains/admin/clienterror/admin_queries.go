@@ -295,7 +295,7 @@ where release_id=$1 and asset=$2`, release, asset).Scan(&storageKey, &raw)
 			return loaded, nil
 		}
 		if len(raw) > 0 {
-			slog.Warn("clienterror: source map bucket read failed; falling back to legacy DB jsonb",
+			slog.WarnContext(ctx, "clienterror: source map bucket read failed; falling back to legacy DB jsonb",
 				"release", release, "asset", asset, "error", loadErr)
 			return raw, nil
 		}

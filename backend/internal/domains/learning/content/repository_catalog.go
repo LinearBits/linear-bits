@@ -6,8 +6,8 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgtype"
-	"golang.org/x/sync/errgroup"
 )
 
 // ---- Catalog assembly ----
@@ -159,18 +159,18 @@ func (r *Repository) loadAdminCatalogSources(ctx context.Context) ([]catalogCour
 		at []sqlcgen.AdminContentTopicsRow
 		ai []sqlcgen.AdminContentItemsRow
 	)
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("content.admin_courses", func(gctx context.Context) error {
 		var err error
 		ac, err = r.q.AdminContentCourses(gctx)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("content.admin_topics", func(gctx context.Context) error {
 		var err error
 		at, err = r.q.AdminContentTopics(gctx)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("content.admin_items", func(gctx context.Context) error {
 		var err error
 		ai, err = r.q.AdminContentItems(gctx)
 		return err
@@ -218,18 +218,18 @@ func (r *Repository) loadPublicCatalogSources(ctx context.Context) ([]catalogCou
 		at []sqlcgen.ContentTopicsRow
 		ai []sqlcgen.ContentItemsRow
 	)
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("content.courses", func(gctx context.Context) error {
 		var err error
 		ac, err = r.q.ContentCourses(gctx)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("content.topics", func(gctx context.Context) error {
 		var err error
 		at, err = r.q.ContentTopics(gctx)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("content.items", func(gctx context.Context) error {
 		var err error
 		ai, err = r.q.ContentItems(gctx)
 		return err

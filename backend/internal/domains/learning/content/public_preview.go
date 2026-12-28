@@ -152,7 +152,7 @@ func (h *Handler) buildPublicProblemPreviews(ctx context.Context) ([]PublicProbl
 	// One archived, unpublished or half-edited item drops out of the
 	// projection on its own; it never takes the other teasers down with it.
 	skip := func(id, reason string) {
-		slog.Warn("content: public preview item skipped", "item", id, "reason", reason)
+		slog.WarnContext(ctx, "content: public preview item skipped", "item", id, "reason", reason)
 	}
 	byID := make(map[string]publicProblemPreviewRecord, len(records))
 	returned := make(map[string]bool, len(records))
@@ -298,7 +298,7 @@ func (h *Handler) handlePublicProblemPreviews(w http.ResponseWriter, r *http.Req
 		if requestWasCanceled(r, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "public previews unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "public previews unavailable")
 		return
 	}
 	writePublicPreviewJSON(w, r, publicProblemPreviewCollection{
@@ -318,7 +318,7 @@ func (h *Handler) handlePublicProblemPreview(w http.ResponseWriter, r *http.Requ
 		if requestWasCanceled(r, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "public preview unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "public preview unavailable")
 		return
 	}
 	for _, preview := range previews {
@@ -335,7 +335,7 @@ const publicPreviewCacheControl = "public, max-age=300, s-maxage=300, stale-whil
 func writePublicPreviewJSON(w http.ResponseWriter, r *http.Request, value any) {
 	payload, err := json.Marshal(value)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "encode failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "encode failed")
 		return
 	}
 	sum := sha256.Sum256(payload)

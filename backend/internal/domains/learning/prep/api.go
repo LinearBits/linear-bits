@@ -274,7 +274,7 @@ func (h *Handler) handleRefreshFreePracticePlan(w http.ResponseWriter, r *http.R
 	}
 	current, err := h.repo.GetPrepPlan(ctx, id, p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if current == nil {
@@ -287,7 +287,7 @@ func (h *Handler) handleRefreshFreePracticePlan(w http.ResponseWriter, r *http.R
 	}
 	tpl, err := h.publishedTemplate(ctx, current.SourceTemplateID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "template lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "template lookup failed")
 		return
 	}
 	if tpl == nil || !tpl.IsFreeSet {
@@ -329,7 +329,7 @@ func (h *Handler) handleRefreshFreePracticePlan(w http.ResponseWriter, r *http.R
 			httputil.WriteErr(w, http.StatusBadRequest, "too many plan items")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "refresh failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "refresh failed")
 		return
 	}
 	if !ok || plan == nil {

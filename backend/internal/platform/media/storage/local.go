@@ -160,6 +160,7 @@ func ensureWithinBase(baseDir, fullPath string) error {
 	}
 	realBase, baseErr := filepath.EvalSymlinks(cleanBase)
 	if baseErr != nil {
+		//nolint:nilerr // base dir may not exist yet; lexical prefix already checked
 		return nil
 	}
 	// Resolve the deepest existing ancestor so non-existent upload destinations still verify.

@@ -230,7 +230,7 @@ func (h *Handler) handleRecordEngagement(w http.ResponseWriter, r *http.Request)
 	if err := h.persistEngagementBatch(r.Context(), p, []engagementEventInput{in}); err != nil {
 		telemetry.AnalyticsEvent(r.Context(), in.Name, "first_party_engagement", "failure", "feature", in.Feature)
 		h.recordTelemetryLog("analytics", in.Name, "failure", p.PlanID, in.Feature, "", nil)
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "analytics unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "analytics unavailable")
 		return
 	}
 	telemetry.AnalyticsEvent(r.Context(), in.Name, "first_party_engagement", "ok", "section", in.Section, "feature", in.Feature)
@@ -284,7 +284,7 @@ func (h *Handler) handleRecordEngagementBatch(w http.ResponseWriter, r *http.Req
 	}
 	if err := h.persistEngagementBatch(r.Context(), p, events); err != nil {
 		telemetry.AnalyticsEvent(r.Context(), "engagement_batch_ingest", "first_party_engagement", "failure", "count", len(events))
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "analytics unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "analytics unavailable")
 		return
 	}
 	telemetry.AnalyticsEvent(r.Context(), "engagement_batch_ingest", "first_party_engagement", "ok", "count", len(events))

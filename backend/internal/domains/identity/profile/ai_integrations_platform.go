@@ -121,6 +121,7 @@ func (r *Repository) GetPlatformAISettings(ctx context.Context) (aikit.PlatformA
 // that is not a profile is not staff.
 func (r *Repository) IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error) {
 	if _, err := database.ParseUUID(profileID); err != nil {
+		//nolint:nilerr // malformed profile UUID is not staff-eligible
 		return false, nil
 	}
 	p, err := r.ProfileByID(ctx, profileID)

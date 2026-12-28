@@ -95,7 +95,7 @@ func (h *Handler) enforceRunCeiling(w http.ResponseWriter, r *http.Request, p *i
 	now := time.Now().UTC()
 	verdict, err := h.runMints.RecordRunMint(r.Context(), p.ID, now, h.runCeiling.perUser, h.runCeiling.global)
 	if err != nil {
-		slog.Warn("learning: run ceiling check failed", "error", err)
+		slog.WarnContext(r.Context(), "learning: run ceiling check failed", "error", err)
 		w.Header().Set("Retry-After", "30")
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "run accounting temporarily unavailable")
 		return true, noRunMintRelease
@@ -108,7 +108,7 @@ func (h *Handler) enforceRunCeiling(w http.ResponseWriter, r *http.Request, p *i
 			ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), 2*time.Second)
 			defer cancel()
 			if err := store.ReleaseRunMint(ctx, profileID, now); err != nil {
-				slog.Warn("learning: run ceiling release failed", "error", err)
+				slog.WarnContext(r.Context(), "learning: run ceiling release failed", "error", err)
 			}
 		}
 	}

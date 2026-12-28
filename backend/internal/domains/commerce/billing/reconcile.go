@@ -92,12 +92,12 @@ var _ staleSubscriptionStore = (*Repository)(nil)
 // it stands down instead.
 func (h *Handler) RunSubscriptionReconciler(ctx context.Context) {
 	if h == nil || h.secret == "" {
-		slog.Info("billing: subscription reconciler disabled (stripe not configured)")
+		slog.InfoContext(ctx, "billing: subscription reconciler disabled (stripe not configured)")
 		return
 	}
 	store, ok := h.repo.(staleSubscriptionStore)
 	if !ok {
-		slog.Info("billing: subscription reconciler disabled (store cannot list stale subscriptions)")
+		slog.InfoContext(ctx, "billing: subscription reconciler disabled (store cannot list stale subscriptions)")
 		return
 	}
 	ticker := time.NewTicker(reconcileInterval)
@@ -127,7 +127,7 @@ func (h *Handler) reconcileOnce(ctx context.Context, store staleSubscriptionStor
 		if len(stale) == 0 {
 			return nil
 		}
-		slog.Info("billing: reconciling quiet subscriptions", "count", len(stale))
+		slog.InfoContext(ctx, "billing: reconciling quiet subscriptions", "count", len(stale))
 		var repaired, failed int
 		var missing []StaleSubscription
 		for _, row := range stale {
@@ -144,27 +144,27 @@ func (h *Handler) reconcileOnce(ctx context.Context, store staleSubscriptionStor
 				// A single unreadable subscription must not stop the pass: the
 				// most likely cause is a subscription deleted at Stripe outside
 				// our knowledge, which is exactly the case worth continuing for.
-				slog.Warn("billing: reconcile failed",
+				slog.WarnContext(ctx, "billing: reconcile failed",
 					"profile", row.ProfileID, "subscription", row.SubscriptionID, "error", err)
 				deferStaleSubscription(ctx, store, row)
 				continue
 			}
 			if err := store.ClearSubscriptionReconcileRetry(ctx, row.ProfileID); err != nil {
-				slog.Warn("billing: reconcile backoff not cleared", "profile", row.ProfileID, "error", err)
+				slog.WarnContext(ctx, "billing: reconcile backoff not cleared", "profile", row.ProfileID, "error", err)
 			}
 			repaired++
 		}
 		cleared, held := h.clearMissingSubscriptions(ctx, store, missing, len(stale))
-		slog.Info("billing: reconcile pass complete",
+		slog.InfoContext(ctx, "billing: reconcile pass complete",
 			"reconciled", repaired, "failed", failed, "cleared", cleared, "held", held)
 		return nil
 	})
 	if err != nil {
-		slog.Error("billing: subscription reconcile pass failed", "error", err)
+		slog.ErrorContext(ctx, "billing: subscription reconcile pass failed", "error", err)
 		return
 	}
 	if !ran {
-		slog.Debug("billing: subscription reconcile skipped (another replica holds the lock)")
+		slog.DebugContext(ctx, "billing: subscription reconcile skipped (another replica holds the lock)")
 	}
 }
 
@@ -222,7 +222,7 @@ func deferStaleSubscription(ctx context.Context, store staleSubscriptionStore, r
 	if err := store.DeferSubscriptionReconcile(
 		ctx, row.ProfileID, reconcileRetryBase, reconcileRetryMax,
 	); err != nil {
-		slog.Warn("billing: reconcile backoff not recorded", "profile", row.ProfileID, "error", err)
+		slog.WarnContext(ctx, "billing: reconcile backoff not recorded", "profile", row.ProfileID, "error", err)
 	}
 }
 
@@ -237,7 +237,7 @@ func (h *Handler) clearMissingSubscriptions(
 	ctx context.Context, store staleSubscriptionStore, missing []StaleSubscription, read int,
 ) (cleared, held int) {
 	if len(missing) > reconcileMaxClearsPerPass {
-		slog.Error("billing: reconcile found more missing subscriptions than one pass may clear",
+		slog.ErrorContext(ctx, "billing: reconcile found more missing subscriptions than one pass may clear",
 			"missing", len(missing), "read", read, "cap", reconcileMaxClearsPerPass)
 		h.alert(ctx, "billing.reconcile.mass_not_found", "critical",
 			"Stripe says many subscriptions no longer exist",
@@ -256,13 +256,13 @@ func (h *Handler) clearMissingSubscriptions(
 		}
 		if err := h.clearMissingSubscription(ctx, row); err != nil {
 			held++
-			slog.Warn("billing: missing subscription not cleared",
+			slog.WarnContext(ctx, "billing: missing subscription not cleared",
 				"profile", row.ProfileID, "subscription", row.SubscriptionID, "error", err)
 			deferStaleSubscription(ctx, store, row)
 			continue
 		}
 		if err := store.ClearSubscriptionReconcileRetry(ctx, row.ProfileID); err != nil {
-			slog.Warn("billing: reconcile backoff not cleared", "profile", row.ProfileID, "error", err)
+			slog.WarnContext(ctx, "billing: reconcile backoff not cleared", "profile", row.ProfileID, "error", err)
 		}
 		cleared++
 	}
@@ -301,7 +301,7 @@ func (h *Handler) clearMissingSubscription(ctx context.Context, row StaleSubscri
 		return err
 	}
 
-	slog.Warn("billing: reconciling a subscription stripe no longer has",
+	slog.WarnContext(ctx, "billing: reconciling a subscription stripe no longer has",
 		"profile", row.ProfileID, "subscription", row.SubscriptionID)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
 	if err != nil {

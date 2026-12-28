@@ -10,10 +10,9 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from linearml_core.auth import is_production
-from linearml_core.contracts import ServiceEndpoint, ServiceManifest, add_manifest_route
-from linearml_core.openapi import docs_urls
-from linearml_core.serving import add_readiness_route
+from linearml_core.auth import api_key_matches, is_development, is_production
+from linearml_core.contracts import ServiceEndpoint, ServiceManifest
+from linearml_core.serving import create_service_app
 from pydantic import ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.formparsers import MultiPartParser
@@ -54,7 +53,7 @@ def create_app(
     settings: Settings | None = None,
 ) -> FastAPI:
     resolved_settings = settings or Settings.from_env()
-    if resolved_settings.environment == "development":
+    if is_development(resolved_settings.environment):
         if not resolved_settings.api_key:
             logger.warning(
                 "RESUME_PARSER_API_KEY unset — /api/parse and /api/extract are "
@@ -125,21 +124,6 @@ def create_app(
             await workers.drain()
             await _close_registry(parser_registry)
 
-    app = FastAPI(
-        title="Linear Resume Parser API",
-        version="1.0.0",
-        lifespan=lifespan,
-        **docs_urls(resolved_settings.environment),
-    )
-    app.state.settings = resolved_settings
-    app.state.parser_registry = parser_registry
-    app.state.extractor_registry = extractor_registry
-    app.state.llm_config_store = llm_config_store
-    app.add_middleware(ServiceHTTPMiddleware, settings=resolved_settings)
-
-    from linearml_core.auth import api_key_matches
-    from linearml_core.metrics import add_metrics_route
-
     def _extract_token(
         authorization: str | None,
         x_api_key: str | None,
@@ -174,7 +158,93 @@ def create_app(
     parse_auth = [Depends(require_api_key)]
     admin_auth = [Depends(require_admin_api_key)]
     metrics_deps = parse_auth if resolved_settings.api_key else None
-    add_metrics_route(app, service="linearml-resume", dependencies=metrics_deps)
+
+    def _ready() -> dict[str, Any]:
+        # Uniform readiness gate alongside pad/erp: ready once at least one
+        # parser AND one extractor engine registered. Reuses the sync snapshot
+        # (not the async worker-cached one) since this route handler is sync.
+        # Production blocks only on spaCy blank-model fallback — Spark/lazy
+        # engines reporting unavailable/not_started must not fail the deploy gate.
+        snapshot = health_snapshot_sync()
+        engines = snapshot.engines if isinstance(snapshot.engines, dict) else None
+        fallback_active = _engines_using_fallback(engines)
+        production = is_production(resolved_settings.environment)
+        spacy_engine = engines.get("spacy-v1") if isinstance(engines, dict) else None
+        spacy_blank = isinstance(spacy_engine, Mapping) and (
+            spacy_engine.get("fallback") is True
+            or spacy_engine.get("using_fallback") is True
+            or spacy_engine.get("using_fallback_model") is True
+        )
+        ready = (
+            snapshot.parsers >= 1 and snapshot.extractors >= 1 and not (production and spacy_blank)
+        )
+        return {
+            "ready": ready,
+            "parsers": snapshot.parsers,
+            "extractors": snapshot.extractors,
+            "degraded": snapshot.status == "degraded" or fallback_active,
+            "fallback": fallback_active,
+            "status": snapshot.status,
+            "engines": snapshot.engines,
+        }
+
+    app = create_service_app(
+        service="linearml-resume",
+        title="Linear Resume Parser API",
+        version="1.0.0",
+        environment=resolved_settings.environment,
+        lifespan=lifespan,
+        max_request_bytes=None,
+        extra_middlewares=((ServiceHTTPMiddleware, {"settings": resolved_settings}),),
+        include_request_id=False,
+        include_validation_handler=False,
+        include_metrics=True,
+        metrics_dependencies=metrics_deps,
+        include_liveness=False,
+        ready=_ready,
+        manifest=ServiceManifest(
+            service="linearml-resume",
+            version="1.0.0",
+            application="resume",
+            description="Resume extraction and multi-engine parsing capabilities.",
+            owner="LinearBits",
+            capabilities=(
+                "resume.extract",
+                "resume.parse",
+                "resume.parser-catalog",
+                "resume.llm-config-management",
+            ),
+            endpoints=(
+                ServiceEndpoint(name="manifest", method="GET", path="/manifest"),
+                ServiceEndpoint(name="liveness", method="GET", path="/healthz"),
+                ServiceEndpoint(name="readiness", method="GET", path="/readyz"),
+                ServiceEndpoint(name="parsers", method="GET", path="/api/parsers"),
+                ServiceEndpoint(name="formats", method="GET", path="/api/formats"),
+                ServiceEndpoint(name="parse", method="POST", path="/api/parse"),
+                ServiceEndpoint(name="extract", method="POST", path="/api/extract"),
+                ServiceEndpoint(name="llm-configs", method="GET", path="/api/llm-configs"),
+                ServiceEndpoint(
+                    name="llm-config-upsert",
+                    method="PUT",
+                    path="/api/llm-configs/{slug}",
+                ),
+                ServiceEndpoint(
+                    name="llm-config-delete",
+                    method="DELETE",
+                    path="/api/llm-configs/{slug}",
+                ),
+                ServiceEndpoint(
+                    name="llm-config-test",
+                    method="POST",
+                    path="/api/llm-configs/{slug}/test",
+                ),
+            ),
+        ),
+    )
+    app.state.settings = resolved_settings
+    app.state.parser_registry = parser_registry
+    app.state.extractor_registry = extractor_registry
+    app.state.llm_config_store = llm_config_store
 
     @app.exception_handler(ServiceError)
     async def service_error_handler(_: Request, error: ServiceError) -> JSONResponse:
@@ -307,78 +377,6 @@ def create_app(
     @app.get("/healthz", response_model=HealthResponse, response_model_exclude_none=True)
     async def health() -> HealthResponse:
         return await health_snapshot()
-
-    def _ready() -> dict[str, Any]:
-        # Uniform readiness gate alongside pad/erp: ready once at least one
-        # parser AND one extractor engine registered. Reuses the sync snapshot
-        # (not the async worker-cached one) since this route handler is sync.
-        # Production blocks only on spaCy blank-model fallback — Spark/lazy
-        # engines reporting unavailable/not_started must not fail the deploy gate.
-        snapshot = health_snapshot_sync()
-        engines = snapshot.engines if isinstance(snapshot.engines, dict) else None
-        fallback_active = _engines_using_fallback(engines)
-        production = is_production(resolved_settings.environment)
-        spacy_engine = engines.get("spacy-v1") if isinstance(engines, dict) else None
-        spacy_blank = isinstance(spacy_engine, Mapping) and (
-            spacy_engine.get("fallback") is True
-            or spacy_engine.get("using_fallback") is True
-            or spacy_engine.get("using_fallback_model") is True
-        )
-        ready = (
-            snapshot.parsers >= 1 and snapshot.extractors >= 1 and not (production and spacy_blank)
-        )
-        return {
-            "ready": ready,
-            "parsers": snapshot.parsers,
-            "extractors": snapshot.extractors,
-            "degraded": snapshot.status == "degraded" or fallback_active,
-            "fallback": fallback_active,
-            "status": snapshot.status,
-            "engines": snapshot.engines,
-        }
-
-    add_readiness_route(app, service="linearml-resume", ready=_ready)
-    add_manifest_route(
-        app,
-        ServiceManifest(
-            service="linearml-resume",
-            version="1.0.0",
-            application="resume",
-            description="Resume extraction and multi-engine parsing capabilities.",
-            owner="LinearBits",
-            capabilities=(
-                "resume.extract",
-                "resume.parse",
-                "resume.parser-catalog",
-                "resume.llm-config-management",
-            ),
-            endpoints=(
-                ServiceEndpoint(name="manifest", method="GET", path="/manifest"),
-                ServiceEndpoint(name="liveness", method="GET", path="/healthz"),
-                ServiceEndpoint(name="readiness", method="GET", path="/readyz"),
-                ServiceEndpoint(name="parsers", method="GET", path="/api/parsers"),
-                ServiceEndpoint(name="formats", method="GET", path="/api/formats"),
-                ServiceEndpoint(name="parse", method="POST", path="/api/parse"),
-                ServiceEndpoint(name="extract", method="POST", path="/api/extract"),
-                ServiceEndpoint(name="llm-configs", method="GET", path="/api/llm-configs"),
-                ServiceEndpoint(
-                    name="llm-config-upsert",
-                    method="PUT",
-                    path="/api/llm-configs/{slug}",
-                ),
-                ServiceEndpoint(
-                    name="llm-config-delete",
-                    method="DELETE",
-                    path="/api/llm-configs/{slug}",
-                ),
-                ServiceEndpoint(
-                    name="llm-config-test",
-                    method="POST",
-                    path="/api/llm-configs/{slug}/test",
-                ),
-            ),
-        ),
-    )
 
     @app.get("/api/parsers", response_model=ParsersResponse, dependencies=parse_auth)
     async def list_parsers() -> ParsersResponse:

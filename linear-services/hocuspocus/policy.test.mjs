@@ -247,7 +247,8 @@ function upgradeRequest({ peer = '10.1.2.3', forwardedFor } = {}) {
 }
 
 test('the client address is the hop the proxy appended, never one a client wrote', () => {
-  const forwarded = (value) => clientAddress(upgradeRequest({ forwardedFor: value }));
+  const forwarded = (value) =>
+    clientAddress(upgradeRequest({ forwardedFor: value }), { trustProxyHeaders: true });
   assert.equal(forwarded('203.0.113.7'), '203.0.113.7');
   // A client may send its own X-Forwarded-For; the proxy appends the real peer.
   assert.equal(forwarded('198.51.100.1, 203.0.113.7'), '203.0.113.7');
@@ -285,7 +286,11 @@ test('the client address is the hop the proxy appended, never one a client wrote
 });
 
 test('unauthenticated sockets are capped across the relay and per address', () => {
-  const slots = createPreAuthSlots({ maxSockets: 3, maxPerAddress: 2 });
+  const slots = createPreAuthSlots({
+    maxSockets: 3,
+    maxPerAddress: 2,
+    addressOf: (req) => clientAddress(req, { trustProxyHeaders: true }),
+  });
   const first = upgradeRequest({ forwardedFor: '203.0.113.7' });
   assert.equal(slots.acquire(first), null);
   assert.equal(slots.acquire(upgradeRequest({ forwardedFor: '203.0.113.7' })), null);
@@ -303,7 +308,11 @@ test('unauthenticated sockets are capped across the relay and per address', () =
 
   // Unknown/empty-address sockets are bounded under their own cap (defaulting to
   // half of maxSockets) so they cannot starve real-IP peers out of the global pool.
-  const unknownSlots = createPreAuthSlots({ maxSockets: 10, maxPerAddress: 2 });
+  const unknownSlots = createPreAuthSlots({
+    maxSockets: 10,
+    maxPerAddress: 2,
+    addressOf: (req) => clientAddress(req, { trustProxyHeaders: true }),
+  });
   for (let i = 0; i < 5; i += 1) {
     assert.equal(unknownSlots.acquire(upgradeRequest()), null);
   }
@@ -722,6 +731,7 @@ test('a socket cannot re-authenticate in a loop, and an address only so fast', (
     addressBurst: 3,
     addressPerSecond: 1,
     now: () => clock,
+    addressOf: (req) => clientAddress(req, { trustProxyHeaders: true }),
   });
   // Close-then-Auth on one socket: every pass would be another authz call.
   const looping = upgradeRequest({ forwardedFor: '203.0.113.7' });
@@ -775,6 +785,7 @@ test('the per-address auth budget forgets idle addresses before it grows past it
     addressPerSecond: 1,
     maxAddresses: 3,
     now: () => clock,
+    addressOf: (req) => clientAddress(req, { trustProxyHeaders: true }),
   });
   const from = (address) => limit.charge(upgradeRequest({ forwardedFor: address }));
   from('203.0.113.1');
@@ -2346,10 +2357,13 @@ test('clientOwnership caps awareness frame entries, per-owner clientIDs, and per
 test('clientAddress ignores spoofed X-Forwarded-For from non-proxy peers, skips proxy hops, and unmaps uppercase ::FFFF:', () => {
   // Direct public peer: X-Forwarded-For is ignored even when trustProxyHeaders is true.
   const directSpoof = upgradeRequest({ peer: '198.51.100.9', forwardedFor: '203.0.113.7' });
-  assert.equal(clientAddress(directSpoof), '198.51.100.9');
+  assert.equal(clientAddress(directSpoof, { trustProxyHeaders: true }), '198.51.100.9');
 
   // Missing socket remoteAddress must not trust X-Forwarded-For.
-  assert.equal(clientAddress({ headers: { 'x-forwarded-for': '203.0.113.7' } }), '');
+  assert.equal(
+    clientAddress({ headers: { 'x-forwarded-for': '203.0.113.7' } }, { trustProxyHeaders: true }),
+    '',
+  );
 
   // Multi-hop internal proxy chain: walk right-to-left skipping PROXY_PEERS until first client IP.
   assert.equal(
@@ -2358,6 +2372,7 @@ test('clientAddress ignores spoofed X-Forwarded-For from non-proxy peers, skips 
         peer: '::FFFF:127.0.0.1',
         forwardedFor: '198.51.100.1, 203.0.113.7, 10.0.0.5, ::FFFF:127.0.0.1',
       }),
+      { trustProxyHeaders: true },
     ),
     '203.0.113.7',
   );
@@ -2366,7 +2381,9 @@ test('clientAddress ignores spoofed X-Forwarded-For from non-proxy peers, skips 
   assert.equal(clientAddress(upgradeRequest({ peer: '::FFFF:198.51.100.9' })), '198.51.100.9');
   assert.equal(clientAddress(upgradeRequest({ peer: '::FFFF:127.0.0.1' })), '');
   assert.equal(
-    clientAddress(upgradeRequest({ peer: '10.1.2.3', forwardedFor: '::FFFF:203.0.113.9' })),
+    clientAddress(upgradeRequest({ peer: '10.1.2.3', forwardedFor: '::FFFF:203.0.113.9' }), {
+      trustProxyHeaders: true,
+    }),
     '203.0.113.9',
   );
   // All-proxy XFF chain yields '' rather than bucketing every user under an internal proxy IP.

@@ -244,7 +244,7 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := h.profiles.ProfileByID(ctx, grant.ProfileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "account verification temporarily unavailable")
 		return
 	}
 	if p == nil || p.ID != grant.ProfileID || p.IsAnonymous || p.AccountStatus == "suspended" {
@@ -314,7 +314,7 @@ func (h *Handler) bearerGrant(w http.ResponseWriter, r *http.Request) (*TokenGra
 		return nil, false
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "token lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "token lookup failed")
 		return nil, false
 	}
 	if grant == nil {

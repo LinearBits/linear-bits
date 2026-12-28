@@ -3,15 +3,15 @@ package ext_study_journal
 import (
 	"context"
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/shared/pgkit"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -50,14 +50,6 @@ type Store interface {
 	Ping(ctx context.Context) error
 }
 
-func parseUUID(id string) (pgtype.UUID, error) {
-	var uid pgtype.UUID
-	if err := uid.Scan(id); err != nil {
-		return uid, fmt.Errorf("invalid uuid: %w", err)
-	}
-	return uid, nil
-}
-
 // Repository backs Store with PostgreSQL over learn.ext_study_journal_entries.
 type Repository struct {
 	pool *pgxpool.Pool
@@ -80,7 +72,7 @@ func (r *Repository) Ping(ctx context.Context) error {
 }
 
 func (r *Repository) List(ctx context.Context, profileID string, itemID string) ([]Entry, error) {
-	uid, err := parseUUID(profileID)
+	uid, err := pgkit.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
@@ -124,12 +116,12 @@ order by updated_at desc`, uid)
 
 // SearchEntries returns entries matching query across item_id, takeaway, or invariant_note.
 func (r *Repository) SearchEntries(ctx context.Context, profileID string, query string, limit int) ([]Entry, error) {
-	uid, err := parseUUID(profileID)
+	uid, err := pgkit.ParseUUID(profileID)
 	if err != nil {
 		return nil, err
 	}
 	q := strings.TrimSpace(query)
-	if len([]rune(q)) < 2 {
+	if utf8.RuneCountInString(q) < 2 {
 		return nil, nil
 	}
 	if limit <= 0 || limit > 50 {
@@ -161,7 +153,7 @@ limit $3`, uid, pattern, limit)
 }
 
 func (r *Repository) Upsert(ctx context.Context, profileID string, input UpsertInput) (Entry, error) {
-	uid, err := parseUUID(profileID)
+	uid, err := pgkit.ParseUUID(profileID)
 	if err != nil {
 		return Entry{}, err
 	}
@@ -218,7 +210,7 @@ returning item_id, language, takeaway, invariant_note, verified_solves, created_
 }
 
 func (r *Repository) Delete(ctx context.Context, profileID string, itemID string) error {
-	uid, err := parseUUID(profileID)
+	uid, err := pgkit.ParseUUID(profileID)
 	if err != nil {
 		return err
 	}
@@ -235,14 +227,11 @@ where profile_id = $1 and item_id = $2`, uid, itemID)
 }
 
 func (r *Repository) IncrementVerifiedSolve(ctx context.Context, profileID string, itemID string, language string) error {
-	uid, err := parseUUID(profileID)
+	uid, err := pgkit.ParseUUID(profileID)
 	if err != nil {
 		return err
 	}
-	language = strings.TrimSpace(strings.ReplaceAll(language, "\x00", ""))
-	if len(language) > 48 {
-		language = language[:48]
-	}
+	language = textutil.ClipRunes(strings.TrimSpace(strings.ReplaceAll(language, "\x00", "")), maxLanguageChars)
 	_, err = r.pool.Exec(ctx, `
 update learn.ext_study_journal_entries
 set verified_solves = verified_solves + 1,
@@ -283,7 +272,7 @@ func (m *MemoryStore) List(_ context.Context, profileID string, itemID string) (
 
 func (m *MemoryStore) SearchEntries(_ context.Context, profileID string, query string, limit int) ([]Entry, error) {
 	q := strings.ToLower(strings.TrimSpace(query))
-	if q == "" {
+	if utf8.RuneCountInString(q) < 2 {
 		return nil, nil
 	}
 	if limit <= 0 || limit > 50 {
@@ -360,7 +349,7 @@ func (m *MemoryStore) IncrementVerifiedSolve(_ context.Context, profileID string
 	}
 	entry.VerifiedSolves++
 	if entry.Language == "" && language != "" {
-		entry.Language = language
+		entry.Language = textutil.ClipRunes(strings.TrimSpace(strings.ReplaceAll(language, "\x00", "")), maxLanguageChars)
 	}
 	entry.UpdatedAt = time.Now().UTC()
 	bucket[itemID] = entry

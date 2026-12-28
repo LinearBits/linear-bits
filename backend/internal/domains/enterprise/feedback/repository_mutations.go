@@ -21,6 +21,7 @@ func (r *Repository) Update(ctx context.Context, id string, patch Patch, actorID
 func updateFeedback(ctx context.Context, q feedbackRowQueryer, id string, patch Patch, actorID string) (*Item, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID matches no submission
 		return nil, nil
 	}
 	tid := database.PgUUIDString(uid)
@@ -196,6 +197,7 @@ func (r *Repository) UpdateWithAdminAudit(
 func (r *Repository) Delete(ctx context.Context, id string) (bool, error) {
 	uid, err := database.ParseUUID(id)
 	if err != nil {
+		//nolint:nilerr // malformed UUID deletes no submission
 		return false, nil
 	}
 	tid := database.PgUUIDString(uid)

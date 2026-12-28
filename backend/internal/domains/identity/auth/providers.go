@@ -176,27 +176,27 @@ func (s *Handler) startOAuth(w http.ResponseWriter, r *http.Request, provider, n
 	}
 	state, err := randomURLToken(32)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, name+" sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, name+" sign-in failed")
 		return
 	}
 	nonce, err := randomURLToken(32)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, name+" sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, name+" sign-in failed")
 		return
 	}
 	verifier, err := randomURLToken(48)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, name+" sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, name+" sign-in failed")
 		return
 	}
 	binding, err := randomURLToken(32)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, name+" sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, name+" sign-in failed")
 		return
 	}
 	verifierEnc, err := s.oauthCipher.Encrypt(verifier, state)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, name+" sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, name+" sign-in failed")
 		return
 	}
 	profileID := s.currentAuthenticatedProfileID(r)
@@ -206,7 +206,7 @@ func (s *Handler) startOAuth(w http.ResponseWriter, r *http.Request, provider, n
 		PKCEVerifierEnc: verifierEnc, ReturnOrigin: returnOrigin, ReturnTo: returnTo,
 		ExpiresAt: time.Now().UTC().Add(googleOAuthStateTTL), Native: native,
 	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, name+" sign-in failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, name+" sign-in failed")
 		return
 	}
 	s.sessions.Put(r.Context(), oauthBindingKey, binding)
@@ -222,7 +222,7 @@ func (s *Handler) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	identity, err := s.google.Exchange(r.Context(), callback.code, callback.verifier)
 	if err != nil {
-		slog.Warn("auth: Google code exchange failed", "error", err)
+		slog.WarnContext(r.Context(), "auth: Google code exchange failed", "error", err)
 		s.redirectOAuthResult(w, r, callback.state, "exchange_failed")
 		return
 	}
@@ -320,7 +320,7 @@ func (s *Handler) handleGitHubCallback(w http.ResponseWriter, r *http.Request) {
 	}
 	identity, err := s.github.Exchange(r.Context(), callback.code, callback.verifier)
 	if err != nil {
-		slog.Warn("auth: GitHub code exchange failed", "error", err)
+		slog.WarnContext(r.Context(), "auth: GitHub code exchange failed", "error", err)
 		s.redirectOAuthResult(w, r, callback.state, "exchange_failed")
 		return
 	}
@@ -357,7 +357,7 @@ func (s *Handler) finishOAuthCallback(w http.ResponseWriter, r *http.Request, ca
 		return
 	}
 	if err != nil || p == nil {
-		slog.Error("auth: external identity sign-in failed", "provider", identity.Provider, "error", err)
+		slog.ErrorContext(r.Context(), "auth: external identity sign-in failed", "provider", identity.Provider, "error", err)
 		s.redirectOAuthResult(w, r, state, "server_error")
 		return
 	}

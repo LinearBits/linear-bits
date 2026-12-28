@@ -148,7 +148,7 @@ func (h *Handler) handleStanding(w http.ResponseWriter, r *http.Request) {
 	}
 	ev, err := h.standing(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "evidence failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "evidence failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, ev)
@@ -188,7 +188,7 @@ func (h *Handler) handleClaim(w http.ResponseWriter, r *http.Request) {
 	// certificate_claims again only to re-sign the same credential.
 	held, heldStatus, isHeld, err := h.mint.HeldCertification(r.Context(), p.ID, cert.ID, cert.Version)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "credential lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "credential lookup failed")
 		return
 	}
 	if isHeld && heldStatus == StatusRevoked {
@@ -209,7 +209,7 @@ func (h *Handler) handleClaim(w http.ResponseWriter, r *http.Request) {
 
 	ev, err := h.standing(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "evidence failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "evidence failed")
 		return
 	}
 	if !cert.Eligible(ev) {
@@ -229,7 +229,7 @@ func (h *Handler) handleClaim(w http.ResponseWriter, r *http.Request) {
 		allowance, allowed, known, err := h.engine.SpendAllowance(r.Context(), opts,
 			entitlementkit.MeterCertificateClaims, 1, "certificate_claim", ref, time.Now())
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "certificate allowance unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "certificate allowance unavailable")
 			return
 		}
 		if known && !allowed {

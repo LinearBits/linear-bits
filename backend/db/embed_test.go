@@ -75,20 +75,18 @@ func TestPlatformDailyReportRegistrationMigrationContract(t *testing.T) {
 }
 
 func TestOneClickUnsubscribeMigrationContract(t *testing.T) {
-	for _, rel := range []string{"migrations/platform/001_platform_schema.sql", "migrations/jobs/001_jobs_schema.sql"} {
-		data, err := fs.ReadFile(Migrations, rel)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, fragment := range [][]byte{
-			[]byte("list_unsubscribe_url text"),
-			[]byte("notification_email_outbox_list_unsubscribe_url_check"),
-			[]byte(`"left"(list_unsubscribe_url, 8) = 'https://'::text`),
-			[]byte("length(list_unsubscribe_url) >= 12) AND (length(list_unsubscribe_url) <= 2048"),
-		} {
-			if !bytes.Contains(data, fragment) {
-				t.Fatalf("%s is missing %q", rel, fragment)
-			}
+	data, err := fs.ReadFile(Migrations, "migrations/platform/001_platform_schema.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, fragment := range [][]byte{
+		[]byte("list_unsubscribe_url text"),
+		[]byte("notification_email_outbox_list_unsubscribe_url_check"),
+		[]byte(`"left"(list_unsubscribe_url, 8) = 'https://'::text`),
+		[]byte("length(list_unsubscribe_url) >= 12) AND (length(list_unsubscribe_url) <= 2048"),
+	} {
+		if !bytes.Contains(data, fragment) {
+			t.Fatalf("migrations/platform/001_platform_schema.sql is missing %q", fragment)
 		}
 	}
 }

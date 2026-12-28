@@ -302,3 +302,18 @@ func setProfileRole(t *testing.T, svc *Service, profileID, role string) {
 	}
 	svc.auth.InvalidateAuthCache(profileID)
 }
+
+// setProfileAdmin grants the unrestricted owner role to integration fixtures
+// that exercise admin-gated endpoints across multiple modules.
+func setProfileAdmin(t *testing.T, svc *Service, profileID string) {
+	t.Helper()
+	if svc == nil || svc.Database() == nil {
+		t.Fatal("setProfileAdmin: service database unavailable")
+	}
+	_, err := svc.Database().Pool().Exec(context.Background(),
+		`insert into identity.user_roles (user_id, role) values ($1::uuid, 'owner')
+		 on conflict (user_id) do update set role = 'owner'`, profileID)
+	if err != nil {
+		t.Fatalf("setProfileAdmin: %v", err)
+	}
+}

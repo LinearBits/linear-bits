@@ -96,6 +96,14 @@ describe('proxy path traversal rejection and authenticated cache-control', () =>
       });
       assert.equal(authed.status, 200);
       assert.equal(authed.headers['cache-control'], 'private, no-store');
+
+      // Internal service-to-service endpoints must never be reachable through the public web proxy.
+      upstreamHits = 0;
+      for (const internalPath of ['/api/internal', '/api/internal/v1/auth/resolve-session']) {
+        const res = await rawRequest(proxyAddr.port, internalPath);
+        assert.equal(res.status, 404, internalPath);
+      }
+      assert.equal(upstreamHits, 0);
     } finally {
       proxy.close();
       upstream.close();

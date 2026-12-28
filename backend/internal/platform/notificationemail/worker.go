@@ -90,7 +90,7 @@ func (w *Worker) Run(ctx context.Context) {
 		return
 	}
 	telemetry.Event(ctx, "worker.notification_email.lifecycle", "state", "started")
-	slog.Info("notificationemail: worker started")
+	slog.InfoContext(ctx, "notificationemail: worker started")
 	w.runPass(ctx)
 	ticker := time.NewTicker(workerPollInterval)
 	defer ticker.Stop()
@@ -98,7 +98,7 @@ func (w *Worker) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			telemetry.Event(ctx, "worker.notification_email.lifecycle", "state", "stopped")
-			slog.Info("notificationemail: worker stopped")
+			slog.InfoContext(ctx, "notificationemail: worker stopped")
 			return
 		case <-ticker.C:
 			w.runPass(ctx)
@@ -453,6 +453,7 @@ func (s *postgresStore) Reevaluate(
 	if err != nil {
 		// Malformed stored timezone or quiet-hours preferences must not fail
 		// Reevaluate and wedge the outbox pass in an infinite Defer loop.
+		//nolint:nilerr // malformed preference must not wedge outbox in Defer loop
 		return deliverNow, time.Time{}, nil
 	}
 	if next.After(now.Add(time.Second)) {

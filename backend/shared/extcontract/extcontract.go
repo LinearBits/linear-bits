@@ -1,11 +1,14 @@
 // Package extcontract defines stable, host-internal-free interfaces for
-// out-of-tree Go extension modules (for example ../linear-extensions/modules/study-journal/backend)
-// so extension repositories never import github.com/LinearBits/linear-bits/internal/*.
+// out-of-tree Go extension modules so extension repositories never import
+// github.com/LinearBits/linear-bits/internal/*.
 package extcontract
 
 import (
 	"context"
+	"io/fs"
 	"net/http"
+
+	"github.com/LinearBits/linear-bits/shared/mcp"
 )
 
 // Viewer identifies the authenticated caller resolved by the host session layer.
@@ -40,6 +43,69 @@ type LessonCompletedEvent struct {
 type LearningEventSubscriber interface {
 	SubscribeProblemVerified(subscriber string, fn func(context.Context, ProblemVerifiedEvent))
 	SubscribeLessonCompleted(subscriber string, fn func(context.Context, LessonCompletedEvent))
+}
+
+// EventEnvelope carries a generic topic-based domain event to extensions.
+type EventEnvelope struct {
+	Topic    string
+	ActorID  string
+	EntityID string
+	Payload  map[string]any
+}
+
+// EventSubscriber is an optional interface for extensions subscribing to
+// arbitrary platform topics beyond learning events.
+type EventSubscriber interface {
+	Topics() []string
+	HandleEvent(ctx context.Context, ev EventEnvelope)
+}
+
+// MigrationProvider is an optional interface allowing extensions to ship and
+// own their own SQL migrations directory (`<module>/*.sql`).
+type MigrationProvider interface {
+	MigrationModule() string
+	Migrations() fs.FS
+}
+
+// PrivacyTableRule describes how GDPR erasure/export handles one table owned by
+// an extension module.
+type PrivacyTableRule struct {
+	Table       string
+	OwnerColumn string
+	Action      string // "delete", "anonymize", "ignore"
+	ExportKey   string
+	ExportSQL   string
+}
+
+// PrivacyProvider is an optional interface allowing extensions to declare their
+// own GDPR erasure and portability rules without editing core domain packages.
+type PrivacyProvider interface {
+	PrivacyTables() []PrivacyTableRule
+}
+
+// FlagSpec describes a feature flag owned by an extension module.
+type FlagSpec struct {
+	Key            string
+	Label          string
+	Description    string
+	DefaultEnabled bool
+}
+
+// FlagProvider is an optional interface allowing extensions to declare flags.
+type FlagProvider interface {
+	FeatureFlags() []FlagSpec
+}
+
+// EntitlementChecker allows extensions to check plan entitlements without
+// importing core billing/entitlement packages.
+type EntitlementChecker interface {
+	HasEntitlement(ctx context.Context, profileID, flag string) bool
+}
+
+// MCPProvider is an optional interface allowing extensions to contribute tools
+// to the platform MCP server.
+type MCPProvider interface {
+	MCPTools(ctx context.Context, actor *mcp.Actor) []mcp.Tool
 }
 
 // SearchHit is one ranked search result contributed by a module implementing app.SearchableModule.

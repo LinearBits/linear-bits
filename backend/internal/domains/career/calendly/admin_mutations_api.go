@@ -31,7 +31,7 @@ func (h *Handler) handleAdminAvailability(w http.ResponseWriter, r *http.Request
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "availability query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "availability query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

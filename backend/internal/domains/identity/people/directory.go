@@ -175,7 +175,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	}
 	page, more, err := h.listProfiles(r.Context(), escapeLike(q), cursor, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list people failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list people failed")
 		return
 	}
 	ids := make([]string, len(page))
@@ -187,7 +187,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	if h.jobs != nil && len(ids) > 0 {
 		memberships, ok, err := h.jobs.EmployerMemberships(r.Context(), ids)
 		if err != nil {
-			slog.Warn("people: employer memberships failed", "error", err)
+			slog.WarnContext(r.Context(), "people: employer memberships failed", "error", err)
 		} else if ok {
 			for i := range page {
 				if m := memberships[page[i].ProfileID]; m != nil {
@@ -200,7 +200,7 @@ func (h *Handler) handleList(w http.ResponseWriter, r *http.Request) {
 	if erpVisible && len(refs) > 0 {
 		accounts, err := h.erp.AccountsForPeople(r.Context(), refs)
 		if err != nil {
-			slog.Warn("people: erp accounts failed", "error", err)
+			slog.WarnContext(r.Context(), "people: erp accounts failed", "error", err)
 			erpVisible = false
 		} else {
 			for i := range page {
@@ -248,7 +248,7 @@ func (h *Handler) handleDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	person, found, err := h.profileByID(r.Context(), profileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "load person failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "load person failed")
 		return
 	}
 	if !found {
@@ -261,7 +261,7 @@ func (h *Handler) handleDetail(w http.ResponseWriter, r *http.Request) {
 	if erpVisible && presence.ERP.Available {
 		byProfile, err := h.erp.AccountsForPeople(r.Context(), []PersonRef{{ProfileID: profileID, VerifiedEmail: person.verifiedEmail}})
 		if err != nil {
-			slog.Warn("people: erp accounts failed", "error", err)
+			slog.WarnContext(r.Context(), "people: erp accounts failed", "error", err)
 		}
 		accounts = byProfile[profileID]
 		if accounts == nil {

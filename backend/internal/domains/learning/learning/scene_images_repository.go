@@ -161,7 +161,7 @@ where sha256 = $1`, img.SHA256))
 update learn.memory_scene_images
 set storage_key = $2, data = null
 where sha256 = $1 and storage_key is null`, img.SHA256, *storageKey); updErr != nil {
-				slog.Warn("learning: failed to release legacy scene image bytea", "sha256", img.SHA256, "error", updErr)
+				slog.WarnContext(ctx, "learning: failed to release legacy scene image bytea", "sha256", img.SHA256, "error", updErr)
 			}
 		}
 		if err := tx.Commit(ctx); err != nil {
@@ -225,7 +225,7 @@ where sha256 = $1`, sha256), &storageKey, &data)
 			return img, nil
 		}
 		if len(data) > 0 {
-			slog.Warn("learning: scene image bucket read failed; falling back to legacy DB bytes",
+			slog.WarnContext(ctx, "learning: scene image bucket read failed; falling back to legacy DB bytes",
 				"sha256", img.SHA256, "error", loadErr)
 			img.Data = data
 			return img, nil

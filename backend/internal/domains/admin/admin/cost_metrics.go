@@ -174,9 +174,9 @@ func (h *Handler) costMetrics(ctx context.Context, ops *opsSnapshot) costMetrics
 		openAI, errAI = aispend.MonthToDateCostCents(ctx, h.db.Pool())
 		errMail = h.db.Pool().QueryRow(ctx, costMailSendsQuery).Scan(&sends)
 		if errAI != nil {
-			slog.Warn("admin: cost usage ai query failed", "error", errAI)
+			slog.WarnContext(ctx, "admin: cost usage ai query failed", "error", errAI)
 		} else if errMail != nil {
-			slog.Warn("admin: cost usage mail query failed", "error", errMail)
+			slog.WarnContext(ctx, "admin: cost usage mail query failed", "error", errMail)
 		} else {
 			usageAvailable = true
 		}

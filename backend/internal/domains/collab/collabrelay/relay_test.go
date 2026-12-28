@@ -137,7 +137,7 @@ func TestMountProxiesCollabAndFailsReadyzWhenDown(t *testing.T) {
 		if err != nil {
 			return
 		}
-		defer conn.CloseNow()
+		defer func() { _ = conn.CloseNow() }()
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
 		kind, msg, err := conn.Read(ctx)
@@ -162,7 +162,7 @@ func TestMountProxiesCollabAndFailsReadyzWhenDown(t *testing.T) {
 	if err != nil {
 		t.Fatalf("dial /collab: %v", err)
 	}
-	defer conn.CloseNow()
+	defer func() { _ = conn.CloseNow() }()
 	payload := []byte("canvas")
 	if err := conn.Write(ctx, websocket.MessageText, payload); err != nil {
 		t.Fatalf("write: %v", err)

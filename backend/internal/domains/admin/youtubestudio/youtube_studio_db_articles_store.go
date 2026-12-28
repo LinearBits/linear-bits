@@ -365,7 +365,7 @@ func (h *Handler) ensureArticlesSeeded(ctx context.Context) error {
 			continue
 		}
 		if err := h.upsertArticleDB(ctx, a); err != nil {
-			slog.Warn("admin: youtube studio article seed failed", "slug", a.Slug, "error", err)
+			slog.WarnContext(ctx, "admin: youtube studio article seed failed", "slug", a.Slug, "error", err)
 			if upsertErr == nil {
 				upsertErr = err
 			}

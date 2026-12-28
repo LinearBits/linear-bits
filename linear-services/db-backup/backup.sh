@@ -17,6 +17,7 @@
 #   BACKUP_KEEP_LAST       default 7; prune only after a successful replacement
 #   BACKUP_HEARTBEAT_URL   Better Stack heartbeat; <url>/fail is pinged on error
 #   BACKUP_PREFIX          default postgres
+#   BACKUP_ARCHIVE_PREFIX  default linear-pad (slug for archive filenames/pruning)
 # -E: the ERR trap must also fire for a failure inside a function (aws_s3,
 # heartbeat), or that failure exits through set -e without the /fail ping.
 set -Eeuo pipefail
@@ -25,6 +26,8 @@ set -Eeuo pipefail
 : "${BACKUP_S3_BUCKET:?BACKUP_S3_BUCKET is required}"
 : "${BACKUP_S3_ENDPOINT:?BACKUP_S3_ENDPOINT is required}"
 : "${BACKUP_AGE_RECIPIENT:?BACKUP_AGE_RECIPIENT is required}"
+: "${AWS_ACCESS_KEY_ID:?AWS_ACCESS_KEY_ID is required}"
+: "${AWS_SECRET_ACCESS_KEY:?AWS_SECRET_ACCESS_KEY is required}"
 
 if [[ ! "$BACKUP_S3_ENDPOINT" =~ ^https://[^[:space:]]+$ ]]; then
   echo "BACKUP_S3_ENDPOINT must use https://" >&2
@@ -47,7 +50,23 @@ PREFIX="${BACKUP_PREFIX:-postgres}"
 while [[ "$PREFIX" == /* ]]; do PREFIX="${PREFIX#/}"; done
 while [[ "$PREFIX" == */ ]]; do PREFIX="${PREFIX%/}"; done
 PREFIX="${PREFIX:-postgres}"
+if [[ "$PREFIX" == *".."* || "$PREFIX" == *"//"* || "$PREFIX" =~ [[:space:]] ]]; then
+  echo "BACKUP_PREFIX must not contain '..', '//', or whitespace" >&2
+  exit 1
+fi
+ARCHIVE_PREFIX="${BACKUP_ARCHIVE_PREFIX:-linear-pad}"
+if [[ ! "$ARCHIVE_PREFIX" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+  echo "BACKUP_ARCHIVE_PREFIX must match ^[a-z0-9][a-z0-9-]*$" >&2
+  exit 1
+fi
 HEARTBEAT="${BACKUP_HEARTBEAT_URL:-}"
+if [[ -n "$HEARTBEAT" ]]; then
+  while [[ "$HEARTBEAT" == */ ]]; do HEARTBEAT="${HEARTBEAT%/}"; done
+  if [[ ! "$HEARTBEAT" =~ ^https://[^/[:space:]?#[:cntrl:]]+(/[^[:space:]?#[:cntrl:]]*)?$ ]]; then
+    echo "BACKUP_HEARTBEAT_URL must use https:// with a host and without query strings or fragments" >&2
+    exit 1
+  fi
+fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_ID="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 STAGING_URI=""
@@ -68,7 +87,7 @@ on_error() {
   # With -E a failing command substitution runs the trap in its subshell too;
   # leave the report to the parent, whose own assignment fails next.
   (( BASH_SUBSHELL == 0 )) || exit 1
-  trap - ERR
+  trap - ERR TERM INT
   log "backup FAILED at line $1"
   if [[ "$STAGING_UPLOAD" == true ]]; then
     aws_s3 rm "$STAGING_URI" --only-show-errors || log "could not remove the staging upload"
@@ -77,13 +96,14 @@ on_error() {
   exit 1
 }
 trap 'on_error $LINENO' ERR
+trap 'on_error signal' TERM INT
 
 # with_database <url> <program> [arguments]: the URL never reaches an argument list.
 with_database() {
   # libpq treats PGDATABASE as a database name, not a connection URI.
   local database_url="$1"
   shift
-  DUMP_URL="$database_url" python3 - "$@" <<'PYTHON'
+  DUMP_URL="$database_url" env -u AWS_ACCESS_KEY_ID -u AWS_SECRET_ACCESS_KEY -u AWS_SESSION_TOKEN python3 -c '
 import os
 import sys
 from urllib.parse import parse_qsl, unquote, urlsplit
@@ -108,7 +128,7 @@ except (KeyError, ValueError):
 for name in ("DATABASE_URL", "BACKUP_LEGACY_JOBS_DATABASE_URL"):
     os.environ.pop(name, None)
 os.execvp(sys.argv[1], sys.argv[1:])
-PYTHON
+' "$@"
 }
 
 # Dumps omit ownership/ACLs (--no-owner --no-acl). After restoring into a fresh
@@ -122,17 +142,19 @@ dump_database() {
 # database that cannot take the row only costs the warning, never the backup.
 report_backup() {
   local name="$1" size="$2" started="$3"
-  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -q -c "SET search_path TO erp, public;
-    INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
-    VALUES ('hosted', to_timestamp(${started}), now(), true, false, ${size}, '${name}')" >/dev/null \
+  with_database "$DATABASE_URL" psql -v ON_ERROR_STOP=1 -v started="$started" -v size="$size" -v name="$name" -q <<'SQL' >/dev/null \
     || log "the app could not be told about this backup"
+SET search_path TO erp, public;
+INSERT INTO backup_runs (source, started_at, finished_at, ok, read_back, size_bytes, location)
+VALUES ('hosted', to_timestamp(:'started'::bigint), now(), true, false, :'size'::bigint, :'name');
+SQL
 }
 
 backup_database() {
   local database_url="$1" prefix="$2"
   local key s3_uri size listing name started pruned=0 kept=0
   started="$(date -u +%s)"
-  key="${prefix}/linear-pad-${STAMP}-${RUN_ID}.dump.age"
+  key="${prefix}/${ARCHIVE_PREFIX}-${STAMP}-${RUN_ID}.dump.age"
   s3_uri="s3://${BACKUP_S3_BUCKET}/${key}"
   STAGING_URI="${s3_uri}.pending"
 
@@ -158,7 +180,7 @@ backup_database() {
   # Never age out the sole backup: prune only after its replacement is published.
   listing="$(aws_s3 ls "s3://${BACKUP_S3_BUCKET}/${prefix}/")"
   while read -r name; do
-    [[ "$name" =~ ^linear-pad-[0-9]{8}T[0-9]{6}Z(-[0-9a-f]{16})?\.dump\.age$ ]] || continue
+    [[ "$name" =~ ^${ARCHIVE_PREFIX}-[0-9]{8}T[0-9]{6}Z(-[0-9a-f]{16})?\.dump\.age$ ]] || continue
     if (( kept < KEEP_LAST )); then
       kept=$((kept + 1))
       continue

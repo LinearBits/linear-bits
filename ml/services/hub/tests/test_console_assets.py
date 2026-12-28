@@ -43,17 +43,23 @@ class ConsoleAssetContractTests(unittest.TestCase):
     def setUpClass(cls) -> None:
         cls.html = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
         cls.css = _read_css_bundle(STATIC_DIR / "app.css")
-        cls.js = (STATIC_DIR / "app.js").read_text(encoding="utf-8")
         cls.parser = ConsoleHTMLParser()
         cls.parser.feed(cls.html)
         cls.parser.close()
-
-    def test_html_uses_only_local_runtime_assets(self) -> None:
-        scripts = [
-            attrs.get("src")
-            for tag, attrs in self.parser.elements
+        cls.script_urls = [
+            attrs["src"]
+            for tag, attrs in cls.parser.elements
             if tag == "script" and attrs.get("src")
         ]
+        cls.js_parts = [
+            (STATIC_DIR / url.removeprefix("./static/")).read_text(encoding="utf-8")
+            for url in cls.script_urls
+            if url.startswith("./static/") and url.endswith(".js")
+        ]
+        cls.js = "\n".join(cls.js_parts)
+
+    def test_html_uses_only_local_runtime_assets(self) -> None:
+        scripts = self.script_urls
         stylesheets = [
             attrs.get("href")
             for tag, attrs in self.parser.elements
@@ -62,8 +68,15 @@ class ConsoleAssetContractTests(unittest.TestCase):
             and attrs.get("href")
         ]
 
-        self.assertIn("/static/app.js", scripts)
-        self.assertIn("/static/app.css", stylesheets)
+        expected_scripts = [
+            "./static/app-format.js",
+            "./static/app-render.js",
+            "./static/app.js",
+        ]
+        self.assertEqual(expected_scripts, scripts)
+        self.assertIn("./static/app.css", stylesheets)
+        for url in scripts:
+            self.assertTrue((STATIC_DIR / url.removeprefix("./static/")).is_file(), url)
 
         runtime_urls = [url for url in [*scripts, *stylesheets] if url]
         for url in runtime_urls:
@@ -132,6 +145,14 @@ class ConsoleAssetContractTests(unittest.TestCase):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, self.js)
         self.assertNotRegex(self.js, r"\beval\s*\(")
+
+    def test_javascript_files_respect_line_cap(self) -> None:
+        js_files = sorted(STATIC_DIR.glob("*.js"))
+        self.assertTrue(js_files)
+        for path in js_files:
+            loc = len(path.read_text(encoding="utf-8").splitlines())
+            with self.subTest(file=path.name, loc=loc):
+                self.assertLessEqual(loc, 600, f"{path.name} has {loc} LOC (> 600)")
 
     def test_every_literal_dom_id_query_exists_in_html(self) -> None:
         selector_ids = set(

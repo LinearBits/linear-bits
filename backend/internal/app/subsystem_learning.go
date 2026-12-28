@@ -161,11 +161,11 @@ func openLearningAndContent(
 			return nil, fmt.Errorf("runner attestation v2: %w", err)
 		}
 		if !learningHandler.RunAttestationV2Configured() {
-			slog.Warn("app: runner attestation v2 keys unset — challenge/result routes refuse writes during rollout")
+			slog.WarnContext(ctx, "app: runner attestation v2 keys unset — challenge/result routes refuse writes during rollout")
 		}
 		learningHandler.ConfigureRunnerSessionSecret(cfg.RunnerSessionSecret)
 		if !learningHandler.RunnerSessionSecretConfigured() {
-			slog.Warn("app: RUNNER_SESSION_SECRET unset — metered code execution disabled (POST /api/learning/run-token answers 503)")
+			slog.WarnContext(ctx, "app: RUNNER_SESSION_SECRET unset — metered code execution disabled (POST /api/learning/run-token answers 503)")
 		}
 	}
 	learningHandler.ConfigureRunCeiling(learning.NewRunMintStore(db), cfg.RunCeiling.PerUserMax, cfg.RunCeiling.GlobalMax)

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import inspect
 import logging
+import re
 import secrets
 import threading
 from collections.abc import Mapping, Sequence
@@ -72,7 +73,11 @@ class ServiceHTTPMiddleware:
                 response_headers["x-request-id"] = request_id
                 if origin_is_allowed:
                     response_headers["access-control-allow-origin"] = origin
-                    response_headers["vary"] = "Origin"
+                    existing_vary = response_headers.get("vary", "")
+                    vary_values = [v.strip() for v in existing_vary.split(",") if v.strip()]
+                    if not any(v.lower() == "origin" for v in vary_values):
+                        vary_values.append("Origin")
+                    response_headers["vary"] = ", ".join(vary_values)
                     response_headers["access-control-allow-methods"] = (
                         "GET, POST, PUT, DELETE, OPTIONS"
                     )
@@ -120,27 +125,38 @@ class ServiceHTTPMiddleware:
             return
 
         limit, error_code, error_message = route_limit
-        content_length = headers.get("content-length")
-        if content_length:
-            try:
-                announced_size = int(content_length)
-            except ValueError:
+        declared_lengths = headers.getlist("content-length")
+        if declared_lengths:
+            parsed_lengths: set[int] = set()
+            for raw in declared_lengths:
+                trimmed = raw.strip(" \t")
+                if not re.fullmatch(r"[0-9]+", trimmed) or len(trimmed) > 32:
+                    response = _error_response(
+                        400,
+                        "invalid_content_length",
+                        "Content-Length must be a non-negative integer",
+                    )
+                    await response(scope, receive, send_with_headers)
+                    return
+                try:
+                    parsed_lengths.add(int(trimmed))
+                except ValueError:
+                    response = _error_response(
+                        400,
+                        "invalid_content_length",
+                        "Content-Length must be a non-negative integer",
+                    )
+                    await response(scope, receive, send_with_headers)
+                    return
+            if len(parsed_lengths) > 1:
                 response = _error_response(
                     400,
                     "invalid_content_length",
-                    "Content-Length must be an integer",
+                    "conflicting Content-Length headers",
                 )
                 await response(scope, receive, send_with_headers)
                 return
-            if announced_size < 0:
-                response = _error_response(
-                    400,
-                    "invalid_content_length",
-                    "Content-Length must not be negative",
-                )
-                await response(scope, receive, send_with_headers)
-                return
-            if announced_size > limit:
+            if next(iter(parsed_lengths)) > limit:
                 response = _error_response(413, error_code, error_message)
                 await response(scope, receive, send_with_headers)
                 return

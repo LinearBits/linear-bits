@@ -254,6 +254,7 @@ func (r *Repository) DeleteStudyList(ctx context.Context, ownerID, listID string
 	}
 	listUID, err := database.ParseUUID(listID)
 	if err != nil {
+		//nolint:nilerr // malformed list UUID affects no row
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `

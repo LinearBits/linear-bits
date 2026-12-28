@@ -3,6 +3,7 @@ package mcp
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/mcp"
@@ -49,16 +50,24 @@ func scanExternalServer(rows pgx.Rows) (externalServerWithSecret, error) {
 	rec.CachedResources = []mcp.Resource{}
 	rec.CachedPrompts = []mcp.Prompt{}
 	if len(toolsRaw) > 0 {
-		_ = json.Unmarshal(toolsRaw, &rec.CachedTools)
+		if err := json.Unmarshal(toolsRaw, &rec.CachedTools); err != nil {
+			slog.Warn("mcp: invalid cached_tools JSON", "server_id", rec.ID, "error", err)
+		}
 	}
 	if len(resRaw) > 0 {
-		_ = json.Unmarshal(resRaw, &rec.CachedResources)
+		if err := json.Unmarshal(resRaw, &rec.CachedResources); err != nil {
+			slog.Warn("mcp: invalid cached_resources JSON", "server_id", rec.ID, "error", err)
+		}
 	}
 	if len(promptsRaw) > 0 {
-		_ = json.Unmarshal(promptsRaw, &rec.CachedPrompts)
+		if err := json.Unmarshal(promptsRaw, &rec.CachedPrompts); err != nil {
+			slog.Warn("mcp: invalid cached_prompts JSON", "server_id", rec.ID, "error", err)
+		}
 	}
 	if len(infoRaw) > 0 {
-		_ = json.Unmarshal(infoRaw, &rec.ServerInfo)
+		if err := json.Unmarshal(infoRaw, &rec.ServerInfo); err != nil {
+			slog.Warn("mcp: invalid server_info JSON", "server_id", rec.ID, "error", err)
+		}
 	}
 	return rec, nil
 }
@@ -158,6 +167,7 @@ func (r *Repository) UpdateExternalServer(ctx context.Context, profileID, server
 	}
 	sid, err := database.ParseUUID(serverID)
 	if err != nil {
+		//nolint:nilerr // malformed server UUID affects no row
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `
@@ -245,6 +255,7 @@ func (r *Repository) DeleteExternalServer(ctx context.Context, profileID, server
 	}
 	sid, err := database.ParseUUID(serverID)
 	if err != nil {
+		//nolint:nilerr // malformed server UUID affects no row
 		return false, nil
 	}
 	tag, err := r.db.Pool().Exec(ctx, `

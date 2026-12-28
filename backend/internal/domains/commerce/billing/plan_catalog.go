@@ -38,7 +38,7 @@ func LoadCatalog(ctx context.Context, db *database.DB) error {
 insert into billing.plan_catalog (id, name, price_cents, description, features, sort_order)
 values ($1, $2, $3, $4, $5, $6) on conflict (id) do nothing`,
 			p.ID, p.Name, p.PriceCents, p.Description, p.Features, planSortOrder(p.ID)); err != nil {
-			slog.Warn("billing: seed plan catalog row failed", "plan", p.ID, "error", err)
+			slog.WarnContext(ctx, "billing: seed plan catalog row failed", "plan", p.ID, "error", err)
 		}
 	}
 	return nil
@@ -69,7 +69,7 @@ func StartCatalogRefreshWG(ctx context.Context, db *database.DB, wg *sync.WaitGr
 	if err := LoadCatalog(ctx, db); err == nil {
 		return
 	} else {
-		slog.Warn("billing: seed plan catalog failed", "error", err)
+		slog.WarnContext(ctx, "billing: seed plan catalog failed", "error", err)
 	}
 	run := func(ctx context.Context) {
 		t := time.NewTicker(2 * time.Minute)
@@ -80,7 +80,7 @@ func StartCatalogRefreshWG(ctx context.Context, db *database.DB, wg *sync.WaitGr
 				return
 			case <-t.C:
 				if err := LoadCatalog(ctx, db); err != nil {
-					slog.Warn("billing: seed plan catalog failed", "error", err)
+					slog.WarnContext(ctx, "billing: seed plan catalog failed", "error", err)
 					continue
 				}
 				return

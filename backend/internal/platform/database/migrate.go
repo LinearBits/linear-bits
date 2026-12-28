@@ -25,15 +25,21 @@ const MigrationsApprovedThroughEnv = migrate.ApprovedThroughEnv
 // production boot finds pending migrations the operator has not approved.
 var ErrMigrationsNotApproved = migrate.ErrNotApproved
 
-var migrationFS = mustSub(db.Migrations, "migrations")
+var coreMigrationFS = mustSub(db.Migrations, "migrations")
 
-// migrations is the embedded migration tree (backend/db/migrations).
-var migrations = migrate.Tree(migrationFS)
-
-// MigrationFiles is the embedded migration tree: Pad's, Jobs' and the ERP's
-// schema history, one file per migration.
+// MigrationFiles returns the embedded migration tree composed dynamically with
+// any sibling/extension module migration filesystems registered via
+// migrate.RegisterModuleFS (erp, jobs, study_journal).
 func MigrationFiles() fs.FS {
-	return migrationFS
+	overlays := migrate.RegisteredModuleFS()
+	if len(overlays) == 0 {
+		return coreMigrationFS
+	}
+	return migrate.ComposeFS(coreMigrationFS, overlays...)
+}
+
+func migrationRunner() *migrate.Runner {
+	return migrate.CachedTree("linear-bits-core", coreMigrationFS)
 }
 
 func mustSub(fsys fs.FS, dir string) fs.FS {
@@ -46,32 +52,32 @@ func mustSub(fsys fs.FS, dir string) fs.FS {
 
 // Migrate applies each unrecorded embedded migration once, in order.
 func Migrate(ctx context.Context, pool *pgxpool.Pool) error {
-	return migrations.Migrate(ctx, pool, MigrationApproval{})
+	return migrationRunner().Migrate(ctx, pool, MigrationApproval{})
 }
 
 // MigrateWithApproval is Migrate behind the production approval gate: when the
 // approval is required and does not cover every pending migration, it returns
 // ErrMigrationsNotApproved without applying any of them.
 func MigrateWithApproval(ctx context.Context, pool *pgxpool.Pool, approval MigrationApproval) error {
-	return migrations.Migrate(ctx, pool, approval)
+	return migrationRunner().Migrate(ctx, pool, approval)
 }
 
 // MigrateModules applies embedded migrations limited to the given schema modules.
 func MigrateModules(ctx context.Context, pool *pgxpool.Pool, approval MigrationApproval, modules []string) error {
 	if len(modules) == 0 {
-		return migrations.Migrate(ctx, pool, approval)
+		return migrationRunner().Migrate(ctx, pool, approval)
 	}
-	return migrate.TreeWithModules(migrationFS, modules).Migrate(ctx, pool, approval)
+	return migrate.TreeWithModules(MigrationFiles(), modules).Migrate(ctx, pool, approval)
 }
 
 // InspectMigrations compares the database's ledger with the embedded tree.
 func InspectMigrations(ctx context.Context, pool *pgxpool.Pool) (MigrationStatus, error) {
-	return migrations.Inspect(ctx, pool)
+	return migrationRunner().Inspect(ctx, pool)
 }
 
 // LatestMigration is the last embedded migration.
 func LatestMigration() string {
-	return migrations.Latest()
+	return migrationRunner().Latest()
 }
 
 // requireMigrated refuses to serve a schema with pending migrations. With

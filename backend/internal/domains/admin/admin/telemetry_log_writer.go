@@ -159,12 +159,12 @@ func (w *telemetryLogWriter) flush(parent context.Context, batch []telemetryLogR
 	if len(batch) > 1 && errors.As(err, &pgErr) {
 		for _, row := range batch {
 			if err := w.write(ctx, []telemetryLogRow{row}); err != nil {
-				slog.Warn("admin: telemetry log insert failed", "error", err, "event", row.EventName)
+				slog.WarnContext(parent, "admin: telemetry log insert failed", "error", err, "event", row.EventName)
 			}
 		}
 		return
 	}
-	slog.Warn("admin: telemetry log insert failed", "error", err, "rows", len(batch), "event", batch[0].EventName)
+	slog.WarnContext(parent, "admin: telemetry log insert failed", "error", err, "rows", len(batch), "event", batch[0].EventName)
 }
 
 // close stops the prune and the writer loop, then writes what is still queued

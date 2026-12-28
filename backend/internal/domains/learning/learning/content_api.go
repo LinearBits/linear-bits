@@ -151,7 +151,7 @@ func (h *Handler) filterAccessibleSimilar(
 	}
 	kinds, err := h.aiGrounding.PublicItemKindsByIDs(ctx, ids)
 	if err != nil {
-		slog.Warn("learning: similar items hidden; access could not be checked", "error", err)
+		slog.WarnContext(ctx, "learning: similar items hidden; access could not be checked", "error", err)
 		return nil, false
 	}
 	locked := h.aiItemGate.ItemsLockedForProfile(ctx, p, kinds)

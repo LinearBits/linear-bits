@@ -57,7 +57,7 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 	// Same inspection the overview's Health "Migrations up to date" uses.
 	mig, migErr := database.InspectMigrations(ctx, pool)
 	if migErr != nil {
-		slog.Warn("admin: system jobs migration inspect failed", "error", migErr)
+		slog.WarnContext(r.Context(), "admin: system jobs migration inspect failed", "error", migErr)
 		mig.LatestVersion = database.LatestMigration()
 	}
 	migrations := systemMigrationsState{
@@ -74,7 +74,7 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 	seeds := []systemSeedRow{}
 	states, seedErr := h.db.InspectSeeds(ctx)
 	if seedErr != nil {
-		slog.Warn("admin: system jobs seed inspect failed", "error", seedErr)
+		slog.WarnContext(r.Context(), "admin: system jobs seed inspect failed", "error", seedErr)
 	}
 	for _, s := range states {
 		row := systemSeedRow{Name: s.Name, Status: s.Status, RowCount: s.RowCount, ChecksumCurrent: s.ChecksumCurrent}
@@ -88,18 +88,18 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 
 	problemStats, err := h.queryProblemStatsState(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "problem stats lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "problem stats lookup failed")
 		return
 	}
 
 	reports := systemPlatformReportsState{Available: false, Runs: []systemReportRun{}, Deliveries: map[string]int64{}}
 	if t, err := h.firstExistingTable(ctx, "platform.admin_platform_report_runs"); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "jobs lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "jobs lookup failed")
 		return
 	} else if t != "" {
 		runs, deliveries, err := h.systemReportState(ctx)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "report runs lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "report runs lookup failed")
 			return
 		}
 		reports = systemPlatformReportsState{Available: true, Runs: runs, Deliveries: deliveries}
@@ -107,12 +107,12 @@ func (h *Handler) handleSystemJobs(w http.ResponseWriter, r *http.Request) {
 
 	mailBacklog, err := h.systemMailOutboxBacklog(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "mail backlog lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "mail backlog lookup failed")
 		return
 	}
 	calendlyBacklog, err := h.systemCalendlyOutboxBacklog(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "calendly backlog lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "calendly backlog lookup failed")
 		return
 	}
 
@@ -151,7 +151,7 @@ func (h *Handler) handleSystemAlerts(w http.ResponseWriter, r *http.Request) {
 	start, end := parsePagination(r)
 	hasAlerts, err := opsalert.HasAlertEventsTable(ctx, h.db.Pool())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alerts lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "alerts lookup failed")
 		return
 	}
 	if !hasAlerts {
@@ -160,17 +160,17 @@ func (h *Handler) handleSystemAlerts(w http.ResponseWriter, r *http.Request) {
 	}
 	hasAck, err := h.alertAckColumnsExist(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alerts lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "alerts lookup failed")
 		return
 	}
 	out, total, err := h.querySystemAlerts(ctx, search, hasAck, unackedOnly, start, end)
 	if err != nil {
 		var stepErr *systemOpsStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alerts list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "alerts list failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemAlertsResponse(out, total, hasAck))
@@ -200,7 +200,7 @@ func (h *Handler) handleAcknowledgeSystemAlert(w http.ResponseWriter, r *http.Re
 	ctx := r.Context()
 	hasAck, err := h.alertAckColumnsExist(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alerts lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "alerts lookup failed")
 		return
 	}
 	if !hasAck {
@@ -221,13 +221,13 @@ func (h *Handler) handleAcknowledgeSystemAlert(w http.ResponseWriter, r *http.Re
 		var stepErr *systemOpsStepError
 		if errors.As(err, &stepErr) {
 			if strings.HasPrefix(stepErr.msg, "audit write failed") {
-				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg, "key", key)
+				httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg, "key", key)
 				return
 			}
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "alert acknowledge failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "alert acknowledge failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemAlertRowResponse{Row: row})
@@ -334,7 +334,7 @@ func (h *Handler) handleSystemAISpend(w http.ResponseWriter, r *http.Request) {
 	days := parseSystemSpendDays(r.URL.Query().Get("days"))
 	hasLedger, err := aispend.HasUsageLedger(ctx, h.db.Pool())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "ai spend lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "ai spend lookup failed")
 		return
 	}
 	if !hasLedger {
@@ -343,7 +343,7 @@ func (h *Handler) handleSystemAISpend(w http.ResponseWriter, r *http.Request) {
 	}
 	out, err := h.querySystemAISpend(ctx, days)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "ai spend query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "ai spend query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemSpendListResponse{

@@ -28,10 +28,20 @@ type UserFile struct {
 	CreatedAt      time.Time
 }
 
+// UpsertResumeOriginalFile upserts a resume_original metadata row without an
+// external transaction.
+func (r *Repository) UpsertResumeOriginalFile(ctx context.Context, file UserFile) (string, error) {
+	return r.upsertResumeOriginalFile(ctx, r.db.Pool(), file)
+}
+
 // UpsertResumeOriginalFileTx upserts a resume_original metadata row inside tx
 // and returns its row ID. Returns ErrUserFileKeyOwnedElsewhere if storage_key
 // belongs to another owner.
 func (r *Repository) UpsertResumeOriginalFileTx(ctx context.Context, tx pgx.Tx, file UserFile) (string, error) {
+	return r.upsertResumeOriginalFile(ctx, tx, file)
+}
+
+func (r *Repository) upsertResumeOriginalFile(ctx context.Context, q database.DBTX, file UserFile) (string, error) {
 	uid, err := database.ParseUUID(file.OwnerProfileID)
 	if err != nil {
 		return "", err
@@ -41,7 +51,7 @@ func (r *Repository) UpsertResumeOriginalFileTx(ctx context.Context, tx pgx.Tx, 
 		purpose = "resume_original"
 	}
 	var fileID string
-	err = tx.QueryRow(ctx, `
+	err = q.QueryRow(ctx, `
 		insert into identity.user_files
 			(owner_profile_id, purpose, storage_key, file_name, content_type, size_bytes, sha256)
 		values ($1, $2, $3, $4, $5, $6, $7)
@@ -147,9 +157,19 @@ func (r *Repository) DeleteUserFile(ctx context.Context, fileID, ownerID string)
 	return err
 }
 
+// DeleteUserFileReturningKey atomically deletes one of ownerID's
+// identity.user_files rows and returns its storage key when a row was deleted.
+func (r *Repository) DeleteUserFileReturningKey(ctx context.Context, fileID, ownerID string) (string, bool, error) {
+	return r.deleteUserFileReturningKey(ctx, r.db.Pool(), fileID, ownerID)
+}
+
 // DeleteUserFileTx deletes one of ownerID's identity.user_files rows inside tx
 // and returns its storage key when a row was deleted.
 func (r *Repository) DeleteUserFileTx(ctx context.Context, tx pgx.Tx, fileID, ownerID string) (string, bool, error) {
+	return r.deleteUserFileReturningKey(ctx, tx, fileID, ownerID)
+}
+
+func (r *Repository) deleteUserFileReturningKey(ctx context.Context, q database.DBTX, fileID, ownerID string) (string, bool, error) {
 	fid, ok := database.ResourceUUID(fileID)
 	if !ok {
 		return "", false, nil
@@ -159,7 +179,7 @@ func (r *Repository) DeleteUserFileTx(ctx context.Context, tx pgx.Tx, fileID, ow
 		return "", false, err
 	}
 	var key string
-	err = tx.QueryRow(ctx, `
+	err = q.QueryRow(ctx, `
 		delete from identity.user_files
 		where id = $1 and owner_profile_id = $2
 		returning storage_key`,
@@ -248,6 +268,13 @@ func (r *Repository) ListUserFilesByPurposeBefore(
 		out = append(out, file)
 	}
 	return out, rows.Err()
+}
+
+// PurgeExpiredUserFile deletes one expired identity.user_files row idempotently.
+func (r *Repository) PurgeExpiredUserFile(ctx context.Context, fileID, purpose string, before time.Time) (bool, error) {
+	return r.LockAndPurgeUserFile(ctx, fileID, purpose, before, func(context.Context, pgx.Tx, UserFile) (bool, error) {
+		return true, nil
+	})
 }
 
 // LockAndPurgeUserFile locks a single identity.user_files row FOR UPDATE SKIP LOCKED

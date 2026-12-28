@@ -565,7 +565,7 @@ registered through the `backend/shared/erpcontract` plugin seam via
 `backend/internal/app/subsystem_erp_embedded.go`; build with `-tags no_erp` to
 compile the standalone Pad API with zero ERP code linked, see
 [ARCHITECTURE.md](ARCHITECTURE.md)) on the Pad database. Its schema is part of
-`backend/db/migrations/erp/` (and later `erp_` migrations), so the release
+`linear-erp/backend/db/migrations/erp/` (and later `erp_` migrations), so the release
 step (`server --migrate-only`) applies it with Pad's and `/readyz` reports
 it with every other module migration (controlled by `MIGRATION_MODULES`: `shop` or `all`); see [DATABASE.md](DATABASE.md#embedded-linear-erp-schema).
 In the default auto mode the ERP mounts when the database holds the `erp` schema. When it mounts, a failed
@@ -600,6 +600,15 @@ ERP is served on the one public origin under `/erp`. The API passes `APP_URL`
 (else `PUBLIC_APP_URL` / `APP_BASE_URL`) to ERP, so invitation, notification
 and welcome mail link to `<APP_URL>/erp/...`, never to per-workspace
 subdomains.
+
+## Standalone scope backends
+
+Each backend scope can also deploy independently from the parent workspace root (containing `linear-bits/`, `linear-erp/`, and `linear-job/`):
+
+- **Core / Learn (`linear-bits`)**: Set `INTERNAL_SERVICE_JWT_SECRET` (min 16 bytes) to enable `/api/internal/v1/*`. The public web proxy (`web/scripts/production-server/padApiProxy.mjs`) blocks `/api/internal` and `/api/internal/*` (`404`), so keep Core's internal endpoints strictly on the private network.
+- **Linear ERP (`linear-erp/backend/Dockerfile`)**: Build with `docker build -f linear-erp/backend/Dockerfile -t linear-erp-backend .` (its companion `Dockerfile.dockerignore` excludes `.env`, host binaries, and sibling apps). Run `erp-migrate` as a pre-deploy step with `MIGRATIONS_APPROVED_THROUGH` before starting `erp-server`. `HTTP_PORT` takes precedence over `PORT` (defaults to `8081`). `GET /api/internal/v1/billing/revenue-postings` currently returns `501 not_configured` until standalone reconciliation avoids claiming Core's leased outbox rows.
+- **Linear Jobs (`linear-job/backend/Dockerfile`)**: Build with `docker build -f linear-job/backend/Dockerfile -t linear-jobs-backend .`. Run `jobs-migrate` as a pre-deploy step with `MIGRATIONS_APPROVED_THROUGH` before starting `jobs-server`. `jobs-server` requires `DATABASE_URL`, `CORE_API_URL` (or `CORE_PLATFORM_URL`), and `INTERNAL_SERVICE_JWT_SECRET` matching Core Platform, calling `/api/internal/v1/*` for session resolution, profiles, entitlements (`MeterLimit`, `MonthlyApplyCredits`, `GrantedByAnyPlan`, `LimitReachedBody`), user files, and learning evidence.
+- **Hocuspocus standalone**: Set `HOCUSPOCUS_TRUST_PROXY_HEADERS=true` when running outside the Go supervisor behind a trusted reverse proxy so rate limits and pre-auth connection caps key by the proxy-appended client address.
 
 ## Full-topology recovery
 

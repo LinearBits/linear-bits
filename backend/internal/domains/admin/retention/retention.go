@@ -281,7 +281,7 @@ func (s *Sweeper) Run(ctx context.Context) {
 	if s == nil || s.exec == nil {
 		return
 	}
-	slog.Info("retention: sweeper started", "targets", len(s.targets), "intervalMinutes", int(s.interval/time.Minute))
+	slog.InfoContext(ctx, "retention: sweeper started", "targets", len(s.targets), "intervalMinutes", int(s.interval/time.Minute))
 	s.Pass(ctx)
 	ticker := time.NewTicker(s.interval)
 	defer ticker.Stop()

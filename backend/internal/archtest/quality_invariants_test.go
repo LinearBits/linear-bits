@@ -71,16 +71,26 @@ func scanProductionGoFile(fset *token.FileSet, relSlash string, raw []byte) ([]q
 
 	skipGoCheck := strings.HasSuffix(relSlash, "shared/safe/safe.go")
 	isRepoFile := isRepositoryFile(relSlash)
-	if isRepoFile {
-		for _, imp := range file.Imports {
-			if p, unquoteErr := strconv.Unquote(imp.Path.Value); unquoteErr == nil && p == "net/http" {
-				out = append(out, qualityViolation{
-					rule: "repo_no_net_http",
-					file: relSlash,
-					line: fset.Position(imp.Pos()).Line,
-					msg:  "repository file must not import net/http (keep transport concerns in handler/api)",
-				})
-			}
+	for _, imp := range file.Imports {
+		p, unquoteErr := strconv.Unquote(imp.Path.Value)
+		if unquoteErr != nil {
+			continue
+		}
+		if isRepoFile && p == "net/http" {
+			out = append(out, qualityViolation{
+				rule: "repo_no_net_http",
+				file: relSlash,
+				line: fset.Position(imp.Pos()).Line,
+				msg:  "repository file must not import net/http (keep transport concerns in handler/api)",
+			})
+		}
+		if p == "golang.org/x/sync/errgroup" && !strings.HasPrefix(relSlash, "shared/safe/") {
+			out = append(out, qualityViolation{
+				rule: "raw_errgroup",
+				file: relSlash,
+				line: fset.Position(imp.Pos()).Line,
+				msg:  "use shared/safe.NewErrGroup instead of raw golang.org/x/sync/errgroup",
+			})
 		}
 	}
 
@@ -286,6 +296,13 @@ func checkCallExpr(
 	pkg := pkgIdent.Name
 
 	switch {
+	case pkg == "http" && selName == "Error" && !strings.HasPrefix(relSlash, "shared/httputil/"):
+		*out = append(*out, qualityViolation{
+			rule: "raw_http_error",
+			file: relSlash,
+			line: line,
+			msg:  fnName + ": raw http.Error bypasses RFC 7807 Problem JSON; use shared/httputil.WriteErrForRequest",
+		})
 	case pkg == "http" && (selName == "Get" || selName == "Post" || selName == "PostForm" || selName == "Head"):
 		*out = append(*out, qualityViolation{
 			rule: "http_default_client",
@@ -550,6 +567,16 @@ func TestQualityInvariantsGateRejectsEachViolation(t *testing.T) {
 			name:     "string concat in loop",
 			wantRule: "string_concat_in_loop",
 			src:      `package p; func f(xs []string) string { s := ""; for _, x := range xs { s += x + "," }; return s }`,
+		},
+		{
+			name:     "raw errgroup import",
+			wantRule: "raw_errgroup",
+			src:      `package p; import "golang.org/x/sync/errgroup"; var _ errgroup.Group`,
+		},
+		{
+			name:     "raw http.Error call",
+			wantRule: "raw_http_error",
+			src:      `package p; import "net/http"; func f(w http.ResponseWriter) { http.Error(w, "bad", http.StatusBadRequest) }`,
 		},
 	}
 

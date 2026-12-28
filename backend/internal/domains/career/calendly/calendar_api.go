@@ -115,7 +115,7 @@ func (h *Handler) calendarRequest(w http.ResponseWriter, r *http.Request) (strin
 func connectedCalendar(w http.ResponseWriter, r *http.Request, store calendarStore, ownerID string, provider calendarProvider) (*calendarConnection, bool) {
 	conn, err := store.CalendarConnection(r.Context(), ownerID, provider.ID())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return nil, false
 	}
 	if conn == nil {
@@ -132,7 +132,7 @@ func (h *Handler) handleCalendarConnections(w http.ResponseWriter, r *http.Reque
 	}
 	conns, err := store.CalendarConnections(r.Context(), ownerID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	views := make([]calendarConnectionView, 0, len(calendarProviders))
@@ -170,7 +170,7 @@ func (h *Handler) handleCalendarConnect(w http.ResponseWriter, r *http.Request) 
 	}
 	state, err := connectkit.NewState()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "connect failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "connect failed")
 		return
 	}
 	verifier := oauth2.GenerateVerifier()
@@ -184,7 +184,7 @@ func (h *Handler) handleCalendarConnect(w http.ResponseWriter, r *http.Request) 
 		ProfileID: ownerID, Provider: provider.ID(), VerifierEnc: verifierEnc,
 		ReturnTo: connectkit.SafeReturnPath(body.ReturnTo, defaultCalendarReturn), ExpiresAt: expiresAt,
 	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "connect failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "connect failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -230,7 +230,7 @@ func (h *Handler) finishCalendarConnect(r *http.Request, provider calendarProvid
 	}
 	state, err := store.ConsumeCalendarOAuthState(ctx, connectkit.StateHash(stateValue))
 	if err != nil {
-		slog.Error("calendly: consume calendar state failed", "error", err)
+		slog.ErrorContext(r.Context(), "calendly: consume calendar state failed", "error", err)
 	}
 	if err != nil || state == nil || state.Provider != provider.ID() {
 		return defaultCalendarReturn, "invalid_state"
@@ -302,9 +302,11 @@ func (h *Handler) saveCalendarGrant(ctx context.Context, store calendarStore, cl
 	if err := store.SaveCalendarConnection(ctx, calendarConnection{
 		ProfileID: profileID, Provider: provider.ID(), AccountEmail: accountEmail, CredentialsEnc: sealed, Scopes: scopes,
 	}); err != nil {
-		slog.Error("calendly: save calendar connection failed", "profile_id", profileID, "provider", provider.ID(), "error", err)
+		slog.ErrorContext(ctx, "calendly: save calendar connection failed", "profile_id", profileID, "provider", provider.ID(), "error", err)
 		if switched {
-			_ = store.QueueAvailabilitySync(ctx, profileID, provider.ID())
+			if qErr := store.QueueAvailabilitySync(ctx, profileID, provider.ID()); qErr != nil {
+				slog.ErrorContext(ctx, "calendly: queue availability sync after failed switch", "profile_id", profileID, "provider", provider.ID(), "error", qErr)
+			}
 		}
 		return "save_failed"
 	}
@@ -316,9 +318,9 @@ func (h *Handler) saveCalendarGrant(ctx context.Context, store calendarStore, cl
 		cancel()
 	}
 	if n, err := store.EnqueueUpcomingCalendarSync(ctx, profileID, time.Now()); err != nil {
-		slog.Warn("calendly: queue upcoming bookings for calendar failed", "profile_id", profileID, "provider", provider.ID(), "error", err)
+		slog.WarnContext(ctx, "calendly: queue upcoming bookings for calendar failed", "profile_id", profileID, "provider", provider.ID(), "error", err)
 	} else if n > 0 {
-		slog.Info("calendly: queued upcoming bookings for calendar", "profile_id", profileID, "provider", provider.ID(), "count", n)
+		slog.InfoContext(ctx, "calendly: queued upcoming bookings for calendar", "profile_id", profileID, "provider", provider.ID(), "count", n)
 	}
 	return "connected"
 }
@@ -424,7 +426,7 @@ func (h *Handler) handleCalendarSettings(w http.ResponseWriter, r *http.Request)
 	}
 	updated, err := store.UpdateCalendarSettings(r.Context(), ownerID, provider.ID(), patch)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if updated == nil {
@@ -532,7 +534,7 @@ func (h *Handler) handleCalendarDisconnect(w http.ResponseWriter, r *http.Reques
 	}
 	removed, err := store.DeleteCalendarConnection(r.Context(), ownerID, provider.ID())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "disconnect failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "disconnect failed")
 		return
 	}
 	h.calendarBusy.forget(ownerID)

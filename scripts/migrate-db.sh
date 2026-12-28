@@ -140,12 +140,22 @@ echo "==> Applying pending schema migrations (backend/shared/migrate)..."
   cd "$BACKEND_ROOT"
   migrate_tags=()
   if [[ -f "$BACKEND_ROOT/../../linear-erp/backend/go.mod" ]]; then
-    migrate_tags=(-tags erp_embedded)
+    migrate_tags+=(erp_embedded)
+  fi
+  if [[ -f "$BACKEND_ROOT/../../linear-job/backend/go.mod" ]]; then
+    migrate_tags+=(jobs_embedded)
+  fi
+  if [[ -f "$BACKEND_ROOT/../extensions/study-journal/backend/go.mod" ]]; then
+    migrate_tags+=(ext_study_journal)
+  fi
+  tag_args=()
+  if (( ${#migrate_tags[@]} > 0 )); then
+    tag_args=(-tags "${migrate_tags[*]}")
   fi
   GOWORK=off \
     APP_ENV="${APP_ENV:-development}" \
     MIGRATIONS_DIR="$BACKEND_ROOT/db/migrations" \
-    go run ${migrate_tags[@]+"${migrate_tags[@]}"} ./cmd/migrate
+    go run ${tag_args[@]+"${tag_args[@]}"} ./cmd/migrate
 )
 
 apply_seed() {

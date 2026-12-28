@@ -114,11 +114,6 @@ func TestFailedPasswordLoginKeepsExistingSession(t *testing.T) {
 // password without limit. The budget must hold across IPs, and must answer the
 // same for an identifier that matches no account.
 func TestPasswordLoginBudgetHoldsAcrossAddresses(t *testing.T) {
-	passwordLoginByIP = newKeyedLimiter(30, 15*time.Minute)
-	passwordLoginByIPAndID = newKeyedLimiter(10, 15*time.Minute)
-	passwordLoginByID = newKeyedLimiter(3, 15*time.Minute)
-	t.Cleanup(func() { passwordLoginByID = newKeyedLimiter(PerReplicaLimit(30), 15*time.Minute) })
-
 	store := newMockAuthStore()
 	store.byEmail["victim@example.com"] = &identitykit.Profile{ID: "victim", Email: "victim@example.com"}
 	hash, err := bcrypt.GenerateFromPassword([]byte("real-password"), bcrypt.MinCost)
@@ -126,7 +121,13 @@ func TestPasswordLoginBudgetHoldsAcrossAddresses(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.hashes["victim@example.com"] = string(hash)
-	handler := &Handler{profiles: store, sessions: scs.New()}
+	handler := &Handler{
+		profiles:               store,
+		sessions:               scs.New(),
+		passwordLoginByIP:      newKeyedLimiter(30, 15*time.Minute),
+		passwordLoginByIPAndID: newKeyedLimiter(10, 15*time.Minute),
+		passwordLoginByID:      newKeyedLimiter(3, 15*time.Minute),
+	}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	endpoint := handler.SessionMiddleware(mux)

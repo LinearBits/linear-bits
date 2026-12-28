@@ -2,6 +2,7 @@ package learning
 
 import (
 	"context"
+	//nolint:gosec // G505: RFC 4122 UUID v5 requires SHA-1.
 	"crypto/sha1"
 	"errors"
 	"io"
@@ -18,6 +19,7 @@ import (
 // activityDayUUID returns a deterministic UUID v5-shaped id for (profile, day)
 // so concurrent UpsertActivityDay calls collide on the same study_events row.
 func activityDayUUID(profileID, day string) pgtype.UUID {
+	//nolint:gosec // G401: RFC 4122 UUID v5 requires SHA-1; not used for cryptographic security.
 	h := sha1.New()
 	_, _ = io.WriteString(h, "linear-pad:activity_day:")
 	_, _ = io.WriteString(h, profileID)
@@ -339,7 +341,7 @@ select pg_advisory_unlock(
 			// is until MaxConnLifetime. End the session instead of handing it back
 			// to the pool, so the lock dies with it rather than hanging every later
 			// grade for this one learner.
-			slog.Error("learning: checkpoint grade advisory unlock failed; closing the connection",
+			slog.ErrorContext(ctx, "learning: checkpoint grade advisory unlock failed; closing the connection",
 				"error", unlockErr, "owner", ownerID, "checkpoint", checkpointID)
 			database.CloseDetachedSession(conn.Hijack())
 		}

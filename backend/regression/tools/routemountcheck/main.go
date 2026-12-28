@@ -48,6 +48,7 @@ func main() {
 	if len(os.Args) != 3 {
 		fatal(fmt.Errorf("usage: route-mount-check ROUTE_MAP OUTPUT_JSON"))
 	}
+	//nolint:gosec // G703: CLI tool input path from os.Args.
 	encoded, err := os.ReadFile(os.Args[1])
 	if err != nil {
 		fatal(err)
@@ -84,7 +85,7 @@ func main() {
 			}
 			return "mount-probe"
 		})
-		request := httptest.NewRequest(route.Method, "http://local.invalid"+path, nil)
+		request := httptest.NewRequestWithContext(ctx, route.Method, "http://local.invalid"+path, nil)
 		_, matched := mux.Handler(request)
 		expected := route.Method + " " + route.Pattern
 		if matched == expected {
@@ -102,6 +103,7 @@ func main() {
 	if err != nil {
 		fatal(err)
 	}
+	//nolint:gosec // G703: CLI tool output path from os.Args.
 	if err := os.WriteFile(os.Args[2], append(resultBytes, '\n'), 0o600); err != nil {
 		fatal(err)
 	}

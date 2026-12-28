@@ -91,7 +91,7 @@ func (c *CompanyPlans) mailInvitation(ctx context.Context, company, inviter, ema
 func (c *CompanyPlans) mailManagers(ctx context.Context, event, companyID string, mail LifecycleMail) {
 	emails, err := c.store.ManagerEmails(ctx, companyID)
 	if err != nil {
-		slog.Warn("billing: company managers not mailed", "company", companyID, "event", event, "error", err)
+		slog.WarnContext(ctx, "billing: company managers not mailed", "company", companyID, "event", event, "error", err)
 		return
 	}
 	mail.ActionURL = c.appURL(companyManagePath)

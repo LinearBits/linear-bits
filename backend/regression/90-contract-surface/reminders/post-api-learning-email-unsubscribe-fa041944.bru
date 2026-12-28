@@ -52,7 +52,7 @@ tests {
     if (status >= 400) {
       const contentType = String(res.getHeader('content-type') || '').toLowerCase();
       const expectedMediaType = 'text/html';
-      expect(contentType).to.include(expectedMediaType);
+      expect(contentType).to.include('text/html');
       if (expectedMediaType === 'application/json') expect(res.getBody()).to.be.an('object');
     }
   });

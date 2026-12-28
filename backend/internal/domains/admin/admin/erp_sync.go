@@ -13,9 +13,18 @@ const erpSyncQueueCap = 512
 
 type erpSyncDispatcher struct {
 	mu      sync.Mutex
+	wg      sync.WaitGroup
 	pending map[string]struct{}
 	queue   []string
 	running bool
+}
+
+// CloseERPSync waits for any in-flight ERP profile sync drainer to finish.
+func (h *Handler) CloseERPSync() {
+	if h == nil {
+		return
+	}
+	h.erpSyncState.wg.Wait()
 }
 
 // enqueueERPSync coalesces profile syncs onto one background drainer so bulk
@@ -45,7 +54,9 @@ func (h *Handler) enqueueERPSync(profileID string) {
 	}
 	h.erpSyncState.mu.Unlock()
 	if start {
-		safe.GoFunc("admin.erp_sync", h.drainERPSync)
+		safe.GoWG(context.Background(), &h.erpSyncState.wg, "admin.erp_sync", func(context.Context) {
+			h.drainERPSync()
+		})
 	}
 }
 

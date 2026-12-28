@@ -284,7 +284,10 @@ func TestSuperviseCountsAFailedRestartAsAFailure(t *testing.T) {
 
 	_ = first.cmd.Process.Kill()
 	select {
-	case <-gaveUp:
+	case err := <-gaveUp:
+		if err == nil {
+			t.Fatal("expected supervisor give-up error")
+		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("supervisor kept retrying a child that cannot be started")
 	}

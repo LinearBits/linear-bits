@@ -19,7 +19,7 @@ func (h *Handler) handleListPatterns(w http.ResponseWriter, r *http.Request) {
 		if requestWasCanceled(r, err) {
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if cards == nil {
@@ -35,7 +35,7 @@ func (h *Handler) handleAdminListPatterns(w http.ResponseWriter, r *http.Request
 	}
 	cards, err := h.repo.ListPatternCards(r.Context(), true)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if cards == nil {
@@ -66,7 +66,7 @@ func (h *Handler) handleCreatePattern(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := h.repo.UpsertPatternCard(r.Context(), body)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	h.recordContentAudit(actor, r, "create", "pattern_cards", c.ID, c.Title)
@@ -94,7 +94,7 @@ func (h *Handler) handleUpdatePattern(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := h.repo.UpdatePatternCard(r.Context(), id, body)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if c == nil {

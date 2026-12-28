@@ -142,11 +142,16 @@ export function ArticleCoverUpload({
         signal: controller.signal,
       });
       // A proxy or size refusal answers with HTML, not the endpoint's JSON.
-      const result = (await response.json().catch(() => ({}))) as { src?: string; error?: string };
+      const parsed = await response.json().catch(() => null);
+      const result = (parsed && typeof parsed === 'object' ? parsed : {}) as {
+        src?: string;
+        error?: string;
+        detail?: string;
+      };
       if (operation !== requestVersion.current) return;
       if (!response.ok || !result.src) {
         if (response.status === 409) setReplaceNeeded(true);
-        throw new Error(result.error || 'Cover could not be saved.');
+        throw new Error(result.detail || result.error || 'Cover could not be saved.');
       }
       onCoverSrcChange(result.src);
       setSavedSlug(slug);

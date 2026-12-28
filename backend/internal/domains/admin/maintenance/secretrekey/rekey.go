@@ -15,6 +15,7 @@ const (
 	TargetStorage  Target = "profile_storage_integrations.credentials_enc"
 	// AI Apply's per-candidate default site password and the per-site account
 	// passwords it signs up with (migration 382, linear_job schema).
+	//nolint:gosec // G101: table.column identifier, not a credential.
 	TargetAIApplyDefaultPassword Target = "jobtrace_ai_apply_settings.site_password_enc"
 	TargetAIApplySiteAccounts    Target = "jobtrace_site_accounts.password_enc"
 	// Scheduling's calendar grants, one per profile and calendar provider.

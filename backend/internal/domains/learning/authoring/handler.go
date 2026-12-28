@@ -387,13 +387,13 @@ func (h *Handler) AddVariant(w http.ResponseWriter, r *http.Request) {
 	name := uniqueExportName(body.AnimationID, string(originalIndex))
 	nextIndex, err := insertIndex(string(originalIndex), body.AnimationID, name)
 	if err != nil {
-		slog.Warn("authoring: failed to update animation index", "animation_id", body.AnimationID, "error", err)
+		slog.WarnContext(r.Context(), "authoring: failed to update animation index", "animation_id", body.AnimationID, "error", err)
 		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to update animation index"})
 		return
 	}
 	nextVariants, err := addVariantEntry(originalVariants, problemID, body.AnimationID, body.Label)
 	if err != nil {
-		slog.Warn("authoring: failed to update variant registry", "problem_id", problemID, "animation_id", body.AnimationID, "error", err)
+		slog.WarnContext(r.Context(), "authoring: failed to update variant registry", "problem_id", problemID, "animation_id", body.AnimationID, "error", err)
 		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to update variant registry"})
 		return
 	}

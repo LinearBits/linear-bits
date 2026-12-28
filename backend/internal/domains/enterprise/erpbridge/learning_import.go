@@ -56,7 +56,7 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 	}
 	catalog, err := h.learnCatalog(r.Context(), ids)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to read the Linear Learn catalog")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to read the Linear Learn catalog")
 		return
 	}
 	byID := make(map[string]erp.LearnCatalogCourse, len(catalog))
@@ -84,7 +84,7 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		Courses:   courses,
 	})
 	if err != nil {
-		writeRuntimeError(w, err, "failed to import Linear Learn courses")
+		writeRuntimeError(w, r, err, "failed to import Linear Learn courses")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

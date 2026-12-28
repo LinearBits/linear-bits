@@ -11,6 +11,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 )
 
 type stubAuth struct {
@@ -146,15 +147,43 @@ func TestRegisterResourceRoutesCRUDAndConcurrency(t *testing.T) {
 		t.Fatalf("oversize body status = %d, want 413", rec.Code)
 	}
 
-	if got := escapeLikePrefix(`entity:a_b%c\d:`); got != `entity:a\_b\%c\\d:` {
-		t.Fatalf("escapeLikePrefix() = %q", got)
+	if got := pgkit.EscapeLike(`entity:a_b%c\d:`); got != `entity:a\_b\%c\\d:` {
+		t.Fatalf("EscapeLike() = %q", got)
 	}
-	if !strings.Contains(gotEscaped(escapeLikePrefix("entity:job_1:")), `\_`) {
+	if !strings.Contains(pgkit.EscapeLike("entity:job_1:"), `\_`) {
 		t.Fatal("expected escaped underscore")
+	}
+	if isValidRecordID(".") || isValidRecordID("..") || !isValidRecordID("note-1.v2") {
+		t.Fatal("isValidRecordID failed dot-segment check")
+	}
+	if cc := listRec.Header().Get("Cache-Control"); cc != "no-store" {
+		t.Fatalf("Cache-Control = %q, want no-store", cc)
 	}
 }
 
-func gotEscaped(s string) string { return s }
+func TestPGKVStoreBuildListSQL(t *testing.T) {
+	s := NewPGKVStore(nil, "notes", "item")
+	q, args, ok := s.buildListSQL("uid-1", ListParams{
+		Query:        "foo_bar",
+		SearchFields: []string{"title"},
+		Filter:       map[string]any{"status": "open"},
+		Sort:         "-title",
+		Page:         2,
+		Size:         50,
+	})
+	if !ok {
+		t.Fatal("expected buildListSQL ok")
+	}
+	if !strings.Contains(q, "count(*) over()") || !strings.Contains(q, "limit") || !strings.Contains(q, "offset") {
+		t.Fatalf("missing SQL pagination/count: %s", q)
+	}
+	if len(args) < 6 {
+		t.Fatalf("expected parameterized args, got %v", args)
+	}
+	if _, _, ok := s.buildListSQL("uid-1", ListParams{Sort: "bad;drop"}); ok {
+		t.Fatal("expected unsafe sort field rejected")
+	}
+}
 
 func TestQueryDocumentsHugePageIsEmptyNotAPanic(t *testing.T) {
 	docs := []map[string]any{{"id": "a"}, {"id": "b"}}

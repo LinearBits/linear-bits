@@ -30,7 +30,7 @@ func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer lock.Rollback(context.Background())
+	defer func() { _ = lock.Rollback(context.Background()) }()
 	if _, err := lock.Exec(ctx, `select id from learn.learning_mistake_journal where id=$1 for update`, id); err != nil {
 		t.Fatal(err)
 	}

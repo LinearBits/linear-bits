@@ -295,8 +295,15 @@ export async function fetchCommentExport(filters: CommentFilters): Promise<Resul
     const res = await fetch(apiUrl(commentExportPath(filters)), { credentials: 'include' });
     const text = await res.text();
     if (!res.ok) {
+      if (res.status >= 500 && res.status !== 501 && res.status !== 503) {
+        return { ok: false, error: `Export failed (${res.status}). Please try again.` };
+      }
       const body = parseJson(text);
-      const message = typeof body?.error === 'string' && body.error ? body.error : '';
+      const message =
+        (typeof body?.detail === 'string' && body.detail.trim()) ||
+        (typeof body?.error === 'string' && body.error.trim()) ||
+        (typeof body?.title === 'string' && body.title.trim()) ||
+        '';
       return { ok: false, error: message || `Export failed (${res.status})` };
     }
     const contentType = (res.headers.get('content-type') ?? '').toLowerCase();

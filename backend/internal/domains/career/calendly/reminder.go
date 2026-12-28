@@ -126,14 +126,14 @@ func (h *Handler) RunReminderWorker(ctx context.Context) {
 			maxLead = l
 		}
 	}
-	slog.Info("calendly: reminder worker started", "leads_min", leads)
+	slog.InfoContext(ctx, "calendly: reminder worker started", "leads_min", leads)
 	h.runReminderPass(ctx, leads, maxLead) // fire immediately on boot
 	ticker := time.NewTicker(reminderTick)
 	defer ticker.Stop()
 	for {
 		select {
 		case <-ctx.Done():
-			slog.Info("calendly: reminder worker stopped")
+			slog.InfoContext(ctx, "calendly: reminder worker stopped")
 			return
 		case <-ticker.C:
 			h.runReminderPass(ctx, leads, maxLead)
@@ -148,11 +148,11 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 	horizon := now.Add(time.Duration(maxLead) * time.Minute)
 	bookings, err := h.repo.UpcomingBookings(ctx, horizon, leads)
 	if err != nil {
-		slog.Warn("calendly: reminder query failed", "error", err)
+		slog.WarnContext(ctx, "calendly: reminder query failed", "error", err)
 		return
 	}
 	if len(bookings) >= reminderBatchLimit {
-		slog.Warn("calendly: reminder batch hit cap — some reminders may lag", "cap", reminderBatchLimit)
+		slog.WarnContext(ctx, "calendly: reminder batch hit cap — some reminders may lag", "cap", reminderBatchLimit)
 	}
 	// A due lead stays due until the meeting starts, so without this every
 	// already-sent reminder would re-run a no-op claim insert every tick. A
@@ -168,7 +168,7 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 	claimedLeads := map[string]map[int]bool{}
 	if len(ids) > 0 {
 		if got, err := h.repo.ClaimedReminderLeads(ctx, ids); err != nil {
-			slog.Warn("calendly: reminder ledger read failed", "error", err)
+			slog.WarnContext(ctx, "calendly: reminder ledger read failed", "error", err)
 		} else {
 			claimedLeads = got
 		}
@@ -195,7 +195,7 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 		if !cached {
 			fetched, err := h.repo.GetEventTypeByID(ctx, bk.EventTypeID)
 			if err != nil {
-				slog.Warn("calendly: reminder event-type lookup failed", "bookingId", bk.ID, "error", err)
+				slog.WarnContext(ctx, "calendly: reminder event-type lookup failed", "bookingId", bk.ID, "error", err)
 				continue // transient — retry next tick, nothing claimed
 			}
 			et = fetched
@@ -233,7 +233,7 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 			if errors.Is(err, errReminderStale) {
 				// Rolled back: a moved booking's new time still owes this lead.
 				h.reminderRetry.clear(retryKey)
-				slog.Info("calendly: dropping reminder for a booking changed since the pass read it",
+				slog.InfoContext(ctx, "calendly: dropping reminder for a booking changed since the pass read it",
 					"bookingId", bk.ID, "leadMin", lead)
 				break
 			}
@@ -243,10 +243,10 @@ func (h *Handler) runReminderPass(ctx context.Context, leads []int, maxLead int)
 			}
 			if claimed {
 				h.reminderRetry.failed(retryKey, bk.StartsAt, now)
-				slog.Warn("calendly: reminder delivery failed, claim rolled back for a retry",
+				slog.WarnContext(ctx, "calendly: reminder delivery failed, claim rolled back for a retry",
 					"bookingId", bk.ID, "leadMin", lead, "error", err)
 			} else {
-				slog.Warn("calendly: reminder claim failed", "bookingId", bk.ID, "error", err)
+				slog.WarnContext(ctx, "calendly: reminder claim failed", "bookingId", bk.ID, "error", err)
 			}
 		}
 	}
@@ -344,6 +344,6 @@ func (h *Handler) dispatchReminder(ctx context.Context, bk Booking, et EventType
 			ev.OwnerName = p.DisplayName
 		}
 	}
-	slog.Info("calendly: sending reminder", "bookingId", bk.ID, "leadMin", lead)
+	slog.InfoContext(ctx, "calendly: sending reminder", "bookingId", bk.ID, "leadMin", lead)
 	return deliver(ctx, h.notifier, ev)
 }

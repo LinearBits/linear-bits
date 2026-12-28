@@ -94,7 +94,7 @@ func (h *Handler) handleAdminListCredentials(w http.ResponseWriter, r *http.Requ
 		Query: query, Status: status, ProfileID: profileID, Offset: start, Limit: end - start,
 	})
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "credential search failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "credential search failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -141,7 +141,7 @@ func (h *Handler) handleAdminRevokeCredential(w http.ResponseWriter, r *http.Req
 	case errors.Is(err, ErrAdminCredentialNotRevocable):
 		httputil.WriteErr(w, http.StatusConflict, "credential is already revoked")
 	case err != nil:
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "credential revocation failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "credential revocation failed")
 	default:
 		if h.events != nil && row != nil {
 			domainevents.Publish(h.events, domainevents.CredentialIssued, row.ProfileID, domainevents.CredentialIssuedPayload{

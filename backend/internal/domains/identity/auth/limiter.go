@@ -1,53 +1,37 @@
 package auth
 
 import (
-	"container/list"
 	"sync"
 	"time"
 
-	"golang.org/x/time/rate"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
-type keyedLimiterEntry struct {
-	key      string
-	lim      *rate.Limiter
-	lastSeen time.Time
-	elem     *list.Element
-}
-
-// keyedLimiter is a simple per-key token bucket (IP or email).
+// keyedLimiter is a bounded per-key token bucket backed by shared/ratelimit
+// with zero background pruner goroutines.
 type keyedLimiter struct {
-	mu      sync.Mutex
-	entries map[string]*keyedLimiterEntry
-	// recency orders entries most recently seen first, so a full table can
-	// forget its stalest key in O(1).
-	recency    *list.List
-	sweepTimer *time.Timer
-	limit      rate.Limit
-	burst      int
-	window     time.Duration
-	lastSweep  time.Time
-	maxEntries int
-	closed     bool
+	mu     sync.Mutex
+	inner  *ratelimit.Keyed
+	window time.Duration
+	closed bool
 }
 
 const keyedLimiterMaxEntries = 16384
 
 func newKeyedLimiter(max int, window time.Duration) *keyedLimiter {
+	return newKeyedLimiterWithMax(max, window, keyedLimiterMaxEntries)
+}
+
+func newKeyedLimiterWithMax(max int, window time.Duration, maxEntries int) *keyedLimiter {
 	if max < 1 {
 		max = 1
 	}
 	if window <= 0 {
 		window = time.Minute
 	}
-	limit := rate.Every(window / time.Duration(max))
 	return &keyedLimiter{
-		entries:    make(map[string]*keyedLimiterEntry),
-		recency:    list.New(),
-		limit:      limit,
-		burst:      max,
-		window:     window,
-		maxEntries: keyedLimiterMaxEntries,
+		inner:  ratelimit.NewKeyedWithMaxEntries(max, window, maxEntries),
+		window: window,
 	}
 }
 
@@ -55,78 +39,24 @@ func (l *keyedLimiter) allow(key string) bool {
 	if key == "" {
 		key = "unknown"
 	}
-	now := time.Now()
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.closed {
+	closed := l.closed
+	inner := l.inner
+	l.mu.Unlock()
+	if closed || inner == nil {
 		return false
 	}
-	if now.Sub(l.lastSweep) >= l.window {
-		l.sweepLocked(now)
-		l.lastSweep = now
-	}
-	entry, ok := l.entries[key]
-	if !ok {
-		// Keep attacker-controlled keys from growing this process without bound:
-		// a full table forgets the key seen least recently. Unseen keys used to
-		// share one overflow bucket instead, so a flood of distinct identifiers
-		// kept it empty and every new caller's login was refused sitewide.
-		// Evicting a key re-grants it a full budget, but pushing one key out
-		// costs maxEntries fresher keys, each past the per-address limits.
-		if len(l.entries) >= l.maxEntries {
-			if oldest := l.recency.Back(); oldest != nil {
-				l.removeLocked(oldest.Value.(*keyedLimiterEntry))
-			}
-		}
-		entry = &keyedLimiterEntry{
-			key:      key,
-			lim:      rate.NewLimiter(l.limit, l.burst),
-			lastSeen: now,
-		}
-		entry.elem = l.recency.PushFront(entry)
-		l.entries[key] = entry
-		if l.sweepTimer == nil {
-			l.sweepTimer = time.AfterFunc(l.window, l.sweepIdle)
-		}
-	} else {
-		l.recency.MoveToFront(entry.elem)
-	}
-	entry.lastSeen = now
-	return entry.lim.Allow()
+	return inner.Allow(key)
 }
 
-func (l *keyedLimiter) removeLocked(e *keyedLimiterEntry) {
-	l.recency.Remove(e.elem)
-	delete(l.entries, e.key)
-}
-
-func (l *keyedLimiter) sweepLocked(now time.Time) {
-	cutoff := l.window * 2
-	for elem := l.recency.Back(); elem != nil; {
-		prev := elem.Prev()
-		e := elem.Value.(*keyedLimiterEntry)
-		if now.Sub(e.lastSeen) < cutoff {
-			break
-		}
-		l.removeLocked(e)
-		elem = prev
-	}
-}
-
-func (l *keyedLimiter) sweepIdle() {
+func (l *keyedLimiter) len() int {
 	l.mu.Lock()
-	defer l.mu.Unlock()
-	if l.closed {
-		return
+	inner := l.inner
+	l.mu.Unlock()
+	if inner == nil {
+		return 0
 	}
-	now := time.Now()
-	l.sweepLocked(now)
-	l.lastSweep = now
-	if len(l.entries) == 0 {
-		l.sweepTimer = nil
-		return
-	}
-	l.sweepTimer = time.AfterFunc(l.window, l.sweepIdle)
+	return inner.Len()
 }
 
 func (l *keyedLimiter) close() {
@@ -134,13 +64,9 @@ func (l *keyedLimiter) close() {
 		return
 	}
 	l.mu.Lock()
-	defer l.mu.Unlock()
 	l.closed = true
-	if l.sweepTimer != nil {
-		l.sweepTimer.Stop()
-		l.sweepTimer = nil
-	}
-	l.entries = nil
+	l.inner = nil
+	l.mu.Unlock()
 }
 
 // rollingHourCap admits at most max events in any rolling hour. keyedLimiter's

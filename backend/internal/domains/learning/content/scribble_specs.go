@@ -175,12 +175,12 @@ func (h *Handler) handleProblemDoodles(w http.ResponseWriter, r *http.Request) {
 	}
 	specs, err := h.scribbleSpecs.load()
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "doodles unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "doodles unavailable")
 		return
 	}
 	p, refs, err := h.gatedContentProblem(r, id, method == "")
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	spec, ok := scribbleSpecFor(specs, id, refs, method)
@@ -191,7 +191,7 @@ func (h *Handler) handleProblemDoodles(w http.ResponseWriter, r *http.Request) {
 		}); supported {
 			packSpec, err = loader.contentPackDoodles(r.Context(), refs.canonicalID)
 			if err != nil {
-				httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "doodles unavailable")
+				httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "doodles unavailable")
 				return
 			}
 			if len(packSpec.raw) > 0 {
@@ -210,7 +210,7 @@ func (h *Handler) handleProblemDoodles(w http.ResponseWriter, r *http.Request) {
 	if len(packSpec.raw) > 0 {
 		full, _, err := h.gatedContentProblem(r, id, false)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if full == nil {

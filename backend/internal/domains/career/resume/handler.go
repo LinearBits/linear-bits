@@ -104,7 +104,7 @@ func (h *Handler) isAuthNil() bool {
 		return true
 	}
 	v := reflect.ValueOf(h.auth)
-	return v.Kind() == reflect.Ptr && v.IsNil()
+	return v.Kind() == reflect.Pointer && v.IsNil()
 }
 
 func (h *Handler) requireAdmin(w http.ResponseWriter, r *http.Request) bool {
@@ -232,6 +232,7 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 	if strings.HasPrefix(contentType, "multipart/form-data") {
 		// ParseMultipartForm spools what does not fit in memory to disk.
 		r.Body = http.MaxBytesReader(w, r.Body, maxResumeFileSize+maxResumeFormOverhead)
+		//nolint:gosec // G120: r.Body is bounded by http.MaxBytesReader above.
 		if err := r.ParseMultipartForm(maxResumeFileSize); err != nil {
 			var tooLarge *http.MaxBytesError
 			if errors.As(err, &tooLarge) {
@@ -283,11 +284,11 @@ func (h *Handler) handleParse(w http.ResponseWriter, r *http.Request) {
 			if err != nil {
 				var pyErr *resumekit.PythonServiceError
 				if errors.As(err, &pyErr) && !pyErr.Retryable() {
-					slog.Warn("resume: python extract rejected file", "filename", filename, "status", pyErr.Status, "code", pyErr.Code)
+					slog.WarnContext(r.Context(), "resume: python extract rejected file", "filename", filename, "status", pyErr.Status, "code", pyErr.Code)
 					writeResumeError(w, http.StatusUnprocessableEntity, fmt.Sprintf("could not extract text from %s", filename))
 					return
 				}
-				slog.Warn("resume: python extract failed, attempting local Go fallback", "filename", filename, "error", err)
+				slog.WarnContext(r.Context(), "resume: python extract failed, attempting local Go fallback", "filename", filename, "error", err)
 				fallbackText, fbErr := resumekit.ExtractFallbackText(filename, fileBytes)
 				if fbErr != nil || strings.TrimSpace(fallbackText) == "" {
 					writeResumeError(w, http.StatusUnprocessableEntity, fmt.Sprintf("could not extract text from %s", filename))

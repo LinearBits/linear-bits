@@ -54,6 +54,8 @@ backend/server
 backend/.runtime/
 backend/uploads/
 backend/regression/
+.release-deps/*/backend/bin/
+.release-deps/*/backend/uploads/
 ml/
 
 # Local runtime state, multi-GB Remotion renders, and planning material — never

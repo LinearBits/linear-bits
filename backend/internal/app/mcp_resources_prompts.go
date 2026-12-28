@@ -228,6 +228,7 @@ func (h platformMCP) resourceTemplates(ctx context.Context, p *identitykit.Profi
 				}
 				plans, err := h.prep.ListPrepPlans(rCtx, p.ID)
 				if err != nil {
+					//nolint:nilerr // autocomplete degrades to empty list on error
 					return []string{}, nil
 				}
 				prefix := strings.ToLower(strings.TrimSpace(val))
@@ -274,6 +275,7 @@ func (h platformMCP) resourceTemplates(ctx context.Context, p *identitykit.Profi
 				}
 				rows, err := h.canvas.ListCanvases(rCtx, p.ID, nil)
 				if err != nil {
+					//nolint:nilerr // autocomplete degrades to empty list on error
 					return []string{}, nil
 				}
 				prefix := strings.ToLower(strings.TrimSpace(val))

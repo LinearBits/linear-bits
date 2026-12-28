@@ -93,3 +93,4 @@ disallow_untyped_defs = false
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib"]
+pythonpath = ["services/resume/tests"]

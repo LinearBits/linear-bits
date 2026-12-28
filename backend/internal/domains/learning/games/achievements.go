@@ -3,7 +3,7 @@ package games
 import (
 	"context"
 
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // AchievementEvidence is the recorded, server-written activity an earn rule may
@@ -88,18 +88,18 @@ func (h *Handler) evaluateAchievements(ctx context.Context, profileID string) ([
 		evidence AchievementEvidence
 		already  []string
 	)
-	g, gctx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("games.stats", func(gctx context.Context) error {
 		var err error
 		stats, err = h.repo.GameStats(gctx, profileID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("games.evidence", func(gctx context.Context) error {
 		var err error
 		evidence, err = h.repo.AchievementEvidence(gctx, profileID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("games.unlocked", func(gctx context.Context) error {
 		var err error
 		already, err = h.repo.UnlockedAchievementIDs(gctx, profileID)
 		return err

@@ -30,6 +30,7 @@ type ERPCredentialRow struct {
 func (r *Repository) ERPCredentialByID(ctx context.Context, credentialID string) (*ERPCredentialRow, error) {
 	trimmed := strings.TrimSpace(credentialID)
 	if _, err := uuid.Parse(trimmed); err != nil {
+		//nolint:nilerr // malformed credential UUID is not found
 		return nil, nil
 	}
 	var row ERPCredentialRow

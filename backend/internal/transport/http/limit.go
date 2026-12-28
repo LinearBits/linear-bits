@@ -1,43 +1,25 @@
 package server
 
 import (
-	"container/list"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/time/rate"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
-type ipLimiterEntry struct {
-	key      string
-	lim      *rate.Limiter
-	lastSeen time.Time
-	elem     *list.Element
-}
-
-// ipRateLimiter tracks per-IP token buckets (golang.org/x/time/rate).
+// ipRateLimiter tracks bounded per-IP token buckets backed by shared/ratelimit
+// with zero background pruner goroutines.
 type ipRateLimiter struct {
-	mu      sync.Mutex
-	entries map[string]*ipLimiterEntry
-	// recency orders entries most recently seen first, so a full table can
-	// forget its stalest key in O(1).
-	recency    *list.List
-	sweepTimer *time.Timer
-	limit      rate.Limit
-	burst      int
-	window     time.Duration
-	lastSweep  time.Time
-	maxEntries int
-	// overflowByIP, when set, takes the keys a full table has no room for in a
-	// limiter keyed per client (see newClientRateLimiter).
+	inner        *ratelimit.Keyed
+	burst        int
+	window       time.Duration
 	overflowByIP *ipRateLimiter
 }
 
@@ -69,28 +51,36 @@ const (
 )
 
 func newIPRateLimiter(max int, window time.Duration) *ipRateLimiter {
+	return newIPRateLimiterWithMax(max, window, ipLimiterMaxEntries)
+}
+
+func newIPRateLimiterWithMax(max int, window time.Duration, maxEntries int) *ipRateLimiter {
 	if max < 1 {
 		max = 1
 	}
-	limit := rate.Every(window / time.Duration(max))
+	if window <= 0 {
+		window = time.Minute
+	}
 	return &ipRateLimiter{
-		entries:    make(map[string]*ipLimiterEntry),
-		recency:    list.New(),
-		limit:      limit,
-		burst:      max,
-		window:     window,
-		maxEntries: ipLimiterMaxEntries,
+		inner:  ratelimit.NewKeyedWithMaxEntries(max, window, maxEntries),
+		burst:  max,
+		window: window,
 	}
 }
 
 // newClientRateLimiter is for budgets keyed on one client of an address
 // (readClientKey). Those keys are minted by whoever holds a cookie jar, so a
 // handful of addresses sending a fresh cookie per request fill the table in
-// under a minute. With the global overflow bucket every new visitor on the site
-// then shared one budget that the flood itself kept empty, and every read 429ed.
-// Overflow here is per address instead: the flood only exhausts its own.
+// under a minute. Overflow here is per address instead: the flood only
+// exhausts its own.
 func newClientRateLimiter(max int, window time.Duration) *ipRateLimiter {
 	l := newIPRateLimiter(max, window)
+	l.overflowByIP = newIPRateLimiter(max, window)
+	return l
+}
+
+func newClientRateLimiterWithMax(max int, window time.Duration, maxEntries int) *ipRateLimiter {
+	l := newIPRateLimiterWithMax(max, window, maxEntries)
 	l.overflowByIP = newIPRateLimiter(max, window)
 	return l
 }
@@ -106,96 +96,24 @@ func (l *ipRateLimiter) allowClient(ip, key string) bool {
 }
 
 func (l *ipRateLimiter) allowKey(key, ip string) bool {
-	now := time.Now()
-
-	l.mu.Lock()
-
-	if now.Sub(l.lastSweep) >= l.window {
-		l.sweepLocked(now)
-		l.lastSweep = now
+	if l.overflowByIP != nil {
+		return l.inner.AllowOrOverflow(key, func() bool {
+			return l.overflowByIP.allow(ip)
+		})
 	}
-
-	entry, ok := l.entries[key]
-	if !ok {
-		// Source IPs are attacker-controlled, so the table is capped. A full
-		// table forgets the key seen least recently. Unseen addresses used to
-		// share one overflow bucket instead: a flood from enough addresses (one
-		// IPv6 /48 is 65,536 /64 keys) kept the table full and that bucket
-		// empty, and every new visitor was refused sitewide. Evicting a key
-		// re-grants it a full budget, but pushing one out costs maxEntries
-		// fresher keys, each spending a budget of its own.
-		if len(l.entries) >= l.maxEntries {
-			if l.overflowByIP != nil {
-				l.mu.Unlock()
-				return l.overflowByIP.allow(ip)
-			}
-			if oldest := l.recency.Back(); oldest != nil {
-				l.removeLocked(oldest.Value.(*ipLimiterEntry))
-			}
-		}
-		entry = &ipLimiterEntry{
-			key:      key,
-			lim:      rate.NewLimiter(l.limit, l.burst),
-			lastSeen: now,
-		}
-		entry.elem = l.recency.PushFront(entry)
-		l.entries[key] = entry
-		if l.sweepTimer == nil {
-			l.sweepTimer = time.AfterFunc(l.window, l.sweepIdle)
-		}
-	} else {
-		l.recency.MoveToFront(entry.elem)
-	}
-	entry.lastSeen = now
-	l.mu.Unlock()
-
-	return entry.lim.Allow()
+	return l.inner.Allow(key)
 }
 
-func (l *ipRateLimiter) sweepIdle() {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := time.Now()
-	l.sweepLocked(now)
-	l.lastSweep = now
-	if len(l.entries) == 0 {
-		l.sweepTimer = nil
-		return
+func (l *ipRateLimiter) len() int {
+	if l == nil || l.inner == nil {
+		return 0
 	}
-	l.sweepTimer = time.AfterFunc(l.window, l.sweepIdle)
+	return l.inner.Len()
 }
 
-// sweepLocked removes IPs idle longer than the limiter window. Because recency
-// is ordered newest-first, walking from Back stops at the first fresh entry.
-func (l *ipRateLimiter) sweepLocked(now time.Time) {
-	for elem := l.recency.Back(); elem != nil; {
-		prev := elem.Prev()
-		entry := elem.Value.(*ipLimiterEntry)
-		if now.Sub(entry.lastSeen) < l.window {
-			break
-		}
-		l.removeLocked(entry)
-		elem = prev
-	}
-}
-
-func (l *ipRateLimiter) removeLocked(entry *ipLimiterEntry) {
-	l.recency.Remove(entry.elem)
-	delete(l.entries, entry.key)
-}
-
-// Stop cancels any pending idle-sweep timer for clean teardown.
-func (l *ipRateLimiter) Stop() {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	if l.sweepTimer != nil {
-		l.sweepTimer.Stop()
-		l.sweepTimer = nil
-	}
-	l.mu.Unlock()
-}
+// Stop is a no-op retained for caller compatibility; shared/ratelimit uses no
+// background timer goroutines.
+func (l *ipRateLimiter) Stop() {}
 
 // clientIP keys the limiter. Behind Railway's edge every request arrives from
 // the same RemoteAddr, so without the trusted-proxy header the whole internet

@@ -33,7 +33,7 @@ func (h *Handler) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	filter.Offset, filter.Limit = start, end-start
 	rows, total, err := h.listUsers(r.Context(), filter)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list users failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list users failed")
 		return
 	}
 	if !actor.IsPlatformOwner() {
@@ -57,7 +57,7 @@ func (h *Handler) handleGetUser(w http.ResponseWriter, r *http.Request) {
 	}
 	p, err := h.profiles.ProfileByID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if p == nil {
@@ -70,7 +70,7 @@ func (h *Handler) handleGetUser(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	p.AdminModules = grants
@@ -135,7 +135,7 @@ func (h *Handler) handlePatchUser(w http.ResponseWriter, r *http.Request) {
 		var err error
 		domains, err = h.allowedAdminDomains(r.Context())
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "admin access policy unavailable")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "admin access policy unavailable")
 			return
 		}
 	}
@@ -160,7 +160,7 @@ func (h *Handler) handlePatchUser(w http.ResponseWriter, r *http.Request) {
 			}
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	out := adminDetail(*p, role)
@@ -182,13 +182,13 @@ func (h *Handler) handleGetUserBilling(w http.ResponseWriter, r *http.Request) {
 	}
 	state, err := h.billing.GetByProfileID(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if state == nil {
 		p, err := h.profiles.ProfileByID(r.Context(), id)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		if p == nil {
@@ -320,7 +320,7 @@ func (h *Handler) handlePatchUserBilling(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if state == nil {
@@ -351,7 +351,7 @@ func (h *Handler) handleClearUserBilling(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "clear failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "clear failed")
 		return
 	}
 	if state == nil {

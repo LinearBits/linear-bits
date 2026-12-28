@@ -72,12 +72,12 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 	switch provider {
 	case "stripe":
 		if h.h1.Billing == nil {
-			httputil.LogAndWriteErr(w, errH1PortsUnavailable, http.StatusInternalServerError, "webhook lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, errH1PortsUnavailable, http.StatusInternalServerError, "webhook lookup failed")
 			return
 		}
 		hasStripe, err := h.h1.Billing.HasStripeWebhookEventsTable(ctx)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook lookup failed")
 			return
 		}
 		if !hasStripe {
@@ -86,17 +86,17 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 		}
 		hasDismiss, err := h.webhookDismissColumnsExist(ctx)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook lookup failed")
 			return
 		}
 		out, total, summary, err := h.querySystemStripeWebhooks(ctx, hasDismiss, status, search, start, end)
 		if err != nil {
 			var stepErr *systemWebhookStepError
 			if errors.As(err, &stepErr) {
-				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+				httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 				return
 			}
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook list failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook list failed")
 			return
 		}
 		httputil.WriteJSON(w, http.StatusOK, systemWebhooksListResponse{
@@ -108,7 +108,7 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 		statusExpr, errorExpr = "'processed'", "''"
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook lookup failed")
 		return
 	}
 	if table == "" {
@@ -120,10 +120,10 @@ func (h *Handler) handleSystemWebhooks(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		var stepErr *systemWebhookStepError
 		if errors.As(err, &stepErr) {
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook list failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemWebhooksListResponse{
@@ -168,7 +168,7 @@ func (h *Handler) handleDismissSystemWebhook(w http.ResponseWriter, r *http.Requ
 	ctx := r.Context()
 	hasDismiss, err := h.webhookDismissColumnsExist(ctx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook lookup failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook lookup failed")
 		return
 	}
 	if !hasDismiss {
@@ -193,13 +193,13 @@ func (h *Handler) handleDismissSystemWebhook(w http.ResponseWriter, r *http.Requ
 		var stepErr *systemWebhookStepError
 		if errors.As(err, &stepErr) {
 			if strings.HasPrefix(stepErr.msg, "audit write failed") {
-				httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg, "event", eventID)
+				httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg, "event", eventID)
 				return
 			}
-			httputil.LogAndWriteErr(w, stepErr.err, http.StatusInternalServerError, stepErr.msg)
+			httputil.LogAndWriteErrForRequest(w, r, stepErr.err, http.StatusInternalServerError, stepErr.msg)
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "webhook dismiss failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "webhook dismiss failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, systemWebhookRowResponse{Row: row})

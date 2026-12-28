@@ -16,8 +16,9 @@ import (
 const (
 	platformAdminPasswordMinLen = 8
 
-	seededTestUserCount          = 20
-	seededTestUserDomain         = "linearbits.com"
+	seededTestUserCount  = 20
+	seededTestUserDomain = "linearbits.com"
+	//nolint:gosec // G101: environment variable name, not a credential.
 	seededTestUserPasswordEnv    = "SEED_TEST_USER_PASSWORD"
 	seededTestUserPasswordMinLen = 8
 )
@@ -62,22 +63,22 @@ func BootstrapPlatformAdmin(ctx context.Context, profiles AdminBootstrapStore) {
 		return
 	}
 	if !ValidEmail(email) {
-		slog.Warn("app: admin bootstrap warning: invalid PLATFORM_ADMIN_EMAIL")
+		slog.WarnContext(ctx, "app: admin bootstrap warning: invalid PLATFORM_ADMIN_EMAIL")
 		return
 	}
 	if email != identitykit.ConfiguredPlatformAdminEmail() {
-		slog.Warn("app: admin bootstrap skipped: PLATFORM_ADMIN_EMAIL must match the configured admin domain")
+		slog.WarnContext(ctx, "app: admin bootstrap skipped: PLATFORM_ADMIN_EMAIL must match the configured admin domain")
 		return
 	}
 
 	password := admin.Password
 	if password == "" {
-		slog.Warn("app: admin bootstrap skipped: PLATFORM_ADMIN_PASSWORD is required with PLATFORM_ADMIN_EMAIL")
+		slog.WarnContext(ctx, "app: admin bootstrap skipped: PLATFORM_ADMIN_PASSWORD is required with PLATFORM_ADMIN_EMAIL")
 		return
 	}
 
 	if len(password) < platformAdminPasswordMinLen {
-		slog.Warn("app: admin bootstrap warning: PLATFORM_ADMIN_PASSWORD must be at least 8 characters")
+		slog.WarnContext(ctx, "app: admin bootstrap warning: PLATFORM_ADMIN_PASSWORD must be at least 8 characters")
 		return
 	}
 
@@ -88,52 +89,52 @@ func BootstrapPlatformAdmin(ctx context.Context, profiles AdminBootstrapStore) {
 
 	p, _, err := profiles.ProfileByEmail(ctx, email)
 	if err != nil {
-		slog.Warn("app: admin bootstrap warning", "error", err)
+		slog.WarnContext(ctx, "app: admin bootstrap warning", "error", err)
 		return
 	}
 
 	if p == nil {
 		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcryptCost)
 		if err != nil {
-			slog.Warn("app: admin bootstrap warning: could not hash password", "error", err)
+			slog.WarnContext(ctx, "app: admin bootstrap warning: could not hash password", "error", err)
 			return
 		}
 		if _, err := profiles.CreateEmailUser(ctx, email, string(hash), displayName); err != nil {
-			slog.Warn("app: admin bootstrap warning: could not create admin account", "error", err)
+			slog.WarnContext(ctx, "app: admin bootstrap warning: could not create admin account", "error", err)
 			return
 		}
 		// Without this the activation gate refuses every admin write on a
 		// deployment that sends mail, and the bootstrap admin is the account
 		// meant to configure that deployment.
 		if err := profiles.MarkEmailVerifiedByEmail(ctx, email); err != nil {
-			slog.Warn("app: admin bootstrap warning: could not mark admin email verified", "error", err)
+			slog.WarnContext(ctx, "app: admin bootstrap warning: could not mark admin email verified", "error", err)
 		}
-		slog.Info("app: platform admin account created for", "email", email)
+		slog.InfoContext(ctx, "app: platform admin account created for", "email", email)
 	} else if !p.IsAdmin {
 		// Anyone can sign up with an address before the operator sets it here.
 		// Promoting an existing account is only safe once that account has
 		// proved it owns the address; otherwise the squatter becomes admin.
 		_, fields, err := profiles.ProfileWithAuthFields(ctx, p.ID)
 		if err != nil {
-			slog.Warn("app: admin bootstrap warning", "error", err)
+			slog.WarnContext(ctx, "app: admin bootstrap warning", "error", err)
 			return
 		}
 		if fields.EmailVerifiedAt == nil {
-			slog.Warn("app: admin bootstrap skipped: existing account for PLATFORM_ADMIN_EMAIL has not verified its email", "email", email)
+			slog.WarnContext(ctx, "app: admin bootstrap skipped: existing account for PLATFORM_ADMIN_EMAIL has not verified its email", "email", email)
 			return
 		}
 	}
 
 	ok, err := profiles.PromoteAdmin(ctx, email)
 	if err != nil {
-		slog.Warn("app: admin bootstrap warning", "error", err)
+		slog.WarnContext(ctx, "app: admin bootstrap warning", "error", err)
 		return
 	}
 	if !ok {
-		slog.Warn("app: admin bootstrap warning", "error", fmt.Sprintf("admin flag not set for %s", email))
+		slog.WarnContext(ctx, "app: admin bootstrap warning", "error", fmt.Sprintf("admin flag not set for %s", email))
 		return
 	}
-	slog.Info("app: admin granted for", "email", email)
+	slog.InfoContext(ctx, "app: admin granted for", "email", email)
 }
 
 // SeededTestUserEmails returns the reserved QA logins created on every boot.
@@ -167,20 +168,20 @@ func BootstrapSeededTestUsers(ctx context.Context, profiles SeededTestUserStore)
 	password := config.LoadPlatformAdmin().SeedTestUserPassword
 	if SeededTestUsersForbidden() {
 		if password != "" {
-			slog.Error("app: SEED_TEST_USER_PASSWORD is forbidden in production; refusing to seed QA accounts")
+			slog.ErrorContext(ctx, "app: SEED_TEST_USER_PASSWORD is forbidden in production; refusing to seed QA accounts")
 		}
 		return
 	}
 	if password == "" {
-		slog.Warn("app: seeded test users skipped: SEED_TEST_USER_PASSWORD is required")
+		slog.WarnContext(ctx, "app: seeded test users skipped: SEED_TEST_USER_PASSWORD is required")
 		return
 	}
 	if len(password) < seededTestUserPasswordMinLen {
-		slog.Warn("app: seeded test users skipped: SEED_TEST_USER_PASSWORD must be at least 8 characters")
+		slog.WarnContext(ctx, "app: seeded test users skipped: SEED_TEST_USER_PASSWORD must be at least 8 characters")
 		return
 	}
 	if len(password) > 72 {
-		slog.Warn("app: seeded test users skipped: SEED_TEST_USER_PASSWORD must be at most 72 bytes")
+		slog.WarnContext(ctx, "app: seeded test users skipped: SEED_TEST_USER_PASSWORD must be at most 72 bytes")
 		return
 	}
 
@@ -214,7 +215,7 @@ func BootstrapSeededTestUsers(ctx context.Context, profiles SeededTestUserStore)
 	}
 
 	updated := syncSeededTestUserPasswords(ctx, profiles, existing, password, hashOnce)
-	slog.Info("app: seeded test users ready",
+	slog.InfoContext(ctx, "app: seeded test users ready",
 		"count", seededTestUserCount, "created", created, "passwordUpdated", updated)
 }
 
@@ -231,24 +232,24 @@ func ensureSeededTestUser(
 ) (created bool, existing *seededTestExistingUser) {
 	p, existingHash, err := profiles.ProfileByEmail(ctx, email)
 	if err != nil {
-		slog.Warn("app: seeded test user lookup failed", "email", email, "error", err)
+		slog.WarnContext(ctx, "app: seeded test user lookup failed", "email", email, "error", err)
 		return false, nil
 	}
 
 	if p == nil {
 		hash, err := hashOnce()
 		if err != nil {
-			slog.Warn("app: seeded test users skipped: could not hash password", "error", err)
+			slog.WarnContext(ctx, "app: seeded test users skipped: could not hash password", "error", err)
 			return false, nil
 		}
 		if err := createSeededTestUser(ctx, profiles, email, username, displayName, hash); err != nil {
 			if !errors.Is(err, identitykit.ErrEmailTaken) {
-				slog.Warn("app: seeded test user create failed", "email", email, "error", err)
+				slog.WarnContext(ctx, "app: seeded test user create failed", "email", email, "error", err)
 				return false, nil
 			}
 			p, existingHash, err = profiles.ProfileByEmail(ctx, email)
 			if err != nil || p == nil {
-				slog.Warn("app: seeded test user create failed", "email", email, "error", err)
+				slog.WarnContext(ctx, "app: seeded test user create failed", "email", email, "error", err)
 				return false, nil
 			}
 		} else {
@@ -264,11 +265,11 @@ func ensureSeededTestUser(
 func activateSeededTestUser(ctx context.Context, profiles SeededTestUserStore, email string) {
 	marked, err := profiles.MarkTestByEmail(ctx, email)
 	if err != nil || !marked {
-		slog.Warn("app: seeded test user mark failed", "email", email, "error", err)
+		slog.WarnContext(ctx, "app: seeded test user mark failed", "email", email, "error", err)
 		return
 	}
 	if err := profiles.MarkEmailVerifiedByEmail(ctx, email); err != nil {
-		slog.Warn("app: seeded test user activation failed", "email", email, "error", err)
+		slog.WarnContext(ctx, "app: seeded test user activation failed", "email", email, "error", err)
 	}
 }
 
@@ -290,13 +291,13 @@ func syncSeededTestUserPasswords(
 	}
 	hash, err := hashOnce()
 	if err != nil {
-		slog.Warn("app: seeded test users skipped: could not hash password", "error", err)
+		slog.WarnContext(ctx, "app: seeded test users skipped: could not hash password", "error", err)
 		return 0
 	}
 	updated := 0
 	for _, user := range pending {
 		if err := profiles.UpdatePasswordHashByID(ctx, user.id, hash); err != nil {
-			slog.Warn("app: seeded test user password sync failed", "id", user.id, "error", err)
+			slog.WarnContext(ctx, "app: seeded test user password sync failed", "id", user.id, "error", err)
 			continue
 		}
 		updated++

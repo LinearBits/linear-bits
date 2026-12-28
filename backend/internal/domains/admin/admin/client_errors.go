@@ -107,7 +107,7 @@ func (h *Handler) handleListClientErrors(w http.ResponseWriter, r *http.Request)
 	}
 	groups, total, err := h.listClientErrorGroups(ctx, window, status, source, search, start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "client error list failed")
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
@@ -146,7 +146,7 @@ func (h *Handler) handleClientErrorDetail(w http.ResponseWriter, r *http.Request
 
 	reports, err := h.listClientErrorReports(r.Context(), fingerprint, window, start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "client error detail failed")
 		return
 	}
 	symbolicator := h.newErrorStackSymbolicator(r)
@@ -155,7 +155,7 @@ func (h *Handler) handleClientErrorDetail(w http.ResponseWriter, r *http.Request
 	}
 	triage, err := h.clientErrorTriage(r.Context(), fingerprint)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "client error detail failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "client error detail failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, clientErrorReportsResponse{Rows: reports, Triage: triage})

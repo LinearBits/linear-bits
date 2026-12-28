@@ -112,3 +112,7 @@ func TestSymbolicatorBoundsDistinctSourceMapReads(t *testing.T) {
 		t.Fatalf("source-map reads = %d, want at most %d per request", reads, maxSymbolicatorLoads)
 	}
 }
+
+func (h *Handler) symbolicateErrorStack(r *http.Request, release, stack string) string {
+	return h.newErrorStackSymbolicator(r).symbolicate(release, stack)
+}

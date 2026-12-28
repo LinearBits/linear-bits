@@ -237,11 +237,11 @@ func (h *Handler) handleListComps(w http.ResponseWriter, r *http.Request) {
 	start, end := parsePagination(r)
 	out, total, live, err := h.listComps(r.Context(), whereSQL, args, start, end)
 	if errors.Is(err, errCompScanFailed) {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "scan failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "scan failed")
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -264,19 +264,19 @@ func (h *Handler) handleRevokeComp(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, errCompRevokeNotFoundLive):
 			httputil.WriteErr(w, http.StatusNotFound, "no live gift with that id")
 		case errors.Is(err, errCompLookupFailed):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "lookup failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "lookup failed")
 		case errors.Is(err, errCompWithdrawNotClaim):
 			httputil.WriteErr(w, http.StatusNotFound, "invitation is no longer claimable")
 		case errors.Is(err, errCompWithdrawAuditFail):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		case errors.Is(err, errCompWithdrawFail):
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revoke failed")
 		case errors.Is(err, errCompRevokeNoRecipient):
 			httputil.WriteErr(w, http.StatusInternalServerError, "gift has no recipient account")
 		case errors.Is(err, errCompNotRevocable):
 			httputil.WriteErr(w, http.StatusNotFound, "gift is no longer active")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not withdraw the access")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not withdraw the access")
 		}
 		return
 	}

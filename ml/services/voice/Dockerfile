@@ -46,4 +46,6 @@ COPY --from=builder /app/.venv /app/.venv
 
 USER 10001:10001
 EXPOSE 8095
-CMD ["linear-ml-voice"]
+HEALTHCHECK --interval=15s --timeout=5s --retries=5 --start-period=10s \
+  CMD python -c "import os, urllib.request as u; port = os.environ.get('PORT') or os.environ.get('VOICE_ML_PORT') or '8095'; u.urlopen(f'http://127.0.0.1:{port}/healthz', timeout=3)"
+CMD ["sh", "-c", "exec uvicorn linearml_voice.api:create_app --factory --host ${VOICE_ML_HOST:-0.0.0.0} --port ${PORT:-${VOICE_ML_PORT:-8095}}"]

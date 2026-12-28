@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
@@ -20,6 +21,7 @@ type PGKVResourceStore struct {
 	pool        *pgxpool.Pool
 	extensionID string
 	keyPrefix   string
+	limits      AccountKVLimits
 }
 
 // NewPGKVStore creates a persistent Postgres KV ResourceStore for (module, entity).
@@ -28,6 +30,7 @@ func NewPGKVStore(pool *pgxpool.Pool, moduleName, entityName string) *PGKVResour
 		pool:        pool,
 		extensionID: strings.TrimSpace(moduleName),
 		keyPrefix:   "entity:" + strings.TrimSpace(entityName) + ":",
+		limits:      DefaultAccountKVLimits(),
 	}
 }
 
@@ -35,16 +38,35 @@ func (s *PGKVResourceStore) storageKey(id string) string {
 	return s.keyPrefix + id
 }
 
-const (
-	maxExtensionDocBytes  = 64 << 10
-	maxExtensionKeys      = 100
-	maxAccountStorageKeys = 1000
-	maxAccountStorageByte = 1 << 20
+var (
+	safeJSONFieldPattern = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_]{0,63}$`)
+	errStorageFull       = fmt.Errorf("%w: storage quota exceeded: extensions share 1 MiB per account; delete or shorten an entry", ErrBadInput)
 )
 
-var errStorageFull = fmt.Errorf("%w: storage quota exceeded: extensions share 1 MiB per account; delete or shorten an entry", ErrBadInput)
+func (s *PGKVResourceStore) effectiveLimits() AccountKVLimits {
+	l := s.limits
+	def := DefaultAccountKVLimits()
+	if l.MaxStoredValueBytes <= 0 {
+		l.MaxStoredValueBytes = def.MaxStoredValueBytes
+	}
+	if l.MaxKeysPerExtension <= 0 {
+		l.MaxKeysPerExtension = def.MaxKeysPerExtension
+	}
+	if l.MaxKeysPerAccount <= 0 {
+		l.MaxKeysPerAccount = def.MaxKeysPerAccount
+	}
+	if l.MaxBytesPerAccount <= 0 {
+		l.MaxBytesPerAccount = def.MaxBytesPerAccount
+	}
+	return l
+}
 
-func lockAndCheckStorageQuota(
+func acquireStorageLock(ctx context.Context, tx pgx.Tx, uid any) error {
+	_, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid)
+	return err
+}
+
+func checkStorageQuotaLocked(
 	ctx context.Context,
 	tx pgx.Tx,
 	uid any,
@@ -52,10 +74,8 @@ func lockAndCheckStorageQuota(
 	newBytes int64,
 	existingKey string,
 	isCreate bool,
+	limits AccountKVLimits,
 ) error {
-	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid); err != nil {
-		return err
-	}
 	var extKeys, totalKeys int
 	var totalBytes int64
 	if isCreate {
@@ -68,11 +88,11 @@ where profile_id = $1`, uid, extensionID).Scan(&extKeys, &totalKeys, &totalBytes
 			return err
 		}
 		switch {
-		case extKeys >= maxExtensionKeys:
-			return fmt.Errorf("%w: storage quota exceeded: this extension already keeps %d entries; delete one first", ErrBadInput, maxExtensionKeys)
-		case totalKeys >= maxAccountStorageKeys:
-			return fmt.Errorf("%w: storage quota exceeded: the account already keeps %d entries; delete one first", ErrBadInput, maxAccountStorageKeys)
-		case totalBytes+newBytes > maxAccountStorageByte:
+		case extKeys >= limits.MaxKeysPerExtension:
+			return fmt.Errorf("%w: storage quota exceeded: this extension already keeps %d entries; delete one first", ErrBadInput, limits.MaxKeysPerExtension)
+		case totalKeys >= limits.MaxKeysPerAccount:
+			return fmt.Errorf("%w: storage quota exceeded: the account already keeps %d entries; delete one first", ErrBadInput, limits.MaxKeysPerAccount)
+		case totalBytes+newBytes > limits.MaxBytesPerAccount:
 			return errStorageFull
 		}
 		return nil
@@ -83,14 +103,131 @@ from platform.extension_account_storage
 where profile_id = $1 and not (extension_id = $2 and key = $3)`, uid, extensionID, existingKey).Scan(&totalBytes); err != nil {
 		return err
 	}
-	if totalBytes+newBytes > maxAccountStorageByte {
+	if totalBytes+newBytes > limits.MaxBytesPerAccount {
 		return errStorageFull
 	}
 	return nil
 }
 
-func escapeLikePrefix(prefix string) string {
-	return pgkit.EscapeLike(prefix)
+// buildListSQL constructs a parameterized PostgreSQL query that performs
+// filtering, search, sorting, and pagination directly in SQL with exact total
+// count so collections above 1,000 rows are never silently truncated.
+func (s *PGKVResourceStore) buildListSQL(uid any, params ListParams) (sqlQuery string, args []any, canPushDown bool) {
+	page := max(1, params.Page)
+	size := params.Size
+	if size <= 0 {
+		size = 25
+	}
+	size = min(size, 200)
+	offset := 0
+	if page-1 <= 1_000_000/size {
+		offset = (page - 1) * size
+	}
+
+	var q strings.Builder
+	args = make([]any, 0, 8+len(params.Filter)*2+len(params.SearchFields)*2)
+	addArg := func(v any) string {
+		args = append(args, v)
+		return fmt.Sprintf("$%d", len(args))
+	}
+
+	q.WriteString("select value, count(*) over() as total_count from platform.extension_account_storage where profile_id = ")
+	q.WriteString(addArg(uid))
+	q.WriteString(" and extension_id = ")
+	q.WriteString(addArg(s.extensionID))
+	q.WriteString(" and key like ")
+	q.WriteString(addArg(pgkit.EscapeLike(s.keyPrefix)))
+	q.WriteString(` || '%' escape '\'`)
+
+	for field, want := range params.Filter {
+		if !safeJSONFieldPattern.MatchString(field) {
+			return "", nil, false
+		}
+		if sub, ok := want.(map[string]any); ok {
+			rawList, hasIn := sub["$in"]
+			if !hasIn {
+				return "", nil, false
+			}
+			list, ok := rawList.([]any)
+			if !ok || len(list) == 0 {
+				q.WriteString(" and false")
+				continue
+			}
+			vals := make([]string, len(list))
+			for i, item := range list {
+				vals[i] = fmt.Sprint(item)
+			}
+			q.WriteString(" and value->>")
+			q.WriteString(addArg(field))
+			q.WriteString(" = any(")
+			q.WriteString(addArg(vals))
+			q.WriteString("::text[])")
+			continue
+		}
+		if want == nil {
+			q.WriteString(" and (value->")
+			q.WriteString(addArg(field))
+			q.WriteString(" is null or value->")
+			q.WriteString(addArg(field))
+			q.WriteString(" = 'null'::jsonb)")
+			continue
+		}
+		q.WriteString(" and value->>")
+		q.WriteString(addArg(field))
+		q.WriteString(" = ")
+		q.WriteString(addArg(fmt.Sprint(want)))
+	}
+
+	if queryText := strings.TrimSpace(params.Query); queryText != "" {
+		likePattern := "%" + pgkit.EscapeLike(strings.ToLower(queryText)) + "%"
+		if len(params.SearchFields) > 0 {
+			for _, field := range params.SearchFields {
+				if !safeJSONFieldPattern.MatchString(field) {
+					return "", nil, false
+				}
+			}
+			q.WriteString(" and (")
+			for i, field := range params.SearchFields {
+				if i > 0 {
+					q.WriteString(" or ")
+				}
+				q.WriteString("lower(coalesce(value->>")
+				q.WriteString(addArg(field))
+				q.WriteString(", '')) like ")
+				q.WriteString(addArg(likePattern))
+				q.WriteString(` escape '\'`)
+			}
+			q.WriteString(")")
+		} else {
+			q.WriteString(" and lower(value::text) like ")
+			q.WriteString(addArg(likePattern))
+			q.WriteString(` escape '\'`)
+		}
+	}
+
+	sortField := strings.TrimSpace(params.Sort)
+	dir := "asc"
+	if strings.HasPrefix(sortField, "-") {
+		dir = "desc"
+		sortField = strings.TrimPrefix(sortField, "-")
+	}
+	if sortField == "" {
+		q.WriteString(" order by updated_at desc, key asc")
+	} else if !safeJSONFieldPattern.MatchString(sortField) {
+		return "", nil, false
+	} else {
+		q.WriteString(" order by lower(coalesce(value->>")
+		q.WriteString(addArg(sortField))
+		q.WriteString(", '')) ")
+		q.WriteString(dir)
+		q.WriteString(", key asc")
+	}
+
+	q.WriteString(" limit ")
+	q.WriteString(addArg(size))
+	q.WriteString(" offset ")
+	q.WriteString(addArg(offset))
+	return q.String(), args, true
 }
 
 func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPage[map[string]any], error) {
@@ -101,23 +238,32 @@ func (s *PGKVResourceStore) List(ctx context.Context, params ListParams) (ListPa
 	if err != nil {
 		return ListPage[map[string]any]{}, err
 	}
-	rows, err := s.pool.Query(ctx, `
-select value
-from platform.extension_account_storage
-where profile_id = $1 and extension_id = $2 and key like $3 || '%' escape '\'
-order by updated_at desc
-limit 1000`, uid, s.extensionID, escapeLikePrefix(s.keyPrefix))
+	query, args, ok := s.buildListSQL(uid, params)
+	if !ok {
+		return ListPage[map[string]any]{}, fmt.Errorf("%w: invalid filter or sort field", ErrBadInput)
+	}
+	rows, err := s.pool.Query(ctx, query, args...)
 	if err != nil {
 		return ListPage[map[string]any]{}, err
 	}
 	defer rows.Close()
 
-	var docs []map[string]any
+	page := max(1, params.Page)
+	size := params.Size
+	if size <= 0 {
+		size = 25
+	}
+	size = min(size, 200)
+
+	docs := make([]map[string]any, 0)
+	total := 0
 	for rows.Next() {
 		var raw []byte
-		if err := rows.Scan(&raw); err != nil {
+		var rowTotal int
+		if err := rows.Scan(&raw, &rowTotal); err != nil {
 			return ListPage[map[string]any]{}, err
 		}
+		total = rowTotal
 		var doc map[string]any
 		if err := json.Unmarshal(raw, &doc); err == nil && doc != nil {
 			docs = append(docs, doc)
@@ -126,7 +272,13 @@ limit 1000`, uid, s.extensionID, escapeLikePrefix(s.keyPrefix))
 	if err := rows.Err(); err != nil {
 		return ListPage[map[string]any]{}, err
 	}
-	return queryDocuments(docs, params), nil
+	return ListPage[map[string]any]{
+		Items:   docs,
+		Total:   total,
+		Page:    page,
+		Size:    size,
+		HasMore: (page-1)*size+len(docs) < total,
+	}, nil
 }
 
 func (s *PGKVResourceStore) Get(ctx context.Context, viewerID, id string) (map[string]any, error) {
@@ -176,7 +328,7 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 		if err != nil {
 			return nil, err
 		}
-	} else if !safeIDPattern.MatchString(id) {
+	} else if !isValidRecordID(id) {
 		return nil, fmt.Errorf("%w: invalid id", ErrBadInput)
 	}
 	doc["id"] = id
@@ -190,15 +342,19 @@ func (s *PGKVResourceStore) Create(ctx context.Context, viewerID string, payload
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
 	}
-	if len(safeJSON) > maxExtensionDocBytes {
-		return nil, fmt.Errorf("%w: document exceeds 64 KiB", ErrBadInput)
+	limits := s.effectiveLimits()
+	if len(safeJSON) > limits.MaxStoredValueBytes {
+		return nil, fmt.Errorf("%w: document exceeds %d bytes", ErrBadInput, limits.MaxStoredValueBytes)
 	}
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return nil, err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
-	if err := lockAndCheckStorageQuota(ctx, tx, uid, s.extensionID, int64(len(safeJSON)), "", true); err != nil {
+	if err := acquireStorageLock(ctx, tx, uid); err != nil {
+		return nil, err
+	}
+	if err := checkStorageQuotaLocked(ctx, tx, uid, s.extensionID, int64(len(safeJSON)), "", true, limits); err != nil {
 		return nil, err
 	}
 	tag, err := tx.Exec(ctx, `
@@ -243,7 +399,8 @@ func (s *PGKVResourceStore) Update(
 	defer tx.Rollback(ctx) //nolint:errcheck
 
 	storageKey := s.storageKey(id)
-	if _, err := tx.Exec(ctx, `select pg_advisory_xact_lock(hashtextextended('extension_account_storage:' || $1::text, 0))`, uid); err != nil {
+	// Acquire the per-account advisory lock exactly once per transaction.
+	if err := acquireStorageLock(ctx, tx, uid); err != nil {
 		return nil, err
 	}
 	var raw []byte
@@ -288,10 +445,11 @@ for update`,
 	if err != nil {
 		return nil, fmt.Errorf("%w: invalid jsonb", ErrBadInput)
 	}
-	if len(safeJSON) > maxExtensionDocBytes {
-		return nil, fmt.Errorf("%w: document exceeds 64 KiB", ErrBadInput)
+	limits := s.effectiveLimits()
+	if len(safeJSON) > limits.MaxStoredValueBytes {
+		return nil, fmt.Errorf("%w: document exceeds %d bytes", ErrBadInput, limits.MaxStoredValueBytes)
 	}
-	if err := lockAndCheckStorageQuota(ctx, tx, uid, s.extensionID, int64(len(safeJSON)), storageKey, false); err != nil {
+	if err := checkStorageQuotaLocked(ctx, tx, uid, s.extensionID, int64(len(safeJSON)), storageKey, false, limits); err != nil {
 		return nil, err
 	}
 	if _, err := tx.Exec(ctx, `

@@ -207,7 +207,7 @@ func (h *Handler) serveAudio(
 ) {
 	file, info, err := h.storage.Open(path)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusNotFound, "audio not found")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusNotFound, "audio not found")
 		return
 	}
 	defer file.Close()

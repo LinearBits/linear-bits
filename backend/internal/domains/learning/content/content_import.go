@@ -189,7 +189,7 @@ func (h *Handler) handleAdminContentImport(w http.ResponseWriter, r *http.Reques
 				return
 			}
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "content import failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "content import failed")
 		return
 	}
 	h.invalidatePaywalls()

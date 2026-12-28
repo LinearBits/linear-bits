@@ -180,14 +180,14 @@ func (h *Handler) handlePatchExtensionFlags(w http.ResponseWriter, r *http.Reque
 
 	tx, err := h.db.Pool().Begin(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "extension flag update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "extension flag update failed")
 		return
 	}
 	defer tx.Rollback(r.Context()) //nolint:errcheck
 
 	before, err := h.flags.SnapshotTx(r.Context(), tx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "extension flag query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "extension flag query failed")
 		return
 	}
 	if err := h.flags.ApplyChanges(r.Context(), tx, changes, input.Reason, actor.ID); err != nil {
@@ -199,13 +199,13 @@ func (h *Handler) handlePatchExtensionFlags(w http.ResponseWriter, r *http.Reque
 			strings.Contains(err.Error(), "expectedVersion"):
 			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "extension flag update failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "extension flag update failed")
 		}
 		return
 	}
 	after, err := h.flags.SnapshotTx(r.Context(), tx)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "extension flag query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "extension flag query failed")
 		return
 	}
 	beforeRaw, _ := json.Marshal(featureFlagStatesFor(before, keys))
@@ -219,11 +219,11 @@ func (h *Handler) handlePatchExtensionFlags(w http.ResponseWriter, r *http.Reque
 		After:    afterRaw,
 	}
 	if err := insertAudit(r.Context(), tx, actor, r, entry); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "extension flag audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "extension flag audit failed")
 		return
 	}
 	if err := tx.Commit(r.Context()); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "extension flag update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "extension flag update failed")
 		return
 	}
 	h.flags.Invalidate()

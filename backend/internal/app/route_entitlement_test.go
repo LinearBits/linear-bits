@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -300,8 +301,18 @@ func TestEntitlementGuardAnswersEachCaller(t *testing.T) {
 			if rec.Code != tc.status || *reached != (tc.status == http.StatusNoContent) {
 				t.Fatalf("status=%d reached=%t body=%s, want %d", rec.Code, *reached, rec.Body.String(), tc.status)
 			}
-			if tc.body != "" && rec.Body.String() != fmt.Sprintf("{\"error\":%q}\n", tc.body) {
-				t.Fatalf("body=%s, want error %q", rec.Body.String(), tc.body)
+			if tc.body != "" {
+				var prob struct {
+					Status int    `json:"status"`
+					Detail string `json:"detail"`
+					Error  string `json:"error"`
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &prob); err != nil {
+					t.Fatalf("body=%s, invalid problem JSON: %v", rec.Body.String(), err)
+				}
+				if prob.Status != tc.status || prob.Detail != tc.body || prob.Error != tc.body {
+					t.Fatalf("body=%s, want status=%d error/detail=%q", rec.Body.String(), tc.status, tc.body)
+				}
 			}
 		})
 	}

@@ -11,7 +11,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mcp"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 type personalTokensResponse struct {
@@ -49,7 +49,7 @@ func (h *Handler) handleListPersonalTokens(w http.ResponseWriter, r *http.Reques
 	}
 	tokens, err := h.svc.store.ListPersonalTokens(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, personalTokensResponse{Tokens: tokens})
@@ -97,7 +97,7 @@ func (h *Handler) handleCreatePersonalToken(w http.ResponseWriter, r *http.Reque
 	}
 	plaintext, err := randomToken(mcpPATPrefix)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create token")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create token")
 		return
 	}
 	prefix := plaintext
@@ -106,7 +106,7 @@ func (h *Handler) handleCreatePersonalToken(w http.ResponseWriter, r *http.Reque
 	}
 	tok, err := h.svc.store.CreatePersonalToken(r.Context(), p.ID, name, prefix, hashSecret(plaintext), scopes, expiresAt)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create token")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create token")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusCreated, createPersonalTokenResponse{
@@ -122,7 +122,7 @@ func (h *Handler) handleRevokePersonalToken(w http.ResponseWriter, r *http.Reque
 	}
 	revoked, err := h.svc.store.RevokePersonalToken(r.Context(), p.ID, r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "revoke failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "revoke failed")
 		return
 	}
 	if !revoked {
@@ -145,23 +145,23 @@ func (h *Handler) handleOverview(w http.ResponseWriter, r *http.Request) {
 		servers          []ExternalServer
 		recentAuditCount int
 	)
-	g, gCtx := errgroup.WithContext(ctx)
-	g.Go(func() error {
+	g, _ := safe.NewErrGroup(ctx)
+	g.Go("mcp.overview.apps", func(gCtx context.Context) error {
 		var err error
 		apps, err = h.svc.store.ListConnectedApps(gCtx, p.ID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("mcp.overview.tokens", func(gCtx context.Context) error {
 		var err error
 		tokens, err = h.svc.store.ListPersonalTokens(gCtx, p.ID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("mcp.overview.servers", func(gCtx context.Context) error {
 		var err error
 		servers, err = h.svc.store.ListExternalServers(gCtx, p.ID)
 		return err
 	})
-	g.Go(func() error {
+	g.Go("mcp.overview.audit_count", func(gCtx context.Context) error {
 		if counter, ok := h.svc.store.(interface {
 			CountRecentAuditLogs(ctx context.Context, profileID string, limit int) (int, error)
 		}); ok {
@@ -176,7 +176,7 @@ func (h *Handler) handleOverview(w http.ResponseWriter, r *http.Request) {
 		return nil
 	})
 	if err := g.Wait(); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	supported := h.svc.memberScopes(ctx, p)
@@ -205,7 +205,7 @@ func (h *Handler) handleListExternalServers(w http.ResponseWriter, r *http.Reque
 	}
 	servers, err := h.svc.store.ListExternalServers(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, externalServersResponse{Servers: servers})
@@ -244,7 +244,7 @@ func (h *Handler) handleCreateExternalServer(w http.ResponseWriter, r *http.Requ
 		case errors.Is(err, errSecretsUnavailable):
 			httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption is unavailable")
 		default:
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not create server")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not create server")
 		}
 		return
 	}
@@ -292,7 +292,7 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 	if body.AuthType != nil || body.Secret != nil || body.EndpointURL != nil {
 		existing, err := h.svc.store.GetExternalServer(r.Context(), p.ID, serverID)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 			return
 		}
 		if existing == nil {
@@ -354,7 +354,7 @@ func (h *Handler) handleUpdateExternalServer(w http.ResponseWriter, r *http.Requ
 	}
 	updated, err := h.svc.store.UpdateExternalServer(r.Context(), p.ID, serverID, body.Name, body.EndpointURL, body.AuthType, secretEnc, secretHint, clearSecret, body.Enabled, body.AllowInCoach)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !updated {
@@ -398,7 +398,7 @@ func (h *Handler) handleSyncExternalServer(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if srv == nil {
-		httputil.LogAndWriteErr(w, err, http.StatusBadGateway, "unable to reach external MCP server")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusBadGateway, "unable to reach external MCP server")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, externalServerResponse{Server: *srv})
@@ -411,7 +411,7 @@ func (h *Handler) handleDeleteExternalServer(w http.ResponseWriter, r *http.Requ
 	}
 	deleted, err := h.svc.store.DeleteExternalServer(r.Context(), p.ID, r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {

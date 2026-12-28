@@ -60,7 +60,7 @@ func (h *Handler) handleAdminUpsertOffer(w http.ResponseWriter, r *http.Request)
 			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -95,7 +95,7 @@ func (h *Handler) handleAdminUpsertEntitlement(w http.ResponseWriter, r *http.Re
 	}
 	err := h.upsertEntitlementTx(r.Context(), actor, r, key, body.EntitlementDef, body.RolloverCapPeriods)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -125,7 +125,7 @@ func (h *Handler) handleAdminCreateGrantRule(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "insert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "insert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -165,7 +165,7 @@ func (h *Handler) handleAdminDeleteGrantRule(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -188,7 +188,7 @@ func (h *Handler) handleAdminUpsertPaywall(w http.ResponseWriter, r *http.Reques
 	}
 	id, err := h.upsertPaywallTx(r.Context(), actor, r, body)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -211,7 +211,7 @@ func (h *Handler) handleAdminDeletePaywall(w http.ResponseWriter, r *http.Reques
 	}
 	err = h.deletePaywallTx(r.Context(), actor, r, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	h.engine.InvalidateCatalog()
@@ -238,7 +238,7 @@ func (h *Handler) handleAdminUpsertService(w http.ResponseWriter, r *http.Reques
 	}
 	err := h.upsertServiceTx(r.Context(), actor, r, body)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "upsert failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "upsert failed")
 		return
 	}
 	h.engine.InvalidateCatalog()

@@ -148,7 +148,7 @@ func (h *Handler) writeProfileIntegrationsV2(w http.ResponseWriter, r *http.Requ
 	}
 	configured, err := store.ListAIProviderIntegrations(r.Context(), p.ID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
 		return true
 	}
 	configuredByProvider := make(map[string]aikit.AIProviderIntegrationStatus, len(configured))
@@ -189,7 +189,7 @@ func (h *Handler) writeProfileIntegrationsV2(w http.ResponseWriter, r *http.Requ
 	if storageStore, storageAvailable := h.repo.(storageIntegrationStore); storageAvailable {
 		configuredStorage, storageErr := storageStore.ListStorageIntegrations(r.Context(), p.ID)
 		if storageErr != nil {
-			httputil.LogAndWriteErr(w, storageErr, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
+			httputil.LogAndWriteErrForRequest(w, r, storageErr, http.StatusInternalServerError, "query failed", "profile_id", p.ID)
 			return true
 		}
 		configuredByStorageProvider := make(map[string]StorageIntegrationStatus, len(configuredStorage))
@@ -307,7 +307,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 	case http.MethodPost:
 		credential, configured, err := store.GetAIProviderForProfile(r.Context(), p.ID, provider)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
 			return
 		}
 		if !configured {
@@ -320,7 +320,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 		}
 		current, stillConfigured, err := store.GetAIProviderForProfile(r.Context(), p.ID, provider)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
 			return
 		}
 		if !stillConfigured || current.APIKey != credential.APIKey || current.Model != credential.Model || current.BaseURL != credential.BaseURL {
@@ -390,12 +390,12 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 				httputil.WriteErr(w, http.StatusServiceUnavailable, "secret encryption not configured")
 				return
 			}
-			httputil.LogAndWriteErr(w, saveErr, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", definition.ID)
+			httputil.LogAndWriteErrForRequest(w, r, saveErr, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", definition.ID)
 			return
 		}
 	case http.MethodDelete:
 		if err := store.DeleteAIProviderForProfile(r.Context(), p.ID, provider); err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed", "profile_id", p.ID, "provider", definition.ID)
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed", "profile_id", p.ID, "provider", definition.ID)
 			return
 		}
 	case http.MethodPatch:
@@ -415,7 +415,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 		}
 		credential, configured, err := store.GetAIProviderForProfile(r.Context(), p.ID, provider)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed", "profile_id", p.ID, "provider", provider)
 			return
 		}
 		if !configured {
@@ -469,7 +469,7 @@ func (h *Handler) handleAIProviderIntegration(w http.ResponseWriter, r *http.Req
 				httputil.WriteErr(w, http.StatusConflict, "AI provider key changed while checking the model; try again")
 				return
 			}
-			httputil.LogAndWriteErr(w, updateErr, http.StatusInternalServerError, "update failed", "profile_id", p.ID, "provider", provider)
+			httputil.LogAndWriteErrForRequest(w, r, updateErr, http.StatusInternalServerError, "update failed", "profile_id", p.ID, "provider", provider)
 			return
 		}
 	default:
@@ -512,7 +512,7 @@ func (h *Handler) handleAIRuntime(w http.ResponseWriter, r *http.Request) {
 			httputil.WriteErr(w, http.StatusUnprocessableEntity, "AI provider is not configured")
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", body.Provider)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID, "provider", body.Provider)
 		return
 	}
 	_ = h.writeProfileIntegrationsV2(w, r, p)
@@ -556,7 +556,7 @@ func (h *Handler) handleAIFeatureRoutes(w http.ResponseWriter, r *http.Request) 
 			httputil.WriteErr(w, http.StatusBadRequest, strings.TrimPrefix(err.Error(), errInvalidAIFeatureRoute.Error()+": "))
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID)
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID)
 		return
 	}
 	_ = h.writeProfileIntegrationsV2(w, r, p)

@@ -178,12 +178,12 @@ func (w *ReviewDigestWorker) Run(ctx context.Context) {
 	if w.cfg.UnsubscribeBaseURL == "" {
 		telemetry.Event(ctx, "worker.review_digest.lifecycle",
 			"state", "disabled", "reason", "no_api_public_url")
-		slog.Warn("notificationemail: review digest worker not started — " +
+		slog.WarnContext(ctx, "notificationemail: review digest worker not started — "+
 			"API_PUBLIC_URL is unset, so no working unsubscribe link can be built")
 		return
 	}
 	telemetry.Event(ctx, "worker.review_digest.lifecycle", "state", "started")
-	slog.Info("notificationemail: review digest worker started",
+	slog.InfoContext(ctx, "notificationemail: review digest worker started",
 		"hour", w.cfg.DeliveryHour, "windowHours", w.cfg.WindowHours)
 	w.runPass(ctx)
 	ticker := time.NewTicker(reviewDigestTick)
@@ -192,7 +192,7 @@ func (w *ReviewDigestWorker) Run(ctx context.Context) {
 		select {
 		case <-ctx.Done():
 			telemetry.Event(ctx, "worker.review_digest.lifecycle", "state", "stopped")
-			slog.Info("notificationemail: review digest worker stopped")
+			slog.InfoContext(ctx, "notificationemail: review digest worker stopped")
 			return
 		case <-ticker.C:
 			w.runPass(ctx)

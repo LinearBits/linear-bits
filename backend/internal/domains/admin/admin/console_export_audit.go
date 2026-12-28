@@ -152,7 +152,7 @@ func (h *Handler) handleConsoleExportAudit(w http.ResponseWriter, r *http.Reques
 	}
 	after, err := json.Marshal(entry)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "audit failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "audit failed")
 		return
 	}
 	if err := insertAudit(r.Context(), h.db.Pool(), actor, r, auditEntry{
@@ -160,7 +160,7 @@ func (h *Handler) handleConsoleExportAudit(w http.ResponseWriter, r *http.Reques
 		Summary: consoleExportSummary(entry, surface.label),
 		After:   after,
 	}); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError,
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError,
 			"audit failed; the export was not recorded", "surface", entry.Surface)
 		return
 	}

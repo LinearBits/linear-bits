@@ -111,23 +111,23 @@ func (h *Handler) handleGetUserCredits(w http.ResponseWriter, r *http.Request) {
 	}
 	initialGrant, err := h.initialGrantFor(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if err := h.grantMonthlyCredits(r.Context(), id, initialGrant); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	balance, err := h.credits.GetCreditBalance(r.Context(), id, initialGrant)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	out := map[string]any{"balance": balance, "ledger": []any{}}
 	if viewer, ok := h.credits.(creditsLedgerViewer); ok {
 		ledger, err := viewer.CreditLedgerView(r.Context(), id)
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 			return
 		}
 		out["ledger"] = ledger
@@ -181,23 +181,23 @@ func (h *Handler) handleAdjustUserCredits(w http.ResponseWriter, r *http.Request
 	}
 	refID, err := creditOperationRef(actor, r)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "could not allocate operation id")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not allocate operation id")
 		return
 	}
 	initialGrant, err := h.initialGrantFor(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "adjust failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "adjust failed")
 		return
 	}
 	if err := h.grantMonthlyCredits(r.Context(), id, initialGrant); err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "adjust failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "adjust failed")
 		return
 	}
 	balance, adjusted, auditedAtomically, err := h.adjustUserCredits(
 		r.Context(), actor, audit.RequestMetaFromRequest(r), id, body.Delta, reason, refID, initialGrant,
 	)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "adjust failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "adjust failed")
 		return
 	}
 	if !adjusted {

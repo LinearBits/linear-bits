@@ -315,7 +315,7 @@ func (h *Handler) handlePostAttempts(w http.ResponseWriter, r *http.Request) {
 	// reject the rest of the batch: answering 409 made the client discard every
 	// queued event it had, not just the one the server refused.
 	if len(conflicted) > 0 {
-		slog.Warn("learning: attempt ids conflicted with stored attempts",
+		slog.WarnContext(r.Context(), "learning: attempt ids conflicted with stored attempts",
 			"profile", owner, "conflicted", len(conflicted), "batch", len(valid))
 	}
 	h.publishAttemptsRecorded(owner, valid, conflicted)

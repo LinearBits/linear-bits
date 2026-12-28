@@ -2,6 +2,7 @@ package learning
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"log/slog"
 	"net/http"
@@ -11,7 +12,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/padml"
-	"golang.org/x/sync/errgroup"
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // --- staff routes ------------------------------------------------------------
@@ -148,7 +149,7 @@ func (h *Handler) handleMLStaffAnomalies(w http.ResponseWriter, r *http.Request)
 		unavailable string
 	}
 	slots := make([]anomalySlot, len(mlAnomalyMetrics))
-	var eg errgroup.Group
+	eg, _ := safe.NewErrGroup(ctx)
 	eg.SetLimit(len(mlAnomalyMetrics))
 	for i, metric := range mlAnomalyMetrics {
 		slots[i].metric = metric
@@ -158,10 +159,10 @@ func (h *Handler) handleMLStaffAnomalies(w http.ResponseWriter, r *http.Request)
 			continue
 		}
 		idx, name, s := i, metric, series
-		eg.Go(func() error {
-			raw, err := client.PredictRaw(ctx, "anomaly", map[string]any{"series": s, "metric": name})
+		eg.Go("learning.ml.anomaly."+name, func(gctx context.Context) error {
+			raw, err := client.PredictRaw(gctx, "anomaly", map[string]any{"series": s, "metric": name})
 			if err != nil {
-				slog.WarnContext(r.Context(), "learning ml: anomaly unavailable", "metric", name, "error", err)
+				slog.WarnContext(gctx, "learning ml: anomaly unavailable", "metric", name, "error", err)
 				slots[idx].unavailable = mlFailureReason(err)
 				return nil
 			}

@@ -266,7 +266,7 @@ func (h *Handler) handleListAudit(w http.ResponseWriter, r *http.Request) {
 
 	out, total, err := h.listAuditLogs(r.Context(), whereSQL, args, start, limit)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, auditListResponse{Rows: out, Total: total})
@@ -298,7 +298,7 @@ func (h *Handler) handleGetAudit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "load failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "load failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, a)
@@ -360,7 +360,7 @@ func (h *Handler) handleAuditFacets(w http.ResponseWriter, r *http.Request) {
 	visibility, _ := (auditFilter{}).whereForActor(actor)
 	actions, resources, sources, err := h.loadAuditFacets(r.Context(), visibility)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "facets failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "facets failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, auditFacetsResponse{Actions: actions, Resources: resources, Sources: sources})

@@ -115,7 +115,7 @@ func (h *Handler) frozenPortalConfiguration(
 			// A lookup failure must not close the portal — a freeze may never trap
 			// a payer who wants to cancel — so fall through and create, accepting a
 			// possible duplicate object over a refusal.
-			slog.Warn("billing: frozen portal configuration lookup failed", "live", live.ID, "error", err)
+			slog.WarnContext(loadCtx, "billing: frozen portal configuration lookup failed", "live", live.ID, "error", err)
 		} else if id != "" {
 			return id, nil
 		}
@@ -165,7 +165,7 @@ func (s *stripeAPI) findFrozenPortalConfiguration(ctx context.Context, liveID, f
 			continue
 		}
 		if err := validateFrozenPortalConfiguration(candidate); err != nil {
-			slog.Warn("billing: tagged frozen portal configuration rejected",
+			slog.WarnContext(ctx, "billing: tagged frozen portal configuration rejected",
 				"configuration", candidate.ID, "live", liveID, "error", err)
 			continue
 		}
@@ -185,7 +185,7 @@ func (s *stripeAPI) deactivatePortalConfiguration(ctx context.Context, configura
 	ctx, cancel := boundStripeContext(ctx)
 	defer cancel()
 	if _, err := s.client.V1BillingPortalConfigurations.Update(ctx, configuration.ID, params); err != nil {
-		slog.Warn("billing: could not deactivate an unusable frozen portal configuration",
+		slog.WarnContext(ctx, "billing: could not deactivate an unusable frozen portal configuration",
 			"configuration", configuration.ID, "error", err)
 	}
 }

@@ -197,12 +197,12 @@ func (h *Handler) handleListStreakFreezes(w http.ResponseWriter, r *http.Request
 	}
 	allowance, _, err := h.streakFreezeAllowance(r.Context(), p)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "streak freeze allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "streak freeze allowance unavailable")
 		return
 	}
 	summary, err := h.freezeSummaryForUser(r.Context(), p.ID, allowance, h.clock(), h.learnerZone(r.Context(), p.ID, r))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "streak freeze query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "streak freeze query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, summary)
@@ -245,13 +245,13 @@ func (h *Handler) handleUseStreakFreeze(w http.ResponseWriter, r *http.Request) 
 
 	allowance, source, err := h.streakFreezeAllowance(r.Context(), p)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "streak freeze allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "streak freeze allowance unavailable")
 		return
 	}
 
 	studied, err := h.studiedOn(r.Context(), p.ID, target, loc)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "learning activity unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "learning activity unavailable")
 		return
 	}
 	if studied {
@@ -264,12 +264,12 @@ func (h *Handler) handleUseStreakFreeze(w http.ResponseWriter, r *http.Request) 
 			httputil.WriteErr(w, http.StatusTooManyRequests, err.Error())
 			return
 		}
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "failed to record streak freeze")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "failed to record streak freeze")
 		return
 	}
 	summary, err := h.freezeSummaryForUser(r.Context(), p.ID, allowance, now, loc)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "streak freeze query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "streak freeze query failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, summary)

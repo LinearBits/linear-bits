@@ -107,6 +107,7 @@ func validateEnum(f resourceField, raw json.RawMessage) error {
 	}
 	var s string
 	if err := json.Unmarshal(raw, &s); err != nil {
+		//nolint:nilerr // non-string/null values are validated elsewhere
 		return nil // non-string / null handled elsewhere
 	}
 	for _, allowed := range f.Enum {

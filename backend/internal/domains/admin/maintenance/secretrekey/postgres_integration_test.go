@@ -1310,3 +1310,15 @@ func TestMigratedPostgresRotatesMCPExternalServerSecrets(t *testing.T) {
 		t.Fatalf("decrypt after rotation: plain=%q err=%v", plain, err)
 	}
 }
+
+// newPostgresStoreInSchema reads every target from one schema (integration tests).
+func newPostgresStoreInSchema(db transactionBeginner, schema string) *PostgresStore {
+	return &PostgresStore{
+		db:             db,
+		schema:         schema,
+		usersTable:     "profiles",
+		jobSchema:      schema,
+		crmOpsSchema:   schema,
+		platformSchema: schema,
+	}
+}

@@ -164,7 +164,7 @@ func (h *Handler) handleAdminList(w http.ResponseWriter, r *http.Request) {
 	filter.Offset, filter.Limit = start, end-start
 	items, total, err := h.repo.List(r.Context(), filter)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "list failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "list failed")
 		return
 	}
 	w.Header().Set("X-Total-Count", strconv.Itoa(total))
@@ -177,7 +177,7 @@ func (h *Handler) handleAdminStats(w http.ResponseWriter, r *http.Request) {
 	}
 	stats, err := h.repo.Stats(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "stats failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "stats failed")
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, stats)
@@ -198,7 +198,7 @@ func (h *Handler) handleAdminAssignees(w http.ResponseWriter, r *http.Request) {
 	}
 	rows, err := store.Assignees(r.Context())
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "roster failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "roster failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -211,7 +211,7 @@ func (h *Handler) handleAdminGet(w http.ResponseWriter, r *http.Request) {
 	}
 	item, err := h.repo.Get(r.Context(), r.PathValue("id"))
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if item == nil {
@@ -250,7 +250,7 @@ func (h *Handler) handleAdminPatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if item == nil {
@@ -317,7 +317,7 @@ func (h *Handler) validatePatch(ctx context.Context, patch *Patch) string {
 		if v != "" {
 			assignable, err := h.isAssignableOperator(ctx, v)
 			if err != nil {
-				slog.Warn("feedback: operator roster unavailable", "error", err)
+				slog.WarnContext(ctx, "feedback: operator roster unavailable", "error", err)
 				return "the operator list could not be loaded, so the assignee was not checked; try again"
 			}
 			if !assignable {
@@ -416,7 +416,7 @@ func (h *Handler) handleAdminDelete(w http.ResponseWriter, r *http.Request) {
 	if store, ok := h.repo.(destructiveAuditStore); ok {
 		deleted, err := store.DeleteWithAdminAudit(r.Context(), id, actor, audit.RequestMetaFromRequest(r))
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 			return
 		}
 		if !deleted {
@@ -433,7 +433,7 @@ func (h *Handler) handleAdminDelete(w http.ResponseWriter, r *http.Request) {
 
 	deleted, err := h.repo.Delete(r.Context(), id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !deleted {

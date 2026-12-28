@@ -470,15 +470,15 @@ func TestPromoWebhookBookkeeping(t *testing.T) {
 	profileID := "22222222-2222-4222-8222-222222222222"
 
 	// A plan session with no code is not a redemption.
-	h.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{
+	_ = h.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{
 		ID: "cs_plain", Mode: stripe.CheckoutSessionModeSubscription, Metadata: map[string]string{"plan_id": "pro"},
 	})
 	// A tampered id never reaches SQL.
-	h.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{
+	_ = h.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{
 		ID: "cs_bad", Mode: stripe.CheckoutSessionModeSubscription,
 		Metadata: map[string]string{metaPromoCodeID: "not-a-uuid"},
 	})
-	h.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{
+	_ = h.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{
 		ID: "cs_promo", Mode: stripe.CheckoutSessionModeSubscription, ClientReferenceID: profileID,
 		Subscription: &stripe.Subscription{ID: "sub_1"},
 		Metadata: map[string]string{
@@ -498,10 +498,10 @@ func TestPromoWebhookBookkeeping(t *testing.T) {
 	}
 
 	meta := map[string]string{metaPromoCodeID: promoID, "profile_id": profileID}
-	h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusTrialing, Metadata: meta}, false)
-	h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusActive, Metadata: meta}, false)
-	h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_2", Status: stripe.SubscriptionStatusActive}, false)
-	h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusCanceled, Metadata: meta}, true)
+	_ = h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusTrialing, Metadata: meta}, false)
+	_ = h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusActive, Metadata: meta}, false)
+	_ = h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_2", Status: stripe.SubscriptionStatusActive}, false)
+	_ = h.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub_1", Status: stripe.SubscriptionStatusCanceled, Metadata: meta}, true)
 	wantOutcomes := []string{
 		"sub_1|" + promoID + "|" + profileID + "|converted",
 		"sub_1|" + promoID + "|" + profileID + "|canceled",
@@ -512,6 +512,6 @@ func TestPromoWebhookBookkeeping(t *testing.T) {
 
 	// No store: every hook is a no-op.
 	bare := NewHandler(noopBillingStore{}, addonTestAuth{}, checkoutEnabledConfig())
-	bare.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{ID: "cs", Metadata: map[string]string{metaPromoCodeID: promoID}})
-	bare.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub", Metadata: meta, Status: stripe.SubscriptionStatusActive}, false)
+	_ = bare.recordPromoCheckoutCompleted(context.Background(), &stripe.CheckoutSession{ID: "cs", Metadata: map[string]string{metaPromoCodeID: promoID}})
+	_ = bare.recordPromoSubscriptionOutcome(context.Background(), &stripe.Subscription{ID: "sub", Metadata: meta, Status: stripe.SubscriptionStatusActive}, false)
 }

@@ -252,7 +252,7 @@ func (h *Handler) HeldCertification(ctx context.Context, holderProfileID, certif
 func (h *Handler) issueProblem(w http.ResponseWriter, r *http.Request, profileID, problemID, requestedVersion string) {
 	in, found, err := h.repo.GetProblemEvidence(r.Context(), profileID, problemID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Strict issuance gate — canonical current-version run evidence only.
@@ -294,7 +294,7 @@ func (h *Handler) issueTrack(w http.ResponseWriter, r *http.Request, profileID, 
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if !found {

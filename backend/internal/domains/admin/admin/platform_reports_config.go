@@ -68,10 +68,6 @@ func platformReportEnvironmentLabel(value string) string {
 	}
 }
 
-func normalizePlatformReportInput(input platformReportConfigInput) (platformReportConfig, error) {
-	return normalizePlatformReportInputWithLimit(input, maxPlatformReportRecipients)
-}
-
 func normalizePlatformReportInputWithLimit(input platformReportConfigInput, maxRecipients int) (platformReportConfig, error) {
 	if input.Enabled == nil || input.SendTime == nil || input.Timezone == nil || input.Recipients == nil || input.ExpectedUpdatedAt == nil {
 		return platformReportConfig{}, fmt.Errorf("enabled, sendTime, timezone, recipients, and expectedUpdatedAt are required")

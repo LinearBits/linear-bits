@@ -1,6 +1,6 @@
 import { isRecord } from '@/lib/utils/isRecord';
 import { apiServerHttpBase } from '@/lib/network/apiServer';
-import { timeoutSignal } from '@linearbits/shared/api';
+import { isServerFailureStatus, SERVER_ERROR_MESSAGE, timeoutSignal } from '@linearbits/shared/api';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { reportBackendFailure } from '@/lib/network/backendStatus';
 import { currentAccountSession } from '@/lib/session/accountSession';
@@ -241,12 +241,15 @@ function normalizeProfileIntegrations(value: unknown): ProfileIntegrations | nul
 }
 
 function serverError(body: unknown, status: number): string {
+  if (isServerFailureStatus(status)) {
+    return SERVER_ERROR_MESSAGE;
+  }
   if (isRecord(body)) {
-    const { error } = body;
-    if (typeof error === 'string' && error.trim()) return error.trim();
-    if (isRecord(error) && typeof error.message === 'string' && error.message.trim()) {
-      return error.message.trim();
-    }
+    const nested = isRecord(body.error) ? body.error.message : undefined;
+    const candidate = [body.detail, typeof body.error === 'string' ? body.error : undefined, nested, body.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
+    );
+    if (candidate) return candidate.trim();
   }
   return `Request failed (${status})`;
 }

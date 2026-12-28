@@ -49,6 +49,8 @@ const PAD_API_WELL_KNOWN_PATHS = new Set([
 
 export function isPadApiProxyPath(pathname) {
   if (typeof pathname !== 'string' || pathname.length === 0) return false;
+  // Never expose internal service-to-service endpoints through the public web edge.
+  if (pathname === '/api/internal' || pathname.startsWith('/api/internal/')) return false;
   return (
     pathname === '/api' ||
     pathname.startsWith('/api/') ||

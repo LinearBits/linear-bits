@@ -44,40 +44,41 @@ func openERPSubsystem(
 	flags featureflags.Gate,
 ) (*erpbridge.Handler, bool, error) {
 	for _, name := range cfg.ERPRetiredSettings {
-		slog.Warn("erp: retired setting ignored; the ERP schema is part of the migrations RUN_MIGRATIONS applies", "setting", name)
+		slog.WarnContext(ctx, "erp: retired setting ignored; the ERP schema is part of the migrations RUN_MIGRATIONS applies", "setting", name)
 	}
 	mode := strings.ToLower(strings.TrimSpace(cfg.ERPEnabledMode))
 	if mode == "false" {
-		slog.Info("erp subsystem disabled via ERP_ENABLED=false")
+		slog.InfoContext(ctx, "erp subsystem disabled via ERP_ENABLED=false")
 		return nil, false, nil
 	}
-	if cfg.ERPDatabaseURL != "" {
-		return nil, true, fmt.Errorf("ERP_DATABASE_URL is retired: the ERP runs on DATABASE_URL, and its schema is part of the migrations Pad applies; unset ERP_DATABASE_URL (or set ERP_ENABLED=false)")
+	erpDSN := strings.TrimSpace(cfg.ERPDatabaseURL)
+	if erpDSN == "" {
+		erpDSN = strings.TrimSpace(cfg.DatabaseURL)
 	}
 	requested := mode == "true"
 	if !erp.HasProvider() {
 		if requested {
 			return nil, true, erp.ErrNotCompiled
 		}
-		slog.Info("erp subsystem not compiled into this binary (no ERP provider registered); serving Pad without ERP")
+		slog.InfoContext(ctx, "erp subsystem not compiled into this binary (no ERP provider registered); serving Pad without ERP")
 		return nil, false, nil
 	}
-	dsn := strings.TrimSpace(cfg.DatabaseURL)
+	dsn := erpDSN
 	if dsn == "" {
 		if requested {
-			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL")
+			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL or ERP_DATABASE_URL")
 		}
 		return nil, false, nil
 	}
-	if !requested {
+	if !requested && strings.TrimSpace(cfg.ERPDatabaseURL) == "" {
 		probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
 		var hasERP bool
-		if err := db.Pool().QueryRow(probeCtx, `SELECT to_regclass('tenants') IS NOT NULL`).Scan(&hasERP); err != nil {
+		if err := db.Pool().QueryRow(probeCtx, `SELECT to_regnamespace('erp') IS NOT NULL`).Scan(&hasERP); err != nil {
 			return nil, false, fmt.Errorf("look for the ERP schema: %w", err)
 		}
 		if !hasERP {
-			slog.Info("erp subsystem not mounted: the database holds no ERP schema yet (apply the migrations, or set ERP_ENABLED=true to make this fatal)")
+			slog.InfoContext(ctx, "erp subsystem not mounted: the database holds no ERP schema yet (apply the migrations, or set ERP_ENABLED=true to make this fatal)")
 			return nil, false, nil
 		}
 	}
@@ -134,6 +135,9 @@ func openERPSubsystem(
 	// ReconcileSuites stays off: database.Open (boot, or the --migrate-only
 	// release step) laid out the suite schemas and granted the runtime roles
 	// right after migrating.
+	// Always pass SharedDBPool: nil so ERP opens its own scoped pool with
+	// search_path=erp,public (Core/Learn's DefaultSearchPath omits erp).
+	// When ERP_DATABASE_URL is unset, dsn equals cfg.DatabaseURL.
 	rt, err := erp.Open(ctx, erp.Options{
 		AppEnv:                    appEnv,
 		HTTPPort:                  cfg.Port,
@@ -142,7 +146,7 @@ func openERPSubsystem(
 		Migrations:                database.MigrationFiles(),
 		AllowedOrigins:            cfg.AllowedOrigins,
 		APIDocsEnabled:            cfg.ERPAPIDocsEnabled,
-		SharedDBPool:              db.Pool(),
+		SharedDBPool:              nil,
 		PadSessionResolver:        padResolver,
 		SignInMethods:             signInMethods,
 		ExternalMailSender:        externalMail,
@@ -154,7 +158,7 @@ func openERPSubsystem(
 	})
 	if err != nil {
 		if errors.Is(err, erp.ErrNotCompiled) && !requested {
-			slog.Info("erp subsystem not compiled in this build; serving Pad without ERP")
+			slog.InfoContext(ctx, "erp subsystem not compiled in this build; serving Pad without ERP")
 			return nil, false, nil
 		}
 		return nil, true, err
@@ -162,7 +166,7 @@ func openERPSubsystem(
 	if events != nil {
 		wirePadToERPEvents(events, rt.PublishExternalEvent)
 	}
-	slog.Info("erp subsystem mounted in-process",
+	slog.InfoContext(ctx, "erp subsystem mounted in-process",
 		"modules", len(rt.Modules()),
 		"required", requested,
 	)

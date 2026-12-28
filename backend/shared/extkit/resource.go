@@ -25,6 +25,13 @@ var (
 
 var safeIDPattern = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,128}$`)
 
+func isValidRecordID(id string) bool {
+	if id == "." || id == ".." {
+		return false
+	}
+	return safeIDPattern.MatchString(id)
+}
+
 // ListParams controls pagination, filtering, search, and sort on ResourceStore.List.
 type ListParams struct {
 	ViewerID     string
@@ -74,9 +81,10 @@ func RegisterResourceRoutes[T any](
 	}
 
 	mux.HandleFunc("GET "+base, kit.ViewerRoute(func(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
+		w.Header().Set("Cache-Control", "no-store")
 		params, err := parseListParams(r, viewer.ID)
 		if err != nil {
-			httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "bad_request", err.Error())
 			return
 		}
 		page, err := store.List(r.Context(), params)
@@ -91,9 +99,10 @@ func RegisterResourceRoutes[T any](
 	}))
 
 	mux.HandleFunc("POST "+base, kit.ViewerRoute(func(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
+		w.Header().Set("Cache-Control", "no-store")
 		raw, err := httputil.DecodeJSON[json.RawMessage](w, r, httputil.DefaultMaxJSONBodyBytes)
 		if err != nil {
-			writeDecodeJSONErr(w, err)
+			writeDecodeJSONErr(w, r, err)
 			return
 		}
 		created, err := store.Create(r.Context(), viewer.ID, raw)
@@ -105,9 +114,10 @@ func RegisterResourceRoutes[T any](
 	}))
 
 	mux.HandleFunc("GET "+base+"/{id}", kit.ViewerRoute(func(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
+		w.Header().Set("Cache-Control", "no-store")
 		id := strings.TrimSpace(r.PathValue("id"))
-		if !safeIDPattern.MatchString(id) {
-			httputil.WriteErr(w, http.StatusBadRequest, "invalid record id")
+		if !isValidRecordID(id) {
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_id", "invalid record id")
 			return
 		}
 		rec, err := store.Get(r.Context(), viewer.ID, id)
@@ -119,14 +129,15 @@ func RegisterResourceRoutes[T any](
 	}))
 
 	mux.HandleFunc("PUT "+base+"/{id}", kit.ViewerRoute(func(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
+		w.Header().Set("Cache-Control", "no-store")
 		id := strings.TrimSpace(r.PathValue("id"))
-		if !safeIDPattern.MatchString(id) {
-			httputil.WriteErr(w, http.StatusBadRequest, "invalid record id")
+		if !isValidRecordID(id) {
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_id", "invalid record id")
 			return
 		}
 		raw, err := httputil.DecodeJSON[json.RawMessage](w, r, httputil.DefaultMaxJSONBodyBytes)
 		if err != nil {
-			writeDecodeJSONErr(w, err)
+			writeDecodeJSONErr(w, r, err)
 			return
 		}
 		expected := strings.TrimSpace(r.Header.Get("If-Match"))
@@ -146,9 +157,10 @@ func RegisterResourceRoutes[T any](
 	}))
 
 	mux.HandleFunc("DELETE "+base+"/{id}", kit.ViewerRoute(func(w http.ResponseWriter, r *http.Request, viewer extcontract.Viewer) {
+		w.Header().Set("Cache-Control", "no-store")
 		id := strings.TrimSpace(r.PathValue("id"))
-		if !safeIDPattern.MatchString(id) {
-			httputil.WriteErr(w, http.StatusBadRequest, "invalid record id")
+		if !isValidRecordID(id) {
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_id", "invalid record id")
 			return
 		}
 		if err := store.Delete(r.Context(), viewer.ID, id); err != nil {
@@ -198,22 +210,22 @@ func parseListParams(r *http.Request, viewerID string) (ListParams, error) {
 	}, nil
 }
 
-func writeDecodeJSONErr(w http.ResponseWriter, err error) {
+func writeDecodeJSONErr(w http.ResponseWriter, r *http.Request, err error) {
 	if errors.Is(err, httputil.ErrRequestTooLarge) {
-		httputil.WriteErr(w, http.StatusRequestEntityTooLarge, err.Error())
+		httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "payload_too_large", err.Error())
 		return
 	}
-	httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+	httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "bad_request", err.Error())
 }
 
 func writeResourceErr(w http.ResponseWriter, r *http.Request, err error, publicMsg string) {
 	switch {
 	case errors.Is(err, ErrNotFound):
-		httputil.WriteErr(w, http.StatusNotFound, "record not found")
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "not_found", "record not found")
 	case errors.Is(err, ErrBadInput):
-		httputil.WriteClientErr(w, err, http.StatusBadRequest, "invalid input")
+		httputil.WriteClientErrForRequest(w, r, err, http.StatusBadRequest, "invalid input")
 	case errors.Is(err, ErrConflict):
-		httputil.WriteErr(w, http.StatusPreconditionFailed, "record was modified; reload and try again")
+		httputil.WriteErrForRequest(w, r, http.StatusPreconditionFailed, "conflict", "record was modified; reload and try again")
 	default:
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, publicMsg)
 	}

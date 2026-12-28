@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 )
@@ -135,23 +134,11 @@ func TestStudyJournalHonorsAuthAndFeatureGate(t *testing.T) {
 	if rows, err := disabledStore.List(context.Background(), "learner-1", ""); err != nil || len(rows) != 0 {
 		t.Fatalf("expected 0 rows written while extension flag is disabled, got %d (err=%v)", len(rows), err)
 	}
-
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	disabled.StartWorkers(ctx, func(_ string, fn func(context.Context)) {
-		go func() {
-			defer close(done)
-			fn(ctx)
-		}()
-	})
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(time.Second):
-		t.Fatal("worker did not exit on context cancel")
+	if disabled.MigrationModule() != "study_journal" || disabled.Migrations() == nil {
+		t.Fatal("expected study-journal MigrationProvider contract")
 	}
-	if disabled.WorkerTicks() < 1 {
-		t.Fatal("expected worker tick on startup")
+	if rules := disabled.PrivacyTables(); len(rules) != 1 || rules[0].Table != "learn.ext_study_journal_entries" {
+		t.Fatalf("unexpected PrivacyTables: %+v", rules)
 	}
 }
 
@@ -234,6 +221,11 @@ func TestStudyJournalSearchWildcardsAreLiteral(t *testing.T) {
 	hits, err := h.Search(context.Background(), "learner-1", `100%_a\b`, 5)
 	if err != nil || len(hits) != 1 || hits[0].ID != "literal-case" {
 		t.Fatalf("literal wildcard search hits = %+v, err=%v", hits, err)
+	}
+	// Single-rune queries must return nil to match PostgreSQL SearchEntries behavior.
+	shortHits, err := h.Search(context.Background(), "learner-1", "1", 5)
+	if err != nil || len(shortHits) != 0 {
+		t.Fatalf("single-char search hits = %+v, err=%v, want empty", shortHits, err)
 	}
 }
 
