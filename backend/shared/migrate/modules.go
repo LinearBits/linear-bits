@@ -16,12 +16,12 @@ var ModuleOrder = []string{
 	"base",
 	"identity",
 	"platform",
-	"erp",
 	"billing",
 	"learn",
-	"jobs",
 	"collab",
 	"video",
+	"erp",
+	"jobs",
 }
 
 // ShopModules returns the minimal module list needed by single-shop ERP installs.
@@ -29,9 +29,16 @@ func ShopModules() []string {
 	return []string{"base", "identity", "platform", "erp"}
 }
 
-// AllModules returns all canonical schema modules in apply order.
+// AllModules returns all canonical schema modules in apply order, followed
+// alphabetically by any extension modules registered via RegisterModuleFS.
 func AllModules() []string {
-	return append([]string(nil), ModuleOrder...)
+	out := append([]string(nil), ModuleOrder...)
+	for _, m := range RegisteredModuleFS() {
+		if !slices.Contains(ModuleOrder, m.Module) {
+			out = append(out, m.Module)
+		}
+	}
+	return out
 }
 
 // ParseModules resolves a MIGRATION_MODULES specification ("", "all", "shop",
@@ -51,13 +58,13 @@ func ParseModules(spec string) ([]string, error) {
 		if mod == "" {
 			continue
 		}
-		if !slices.Contains(ModuleOrder, mod) {
+		if !slices.Contains(ModuleOrder, mod) && !IsRegisteredModule(mod) {
 			return nil, fmt.Errorf("unknown migration module %q (allowed: %s, all, shop)", mod, strings.Join(ModuleOrder, ", "))
 		}
 		wanted[mod] = true
 	}
 	out := make([]string, 0, len(wanted))
-	for _, mod := range ModuleOrder {
+	for _, mod := range AllModules() {
 		if wanted[mod] {
 			out = append(out, mod)
 		}

@@ -452,11 +452,10 @@ func applyPoolConfig(cfg *pgxpool.Config, sizes config.Database) {
 	}
 }
 
-// DefaultSearchPath puts erp first (so unqualified ERP queries over SharedDBPool
-// resolve erp.* ahead of any identically named tables in other schemas), then
-// every host business schema before public. Host code always schema-qualifies.
-// Postgres skips schemas that do not exist in partial installs (e.g. shop-only).
-const DefaultSearchPath = "erp, identity, platform, billing, learn, jobs, collab, video, public"
+// DefaultSearchPath covers Core Platform and Learn schemas ahead of public.
+// ERP and Jobs manage their own scoped search paths (erp, public / jobs, public)
+// and host SQL always schema-qualifies cross-unit tables.
+const DefaultSearchPath = "identity, platform, billing, learn, collab, video, public"
 
 // Close shuts down the connection pool.
 func (d *DB) Close() {

@@ -1,11 +1,15 @@
 package admin
 
 import (
+	"context"
 	"net/http"
+	"sort"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -37,15 +41,16 @@ type unifiedRevenueLedgerResponse struct {
 	Totals []unifiedRevenueTotal `json:"totals"`
 }
 
-// handleUnifiedRevenueLedger serves GET /api/admin/billing/unified-ledger across
-// both Linear Pad Stripe postings and ERP SaaS subscription invoices via
-// billing.unified_revenue_ledger.
+// handleUnifiedRevenueLedger serves GET /api/admin/billing/unified-ledger by
+// merging Pad Stripe postings (`billing.unified_revenue_ledger`) and ERP SaaS
+// subscription invoices (`erpcontract.SaaSRevenueReader`) in Go — zero
+// cross-schema SQL view required.
 func (h *Handler) handleUnifiedRevenueLedger(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.adminProfileWith(w, r, (*identitykit.Profile).CanViewBilling); !ok {
 		return
 	}
 	if !h.hasDatabasePool() {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "database unavailable")
+		httputil.WriteErrForRequest(w, r, http.StatusServiceUnavailable, "database_unavailable", "database unavailable")
 		return
 	}
 	source := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("source")))
@@ -53,38 +58,24 @@ func (h *Handler) handleUnifiedRevenueLedger(w http.ResponseWriter, r *http.Requ
 		source = ""
 	}
 	if source != "" && source != "pad_stripe" && source != "erp_saas" {
-		httputil.WriteErr(w, http.StatusBadRequest, "invalid source (want all, pad_stripe, or erp_saas)")
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_source", "invalid source (want all, pad_stripe, or erp_saas)")
 		return
 	}
 	since, err := parseLedgerSince(r.URL.Query().Get("since"))
 	if err != nil {
-		httputil.WriteErr(w, http.StatusBadRequest, err.Error())
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_since", err.Error())
 		return
 	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if utf8.RuneCountInString(q) > ledgerMaxQueryLen {
-		httputil.WriteErr(w, http.StatusBadRequest, errLedgerQueryTooLong.Error())
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "query_too_long", errLedgerQueryTooLong.Error())
 		return
 	}
 
-	var f ledgerFilter
-	if source != "" {
-		f.add("u.source = " + f.arg(source))
-	}
-	if !since.IsZero() {
-		f.add("u.occurred_at >= " + f.arg(since))
-	}
-	if q != "" {
-		ph := f.arg(likeContains(q))
-		f.add("(coalesce(u.external_id, '') ilike " + ph + ` escape '\'` +
-			" or coalesce(u.erp_invoice_number, '') ilike " + ph + ` escape '\'` +
-			" or u.entry_kind ilike " + ph + ` escape '\')`)
-	}
-
 	start, end := parsePagination(r)
-	out, totals, total, err := h.queryUnifiedRevenueLedger(r.Context(), f, q, start, end)
+	out, totals, total, err := h.mergeUnifiedRevenueLedger(r.Context(), source, since, q, start, end)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "unified revenue ledger failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "unified revenue ledger failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -93,4 +84,104 @@ func (h *Handler) handleUnifiedRevenueLedger(w http.ResponseWriter, r *http.Requ
 		Total:  total,
 		Totals: totals,
 	})
+}
+
+func (h *Handler) mergeUnifiedRevenueLedger(
+	ctx context.Context,
+	source string,
+	since time.Time,
+	searchQuery string,
+	start, end int,
+) ([]unifiedRevenueRow, []unifiedRevenueTotal, int, error) {
+	var merged []unifiedRevenueRow
+
+	if source == "" || source == "pad_stripe" {
+		var f ledgerFilter
+		f.add("u.source = 'pad_stripe'")
+		if !since.IsZero() {
+			f.add("u.occurred_at >= " + f.arg(since))
+		}
+		if searchQuery != "" {
+			ph := f.arg(likeContains(searchQuery))
+			f.add("(coalesce(u.external_id, '') ilike " + ph + ` escape '\'` +
+				" or coalesce(u.erp_invoice_number, '') ilike " + ph + ` escape '\'` +
+				" or u.entry_kind ilike " + ph + ` escape '\')`)
+		}
+		padRows, err := h.queryPadRevenueLedger(ctx, f, searchQuery)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+		merged = append(merged, padRows...)
+	}
+
+	if (source == "" || source == "erp_saas") && h.erpRevenue != nil {
+		saasRows, err := h.erpRevenue.ListSaaSRevenueEntries(ctx, since, searchQuery)
+		if err != nil {
+			return nil, nil, 0, err
+		}
+		for _, entry := range saasRows {
+			merged = append(merged, formatUnifiedRevenueEntry(entry))
+		}
+	}
+
+	sort.SliceStable(merged, func(i, j int) bool {
+		if merged[i].OccurredAt != merged[j].OccurredAt {
+			return merged[i].OccurredAt > merged[j].OccurredAt
+		}
+		return merged[i].ExternalID > merged[j].ExternalID
+	})
+
+	type totKey struct{ source, currency string }
+	totMap := map[totKey]*unifiedRevenueTotal{}
+	for _, row := range merged {
+		k := totKey{source: row.Source, currency: row.Currency}
+		cur, ok := totMap[k]
+		if !ok {
+			cur = &unifiedRevenueTotal{Source: row.Source, Currency: row.Currency}
+			totMap[k] = cur
+		}
+		cur.Count++
+		cur.AmountMinor += row.AmountMinor
+	}
+	totals := make([]unifiedRevenueTotal, 0, len(totMap))
+	for _, t := range totMap {
+		totals = append(totals, *t)
+	}
+	sort.Slice(totals, func(i, j int) bool {
+		if totals[i].Source != totals[j].Source {
+			return totals[i].Source < totals[j].Source
+		}
+		return totals[i].Currency < totals[j].Currency
+	})
+
+	total := len(merged)
+	if start >= total {
+		return []unifiedRevenueRow{}, totals, total, nil
+	}
+	if end > total {
+		end = total
+	}
+	return merged[start:end], totals, total, nil
+}
+
+func formatUnifiedRevenueEntry(e erpcontract.UnifiedRevenueEntry) unifiedRevenueRow {
+	var posted *string
+	if e.PostedAt != nil && !e.PostedAt.IsZero() {
+		s := e.PostedAt.UTC().Format("2006-01-02T15:04:05.000Z")
+		posted = &s
+	}
+	return unifiedRevenueRow{
+		Source:           e.Source,
+		ExternalID:       e.ExternalID,
+		EntryKind:        e.EntryKind,
+		TenantID:         e.TenantID,
+		TenantName:       e.TenantName,
+		AmountMinor:      e.AmountMinor,
+		Currency:         e.Currency,
+		ERPInvoiceID:     e.ERPInvoiceID,
+		ERPInvoiceNumber: e.ERPInvoiceNumber,
+		Status:           e.Status,
+		OccurredAt:       e.OccurredAt.UTC().Format("2006-01-02T15:04:05.000Z"),
+		PostedAt:         posted,
+	}
 }

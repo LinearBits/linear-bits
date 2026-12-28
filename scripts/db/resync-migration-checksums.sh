@@ -88,7 +88,11 @@ fi
 
 updated=0
 while IFS= read -r -d '' f; do
-  version="${f#"$ROOT/backend/db/migrations/"}"
+  version="$f"
+  version="${version#"$ROOT/backend/db/migrations/"}"
+  version="${version#"$ROOT/extensions/study-journal/backend/migrations/"}"
+  version="${version#"$ROOT/../linear-erp/backend/db/migrations/"}"
+  version="${version#"$ROOT/../linear-job/backend/db/migrations/"}"
   version="${version%.sql}"
   checksum="$(sha256_file "$f")"
   applied="$(printf '%s\n' \
@@ -108,7 +112,11 @@ while IFS= read -r -d '' f; do
     | psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -v version="$version" -v checksum="$checksum"
   echo "    - $version"
   updated=$((updated + 1))
-done < <(find "$ROOT/backend/db/migrations" -type f -name '*.sql' -print0 | sort -z)
+done < <(find "$ROOT/backend/db/migrations" \
+  "$ROOT/extensions/study-journal/backend/migrations" \
+  "$ROOT/../linear-erp/backend/db/migrations" \
+  "$ROOT/../linear-job/backend/db/migrations" \
+  -type f -name '*.sql' 2>/dev/null | sort | tr '\n' '\0')
 
 if [[ "$updated" -eq 0 ]]; then
   echo "Migration checksums already match backend/db/migrations/."

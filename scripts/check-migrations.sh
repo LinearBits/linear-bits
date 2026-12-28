@@ -43,7 +43,7 @@ MIGRATION_RETIRED_NUMBERS=""
 MIGRATION_RETIRED_DUPLICATE_NUMBERS=""
 MIGRATION_UNAUTHORED_NUMBERS=""
 MIGRATION_RESERVED_NUMBERS=" $MIGRATION_RETIRED_NUMBERS $MIGRATION_UNAUTHORED_NUMBERS "
-KNOWN_MODULES=" base identity platform erp billing learn jobs collab video "
+KNOWN_MODULES=" base identity platform erp billing learn jobs collab video study_journal "
 
 VALID_TIMESTAMP_AFTER=20261223950200
 RLS_BYPASS_REMOVED_AT=20261214094616
@@ -186,6 +186,18 @@ if (( has_subdirs == 1 )); then
   done
 else
   check_dir "$MIGRATIONS_DIR" "root"
+fi
+
+# Validate co-located extension & sibling migration trees when present (skipped in isolated oss sandbox tests).
+if [[ -z "${LINEAR_BACKEND_ROOT:-}" ]]; then
+  for extra_mig in \
+    "$ROOT/extensions/study-journal/backend/migrations/study_journal" \
+    "$ROOT/../linear-erp/backend/db/migrations/erp" \
+    "$ROOT/../linear-job/backend/db/migrations/jobs"; do
+    if [[ -d "$extra_mig" ]]; then
+      check_dir "$extra_mig" "$(basename "$extra_mig")"
+    fi
+  done
 fi
 
 if (( migration_count == 0 )); then

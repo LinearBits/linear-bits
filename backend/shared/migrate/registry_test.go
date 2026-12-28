@@ -17,11 +17,16 @@ func TestComposeFSAndRegistry(t *testing.T) {
 	jobs := fstest.MapFS{
 		"jobs/001_jobs_schema.sql": &fstest.MapFile{Data: []byte("select 4;")},
 	}
+	ext := fstest.MapFS{
+		"study_journal/001_study_journal_schema.sql": &fstest.MapFile{Data: []byte("select 5;")},
+	}
 
 	restoreERP := SwapModuleFSForTest("erp", erp)
 	defer restoreERP()
 	restoreJobs := SwapModuleFSForTest("jobs", jobs)
 	defer restoreJobs()
+	restoreExt := SwapModuleFSForTest("study_journal", ext)
+	defer restoreExt()
 
 	merged := ComposeFS(base, RegisteredModuleFS()...)
 	runner := Tree(merged)
@@ -34,6 +39,7 @@ func TestComposeFSAndRegistry(t *testing.T) {
 		"identity/001_identity_schema",
 		"erp/001_erp_schema",
 		"jobs/001_jobs_schema",
+		"study_journal/001_study_journal_schema",
 	}
 	if !slices.Equal(versions, want) {
 		t.Fatalf("versions = %v, want %v", versions, want)

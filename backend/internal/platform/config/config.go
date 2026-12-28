@@ -99,8 +99,11 @@ type Config struct {
 	// "auto" (default: boots ERP natively whenever the database holds its
 	// schema unless ERP_ENABLED=false).
 	ERPEnabledMode string
-	// ERPDatabaseURL is the retired ERP_DATABASE_URL, read only so a boot
-	// that still sets it is refused: the ERP runs on DATABASE_URL.
+	// JobsDatabaseURL optionally points embedded Linear Jobs at its own Postgres
+	// database (defaults to DATABASE_URL when unset).
+	JobsDatabaseURL string
+	// ERPDatabaseURL optionally points embedded Linear ERP at its own Postgres
+	// database (defaults to DATABASE_URL when unset).
 	ERPDatabaseURL      string
 	ERPOwnerDatabaseURL string
 	ERPAPIDocsEnabled   bool
@@ -212,6 +215,7 @@ func LoadFrom(get Lookup) Config {
 	cfg.JobsHostedEmbeddingsMode = parseERPEnabledMode(get("JOBS_HOSTED_EMBEDDINGS"))
 	cfg.JobsHostedResumeDraftsEnabled = envEnabled(get, "JOBS_HOSTED_RESUME_DRAFTS_ENABLED")
 
+	cfg.JobsDatabaseURL = strings.TrimSpace(get("JOBS_DATABASE_URL"))
 	cfg.ERPEnabledMode = parseERPEnabledMode(get("ERP_ENABLED"))
 	cfg.ERPDatabaseURL = strings.TrimSpace(get("ERP_DATABASE_URL"))
 	cfg.ERPOwnerDatabaseURL = cfg.Database.OwnerURL

@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -23,6 +24,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
@@ -250,10 +252,14 @@ func refusalOf(caller accessCaller, route httproute.Route) answer {
 	if message == "" {
 		message = staffDenied
 	}
+	body, err := json.Marshal(httputil.NewProblem(nil, caller.status, httputil.DefaultCodeForStatus(caller.status), message))
+	if err != nil {
+		panic(err)
+	}
 	return answer{
 		status: caller.status,
-		header: http.Header{"Content-Type": {"application/json; charset=utf-8"}},
-		body:   fmt.Sprintf("{\"error\":%q}\n", message),
+		header: http.Header{"Content-Type": {httputil.ContentTypeProblemJSON}},
+		body:   string(body) + "\n",
 	}
 }
 

@@ -1,6 +1,8 @@
 package database
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -8,13 +10,31 @@ import (
 )
 
 // TestEnterpriseSchemaContracts pins the durable cross-domain invariants across
-// the modular per-business migration tree (base, identity, platform, erp,
-// billing, learn, jobs, collab, video).
+// the modular per-business migration tree (core in backend/db/migrations plus
+// co-located erp/ and jobs/ sibling migration trees when checked out).
 func TestEnterpriseSchemaContracts(t *testing.T) {
 	read := func(name string) string {
 		t.Helper()
 		b, err := embeddeddb.Migrations.ReadFile("migrations/" + name)
 		if err != nil {
+			var external string
+			switch {
+			case strings.HasPrefix(name, "erp/"):
+				external = filepath.Join("..", "..", "..", "..", "..", "linear-erp", "backend", "db", "migrations", name)
+			case strings.HasPrefix(name, "jobs/"):
+				external = filepath.Join("..", "..", "..", "..", "..", "linear-job", "backend", "db", "migrations", name)
+			}
+			if external != "" {
+				var extErr error
+				b, extErr = os.ReadFile(external)
+				if os.IsNotExist(extErr) {
+					t.Skipf("sibling migration %s not present", external)
+				}
+				if extErr != nil {
+					t.Fatalf("read %s: %v", external, extErr)
+				}
+				return strings.ToLower(string(b))
+			}
 			t.Fatalf("read %s: %v", name, err)
 		}
 		return strings.ToLower(string(b))

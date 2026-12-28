@@ -51,8 +51,9 @@ func openERPSubsystem(
 		slog.Info("erp subsystem disabled via ERP_ENABLED=false")
 		return nil, false, nil
 	}
-	if cfg.ERPDatabaseURL != "" {
-		return nil, true, fmt.Errorf("ERP_DATABASE_URL is retired: the ERP runs on DATABASE_URL, and its schema is part of the migrations Pad applies; unset ERP_DATABASE_URL (or set ERP_ENABLED=false)")
+	erpDSN := strings.TrimSpace(cfg.ERPDatabaseURL)
+	if erpDSN == "" {
+		erpDSN = strings.TrimSpace(cfg.DatabaseURL)
 	}
 	requested := mode == "true"
 	if !erp.HasProvider() {
@@ -62,18 +63,18 @@ func openERPSubsystem(
 		slog.Info("erp subsystem not compiled into this binary (no ERP provider registered); serving Pad without ERP")
 		return nil, false, nil
 	}
-	dsn := strings.TrimSpace(cfg.DatabaseURL)
+	dsn := erpDSN
 	if dsn == "" {
 		if requested {
-			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL")
+			return nil, true, fmt.Errorf("ERP_ENABLED=true requires DATABASE_URL or ERP_DATABASE_URL")
 		}
 		return nil, false, nil
 	}
-	if !requested {
+	if !requested && strings.TrimSpace(cfg.ERPDatabaseURL) == "" {
 		probeCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 		defer cancel()
 		var hasERP bool
-		if err := db.Pool().QueryRow(probeCtx, `SELECT to_regclass('tenants') IS NOT NULL`).Scan(&hasERP); err != nil {
+		if err := db.Pool().QueryRow(probeCtx, `SELECT to_regnamespace('erp') IS NOT NULL`).Scan(&hasERP); err != nil {
 			return nil, false, fmt.Errorf("look for the ERP schema: %w", err)
 		}
 		if !hasERP {
@@ -134,6 +135,9 @@ func openERPSubsystem(
 	// ReconcileSuites stays off: database.Open (boot, or the --migrate-only
 	// release step) laid out the suite schemas and granted the runtime roles
 	// right after migrating.
+	// Always pass SharedDBPool: nil so ERP opens its own scoped pool with
+	// search_path=erp,public (Core/Learn's DefaultSearchPath omits erp).
+	// When ERP_DATABASE_URL is unset, dsn equals cfg.DatabaseURL.
 	rt, err := erp.Open(ctx, erp.Options{
 		AppEnv:                    appEnv,
 		HTTPPort:                  cfg.Port,
@@ -142,7 +146,7 @@ func openERPSubsystem(
 		Migrations:                database.MigrationFiles(),
 		AllowedOrigins:            cfg.AllowedOrigins,
 		APIDocsEnabled:            cfg.ERPAPIDocsEnabled,
-		SharedDBPool:              db.Pool(),
+		SharedDBPool:              nil,
 		PadSessionResolver:        padResolver,
 		SignInMethods:             signInMethods,
 		ExternalMailSender:        externalMail,

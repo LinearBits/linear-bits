@@ -1,6 +1,8 @@
 package notificationemail
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -8,7 +10,11 @@ import (
 )
 
 func TestNotificationEmailOutboxMigrationContract(t *testing.T) {
-	body, err := embeddeddb.Migrations.ReadFile("migrations/jobs/001_jobs_schema.sql")
+	jobsPath := filepath.Join("..", "..", "..", "..", "..", "linear-job", "backend", "db", "migrations", "jobs", "001_jobs_schema.sql")
+	body, err := os.ReadFile(jobsPath)
+	if os.IsNotExist(err) {
+		t.Skip("sibling linear-job checkout not present")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

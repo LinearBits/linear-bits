@@ -1223,21 +1223,7 @@ CREATE VIEW billing.unified_revenue_ledger WITH (security_invoker='true') AS
         END AS status,
     p.occurred_at,
     p.posted_at
-   FROM billing.erp_revenue_postings p
-UNION ALL
- SELECT 'erp_saas'::text AS source,
-    si.stripe_invoice_id AS external_id,
-    'subscription_invoice'::text AS entry_kind,
-    si.tenant_id,
-    si.amount_paid AS amount_minor,
-    lower(COALESCE(si.currency, 'usd'::text)) AS currency,
-    si.id AS erp_invoice_id,
-    COALESCE(si.stripe_invoice_id, si.id) AS erp_invoice_number,
-    COALESCE(si.status, 'draft'::text) AS status,
-    COALESCE(si.paid_at, si.created_at) AS occurred_at,
-    si.paid_at AS posted_at
-   FROM erp.stripe_invoices si
-  WHERE (si.deleted_at IS NULL);
+   FROM billing.erp_revenue_postings p;
 
 
 

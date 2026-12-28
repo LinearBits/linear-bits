@@ -11,10 +11,13 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
+	"github.com/LinearBits/linear-bits/shared/migrate"
 	extstudyjournal "github.com/LinearBits/linear-extensions/modules/study-journal/backend"
+	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
 )
 
 func init() {
+	migrate.RegisterModuleFS("study_journal", sjmigrations.FS())
 	RegisterModule(ModuleSpec{
 		Name:     "study-journal",
 		Category: CategoryLearning,

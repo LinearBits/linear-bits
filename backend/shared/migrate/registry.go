@@ -7,6 +7,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 )
 
 // ModuleFS pairs a canonical migration module name (e.g. "erp", "jobs", or an
@@ -18,8 +19,16 @@ type ModuleFS struct {
 
 var (
 	moduleFSMu      sync.RWMutex
+	moduleFSGen     atomic.Uint64
 	registeredModFS = map[string]fs.FS{}
+	cachedTrees     = map[string]*Runner{}
 )
+
+// ModuleFSGeneration returns a monotonically increasing counter bumped whenever
+// module migration filesystems are registered or swapped.
+func ModuleFSGeneration() uint64 {
+	return moduleFSGen.Load()
+}
 
 // RegisterModuleFS registers an embedded migration filesystem for module so
 // unified cmd/migrate and standalone runners can compose schemas across repos.
@@ -30,7 +39,17 @@ func RegisterModuleFS(module string, fsys fs.FS) {
 	}
 	moduleFSMu.Lock()
 	registeredModFS[module] = fsys
+	clear(cachedTrees)
+	moduleFSGen.Add(1)
 	moduleFSMu.Unlock()
+}
+
+// IsRegisteredModule reports whether mod is registered via RegisterModuleFS.
+func IsRegisteredModule(mod string) bool {
+	moduleFSMu.RLock()
+	_, ok := registeredModFS[mod]
+	moduleFSMu.RUnlock()
+	return ok
 }
 
 // RegisteredModuleFS returns all registered module migration filesystems in
@@ -61,6 +80,8 @@ func SwapModuleFSForTest(module string, fsys fs.FS) func() {
 	} else {
 		registeredModFS[module] = fsys
 	}
+	clear(cachedTrees)
+	moduleFSGen.Add(1)
 	moduleFSMu.Unlock()
 	return func() {
 		moduleFSMu.Lock()
@@ -69,8 +90,46 @@ func SwapModuleFSForTest(module string, fsys fs.FS) func() {
 		} else {
 			delete(registeredModFS, module)
 		}
+		clear(cachedTrees)
+		moduleFSGen.Add(1)
 		moduleFSMu.Unlock()
 	}
+}
+
+// CachedTree returns a memoized Runner over base composed with all registered
+// module overlays under cache key. The cache invalidates automatically when
+// RegisterModuleFS or SwapModuleFSForTest mutates the registry.
+func CachedTree(key string, base fs.FS) *Runner {
+	moduleFSMu.RLock()
+	if r, ok := cachedTrees[key]; ok {
+		moduleFSMu.RUnlock()
+		return r
+	}
+	moduleFSMu.RUnlock()
+
+	moduleFSMu.Lock()
+	defer moduleFSMu.Unlock()
+	if r, ok := cachedTrees[key]; ok {
+		return r
+	}
+	overlays := make([]ModuleFS, 0, len(registeredModFS))
+	for mod, fsys := range registeredModFS {
+		overlays = append(overlays, ModuleFS{Module: mod, FS: fsys})
+	}
+	sort.Slice(overlays, func(i, j int) bool {
+		ri, rj := moduleRank(overlays[i].Module), moduleRank(overlays[j].Module)
+		if ri != rj {
+			return ri < rj
+		}
+		return overlays[i].Module < overlays[j].Module
+	})
+	composed := base
+	if len(overlays) > 0 {
+		composed = ComposeFS(base, overlays...)
+	}
+	r := Tree(composed)
+	cachedTrees[key] = r
+	return r
 }
 
 // ComposeFS merges base with overlay module filesystems into a single read-only

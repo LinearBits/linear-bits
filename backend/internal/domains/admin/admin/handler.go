@@ -18,6 +18,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/freeaccess"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
@@ -119,6 +120,7 @@ type Handler struct {
 	extInspector     ExtensionModulesInspector
 	coreInspector    CoreModulesInspector
 	erpInspector     ERPModulesInspector
+	erpRevenue       erpcontract.SaaSRevenueReader
 	erpSync          func(ctx context.Context, profileID, email, displayName string)
 	erpSyncState     erpSyncDispatcher
 	visitSalt        referralVisitSaltState

@@ -37,8 +37,13 @@ RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/go/pkg/mod,tar
     mkdir -p /out/bin \
  && go test ./internal/domains/learning/learning -run '^(TestValidateMemoryRoomBook|TestValidateSceneBook)$' -count=1 \
  && go build -tags "erp_embedded ext_study_journal jobs_embedded" -ldflags="-s -w" -o /out/bin/server ./cmd/server \
- && go build -tags erp_embedded -ldflags="-s -w" -o /out/bin/migrate ./cmd/migrate \
+ && go build -tags "erp_embedded ext_study_journal jobs_embedded" -ldflags="-s -w" -o /out/bin/migrate ./cmd/migrate \
  && go build -ldflags="-s -w" -o /out/bin/rekey-secrets ./cmd/rekey-secrets \
+ && mkdir -p /out/migrations \
+ && cp -R /src/backend/db/migrations/. /out/migrations/ \
+ && if [ -d /src/extensions/study-journal/backend/migrations/study_journal ]; then cp -R /src/extensions/study-journal/backend/migrations/study_journal /out/migrations/study_journal; fi \
+ && if [ -d /linear-erp/backend/db/migrations/erp ]; then cp -R /linear-erp/backend/db/migrations/erp /out/migrations/erp; fi \
+ && if [ -d /linear-job/backend/db/migrations/jobs ]; then cp -R /linear-job/backend/db/migrations/jobs /out/migrations/jobs; fi \
  && mkdir -p /tmp/erp-bin \
  && go build -ldflags="-s -w" -o /tmp/erp-bin/ \
       github.com/LinearBits/linear-erp/cmd/migrate \
@@ -292,7 +297,7 @@ COPY --from=learn-build --chown=node:node /app/web/scripts/serve.static.json ./s
 
 COPY --from=go-build --chown=node:node /out/bin/ ./bin/
 COPY --from=go-build --chown=node:node /out/private/ ./private/
-COPY --from=go-build --chown=node:node /src/backend/db/migrations/ ./db/migrations/
+COPY --from=go-build --chown=node:node /out/migrations/ ./db/migrations/
 COPY --from=go-build --chown=node:node /linear-erp/backend/db/seed/ ./erp/db/seed/
 COPY --from=go-build --chown=node:node /linear-erp/backend/docs/swagger/ ./erp/docs/swagger/
 COPY --from=go-build --chown=node:node /linear-erp/backend/docs/api/ ./erp/docs/api/

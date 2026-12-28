@@ -298,7 +298,10 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	}
 	var erpDetach profile.ERPDetachHook
 	if erpHandler.Mounted() {
-		adminOpts = append(adminOpts, admin.WithERPSyncHook(erpHandler.SyncPadProfile))
+		adminOpts = append(adminOpts,
+			admin.WithERPSyncHook(erpHandler.SyncPadProfile),
+			admin.WithERPRevenueReader(erpHandler),
+		)
 		lateProfile.erpSync = erpHandler.SyncPadProfile
 		lateProfile.erpAdminCheck = erpHandler.WorkspacesLeftWithoutAdmin
 		lateProfile.erpDetach = erpHandler.DetachPadProfile
