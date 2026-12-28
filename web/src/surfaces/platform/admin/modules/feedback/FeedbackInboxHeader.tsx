@@ -5,7 +5,7 @@ import {
   FEEDBACK_OVERDUE_HOURS,
   type AdminFeedbackSort,
 } from '@linearbits/shared/feedback/adminFeedbackApi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { Popover } from '@admin/shell/overlays';
 

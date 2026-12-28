@@ -40,15 +40,15 @@ interviews all write into the tracker, and the work-search record is built from 
 
 | Flag | Pages (`../linear-job/web/apps/jobs`) | API prefixes (`moduleFlagFor`) | Loops it pauses |
 | --- | --- | --- | --- |
-| `jobs_resumes` | `/jobs/resumes` | `/api/resumes`, `/api/public/resumes`, `/api/{parse,parsers,extract,formats}`, `/api/jobs/resume-intel` | — |
+| `jobs_resumes` | `/jobs/resumes` | `/api/resumes`, `/api/public/resumes`, `/api/{parse,parsers,extract,formats}` | — |
 | `jobs_ai_apply` (needs `jobs_resumes`) | `/jobs/apply/ai` | `/api/jobs/{ai-apply,autopilot,review,apply-preferences,email-apply-operations}` | autopilot, email apply, apply identity |
 | `jobs_inbox` | `/jobs/pipeline/inbox` | `/api/jobs/{mail,inbox,apply-inbox,first-party}` | personal mail forwarding |
 | `jobs_interviews` | `/jobs/pipeline/{interviews,scheduler}` | `/api/jobs/{interview-events,mock-interviews,prep}` | interview reminders |
-| `jobs_market` | `/jobs/market` | `/api/jobs/{market,salary-insights,comp,offers}` | — |
+| `jobs_market` | `/jobs/market` | `/api/jobs/{market,salary-insights,offers}` | — |
 | `jobs_writing_kit` | `/jobs/apply/{profile,cover-letters,templates,kits}` | `/api/jobs/{answers,cover-letters,kits}` | — |
 | `jobs_hiring` | `/jobs/employer` | `/api/employer` | — |
 | `jobs_extension` | Companion panel in the header's ⚙ workspace menu | `/api/extension` | — |
-| `jobs_connectors` | `/jobs/connect` (host `/connect` handles platform OAuth) | Host manages `/api/mcp`, `/api/oauth`, `/.well-known/oauth-*`; `jobs_connectors` gates `/api/jobs/{oauth,connected-apps,telegram}`, `/api/telegram`, and Jobs MCP tool/resource/prompt registration | Telegram summaries |
+| `jobs_connectors` | `/jobs/connect` (host `/connect` handles platform OAuth) | Host manages `/api/mcp*`, `/api/oauth`, `/.well-known/oauth-*`; `jobs_connectors` gates `/api/jobs/telegram`, `/api/telegram`, and Jobs MCP tool/resource/prompt registration | Telegram summaries |
 
 The client maps pages to modules once (`jobsModuleForPath` in
 `../linear-job/web/apps/jobs/lib/jobsModules.ts`) and the server maps routes once

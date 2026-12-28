@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type PointerEvent,
 } from 'react';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 
 const HOVER_OPEN_DELAY_MS = 80;
 const HOVER_CLOSE_DELAY_MS = 150;

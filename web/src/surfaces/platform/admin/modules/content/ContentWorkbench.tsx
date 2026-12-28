@@ -33,7 +33,7 @@ import {
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { Popover } from '@admin/shell/overlays';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAdminPermission, useAdminRole } from '@admin/shell/useAdminPermission';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';

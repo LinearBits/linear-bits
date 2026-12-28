@@ -6,7 +6,7 @@ import {
 } from '@linear-anim/runtime/core/recordFrames';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
-import { estimateRetainedBytes } from '@/lib/utils/estimateRetainedBytes';
+import { estimateRetainedBytes } from '@linear-anim/runtime/core/retainedBytes';
 
 export { MAX_ACTIVE_RECORDING_BYTES };
 

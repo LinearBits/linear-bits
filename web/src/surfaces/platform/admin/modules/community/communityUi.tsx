@@ -1,5 +1,5 @@
 import { ExternalLinkIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
 import { COMMUNITY_ENTITY_TYPES, type CommunityEntityType } from './communityApi';

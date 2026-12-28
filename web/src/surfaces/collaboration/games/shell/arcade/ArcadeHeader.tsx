@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode, type Ref } from 'react';
 import { EyeIcon, LogOutIcon, TrophyIcon } from 'lucide-react';
 import { ConnectionDot } from '@linearbits/shared/ui';
 import { rescueFocus } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { ARCADE_ICON_BUTTON } from './arcadeChrome';
 import { SettingsPopover } from './SettingsPopover';
 

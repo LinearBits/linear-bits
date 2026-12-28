@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import {
   useWorkspaceCanvasAdd,

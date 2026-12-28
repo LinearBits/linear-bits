@@ -14,7 +14,7 @@ import {
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { BarStrip, StatCard } from '@admin/shell/StatCard';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { Chip } from './feedbackChip';
 import {
   ASSIGNED_TONE,

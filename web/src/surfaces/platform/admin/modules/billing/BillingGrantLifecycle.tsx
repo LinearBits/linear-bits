@@ -23,7 +23,7 @@ import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { mutationErrorMessage } from '@admin/lib/mutationResult';
 import { useLatestRequest } from '@admin/lib/latestRequest';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';

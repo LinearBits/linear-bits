@@ -6,7 +6,7 @@ import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { useMlGate } from '@/hooks/useMlInsight';
 import { analyzeCodeDetails } from '@/lib/codeanalysis';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import type { ApproachResult, CodeLangResult, ComplexityResult } from '@/platform/api/mlApi';

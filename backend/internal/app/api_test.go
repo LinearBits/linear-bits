@@ -276,12 +276,14 @@ func TestArcadeInterviewFlow(t *testing.T) {
 	}
 
 	// List — summary omits heavy fields.
-	list := doJSONList(t, ts.URL, http.MethodGet, "/api/interviews", client, "")
+	list := doJSON(t, ts.URL, http.MethodGet, "/api/interviews", client, "")
 	if list.status != http.StatusOK {
 		t.Fatalf("list status: %d", list.status)
 	}
+	listItems, _ := list.body["items"].([]any)
 	found := false
-	for _, row := range list.body {
+	for _, rawRow := range listItems {
+		row, _ := rawRow.(map[string]any)
 		if row["id"] == id {
 			found = true
 			if _, has := row["canvas"]; has {
@@ -312,8 +314,10 @@ func TestArcadeInterviewFlow(t *testing.T) {
 	}
 
 	// List keeps the small structured brief so history views can show candidate context.
-	listAfterPatch := doJSONList(t, ts.URL, http.MethodGet, "/api/interviews", client, "")
-	for _, row := range listAfterPatch.body {
+	listAfterPatch := doJSON(t, ts.URL, http.MethodGet, "/api/interviews", client, "")
+	listAfterItems, _ := listAfterPatch.body["items"].([]any)
+	for _, rawRow := range listAfterItems {
+		row, _ := rawRow.(map[string]any)
 		if row["id"] != id {
 			continue
 		}

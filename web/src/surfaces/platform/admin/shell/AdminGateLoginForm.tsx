@@ -11,9 +11,9 @@ import { type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { formatAuthError } from '@/shell/auth/formatAuthError';
 import { pagePath } from '@/lib/navigation/appRoute';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { type PhoneAuthChannel } from './adminAuth';
-import { configuredAdminIdentifier } from './adminEnv';
+import { configuredAdminIdentifier } from '@/lib/adminAccess';
 
 const passwordWithinByteLimit = (pw: string) => new TextEncoder().encode(pw).length <= 72;
 

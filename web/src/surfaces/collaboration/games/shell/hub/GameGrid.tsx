@@ -9,7 +9,7 @@ import { useEffect, useRef } from 'react';
 import { InfoIcon } from 'lucide-react';
 import { PageGrid } from '@linearbits/sdk/ui';
 import { EmptyState, focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useReducedMotion } from '../../lib/utils/useMediaQuery';
 import { hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { NoMatches, noMatchesEmpty } from '@linearbits/sdk/ui';

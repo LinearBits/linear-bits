@@ -10,9 +10,9 @@ import {
   RotateCcwIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { useWorkspaceNavigation } from '@/store/workspace';
-import type { PanelFlowNode } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL } from '@/components/shared/nodeui';
 import type { CanvasWidget } from '@/lib/canvas/widgetTypes';

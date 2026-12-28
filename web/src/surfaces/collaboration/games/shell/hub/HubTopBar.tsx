@@ -4,10 +4,10 @@
  */
 import { QrCodeIcon, XIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, type GameLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
-import { Avatar } from '../ui/Avatar';
+import { Avatar } from '../../design/components/Avatar';
 import { ShareRoom } from '../lobby/ShareRoom';
 
 const FLOATING_BUTTON =

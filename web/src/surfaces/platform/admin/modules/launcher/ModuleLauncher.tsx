@@ -24,7 +24,7 @@ import {
   resolveAdminRole,
   type AdminModuleId,
 } from '@linearbits/shared/permissions';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAuth } from '@admin/shell/adminAuth';
 import {
   ADMIN_MODULE_GROUPS,

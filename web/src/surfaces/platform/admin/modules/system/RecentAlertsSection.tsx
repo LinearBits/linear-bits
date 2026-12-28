@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { BellIcon, CheckIcon, Loader2Icon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminDetailContext';

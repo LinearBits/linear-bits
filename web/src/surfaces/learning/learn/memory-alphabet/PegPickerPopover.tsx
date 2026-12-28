@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeftIcon, ChevronRightIcon, XIcon } from 'lucide-react';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
 import { PegInspector, type PegInspectorProps } from './PegInspector';

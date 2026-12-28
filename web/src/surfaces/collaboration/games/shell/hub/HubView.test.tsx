@@ -48,7 +48,10 @@ vi.mock('@linearbits/sdk/ui', async (importOriginal) => ({
 // The SDK's no-matches card announces through the design kit directly.
 vi.mock('@linearbits/design/ui/announce', () => ({ announce: hoisted.announce }));
 vi.mock('../net/useGameRoom', () => ({ useGameRoom: () => hoisted.room }));
-vi.mock('../net/useRoomComms', () => ({ useRoomComms: () => hoisted.comms }));
+vi.mock('@linearbits/realtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@linearbits/realtime')>()),
+  useRoomComms: () => hoisted.comms,
+}));
 vi.mock('../room/ChatDock', () => ({ ChatDock: () => <p>Room chat</p> }));
 vi.mock('../../lib/utils/audio', () => ({ usePlayCue: () => () => {} }));
 vi.mock('../../lib/utils/useMediaQuery', () => ({

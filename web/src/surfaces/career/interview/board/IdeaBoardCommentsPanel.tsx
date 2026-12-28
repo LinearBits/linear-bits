@@ -18,7 +18,7 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react';
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import {
   COMMENT_MAX,

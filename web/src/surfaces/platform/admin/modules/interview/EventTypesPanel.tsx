@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DownloadIcon, PlusIcon, SearchIcon } from 'lucide-react';
 import { isValidIanaTimezone } from '@/surfaces/career/calendly/calendlyUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { downloadCsv } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { consoleChrome } from '@admin/shell/console';

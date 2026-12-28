@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { MessageCircleIcon, UserRoundIcon } from 'lucide-react';
-import { Btn, TextArea } from '@/components/shared/formControls';
+import { Btn, TextArea } from '@linearbits/shared/ui/formControls';
 import { cn } from '@/lib/utils/cn';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import {
   MAX_ORBIT_COMMENT_CHARS,
   orbitCommentLength,

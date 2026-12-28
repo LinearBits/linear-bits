@@ -27,7 +27,7 @@ export type {
   PlanId,
 } from './types';
 
-export { apiServerHttpBase, publicAppUrl, adminAppUrl, gamesAppUrl } from './config';
+export { apiServerHttpBase, publicAppUrl, gamesAppUrl } from './config';
 export {
   platformFetch,
   platformAuthRequest,

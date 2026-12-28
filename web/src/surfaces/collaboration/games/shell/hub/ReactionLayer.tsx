@@ -5,9 +5,9 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useReducedMotion } from '../../lib/utils/useMediaQuery';
-import { useRoomComms } from '../net/useRoomComms';
+import { useRoomComms } from '@linearbits/realtime';
 import { useArcadeStrings } from '../locale';
 
 const FLOAT_MS = 2400;

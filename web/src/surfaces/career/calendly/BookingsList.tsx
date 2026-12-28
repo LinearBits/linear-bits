@@ -10,8 +10,8 @@ import {
 } from 'lucide-react';
 import { ExportMenu } from '@linearbits/design/ui/ExportMenu';
 import { cn } from '@/lib/utils/cn';
-import { Button } from '@/components/shared/formControls';
-import { Pager } from '@/components/shared/Pager';
+import { Button } from '@linearbits/shared/ui/formControls';
+import { Pager } from '@linearbits/shared/ui/Pager';
 import { type CalendlyBooking, type CalendlyEventType } from '@/platform';
 import { BookingDetailSheet } from './BookingDetailSheet';
 import {

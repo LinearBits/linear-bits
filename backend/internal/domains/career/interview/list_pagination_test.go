@@ -115,23 +115,21 @@ func TestListInterviewsClampsPageSize(t *testing.T) {
 	}
 }
 
-func TestListInterviewsBareGetKeepsLegacyArrayResponse(t *testing.T) {
+func TestListInterviewsBareGetReturnsDefaultPageEnvelope(t *testing.T) {
 	store := newPageStore(10)
 	h := NewHandler(store, pageAuth{profile: &identitykit.Profile{ID: "owner"}})
 
-	req := httptest.NewRequest(http.MethodGet, "/api/interviews", nil)
-	rec := httptest.NewRecorder()
-	h.handleListInterviews(rec, req)
-
-	var items []InterviewSummary
-	if err := json.Unmarshal(rec.Body.Bytes(), &items); err != nil {
-		t.Fatalf("bare GET must stay a JSON array: %v (%s)", err, rec.Body.String())
+	body, code := getInterviews(h, "")
+	if code != http.StatusOK {
+		t.Fatalf("want 200, got %d", code)
 	}
-	if len(items) != 10 {
-		t.Fatalf("want all 10 sessions, got %d", len(items))
+	items, _ := body["items"].([]any)
+	total, _ := body["total"].(float64)
+	if len(items) != 10 || int(total) != 10 {
+		t.Fatalf("want 10 items and total 10, got len=%d total=%v", len(items), body["total"])
 	}
-	if store.gotLimit != interviewPageMax || store.gotOffset != 0 {
-		t.Fatalf("bare GET should request the legacy 200-row window, got limit=%d offset=%d",
-			store.gotLimit, store.gotOffset)
+	if store.gotLimit != interviewPageDefault || store.gotOffset != 0 {
+		t.Fatalf("bare GET should request the default %d-row window, got limit=%d offset=%d",
+			interviewPageDefault, store.gotLimit, store.gotOffset)
 	}
 }

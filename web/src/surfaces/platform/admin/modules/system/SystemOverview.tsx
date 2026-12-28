@@ -7,7 +7,7 @@ import {
   MailIcon,
   SproutIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AdminTable } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';

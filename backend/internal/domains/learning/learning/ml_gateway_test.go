@@ -22,6 +22,22 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+type stubAuthEchoes struct {
+	profile *identitykit.Profile
+	code    int
+	msg     string
+}
+
+func (a stubAuthEchoes) ProfileFromRequest(context.Context, *http.Request) (*identitykit.Profile, int, string) {
+	if a.code != 0 {
+		return nil, a.code, a.msg
+	}
+	if a.profile != nil {
+		return a.profile, 0, ""
+	}
+	return &identitykit.Profile{ID: "user-1"}, 0, ""
+}
+
 type stubRawCall struct {
 	module  string
 	payload map[string]any
@@ -29,15 +45,17 @@ type stubRawCall struct {
 
 // stubPadMLRaw is a configured pad client with the raw pass-through surface.
 type stubPadMLRaw struct {
-	stubPadMLEchoes
-	mu      sync.Mutex
-	calls   []stubRawCall
-	respond func(module string, payload map[string]any) (json.RawMessage, error)
-	models  json.RawMessage
+	available bool
+	mu        sync.Mutex
+	calls     []stubRawCall
+	respond   func(module string, payload map[string]any) (json.RawMessage, error)
+	models    json.RawMessage
 }
 
+func (s *stubPadMLRaw) Available() bool { return s.available }
+
 func newStubPadMLRaw() *stubPadMLRaw {
-	return &stubPadMLRaw{stubPadMLEchoes: stubPadMLEchoes{available: true}}
+	return &stubPadMLRaw{available: true}
 }
 
 func (s *stubPadMLRaw) PredictRaw(_ context.Context, module string, payload any) (json.RawMessage, error) {
@@ -386,8 +404,8 @@ func TestMLUnknownModuleIs404(t *testing.T) {
 }
 
 func TestMLPadNotConfiguredAnswersUnavailable(t *testing.T) {
-	typedOnly := stubPadMLEchoes{available: true} // configured, but no raw surface
-	for name, pad := range map[string]PadMLClient{"nil": nil, "typed-only": typedOnly} {
+	disabled := &stubPadMLRaw{available: false}
+	for name, pad := range map[string]PadMLClient{"nil": nil, "disabled": disabled} {
 		t.Run(name, func(t *testing.T) {
 			_, mux := mlGatewayMux(pad, &fakeMLStore{}, mlOwner)
 			for _, route := range []struct{ method, path string }{

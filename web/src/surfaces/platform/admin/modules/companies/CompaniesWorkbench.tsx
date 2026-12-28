@@ -10,7 +10,7 @@ import {
   type AdminLayoutPreset,
 } from '@admin/shell/console';
 import { btnCls, ErrorRetry, Field, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {

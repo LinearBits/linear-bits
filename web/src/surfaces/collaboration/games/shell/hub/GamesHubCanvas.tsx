@@ -21,7 +21,7 @@ import {
 } from '@xyflow/react';
 import { LocateIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useWorkspace } from '../../store/workspace';
 import { useArcadeStrings } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';

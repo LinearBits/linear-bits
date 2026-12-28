@@ -1,5 +1,5 @@
 import { PlusIcon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import type { CalendlyOverride } from '@/platform/api/calendlyApi';
 import { CalBar, CalCard, Field, Select, TextInput, dateInputOffset } from './calendlyUi';
 import { AvailabilityOverrideList } from './AvailabilityOverrideList';

@@ -1,5 +1,5 @@
 import { consoleChrome } from '@admin/shell/console';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 /** Dependency-free inline-SVG sparkline. */
 export function Sparkline({

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Loader2Icon, SaveIcon, SearchIcon } from 'lucide-react';
 import { PageContainer } from '@linearbits/sdk/ui';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
   btnCls,

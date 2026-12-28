@@ -57,7 +57,7 @@ vi.mock('@/platform/api/platformClient', () => ({
   withUnsentSyncWriteStash: platform.withUnsentSyncWriteStash,
 }));
 
-vi.mock('@/platform/api/config', () => ({
+vi.mock('@/lib/network/apiServer', () => ({
   apiServerHttpBase: () => 'https://api.linear.test',
 }));
 

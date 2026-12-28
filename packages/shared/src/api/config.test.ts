@@ -3,8 +3,6 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
-  adminAppUrl,
-  animationsAppUrl,
   apiServerHttpBase,
   companyAppUrl,
   gamesAppUrl,
@@ -13,18 +11,6 @@ import {
   memoryAppUrl,
   publicAppUrl,
 } from './config';
-
-describe('animationsAppUrl', () => {
-  afterEach(() => vi.unstubAllGlobals());
-
-  it('opens the Animation Hub on the current Learn origin', () => {
-    vi.stubGlobal('location', { origin: 'https://learn-dev.linearbits.com' });
-    expect(animationsAppUrl()).toBe('https://learn-dev.linearbits.com/learn/animation-hub');
-    expect(animationsAppUrl('/gallery')).toBe(
-      'https://learn-dev.linearbits.com/learn/animation-hub/gallery',
-    );
-  });
-});
 
 describe('apiServerHttpBase', () => {
   afterEach(() => {
@@ -166,7 +152,6 @@ describe('one deployment for every product', () => {
     expect(memoryAppUrl('/learn/memory/worlds')).toBe('https://linearbits.com/learn/memory/worlds');
     expect(gamesAppUrl('/games')).toBe('https://linearbits.com/games');
     expect(companyAppUrl('/company')).toBe('https://linearbits.com/company');
-    expect(adminAppUrl('/admin')).toBe('https://linearbits.com/admin');
     expect(linearJobAppUrl('/jobs')).toBe('https://linearbits.com/jobs');
     expect(knownAppOrigins()).toEqual(['https://linearbits.com']);
   });
@@ -177,13 +162,7 @@ describe('one deployment for every product', () => {
       'linear-pad-learning-hub-development.up.railway.app',
     ]) {
       vi.stubGlobal('location', { hostname: host, protocol: 'https:', origin: `https://${host}` });
-      for (const url of [
-        memoryAppUrl(),
-        companyAppUrl(),
-        adminAppUrl(),
-        gamesAppUrl(),
-        linearJobAppUrl(),
-      ]) {
+      for (const url of [memoryAppUrl(), companyAppUrl(), gamesAppUrl(), linearJobAppUrl()]) {
         expect(url).toBe(`https://${host}`);
       }
     }

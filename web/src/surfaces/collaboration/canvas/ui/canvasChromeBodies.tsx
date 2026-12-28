@@ -12,7 +12,7 @@ import {
 } from '@/store/workspace';
 import { THEME_META } from '@/styles/themes/registry';
 import { cn } from '@/lib/utils/cn';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { chromeText } from '../../../../shell/chromeUi';
 import { Toggle } from '@/components/shared/Toggle';

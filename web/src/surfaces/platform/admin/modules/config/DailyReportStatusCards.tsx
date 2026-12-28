@@ -1,6 +1,6 @@
 import { Clock3Icon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { type DailyPlatformReportSettings } from './dailyReportApi';
 import { lastRunLabel, savedStamp } from './dailyReportHelpers';
 

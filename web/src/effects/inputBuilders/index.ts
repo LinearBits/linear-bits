@@ -1,4 +1,4 @@
-import type { InputBuilderKind } from '../../core/effectTypes';
+import type { InputBuilderKind } from '@linear-anim/runtime/core/effectTypes';
 import type { ComponentType } from 'react';
 import { PadGridBuilder } from './PadGridBuilder';
 import { BeatMachineBuilder } from './BeatMachineBuilder';

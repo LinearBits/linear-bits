@@ -137,20 +137,13 @@ func (h *Handler) Register(mux httproute.Router) {
 	routes.HandleFunc("GET /api/mcp", h.handleMCPMethodNotAllowed)
 	routes.HandleFunc("DELETE /api/mcp", h.handleMCPMethodNotAllowed)
 
-	// OAuth consent & connected apps (canonical + legacy /api/jobs/* aliases + query-param forms for CIMD URLs)
+	// OAuth consent & connected apps (canonical + query-param forms for CIMD URLs)
 	routes.HandleFunc("GET /api/mcp/oauth/client", h.handleOAuthClientInfo)
 	routes.HandleFunc("GET /api/mcp/oauth/clients/{id}", h.handleOAuthClientInfo)
 	fixedTimeout.HandleFunc("POST /api/mcp/oauth/authorize", h.handleOAuthAuthorize)
 	routes.HandleFunc("GET /api/mcp/connected-apps", h.handleListConnectedApps)
 	routes.HandleFunc("DELETE /api/mcp/connected-apps", h.handleRevokeConnectedApp)
 	routes.HandleFunc("DELETE /api/mcp/connected-apps/{id}", h.handleRevokeConnectedApp)
-
-	routes.HandleFunc("GET /api/jobs/oauth/client", h.handleOAuthClientInfo)
-	routes.HandleFunc("GET /api/jobs/oauth/clients/{id}", h.handleOAuthClientInfo)
-	fixedTimeout.HandleFunc("POST /api/jobs/oauth/authorize", h.handleOAuthAuthorize)
-	routes.HandleFunc("GET /api/jobs/connected-apps", h.handleListConnectedApps)
-	routes.HandleFunc("DELETE /api/jobs/connected-apps", h.handleRevokeConnectedApp)
-	routes.HandleFunc("DELETE /api/jobs/connected-apps/{id}", h.handleRevokeConnectedApp)
 
 	// Personal Access Tokens
 	routes.HandleFunc("GET /api/mcp/tokens", h.handleListPersonalTokens)

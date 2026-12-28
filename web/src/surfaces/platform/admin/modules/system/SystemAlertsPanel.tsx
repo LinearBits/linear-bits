@@ -2,7 +2,7 @@ import { countLabel } from '@/lib/utils/plural';
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { BellIcon, CheckIcon, Loader2Icon } from 'lucide-react';
 import { StatusCode } from '@linearbits/design/ui/TelemetryPrimitives';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { CsvColumn } from '@admin/lib/csv';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';

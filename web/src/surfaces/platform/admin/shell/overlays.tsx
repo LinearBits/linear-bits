@@ -18,7 +18,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { Loader2Icon, XIcon, type LucideIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, dangerCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { TypedConfirmField } from '@admin/shell/TypedConfirmField';
 import { confirmPhrase, readableText } from '@linearbits/design/ui/confirmPhrase';

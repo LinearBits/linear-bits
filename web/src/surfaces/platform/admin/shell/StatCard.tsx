@@ -6,7 +6,7 @@ import {
   MinusIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 

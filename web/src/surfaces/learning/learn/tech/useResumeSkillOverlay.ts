@@ -1,4 +1,4 @@
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 import { useMemo, useState } from 'react';
 import type { TechSkillDef } from '@/content/techSkills.data';
 import {

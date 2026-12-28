@@ -9,7 +9,6 @@ import (
 
 type dashCounts struct {
 	usersTotal, usersNew7d, usersPrev7d, admins int
-	starter, pro                                int
 	courses, problems, items                    int
 	companies, activeJobs, applications         int
 	pagesTotal, pagesPublished                  int
@@ -31,8 +30,6 @@ func (h *Handler) dashboardCounts(ctx context.Context) (dashCounts, error) {
 	c.usersNew7d = pc.UsersNew7d
 	c.usersPrev7d = pc.UsersPrev7d
 	c.admins = pc.Admins
-	c.starter = pc.Starter
-	c.pro = pc.Pro
 
 	if h.h2.Content == nil || h.h2.Learning == nil {
 		return dashCounts{}, errH2PortsUnavailable

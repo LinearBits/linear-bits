@@ -4,7 +4,7 @@ import { type SiteConfig } from '@linearbits/shared/api/usersApi';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { InfoButton } from '@admin/shell/InfoPopover';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   flagStoreHealth,
   type AdminFeatureFlagSnapshot,

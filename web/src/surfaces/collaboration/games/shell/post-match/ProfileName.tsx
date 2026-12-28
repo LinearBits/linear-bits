@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { PencilIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import { useAuth } from '../auth';
 import { TouchButton } from '../ui/gamesUi';

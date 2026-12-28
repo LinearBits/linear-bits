@@ -13,7 +13,7 @@ import {
 import { DndContext, closestCenter, type DragEndEvent, type useSensors } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { stampedTime } from '@admin/lib/format';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';
 import { SortableGrip, SortableRow } from '@/lib/dnd';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';

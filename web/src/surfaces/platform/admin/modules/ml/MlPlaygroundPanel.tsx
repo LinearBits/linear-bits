@@ -2,7 +2,7 @@ import { chordHint } from '@/lib/utils/keyboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PlayIcon, RotateCcwIcon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {
   btnCls,

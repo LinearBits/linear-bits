@@ -4,7 +4,7 @@ import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';

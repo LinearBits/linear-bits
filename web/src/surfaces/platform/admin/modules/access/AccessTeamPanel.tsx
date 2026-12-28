@@ -12,7 +12,7 @@ import {
   UserPlusIcon,
   UsersIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { downloadCsv, type CsvColumn } from '@admin/lib/csv';
 import { recordConsoleExport } from '@admin/lib/exportAudit';
 import { consoleChrome } from '@admin/shell/console';

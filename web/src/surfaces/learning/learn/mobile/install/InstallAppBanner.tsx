@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { DownloadIcon, ShareIcon } from 'lucide-react';
 import { Notice } from '@linearbits/design/components';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { dismissInstallPrompt, type PwaInstallState } from './usePwaInstall';
 
 interface Props {

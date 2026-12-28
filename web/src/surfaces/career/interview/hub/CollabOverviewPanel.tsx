@@ -16,7 +16,7 @@ import {
 import { normalizeRoomCode } from '@linearbits/realtime';
 import { isAnonymousHost, openGoLiveSignIn } from '@/hooks/anonymousHost';
 import { canOpenResumeStudio } from '@/lib/adminAccess';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useAuth } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';

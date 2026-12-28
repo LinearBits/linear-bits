@@ -262,7 +262,7 @@ export async function listInterviewSessionsResult(opts?: {
   if (opts?.archived) params.set('archived', '1');
   const query = params.toString();
   const path = query ? `/api/interviews?${query}` : '/api/interviews';
-  const result = await platformFetchResult<InterviewSummary[] | ListInterviewsPage>(path);
+  const result = await platformFetchResult<ListInterviewsPage>(path);
   if (!result.ok) {
     return {
       ok: false,
@@ -271,7 +271,6 @@ export async function listInterviewSessionsResult(opts?: {
     };
   }
   const data = result.data;
-  if (Array.isArray(data)) return { ok: true, items: data, total: data.length };
   if (data && typeof data === 'object' && Array.isArray(data.items)) {
     const total =
       typeof data.total === 'number' && Number.isFinite(data.total) && data.total >= 0

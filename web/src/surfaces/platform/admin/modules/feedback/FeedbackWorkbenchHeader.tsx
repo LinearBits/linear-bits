@@ -5,7 +5,7 @@ import {
   RefreshCwIcon,
 } from 'lucide-react';
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls } from '@admin/shell/forms/adminFormUi';

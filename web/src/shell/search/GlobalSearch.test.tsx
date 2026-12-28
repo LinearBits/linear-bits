@@ -21,7 +21,7 @@ import {
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { takeResumeRequest } from '@/store/navigation/resumeHandoff';
-import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
+import { DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import { CLIENT_SEARCH_DEBOUNCE_MS, GlobalSearchDialog } from './GlobalSearch';
 
 const openDojoCommand = `Open ${DOJO_HUB_TITLE}`;

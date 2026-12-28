@@ -5,7 +5,7 @@ import { stampedTime } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { AdminDisclosure, AdminJsonDisclosure } from '@admin/shell/InfoPopover';
 import { btnCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   type ClientErrorGroup,
   type ClientErrorReport,

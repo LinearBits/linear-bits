@@ -20,7 +20,8 @@ vi.mock('../net/useGameRoom', () => {
   };
 });
 
-vi.mock('../net/useRoomComms', () => ({
+vi.mock('@linearbits/realtime', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@linearbits/realtime')>()),
   useRoomComms: () => ({ readyIds: new Set(['guest']), reactions: [] }),
 }));
 

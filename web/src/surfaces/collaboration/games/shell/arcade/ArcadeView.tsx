@@ -6,7 +6,7 @@ import { LoadFailed } from '@linearbits/sdk/ui';
 import { PanelBoundary } from '@linearbits/sdk/ui';
 import { getArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
-import { RoomCommsProvider } from '../net/useRoomComms';
+import { RoomCommsProvider } from '@linearbits/realtime';
 import { entrySection, type GamesSection } from '../../lib/navigation';
 import { useGamesNav } from '../../lib/navigation/GamesNav';
 import { useSoundMuted } from '../ui/hooks';

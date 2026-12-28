@@ -11,7 +11,7 @@ import { PlusIcon, SparklesIcon } from 'lucide-react';
 import { upsertAdminBillingEntitlement } from '@linearbits/shared/billing/adminApi';
 import { type EntitlementDef } from '@linearbits/shared/billing/types';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { CatalogList, CatalogSelect, Panel } from './billingCatalogEditorUi';
 import { emptyEntitlement, sameDraft, upsertCatalogRow } from './billingCatalogDrafts';
 import { useCatalogSection, type BillingCatalogModel } from './useBillingCatalogModel';

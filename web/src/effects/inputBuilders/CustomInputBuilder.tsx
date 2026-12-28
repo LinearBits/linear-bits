@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Btn, Field, TextArea } from '@/components/shared/formControls';
+import { Btn, Field, TextArea } from '@linearbits/shared/ui/formControls';
 
 const EXAMPLES = [
   { label: 'Sorted array', json: '{"values":[1,3,5,7,9,11]}' },

@@ -11,7 +11,7 @@ import {
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { AccessPermissionsWorkspace } from './AccessPermissionsWorkspace';
 import { AccessTeamTable, AddTeammatePopover } from './AccessTeamPanel';

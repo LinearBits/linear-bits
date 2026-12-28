@@ -6,7 +6,7 @@ import {
   RefreshCwIcon,
   SearchIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { type AdminPlanTemplate } from './planTemplatesApi';

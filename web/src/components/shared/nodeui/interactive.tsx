@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText, nodeIconGlyph, RADIUS_CTRL } from '@linearbits/design/ui/typography';
-import { INPUT_CLS } from '@/components/shared/formControls';
+import { INPUT_CLS } from '@linearbits/shared/ui/formControls';
 
 export function SearchInput({
   value,

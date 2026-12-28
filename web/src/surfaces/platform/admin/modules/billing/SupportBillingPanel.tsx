@@ -4,7 +4,7 @@ import { AlertTriangleIcon, Loader2Icon, ReceiptIcon, Undo2Icon } from 'lucide-r
 import { btnCls, dangerCls, Field, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   changeUserSubscription,
   extendUserTrial,

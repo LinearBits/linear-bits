@@ -1,7 +1,7 @@
 import { Suspense, lazy, useId, useMemo, useRef, useState } from 'react';
 import { BookmarkPlusIcon, ChevronDownIcon, LayoutTemplateIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import type {
   CalendlyEventKind,
   CalendlyEventType,

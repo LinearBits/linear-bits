@@ -2,7 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { SparklesIcon } from 'lucide-react';
 import { Admonition } from '@linearbits/design/ui/Admonition';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { describeAllowance, resolvePlanAllowance } from '@/lib/billing/planAllowances';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';

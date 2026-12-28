@@ -2,7 +2,7 @@ import { Loader2Icon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 import { btnCls, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Dialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { MAX_REASON, type ChangeLine } from './contentAccessHelpers';
 
 export function ContentAccessReviewDialog({

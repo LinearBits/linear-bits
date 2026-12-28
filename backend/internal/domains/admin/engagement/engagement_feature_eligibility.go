@@ -12,7 +12,7 @@ var featureEntitlements = []struct {
 }{
 	{"room_opened", "problem_scenes"},
 	{"animation_started", "learn"},
-	{"dojo_started", "dojo"},
+	{"dojo_started", "games"},
 	{"similarity_opened", "learn"},
 	{"explanation_requested", "learn"},
 	{"room_3d_activated", "problem_scenes"},

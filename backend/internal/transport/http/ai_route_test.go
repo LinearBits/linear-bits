@@ -15,7 +15,6 @@ import (
 func TestIsAIRouteIncludesLearnMLPaths(t *testing.T) {
 	paths := []string{
 		"/api/learning/ai",
-		"/api/learning/echoes",
 		"/api/learning/mastery",
 		"/api/learning/similar",
 		"/api/learning/misconceptions",

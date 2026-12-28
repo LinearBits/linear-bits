@@ -13,7 +13,7 @@ import {
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { isImeComposing } from '@/lib/utils/keyboard';
 import { profileInitials } from './UsersTable';
 

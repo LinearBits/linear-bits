@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { BrainCircuitIcon, ChevronDownIcon } from 'lucide-react';
 import { FOCUSABLE_SELECTOR } from '@linearbits/shared/ui/focusable';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import type { AnchoredPopoverAlign } from '@linearbits/shared/ui/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
 import { AiCoachPanel, type AiCoachPanelProps } from './AiCoachPanel';

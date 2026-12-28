@@ -8,7 +8,7 @@ import {
   RefreshCwIcon,
 } from 'lucide-react';
 import type { Assignment } from '@linearbits/shared';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { cn } from '@/lib/utils/cn';
 import {

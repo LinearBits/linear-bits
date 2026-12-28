@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { definePlugin } from '@/core/types';
 import { computeInputFrameCounts } from './inputFrameCounts';
-import { MAX_EFFECT_FRAMES } from './frameLimit';
+import { MAX_EFFECT_FRAMES } from '@linear-anim/runtime/core/recordFrames';
 import {
   MAX_ACTIVE_RECORDING_BYTES,
   MAX_CACHED_RECORDING_BYTES,

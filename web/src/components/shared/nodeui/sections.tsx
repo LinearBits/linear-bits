@@ -2,7 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { nodeText, nodeTextWrap, nodeIconGlyph } from '@linearbits/design/ui/typography';
-import { Label } from '@/components/shared/formControls';
+import { Label } from '@linearbits/shared/ui/formControls';
 
 export function Section({
   title,

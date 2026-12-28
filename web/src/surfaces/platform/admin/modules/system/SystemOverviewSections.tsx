@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { FileTextIcon, MailIcon, SproutIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { AdminColumn, AdminTableDetail } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';

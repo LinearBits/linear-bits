@@ -9,7 +9,7 @@ import type { SavedTemplate, TemplateDefinition } from '@linearbits/shared/templ
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { currentAccountSession } from '@/lib/session/accountSession';
 import { templateLibrary } from '@/lib/templates';
-import type { StudioLayoutPrefs } from './studioApi';
+import type { StudioLayoutPrefs } from '@/store/interview/studioApi';
 import {
   defaultConsoleConfig,
   getConsoleConfig,

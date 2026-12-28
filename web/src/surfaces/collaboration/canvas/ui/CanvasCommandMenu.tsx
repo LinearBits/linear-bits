@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils/cn';
 import { chromeText } from '../../../../shell/chromeUi';
 import { useWorkspaceCanvasAdd } from '@/store/workspace';
 import { nodeIcon } from '@/components/shared/nodeui/panelIcons';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { isImeComposing } from '@/lib/utils/keyboard';
 
 export interface CommandItem {

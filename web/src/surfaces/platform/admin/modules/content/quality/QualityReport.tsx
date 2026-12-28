@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { RefreshCwIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';

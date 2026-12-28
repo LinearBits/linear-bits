@@ -1,4 +1,4 @@
-import type { Profile } from '../api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 
 /**
  * What the account may do, as one comparable string: plan, subscription, admin

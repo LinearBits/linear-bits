@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { RotateCcwIcon, SearchXIcon } from 'lucide-react';
-import { Btn } from '@/components/shared/formControls';
+import { Btn } from '@linearbits/shared/ui/formControls';
 import { EmptyState } from '@linearbits/design/components';
 import { ErrorDisplay } from '@linearbits/design/ui/StatePanels';
 import { RouteFallback, type RouteFallbackVariant } from '@/shell/RouteFallback';

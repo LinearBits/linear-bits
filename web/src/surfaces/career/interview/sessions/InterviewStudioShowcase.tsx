@@ -8,7 +8,7 @@ import {
   SparklesIcon,
   VideoIcon,
 } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { PhaseChip } from './InterviewPhaseChip';
 import type { Phase } from './InterviewSessionTypes';
 import { InterviewStudioHeroSvg } from './InterviewStudioHeroSvg';

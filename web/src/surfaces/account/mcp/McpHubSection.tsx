@@ -11,7 +11,7 @@ import {
   TerminalIcon,
 } from 'lucide-react';
 import { Tabs, tabPanelProps, type TabItem } from '@linearbits/sdk/ui';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { replaceAppUrl, subscribeAppUrl } from '@/lib/navigation/appRoute';
 import {
   createMcpPersonalToken,

@@ -20,7 +20,6 @@ function payload(): AdminMetrics {
   return {
     generatedAt: '2026-08-15T00:00:00Z',
     users: { total: 10, new7d: 1, prev7d: 1, admins: 1 },
-    billing: { starter: 1, pro: 2, paid: 3 },
     content: { courses: 3, problems: 40, items: 40 },
     pages: { total: 6, published: 4 },
     auditCount: 0,

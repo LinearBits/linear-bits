@@ -12,7 +12,7 @@ export {
   RADIUS_CTRL,
   RADIUS_SHELL,
 } from '@linearbits/design/tokens';
-export { Label, Hint, Btn, Field, TextInput, TextArea } from '@/components/shared/formControls';
+export { Label, Hint, Btn, Field, TextInput, TextArea } from '@linearbits/shared/ui/formControls';
 export { VizFitBox, MiniTabs } from '@/components/shared/vizFit';
 export {
   computeVizFitLayout,

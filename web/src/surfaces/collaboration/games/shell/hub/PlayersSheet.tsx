@@ -5,7 +5,7 @@
 import { useRef } from 'react';
 import { XIcon } from 'lucide-react';
 import { focusRing, useFocusTrap } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import { Roster } from '../room/Roster';
 import { SessionStandings } from './StageDock';

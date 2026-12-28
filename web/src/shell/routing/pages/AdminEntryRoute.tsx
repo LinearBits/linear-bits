@@ -1,4 +1,4 @@
-import { lazy, useEffect, useSyncExternalStore } from 'react';
+import { lazy, useSyncExternalStore } from 'react';
 import { canOpenAdminConsole } from '@/lib/adminAccess';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
@@ -20,18 +20,6 @@ const AdminArticlesRoute = lazy(() =>
     default: m.AdminArticlesPage,
   })),
 );
-
-function LegacyYouTubeRouteRedirect() {
-  useEffect(() => {
-    const old = new URLSearchParams(window.location.search);
-    const oldTab = old.get('tab');
-    const sharedResources =
-      oldTab === 'resources' || (oldTab === 'tools' && old.get('tool') === 'resources');
-    const destination = `${pagePath('admin')}/articles${sharedResources ? '?tab=resources' : old.get('article') ? `?article=${encodeURIComponent(old.get('article')!)}` : ''}`;
-    window.location.replace(destination);
-  }, []);
-  return null;
-}
 
 /** The standalone articles screen and the console each own the viewport. */
 export function AdminEntryRoute() {
@@ -55,9 +43,6 @@ export function AdminEntryRoute() {
   }
 
   const canonical = pathname.replace(/\/+$/, '');
-  if (isVerifiedAdmin && canonical === `${pagePath('admin')}/youtube`) {
-    return <LegacyYouTubeRouteRedirect />;
-  }
   if (isVerifiedAdmin && canonical === `${pagePath('admin')}/articles`) {
     return <AdminArticlesRoute />;
   }

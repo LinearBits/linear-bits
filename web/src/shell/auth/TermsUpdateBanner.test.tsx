@@ -3,7 +3,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { Profile } from '@/platform/api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 import { TermsUpdateBanner } from './TermsUpdateBanner';
 
 const mocks = vi.hoisted(() => ({

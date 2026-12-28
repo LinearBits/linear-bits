@@ -13,7 +13,7 @@ import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { track, type AnalyticsFeature } from '@/lib/analytics/track';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
-import { minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { minorToMajor } from '@linearbits/shared/billing/money';
 import { proFeatureForSource } from '@/lib/billing/proFeatures';
 import { useFreeTierCopy } from '@/surfaces/commerce/billing/catalog/freeTierCopy';
 import {

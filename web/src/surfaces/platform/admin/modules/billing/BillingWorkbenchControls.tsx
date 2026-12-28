@@ -1,7 +1,7 @@
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { RefreshCwIcon } from 'lucide-react';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { STATUS_OPTIONS } from './billingWorkbenchConfig';
 
 export function SubscriberFilters({

@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { PlusIcon, StarIcon, Trash2Icon } from 'lucide-react';
 import type { ApiContentSolution } from '@linearbits/shared/api/types';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 const LANGUAGES = [
   'go',

@@ -8,8 +8,8 @@ import {
   SearchIcon,
 } from 'lucide-react';
 import { Skeleton } from '@linearbits/design/components';
-import { Button } from '@/components/shared/formControls';
-import { Pager } from '@/components/shared/Pager';
+import { Button } from '@linearbits/shared/ui/formControls';
+import { Pager } from '@linearbits/shared/ui/Pager';
 import type { InterviewSummary } from '@/platform/api/interviewApi';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
 import { prefetchInterviewBoard } from '@/shell/prefetchInterviewBoard';

@@ -1,6 +1,6 @@
 import { useState, type SyntheticEvent } from 'react';
 import { ImageOffIcon, RefreshCwIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export function AdminArtwork({
   src,

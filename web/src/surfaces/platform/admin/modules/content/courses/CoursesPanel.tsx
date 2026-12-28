@@ -19,7 +19,7 @@ import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import { installedPluginPacks } from '@/lib/extensions/installedPackContent';
 import { countLabel } from '@/lib/utils/plural';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
 import { requestCatalogCourseFocus } from '../catalogFocus';

@@ -76,9 +76,6 @@ func (s *integrationStore) GetProfileSettings(context.Context, string) (json.Raw
 func (s *integrationStore) SaveProfileSettings(context.Context, string, json.RawMessage) error {
 	return nil
 }
-func (s *integrationStore) OpenAIKeyStatus(context.Context, string) (OpenAIKeyIntegrationStatus, error) {
-	return OpenAIKeyIntegrationStatus{}, nil
-}
 func (s *integrationStore) ListAIProviderIntegrations(context.Context, string) ([]aikit.AIProviderIntegrationStatus, error) {
 	return append([]aikit.AIProviderIntegrationStatus(nil), s.statuses...), nil
 }

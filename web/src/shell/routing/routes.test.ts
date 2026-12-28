@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DOJO_HUB_TITLE } from '@/surfaces/learning/dojo/dojoHubCopy';
+import { DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 import { hubPageForItemKind, resolveActiveHubPage } from '@/store/workspace/useAppNavigation';
 import { pagePath } from '@/lib/navigation/appRoute';
 import { ROUTE_CHROME } from '@/lib/navigation/routeManifest.generated';

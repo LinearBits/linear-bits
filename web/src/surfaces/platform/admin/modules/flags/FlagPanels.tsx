@@ -11,7 +11,7 @@ import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { btnCls, Pager } from '@admin/shell/forms/adminFormUi';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime } from '@admin/lib/format';
 import type { StagedChange } from './flagDrafts';
 import { driftCount, type FlagDrift, type FlagRow } from './flagRows';

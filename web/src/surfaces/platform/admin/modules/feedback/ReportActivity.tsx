@@ -13,7 +13,7 @@ import { type AdminFeedbackRecord, type FeedbackActivity } from '@linearbits/sha
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { formatDateTime } from '@admin/lib/format';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 const KIND_DOT: Record<string, string> = {
   created: 'bg-accent',

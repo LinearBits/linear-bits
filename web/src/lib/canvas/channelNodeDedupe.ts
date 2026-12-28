@@ -1,4 +1,4 @@
-import type { PanelFlowNode } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 import { canonicalChannelKind } from '@/lib/canvas/consoleChannels';
 
 function channelContentScore(node: PanelFlowNode): number {

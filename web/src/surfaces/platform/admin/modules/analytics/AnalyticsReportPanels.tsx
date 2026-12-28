@@ -14,7 +14,7 @@ import {
   UsersIcon,
 } from 'lucide-react';
 import { profileCanAccessModule } from '@linearbits/shared/permissions';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAuth } from '@admin/shell/adminAuth';
 import { consoleChrome } from '@admin/shell/console';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';

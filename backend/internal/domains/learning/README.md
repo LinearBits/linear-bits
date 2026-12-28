@@ -229,7 +229,7 @@ monthlyAllowance, usedThisMonth, tokensAvailable}}`. `streak` has freezes applie
 bridges a gap and is not counted), `days` is the heatmap for the last 400 local days. The zone a
 client sends is remembered (`learning_activity_time_zones`), so a caller without `?tz=` and the
 certificate day-streak evidence (`RewardEvidence.StudyDayStreak`) count the same local days; with
-no zone ever sent, days are UTC. `GET /api/learning/activity/summary` and the streak numbers on
+no zone ever sent, days are UTC. The streak numbers on
 `/api/learning/streak-freezes` are the same computation. `PUT /api/activity` remains a guest-era
 mirror of client-pushed days and is not a streak source.
 

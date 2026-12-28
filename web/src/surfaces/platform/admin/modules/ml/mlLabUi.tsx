@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { PlugZapIcon, RefreshCwIcon } from 'lucide-react';
 import type { FetchResult } from '@linearbits/shared/api/client';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { btnCls } from '@admin/shell/forms/adminFormUi';

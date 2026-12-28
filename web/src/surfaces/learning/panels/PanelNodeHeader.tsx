@@ -36,7 +36,7 @@ import { NodeHeader, NodeHeaderActions, NodeHeaderTitle } from './NodeHeader';
 import { useFeatureFlag } from '@/platform/config/useSiteConfigFeatures';
 import { useBoard } from '@/surfaces/collaboration/board';
 import { useWorkspaceChrome, useWorkspaceNavigation } from '@/store/workspace';
-import type { PanelFlowNode, PanelNodeData } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode, PanelNodeData } from '@/lib/canvas/panelFlowTypes';
 import { panelAccent } from '@/components/shared/nodeui/panelIcons';
 import { isConceptCourse } from '@/lib/canvas/conceptCourse';
 import { useDesignHybridHidesTransport } from '@/shell/design/designHybridState';

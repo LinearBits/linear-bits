@@ -8,7 +8,7 @@ import {
 import { publicAppUrl } from '@linearbits/shared/api/config';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, dangerCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { Dialog } from '@admin/shell/overlays';
 import {

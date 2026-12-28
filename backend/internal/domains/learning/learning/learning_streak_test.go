@@ -113,12 +113,6 @@ func TestLearningStreakAppliesFreezesAndServesTheDaySet(t *testing.T) {
 		t.Fatalf("freezes = %+v", body.Freezes)
 	}
 
-	summary := httptest.NewRecorder()
-	mux.ServeHTTP(summary, httptest.NewRequest(http.MethodGet, "/api/learning/activity/summary", nil))
-	var legacy activitySummaryResponse
-	if err := json.Unmarshal(summary.Body.Bytes(), &legacy); err != nil || legacy.Streak != 4 {
-		t.Fatalf("summary disagrees with the streak: %s", summary.Body.String())
-	}
 	freezes := httptest.NewRecorder()
 	mux.ServeHTTP(freezes, httptest.NewRequest(http.MethodGet, "/api/learning/streak-freezes", nil))
 	var freezeBody streakFreezeSummaryResponse

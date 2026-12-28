@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { ErrorRetry, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { resourceIcon } from './dataUi';
 import { resourceMutationMode, type ResourceMeta } from './resourceApi';
 

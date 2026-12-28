@@ -50,7 +50,7 @@ vi.mock('./canvasChromeBodies', () => ({
   CanvasPropsBody: () => null,
   PanelsBody: () => null,
 }));
-vi.mock('./TransportBar', () => ({ TransportBar: () => null }));
+vi.mock('./TransportBarCore', () => ({ TransportBar: () => null }));
 vi.mock('../widgets/registry', () => ({ widgetsForTab: () => [] }));
 vi.mock('../widgets/WidgetSection', () => ({ WidgetSection: () => null }));
 vi.mock('@/core/panelAccent', () => ({

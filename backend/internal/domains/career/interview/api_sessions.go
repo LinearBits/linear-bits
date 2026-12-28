@@ -46,17 +46,7 @@ func (h *Handler) handleListInterviews(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
-	// ?limit=&offset= returns a page envelope; a bare GET keeps the legacy array
-	// response for older clients. Either way the window is resolved in SQL —
-	// slicing a fixed 200-row fetch in memory made every page past row 200 empty
-	// and reported a total that was really just "how many rows we happened to
-	// load".
-	paged := strings.TrimSpace(r.URL.Query().Get("limit")) != ""
 	limit, offset := interviewPageWindow(r)
-	if !paged {
-		// The legacy array response always returned up to 200 rows; keep that.
-		limit = interviewPageMax
-	}
 	// ?archived=1 lists the boards the owner archived; the default is the
 	// working list, which leaves them out.
 	archived := queryFlag(r, "archived")
@@ -65,33 +55,29 @@ func (h *Handler) handleListInterviews(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
 		return
 	}
-	if paged {
-		body := map[string]any{
-			"items":  list,
-			"total":  total,
-			"limit":  limit,
-			"offset": offset,
-		}
-		// The hub's allowance badge counts every open board, not the rows in
-		// this window. A count failure still returns the page.
-		if active, activeErr := h.activeBoardCount(ctx, p); activeErr != nil {
-			slog.Warn("interview active board count", "err", activeErr)
-		} else {
-			body["activeCount"] = active
-		}
-		if archived {
-			body["archivedCount"] = total
-		} else if counter, ok := h.repo.(archivedBoardCounter); ok {
-			if n, countErr := counter.CountArchivedInterviewSessions(ctx, p.ID); countErr != nil {
-				slog.Warn("interview archived board count", "err", countErr)
-			} else {
-				body["archivedCount"] = n
-			}
-		}
-		httputil.WriteJSON(w, http.StatusOK, body)
-		return
+	body := map[string]any{
+		"items":  list,
+		"total":  total,
+		"limit":  limit,
+		"offset": offset,
 	}
-	httputil.WriteJSON(w, http.StatusOK, list)
+	// The hub's allowance badge counts every open board, not the rows in
+	// this window. A count failure still returns the page.
+	if active, activeErr := h.activeBoardCount(ctx, p); activeErr != nil {
+		slog.Warn("interview active board count", "err", activeErr)
+	} else {
+		body["activeCount"] = active
+	}
+	if archived {
+		body["archivedCount"] = total
+	} else if counter, ok := h.repo.(archivedBoardCounter); ok {
+		if n, countErr := counter.CountArchivedInterviewSessions(ctx, p.ID); countErr != nil {
+			slog.Warn("interview archived board count", "err", countErr)
+		} else {
+			body["archivedCount"] = n
+		}
+	}
+	httputil.WriteJSON(w, http.StatusOK, body)
 }
 
 // archivedBoardCounter is the Archived view's badge count, read without loading

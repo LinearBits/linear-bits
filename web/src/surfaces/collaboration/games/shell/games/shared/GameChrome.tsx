@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { hapticError, hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { usePlayCue } from '../../../lib/utils/audio';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { TILE } from './chrome';
 
 /** The inverted "vs" chip between two scores, in the room language (`GameCommonStrings.versus`). */

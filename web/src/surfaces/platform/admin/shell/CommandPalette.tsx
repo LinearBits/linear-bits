@@ -30,7 +30,7 @@ import { useBodyScrollLock, useEscape, useFocusTrap } from './overlays';
 import { useTheme } from './useTheme';
 import { loadLauncherPreferences } from '@admin/lib/launcherPreferences';
 import { resourceIcon } from '@admin/lib/resourceIcons';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export { recordHitPath } from './commandPaletteItems';
 

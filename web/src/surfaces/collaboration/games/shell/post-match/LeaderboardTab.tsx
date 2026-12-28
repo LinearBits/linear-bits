@@ -6,14 +6,14 @@ import { LoadFailed } from '@linearbits/sdk/ui';
 import { PageStack } from '@linearbits/sdk/ui';
 import { RefreshButton } from '@linearbits/sdk/ui';
 import { formatCount } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { useAuth } from '../auth';
 import { leaderboardGame, leaderboardGlobal, leaderboardRecent } from '../data/db';
 import { buildLocalLeaderboard } from '../data/localHistory';
 import { GAMES } from '../registry';
 import { localizedGameMeta } from '../gameMeta';
-import { Avatar } from '../ui/Avatar';
+import { Avatar } from '../../design/components/Avatar';
 import type { LeaderboardEntry } from '../data/types';
 import { EmptyState, LoadingRows, OfflineNotice, PROGRESS_ROW } from './progressParts';
 

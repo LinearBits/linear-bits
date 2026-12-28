@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useReducedMotion } from '../../lib/utils/useMediaQuery';
 import { hapticSuccess } from '@linearbits/shared/ui/haptic';
 import { NoMatches } from '@linearbits/sdk/ui';

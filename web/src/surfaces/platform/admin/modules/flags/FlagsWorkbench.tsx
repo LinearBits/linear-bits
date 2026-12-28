@@ -21,7 +21,7 @@ import {
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog, Dialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { FlagDetailSheet } from './FlagDetailSheet';
 import { activeFilterCount, FlagFiltersPopover } from './FlagFiltersPopover';
 import { FlagDriftPanel, FlagFleetPanel, FlagHistoryPanel, StagedChangesTable } from './FlagPanels';

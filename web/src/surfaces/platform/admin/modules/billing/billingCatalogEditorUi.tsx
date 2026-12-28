@@ -23,7 +23,7 @@ import { useAdminDetail, type AdminDetailSpec } from '@admin/shell/detail/adminD
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, Field, inputCls, UnsavedPill } from '@admin/shell/forms/adminFormUi';
 import { ConfirmDialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   centsFromInput,
   centsInputValue,

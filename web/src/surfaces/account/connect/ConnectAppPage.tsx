@@ -4,7 +4,7 @@ import { BotIcon, Loader2Icon, PlugIcon, ShieldCheckIcon } from 'lucide-react';
 import { useAuth } from '@/platform/session/authContext';
 import { ProductAuthGate } from '@/shell/auth/ProductAuthGate';
 import { approveMcpOAuth, getMcpOAuthClient } from '@/platform/api/mcpApi';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { permissionChoices } from '@/surfaces/account/mcp/mcpPermissions';
 
 interface ConnectRequest {

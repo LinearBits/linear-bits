@@ -1,7 +1,7 @@
 import { EyeIcon, Loader2Icon, LogOutIcon, ShieldIcon, ShieldOffIcon } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { formatAuthError } from '@/shell/auth/formatAuthError';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAuth } from './adminAuth';
 import {
   APP_PATH,

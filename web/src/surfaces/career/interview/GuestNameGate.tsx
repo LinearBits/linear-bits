@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
 import { RADIUS_CTRL } from '@/components/shared/nodeui';
 import { Notice } from '@linearbits/design/components';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { useInterviewGuestGate } from './useInterviewGuestGate';

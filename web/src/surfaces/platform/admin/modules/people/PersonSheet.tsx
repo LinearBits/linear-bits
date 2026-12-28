@@ -3,7 +3,7 @@ import { Building2Icon, ContactRoundIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import type { PeopleEmployer, PeopleErpRecord, PeoplePresence } from '@/platform/api/peopleApi';
 import { plural } from '@/lib/utils/plural';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';

@@ -1,5 +1,5 @@
 import { type RefObject } from 'react';
-import { cn } from '../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 interface ChatLogMessage {
   id: string;

@@ -26,7 +26,7 @@ import {
   useAdminRole,
   useIsPlatformOwner,
 } from '@admin/shell/useAdminPermission';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { createOperatorIntentKey } from '@admin/modules/billing/operatorIntentKey';
 import {
   adjustUserXp,

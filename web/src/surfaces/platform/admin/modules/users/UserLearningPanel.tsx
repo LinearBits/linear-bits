@@ -15,7 +15,7 @@ import {
   fetchAdminUserLearning,
   type AdminUserLearning,
 } from '@linearbits/shared/api/adminUsersApi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, pct, stampedTime } from '@admin/lib/format';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { consoleChrome } from '@admin/shell/console';

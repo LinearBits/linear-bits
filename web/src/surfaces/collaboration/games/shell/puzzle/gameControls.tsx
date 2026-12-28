@@ -4,7 +4,7 @@
  */
 import { useCallback, useRef, useState } from 'react';
 import { EyeIcon, EyeOffIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import { TOOL_BTN, TOOL_SELECT } from './gameCanvas';
 import { readMuted, writeMuted } from './lib';

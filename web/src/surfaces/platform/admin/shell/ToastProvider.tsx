@@ -16,7 +16,7 @@ import {
   type ToastApi as SharedToastApi,
   type ToastTone as SharedToastTone,
 } from '@linearbits/shared/ui/toast';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { ToastVariant } from '@admin/lib/mutationResult';
 
 export type { ToastVariant };

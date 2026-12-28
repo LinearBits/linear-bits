@@ -57,7 +57,7 @@ function HeaderTitle() {
 
 function renderGate(props: Partial<Parameters<typeof FeaturePlanGate>[0]> = {}) {
   return render(
-    <FeaturePlanGate feature="dojo" {...props}>
+    <FeaturePlanGate feature="memorization" {...props}>
       <p>Surface</p>
     </FeaturePlanGate>,
   );
@@ -85,7 +85,7 @@ describe('FeaturePlanGate', () => {
   it('walls a viewer whose plan lacks the feature', () => {
     renderGate();
     expect(screen.queryByText('Surface')).toBeNull();
-    expect(screen.getByTestId('plan-wall').getAttribute('data-feature')).toBe('dojo');
+    expect(screen.getByTestId('plan-wall').getAttribute('data-feature')).toBe('memorization');
   });
 
   it('names the tab while the page wall stands in for the route', () => {

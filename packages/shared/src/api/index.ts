@@ -74,8 +74,6 @@ export {
   LEARN_PAD_PUBLIC_ORIGIN,
   RETIRED_APP_HOSTS,
   UNUSABLE_PUBLIC_API_HOSTS,
-  adminAppUrl,
-  animationsAppUrl,
   apiServerHttpBase,
   companyAppUrl,
   gamesAppUrl,
@@ -260,7 +258,6 @@ export type {
   BillingOffer,
   BillingPlan,
   CheckoutSession,
-  CreditPack,
   EntitlementKey,
   FeatureKey,
 } from './billingApi';

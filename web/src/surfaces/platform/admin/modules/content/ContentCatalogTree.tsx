@@ -14,7 +14,7 @@ import type {
   ApiContentItem,
   ApiContentTopic,
 } from '@linearbits/shared/api/types';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import type { ContentSelection } from './contentSelection';
 

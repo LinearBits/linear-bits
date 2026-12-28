@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design/ui/WorkspacePageHeader';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 import { useAdminModuleInfo } from '@admin/shell/moduleInfoContext';
 

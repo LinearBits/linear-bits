@@ -2,7 +2,7 @@ import { SearchIcon } from 'lucide-react';
 import { KeyboardShortcut } from '@linearbits/design/ui/ChromePolish';
 import { adminEnvironmentToneClass, type AdminEnvironment } from './adminEnvironment';
 import { openAdminCommandPalette } from './CommandPalette';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export function EnvironmentChip({
   environment,

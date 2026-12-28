@@ -11,9 +11,6 @@ const (
 	FeatureWriting = "writing"
 	FeatureApply   = "apply"
 	FeatureCoach   = "coach"
-
-	ModeUser       = "user"
-	ModeBackground = "background"
 )
 
 type aiProviderLookupStore interface {
@@ -42,25 +39,22 @@ type aiPlatformEligibilityStore interface {
 	IsAIPlatformEligible(ctx context.Context, profileID string) (bool, error)
 }
 
-// ResolveAIFeatureClient resolves the AI client for a given feature ('resume', 'writing', 'apply')
-// and mode ('user' or 'background'). Lookup order: the feature route, the
-// active provider, the legacy personal OpenAI key, then the platform client.
+// ResolveAIFeatureClient resolves the AI client for a given feature ('resume', 'writing', 'apply').
+// Lookup order: the feature route, the active provider, the legacy personal
+// OpenAI key, then the platform client.
 //
 // The platform client spends the operator's env-var key, so it is reserved
-// for the owner and admins in both modes; every other member brings their
-// own key and gets nil without one. The admin platform_fallback_enabled
-// setting no longer widens that, and a profiles store that cannot answer the
-// staff question gets nil too.
+// for the owner and admins; every other member brings their own key and gets
+// nil without one. The admin platform_fallback_enabled setting no longer
+// widens that, and a profiles store that cannot answer the staff question
+// gets nil too.
 func ResolveAIFeatureClient(
 	ctx context.Context,
 	profiles any,
 	fallback *resumeopenai.Client,
 	profileID string,
 	feature string,
-	mode string,
 ) (*resumeopenai.Client, error) {
-	// Retained for caller compatibility; platform fallback is staff-only in all modes.
-	_ = mode
 	if feature == "" {
 		feature = FeatureResume
 	}

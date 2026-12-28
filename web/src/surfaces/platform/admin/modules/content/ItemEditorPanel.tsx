@@ -4,7 +4,7 @@ import { PageContainer } from '@linearbits/sdk/ui';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { consoleChrome } from '@admin/shell/console';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { ActionBar, Field, LoadingLine, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { SvgPreview, ViewOnSiteLink } from './adminUi';
 import { CheckpointEditor } from './CheckpointEditor';

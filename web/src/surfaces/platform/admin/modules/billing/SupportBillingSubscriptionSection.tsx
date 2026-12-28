@@ -1,6 +1,6 @@
 import { BanIcon, CalendarPlusIcon } from 'lucide-react';
 import { btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { type AdminRefund } from './billingUserApi';
 import { money, shortDate, TRIAL_EXTENSION_DAYS } from './supportBillingHelpers';
 

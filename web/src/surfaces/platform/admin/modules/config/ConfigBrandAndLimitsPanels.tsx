@@ -1,7 +1,7 @@
 import { RotateCcwIcon } from 'lucide-react';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { type RuntimeLimitDef } from './configWorkbenchModel';
 
 export function BrandConfigPanel({

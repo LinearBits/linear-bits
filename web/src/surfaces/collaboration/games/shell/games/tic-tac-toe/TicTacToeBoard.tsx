@@ -1,7 +1,7 @@
 import { CircleIcon, XIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { Avatar } from '../../ui/Avatar';
-import { cn } from '../../../lib/utils/cn';
+import { Avatar } from '../../../design/components/Avatar';
+import { cn } from '@linearbits/shared/ui/cn';
 import { BRAND_INK, FROST_CARD, TAP_MOTION } from '../shared/chrome';
 import type { Mark } from './logic';
 

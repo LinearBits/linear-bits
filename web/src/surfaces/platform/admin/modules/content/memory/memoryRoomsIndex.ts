@@ -1,6 +1,6 @@
 import type { ApiContentCourse } from '@linearbits/shared/api/types';
 import type { ProblemMemoryRoom } from '@/lib/memory/problemMemoryRoom';
-import { listProblemMemoryRoomsForAdmin } from './listProblemMemoryRoomsForAdmin';
+import { rawProblemMemoryRoomsFromPublicArt as listProblemMemoryRoomsForAdmin } from '@/surfaces/learning/learn/memory-room/entitledProblemMemoryRooms';
 import {
   MEMORY_ROOM_PUBLISH_STATUSES,
   type AdminMemoryRoomOverride,

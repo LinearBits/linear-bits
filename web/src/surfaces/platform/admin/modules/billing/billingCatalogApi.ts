@@ -1,7 +1,7 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { platformFetchStatus, type FetchResult } from '@linearbits/shared/api/client';
 import { fetchAdminBillingCatalog } from '@linearbits/shared/billing/adminApi';
-import type { AdminBillingCatalog, CreditPack } from '@linearbits/shared/billing/types';
+import type { AdminBillingCatalog } from '@linearbits/shared/billing/types';
 
 /**
  * Go marshals a nil slice as `null`, and the catalog handler builds `services`
@@ -90,13 +90,4 @@ export function invalidateSharedAdminBillingCatalog(runtime: AppRuntime): void {
   const state = sharedCatalogState(runtime);
   state.catalog = null;
   state.inFlight = null;
-}
-
-/**
- * Status-carrying read of the public credit packs. `fetchCreditPacks` answers
- * `[]` on failure, which the Revenue mirror rendered as "no packs configured".
- */
-export async function fetchCreditPacksResult(): Promise<FetchResult<CreditPack[]>> {
-  const res = await platformFetchStatus<{ packs: CreditPack[] }>('/api/billing/credits/packs');
-  return res.ok ? { ...res, data: res.data?.packs ?? [] } : res;
 }

@@ -10,7 +10,7 @@ import {
 import { ALL_PATTERN_CARDS, patternsForTags } from '@/content/patterns';
 import { normalizePatternLessonId } from '@/content/patternLessons';
 import { getTag } from '@/content/tags';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { difficultyTone } from '@linearbits/design/ui/tone';
 
 export interface PatternRef {

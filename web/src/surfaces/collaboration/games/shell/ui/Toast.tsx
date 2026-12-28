@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { AlertCircleIcon, CheckCircle2Icon, InfoIcon, XIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 
 type ToastTone = 'info' | 'good' | 'bad';

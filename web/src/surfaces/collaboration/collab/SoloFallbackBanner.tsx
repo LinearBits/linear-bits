@@ -1,5 +1,5 @@
 import { AlertTriangleIcon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { Notice } from '@linearbits/design/components';
 
 /** Shown when interview features degrade to relay-only (no Postgres backend). */

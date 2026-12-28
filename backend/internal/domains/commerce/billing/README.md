@@ -9,8 +9,8 @@ are relative to `backend/`.
 
 Worth knowing because it is the one kill switch whose "off" position creates
 state in someone else's system. `billing` freezes **starting** spend, not ending
-or repairing it: exactly three routes close (`POST /checkout`,
-`POST /credits/checkout`, `POST /addons`), and `POST /portal` stays open because
+or repairing it: exactly two routes close (`POST /checkout` and
+`POST /addons`), and `POST /portal` stays open because
 a customer must always be able to change a card or cancel
 (`internal/domains/commerce/billing/api.go:165`). But the Pro portal configuration this service
 pins deliberately allows a price update across Pro's three cycles, and

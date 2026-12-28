@@ -1,10 +1,10 @@
 import { useRef } from 'react';
 import { focusRing } from '@linearbits/sdk/ui';
-import type { Peer } from '../../net/protocol';
-import { Avatar } from '../../ui/Avatar';
+import type { Peer } from '@linearbits/realtime';
+import { Avatar } from '../../../design/components/Avatar';
 import { Confetti, CountdownRing } from '../../ui/effects';
 import { GameBody, ResultBanner, TouchButton } from '../../ui/gamesUi';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { BRAND_INK, BRAND_TILE, EYEBROW, FROST_CARD, TILE } from '../shared/chrome';
 import { SpectatorNote, VsChip } from '../shared/GameChrome';
 import { useAnnounceResult, useReclaimFocus } from '../shared/a11y';

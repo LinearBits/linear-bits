@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom';
 import { LightbulbIcon, ShapesIcon } from 'lucide-react';
 import { patternsForTags } from '@/content/patterns';
 import { cn } from '@/lib/utils/cn';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { useCanvasStatic, Btn, Meter, nodeIconGlyph } from '@/surfaces/collaboration/canvas';
 
 const HOVER_OPEN_MS = 120;

@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { getAppBasePath } from '@/lib/navigation/appRoute';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { type CalendlySlot, type CalendlySlotPage } from '@/platform/api/calendlyApi';
 import {
   dateInputOffset,

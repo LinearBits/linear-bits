@@ -1,4 +1,4 @@
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { AdminColumn } from '@admin/shell/AdminTable';
 import type { AdminBooking, AdminBookingStatus } from './schedulingApi';
 import { dateTimeLabel, statusTone } from './schedulingShared';

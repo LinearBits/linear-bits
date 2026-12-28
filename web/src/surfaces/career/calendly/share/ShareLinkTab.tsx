@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { ExternalLinkIcon, SlidersIcon } from 'lucide-react';
 import { Btn, Field, INPUT_CLS, TextInput } from '@linearbits/design/ui/formControls';
 import { cn } from '@linearbits/design/ui/cn';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { ShareCopyButton } from './ShareCopyButton';
 
 export function ShareLinkTab({

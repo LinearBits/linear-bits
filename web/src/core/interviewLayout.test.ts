@@ -5,7 +5,7 @@ import {
   dedupeConsoleChannelNodes,
   mergeInterviewNodes,
 } from './interviewLayout';
-import type { PanelFlowNode } from '@/lib/canvas/panelTypes';
+import type { PanelFlowNode } from '@/lib/canvas/panelFlowTypes';
 
 describe('interviewLayout', () => {
   describe('buildPrepBoardNodes', () => {

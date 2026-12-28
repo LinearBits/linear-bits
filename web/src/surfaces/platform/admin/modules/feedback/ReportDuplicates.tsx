@@ -10,7 +10,7 @@ import { feedbackStatusLabel, type AdminFeedbackRecord } from '@linearbits/share
 import { countLabel } from '@/lib/utils/plural';
 import { stampedTime } from '@admin/lib/format';
 import { btnCls, ErrorRetry, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export const MERGE_INPUT_ID = 'feedback-merge-into';
 

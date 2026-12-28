@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FileCode2Icon, SendIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useAuth } from '@admin/shell/adminAuth';
 import { consoleChrome } from '@admin/shell/console';
 import { useToast } from '@admin/shell/ToastProvider';

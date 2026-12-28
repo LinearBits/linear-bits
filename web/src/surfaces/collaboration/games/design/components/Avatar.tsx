@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { seedHash } from '../seedHash';
 
 export function avatarHue(seed: string): number {

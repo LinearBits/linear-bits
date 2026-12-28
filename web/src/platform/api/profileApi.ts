@@ -1,5 +1,5 @@
 import { platformAuthRequest, platformFetchResult } from './platformClient';
-import type { Profile } from './types';
+import type { Profile } from '@linearbits/shared/api/types';
 
 export type ProfilePatch = Partial<Pick<Profile, 'display_name' | 'avatar_seed'>>;
 

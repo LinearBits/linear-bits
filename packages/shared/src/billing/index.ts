@@ -22,7 +22,6 @@ export type {
   BillingPricingContext,
   BillingService,
   CheckoutSession,
-  CreditPack,
   EntitlementDef,
   EntitlementKey,
   FeatureKey,

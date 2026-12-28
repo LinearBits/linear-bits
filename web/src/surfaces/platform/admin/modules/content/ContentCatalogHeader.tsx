@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { LayoutDashboardIcon, PlusIcon, SearchIcon, SlidersHorizontalIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { Popover } from '@admin/shell/overlays';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import type { ContentAdminModel } from './useContentAdminModel';

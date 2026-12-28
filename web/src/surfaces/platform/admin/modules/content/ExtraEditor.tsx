@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Field, btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 interface ExtraEditorProps {
   value: string;

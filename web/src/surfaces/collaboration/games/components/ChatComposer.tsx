@@ -1,6 +1,6 @@
 import { SendIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export interface ChatComposerProps {
   value: string;

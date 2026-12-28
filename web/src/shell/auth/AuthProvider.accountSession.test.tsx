@@ -26,7 +26,7 @@ vi.mock('@/platform/api/platformClient', () => ({
   withUnsentSyncWriteStash: async <T,>(work: () => Promise<T>) => work(),
 }));
 
-vi.mock('@/platform/api/config', () => ({
+vi.mock('@/lib/network/apiServer', () => ({
   apiServerHttpBase: () => 'https://api.linear.test',
 }));
 vi.mock('@/platform/api/profileApi', () => ({ updateProfile: vi.fn() }));

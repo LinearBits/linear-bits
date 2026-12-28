@@ -8,7 +8,7 @@
  * handler keeps the two from drifting apart visually.
  */
 import type { ReactNode } from 'react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 export function Chip({
   tone,

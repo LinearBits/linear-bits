@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Loader2Icon, StickyNoteIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { stampedTime } from '@admin/lib/format';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { consoleChrome } from '@admin/shell/console';
 import {
   btnCls,

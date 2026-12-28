@@ -121,7 +121,6 @@ func (h *Handler) registerActivityDayRoutes(mux httproute.Router) {
 	// latter is the Pro-only activity FEED, which declares personalization.
 	// These two are telemetry about the account, not data served back to it.
 	free.HandleFunc("POST /api/learning/activity/ping", h.learnGated(h.handleActivityPing))
-	free.HandleFunc("GET /api/learning/activity/summary", h.learnGated(h.handleActivitySummary))
 	// The one day streak every surface shows; see learning_streak.go.
 	free.HandleFunc("GET /api/learning/streak", h.learnGated(h.handleGetLearningStreak))
 }
@@ -160,40 +159,6 @@ func (h *Handler) handleActivityPing(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-// activitySummaryResponse is GET /api/learning/activity/summary: the streak
-// from GET /api/learning/streak without the day set, for older clients.
-type activitySummaryResponse struct {
-	Streak        int    `json:"streak"`
-	BestStreak    int    `json:"best_streak"`
-	ActiveDays30  int    `json:"active_days30"`
-	LastActiveDay string `json:"last_active_day,omitempty"`
-}
-
-// handleActivitySummary is the learner-facing aggregate: the one server
-// streak (freezes applied, the learner's calendar) and nothing per item. Free
-// members get it too — it is account state, not a personal layer served back.
-// New clients read GET /api/learning/streak, which adds the day set.
-func (h *Handler) handleActivitySummary(w http.ResponseWriter, r *http.Request) {
-	p, ok := h.ownerProfile(w, r)
-	if !ok {
-		return
-	}
-	setTokenCacheHeaders(w)
-	if h.activityDays == nil {
-		httputil.WriteErr(w, http.StatusServiceUnavailable, "activity telemetry unavailable")
-		return
-	}
-	state, err := h.learningStreak(r.Context(), p.ID, h.learnerZone(r.Context(), p.ID, r), h.clock(), 0)
-	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "activity telemetry unavailable")
-		return
-	}
-	httputil.WriteJSON(w, http.StatusOK, activitySummaryResponse{
-		Streak: state.Streak, BestStreak: state.BestStreak,
-		ActiveDays30: state.ActiveDays30, LastActiveDay: state.LastActiveDay,
-	})
 }
 
 // activeDaysWithin counts distinct days in the last `window` days, today included.

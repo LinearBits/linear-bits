@@ -1,7 +1,7 @@
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { useState } from 'react';
 import { PlusIcon, RefreshCwIcon, Trash2Icon } from 'lucide-react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { countLabel } from '@/lib/utils/plural';
 import {
   createMcpExternalServer,

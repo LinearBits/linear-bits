@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { PlusIcon, XIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, Field, inputCls } from '@admin/shell/forms/adminFormUi';
 import type { CategoryDraft, Row, SkillDraft } from './techSkillDraft';
 

@@ -10,7 +10,7 @@ import {
   TriangleAlertIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import type { CalendlyAnalytics } from '@/platform/api/calendlyApi';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';
 import { calendlyAnalyticsQuery, isAwaitingRead } from '@/platform/api/queries/calendlyQueries';

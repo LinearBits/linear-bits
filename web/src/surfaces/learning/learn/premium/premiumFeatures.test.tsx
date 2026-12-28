@@ -341,7 +341,6 @@ describe('usePremiumFeature', () => {
         id: 'free',
         features: [
           'learn',
-          'dojo',
           'games',
           'canvas',
           'memorization',
@@ -360,7 +359,7 @@ describe('usePremiumFeature', () => {
       authScenario.loading = true;
       integrityScenario.trusted = false;
 
-      for (const feature of ['dojo', 'games', 'canvas', PROBLEM_SCENES] as const) {
+      for (const feature of ['memorization', 'games', 'canvas', PROBLEM_SCENES] as const) {
         const { result } = renderHook(() => usePremiumFeature(feature));
         expect(result.current).toMatchObject({ allowed: true, resolved: true, minPlan: 'free' });
       }
@@ -386,10 +385,10 @@ describe('usePremiumFeature', () => {
     });
 
     it('still opens a moved-off feature to a member whose plan grants it', () => {
-      scenario.catalog = FREE_WITHOUT('dojo');
-      scenario.flags = { dojo: true };
+      scenario.catalog = FREE_WITHOUT('memorization');
+      scenario.flags = { memorization: true };
 
-      const { result } = renderHook(() => usePremiumFeature('dojo'));
+      const { result } = renderHook(() => usePremiumFeature('memorization'));
       expect(result.current.allowed).toBe(true);
     });
 
@@ -397,13 +396,7 @@ describe('usePremiumFeature', () => {
       scenario.catalog = [];
       authScenario.isAnonymous = true;
 
-      for (const feature of [
-        'dojo',
-        'canvas',
-        'memorization',
-        'scheduling',
-        PREMIUM_CONTENT,
-      ] as const) {
+      for (const feature of ['canvas', 'memorization', 'scheduling', PREMIUM_CONTENT] as const) {
         expect(renderHook(() => usePremiumFeature(feature)).result.current.allowed).toBe(true);
       }
       for (const feature of [

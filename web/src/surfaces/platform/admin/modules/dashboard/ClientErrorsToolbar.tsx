@@ -2,7 +2,7 @@ import { BugIcon, DownloadIcon, Loader2Icon, RefreshCwIcon } from 'lucide-react'
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { Dialog } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { countLabel } from '@/lib/utils/plural';
 import { type ClientErrorStatusFilter, type ClientErrorWindow } from './clientErrorsApi';
 import { STATUS_FILTERS, TRIAGE_ACTIONS, WINDOWS, type PendingTriage } from './clientErrorsHelpers';

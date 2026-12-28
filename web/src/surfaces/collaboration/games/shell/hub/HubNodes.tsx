@@ -5,7 +5,7 @@
  */
 import type { CSSProperties } from 'react';
 import type { Node, NodeProps } from '@xyflow/react';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { getGame } from '../registry';
 import { gameCapacity, type GameCategory } from '../types';

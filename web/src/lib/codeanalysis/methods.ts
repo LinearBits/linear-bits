@@ -7,7 +7,7 @@
  * inside the Analyze popover or stand on its own when ML tools are offline.
  */
 import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 import { classifyApproach, type ApproachSummary } from './approach';
 import { estimateComplexity, type SolutionComplexity } from './complexity';
 import { analyzeStructure, type CodeStructure } from './structure';

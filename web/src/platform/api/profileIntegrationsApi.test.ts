@@ -5,7 +5,7 @@ import {
   subscribeSessionUnauthorized,
 } from '@/lib/session/sessionSignal';
 
-vi.mock('./config', () => ({ apiServerHttpBase: () => 'https://api.example.test' }));
+vi.mock('@/lib/network/apiServer', () => ({ apiServerHttpBase: () => 'https://api.example.test' }));
 
 import {
   activateAIProvider,

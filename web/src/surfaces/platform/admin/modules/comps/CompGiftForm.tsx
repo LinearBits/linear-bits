@@ -4,7 +4,7 @@ import { InfoButton } from '@admin/shell/InfoPopover';
 import { Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
 import { COMP_NOTES } from '@admin/shell/forms/readyReasons';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { COMP_DURATIONS, type CompDuration } from './compsApi';
 
 export function CompGiftForm({

@@ -33,14 +33,6 @@ type dailyCompleteResponse struct {
 	History     []DailyCompletionDTO `json:"history"`
 }
 
-type echoesUnavailableResponse struct {
-	ContractVersion int    `json:"contractVersion"`
-	PolicyVersion   string `json:"policyVersion"`
-	Source          string `json:"source"`
-	Hits            []any  `json:"hits"`
-	Clusters        []any  `json:"clusters"`
-}
-
 type enrollmentsResponse struct {
 	Enrollments []EnrollmentDTO `json:"enrollments"`
 }

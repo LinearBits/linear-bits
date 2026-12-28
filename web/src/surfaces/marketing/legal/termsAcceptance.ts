@@ -1,4 +1,4 @@
-import type { Profile } from '@/platform/api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 import type { SiteConfig } from '@linearbits/shared/api/usersApi';
 import { platformFetchResult, type PlatformResult } from '@/platform/api/platformClient';
 

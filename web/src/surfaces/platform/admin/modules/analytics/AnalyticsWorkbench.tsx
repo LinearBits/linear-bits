@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { BarChart3Icon, RefreshCwIcon } from 'lucide-react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { AdminTabs } from '@admin/shell/AdminTabs';
 import { btnCls, ErrorRetry, inputCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { InfoButton } from '@admin/shell/InfoPopover';

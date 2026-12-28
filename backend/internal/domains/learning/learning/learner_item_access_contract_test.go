@@ -64,17 +64,6 @@ func (s *itemAccessCaptureStore) ListProblemTags(
 	return append([]ProblemTagDTO(nil), s.existingTags...), nil
 }
 
-func (s *itemAccessCaptureStore) ReplaceProblemTags(
-	_ context.Context, _ string, build func([]ProblemTagDTO) ([]ProblemTagDTO, error),
-) ([]ProblemTagDTO, error) {
-	items, err := build(append([]ProblemTagDTO(nil), s.existingTags...))
-	if err != nil {
-		return nil, err
-	}
-	s.problemTags = append([]ProblemTagDTO(nil), items...)
-	return items, nil
-}
-
 // The PUT handler reads the stored rows before it writes: nothing stored yet.
 func (s *itemAccessCaptureStore) ListEnrollments(context.Context, string, int) ([]EnrollmentDTO, error) {
 	return nil, nil
@@ -123,8 +112,6 @@ func putLearnerState(t *testing.T, h *Handler, path, body string) *httptest.Resp
 		h.handlePutNotes(rec, req)
 	case "/api/drafts":
 		h.handlePutDrafts(rec, req)
-	case "/api/problem-tags":
-		h.handlePutProblemTags(rec, req)
 	case "/api/enrollments":
 		h.handlePutEnrollments(rec, req)
 	default:
@@ -151,11 +138,6 @@ func TestItemBoundContinuityWritesRequireCatalogAccess(t *testing.T) {
 	putLearnerState(t, h, "/api/drafts", `{"drafts":[{"itemId":"free-item","language":"go"},{"itemId":"premium-item","language":"go"}]}`)
 	if len(store.drafts) != 1 || store.drafts[0].ItemID != "free-item" {
 		t.Fatalf("drafts=%+v", store.drafts)
-	}
-
-	putLearnerState(t, h, "/api/problem-tags", `{"items":[{"itemId":"free-item","tags":["next"]},{"itemId":"premium-item","tags":["blocked"]}]}`)
-	if len(store.problemTags) != 2 || store.problemTags[0].ItemID != "free-item" || store.problemTags[1].ItemID != "premium-old" {
-		t.Fatalf("problem tags=%+v", store.problemTags)
 	}
 
 	putLearnerState(t, h, "/api/enrollments", `{"enrollments":[{"courseId":"arrays","lastItemId":"premium-item"}]}`)

@@ -1,6 +1,6 @@
 import { escapeHtml } from '@/lib/utils/escapeHtml';
 import { useEffect, useRef, useState } from 'react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { inputCls } from '@admin/shell/forms/adminFormUi';
 import BlockEditor from '@linearbits/block-editor/BlockEditor';
 import { createBlock } from '@linearbits/block-editor/utils';

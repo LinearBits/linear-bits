@@ -1,5 +1,5 @@
 import { CrosshairIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import type { MemoryRoomSceneFact } from '@/surfaces/learning/learn/memory-room/decoder/types';
 import { formatPoint, type PlacementDraft, type Point } from './memoryRoomDotsHelpers';

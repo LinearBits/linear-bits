@@ -1076,7 +1076,7 @@
   height: 1.55rem;
 }
 
-/* Live stats — icon-led HUD (header legacy + floating canvas overlay). */
+/* Live stats — icon-led HUD (header + floating canvas overlay). */
 .tal-header-stats {
   gap: 0.1rem 0.85rem;
 }

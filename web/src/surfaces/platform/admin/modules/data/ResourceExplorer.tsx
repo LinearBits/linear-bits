@@ -5,7 +5,7 @@ import { PageContainer } from '@linearbits/sdk/ui';
 import { consoleChrome } from '@admin/shell/console';
 import { ModuleHeader } from '@admin/shell/ModuleHeader';
 import { useToast } from '@admin/shell/ToastProvider';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { filterParamsOf, isSupportedFilter, type ColumnFilter } from './ResourceFilters';
 import { ResourcePicker } from './ResourcePicker';

@@ -9,7 +9,7 @@ import { forwardRef, useId, useState } from 'react';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { type FeedbackTagCount } from '@linearbits/shared/feedback/types';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { Chip } from './feedbackChip';
 import { MAX_TAGS, TAG_TONE, normalizeTag } from './feedbackPresentation';
 

@@ -6,10 +6,10 @@ import {
   Trash2Icon,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { Tooltip } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import type { InterviewSummary } from '@/platform/api/interviewApi';
 import { PhaseChip } from './InterviewPhaseChip';
 import { candidateInitials, phaseOf, rowAction } from './InterviewSessionTypes';

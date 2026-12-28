@@ -42,7 +42,7 @@ import {
   RECALL_FONT_MIN,
 } from '@/lib/editor/recallEditorTheme';
 import { Tooltip } from '@linearbits/design/components';
-import { useAnchoredPopover } from '@/lib/hooks/useAnchoredPopover';
+import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';

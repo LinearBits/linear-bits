@@ -134,7 +134,7 @@ func (h *Handler) resolveTriageAIClient(ctx context.Context, operatorID string) 
 	profiles := h.aiProfiles
 	fallback := h.aiFallback
 	h.aiMu.RUnlock()
-	return aikit.ResolveAIFeatureClient(ctx, profiles, fallback, operatorID, aikit.FeatureWriting, aikit.ModeUser)
+	return aikit.ResolveAIFeatureClient(ctx, profiles, fallback, operatorID, aikit.FeatureWriting)
 }
 
 // handleAdminPossibleDuplicates answers {available, matches}: up to three

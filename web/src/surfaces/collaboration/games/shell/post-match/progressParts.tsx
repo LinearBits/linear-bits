@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Skeleton } from '@linearbits/sdk/ui';
 import { formatCount } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, useGamesLocale } from '../locale';
 import { ALL_GAMES } from '../registry';
 import { localizedGameMeta } from '../gameMeta';

@@ -27,7 +27,7 @@ import {
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { useToast } from '@admin/shell/ToastProvider';
 import { useAdminModulePermission, useIsPlatformOwner } from '@admin/shell/useAdminPermission';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatDateTime, READABLE_DATE_TIME } from '@admin/lib/format';
 import { CreditSheet } from './CreditSheet';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';

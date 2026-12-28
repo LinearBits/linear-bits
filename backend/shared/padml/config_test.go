@@ -1,13 +1,6 @@
 package padml
 
-import (
-	"context"
-	"encoding/json"
-	"net/http"
-	"net/http/httptest"
-	"testing"
-	"time"
-)
+import "testing"
 
 func TestConfigFromEnvFallsBackToSharedAPIKeyNames(t *testing.T) {
 	tests := []struct {
@@ -95,24 +88,4 @@ func TestPredictConcurrencyDefaultsBelowServerPoolSize(t *testing.T) {
 	if got := cap(New(Config{BaseURL: "http://padml", PredictConcurrency: 99}).predictSlots); got != serverPredictConcurrency {
 		t.Fatalf("clamped predict slots = %d, want %d", got, serverPredictConcurrency)
 	}
-}
-
-func TestOptimizeFSRSSurfacesDegradedFlag(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		_ = json.NewEncoder(w).Encode(map[string]any{
-			"degraded":        true,
-			"degraded_reason": "using default scheduler weights",
-		})
-	}))
-	defer srv.Close()
-
-	c := New(Config{BaseURL: srv.URL, APIKey: "test-key", Timeout: time.Second})
-	res, err := c.OptimizeFsrs(context.Background(), "user-1", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !res.Degraded || res.DegradedReason == "" {
-		t.Fatalf("degraded flag dropped: %+v", res)
-	}
-
 }

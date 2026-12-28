@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import { TECH_SKILL_CATEGORIES, TECH_SKILLS } from '@/content/techSkills.data';
-import { TECH_SKILL_MARKS } from './techSkillMarks';
+import { TECH_SKILL_MARKS } from '@linearbits/encyclopedia/marks';
 import { TECH_LUCIDE_ICONS, TechSkillIcon } from './TechSkillIcon';
 
 describe('TECH_SKILL_MARKS', () => {

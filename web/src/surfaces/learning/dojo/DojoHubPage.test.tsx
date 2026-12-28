@@ -8,7 +8,7 @@ import {
   resetDojoDialogForTests,
   setDojoDialogIdentity,
 } from '@/store/dojo/dojoDialogStore';
-import { DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from './dojoHubCopy';
+import { DOJO_HUB_PROMISE, DOJO_HUB_TITLE } from '@/lib/seo/dojoHubCopy';
 
 const openDojoMock = vi.hoisted(() => vi.fn());
 const goHome = vi.hoisted(() => vi.fn());

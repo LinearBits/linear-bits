@@ -11,8 +11,7 @@ document is only about Learn’s in-app `/admin`.
 ## Reaching it
 
 - **URL:** `/admin`, and `/admin/<module>` for a module directly (`/admin/content`,
-  `/admin/billing-catalog`, …). Article publishing opens separately at `/admin/articles`, and
-  legacy `/admin/youtube` links redirect there.
+  `/admin/billing-catalog`, …). Article publishing opens separately at `/admin/articles`.
 - **In the app:** the header's **Dev** menu shows _Admin panel_ to an operator who may open it.
 - **Deep links** survive a reload: `/admin/*` resolves to the console route, and the console's own
   router takes the rest of the path.

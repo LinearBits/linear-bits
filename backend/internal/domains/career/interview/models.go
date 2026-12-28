@@ -228,15 +228,6 @@ func interviewFromRotate(row sqlcgen.RotateInterviewTokenRow) *InterviewSession 
 	)
 }
 
-func interviewFromActive(row sqlcgen.GetActiveInterviewSessionByOwnerRow) *InterviewSession {
-	return interviewFromSessionRow(
-		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
-		row.Brief,
-		row.GuestLinkEnabled, row.CanvasLocked, row.Canvas, row.Questions, row.Rubric, row.Timeline, row.Settings,
-		row.Notes, row.Recommendation, row.CreatedAt, row.UpdatedAt, row.EndedAt,
-	)
-}
-
 func interviewFromByRoomAny(row sqlcgen.GetInterviewSessionByRoomCodeAnyRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
@@ -247,24 +238,6 @@ func interviewFromByRoomAny(row sqlcgen.GetInterviewSessionByRoomCodeAnyRow) *In
 }
 
 func interviewFromByRoom(row sqlcgen.GetInterviewSessionByRoomCodeRow) *InterviewSession {
-	return interviewFromSessionRow(
-		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
-		row.Brief,
-		row.GuestLinkEnabled, row.CanvasLocked, row.Canvas, row.Questions, row.Rubric, row.Timeline, row.Settings,
-		row.Notes, row.Recommendation, row.CreatedAt, row.UpdatedAt, row.EndedAt,
-	)
-}
-
-func interviewFromBind(row sqlcgen.BindInterviewRoomCodeRow) *InterviewSession {
-	return interviewFromSessionRow(
-		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
-		row.Brief,
-		row.GuestLinkEnabled, row.CanvasLocked, row.Canvas, row.Questions, row.Rubric, row.Timeline, row.Settings,
-		row.Notes, row.Recommendation, row.CreatedAt, row.UpdatedAt, row.EndedAt,
-	)
-}
-
-func interviewFromCreateWithRoom(row sqlcgen.CreateInterviewSessionWithRoomRow) *InterviewSession {
 	return interviewFromSessionRow(
 		row.ID, row.OwnerProfileID, row.RoomCode, row.Title, row.Purpose, row.Status, row.GuestToken,
 		row.Brief,

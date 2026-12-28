@@ -48,7 +48,7 @@ import {
 } from 'lucide-react';
 import { sanitizeSvg } from '@linearbits/shared/ui/sanitizeSvg';
 import { cn } from '@/lib/utils/cn';
-import { TECH_SKILL_MARKS } from './techSkillMarks';
+import { TECH_SKILL_MARKS } from '@linearbits/encyclopedia/marks';
 
 // Marks come from a checked-in table today, but every other SVG injection site
 // goes through sanitizeSvg and this one must not be the exception the next

@@ -2,7 +2,7 @@ import { consoleChrome } from '@admin/shell/console';
 import { useMemo } from 'react';
 import { BookOpenCheckIcon, Clock3Icon, TargetIcon } from 'lucide-react';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { parseLessonBlocks } from './lesson-editor/lessonAdapter';
 
 function parsedBody(body: unknown): unknown {

@@ -1,7 +1,7 @@
 import { ArchiveIcon, ArchiveRestoreIcon, SaveIcon, Trash2Icon } from 'lucide-react';
 import { CodeBlock } from '@linearbits/design/ui/CodeBlock';
 import { pullAdminContentProblem } from '@linearbits/shared/api/contentApi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import {
   Field,
   UnsavedPill,

@@ -15,7 +15,7 @@ import {
   type BillingPlan,
   type FeatureKey,
 } from '@/platform/api/billingApi';
-import type { PlanId } from '@/platform/api/types';
+import type { PlanId } from '@linearbits/shared/api/types';
 
 export interface EntitlementsApi {
   planId: PlanId;

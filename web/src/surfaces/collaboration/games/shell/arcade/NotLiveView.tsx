@@ -1,5 +1,5 @@
 import { lazy, type ReactNode } from 'react';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import type { GamesSection } from '../../lib/navigation';
 import type { GameDef } from '../types';

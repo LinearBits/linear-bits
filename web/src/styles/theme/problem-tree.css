@@ -649,19 +649,6 @@
   bottom: 0;
 }
 
-/* Full-side fallback (non-joint) kept for any legacy callers. */
-.puzzle-grip--left:not(.puzzle-grip--joint),
-.puzzle-grip--right:not(.puzzle-grip--joint) {
-  top: 0;
-  height: 100%;
-}
-
-.puzzle-grip--top:not(.puzzle-grip--joint),
-.puzzle-grip--bottom:not(.puzzle-grip--joint) {
-  left: 0;
-  width: 100%;
-}
-
 /* Dock pop — the piece just snapped home. */
 .panel-node--puzzle-pop {
   animation: puzzle-pop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1);

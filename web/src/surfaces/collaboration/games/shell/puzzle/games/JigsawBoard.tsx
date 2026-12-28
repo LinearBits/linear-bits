@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNodesState, useReactFlow, type OnNodeDrag } from '@xyflow/react';
 import { ShuffleIcon, Wand2Icon } from 'lucide-react';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../../locale';
 import { makeGeometry } from '../catArt';
 import { Confetti, GameBoard, GameToolbar, TOOL_BTN } from '../gameCanvas';

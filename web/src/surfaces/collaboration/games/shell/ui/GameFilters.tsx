@@ -1,7 +1,7 @@
 import type { ReactNode, Ref } from 'react';
 import { focusRing } from '@linearbits/sdk/ui';
 import { SearchField } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import type { ArcadeStrings } from '../locale/messages';
 import { HUB_CATEGORY_FILTERS, type HubFilters } from '../hub/hubFilters';

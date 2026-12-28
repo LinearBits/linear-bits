@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FileLock2Icon, RefreshCwIcon, UserRoundIcon } from 'lucide-react';
 import type { CoachingScope } from '@linearbits/shared';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';

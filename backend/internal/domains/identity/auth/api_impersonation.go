@@ -99,8 +99,6 @@ func impersonationSecretsPath(path string) bool {
 		strings.HasPrefix(path, "/api/profiles/me/integrations"),
 		path == "/api/jobs/private-workspace",
 		strings.HasPrefix(path, "/api/jobs/private-workspace/"),
-		strings.HasPrefix(path, "/api/jobs/connected-apps"),
-		strings.HasPrefix(path, "/api/jobs/oauth/"),
 		strings.HasPrefix(path, "/api/calendly/connections"),
 		strings.HasPrefix(path, "/api/integrations/storage/"),
 		strings.HasPrefix(path, "/api/mcp/"),

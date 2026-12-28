@@ -1,5 +1,5 @@
 import { DoorOpenIcon, RefreshCwIcon, SearchIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { InfoButton } from '@admin/shell/InfoPopover';
 import { ContentEditorToolbar } from '../contentEditorChrome';

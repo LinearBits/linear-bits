@@ -50,7 +50,7 @@ The same transaction adds or removes the key in that plan's `public.plan_catalog
 the gates fall back to when the registry cannot load and the engagement report reads.
 Each row's metadata — product area, what it opens, where it is enforced, what switching it off does,
 and the Usage limits meters that cap it — lives in
-`backend/internal/domains/commerce/entitlement/feature_surfaces.go`; add a row there with every new flag
+`backend/internal/platform/entitlementkit/feature_surfaces.go`; add a row there with every new flag
 (`TestFeatureSurfacesCoverEveryFlag` fails otherwise).
 
 Where the plan decision is enforced:
@@ -59,8 +59,8 @@ Where the plan decision is enforced:
 | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | API and app                                                                        | `premium_content` (paywall rows), `extra_solutions` (Pro-only beyond `freeSolutionLanguages`, default `["python"]`), `personalization` (route inventory), `code_execution` (run token), `debug_trace` (hosted + browser-local JS step-through tracing, Pro-only), `company_loops` (Mid/Senior company loops, Tech Prep timed drills, incident answers past the first per skill, exact company frequency/recency scores), `depth_rooms` (Depth Rooms, the deep interactive half of Memory House), `printable_packs` (Pro-only), `timed_assessments` (Pro-only), `video_creatives`, `auto_apply` (Jobs AI Apply; Pro-only, capped by `job_applies`) |
 | API only                                                                           | `priority_support` (ticket priority)                                                                                                                                        |
-| App only — the data is public or client-side, so the learner app walls the surface | `dojo`, `games` (Pro-only), `canvas`, `scheduling`, `memorization`, `plans` (Pro-only for curated sets, company problem sets, session builder, saved plans & Plan Runner; Free Practice Plan & Junior playbooks stay open), `problem_scenes`                                                                           |
-| Label only here                                                                    | `learn` (the release flag takes Learn offline), `resumes`, `jobtrace`, `ai_resume` (Jobs service), `unlimited_ai`, `new_features`, `problem_videos` (retired) |
+| App only — the data is public or client-side, so the learner app walls the surface | `games` (Pro-only), `canvas`, `scheduling`, `memorization`, `plans` (Pro-only for curated sets, company problem sets, session builder, saved plans & Plan Runner; Free Practice Plan & Junior playbooks stay open), `problem_scenes`                                                                           |
+| Label only here                                                                    | `learn` (the release flag takes Learn offline), `resumes`, `jobtrace`, `ai_resume` (Jobs service), `unlimited_ai`, `new_features`, `dojo` (retired), `problem_videos` (retired) |
 
 What a learner reads about each feature comes from one registry,
 `web/src/lib/billing/proFeatures/`. The [Pro pages](../web/src/surfaces/commerce/pro/README.md)
@@ -270,9 +270,9 @@ Or use Admin → Billing Catalog → Grant rules. Cache refreshes within ~2 minu
 
 ## Buy more applies
 
-Apply-credit packs are no longer sold or granted on pad. Learn `fetchCreditPacks` returns an empty list and `startCreditsCheckout` fails closed without calling pad. The legacy `GET /api/billing/credits/packs` returns an empty list; the public offer catalog hides offers that grant `job_applies`, and offer checkout or add-on attachment refuses them. Leftover Stripe credit-pack Checkout sessions fail fulfillment (`ErrCreditsMovedToJobs`) so the webhook claim is released and Stripe retries instead of ACKing an empty grant.
+Apply-credit packs are no longer sold or granted on pad. The public offer catalog hides offers that grant `job_applies`, and offer checkout or add-on attachment refuses them. Leftover Stripe credit-pack Checkout sessions fail fulfillment (`ErrCreditsMovedToJobs`) so the webhook claim is released and Stripe retries instead of ACKing an empty grant.
 
-Job apply credits belong to Linear Jobs, which has no Stripe wiring of its own. Do not re-enable `/api/billing/credits/checkout`.
+Job apply credits belong to Linear Jobs, which has no Stripe wiring of its own.
 
 ## Add a new paid service (no deploy)
 

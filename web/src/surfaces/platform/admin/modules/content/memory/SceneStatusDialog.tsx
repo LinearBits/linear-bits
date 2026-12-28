@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { EyeIcon, EyeOffIcon, Loader2Icon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, dangerCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
 import { ReasonPicks } from '@admin/shell/forms/ReasonPicks';
 import { SCENE_PUBLISH_REASONS, SCENE_UNPUBLISH_REASONS } from '@admin/shell/forms/readyReasons';

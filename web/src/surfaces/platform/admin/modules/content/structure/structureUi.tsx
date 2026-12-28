@@ -14,7 +14,7 @@ import {
   SaveIcon,
   Trash2Icon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import { consoleChrome } from '@admin/shell/console';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';

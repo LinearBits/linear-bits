@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { ConfirmDialog } from '@admin/shell/overlays';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { validateCheckpointBody } from './contentSelection';

@@ -20,7 +20,7 @@ import { noMatchesEmpty } from '@linearbits/sdk/ui';
 import { usePagePrefs, useScreenPref, useViewMode } from '@linearbits/sdk/ui';
 import { useQueryParam, useQueryText } from '@linearbits/sdk/ui';
 import { hapticSuccess } from '@linearbits/shared/ui/haptic';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings, useGamesLocale, type GameLocale } from '../locale';
 import { ALL_GAMES } from '../registry';
 import { gameCapacity, type GameDef } from '../types';

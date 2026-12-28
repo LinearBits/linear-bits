@@ -160,7 +160,7 @@ func TestRunTokenRefusalRecordsNoActivity(t *testing.T) {
 	}
 }
 
-func TestActivitySummaryReportsStreakFromDistinctDays(t *testing.T) {
+func TestLearningStreakReportsStreakFromDistinctDays(t *testing.T) {
 	store := newMemoryActivityDays()
 	mux, _ := activityMux(freeAuth(), store)
 	now := time.Now().UTC()
@@ -171,7 +171,7 @@ func TestActivitySummaryReportsStreakFromDistinctDays(t *testing.T) {
 	_ = store.RecordActivityDay(ctx, freeAuth().profile.ID, ActivityRun, now)
 
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/activity/summary", nil))
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/streak", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -179,27 +179,24 @@ func TestActivitySummaryReportsStreakFromDistinctDays(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body["streak"] != float64(3) || body["best_streak"] != float64(3) || body["active_days30"] != float64(4) {
-		t.Fatalf("summary = %v", body)
+	if body["streak"] != float64(3) || body["bestStreak"] != float64(3) || body["activeDays30"] != float64(4) {
+		t.Fatalf("streak = %v", body)
 	}
-	if body["last_active_day"] != utcDay(now).Format("2006-01-02") {
-		t.Fatalf("last_active_day = %v", body["last_active_day"])
-	}
-	if _, leaked := body["days"]; leaked {
-		t.Fatalf("summary served per-day rows: %v", body)
+	if body["lastActiveDay"] != utcDay(now).Format("2006-01-02") {
+		t.Fatalf("lastActiveDay = %v", body["lastActiveDay"])
 	}
 
 	guest := httptest.NewRecorder()
-	activityMuxOnly(guestAuth(), store).ServeHTTP(guest, httptest.NewRequest(http.MethodGet, "/api/learning/activity/summary", nil))
+	activityMuxOnly(guestAuth(), store).ServeHTTP(guest, httptest.NewRequest(http.MethodGet, "/api/learning/streak", nil))
 	if guest.Code != http.StatusUnauthorized {
-		t.Fatalf("guest summary status=%d", guest.Code)
+		t.Fatalf("guest streak status=%d", guest.Code)
 	}
 }
 
 // An evening learner seven hours west of UTC practised on three consecutive
 // local days. On UTC days the first evening and the next morning shared one
 // row and the streak broke; counted in the zone the client sends it is 3.
-func TestActivitySummaryCountsTheLearnersLocalDays(t *testing.T) {
+func TestLearningStreakCountsTheLearnersLocalDays(t *testing.T) {
 	store := newMemoryActivityDays()
 	mux, _ := activityMux(freeAuth(), store)
 	loc, err := time.LoadLocation("Etc/GMT+7")
@@ -217,7 +214,7 @@ func TestActivitySummaryCountsTheLearnersLocalDays(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/activity/summary?tz=Etc%2FGMT%2B7", nil))
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/streak?tz=Etc%2FGMT%2B7", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -225,15 +222,15 @@ func TestActivitySummaryCountsTheLearnersLocalDays(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body["streak"] != float64(3) || body["best_streak"] != float64(3) || body["active_days30"] != float64(3) {
-		t.Fatalf("summary = %v, want a 3-day local streak", body)
+	if body["streak"] != float64(3) || body["bestStreak"] != float64(3) || body["activeDays30"] != float64(3) {
+		t.Fatalf("streak = %v, want a 3-day local streak", body)
 	}
-	if body["last_active_day"] != today.AddDate(0, 0, -1).Format("2006-01-02") {
-		t.Fatalf("last_active_day = %v", body["last_active_day"])
+	if body["lastActiveDay"] != today.AddDate(0, 0, -1).Format("2006-01-02") {
+		t.Fatalf("lastActiveDay = %v", body["lastActiveDay"])
 	}
 
 	bogus := httptest.NewRecorder()
-	mux.ServeHTTP(bogus, httptest.NewRequest(http.MethodGet, "/api/learning/activity/summary?tz=Mars%2FOlympus", nil))
+	mux.ServeHTTP(bogus, httptest.NewRequest(http.MethodGet, "/api/learning/streak?tz=Mars%2FOlympus", nil))
 	if bogus.Code != http.StatusOK {
 		t.Fatalf("an unknown zone must fall back to UTC, status=%d", bogus.Code)
 	}
@@ -278,7 +275,7 @@ func TestClamp01(t *testing.T) {
 
 // A streak longer than the old 90-day scan kept growing past day 91 instead of
 // freezing there, and the best run with it.
-func TestActivitySummaryCountsAStreakLongerThanNinetyDays(t *testing.T) {
+func TestLearningStreakCountsAStreakLongerThanNinetyDays(t *testing.T) {
 	store := newMemoryActivityDays()
 	mux, _ := activityMux(freeAuth(), store)
 	now := time.Now().UTC()
@@ -288,7 +285,7 @@ func TestActivitySummaryCountsAStreakLongerThanNinetyDays(t *testing.T) {
 	}
 
 	rec := httptest.NewRecorder()
-	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/activity/summary", nil))
+	mux.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/learning/streak", nil))
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -296,7 +293,7 @@ func TestActivitySummaryCountsAStreakLongerThanNinetyDays(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatal(err)
 	}
-	if body["streak"] != float64(120) || body["best_streak"] != float64(120) || body["active_days30"] != float64(30) {
-		t.Fatalf("summary = %v, want a 120-day streak", body)
+	if body["streak"] != float64(120) || body["bestStreak"] != float64(120) || body["activeDays30"] != float64(30) {
+		t.Fatalf("streak = %v, want a 120-day streak", body)
 	}
 }

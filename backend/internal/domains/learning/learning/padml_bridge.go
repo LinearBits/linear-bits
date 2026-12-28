@@ -2,21 +2,17 @@ package learning
 
 import (
 	"context"
-
-	"github.com/LinearBits/linear-bits/shared/padml"
+	"encoding/json"
 )
 
 // PadMLClient is the subset of the linearml-pad client used by learning ML
-// features. It is an interface so tests can inject a stub and so the handler
-// keeps working (falling back to deterministic/statistical behavior) when the
-// pad service is not configured.
+// gateway routes. It is an interface so tests can inject a stub and so the
+// handler keeps working (falling back to deterministic/statistical behavior)
+// when the pad service is not configured.
 type PadMLClient interface {
 	Available() bool
-	PredictDifficulty(ctx context.Context, userID, tag, problemID string) (padml.DifficultyPrediction, error)
-	Recommend(ctx context.Context, userID string, candidates []map[string]any) ([]padml.RankCandidate, error)
-	PredictEchoes(ctx context.Context, code, lang string, topK int) ([]padml.EchoHit, error)
-	OptimizeFsrs(ctx context.Context, userID string, reviewLog []map[string]any) (padml.FsrsParams, error)
-	ModelInfo(ctx context.Context, module string) (map[string]any, error)
+	PredictRaw(ctx context.Context, module string, payload any) (json.RawMessage, error)
+	Models(ctx context.Context) (json.RawMessage, error)
 }
 
 // ConfigurePadML wires a linearml-pad client into the handler. Passing a client

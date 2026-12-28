@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CoinsIcon, PackageIcon } from 'lucide-react';
+import { PackageIcon } from 'lucide-react';
 import { fetchBillingCatalog } from '@linearbits/shared/api/billingApi';
-import { type BillingPlan, type CreditPack } from '@linearbits/shared/billing/types';
+import { type BillingPlan } from '@linearbits/shared/billing/types';
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { useAdminPermission } from '@admin/shell/useAdminPermission';
 import { GuardedLink } from '@admin/shell/navigationGuard';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
-import { fetchCreditPacksResult } from './billingCatalogApi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { formatMoney } from '@admin/lib/format';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';
 import { recordCardClass, useDetailRows } from '@admin/shell/detail/useDetailRows';
@@ -35,9 +34,6 @@ export function CatalogMirrorPanel() {
         </p>
       )}
       <PlansPanel />
-      <div className="border-t border-edge pt-2.5">
-        <CreditsPanel />
-      </div>
     </div>
   );
 }
@@ -150,97 +146,6 @@ function PlansPanel() {
             <p className="mt-1 text-[10px] text-ink3">{p.features.join(' · ')}</p>
           </div>
         ))
-      )}
-    </div>
-  );
-}
-
-function CreditsPanel() {
-  const [packs, setPacks] = useState<CreditPack[]>([]);
-  const sidebar = useDetailRows({
-    rows: packs,
-    keyOf: (p) => p.id,
-    build: (p) => ({
-      icon: CoinsIcon,
-      title: p.title || p.id,
-      subtitle: `${formatMoney(p.price_cents, { currency: 'usd' })} · credit pack`,
-      body: (
-        <AdminDetailSection
-          title="Pack"
-          fields={[
-            { label: 'Pack ID', value: <span className="font-mono">{p.id}</span> },
-            { label: 'Price', value: formatMoney(p.price_cents, { currency: 'usd' }) },
-            // The packs endpoint does not always report a count.
-            { label: 'Credits', value: p.credits ? p.credits.toLocaleString() : null },
-          ]}
-        />
-      ),
-      actions: <CopyTextButton label="Copy ID" text={p.id} />,
-    }),
-  });
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const load = useCallback(async () => {
-    setLoading(true);
-    // Status-carrying on purpose: a failed read used to render as the same
-    // "No credit packs configured." an empty catalog does.
-    const res = await fetchCreditPacksResult();
-    setLoading(false);
-    if (res.ok) {
-      setPacks(res.data);
-      setError('');
-    } else {
-      setPacks([]);
-      // Three outcomes, not two: a 403 is a wall, a 5xx is a broken server, and
-      // an empty `data` is a catalog with no packs in it. Collapsing the first
-      // into the second sends an operator to look for an outage they cannot find.
-      setError(
-        res.status === 403
-          ? 'Credit packs unavailable: your role may not read them.'
-          : res.error || 'Could not load credit packs.',
-      );
-    }
-  }, []);
-  useEffect(() => {
-    void load();
-  }, [load]);
-  return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={consoleChrome.metaLabel}>Credit packs</p>
-        <RefreshButton label="Refresh credit packs" busy={loading} onClick={() => void load()} />
-      </div>
-      {loading ? (
-        <LoadingLine>Loading packs…</LoadingLine>
-      ) : error ? (
-        <p role="alert" className="text-xs text-bad">
-          {error}
-        </p>
-      ) : !packs.length ? (
-        <p className={consoleChrome.empty}>No credit packs configured.</p>
-      ) : (
-        <ul className="space-y-1.5">
-          {packs.map((p, index) => (
-            <li
-              key={p.id}
-              {...sidebar.cardProps(index)}
-              className={cn(
-                'flex flex-wrap items-center justify-between gap-1 rounded-lg border border-edge px-2 py-1.5 text-xs',
-                recordCardClass(sidebar.enabled, sidebar.openKey === p.id),
-              )}
-            >
-              <span className="min-w-0 flex-1 break-words font-semibold text-ink">
-                {p.title || p.id}
-              </span>
-              <span className="shrink-0 tabular-nums text-ink2">
-                {/* The packs endpoint prices packs but does not report a credit
-                    count, so the count only renders when it is actually sent. */}
-                {p.credits ? `${p.credits} credits · ` : ''}
-                {formatMoney(p.price_cents, { currency: 'usd' })}
-              </span>
-            </li>
-          ))}
-        </ul>
       )}
     </div>
   );

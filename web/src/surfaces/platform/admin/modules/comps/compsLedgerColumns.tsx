@@ -4,7 +4,7 @@ import { type AdminColumn, type AdminTableDetail } from '@admin/shell/AdminTable
 import { consoleChrome } from '@admin/shell/console';
 import { btnCls, dangerCls } from '@admin/shell/forms/adminFormUi';
 import { CopyTextButton } from '@admin/shell/CopyTextButton';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { compDurationShort, compReferrerId, compSource, type CompRecord } from './compsApi';
 import {
   compWithdrawable,

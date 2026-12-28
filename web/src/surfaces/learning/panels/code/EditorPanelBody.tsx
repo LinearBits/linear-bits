@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { PlayIcon } from 'lucide-react';
-import { Btn, Field, Hint, TextArea, TextInput } from '@/components/shared/formControls';
+import { Btn, Field, Hint, TextArea, TextInput } from '@linearbits/shared/ui/formControls';
 import { Chip } from '@linearbits/design/components';
 import { nodeIconGlyph, nodeText } from '@linearbits/design/ui/typography';
 import { cn } from '@/lib/utils/cn';
@@ -8,7 +8,7 @@ import { isImeComposing } from '@/lib/utils/keyboard';
 import { formatJsonDisplay } from '@/lib/utils/formatJsonDisplay';
 import { useCanvasFrame, useCanvasStatic } from '@/surfaces/collaboration/canvas/CanvasContext';
 import { Section } from '@/components/shared/nodeui/sections';
-import type { InputBuilderKind } from '../../../../core/effectTypes';
+import type { InputBuilderKind } from '@linear-anim/runtime/core/effectTypes';
 import { CategorySelectItems } from '../../../../components/shared/CategorySelectItems';
 import { INPUT_BUILDERS } from '../../../../effects/inputBuilders';
 

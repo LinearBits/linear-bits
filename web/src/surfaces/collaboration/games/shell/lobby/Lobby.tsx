@@ -13,14 +13,14 @@ import {
 import { PageStack } from '@linearbits/sdk/ui';
 import { announce, focusRing } from '@linearbits/sdk/ui';
 import { copyText } from '@/platform/clipboard';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useGamesNav } from '../../lib/navigation/GamesNav';
 import { readLobbyPlayerName, writeLobbyPlayerName } from '../../store/games/lobbyPrefs';
 import { getArcadeStrings, useGamesLocale } from '../locale';
 import { useGameRoom } from '../net/useGameRoom';
 import { preparePlayer, useAuth } from '../auth';
 import { getPersonalRoomCode } from '../../platform';
-import { fetchNewRoomCode, hasConfiguredServer, normalizeRoomCode } from '../net/gameServer';
+import { fetchNewRoomCode, hasConfiguredServer, normalizeRoomCode } from '@linearbits/realtime';
 import { TouchButton } from '../ui/gamesUi';
 import type { ToolId } from '../tools/toolsCatalog';
 import { isToolId } from '../tools/toolsCatalog';

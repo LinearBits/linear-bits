@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, StarIcon, Trash2Icon } from 'lucide-react';
 import type { ApiProblemAnimation } from '@linearbits/shared/api/types';
 import { Field, btnCls, dangerCls, inputCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { getPluginMeta } from '@/core/pluginMetaSummary';
 
 interface AnimationsEditorProps {

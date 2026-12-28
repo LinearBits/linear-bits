@@ -9,7 +9,7 @@ import { LayersIcon, PlusIcon } from 'lucide-react';
 import { upsertAdminBillingService } from '@linearbits/shared/billing/adminApi';
 import { type BillingService } from '@linearbits/shared/billing/types';
 import { btnCls, Field, inputCls, primaryBtnCls } from '@admin/shell/forms/adminFormUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { CatalogList, Panel } from './billingCatalogEditorUi';
 import { emptyService, sameDraft, upsertCatalogRow } from './billingCatalogDrafts';
 import { useCatalogSection, type BillingCatalogModel } from './useBillingCatalogModel';

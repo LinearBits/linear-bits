@@ -19,7 +19,7 @@ import {
 } from '@admin/shell/console';
 import { ADMIN_OVERVIEW_TITLE, visibleAdminModules } from '@admin/shell/adminRegistry';
 import { useAuth } from '@admin/shell/adminAuth';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useLatestRequest } from '@admin/lib/latestRequest';
 import {
   fetchAdminFeatureFlags,

@@ -11,12 +11,8 @@ import (
 )
 
 type Querier interface {
-	BindInterviewRoomCode(ctx context.Context, arg BindInterviewRoomCodeParams) (BindInterviewRoomCodeRow, error)
-	// Frees a personal room code so the owner's active session can bind to it.
-	ClearInterviewRoomCode(ctx context.Context, arg ClearInterviewRoomCodeParams) error
 	CountInterviewSummaries(ctx context.Context, arg CountInterviewSummariesParams) (int32, error)
 	CreateInterviewSession(ctx context.Context, arg CreateInterviewSessionParams) (CreateInterviewSessionRow, error)
-	CreateInterviewSessionWithRoom(ctx context.Context, arg CreateInterviewSessionWithRoomParams) (CreateInterviewSessionWithRoomRow, error)
 	// Owner-only, and only for a draft (never bound to a room) or an ended session;
 	// a live room is ended first. Participants cascade, bookings are set null.
 	DeleteInterviewSession(ctx context.Context, arg DeleteInterviewSessionParams) (int64, error)

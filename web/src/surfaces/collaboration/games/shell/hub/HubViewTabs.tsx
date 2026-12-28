@@ -1,6 +1,6 @@
 import { LayoutGridIcon, MapIcon as MapIcon, Rows3Icon, type LucideIcon } from 'lucide-react';
 import { focusRing } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 import type { HubViewMode } from './hubPrefs';
 

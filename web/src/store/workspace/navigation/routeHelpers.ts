@@ -31,7 +31,7 @@ import {
   type ShareState,
 } from '@/store/navigation/shareState';
 import type { Profile } from '@linearbits/shared';
-import type { PlanId } from '@/platform/api/types';
+import type { PlanId } from '@linearbits/shared/api/types';
 import type { AppRoute, HubPage } from '../workspace';
 
 /**

@@ -1,7 +1,7 @@
-import type { Peer } from '../../net/protocol';
-import { Avatar } from '../../ui/Avatar';
+import type { Peer } from '@linearbits/realtime';
+import { Avatar } from '../../../design/components/Avatar';
 import { RoundProgress } from '../../ui/gamesUi';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { EYEBROW, FROST_CARD, MATCH_TONE, TILE } from '../shared/chrome';
 import {
   pluralityAgreement,

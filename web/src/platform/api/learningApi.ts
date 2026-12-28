@@ -423,17 +423,6 @@ export async function pullProblemTags(): Promise<PlatformResult<ProblemTagRow[]>
   return listPullResult(res, (body) => body.items);
 }
 
-export async function pushProblemTags(
-  items: ProblemTagRow[],
-  opts?: { keepalive?: boolean },
-): Promise<SyncResult> {
-  return platformSyncRequest<{ items: ProblemTagRow[] }>('/api/problem-tags', {
-    method: 'PUT',
-    body: JSON.stringify({ items }),
-    ...(opts?.keepalive ? { keepalive: true } : {}),
-  });
-}
-
 export async function pushProblemTagDelta(
   delta: { add: ProblemTagRow[]; remove: ProblemTagRow[] },
   opts?: { keepalive?: boolean },

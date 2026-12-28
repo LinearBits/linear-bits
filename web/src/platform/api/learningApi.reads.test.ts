@@ -4,24 +4,9 @@ const platformSyncRequest = vi.hoisted(() => vi.fn());
 const platformFetchResult = vi.hoisted(() => vi.fn());
 vi.mock('./platformClient', () => ({ platformSyncRequest, platformFetchResult }));
 
-import {
-  pushProblemTags,
-  pullCalibration,
-  pullMisconceptions,
-  pullPrereqAudit,
-  pushReads,
-} from './learningApi';
+import { pullCalibration, pullMisconceptions, pullPrereqAudit, pushReads } from './learningApi';
 
 describe('learning data requests', () => {
-  it('sends an empty tag set when all tags have been cleared on exit', async () => {
-    await pushProblemTags([], { keepalive: true });
-    expect(platformSyncRequest).toHaveBeenCalledWith('/api/problem-tags', {
-      method: 'PUT',
-      keepalive: true,
-      body: JSON.stringify({ items: [] }),
-    });
-  });
-
   it('refuses empty item ids and protects reserved characters in the query', async () => {
     platformFetchResult.mockClear();
     expect(await pullMisconceptions('  ')).toMatchObject({ ok: false, status: 400 });

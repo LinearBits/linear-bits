@@ -22,7 +22,7 @@ import {
   useUnsavedChangesWarning,
 } from '@admin/shell/forms/adminFormUi';
 import { useDiscardGuard } from './adminUi';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 type QuestionDifficulty = 'Easy' | 'Medium' | 'Hard';
 

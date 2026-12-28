@@ -4,7 +4,7 @@ import type { InterviewCompany } from '@/content/interviewCompanies';
 import type { ProblemBriefPointKind } from '@/content/problemBriefs';
 import type { Item } from '@/content/types';
 import { formatJsonDisplay } from '@/lib/utils/formatJsonDisplay';
-import { relativeTime } from '@/lib/utils/relativeTime';
+import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import type { IdeaNote } from './ideaBoardDocument';
 
 export type ProblemLevel = 'easy' | 'medium' | 'hard';

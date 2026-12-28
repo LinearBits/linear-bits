@@ -7,7 +7,7 @@ import { useOptionalEntitlements } from '@linearbits/shared/billing/Entitlements
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
 import { effectivePlanId } from '@/platform';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
-import { minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { minorToMajor } from '@linearbits/shared/billing/money';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { ProAllowanceHud } from '@/surfaces/commerce/billing/usage/ProAllowanceHud';
 import { ProPerksCard } from '@/surfaces/commerce/billing/usage/ProPerksCard';

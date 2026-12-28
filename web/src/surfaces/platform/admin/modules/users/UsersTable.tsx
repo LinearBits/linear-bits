@@ -6,7 +6,7 @@ import { consoleChrome } from '@admin/shell/console';
 import { btnCls, ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { AdminTable, type AdminColumn, type AdminTableSort } from '@admin/shell/AdminTable';
 import { Popover } from '@admin/shell/overlays';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 
 const serverSorted = () => null;
 

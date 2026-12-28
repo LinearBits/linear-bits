@@ -1,7 +1,7 @@
 import { consoleChrome } from '@admin/shell/console';
 import { HistoryIcon, Undo2Icon } from 'lucide-react';
 import type { ApiContentItem } from '@linearbits/shared/api/types';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls } from '@admin/shell/forms/adminFormUi';
 import type { ContentAdminModel } from './useContentAdminModel';
 import { formatDateTime } from '@admin/lib/format';

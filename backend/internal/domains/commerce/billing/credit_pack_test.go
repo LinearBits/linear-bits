@@ -105,20 +105,11 @@ func TestApplyCreditPackCheckoutSessionMissingProfileID(t *testing.T) {
 	}
 }
 
-func TestRetiredApplyCreditPackIsNotAdvertisedOrSold(t *testing.T) {
+func TestRetiredApplyCreditPackIsNotSold(t *testing.T) {
 	h := NewHandler(noopBillingStore{}, addonTestAuth{p: &identitykit.Profile{ID: "profile-1"}}, checkoutEnabledConfig())
 	WithEngine(entitlement.NewMemoryEngine(nil, nil, nil))(h)
 	mux := http.NewServeMux()
 	h.Register(mux)
-
-	listed := httptest.NewRecorder()
-	mux.ServeHTTP(listed, httptest.NewRequest(http.MethodGet, "/api/billing/credits/packs", nil))
-	var catalog struct {
-		Packs []json.RawMessage `json:"packs"`
-	}
-	if listed.Code != http.StatusOK || json.Unmarshal(listed.Body.Bytes(), &catalog) != nil || catalog.Packs == nil || len(catalog.Packs) != 0 {
-		t.Fatalf("retired credit-pack catalog status=%d body=%s", listed.Code, listed.Body.String())
-	}
 
 	checkout := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/billing/checkout", strings.NewReader(`{"kind":"offer","id":"pack_50"}`))

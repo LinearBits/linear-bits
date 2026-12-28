@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { decodeRoutePart, pathnameRest, subscribeAppUrl } from '@/lib/navigation/appRoute';
-import { Button } from '@/components/shared/formControls';
+import { Button } from '@linearbits/shared/ui/formControls';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { fetchPublicSlots, reserveSlot, type CalendlySlot } from '@/platform/api/calendlyApi';
 import { useAccountQuery } from '@/platform/api/query/accountQuery';

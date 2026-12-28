@@ -1,6 +1,6 @@
 import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { InfoButton, type AdminInfo } from '@admin/shell/InfoPopover';
 
 export type AdminTabOption<T extends string> = {

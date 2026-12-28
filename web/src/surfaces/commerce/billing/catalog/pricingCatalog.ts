@@ -31,7 +31,7 @@ import {
   runsAndTracesPhrase,
   type PlanAllowance,
 } from './planAllowances';
-import { currencyExponent, minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { currencyExponent, minorToMajor } from '@linearbits/shared/billing/money';
 
 /**
  * One purchasable entitlement as the pricing surfaces render it. Which plan

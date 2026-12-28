@@ -32,10 +32,7 @@ import {
 } from '@admin/test/consoleChannels';
 import { makeFlagSnapshot, serveFlagSnapshot } from './flags/__fixtures__/flagSnapshot';
 import { fetchFlagHistory } from './flags/flagsHistoryApi';
-import {
-  fetchAdminBillingCatalogResult,
-  fetchCreditPacksResult,
-} from './billing/billingCatalogApi';
+import { fetchAdminBillingCatalogResult } from './billing/billingCatalogApi';
 import { fetchCompanies, fetchSeatPricing } from './companies/companiesApi';
 import { listComps } from './comps/compsApi';
 import { fetchAdminMetrics, fetchAuditFeed } from './dashboard/metricsApi';
@@ -119,7 +116,6 @@ vi.mock('./flags/flagsHistoryApi', async () => {
 
 vi.mock('./billing/billingCatalogApi', () => ({
   fetchAdminBillingCatalogResult: vi.fn(),
-  fetchCreditPacksResult: vi.fn(),
   readSharedAdminBillingCatalog: vi.fn(async () => null),
   invalidateSharedAdminBillingCatalog: vi.fn(),
 }));
@@ -362,7 +358,6 @@ describe('console channel coverage', () => {
         paywalls: [],
       },
     });
-    vi.mocked(fetchCreditPacksResult).mockResolvedValue({ ok: true, status: 200, data: [] });
     vi.mocked(fetchCompanies).mockResolvedValue({
       ok: true,
       status: 200,

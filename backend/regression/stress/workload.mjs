@@ -40,11 +40,6 @@ const operations = [
   { name: 'learning_fsrs', weight: 1, method: 'GET', path: () => '/api/learning/fsrs-params', semantic: (body) => typeof body?.source === 'string' },
   { name: 'learning_similar', weight: 1, method: 'GET', path: (ctx) => `/api/learning/similar?itemId=${encodeURIComponent(ctx.itemId)}&limit=6`, semantic: (body) => Array.isArray(body?.items) },
   {
-    name: 'learning_echoes', weight: 1, method: 'POST', path: () => '/api/learning/echoes',
-    body: () => ({ code: 'def two_sum(nums, target):\n  seen = {}\n  for i, n in enumerate(nums):\n    if target - n in seen: return [seen[target - n], i]\n    seen[n] = i\n', language: 'python', topK: 3 }),
-    semantic: (body) => Array.isArray(body?.hits)
-  },
-  {
     name: 'progress_put', weight: 4, method: 'PUT', path: () => '/api/progress', write: true,
     body: (ctx, _account, sequence) => ({ problems: [{ problemId: ctx.learningProblemId, attempts: sequence + 1, correct: sequence + 1, streak: sequence + 1, bestStreak: sequence + 1, mastered: false, updatedAt: new Date().toISOString() }] }),
     semantic: (body, ctx) => body?.problems?.some((row) => row.problemId === ctx.learningProblemId) === true

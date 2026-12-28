@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { CheckIcon, Loader2Icon, WebhookIcon } from 'lucide-react';
 import { DataInput } from '@linearbits/design/ui/DataInput';
 import { TimestampInfo } from '@linearbits/design/ui/TelemetryPrimitives';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import type { CsvColumn } from '@admin/lib/csv';
 import { AdminTable, type AdminColumn } from '@admin/shell/AdminTable';
 import { consoleChrome } from '@admin/shell/console/consoleChrome';

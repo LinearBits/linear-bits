@@ -5,7 +5,7 @@ import { type AdminUserDetail } from '@linearbits/shared/api/adminUsersApi';
 import { consoleChrome } from '@admin/shell/console';
 import { ErrorRetry, LoadingLine } from '@admin/shell/forms/adminFormUi';
 import { AdminTabs, type AdminTabOption } from '@admin/shell/AdminTabs';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { UserAccountOpsPanel } from './UserAccountOpsPanel';
 import { UserLearningPanel } from './UserLearningPanel';
 import { AccountIdentity, ProfilePanel } from './UserProfilePanel';

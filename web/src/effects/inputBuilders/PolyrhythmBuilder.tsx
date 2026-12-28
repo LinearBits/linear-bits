@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Btn, Field } from '@/components/shared/formControls';
+import { Btn, Field } from '@linearbits/shared/ui/formControls';
 import { GridToggleButton } from '../components/GridToggleButton';
 
 function cloneLayers(layers: readonly (readonly number[])[]): number[][] {

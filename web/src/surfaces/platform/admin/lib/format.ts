@@ -1,7 +1,7 @@
 import { relativeTime } from '@linearbits/shared/ui/relativeTime';
 import { createRuntimeToken } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
-import { currencyExponent, minorToMajor } from '@/lib/utils/currencyMinorUnits';
+import { currencyExponent, minorToMajor } from '@linearbits/shared/billing/money';
 
 interface Formatters {
   readonly dateTime: Map<string, Intl.DateTimeFormat>;

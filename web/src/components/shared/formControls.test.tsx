@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { Field, TextInput } from './formControls';
+import { Field, TextInput } from '@linearbits/shared/ui/formControls';
 
 describe('formControls - Field and TextInput', () => {
   it('renders label and hint when valid', () => {

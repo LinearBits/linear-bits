@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ReactFlowProvider, type Node, type NodeProps } from '@xyflow/react';
 import { RotateCcwIcon, TrophyIcon } from 'lucide-react';
-import { cn } from '../../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../../locale';
 import {
   Confetti,

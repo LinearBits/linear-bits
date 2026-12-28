@@ -1,5 +1,5 @@
 import { PlusIcon, XIcon } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { btnCls, inputCls } from '@admin/shell/forms/adminFormUi';
 import { minuteToTime, timeToMinute } from './schedulingShared';
 import {

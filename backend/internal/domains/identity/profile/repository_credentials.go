@@ -128,22 +128,6 @@ func (r *Repository) MergeProfileSettings(ctx context.Context, profileID string,
 
 var _ settingsMerger = (*Repository)(nil)
 
-// OpenAIKeyStatus returns whether a key is configured and a display hint.
-
-func (r *Repository) OpenAIKeyStatus(ctx context.Context, profileID string) (OpenAIKeyIntegrationStatus, error) {
-	key, ok, err := r.GetOpenAIKeyForProfile(ctx, profileID)
-	if err != nil {
-		return OpenAIKeyIntegrationStatus{}, err
-	}
-	if !ok || key == "" {
-		return OpenAIKeyIntegrationStatus{Configured: false}, nil
-	}
-	return OpenAIKeyIntegrationStatus{
-		Configured: true,
-		Hint:       crypto.SecretHint(key),
-	}, nil
-}
-
 func (r *Repository) GetOpenAIKeyForProfile(ctx context.Context, profileID string) (string, bool, error) {
 	uid, err := database.ParseUUID(profileID)
 	if err != nil {

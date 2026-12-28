@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import { XIcon } from 'lucide-react';
 import { focusRing, useFocusTrap } from '@linearbits/sdk/ui';
-import { cn } from '../../lib/utils/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { useArcadeStrings } from '../locale';
 
 export function ShortcutsHelp({ onClose }: { onClose: () => void }) {

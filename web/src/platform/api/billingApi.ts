@@ -15,7 +15,6 @@ export type FeatureKey =
   | 'video_creatives'
   | 'learn'
   | 'games'
-  | 'dojo'
   | 'plans'
   | 'unlimited_ai'
   | 'priority_support'
@@ -70,7 +69,6 @@ export const FEATURE_LABELS: Record<FeatureKey, string> = {
   video_creatives: 'Video Creatives',
   learn: 'Library & lessons',
   games: 'Game Dojos',
-  dojo: 'Recall Dojos',
   plans: 'Practice plans',
   // Retired from every Learn plan (migration 280); the key survives for stale catalogs.
   unlimited_ai: 'AI coach access (not sold)',
@@ -106,7 +104,6 @@ const PRO_FALLBACK_DESCRIPTION =
 const FREE_FALLBACK_FEATURES: FeatureKey[] = [
   'canvas',
   'learn',
-  'dojo',
   'premium_content',
   'problem_scenes',
   'memorization',
@@ -439,28 +436,6 @@ export function fetchPromoCodePreview(
     `/api/billing/promo-codes/${encodeURIComponent(code)}${query ? `?${query}` : ''}`,
     { cache: 'no-store', ...(signal ? { signal } : {}) },
   );
-}
-
-export interface CreditPack {
-  id: string;
-  credits: number;
-  price_cents: number;
-}
-
-export async function fetchCreditPacks(): Promise<PlatformResult<CreditPack[]>> {
-  return { ok: true, status: 200, data: [] };
-}
-
-export async function startCreditsCheckout(
-  _packId: string,
-  _urls?: { success_url?: string; cancel_url?: string },
-  _idempotencyKey?: string,
-): Promise<PlatformResult<{ url: string; session_id: string }>> {
-  return {
-    ok: false,
-    status: 503,
-    error: 'apply credits are managed by the Jobs service',
-  };
 }
 
 export type CancelReason =

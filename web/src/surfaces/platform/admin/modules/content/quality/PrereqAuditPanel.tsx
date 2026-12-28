@@ -6,7 +6,7 @@ import {
   SearchCheckIcon,
   TriangleAlertIcon,
 } from 'lucide-react';
-import { cn } from '@admin/lib/cn';
+import { cn } from '@linearbits/shared/ui/cn';
 import { pct } from '@admin/lib/format';
 import { AdminDetailSection } from '@admin/shell/detail/AdminDetailHost';
 import { StatCard, StatGrid } from '@admin/shell/StatCard';

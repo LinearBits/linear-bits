@@ -6,7 +6,7 @@ import {
   type PlatformResult,
 } from '@/platform/api/platformClient';
 import { updateProfile } from '@/platform/api/profileApi';
-import type { Profile } from '@/platform/api/types';
+import type { Profile } from '@linearbits/shared/api/types';
 import type { AuthApi } from '@/platform/session/authContext';
 import {
   eraseAccountVault,

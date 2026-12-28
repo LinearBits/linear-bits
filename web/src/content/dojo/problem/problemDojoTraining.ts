@@ -1,4 +1,4 @@
-import { escapeRegExp } from '@/lib/utils/escapeRegExp';
+import { escapeRegExp } from '@linearbits/shared/escapeRegExp';
 import {
   AUTHORITATIVE_PROFILE_OVERRIDES,
   clause,
