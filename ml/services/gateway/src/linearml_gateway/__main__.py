@@ -5,13 +5,14 @@ import os
 import uvicorn
 from linearml_core.auth import is_production
 from linearml_core.config import resolve_environment
+from linearml_core.serving import UvicornOptions
 
 
 def main() -> None:
     host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT") or "8088")
     log_level = os.environ.get("LOG_LEVEL", "info").lower()
-    uvicorn_kwargs: dict[str, object] = {
+    uvicorn_kwargs: UvicornOptions = {
         "factory": True,
         "host": host,
         "port": port,

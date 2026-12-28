@@ -4,7 +4,7 @@ import json
 import logging
 import os
 from collections.abc import Callable, Sequence
-from typing import Any
+from typing import Any, TypedDict
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
@@ -29,6 +29,17 @@ DEFAULT_PREDICT_TIMEOUT_S = 60.0
 
 # Sentry is process-wide; a test suite or a multi-app process must not re-init.
 _error_monitoring_started = False
+
+
+class UvicornOptions(TypedDict, total=False):
+    host: str
+    port: int
+    log_level: str
+    log_config: None
+    factory: bool
+    limit_concurrency: int
+    timeout_keep_alive: int
+    timeout_graceful_shutdown: int
 
 
 def configure_error_monitoring(*, service: str, environment: str) -> bool:
