@@ -162,7 +162,7 @@ func (s *PythonService) Ping(ctx context.Context) bool {
 		return false
 	}
 	s.authorize(req)
-	resp, err := s.http.Do(req)
+	resp, err := s.http.Do(req) //nolint:bodyclose // closed via mlgateway.DrainAndClose below
 	if err != nil {
 		return false
 	}
@@ -260,7 +260,7 @@ func (s *PythonService) Do(ctx context.Context, method, path, contentType string
 		req.Header.Set("Content-Type", contentType)
 	}
 	s.authorize(req)
-	resp, err := s.http.Do(req)
+	resp, err := s.http.Do(req) //nolint:bodyclose // closed via mlgateway.DrainAndClose below
 	if err != nil {
 		return fmt.Errorf("resume Python parser: %w", err)
 	}

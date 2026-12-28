@@ -323,17 +323,19 @@ func logExtrasFromCtx(ctx context.Context) *LogExtras {
 	return e
 }
 
-func RequestIDFromContext(ctx context.Context) string     { return stringFromCtx(ctx, requestIDKey) }
-func TraceIDFromContext(ctx context.Context) string       { return stringFromCtx(ctx, traceIDKey) }
-func TraceStateFromContext(ctx context.Context) string    { return stringFromCtx(ctx, traceStateKey) }
-func ScopeFromContext(ctx context.Context) string         { return stringFromCtx(ctx, scopeKey) }
-func TenantIDFromContext(ctx context.Context) string      { return stringFromCtx(ctx, tenantIDKey) }
-func CompanyIDFromContext(ctx context.Context) string     { return stringFromCtx(ctx, companyIDKey) }
-func UserIDFromContext(ctx context.Context) string        { return stringFromCtx(ctx, userIDKey) }
-func ModuleFromContext(ctx context.Context) string        { return stringFromCtx(ctx, moduleKey) }
-func OperationFromContext(ctx context.Context) string     { return stringFromCtx(ctx, operationKey) }
-func RequestPhaseFromContext(ctx context.Context) string  { return stringFromCtx(ctx, phaseKey) }
-func ImpersonatorIDFromContext(ctx context.Context) string { return stringFromCtx(ctx, impersonatorIDKey) }
+func RequestIDFromContext(ctx context.Context) string    { return stringFromCtx(ctx, requestIDKey) }
+func TraceIDFromContext(ctx context.Context) string      { return stringFromCtx(ctx, traceIDKey) }
+func TraceStateFromContext(ctx context.Context) string   { return stringFromCtx(ctx, traceStateKey) }
+func ScopeFromContext(ctx context.Context) string        { return stringFromCtx(ctx, scopeKey) }
+func TenantIDFromContext(ctx context.Context) string     { return stringFromCtx(ctx, tenantIDKey) }
+func CompanyIDFromContext(ctx context.Context) string    { return stringFromCtx(ctx, companyIDKey) }
+func UserIDFromContext(ctx context.Context) string       { return stringFromCtx(ctx, userIDKey) }
+func ModuleFromContext(ctx context.Context) string       { return stringFromCtx(ctx, moduleKey) }
+func OperationFromContext(ctx context.Context) string    { return stringFromCtx(ctx, operationKey) }
+func RequestPhaseFromContext(ctx context.Context) string { return stringFromCtx(ctx, phaseKey) }
+func ImpersonatorIDFromContext(ctx context.Context) string {
+	return stringFromCtx(ctx, impersonatorIDKey)
+}
 func ImpersonatorRoleFromContext(ctx context.Context) string {
 	return stringFromCtx(ctx, impersonatorRoleKey)
 }

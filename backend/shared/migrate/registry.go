@@ -17,8 +17,8 @@ type ModuleFS struct {
 }
 
 var (
-	moduleFSMu       sync.RWMutex
-	registeredModFS  = map[string]fs.FS{}
+	moduleFSMu      sync.RWMutex
+	registeredModFS = map[string]fs.FS{}
 )
 
 // RegisterModuleFS registers an embedded migration filesystem for module so

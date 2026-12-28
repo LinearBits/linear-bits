@@ -47,10 +47,10 @@ type LearningEventSubscriber interface {
 
 // EventEnvelope carries a generic topic-based domain event to extensions.
 type EventEnvelope struct {
-	Topic     string
-	ActorID   string
-	EntityID  string
-	Payload   map[string]any
+	Topic    string
+	ActorID  string
+	EntityID string
+	Payload  map[string]any
 }
 
 // EventSubscriber is an optional interface for extensions subscribing to

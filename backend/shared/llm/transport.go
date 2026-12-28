@@ -395,7 +395,7 @@ func retryDelay(attempt int, retryAfter time.Duration) time.Duration {
 	}
 	base := min(time.Duration(250*(1<<uint(attempt-1)))*time.Millisecond, 4*time.Second)
 	// Equal jitter avoids synchronized retry waves across concurrent callers.
-	jitter := time.Duration(rand.Int64N(int64(max(base/2, time.Millisecond))))
+	jitter := time.Duration(rand.Int64N(int64(max(base/2, time.Millisecond)))) //nolint:gosec // non-crypto retry backoff jitter
 	return base/2 + jitter
 }
 
