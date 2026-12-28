@@ -434,7 +434,7 @@ backend-native: _require-go
 
 backend-build: _require-go backend-native ## Compile unified server & migrate binaries → backend/bin/
 	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/server ./cmd/server
-	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags $(ERP_BUILD_TAG) -o bin/migrate ./cmd/migrate
+	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/migrate ./cmd/migrate
 
 backend-vet: _require-go backend-native ## Run go vet on all backend modules
 	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off $(GO) vet -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" ./...) || exit 1; done

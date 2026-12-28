@@ -897,7 +897,7 @@ chmod 600 "$BACKEND_ENV_FILE"
 start_logged 'Pad API' "$AUDIT_DIR/backend.log" env -i \
   HOME="$HOME" PATH="$PATH" TMPDIR="${TMPDIR:-/tmp}" \
   bash -c \
-  "set -a && source '$BACKEND_ENV_FILE' && set +a && exec go -C '$BACKEND_DIR' run -tags 'erp_embedded jobs_embedded' ./cmd/server -addr '127.0.0.1:$AUDIT_API_PORT'"
+  "set -a && source '$BACKEND_ENV_FILE' && set +a && exec go -C '$BACKEND_DIR' run -tags 'erp_embedded ext_study_journal jobs_embedded' ./cmd/server -addr '127.0.0.1:$AUDIT_API_PORT'"
 wait_http 'Pad API liveness' "$AUDIT_API_ORIGIN/healthz" 180
 wait_http 'Pad API readiness' "$AUDIT_API_ORIGIN/readyz" 180
 
