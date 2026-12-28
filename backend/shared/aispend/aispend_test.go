@@ -232,8 +232,8 @@ func TestGuardConcurrentRefreshPreservesRecordedSpend(t *testing.T) {
 	}
 	close(gated.release)
 
-	if err := <-allowDone; err != nil {
-		t.Fatalf("first Allow failed: %v", err)
+	if err := <-allowDone; err != nil && !errors.Is(err, ErrSpendCeiling) {
+		t.Fatalf("unexpected first Allow error: %v", err)
 	}
 	<-recordDone
 

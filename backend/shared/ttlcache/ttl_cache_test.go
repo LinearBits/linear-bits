@@ -364,3 +364,33 @@ func TestTTLCacheGetOrLoadAttachesBoundedDeadlineToLoadCtx(t *testing.T) {
 		t.Fatalf("expected ~12s deadline preserved on loadCtx, hasDeadline=%v remaining=%v", midHasDeadline, midRemaining)
 	}
 }
+
+func TestTTLCacheGetAtSetAtAndDeleteWhere(t *testing.T) {
+	var zero TTLCache[string, int]
+	zero.DeleteWhere(func(string, int) bool { return true })
+	t0 := time.Unix(2000, 0)
+	c := New[string, int](2)
+	c.SetAt(t0, "a", 1, 10*time.Second)
+	c.SetAt(t0, "b", 2, 20*time.Second)
+	if v, ok := c.GetAt(t0.Add(5*time.Second), "a"); !ok || v != 1 {
+		t.Fatalf("GetAt hit = (%d, %v), want (1, true)", v, ok)
+	}
+	if _, ok := c.GetAt(t0.Add(10*time.Second), "a"); ok {
+		t.Fatal("expected a to expire exactly at t0+10s")
+	}
+	if v, ok := c.GetAt(t0.Add(15*time.Second), "b"); !ok || v != 2 {
+		t.Fatalf("expected b alive at t0+15s, got (%d, %v)", v, ok)
+	}
+	c.SetAt(t0.Add(15*time.Second), "c", 3, 10*time.Second)
+	c.DeleteWhere(func(k string, v int) bool { return k == "b" || v == 99 })
+	if _, ok := c.GetAt(t0.Add(16*time.Second), "b"); ok {
+		t.Fatal("expected b removed by DeleteWhere")
+	}
+	if v, ok := c.GetAt(t0.Add(16*time.Second), "c"); !ok || v != 3 {
+		t.Fatalf("expected c preserved, got (%d, %v)", v, ok)
+	}
+	c.SetAt(t0.Add(16*time.Second), "c", 0, 0)
+	if _, ok := c.GetAt(t0.Add(16*time.Second), "c"); ok {
+		t.Fatal("expected non-positive TTL in SetAt to delete key")
+	}
+}
