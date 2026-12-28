@@ -303,7 +303,7 @@ export function AiCoachDrawer() {
 
   const sendMessage = async (textOverride?: string) => {
     const content = (textOverride ?? draft).trim();
-    if (!content || sending || !signedIn) return;
+    if (!content || sending || !signedIn || !status?.enabled) return;
     // Only the blanks a prompt left: double brackets in someone's own code are theirs.
     const blank = textOverride ? undefined : openPromptBlank(draft, promptBlanksRef.current);
     if (blank) {
@@ -396,7 +396,7 @@ export function AiCoachDrawer() {
   };
 
   const handleConfirm = async (approved: boolean, editedArgs?: unknown) => {
-    if (!activeThread?.pendingConfirmation || sending) return;
+    if (!activeThread?.pendingConfirmation || sending || !status?.enabled) return;
     setError(null);
     setSending(true);
     setStreamText('');
@@ -511,7 +511,7 @@ export function AiCoachDrawer() {
             <Loader2Icon className="size-4 animate-spin" aria-hidden="true" />
             <span>Loading conversations…</span>
           </div>
-        ) : !messages.length && !sending ? (
+        ) : !messages.length && !sending && status?.enabled ? (
           <AiCoachDrawerIntro
             status={status}
             contextKind={resolvedContext.contextKind}
@@ -539,7 +539,7 @@ export function AiCoachDrawer() {
           </div>
         ) : null}
 
-        {activeThread?.pendingConfirmation && !sending ? (
+        {activeThread?.pendingConfirmation && !sending && status?.enabled ? (
           <AiCoachPendingCard
             key={
               activeThread.pendingConfirmation.toolCallId || activeThread.pendingConfirmation.name
@@ -562,6 +562,8 @@ export function AiCoachDrawer() {
       </div>
 
       <AiCoachDrawerComposer
+        enabled={status?.enabled}
+        onRetry={() => void loadStatusAndThreads()}
         inputRef={inputRef}
         draft={draft}
         signedIn={signedIn}

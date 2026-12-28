@@ -81,6 +81,25 @@ describe('AiCoachDrawer', () => {
     });
   });
 
+  it('blocks sends while AI Coach is disabled and restores the draft when access returns', async () => {
+    const status = await mockGetStatus();
+    mockGetStatus.mockResolvedValueOnce({ ...status, enabled: false });
+    openAiCoachDrawer({ prompt: 'Explain this problem', freshThread: true });
+    render(<AiCoachDrawer />);
+    await screen.findByText('AI Coach is currently unavailable.');
+    const send = screen.getByRole('button', { name: 'Send message' }) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Choose the next lesson' })).toBeNull();
+    fireEvent.click(send);
+    expect(mockCreateThread).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await waitFor(() => expect(send.disabled).toBe(false));
+    expect(screen.getByRole('textbox', { name: 'Message to AI Coach' })).toHaveProperty(
+      'value',
+      'Explain this problem',
+    );
+  });
+
   it('shows configured LLM, full MCP tool count, streams tool events, and handles confirmation', async () => {
     const pending = {
       kind: 'tool' as const,
@@ -499,7 +518,7 @@ describe('AiCoachDrawer', () => {
   describe('prompt library', () => {
     const message = () => screen.getByLabelText<HTMLTextAreaElement>('Message to AI Coach');
     const openLibrary = async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Prompts' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'Prompts' }));
       return screen.findByRole('dialog', { name: 'Start from a prompt' });
     };
 
@@ -572,6 +591,7 @@ describe('AiCoachDrawer', () => {
 
     it('saves a typed message as a prompt and offers it beside the built-in ones', async () => {
       render(<AiCoachDrawer />);
+      await screen.findByRole('button', { name: 'Prompts' });
       expect(screen.queryByRole('button', { name: 'Save as prompt' })).toBeNull();
       fireEvent.change(message(), { target: { value: 'Give me one riddle about {{topic}}.' } });
       fireEvent.click(screen.getByRole('button', { name: 'Save as prompt' }));

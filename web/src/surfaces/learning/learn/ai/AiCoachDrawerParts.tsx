@@ -43,6 +43,8 @@ const PROMPT_BUTTON =
   'inline-flex min-h-7 items-center gap-1.5 rounded-md border border-edge bg-panel2/60 px-2 text-[12px] text-ink2 transition hover:border-accent/50 hover:text-ink focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent';
 
 export function AiCoachDrawerComposer({
+  enabled,
+  onRetry,
   inputRef,
   draft,
   signedIn,
@@ -55,6 +57,8 @@ export function AiCoachDrawerComposer({
   onOpenPrompts,
   onSavePrompt,
 }: {
+  enabled: boolean | undefined;
+  onRetry: () => void;
   inputRef: RefObject<HTMLTextAreaElement | null>;
   draft: string;
   signedIn: boolean;
@@ -71,7 +75,16 @@ export function AiCoachDrawerComposer({
   const rows = Math.min(9, Math.max(2, draft.split('\n').length));
   return (
     <footer className="border-t border-edge bg-panel px-3 py-2.5">
-      {signedIn ? (
+      {signedIn && !enabled ? (
+        <div role="status" className="flex items-center justify-between gap-3 text-xs text-ink2">
+          {enabled === false
+            ? 'AI Coach is currently unavailable.'
+            : 'Checking AI Coach availability…'}
+          <button type="button" onClick={onRetry} className="text-accent underline">
+            Check again
+          </button>
+        </div>
+      ) : signedIn ? (
         <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
           <button
             tabIndex={0}
@@ -115,7 +128,7 @@ export function AiCoachDrawerComposer({
           rows={rows}
           aria-label="Message to AI Coach"
           value={draft}
-          disabled={!signedIn}
+          disabled={!signedIn || !enabled}
           onChange={(e) => onDraftChange(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !isImeComposing(e)) {
@@ -145,7 +158,7 @@ export function AiCoachDrawerComposer({
           <button
             tabIndex={0}
             type="button"
-            disabled={!signedIn || !draft.trim()}
+            disabled={!signedIn || !enabled || !draft.trim()}
             onClick={onSend}
             title="Send message"
             aria-label="Send message"
@@ -221,7 +234,7 @@ export function AiCoachDrawerHeader({
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        {signedIn ? (
+        {signedIn && status?.enabled ? (
           <button
             tabIndex={0}
             type="button"
