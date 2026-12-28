@@ -1162,6 +1162,13 @@ register(
   ['TestNotificationEmailOutboxMigrationContract'],
 );
 
+register(
+  hermetic,
+  'github.com/LinearBits/linear-bits/shared/migrate',
+  'sibling linear-erp checkout not present',
+  ['TestERPBaselineObjectsParseFromTheBaseline'],
+);
+
 export function isAllowedGoSkip(mode, packageName, testName, reason) {
   const allowlist = allowlists[mode];
   if (!allowlist) throw new Error(`unknown Go test audit mode ${mode}`);
