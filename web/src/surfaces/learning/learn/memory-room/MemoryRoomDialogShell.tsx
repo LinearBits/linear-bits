@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useRef,
+  type KeyboardEvent,
   type ReactNode,
   type RefObject,
   type HTMLAttributes,
@@ -34,6 +35,21 @@ type MemoryRoomDialogPanelProps = Omit<
 
 function renderSlot(slot: MemoryRoomDialogSlot | undefined, context: MemoryRoomDialogContext) {
   return typeof slot === 'function' ? slot(context) : slot;
+}
+
+function isVerticallyScrollable(element: HTMLElement): boolean {
+  if (element.scrollHeight <= element.clientHeight) return false;
+  const style = getComputedStyle(element);
+  const overflowY = style.overflowY || style.overflow;
+  return overflowY !== 'hidden' && overflowY !== 'clip';
+}
+
+function findScrollablePrimary(primary: HTMLElement | null): HTMLElement | null {
+  if (!primary) return null;
+  if (isVerticallyScrollable(primary)) return primary;
+  const child = primary.firstElementChild;
+  if (child instanceof HTMLElement && isVerticallyScrollable(child)) return child;
+  return null;
 }
 
 export function MemoryRoomDialogShell({
@@ -93,6 +109,8 @@ export function MemoryRoomDialogShell({
 }>) {
   const internalPanelRef = useRef<HTMLDivElement>(null);
   const panelRef = suppliedPanelRef ?? internalPanelRef;
+  const primaryRef = useRef<HTMLDivElement>(null);
+  const expandedRef = useRef<HTMLElement>(null);
   const presentation = useMemoryRoomPresentation(panelRef, open);
   const blocking = mode === 'modal' || presentation.showExpandedContent;
 
@@ -173,6 +191,45 @@ export function MemoryRoomDialogShell({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [blocking, dismissOnScrim, onClose, open, panelRef]);
 
+  const panelOnKeyDown = panelProps?.onKeyDown;
+  const handlePanelKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      panelOnKeyDown?.(event);
+      if (event.defaultPrevented) return;
+      if (
+        (event.key !== 'PageDown' && event.key !== 'PageUp') ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey
+      ) {
+        return;
+      }
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      // Preserve native keyboard scrolling when focus is already inside a pane
+      // or an editable form control.
+      if (primaryRef.current?.contains(target) || expandedRef.current?.contains(target)) return;
+      if (
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      const scroller = findScrollablePrimary(primaryRef.current);
+      if (!scroller) return;
+      event.preventDefault();
+      const direction = event.key === 'PageDown' ? 1 : -1;
+      const step = Math.max(120, Math.round(scroller.clientHeight * 0.85));
+      if (typeof scroller.scrollBy === 'function') {
+        scroller.scrollBy({ top: direction * step });
+      } else {
+        scroller.scrollTop += direction * step;
+      }
+    },
+    [panelOnKeyDown],
+  );
+
   if (!open || typeof document === 'undefined') return null;
 
   const presentationName = presentation.showExpandedContent ? 'expanded' : 'compact';
@@ -197,6 +254,7 @@ export function MemoryRoomDialogShell({
         {...panelProps}
         ref={panelRef as RefObject<HTMLDivElement | null>}
         className={`memory-room-dialog-shell ${className}`.trim()}
+        onKeyDown={handlePanelKeyDown}
         role="dialog"
         aria-modal={blocking ? 'true' : undefined}
         aria-labelledby={labelledBy}
@@ -259,9 +317,15 @@ export function MemoryRoomDialogShell({
         </header>
 
         <div className="memory-room-dialog-shell__body">
-          <div className="memory-room-dialog-shell__primary">{renderSlot(children, context)}</div>
+          <div ref={primaryRef} className="memory-room-dialog-shell__primary">
+            {renderSlot(children, context)}
+          </div>
           {presentation.showExpandedContent && hasExpandedContent ? (
-            <aside className="memory-room-dialog-shell__expanded" aria-label="Memory room details">
+            <aside
+              ref={expandedRef}
+              className="memory-room-dialog-shell__expanded"
+              aria-label="Memory room details"
+            >
               {renderSlot(expandedContent, context)}
             </aside>
           ) : null}
