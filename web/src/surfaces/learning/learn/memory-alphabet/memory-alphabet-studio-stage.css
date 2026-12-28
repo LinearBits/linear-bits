@@ -649,6 +649,10 @@
   outline-offset: 1px;
   border-color: transparent;
 }
+.peg-speller[data-recall-hidden] .peg-speller__input {
+  color: var(--ma-ink3);
+  cursor: default;
+}
 .peg-speller__strip {
   display: flex;
   flex-wrap: wrap;
@@ -700,6 +704,7 @@
   overflow: hidden;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 0.6rem;
+  font-variant-numeric: slashed-zero;
   font-weight: 700;
   text-align: center;
   white-space: nowrap;

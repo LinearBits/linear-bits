@@ -1,4 +1,5 @@
 import { memo, useId, useMemo, useState } from 'react';
+import { ALPHABET_TOOLS_TEXT } from './alphabetToolsText';
 import { useMemoryAlphabetLocale } from './memoryAlphabetLocale';
 import { PegPlate } from './PegPlate';
 import { SPELL_LIMIT, spellWithPegs } from './pegs';
@@ -29,7 +30,9 @@ export const PegSpeller = memo(function PegSpeller({
   active = true,
 }: PegSpellerProps) {
   const locale = useMemoryAlphabetLocale();
+  const toolsText = ALPHABET_TOOLS_TEXT[locale.language];
   const [text, setText] = useState('');
+  const [rehearsalRecall, setRehearsalRecall] = useState(false);
   const inputId = useId();
   const spelled = useMemo(() => spellWithPegs(text, choices), [choices, text]);
   // De-duplicated: "BOOK" must not queue O twice, or answering it once would
@@ -39,12 +42,25 @@ export const PegSpeller = memo(function PegSpeller({
     [spelled],
   );
   const gaps = gapIds.length;
+  const canRehearse = !gaps && spelled.some((entry) => entry.option);
+  const rehearsalKey = useMemo(
+    () => JSON.stringify(spelled.map((entry) => [entry.char, entry.option?.id])),
+    [spelled],
+  );
+  const [seenRehearsalKey, setSeenRehearsalKey] = useState(rehearsalKey);
+  if (seenRehearsalKey !== rehearsalKey) {
+    setSeenRehearsalKey(rehearsalKey);
+    if (rehearsalRecall) setRehearsalRecall(false);
+  }
+  const recallHidden = canRehearse && rehearsalRecall;
+  let pictureNumber = 0;
 
   return (
     <section
       className="peg-speller"
       aria-label={locale.speller.label}
       data-testid="peg-speller"
+      data-recall-hidden={recallHidden ? '' : undefined}
       lang={locale.language}
       dir={locale.direction}
     >
@@ -55,12 +71,15 @@ export const PegSpeller = memo(function PegSpeller({
         id={inputId}
         className="peg-speller__input"
         type="text"
-        value={text}
+        value={recallHidden ? '•'.repeat(text.length) : text}
+        readOnly={recallHidden}
         maxLength={SPELL_LIMIT}
         placeholder={locale.speller.placeholder}
         autoComplete="off"
         spellCheck={false}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          if (!recallHidden) setText(event.target.value);
+        }}
       />
 
       {spelled.length ? (
@@ -73,7 +92,7 @@ export const PegSpeller = memo(function PegSpeller({
                     {/* The chip already prints the character, so only a space —
                         which has nothing to print — needs the label below. */}
                     <span className="peg-speller__blank">
-                      {entry.char === ' ' ? '' : entry.char}
+                      {entry.char === ' ' ? '' : recallHidden ? '•' : entry.char}
                     </span>
                     {entry.char === ' ' ? (
                       <span className="peg-speller__char">{locale.speller.space}</span>
@@ -82,13 +101,18 @@ export const PegSpeller = memo(function PegSpeller({
                 );
               }
               const peg = entry.peg;
+              const slotPictureNumber = entry.option ? ++pictureNumber : 0;
               return (
                 <li key={entry.key} className="peg-speller__slot">
                   {entry.option ? (
                     <span
                       className="peg-speller__plate"
                       role="img"
-                      aria-label={locale.speller.picture(entry.char, entry.option.name)}
+                      aria-label={
+                        recallHidden
+                          ? `${toolsText.position} ${slotPictureNumber}`
+                          : locale.speller.picture(entry.char, entry.option.name)
+                      }
                     >
                       {active && <PegPlate option={entry.option} size="sm" />}
                     </span>
@@ -103,18 +127,25 @@ export const PegSpeller = memo(function PegSpeller({
                       <span aria-hidden>?</span>
                     </button>
                   )}
-                  <span className="peg-speller__char">{entry.char}</span>
+                  <span className="peg-speller__char" aria-hidden={recallHidden ? true : undefined}>
+                    {recallHidden ? '•' : entry.char}
+                  </span>
                 </li>
               );
             })}
           </ol>
           <p className="peg-speller__note">
-            {gaps ? locale.speller.missing(gaps) : locale.speller.complete}
+            {gaps
+              ? locale.speller.missing(gaps)
+              : recallHidden
+                ? toolsText.recallHiddenNote
+                : locale.speller.complete}
           </p>
-          {!gaps && spelled.some((entry) => entry.option) && (
+          {canRehearse && (
             <PegRehearsal
-              key={JSON.stringify(spelled.map((entry) => [entry.char, entry.option?.id]))}
+              key={rehearsalKey}
               active={active}
+              onRecallChange={setRehearsalRecall}
               items={spelled.flatMap((entry) =>
                 entry.option ? [{ symbol: entry.char, option: entry.option }] : [],
               )}

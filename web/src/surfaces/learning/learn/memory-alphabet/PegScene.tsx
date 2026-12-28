@@ -1,4 +1,4 @@
-import { useId, useRef } from 'react';
+import { useId, useRef, useState } from 'react';
 import { pegGlyph, pegGlyphScene } from './pegGlyphs';
 import { PegSceneCast, pegSceneCharacter } from './PegSceneCast';
 import { PegSceneForeground, PegSceneLighting } from './PegSceneBackdrop';
@@ -36,9 +36,18 @@ export function PegScene({
   const action = pegSceneAction(option.glyph, character);
   const cinematicScene =
     !option.emoji && !isolated && !stageOnly ? memoryAlphabetSceneAsset(option.id) : undefined;
+  const cinematicSrc = cinematicScene?.src;
+  const loadedSrcsRef = useRef<Set<string> | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   // SVG <image> fetches as soon as it has an href and has no loading=lazy, so
   // the href waits until the plate nears the viewport.
   const showPicture = useNearViewport(cinematicRef, eager || !cinematicScene);
+  const isLoading = Boolean(
+    cinematicSrc &&
+    showPicture &&
+    loadedSrc !== cinematicSrc &&
+    !loadedSrcsRef.current?.has(cinematicSrc),
+  );
   if (cinematicScene) {
     return (
       <svg
@@ -46,17 +55,30 @@ export function PegScene({
         className="peg-art__drawing peg-art__drawing--cinematic"
         data-memory-scene={option.id}
         data-scene-moment={sceneMoment}
+        data-loading={isLoading ? 'true' : undefined}
         viewBox={`0 0 ${cinematicScene.width} ${cinematicScene.height}`}
         preserveAspectRatio={fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}
         focusable="false"
         aria-hidden
       >
+        {/* Keying by src unmounts the prior SVG <image> immediately when stepping
+            between pegs (e.g. D -> O -> G), preventing the browser from painting
+            the previous peg's bitmap while the new asset downloads. */}
         <image
+          key={cinematicScene.src}
           href={showPicture ? cinematicScene.src : undefined}
           data-src={cinematicScene.src}
           width={cinematicScene.width}
           height={cinematicScene.height}
           preserveAspectRatio="xMidYMid meet"
+          onLoad={() => {
+            if (!loadedSrcsRef.current) loadedSrcsRef.current = new Set();
+            loadedSrcsRef.current.add(cinematicScene.src);
+            setLoadedSrc(cinematicScene.src);
+          }}
+          onError={() => {
+            setLoadedSrc(cinematicScene.src);
+          }}
         />
       </svg>
     );

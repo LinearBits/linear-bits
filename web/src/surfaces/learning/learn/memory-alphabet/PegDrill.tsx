@@ -269,6 +269,9 @@ export const PegDrill = memo(function PegDrill({
                 .map(({ peg, option }) => (
                   <li key={peg.id}>
                     <strong>{peg.symbol}</strong>
+                    <span className="peg-drill__missed-kind" data-kind={peg.kind}>
+                      {locale.kind[peg.kind]}
+                    </span>
                     <bdi>{option.name}</bdi>
                   </li>
                 ))}
@@ -375,17 +378,24 @@ export const PegDrill = memo(function PegDrill({
         </button>
       </header>
 
-      <h3 className="peg-drill__prompt" ref={promptRef} tabIndex={-1}>
+      <div className="peg-drill__prompt-row">
+        <h3 className="peg-drill__prompt" ref={promptRef} tabIndex={-1}>
+          {toPicture ? (
+            <>
+              {locale.drill.picturePrompt[0]}
+              <strong className="peg-drill__prompt-symbol">{question.symbol}</strong>
+              {locale.drill.picturePrompt[1]}
+            </>
+          ) : (
+            locale.drill.pegPrompt
+          )}
+        </h3>
         {toPicture ? (
-          <>
-            {locale.drill.picturePrompt[0]}
-            <strong className="peg-drill__prompt-symbol">{question.symbol}</strong>
-            {locale.drill.picturePrompt[1]}
-          </>
-        ) : (
-          locale.drill.pegPrompt
-        )}
-      </h3>
+          <span className="peg-drill__kind-tag" data-kind={question.kind}>
+            {locale.kind[question.kind]}
+          </span>
+        ) : null}
+      </div>
 
       {toPicture ? null : (
         <>
@@ -419,7 +429,11 @@ export const PegDrill = memo(function PegDrill({
               disabled={Boolean(answeredId)}
               onClick={() => answer(choice.id)}
               aria-keyshortcuts={String(choiceIndex + 1)}
-              aria-label={toPicture ? choice.option.name : locale.drill.pegChoice(choice.symbol)}
+              aria-label={
+                toPicture
+                  ? choice.option.name
+                  : `${locale.drill.pegChoice(choice.symbol)} (${locale.kind[choice.kind]})`
+              }
             >
               {toPicture ? (
                 <>
@@ -429,7 +443,12 @@ export const PegDrill = memo(function PegDrill({
                   </span>
                 </>
               ) : (
-                <span className="peg-drill__choice-symbol">{choice.symbol}</span>
+                <>
+                  <span className="peg-drill__choice-symbol">{choice.symbol}</span>
+                  <span className="peg-drill__choice-kind" data-kind={choice.kind}>
+                    {locale.kind[choice.kind]}
+                  </span>
+                </>
               )}
             </button>
           );

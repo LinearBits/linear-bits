@@ -54,6 +54,7 @@ const en = {
   missing: 'Choose the missing pictures above to rehearse this sequence.',
   finish: 'Sequence complete',
   recall: 'Picture-only recall',
+  recallHiddenNote: 'Word and letter labels are hidden while picture-only recall is on.',
   position: 'Picture',
   of: 'of',
 };
@@ -121,6 +122,8 @@ export const ALPHABET_TOOLS_TEXT: Record<MemoryAlphabetLanguage, ToolsText> = {
     missing: 'Elige las imágenes que faltan arriba para repasar esta secuencia.',
     finish: 'Secuencia completa',
     recall: 'Recordar solo con imágenes',
+    recallHiddenNote:
+      'La palabra y las etiquetas permanecen ocultas durante el recuerdo solo con imágenes.',
     position: 'Imagen',
     of: 'de',
   },
@@ -178,6 +181,8 @@ export const ALPHABET_TOOLS_TEXT: Record<MemoryAlphabetLanguage, ToolsText> = {
     missing: 'Choisissez les images manquantes ci-dessus pour répéter cette séquence.',
     finish: 'Séquence terminée',
     recall: 'Rappel par les images seules',
+    recallHiddenNote:
+      'Le mot et les lettres restent masqués pendant le rappel par les images seules.',
     position: 'Image',
     of: 'sur',
   },
@@ -235,6 +240,7 @@ export const ALPHABET_TOOLS_TEXT: Record<MemoryAlphabetLanguage, ToolsText> = {
     missing: 'اختر الصور الناقصة أعلاه للتدرّب على التسلسل.',
     finish: 'اكتمل التسلسل',
     recall: 'تذكّر بالصور وحدها',
+    recallHiddenNote: 'تبقى الكلمة والرموز مخفية أثناء التذكّر بالصور وحدها.',
     position: 'صورة',
     of: 'من',
   },

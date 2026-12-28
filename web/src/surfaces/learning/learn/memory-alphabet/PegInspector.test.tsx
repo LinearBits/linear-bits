@@ -249,4 +249,63 @@ describe('PegInspector', () => {
     expect(screen.getByText('Se parece a')).toBeTruthy();
     expect(screen.getByRole('heading', { name: umbrella.name }).getAttribute('lang')).toBe('en');
   });
+
+  it('eagerly swaps the large compact preview image element without retaining the prior peg on D -> O -> G', () => {
+    const dPeg = pegById('d')!;
+    const oPeg = pegById('o')!;
+    const gPeg = pegById('g')!;
+    const compact = {
+      searchLabel: 'Find a picture',
+      emptyLabel: 'No pictures',
+      detailsLabel: 'My memory',
+    };
+    const common = {
+      onChoose: vi.fn(),
+      onClear: vi.fn(),
+      onStep: vi.fn(),
+      compact,
+    };
+
+    const { rerender } = render(
+      <PegInspector
+        peg={dPeg}
+        chosenId={dPeg.options[0]!.id}
+        position={{ index: 13, total: 36 }}
+        {...common}
+      />,
+    );
+    const preview = screen.getByTestId('peg-picker-preview');
+    const firstImg = preview.querySelector('.peg-art__drawing--cinematic image');
+    expect(firstImg?.getAttribute('href')).toBeTruthy();
+
+    rerender(
+      <PegInspector
+        peg={oPeg}
+        chosenId={oPeg.options[0]!.id}
+        position={{ index: 24, total: 36 }}
+        {...common}
+      />,
+    );
+    const secondImg = preview.querySelector('.peg-art__drawing--cinematic image');
+    expect(secondImg).not.toBe(firstImg);
+    expect(secondImg?.getAttribute('href')).toBeTruthy();
+    expect(
+      preview.querySelector('.peg-art__drawing--cinematic')?.getAttribute('data-memory-scene'),
+    ).toBe(oPeg.options[0]!.id);
+
+    rerender(
+      <PegInspector
+        peg={gPeg}
+        chosenId={gPeg.options[0]!.id}
+        position={{ index: 16, total: 36 }}
+        {...common}
+      />,
+    );
+    const thirdImg = preview.querySelector('.peg-art__drawing--cinematic image');
+    expect(thirdImg).not.toBe(secondImg);
+    expect(thirdImg?.getAttribute('href')).toBeTruthy();
+    expect(
+      preview.querySelector('.peg-art__drawing--cinematic')?.getAttribute('data-memory-scene'),
+    ).toBe(gPeg.options[0]!.id);
+  });
 });
