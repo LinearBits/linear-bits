@@ -61,7 +61,7 @@ func run() error {
 	// workers started below are capturable, and the unset-DSN production
 	// warning fires at boot. Init is Once-guarded; the later call is a no-op.
 	observability.Init()
-	slog.SetDefault(slog.New(logging.NewContextAttrsHandler(logging.NewRedactingHandler(observability.NewSentryHandler(jsonHandler)))))
+	slog.SetDefault(slog.New(logging.NewRedactingHandler(logging.NewContextAttrsHandler(observability.NewSentryHandler(jsonHandler)))))
 	safe.SetPanicHandler(func(ctx context.Context, name string, recovered any, stack []byte) {
 		observability.CapturePanic(recovered, map[string]string{"goroutine": name})
 		slog.ErrorContext(ctx, "recovered goroutine panic",

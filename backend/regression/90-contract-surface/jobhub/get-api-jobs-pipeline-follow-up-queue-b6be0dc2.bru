@@ -14,7 +14,7 @@ get {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.2.214
+  X-Forwarded-For: 198.18.2.213
   Cookie: {{learnerCookie}}
 }
 
@@ -47,7 +47,7 @@ tests {
     if (status >= 400) {
       const contentType = String(res.getHeader('content-type') || '').toLowerCase();
       const expectedMediaType = 'application/json';
-      expect(contentType).to.include(expectedMediaType);
+      expect(contentType).to.match(/^application\/(?:problem\+)?json(?:\s*;|$)/);
       if (expectedMediaType === 'application/json') expect(res.getBody()).to.be.an('object');
     }
   });

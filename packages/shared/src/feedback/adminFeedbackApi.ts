@@ -133,7 +133,16 @@ export async function listAdminFeedback(
     // A literal `null` body parsed fine and then crashed on `body.error`.
     if (parsed && typeof parsed === 'object') body = parsed as typeof body;
   }
-  if (!res.ok) throw new Error(body.error ?? `Request failed (${res.status})`);
+  if (!res.ok) {
+    if (res.status >= 500 && res.status !== 501) {
+      throw new Error(`Request failed (${res.status})`);
+    }
+    const rec = body as { detail?: unknown; error?: unknown; title?: unknown };
+    const msg = [rec.detail, rec.error, rec.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
+    );
+    throw new Error(msg?.trim() ?? `Request failed (${res.status})`);
+  }
   if (!Array.isArray(body.rows)) throw new Error(EMPTY_RESPONSE_ERROR_MESSAGE);
   const header = res.headers.get('X-Total-Count');
   const total = Number(header ?? body.total ?? body.rows.length);
@@ -236,12 +245,24 @@ export async function fetchAdminFeedbackCsv(
       signal: abortScope.signal,
     });
     if (!res.ok) {
-      const text = await res.text();
       let error = `Export failed (${res.status})`;
-      try {
-        error = (JSON.parse(text) as { error?: string }).error ?? error;
-      } catch {
-        // Non-JSON error body: keep the status line.
+      if (res.status < 500 || res.status === 501) {
+        const text = await res.text();
+        try {
+          const parsed = JSON.parse(text) as {
+            detail?: unknown;
+            error?: unknown;
+            title?: unknown;
+          } | null;
+          if (parsed && typeof parsed === 'object') {
+            const msg = [parsed.detail, parsed.error, parsed.title].find(
+              (v): v is string => typeof v === 'string' && v.trim() !== '',
+            );
+            if (msg) error = msg.trim();
+          }
+        } catch {
+          // Non-JSON error body: keep the status line.
+        }
       }
       return { ok: false, error };
     }

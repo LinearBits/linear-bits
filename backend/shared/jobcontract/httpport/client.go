@@ -121,10 +121,10 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 				return resp.StatusCode, jobcontract.ErrAllowanceUnavailable
 			}
 			if p.Detail != "" {
-				return resp.StatusCode, fmt.Errorf("core platform %d (%s): %s", resp.StatusCode, p.Code, p.Detail)
+				return resp.StatusCode, &StatusError{Status: resp.StatusCode, Code: p.Code, Message: p.Detail}
 			}
 		}
-		return resp.StatusCode, fmt.Errorf("core platform returned HTTP %d", resp.StatusCode)
+		return resp.StatusCode, &StatusError{Status: resp.StatusCode, Message: fmt.Sprintf("core platform returned HTTP %d", resp.StatusCode)}
 	}
 	if out != nil && resp.StatusCode != http.StatusNoContent {
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
@@ -143,8 +143,18 @@ type SessionIdentity struct {
 	IsAnonymous     bool   `json:"is_anonymous"`
 }
 
+// StatusError carries a non-transport HTTP status and sanitized detail returned by Core Platform.
+type StatusError struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *StatusError) Error() string { return e.Message }
+
 // ResolveSession resolves a caller's Cookie header against Core Platform.
-// Returns (nil, nil) on 401/404, or a typed error/identity with HTTP status info.
+// Returns (nil, 401, "unauthorized", nil) on 401/404, preserving Core's Problem
+// detail on 403 (e.g. "account suspended" or "account not activated").
 func (c *Client) ResolveSession(ctx context.Context, cookieHeader string) (*SessionIdentity, int, string, error) {
 	var out SessionIdentity
 	status, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/auth/resolve-session", map[string]string{
@@ -154,7 +164,12 @@ func (c *Client) ResolveSession(ctx context.Context, cookieHeader string) (*Sess
 		return nil, http.StatusUnauthorized, "unauthorized", nil
 	}
 	if status == http.StatusForbidden {
-		return nil, http.StatusForbidden, "forbidden", nil
+		msg := "forbidden"
+		var se *StatusError
+		if errors.As(err, &se) && strings.TrimSpace(se.Message) != "" {
+			msg = strings.TrimSpace(se.Message)
+		}
+		return nil, http.StatusForbidden, msg, nil
 	}
 	if err != nil {
 		return nil, status, "session lookup failed", err

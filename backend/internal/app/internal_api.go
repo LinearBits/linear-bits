@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
+	"github.com/LinearBits/linear-bits/shared/logging"
 	"github.com/LinearBits/linear-bits/shared/serviceauth"
 )
 
@@ -52,6 +53,29 @@ func (a internalUserFileStoreAdapter) PurgeExpiredUserFile(ctx context.Context, 
 	return a.repo.PurgeExpiredUserFile(ctx, fileID, purpose, before)
 }
 
+type statusCaptureWriter struct {
+	header http.Header
+	status int
+}
+
+func (w *statusCaptureWriter) Header() http.Header {
+	if w.header == nil {
+		w.header = make(http.Header)
+	}
+	return w.header
+}
+
+func (w *statusCaptureWriter) Write(b []byte) (int, error) {
+	if w.status == 0 {
+		w.status = http.StatusOK
+	}
+	return len(b), nil
+}
+
+func (w *statusCaptureWriter) WriteHeader(code int) {
+	w.status = code
+}
+
 func openInternalAPIHandler(
 	cfg config.CoreConfig,
 	authSvc *auth.Handler,
@@ -81,7 +105,24 @@ func openInternalAPIHandler(
 			if strings.TrimSpace(cookieHeader) != "" {
 				req.Header.Set("Cookie", cookieHeader)
 			}
-			ident, status, msg := padRes(ctx, req)
+			var (
+				ident  *erpcontract.PadIdentity
+				status int
+				msg    string
+				called bool
+			)
+			// Run through SessionContextMiddleware so SCS loads the forwarded
+			// Cookie into the request context (ProfileFromRequest never parses
+			// Cookie headers directly and returns 401 without an SCS context).
+			rec := &statusCaptureWriter{}
+			loaded := authSvc.SessionContextMiddleware(http.HandlerFunc(func(_ http.ResponseWriter, sr *http.Request) {
+				called = true
+				ident, status, msg = padRes(sr.Context(), sr)
+			}))
+			loaded.ServeHTTP(rec, req)
+			if !called || rec.status >= http.StatusInternalServerError {
+				return nil, http.StatusServiceUnavailable, "session lookup unavailable", nil
+			}
 			return ident, status, msg, nil
 		}
 	}
@@ -202,13 +243,16 @@ func (h *internalAPIHandler) Mount(mux *http.ServeMux) {
 	inner.Handle("POST /api/internal/v1/user-files/{id}/purge", wrap(jobsOnly, h.handlePurgeUserFile))
 	// Jobs -> Entitlements
 	inner.Handle("POST /api/internal/v1/entitlements/require", wrap(jobsOnly, h.handleRequireEntitlement))
+	inner.Handle("GET /api/internal/v1/entitlements/flags/{flag}", wrap(jobsOnly, h.handleFlagGrantedByAnyPlan))
 	inner.Handle("POST /api/internal/v1/entitlements/allowance", wrap(jobsOnly, h.handleAllowanceFor))
 	inner.Handle("POST /api/internal/v1/entitlements/spend", wrap(jobsOnly, h.handleSpendAllowance))
 	inner.Handle("POST /api/internal/v1/entitlements/refund", wrap(jobsOnly, h.handleRefundAllowance))
 
 	guarded := serviceauth.Middleware(h.deps.Verifier, func(w http.ResponseWriter, r *http.Request, _ error) {
-		httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "invalid_service_token", "valid service token required")
-	})(inner)
+		logging.RequestIDMiddleware(false)(http.HandlerFunc(func(rw http.ResponseWriter, rr *http.Request) {
+			httputil.WriteErrForRequest(rw, rr, http.StatusUnauthorized, "invalid_service_token", "valid service token required")
+		})).ServeHTTP(w, r)
+	})(logging.RequestIDMiddleware(true)(inner))
 	mux.Handle("/api/internal/v1/", guarded)
 }
 
@@ -223,6 +267,10 @@ func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http
 	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid request body") {
 		return
 	}
+	if strings.ContainsAny(req.Cookie, "\r\n") {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_cookie", "invalid cookie header")
+		return
+	}
 	ident, status, msg, err := h.deps.ResolveSession(r.Context(), req.Cookie)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "session lookup failed")
@@ -230,6 +278,10 @@ func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http
 	}
 	if status >= 500 {
 		httputil.WriteErrForRequest(w, r, status, "session_unavailable", "session lookup unavailable")
+		return
+	}
+	if status == http.StatusRequestTimeout {
+		httputil.WriteErrForRequest(w, r, status, "session_timeout", "session lookup timed out")
 		return
 	}
 	if status == http.StatusForbidden {

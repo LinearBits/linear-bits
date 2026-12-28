@@ -61,14 +61,18 @@ function documentId(kind: Kind, doc: CreativeDocument): string {
 }
 
 async function responseError(response: Response): Promise<Error> {
+  if (response.status >= 500 && response.status !== 501 && response.status !== 503) {
+    return new Error(`Server error (${response.status}). Please try again.`);
+  }
   const data = (await response.json().catch(() => null)) as {
-    detail?: string;
-    error?: string;
-    title?: string;
+    detail?: unknown;
+    error?: unknown;
+    title?: unknown;
   } | null;
-  return new Error(
-    data?.detail || data?.error || data?.title || `Workspace request failed (${response.status}).`,
+  const msg = [data?.detail, data?.error, data?.title].find(
+    (v): v is string => typeof v === 'string' && v.trim() !== '',
   );
+  return new Error(msg?.trim() || `Workspace request failed (${response.status}).`);
 }
 
 /** The documents of a list, archive fields normalized. */

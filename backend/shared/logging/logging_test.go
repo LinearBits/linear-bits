@@ -151,4 +151,60 @@ func TestRedactingHandlerScrubsKindAnyErrorsAndDSNs(t *testing.T) {
 	if !strings.Contains(out, "postgres://appuser:[redacted]@localhost:5432/db") {
 		t.Errorf("expected redacted DSN with username preserved: %s", out)
 	}
+
+	// Typed nil errors/stringers must never panic; bare non-secret "*_key" fields stay visible;
+	// username-less DSNs, '@' in passwords, sk-/re_/JWT/base64 Bearer tokens are redacted.
+	var nilErr *typedNilErr
+	buf.Reset()
+	logger.Warn("edge cases",
+		"err", nilErr,
+		"meter_key", "tracked_jobs",
+		"storage_key", "resumes/a.pdf",
+		"redis", "redis://:redispass@redis:6379",
+		"pg", "postgres://svc:p@ssword@pg:5432/app",
+		"openai", "sk-proj-1234567890abcdef",
+		"resend", "re_1234567890abcdef",
+		"raw_jwt", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3OCJ9.signature12345",
+		"b64", "Bearer abc+def/ghi=123",
+	)
+	out = buf.String()
+	for _, secret := range []string{"redispass", "p@ssword", "ssword", "sk-proj-1234567890abcdef", "re_1234567890abcdef", "signature12345", "abc+def/ghi=123"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("log leaked %q: %s", secret, out)
+		}
+	}
+	if !strings.Contains(out, `"meter_key":"tracked_jobs"`) || !strings.Contains(out, `"storage_key":"resumes/a.pdf"`) {
+		t.Errorf("expected non-secret *_key fields preserved: %s", out)
+	}
+
+	// Round 2: panicking LogValuer, camelCase keys, WithGroup secret groups, AIza/xoxb-/query secrets, secret_key.
+	buf.Reset()
+	logger.WithGroup("credentials").Warn("r2 edge cases", "pass", "group-secret-val")
+	logger.Warn("r2 attrs",
+		"valuer", panickingValuer{},
+		"accessToken", "cam-access-secret",
+		"databaseUrl", "postgres://u:p@db/x",
+		"xApiKey", "cam-x-api-key",
+		"secret_key", "sk-attr-secret",
+		"gemini", "AIzaSyD1234567890abcdefghij",
+		"slack", "xoxb-123456-abcdef",
+		"url", "https://example.com/hook?token=qtok123&ok=1",
+	)
+	out = buf.String()
+	for _, secret := range []string{"group-secret-val", "cam-access-secret", "cam-x-api-key", "sk-attr-secret", "AIzaSyD1234567890abcdefghij", "xoxb-123456-abcdef", "qtok123"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("log leaked %q: %s", secret, out)
+		}
+	}
+	if !strings.Contains(out, "ok=1") {
+		t.Errorf("expected non-secret query param preserved: %s", out)
+	}
 }
+
+type typedNilErr struct{ msg string }
+
+func (e *typedNilErr) Error() string { return e.msg }
+
+type panickingValuer struct{}
+
+func (panickingValuer) LogValue() slog.Value { panic("boom") }

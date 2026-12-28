@@ -10,15 +10,22 @@ import { accountQuery, PlatformQueryError, type AccountQuery } from '../query/ac
 async function readJson(path: string, init: RequestInit): Promise<unknown> {
   const response = await window.fetch(apiUrl(path), { credentials: 'include', ...init });
   if (!response.ok) {
+    if (response.status >= 500 && response.status !== 501 && response.status !== 503) {
+      throw new PlatformQueryError({
+        ok: false,
+        status: response.status,
+        error: `Server error (${response.status}). Please try again.`,
+      });
+    }
     const body = (await response.json().catch(() => null)) as {
       detail?: unknown;
       error?: unknown;
       title?: unknown;
     } | null;
     const message =
-      (typeof body?.detail === 'string' && body.detail) ||
-      (typeof body?.error === 'string' && body.error) ||
-      (typeof body?.title === 'string' && body.title) ||
+      (typeof body?.detail === 'string' && body.detail.trim()) ||
+      (typeof body?.error === 'string' && body.error.trim()) ||
+      (typeof body?.title === 'string' && body.title.trim()) ||
       '';
     throw new PlatformQueryError({
       ok: false,

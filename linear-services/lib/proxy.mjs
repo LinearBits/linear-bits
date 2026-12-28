@@ -23,7 +23,7 @@ function isDisallowedUpstreamHost(hostname) {
     if (
       host === '::' ||
       host === '::1' ||
-      host.startsWith('fe80:') ||
+      /^fe[89ab][0-9a-f]:/.test(host) ||
       host.startsWith('fc') ||
       host.startsWith('fd') ||
       host.startsWith('::ffff:')

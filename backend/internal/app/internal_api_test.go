@@ -169,6 +169,18 @@ func (stubUnavailableEntitlements) AllowanceFor(context.Context, jobcontract.Res
 func (stubUnavailableEntitlements) SpendAllowance(context.Context, jobcontract.ResolveOptions, string, int, string, string, time.Time) (jobcontract.Allowance, bool, bool, error) {
 	return jobcontract.Allowance{}, false, false, jobcontract.ErrAllowanceUnavailable
 }
+
+type stubReplayEntitlements struct {
+	jobcontract.EntitlementEngine
+	chargedAt time.Time
+}
+
+func (s stubReplayEntitlements) SpendAllowance(context.Context, jobcontract.ResolveOptions, string, int, string, string, time.Time) (jobcontract.Allowance, bool, bool, error) {
+	return jobcontract.Allowance{Key: "tracked_jobs", Limit: 5, Remaining: 4, Replayed: true, ChargedAt: s.chargedAt}, true, true, nil
+}
+func (stubReplayEntitlements) GrantedByAnyPlan(_ context.Context, flag string) bool {
+	return flag == "jobs_ai"
+}
 func (stubUnavailableEntitlements) Refund(context.Context, string, string, int, string, string) (int, error) {
 	return 0, nil
 }
@@ -184,6 +196,9 @@ func TestInternalAPIErrorStatusesAndCrossScope(t *testing.T) {
 		Verifier:     verifier,
 		UserFiles:    stubConflictUserFiles{},
 		Entitlements: stubUnavailableEntitlements{},
+		ResolveSession: func(context.Context, string) (*erpcontract.PadIdentity, int, string, error) {
+			return nil, http.StatusUnauthorized, "unauthorized", nil
+		},
 		PublishERPEvent: func(context.Context, string, string, string, map[string]any) error {
 			return nil
 		},
@@ -244,5 +259,40 @@ func TestInternalAPIErrorStatusesAndCrossScope(t *testing.T) {
 	// 403 cross-scope: Jobs cannot publish ERP domain events.
 	if got := doJobs("/api/internal/v1/events/erp", []byte(`{"event_type":"sale.posted"}`)); got != http.StatusForbidden {
 		t.Fatalf("jobs calling /events/erp status = %d, want 403", got)
+	}
+
+	// SpendAllowance preserves Allowance.Replayed and Allowance.ChargedAt independently of Known.
+	chargedAt := time.Date(2026, 12, 27, 12, 0, 0, 0, time.UTC)
+	replayMux := http.NewServeMux()
+	newInternalAPIHandler(InternalCoreDeps{
+		Verifier:     verifier,
+		Entitlements: stubReplayEntitlements{chargedAt: chargedAt},
+	}).Mount(replayMux)
+	replaySrv := httptest.NewServer(replayMux)
+	t.Cleanup(replaySrv.Close)
+	replayClient, err := jobhttp.NewClient(jobhttp.Config{BaseURL: replaySrv.URL, Signer: jobsSigner})
+	if err != nil {
+		t.Fatal(err)
+	}
+	al, allowed, known, err := replayClient.SpendAllowance(t.Context(), jobcontract.ResolveOptions{ProfileID: "u-1"}, "tracked_jobs", 1, "add", "ref-1", chargedAt)
+	if err != nil || !allowed || !known || !al.Replayed || !al.ChargedAt.Equal(chargedAt) {
+		t.Fatalf("SpendAllowance replay = (al=%+v, allowed=%v, known=%v, err=%v)", al, allowed, known, err)
+	}
+	granted, err := replayClient.GrantedByAnyPlan(t.Context(), "jobs_ai")
+	if err != nil || !granted {
+		t.Fatalf("GrantedByAnyPlan(jobs_ai) = (%v, %v), want (true, nil)", granted, err)
+	}
+	notGranted, err := replayClient.GrantedByAnyPlan(t.Context(), "unreleased")
+	if err != nil || notGranted {
+		t.Fatalf("GrantedByAnyPlan(unreleased) = (%v, %v), want (false, nil)", notGranted, err)
+	}
+	if got := doJobs("/api/internal/v1/entitlements/spend", []byte(`{"amount":0}`)); got != http.StatusBadRequest {
+		t.Fatalf("spend amount=0 status = %d, want 400", got)
+	}
+	if got := doJobs("/api/internal/v1/entitlements/refund", []byte(`{"amount":-2}`)); got != http.StatusBadRequest {
+		t.Fatalf("refund amount=-2 status = %d, want 400", got)
+	}
+	if got := doJobs("/api/internal/v1/auth/resolve-session", []byte(`{"cookie":"a=b\r\nX-Injected: 1"}`)); got != http.StatusBadRequest {
+		t.Fatalf("CRLF cookie status = %d, want 400", got)
 	}
 }

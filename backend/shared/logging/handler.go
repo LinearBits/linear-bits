@@ -145,7 +145,10 @@ func groupPrefix(groups []string) string {
 }
 
 func needsTextRedaction(s string) bool {
-	return strings.Contains(s, "@") || tokenPattern.MatchString(s) || (strings.Contains(s, "://") && dsnPattern.MatchString(s))
+	return strings.Contains(s, "@") ||
+		((strings.Contains(s, "?") || strings.Contains(s, "&")) && strings.Contains(s, "=") && querySecretPat.MatchString(s)) ||
+		tokenPattern.MatchString(s) ||
+		(strings.Contains(s, "://") && dsnPattern.MatchString(s))
 }
 
 func recordNeedsRedaction(record slog.Record, prefix string) bool {
@@ -165,8 +168,8 @@ func recordNeedsRedaction(record slog.Record, prefix string) bool {
 
 func attrNeedsRedaction(attr slog.Attr, prefix string) bool {
 	origKind := attr.Value.Kind()
-	resolved := attr.Value.Resolve()
-	if origKind == slog.KindLogValuer {
+	resolved, ok := safeResolveValue(attr.Value)
+	if !ok || origKind == slog.KindLogValuer {
 		return true
 	}
 	if attr.Key == "" && resolved.Equal(slog.Value{}) {
@@ -186,9 +189,13 @@ func attrNeedsRedaction(attr slog.Attr, prefix string) bool {
 	case slog.KindAny:
 		switch v := resolved.Any().(type) {
 		case error:
-			return needsTextRedaction(v.Error())
+			if orig, ok := safeFormatValue(v.Error); ok {
+				return needsTextRedaction(orig)
+			}
 		case fmt.Stringer:
-			return needsTextRedaction(v.String())
+			if orig, ok := safeFormatValue(v.String); ok {
+				return needsTextRedaction(orig)
+			}
 		}
 	case slog.KindGroup:
 		children := resolved.Group()

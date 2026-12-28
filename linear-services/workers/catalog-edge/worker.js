@@ -83,7 +83,10 @@ export default {
     }
     resultHeaders.set('X-Content-Type-Options', 'nosniff');
     resultHeaders.set('Access-Control-Allow-Origin', '*');
-    const result = new Response(fallback.body, { status: fallback.status, headers: resultHeaders });
+    const result = new Response(fallback.status === 304 ? null : fallback.body, {
+      status: fallback.status,
+      headers: resultHeaders,
+    });
     if (request.method === 'GET' && result.status === 200 &&
         /^public, max-age=\d+, immutable$/.test(resultHeaders.get('cache-control') ?? '') &&
         !variesOnAcceptOrWildcard(resultHeaders.get('vary')) &&

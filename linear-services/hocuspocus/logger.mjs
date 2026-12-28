@@ -31,17 +31,49 @@ function splitFields(errOrFields, maybeFields) {
   return errOrFields;
 }
 
-function safeStringify(value) {
-  const seen = new WeakSet();
+const MAX_LOG_DEPTH = 6;
+const MAX_LOG_NODES = 200;
+
+function sanitizeLogValue(value, ancestors = new WeakSet(), depth = 0, budget = { left: MAX_LOG_NODES }) {
+  if (value === null || value === undefined) return value;
+  if (typeof value === 'bigint') return value.toString();
+  if (value instanceof Error) return normalizeError(value);
+  if (typeof value !== 'object') return value;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? 'Invalid Date' : value.toISOString();
+  if (value instanceof URL) return value.toString();
+  if (Buffer.isBuffer(value)) return value.toJSON();
+  if (ancestors.has(value)) return '[Circular]';
+  if (depth >= MAX_LOG_DEPTH || budget.left <= 0) return '[Truncated]';
+  budget.left -= 1;
+  if (typeof value.toJSON === 'function') {
+    try {
+      return sanitizeLogValue(value.toJSON(), ancestors, depth + 1, budget);
+    } catch {
+      return '[Unserializable]';
+    }
+  }
+  ancestors.add(value);
   try {
-    return JSON.stringify(value, (_key, v) => {
-      if (typeof v === 'bigint') return v.toString();
-      if (v && typeof v === 'object') {
-        if (seen.has(v)) return '[Circular]';
-        seen.add(v);
+    if (Array.isArray(value)) {
+      return value.map((item) => sanitizeLogValue(item, ancestors, depth + 1, budget));
+    }
+    const out = {};
+    for (const key of Object.keys(value)) {
+      try {
+        out[key] = sanitizeLogValue(value[key], ancestors, depth + 1, budget);
+      } catch {
+        out[key] = '[Unserializable]';
       }
-      return v;
-    });
+    }
+    return out;
+  } finally {
+    ancestors.delete(value);
+  }
+}
+
+function safeStringify(value) {
+  try {
+    return JSON.stringify(sanitizeLogValue(value));
   } catch {
     return JSON.stringify({ error: 'unserializable log payload' });
   }

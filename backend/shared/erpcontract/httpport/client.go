@@ -111,9 +111,9 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 		}
 		var p httputil.Problem
 		if json.Unmarshal(raw, &p) == nil && p.Detail != "" {
-			return resp.StatusCode, fmt.Errorf("core platform %d (%s): %s", resp.StatusCode, p.Code, p.Detail)
+			return resp.StatusCode, &StatusError{Status: resp.StatusCode, Code: p.Code, Message: p.Detail}
 		}
-		return resp.StatusCode, fmt.Errorf("core platform returned HTTP %d", resp.StatusCode)
+		return resp.StatusCode, &StatusError{Status: resp.StatusCode, Message: fmt.Sprintf("core platform returned HTTP %d", resp.StatusCode)}
 	}
 	if out != nil && resp.StatusCode != http.StatusNoContent {
 		if err := json.NewDecoder(resp.Body).Decode(out); err != nil {
@@ -124,6 +124,8 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 }
 
 // ResolveSession validates a forwarded session cookie against Core Platform.
+// Returns a *CoreStatusError on 403 so callers preserve "account suspended" /
+// "account not activated" instead of flattening to 503.
 func (c *Client) ResolveSession(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error) {
 	var out erpcontract.PadIdentity
 	status, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/auth/resolve-session", map[string]string{
@@ -132,11 +134,31 @@ func (c *Client) ResolveSession(ctx context.Context, cookieHeader string) (*erpc
 	if status == http.StatusUnauthorized || status == http.StatusNotFound {
 		return nil, nil
 	}
+	if status == http.StatusForbidden {
+		detail := "forbidden"
+		var se *StatusError
+		if errors.As(err, &se) && strings.TrimSpace(se.Message) != "" {
+			detail = strings.TrimSpace(se.Message)
+		}
+		return nil, &StatusError{Status: http.StatusForbidden, Code: "forbidden", Message: detail}
+	}
 	if err != nil {
 		return nil, err
 	}
+	if strings.TrimSpace(out.ProfileID) == "" {
+		return nil, nil
+	}
 	return &out, nil
 }
+
+// StatusError carries a non-transport HTTP status and sanitized detail returned by Core Platform.
+type StatusError struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *StatusError) Error() string { return e.Message }
 
 // PublishDomainEvent forwards an ERP domain event to Core Platform.
 func (c *Client) PublishDomainEvent(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error {
@@ -150,6 +172,8 @@ func (c *Client) PublishDomainEvent(ctx context.Context, eventType, tenantID, en
 }
 
 // ListPlatformRevenuePostings fetches pending/posted revenue ledger records.
+// Note: Core currently returns 501 not_configured until standalone ERP revenue
+// reconciliation is wired to avoid claiming Core's leased outbox rows.
 func (c *Client) ListPlatformRevenuePostings(ctx context.Context, limit int) ([]erpcontract.PlatformRevenuePosting, error) {
 	var out []erpcontract.PlatformRevenuePosting
 	_, err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/api/internal/v1/billing/revenue-postings?limit=%d", limit), nil, &out)

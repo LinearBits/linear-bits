@@ -178,14 +178,16 @@ export function createRelayHooks({
             : await settledWrittenDeniedRoots(document, docUpdate, deny, preDecoded)
           : EMPTY_DENY_SET;
         if (!violated.size && !connection.readOnly) {
-          violated = decodeFailed
-            ? new Set(['*'])
-            : clientOwnership.admit(document, docUpdate, {
-                owner: context?.user?.id,
-                deny,
-                claim: isLiveUpdate(update),
-                decoded: preDecoded,
-              });
+          if (decodeFailed) {
+            warnScope('dropping malformed update that could not be decoded');
+            throw new Error('malformed update');
+          }
+          violated = clientOwnership.admit(document, docUpdate, {
+            owner: context?.user?.id,
+            deny,
+            claim: isLiveUpdate(update),
+            decoded: preDecoded,
+          });
         }
         if (violated.size) {
           holdConnectionForScope(connection, violated);

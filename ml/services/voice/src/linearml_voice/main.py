@@ -10,7 +10,9 @@ from linearml_voice.config import VoiceSettings
 
 def __getattr__(name: str) -> Any:
     if name == "app":
-        return create_app()
+        instance = create_app()
+        globals()["app"] = instance
+        return instance
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 

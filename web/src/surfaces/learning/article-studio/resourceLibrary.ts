@@ -198,10 +198,12 @@ export async function seedResourceLibrary(
       return {
         ok: false,
         error:
-          (typeof data?.detail === 'string' && data.detail) ||
-          (typeof data?.error === 'string' && data.error) ||
-          (typeof data?.title === 'string' && data.title) ||
-          'Could not save the library.',
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not save the library. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not save the library.',
       };
     }
     const snapshot = snapshotFrom(data);
@@ -245,10 +247,12 @@ export async function saveStudioResource(
       return {
         ok: false,
         error:
-          (typeof data?.detail === 'string' && data.detail) ||
-          (typeof data?.error === 'string' && data.error) ||
-          (typeof data?.title === 'string' && data.title) ||
-          'Could not save the link.',
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not save the link. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not save the link.',
       };
     }
     const resource = resourceFromWire((data?.resource ?? null) as ResourceWire);
@@ -296,10 +300,12 @@ export async function setStudioResourceArchived(
       return {
         ok: false,
         error:
-          (typeof data?.detail === 'string' && data.detail) ||
-          (typeof data?.error === 'string' && data.error) ||
-          (typeof data?.title === 'string' && data.title) ||
-          'Could not update the archive.',
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not update the archive. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not update the archive.',
       };
     }
     const saved = resourceFromWire((data?.resource ?? null) as ResourceWire);
@@ -331,10 +337,12 @@ export async function deleteStudioResource(
       return {
         ok: false,
         error:
-          (typeof data?.detail === 'string' && data.detail) ||
-          (typeof data?.error === 'string' && data.error) ||
-          (typeof data?.title === 'string' && data.title) ||
-          'Could not remove the link.',
+          res.status >= 500 && res.status !== 501 && res.status !== 503
+            ? 'Could not remove the link. Please try again.'
+            : (typeof data?.detail === 'string' && data.detail.trim()) ||
+              (typeof data?.error === 'string' && data.error.trim()) ||
+              (typeof data?.title === 'string' && data.title.trim()) ||
+              'Could not remove the link.',
       };
     }
     return { ok: true };

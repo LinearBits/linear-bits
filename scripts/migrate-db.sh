@@ -117,7 +117,7 @@ if [[ -n "$migration_target" && "$migration_target" != "$DATABASE_URL" ]]; then
 fi
 
 # Check numbering and filename rules before applying anything.
-"$ROOT/scripts/check-migrations.sh" --migrations-only
+LINEAR_BACKEND_ROOT="$BACKEND_ROOT" "$ROOT/scripts/check-migrations.sh" --migrations-only
 
 sha256_file() {
   if command -v shasum >/dev/null 2>&1; then

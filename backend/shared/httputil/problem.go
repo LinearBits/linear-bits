@@ -129,10 +129,7 @@ func NewProblem(r *http.Request, status int, code, detail string) Problem {
 		ctx := r.Context()
 		reqID := logging.RequestIDFromContext(ctx)
 		if reqID == "" {
-			reqID = strings.TrimSpace(r.Header.Get(logging.RequestIDHeader))
-		}
-		if len(reqID) > 128 {
-			reqID = reqID[:128]
+			reqID = logging.SanitizeRequestID(r.Header.Get(logging.RequestIDHeader))
 		}
 		p.RequestID = reqID
 		p.TraceID = logging.TraceIDFromContext(ctx)
@@ -164,7 +161,7 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, p Problem) {
 		if p.RequestID == "" {
 			p.RequestID = logging.RequestIDFromContext(r.Context())
 			if p.RequestID == "" {
-				p.RequestID = strings.TrimSpace(r.Header.Get(logging.RequestIDHeader))
+				p.RequestID = logging.SanitizeRequestID(r.Header.Get(logging.RequestIDHeader))
 			}
 		}
 		if len(p.RequestID) > 128 {

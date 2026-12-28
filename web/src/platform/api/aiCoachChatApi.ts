@@ -165,11 +165,14 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as {
-      detail?: string;
-      error?: string;
-      title?: string;
+      detail?: unknown;
+      error?: unknown;
+      title?: unknown;
     } | null;
-    throw new Error(coachErrorMessage(res.status, body?.detail || body?.error || body?.title));
+    const msg = [body?.detail, body?.error, body?.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
+    );
+    throw new Error(coachErrorMessage(res.status, msg?.trim()));
   }
   return (await res.json()) as T;
 }
@@ -242,9 +245,9 @@ async function consumeCoachStream(
   }
   if (!res.ok) {
     const errBody = (await res.json().catch(() => null)) as {
-      detail?: string;
-      error?: string;
-      title?: string;
+      detail?: unknown;
+      error?: unknown;
+      title?: unknown;
       reason?: string;
     } | null;
     if (res.status === 402 && errBody?.reason === 'usage_limit_reached') {
@@ -252,9 +255,10 @@ async function consumeCoachStream(
         'Daily AI Coach limit reached on your plan. Add your own API key in Settings → AI Providers or upgrade to Pro.',
       );
     }
-    throw new Error(
-      coachErrorMessage(res.status, errBody?.detail || errBody?.error || errBody?.title),
+    const msg = [errBody?.detail, errBody?.error, errBody?.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
     );
+    throw new Error(coachErrorMessage(res.status, msg?.trim()));
   }
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   if (!ct.includes('text/event-stream') || !res.body) {

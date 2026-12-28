@@ -96,6 +96,15 @@ func (c *Client) CheckEntitlement(ctx context.Context, opts jobcontract.ResolveO
 	return out.Status, out.Message, err
 }
 
+// GrantedByAnyPlan reports whether any Core plan grants flag.
+func (c *Client) GrantedByAnyPlan(ctx context.Context, flag string) (bool, error) {
+	var out struct {
+		GrantedByAnyPlan bool `json:"granted_by_any_plan"`
+	}
+	_, err := c.doJSON(ctx, http.MethodGet, "/api/internal/v1/entitlements/flags/"+url.PathEscape(flag), nil, &out)
+	return out.GrantedByAnyPlan, err
+}
+
 // AllowanceFor fetches the caller's metered allowance from Core Platform.
 func (c *Client) AllowanceFor(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, now time.Time) (jobcontract.Allowance, bool, error) {
 	var out struct {
@@ -114,10 +123,11 @@ func (c *Client) AllowanceFor(ctx context.Context, opts jobcontract.ResolveOptio
 // The third return value reports whether the meter is known to the catalog.
 func (c *Client) SpendAllowance(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, amount int, reason, spendRef string, now time.Time) (jobcontract.Allowance, bool, bool, error) {
 	var out struct {
-		Allowance jobcontract.Allowance `json:"allowance"`
-		Allowed   bool                  `json:"allowed"`
-		Known     bool                  `json:"known"`
-		Replayed  bool                  `json:"replayed"`
+		Allowance         jobcontract.Allowance `json:"allowance"`
+		Allowed           bool                  `json:"allowed"`
+		Known             bool                  `json:"known"`
+		AllowanceReplayed bool                  `json:"allowance_replayed"`
+		ChargedAt         time.Time             `json:"charged_at"`
 	}
 	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/entitlements/spend", map[string]any{
 		"opts":      opts,
@@ -127,7 +137,9 @@ func (c *Client) SpendAllowance(ctx context.Context, opts jobcontract.ResolveOpt
 		"spend_ref": spendRef,
 		"now":       now.UTC().Format(time.RFC3339Nano),
 	}, &out)
-	return out.Allowance, out.Allowed, out.Known || out.Replayed, err
+	out.Allowance.Replayed = out.AllowanceReplayed
+	out.Allowance.ChargedAt = out.ChargedAt
+	return out.Allowance, out.Allowed, out.Known, err
 }
 
 // Refund refunds a metered allowance via Core Platform.

@@ -1,7 +1,7 @@
 meta {
   name: POST /api/enterprise/company/invitations
   type: http
-  seq: 32
+  seq: 31
   tags: contract, all-routes
 }
 
@@ -14,7 +14,7 @@ post {
 headers {
   Accept: application/json
   Origin: {{origin}}
-  X-Forwarded-For: 198.18.0.211
+  X-Forwarded-For: 198.18.0.210
   Content-Type: application/json
   Cookie: {{learnerCookie}}
 }
@@ -52,7 +52,7 @@ tests {
     if (status >= 400) {
       const contentType = String(res.getHeader('content-type') || '').toLowerCase();
       const expectedMediaType = 'application/json';
-      expect(contentType).to.include(expectedMediaType);
+      expect(contentType).to.match(/^application\/(?:problem\+)?json(?:\s*;|$)/);
       if (expectedMediaType === 'application/json') expect(res.getBody()).to.be.an('object');
     }
   });

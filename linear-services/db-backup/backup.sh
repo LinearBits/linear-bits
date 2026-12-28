@@ -59,9 +59,9 @@ if [[ ! "$ARCHIVE_PREFIX" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
 fi
 HEARTBEAT="${BACKUP_HEARTBEAT_URL:-}"
 if [[ -n "$HEARTBEAT" ]]; then
-  HEARTBEAT="${HEARTBEAT%/}"
-  if [[ ! "$HEARTBEAT" =~ ^https://[^[:space:]]+$ ]]; then
-    echo "BACKUP_HEARTBEAT_URL must use https://" >&2
+  while [[ "$HEARTBEAT" == */ ]]; do HEARTBEAT="${HEARTBEAT%/}"; done
+  if [[ ! "$HEARTBEAT" =~ ^https://[^/[:space:]?#[:cntrl:]]+(/[^[:space:]?#[:cntrl:]]*)?$ ]]; then
+    echo "BACKUP_HEARTBEAT_URL must use https:// with a host and without query strings or fragments" >&2
     exit 1
   fi
 fi

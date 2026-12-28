@@ -8,7 +8,30 @@ function setLoading(loading) {
   updateFreshness();
 }
 
-async function refreshOverview() {
+let memoryApiKey = null;
+
+function readStoredApiKey() {
+  try {
+    return window.sessionStorage.getItem(API_KEY_STORAGE_KEY) || memoryApiKey;
+  } catch {
+    return memoryApiKey;
+  }
+}
+
+function writeStoredApiKey(value) {
+  memoryApiKey = value || null;
+  try {
+    if (value) {
+      window.sessionStorage.setItem(API_KEY_STORAGE_KEY, value);
+    } else {
+      window.sessionStorage.removeItem(API_KEY_STORAGE_KEY);
+    }
+  } catch {
+    // Storage may be blocked in sandboxed or private browser contexts; memoryApiKey covers this tab.
+  }
+}
+
+async function refreshOverview(allowAuthPrompt = true) {
   if (state.controller) {
     state.controller.abort();
   }
@@ -22,13 +45,14 @@ async function refreshOverview() {
   }
 
   let didTimeout = false;
+  let didUnauthorized = false;
   const timeoutId = window.setTimeout(() => {
     didTimeout = true;
     controller.abort();
   }, REQUEST_TIMEOUT_MS);
   try {
     const headers = { Accept: "application/json" };
-    const apiKey = window.sessionStorage.getItem(API_KEY_STORAGE_KEY);
+    const apiKey = readStoredApiKey();
     if (apiKey) {
       headers.Authorization = `Bearer ${apiKey}`;
     }
@@ -39,14 +63,24 @@ async function refreshOverview() {
       signal: controller.signal,
     });
     if (response.status === 401) {
-      const entered = window.prompt("Enter Linear ML Hub API key:");
-      if (entered && entered.trim()) {
-        window.sessionStorage.setItem(API_KEY_STORAGE_KEY, entered.trim());
-        controller.abort();
-        refreshOverview();
-        return;
+      writeStoredApiKey(null);
+      if (allowAuthPrompt) {
+        let entered = null;
+        try {
+          entered = window.prompt("Enter Linear ML Hub API key:");
+        } catch {
+          entered = null;
+        }
+        if (entered && entered.trim()) {
+          writeStoredApiKey(entered.trim());
+          window.clearTimeout(timeoutId);
+          state.controller = null;
+          setLoading(false);
+          return refreshOverview(false);
+        }
       }
-      throw new Error("Overview request requires an API key (HTTP 401).");
+      didUnauthorized = true;
+      throw new Error("Overview request requires a valid API key (HTTP 401).");
     }
     if (!response.ok) {
       throw new Error(`Overview request returned HTTP ${response.status}.`);
@@ -66,7 +100,9 @@ async function refreshOverview() {
     if (state.overview) {
       showSystemMessage(
         "warning",
-        "The latest refresh failed. The dashboard is showing the last successful snapshot.",
+        didUnauthorized
+          ? "The API key was rejected (HTTP 401). Showing the last successful snapshot."
+          : "The latest refresh failed. The dashboard is showing the last successful snapshot.",
         "Try again",
         refreshOverview,
       );
@@ -74,9 +110,11 @@ async function refreshOverview() {
       renderUnavailableState();
       showSystemMessage(
         "error",
-        didTimeout
-          ? "The overview request timed out. Check the hub API and try again."
-          : "The hub overview is unavailable. Check that the API is running and try again.",
+        didUnauthorized
+          ? "A valid Hub API key is required (HTTP 401). Retry to enter a key."
+          : didTimeout
+            ? "The overview request timed out. Check the hub API and try again."
+            : "The hub overview is unavailable. Check that the API is running and try again.",
         "Retry",
         refreshOverview,
       );

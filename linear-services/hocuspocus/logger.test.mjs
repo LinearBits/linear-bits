@@ -60,3 +60,46 @@ test('supports text format, errorCallback stripping, and createLogThrottle integ
   assert.equal(jsonErr.lines.length, 1);
   assert.equal(JSON.parse(jsonErr.lines[0]).msg, 'refusing websocket upgrade');
 });
+
+test('sanitizes Date, URL, Buffer, DAGs, real cycles, nested Errors, and throwing getters without dropping entries', () => {
+  const out = captureStream();
+  const err = captureStream();
+  const log = createRelayLogger({ service: 'hocuspocus', format: 'json', out, err });
+
+  const shared = { ok: true };
+  const cyclic = { name: 'node' };
+  cyclic.self = cyclic;
+  const withBadGetter = {};
+  Object.defineProperty(withBadGetter, 'bad', {
+    enumerable: true,
+    get() {
+      throw new Error('getter boom');
+    },
+  });
+  const ts = new Date('2026-12-28T00:00:00.000Z');
+  const url = new URL('https://example.com/collab');
+  const buf = Buffer.from('hi');
+
+  log.info('complex', {
+    tsVal: ts,
+    urlVal: url,
+    bufVal: buf,
+    a: shared,
+    b: shared,
+    cyclic,
+    nestedErr: new Error('inner'),
+    badGetter: withBadGetter,
+    big: 42n,
+  });
+
+  const entry = JSON.parse(out.lines[0]);
+  assert.equal(entry.tsVal, '2026-12-28T00:00:00.000Z');
+  assert.equal(entry.urlVal, 'https://example.com/collab');
+  assert.deepEqual(entry.bufVal, { type: 'Buffer', data: [104, 105] });
+  assert.deepEqual(entry.a, { ok: true });
+  assert.deepEqual(entry.b, { ok: true });
+  assert.equal(entry.cyclic.self, '[Circular]');
+  assert.deepEqual(entry.nestedErr, { error: 'inner' });
+  assert.equal(entry.badGetter.bad, '[Unserializable]');
+  assert.equal(entry.big, '42');
+});

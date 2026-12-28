@@ -28,6 +28,11 @@ func (s *Service) MountInternalAPI(outer *http.ServeMux) {
 	s.internalAPI.Mount(outer)
 }
 
+// InternalAPIEnabled reports whether serviceauth-guarded /api/internal/v1/* routes are mounted.
+func (s *Service) InternalAPIEnabled() bool {
+	return s != nil && s.internalAPI != nil
+}
+
 // InspectERP returns live ERP subsystem diagnostics when mounted (nil otherwise).
 func (s *Service) InspectERP(ctx context.Context) *erp.RuntimeStatus {
 	if s == nil || !s.erp.Mounted() {

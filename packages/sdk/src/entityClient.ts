@@ -372,10 +372,21 @@ export function createStateEntityApi<R extends EntityRecord = EntityRecord>(
 }
 
 async function readApiError(res: Response): Promise<string> {
+  if (res.status >= 500 && res.status !== 501) {
+    return `Request failed (${res.status})`;
+  }
   try {
-    const body = (await res.json()) as { error?: unknown; message?: unknown };
-    if (typeof body.error === 'string' && body.error.trim()) return body.error;
-    if (typeof body.message === 'string' && body.message.trim()) return body.message;
+    const body = (await res.json()) as {
+      detail?: unknown;
+      error?: unknown;
+      message?: unknown;
+      title?: unknown;
+    } | null;
+    if (body && typeof body === 'object') {
+      for (const candidate of [body.detail, body.error, body.message, body.title]) {
+        if (typeof candidate === 'string' && candidate.trim()) return candidate.trim();
+      }
+    }
   } catch {
     // Non-JSON response falls back to status text.
   }

@@ -134,10 +134,14 @@ class BodySizeLimitMiddleware:
         if declared_values:
             parsed_lengths: set[int] = set()
             for raw in declared_values:
-                try:
-                    length = int(raw.strip())
-                except ValueError:
+                trimmed = raw.strip(b" \t")
+                if not re.fullmatch(rb"[0-9]+", trimmed) or len(trimmed) > 32:
                     length = -1
+                else:
+                    try:
+                        length = int(trimmed)
+                    except ValueError:
+                        length = -1
                 if length < 0:
                     await self._reject_with(
                         scope,

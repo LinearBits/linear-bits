@@ -81,4 +81,67 @@ func TestInternalAPIBypassesBrowserOriginAndPreservesRequestID(t *testing.T) {
 	if got := res.Header.Get(logging.RequestIDHeader); got != "upstream-req-42" {
 		t.Fatalf("X-Request-ID = %q, want upstream-req-42", got)
 	}
+
+	// Unauthenticated caller must NOT be able to spoof X-Request-ID on Core logs/responses.
+	unauthReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, ts.URL+"/api/internal/v1/auth/resolve-session", bytes.NewBufferString(`{"cookie":""}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	unauthReq.Header.Set("Content-Type", "application/json")
+	unauthReq.Header.Set(logging.RequestIDHeader, "spoofed-unauth-id")
+	unauthRes, err := http.DefaultClient.Do(unauthReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unauthRes.Body.Close()
+	if unauthRes.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("unauthenticated status = %d, want 401", unauthRes.StatusCode)
+	}
+	if got := unauthRes.Header.Get(logging.RequestIDHeader); got == "spoofed-unauth-id" || got == "" {
+		t.Fatalf("unauthenticated caller spoofed X-Request-ID: %q", got)
+	}
+
+	// Mint a real SCS guest session cookie and verify resolve-session loads it via SessionContextMiddleware!
+	guestReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, ts.URL+"/api/auth/guest", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	guestReq.Header.Set("Origin", "https://app.example.com")
+	guestRes, err := http.DefaultClient.Do(guestReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer guestRes.Body.Close()
+	if guestRes.StatusCode != http.StatusOK {
+		t.Fatalf("guest mint status = %d, want 200", guestRes.StatusCode)
+	}
+	var cookieHeader string
+	for _, c := range guestRes.Cookies() {
+		if cookieHeader != "" {
+			cookieHeader += "; "
+		}
+		cookieHeader += c.Name + "=" + c.Value
+	}
+	if cookieHeader == "" {
+		t.Fatal("expected Set-Cookie from /api/auth/guest")
+	}
+	realReq, err := http.NewRequestWithContext(t.Context(), http.MethodPost, ts.URL+"/api/internal/v1/auth/resolve-session", bytes.NewBufferString(`{"cookie":"`+cookieHeader+`"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	realReq.Header.Set("Content-Type", "application/json")
+	realReq.Header.Set(serviceauth.AuthorizationHeader, serviceauth.BearerPrefix+tok)
+	realReq.Header.Set(serviceauth.ScopeHeader, logging.ScopeJobs)
+	realReq.Header.Set(logging.RequestIDHeader, "real-session-req-7")
+	realRes, err := http.DefaultClient.Do(realReq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer realRes.Body.Close()
+	if realRes.StatusCode != http.StatusOK {
+		t.Fatalf("real SCS cookie resolve-session status = %d, want 200", realRes.StatusCode)
+	}
+	if got := realRes.Header.Get(logging.RequestIDHeader); got != "real-session-req-7" {
+		t.Fatalf("real session X-Request-ID = %q, want real-session-req-7", got)
+	}
 }

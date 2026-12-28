@@ -91,16 +91,19 @@ export async function studioRequest<T>(path: string, init: RequestInit = {}): Pr
   }
   if (res.ok) throw new StudioRequestError('unavailable', res.status, STUDIO_OFFLINE_MESSAGE);
   let message = '';
-  try {
-    const body = (await res.json()) as { detail?: unknown; error?: unknown; title?: unknown };
-    const candidate =
-      (typeof body?.detail === 'string' && body.detail.trim()) ||
-      (typeof body?.error === 'string' && body.error.trim()) ||
-      (typeof body?.title === 'string' && body.title.trim()) ||
-      '';
-    message = candidate;
-  } catch {
-    // No JSON body: the generic message for the status applies.
+  if (res.status < 500 || res.status === 501 || res.status === 503) {
+    try {
+      const body = (await res.json()) as { detail?: unknown; error?: unknown; title?: unknown };
+      if (body && typeof body === 'object') {
+        message =
+          (typeof body.detail === 'string' && body.detail.trim()) ||
+          (typeof body.error === 'string' && body.error.trim()) ||
+          (typeof body.title === 'string' && body.title.trim()) ||
+          '';
+      }
+    } catch {
+      // No JSON body: the generic message for the status applies.
+    }
   }
   const kind: StudioRequestErrorKind =
     res.status === 409 || res.status === 428

@@ -148,7 +148,7 @@ for (const [domainIndex, domain] of domainNames.entries()) {
     const errorMediaType = browserHTMLRoutes.has(routeKey(route)) ? "text/html" : "application/json";
     const errorMediaCheck =
       errorMediaType === "application/json"
-        ? "expect(contentType).to.match(/application\\/(?:problem\\+)?json/);"
+        ? "expect(contentType).to.match(/^application\\/(?:problem\\+)?json(?:\\s*;|$)/);"
         : `expect(contentType).to.include('${errorMediaType}');`;
     const routeContractGuards = [
       probeWithoutSession ? 'expect(status).to.equal(401);' : '',

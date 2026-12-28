@@ -499,15 +499,22 @@ release_migration_files() {
   if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
     find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
       sed "s#^$ROOT/backend/db/migrations/##"
-    for extra_root in \
-      "$ROOT/extensions/study-journal/backend/migrations" \
-      "$ROOT/../linear-erp/backend/db/migrations" \
-      "$ROOT/../linear-job/backend/db/migrations"; do
-      if [[ -d "$extra_root" ]]; then
-        find "$extra_root" -mindepth 2 -maxdepth 2 -type f -name '*.sql' |
-          sed "s#^$extra_root/##"
-      fi
-    done
+    if [[ -d "$ROOT/extensions/study-journal/backend/migrations" ]]; then
+      find "$ROOT/extensions/study-journal/backend/migrations" -mindepth 2 -maxdepth 2 -type f -name '*.sql' |
+        sed "s#^$ROOT/extensions/study-journal/backend/migrations/##"
+    fi
+    # Only include sibling ERP/Jobs ceilings when the shipped image embeds them;
+    # shared/migrate/approval.go rejects unknown module tokens on lean builds.
+    if [[ "${DATABASE_GATE_INCLUDE_SIBLINGS:-0}" == "1" ]]; then
+      for extra_root in \
+        "$ROOT/../linear-erp/backend/db/migrations" \
+        "$ROOT/../linear-job/backend/db/migrations"; do
+        if [[ -d "$extra_root" ]]; then
+          find "$extra_root" -mindepth 2 -maxdepth 2 -type f -name '*.sql' |
+            sed "s#^$extra_root/##"
+        fi
+      done
+    fi
   else
     git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
       sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p'
@@ -520,7 +527,7 @@ release_migration_ceilings() {
   local ceilings
   ceilings="$(release_migration_files | LC_ALL=C awk '
     BEGIN {
-      split("base identity platform erp billing learn jobs collab video", modules, " ")
+      split("base identity platform erp billing learn jobs collab video study_journal", modules, " ")
       for (i in modules) rank[modules[i]] = i
     }
     {

@@ -221,6 +221,21 @@ func (h *internalAPIHandler) handleRequireEntitlement(w http.ResponseWriter, r *
 	}{Status: status, Message: msg})
 }
 
+func (h *internalAPIHandler) handleFlagGrantedByAnyPlan(w http.ResponseWriter, r *http.Request) {
+	if h.deps.Entitlements == nil {
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")
+		return
+	}
+	flag := strings.TrimSpace(r.PathValue("flag"))
+	if flag == "" {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "missing_flag", "flag is required")
+		return
+	}
+	httputil.WriteJSON(w, http.StatusOK, struct {
+		GrantedByAnyPlan bool `json:"granted_by_any_plan"`
+	}{GrantedByAnyPlan: h.deps.Entitlements.GrantedByAnyPlan(r.Context(), flag)})
+}
+
 func (h *internalAPIHandler) handleAllowanceFor(w http.ResponseWriter, r *http.Request) {
 	if h.deps.Entitlements == nil {
 		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "entitlements port unavailable")
@@ -274,6 +289,10 @@ func (h *internalAPIHandler) handleSpendAllowance(w http.ResponseWriter, r *http
 	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid spend request") {
 		return
 	}
+	if req.Amount <= 0 {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_amount", "amount must be positive")
+		return
+	}
 	now := time.Now().UTC()
 	if raw := strings.TrimSpace(req.Now); raw != "" {
 		parsed, parseErr := time.Parse(time.RFC3339Nano, raw)
@@ -293,11 +312,18 @@ func (h *internalAPIHandler) handleSpendAllowance(w http.ResponseWriter, r *http
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, struct {
-		Allowance jobcontract.Allowance `json:"allowance"`
-		Allowed   bool                  `json:"allowed"`
-		Known     bool                  `json:"known"`
-		Replayed  bool                  `json:"replayed"`
-	}{Allowance: allowance, Allowed: allowed, Known: known, Replayed: known})
+		Allowance         jobcontract.Allowance `json:"allowance"`
+		Allowed           bool                  `json:"allowed"`
+		Known             bool                  `json:"known"`
+		AllowanceReplayed bool                  `json:"allowance_replayed"`
+		ChargedAt         time.Time             `json:"charged_at,omitzero"`
+	}{
+		Allowance:         allowance,
+		Allowed:           allowed,
+		Known:             known,
+		AllowanceReplayed: allowance.Replayed,
+		ChargedAt:         allowance.ChargedAt,
+	})
 }
 
 func (h *internalAPIHandler) handleRefundAllowance(w http.ResponseWriter, r *http.Request) {
@@ -313,6 +339,10 @@ func (h *internalAPIHandler) handleRefundAllowance(w http.ResponseWriter, r *htt
 		RefID     string `json:"ref_id"`
 	}
 	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid refund request") {
+		return
+	}
+	if req.Amount <= 0 {
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_amount", "amount must be positive")
 		return
 	}
 	bal, err := h.deps.Entitlements.Refund(r.Context(), req.ProfileID, req.MeterKey, req.Amount, req.Reason, req.RefID)

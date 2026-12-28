@@ -364,6 +364,16 @@ async function performPlatformFetchResultInner<T>(
         ) {
           publishSessionUnauthorized(path);
         }
+        const nestedCode =
+          body?.error && typeof body.error === 'object' && !Array.isArray(body.error)
+            ? (body.error as { code?: unknown }).code
+            : undefined;
+        const code =
+          typeof body?.code === 'string' && body.code
+            ? body.code
+            : typeof nestedCode === 'string' && nestedCode
+              ? nestedCode
+              : undefined;
         return {
           ok: false,
           status: res.status,
@@ -371,7 +381,7 @@ async function performPlatformFetchResultInner<T>(
           ...(details ? { details } : {}),
           ...(usageLimit ? { usageLimit } : {}),
           ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
-          ...(typeof body?.code === 'string' && body.code ? { code: body.code } : {}),
+          ...(code ? { code } : {}),
           ...(requestId ? { requestId } : {}),
           ...(fields ? { fields } : {}),
         };

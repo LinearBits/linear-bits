@@ -55,13 +55,19 @@ export async function addProblemAnimation(
       body: JSON.stringify({ animationId, label }),
     },
   );
-  const data = (await res.json().catch(() => ({}))) as {
+  const raw = await res.json().catch(() => null);
+  const data = (raw && typeof raw === 'object' ? raw : {}) as {
     ok?: boolean;
-    error?: string;
+    detail?: unknown;
+    error?: unknown;
+    title?: unknown;
     path?: string;
   };
   if (!res.ok || data.ok === false) {
-    throw new Error(data.error ? `${res.status}: ${data.error}` : `HTTP ${res.status}`);
+    const msg = [data.detail, data.error, data.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
+    );
+    throw new Error(msg ? `${res.status}: ${msg.trim()}` : `HTTP ${res.status}`);
   }
   return data as { ok: boolean; path: string };
 }
@@ -102,13 +108,21 @@ export async function saveAnimationSource(
     headers: saveAuthHeaders(revision ? { 'If-Match': revision } : {}),
     body: JSON.stringify({ source }),
   });
-  const data = (await res.json().catch(() => ({}))) as {
+  const raw = await res.json().catch(() => null);
+  const data = (raw && typeof raw === 'object' ? raw : {}) as {
     ok?: boolean;
     path?: string;
     revision?: string;
-    error?: string;
+    detail?: unknown;
+    error?: unknown;
+    title?: unknown;
   };
-  if (!res.ok) throw new Error(data.error ? `${res.status}: ${data.error}` : `${res.status}`);
+  if (!res.ok) {
+    const msg = [data.detail, data.error, data.title].find(
+      (v): v is string => typeof v === 'string' && v.trim() !== '',
+    );
+    throw new Error(msg ? `${res.status}: ${msg.trim()}` : `${res.status}`);
+  }
   return data as { ok: boolean; path: string; revision: string };
 }
 
