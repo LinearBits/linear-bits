@@ -44,6 +44,9 @@ type stubCatalog struct {
 }
 
 func (e *erasureRecorder) Exec(_ context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
+	if sql == "SET LOCAL search_path = erp, public" || sql == "select set_config('search_path', $1, true)" {
+		return pgconn.CommandTag{}, nil
+	}
 	e.statements = append(e.statements, sql)
 	e.args = append(e.args, args...)
 	if e.failOn == len(e.statements) {
@@ -52,14 +55,15 @@ func (e *erasureRecorder) Exec(_ context.Context, sql string, args ...any) (pgco
 	return pgconn.CommandTag{}, nil
 }
 
-func (e *erasureRecorder) QueryRow(_ context.Context, _ string, args ...any) pgx.Row {
-	return stubRow{present: e.present, catalog: e.catalog, erpProbe: len(args) == 1 && args[0] == "erp"}
+func (e *erasureRecorder) QueryRow(_ context.Context, sql string, args ...any) pgx.Row {
+	return stubRow{searchPath: sql == "SHOW search_path", present: e.present, catalog: e.catalog, erpProbe: len(args) == 1 && args[0] == "erp"}
 }
 
 type stubRow struct {
-	present  []string
-	catalog  stubCatalog
-	erpProbe bool
+	searchPath bool
+	present    []string
+	catalog    stubCatalog
+	erpProbe   bool
 }
 
 func (r stubRow) Scan(dest ...any) error {
@@ -77,6 +81,10 @@ func (r stubRow) Scan(dest ...any) error {
 	}
 	if len(dest) != 1 {
 		return errors.New("unexpected scan arity")
+	}
+	if r.searchPath {
+		*dest[0].(*string) = "identity, public"
+		return nil
 	}
 	if r.erpProbe {
 		target, ok := dest[0].(*string)
