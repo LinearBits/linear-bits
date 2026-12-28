@@ -535,13 +535,13 @@ func (h *Handler) withCaller(r *http.Request) context.Context {
 
 // writeRuntimeError answers with the runtime's own refusal, or with fallback
 // for a failure of ours.
-func writeRuntimeError(w http.ResponseWriter, err error, fallback string) {
+func writeRuntimeError(w http.ResponseWriter, r *http.Request, err error, fallback string) {
 	var refused *erp.ClientError
 	if errors.As(err, &refused) && refused.Status >= 400 && refused.Status < 500 {
-		httputil.WriteErr(w, refused.Status, refused.Message)
+		httputil.WriteErrForRequest(w, r, refused.Status, httputil.DefaultCodeForStatus(refused.Status), refused.Message)
 		return
 	}
-	httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, fallback)
+	httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, fallback)
 }
 
 func decodeStrictJSON(w http.ResponseWriter, r *http.Request, maxBytes int64, dst any, invalidMsg string) bool {

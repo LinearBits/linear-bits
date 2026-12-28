@@ -17,6 +17,7 @@
 #   BACKUP_KEEP_LAST       default 7; prune only after a successful replacement
 #   BACKUP_HEARTBEAT_URL   Better Stack heartbeat; <url>/fail is pinged on error
 #   BACKUP_PREFIX          default postgres
+#   BACKUP_ARCHIVE_PREFIX  default linear-pad (slug for archive filenames/pruning)
 # -E: the ERR trap must also fire for a failure inside a function (aws_s3,
 # heartbeat), or that failure exits through set -e without the /fail ping.
 set -Eeuo pipefail
@@ -47,7 +48,23 @@ PREFIX="${BACKUP_PREFIX:-postgres}"
 while [[ "$PREFIX" == /* ]]; do PREFIX="${PREFIX#/}"; done
 while [[ "$PREFIX" == */ ]]; do PREFIX="${PREFIX%/}"; done
 PREFIX="${PREFIX:-postgres}"
+if [[ "$PREFIX" == *".."* || "$PREFIX" == *"//"* || "$PREFIX" =~ [[:space:]] ]]; then
+  echo "BACKUP_PREFIX must not contain '..', '//', or whitespace" >&2
+  exit 1
+fi
+ARCHIVE_PREFIX="${BACKUP_ARCHIVE_PREFIX:-linear-pad}"
+if [[ ! "$ARCHIVE_PREFIX" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+  echo "BACKUP_ARCHIVE_PREFIX must match ^[a-z0-9][a-z0-9-]*$" >&2
+  exit 1
+fi
 HEARTBEAT="${BACKUP_HEARTBEAT_URL:-}"
+if [[ -n "$HEARTBEAT" ]]; then
+  HEARTBEAT="${HEARTBEAT%/}"
+  if [[ ! "$HEARTBEAT" =~ ^https://[^[:space:]]+$ ]]; then
+    echo "BACKUP_HEARTBEAT_URL must use https://" >&2
+    exit 1
+  fi
+fi
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 RUN_ID="$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
 STAGING_URI=""
@@ -134,7 +151,7 @@ backup_database() {
   local database_url="$1" prefix="$2"
   local key s3_uri size listing name started pruned=0 kept=0
   started="$(date -u +%s)"
-  key="${prefix}/linear-pad-${STAMP}-${RUN_ID}.dump.age"
+  key="${prefix}/${ARCHIVE_PREFIX}-${STAMP}-${RUN_ID}.dump.age"
   s3_uri="s3://${BACKUP_S3_BUCKET}/${key}"
   STAGING_URI="${s3_uri}.pending"
 
@@ -160,7 +177,7 @@ backup_database() {
   # Never age out the sole backup: prune only after its replacement is published.
   listing="$(aws_s3 ls "s3://${BACKUP_S3_BUCKET}/${prefix}/")"
   while read -r name; do
-    [[ "$name" =~ ^linear-pad-[0-9]{8}T[0-9]{6}Z(-[0-9a-f]{16})?\.dump\.age$ ]] || continue
+    [[ "$name" =~ ^${ARCHIVE_PREFIX}-[0-9]{8}T[0-9]{6}Z(-[0-9a-f]{16})?\.dump\.age$ ]] || continue
     if (( kept < KEEP_LAST )); then
       kept=$((kept + 1))
       continue

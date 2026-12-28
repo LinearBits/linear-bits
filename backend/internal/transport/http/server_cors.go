@@ -211,7 +211,7 @@ func corsAPIWithConfig(allowed []string, next http.Handler, apiLimitRate, tokenL
 		origins := r.Header.Values("Origin")
 		if len(origins) > 1 {
 			w.Header().Add("Vary", "Origin")
-			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+			httputil.WriteErrForRequest(w, r, http.StatusForbidden, "origin_not_allowed", "origin not allowed")
 			return
 		}
 		origin := ""
@@ -224,7 +224,7 @@ func corsAPIWithConfig(allowed []string, next http.Handler, apiLimitRate, tokenL
 		mcpOpenCORS := mcp || mcpDiscovery || mcpOAuthPublic
 		if mcpOpenCORS && !mcpOriginAllowed(r) {
 			w.Header().Add("Vary", "Origin")
-			httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+			httputil.WriteErrForRequest(w, r, http.StatusForbidden, "origin_not_allowed", "origin not allowed")
 			return
 		}
 		// Auth responses include profiles, session state, and one-time flow data;
@@ -264,7 +264,7 @@ func corsAPIWithConfig(allowed []string, next http.Handler, apiLimitRate, tokenL
 		// — see apiOriginAllowed.
 		if !mcpOpenCORS && !skipOrigin && !isReminderUnsubscribe && !extensionCodeExchange(r) {
 			if !apiOriginAllowedFor(r.Method, origin, allowed, isProd) {
-				httputil.WriteErr(w, http.StatusForbidden, "origin not allowed")
+				httputil.WriteErrForRequest(w, r, http.StatusForbidden, "origin_not_allowed", "origin not allowed")
 				return
 			}
 		}

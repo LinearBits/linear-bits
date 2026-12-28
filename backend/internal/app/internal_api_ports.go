@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 	"strings"
@@ -20,6 +21,9 @@ func (h *internalAPIHandler) handleProfileCredentials(w http.ResponseWriter, r *
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "credentials lookup failed")
 		return
+	}
+	if out == nil {
+		out = []jobcontract.IssuedCredentialSummary{}
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
@@ -66,8 +70,7 @@ func (h *internalAPIHandler) handleSkillPrep(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	var req jobcontract.SkillPrepRequest
-	if err := httputil.DecodeStrictJSON(w, r, &req, 64<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid skill-prep request")
+	if !decodeInternalJSON(w, r, &req, 64<<10, "invalid skill-prep request") {
 		return
 	}
 	out, err := h.deps.SkillPrep.BuildSkillPrep(r.Context(), req)
@@ -84,11 +87,14 @@ func (h *internalAPIHandler) handleUpsertResumeOriginal(w http.ResponseWriter, r
 		return
 	}
 	var file jobcontract.UserFile
-	if err := httputil.DecodeStrictJSON(w, r, &file, 64<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid file payload")
+	if !decodeInternalJSON(w, r, &file, 64<<10, "invalid file payload") {
 		return
 	}
 	id, err := h.deps.UserFiles.UpsertResumeOriginalFile(r.Context(), file)
+	if errors.Is(err, jobcontract.ErrUserFileKeyOwnedElsewhere) {
+		httputil.WriteErrForRequest(w, r, http.StatusConflict, "user_file_key_owned_elsewhere", "storage key belongs to another owner")
+		return
+	}
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file upsert failed")
 		return
@@ -141,6 +147,9 @@ func (h *internalAPIHandler) handleListUserFileKeys(w http.ResponseWriter, r *ht
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "file list failed")
 		return
 	}
+	if out == nil {
+		out = []string{}
+	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -160,6 +169,9 @@ func (h *internalAPIHandler) handleListExpiredFiles(w http.ResponseWriter, r *ht
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "expired files lookup failed")
 		return
 	}
+	if out == nil {
+		out = []jobcontract.UserFile{}
+	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -172,8 +184,7 @@ func (h *internalAPIHandler) handlePurgeUserFile(w http.ResponseWriter, r *http.
 		Purpose string `json:"purpose"`
 		Before  string `json:"before"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid purge payload")
+	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid purge payload") {
 		return
 	}
 	before, err := time.Parse(time.RFC3339, req.Before)
@@ -200,8 +211,7 @@ func (h *internalAPIHandler) handleRequireEntitlement(w http.ResponseWriter, r *
 		Opts jobcontract.ResolveOptions `json:"opts"`
 		Flag string                     `json:"flag"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid entitlement request")
+	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid entitlement request") {
 		return
 	}
 	status, msg := h.deps.Entitlements.Require(r.Context(), req.Opts, req.Flag)
@@ -221,15 +231,23 @@ func (h *internalAPIHandler) handleAllowanceFor(w http.ResponseWriter, r *http.R
 		MeterKey string                     `json:"meter_key"`
 		Now      string                     `json:"now"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid allowance request")
+	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid allowance request") {
 		return
 	}
-	now, err := time.Parse(time.RFC3339Nano, req.Now)
-	if err != nil {
-		now = time.Now().UTC()
+	now := time.Now().UTC()
+	if raw := strings.TrimSpace(req.Now); raw != "" {
+		parsed, parseErr := time.Parse(time.RFC3339Nano, raw)
+		if parseErr != nil {
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_now", "now must be RFC3339")
+			return
+		}
+		now = parsed
 	}
 	allowance, found, err := h.deps.Entitlements.AllowanceFor(r.Context(), req.Opts, req.MeterKey, now)
+	if errors.Is(err, jobcontract.ErrAllowanceUnavailable) {
+		httputil.WriteErrForRequest(w, r, http.StatusServiceUnavailable, "allowance_unavailable", "allowance unavailable")
+		return
+	}
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "allowance lookup failed")
 		return
@@ -253,15 +271,23 @@ func (h *internalAPIHandler) handleSpendAllowance(w http.ResponseWriter, r *http
 		SpendRef string                     `json:"spend_ref"`
 		Now      string                     `json:"now"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid spend request")
+	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid spend request") {
 		return
 	}
-	now, err := time.Parse(time.RFC3339Nano, req.Now)
-	if err != nil {
-		now = time.Now().UTC()
+	now := time.Now().UTC()
+	if raw := strings.TrimSpace(req.Now); raw != "" {
+		parsed, parseErr := time.Parse(time.RFC3339Nano, raw)
+		if parseErr != nil {
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_now", "now must be RFC3339")
+			return
+		}
+		now = parsed
 	}
-	allowance, allowed, replayed, err := h.deps.Entitlements.SpendAllowance(r.Context(), req.Opts, req.MeterKey, req.Amount, req.Reason, req.SpendRef, now)
+	allowance, allowed, known, err := h.deps.Entitlements.SpendAllowance(r.Context(), req.Opts, req.MeterKey, req.Amount, req.Reason, req.SpendRef, now)
+	if errors.Is(err, jobcontract.ErrAllowanceUnavailable) {
+		httputil.WriteErrForRequest(w, r, http.StatusServiceUnavailable, "allowance_unavailable", "allowance unavailable")
+		return
+	}
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "spend allowance failed")
 		return
@@ -269,8 +295,9 @@ func (h *internalAPIHandler) handleSpendAllowance(w http.ResponseWriter, r *http
 	httputil.WriteJSON(w, http.StatusOK, struct {
 		Allowance jobcontract.Allowance `json:"allowance"`
 		Allowed   bool                  `json:"allowed"`
+		Known     bool                  `json:"known"`
 		Replayed  bool                  `json:"replayed"`
-	}{Allowance: allowance, Allowed: allowed, Replayed: replayed})
+	}{Allowance: allowance, Allowed: allowed, Known: known, Replayed: known})
 }
 
 func (h *internalAPIHandler) handleRefundAllowance(w http.ResponseWriter, r *http.Request) {
@@ -285,8 +312,7 @@ func (h *internalAPIHandler) handleRefundAllowance(w http.ResponseWriter, r *htt
 		Reason    string `json:"reason"`
 		RefID     string `json:"ref_id"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid refund request")
+	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid refund request") {
 		return
 	}
 	bal, err := h.deps.Entitlements.Refund(r.Context(), req.ProfileID, req.MeterKey, req.Amount, req.Reason, req.RefID)

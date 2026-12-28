@@ -85,12 +85,18 @@ func (h *Handler) recallDojoAccess(w http.ResponseWriter, r *http.Request, requi
 		return nil, false
 	}
 	deny := func(reason, message string) {
-		body := map[string]any{"error": message, "reason": reason, "problemId": problemID,
-			"pluginId": pluginID, "gameId": definition.Descriptor.GameID}
-		if unlock != nil {
-			body["unlock"] = unlock
+		p := httputil.NewProblem(r, http.StatusForbidden, "forbidden", message)
+		p.Reason = reason
+		details := map[string]any{
+			"problemId": problemID,
+			"pluginId":  pluginID,
+			"gameId":    definition.Descriptor.GameID,
 		}
-		httputil.WriteJSON(w, http.StatusForbidden, body)
+		if unlock != nil {
+			details["unlock"] = unlock
+		}
+		p.Details = details
+		httputil.WriteProblem(w, r, p)
 	}
 	if unlock != nil {
 		deny("problem_access_required", "Open this problem before starting its Recall Dojo.")

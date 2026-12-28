@@ -151,6 +151,15 @@ export function refusalMessage(body: RefusalBody | null): string | undefined {
   if (!body || typeof body !== 'object') return undefined;
   for (const candidate of [body.detail, body.error, body.title]) {
     if (typeof candidate === 'string' && candidate.trim() !== '') return candidate;
+    if (
+      candidate &&
+      typeof candidate === 'object' &&
+      !Array.isArray(candidate) &&
+      typeof (candidate as { message?: unknown }).message === 'string' &&
+      (candidate as { message: string }).message.trim() !== ''
+    ) {
+      return (candidate as { message: string }).message;
+    }
   }
   return undefined;
 }

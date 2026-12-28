@@ -102,6 +102,11 @@ func HandlerWithMedia(
 		apiHandler = gzipJSON(apiHandler)
 
 		mux.Handle("/api/", apiHandler)
+		// Internal service-to-service endpoints (/api/internal/v1/*) bypass
+		// browser Origin/CSRF checks, learner SessionMiddleware, and browser
+		// admission/webhook rate limits; every route requires a short-lived
+		// HS256 serviceauth JWT and per-route issuer allowlist.
+		api.MountInternalAPI(mux)
 		// Mount embedded Linear ERP routes (/api/v1/*, /api/platform/*, /openapi.json,
 		// /docs, /workerz, /startupz) directly on the outer mux wrapped with Pad's
 		// non-wrapping SessionContextMiddleware so ERP routes authenticate directly
@@ -153,8 +158,16 @@ func HandlerWithMedia(
 	if outerWrap != nil {
 		root = outerWrap(root)
 	}
-	globalMux := logging.RequestIDMiddleware(false)(requestLogger(recoverPanic(observability.DefaultStatusCounter.Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root))))))
-	return policy.uploadReadDeadline(globalMux)
+	coreGlobal := requestLogger(recoverPanic(observability.DefaultStatusCounter.Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root)))))
+	untrustedReqID := logging.RequestIDMiddleware(false)(coreGlobal)
+	trustedReqID := logging.RequestIDMiddleware(true)(coreGlobal)
+	return policy.uploadReadDeadline(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/internal/v1/") {
+			trustedReqID.ServeHTTP(w, r)
+			return
+		}
+		untrustedReqID.ServeHTTP(w, r)
+	}))
 }
 
 // recordRoutePattern hands the outer mux's matched pattern to the middlewares
@@ -305,7 +318,7 @@ func requestLogger(next http.Handler) http.Handler {
 			ctx = logging.WithRequestID(ctx, requestID)
 		}
 		if logging.ScopeFromContext(ctx) == "" {
-			ctx = logging.WithScope(ctx, "core")
+			ctx = logging.WithScope(ctx, logging.ScopePlatform)
 		}
 		r = r.WithContext(ctx)
 		r.Header.Del(observability.RoutePatternHeader)

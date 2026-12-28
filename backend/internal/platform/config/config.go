@@ -237,6 +237,8 @@ func LoadFrom(get Lookup) Config {
 			cfg.ERPPlatformRevenueSince = since
 		} else if since, err := time.Parse(time.RFC3339, raw); err == nil {
 			cfg.ERPPlatformRevenueSince = since
+		} else {
+			slog.Warn("ignoring invalid ERP_PLATFORM_REVENUE_SINCE (expected YYYY-MM-DD or RFC3339)", "value", raw)
 		}
 	}
 

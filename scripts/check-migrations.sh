@@ -188,17 +188,15 @@ else
   check_dir "$MIGRATIONS_DIR" "root"
 fi
 
-# Validate co-located extension & sibling migration trees when present (skipped in isolated oss sandbox tests).
-if [[ -z "${LINEAR_BACKEND_ROOT:-}" ]]; then
-  for extra_mig in \
-    "$ROOT/extensions/study-journal/backend/migrations/study_journal" \
-    "$ROOT/../linear-erp/backend/db/migrations/erp" \
-    "$ROOT/../linear-job/backend/db/migrations/jobs"; do
-    if [[ -d "$extra_mig" ]]; then
-      check_dir "$extra_mig" "$(basename "$extra_mig")"
-    fi
-  done
-fi
+# Validate co-located extension & sibling migration trees when present (skipped only when checking an isolated temporary LINEAR_BACKEND_ROOT without those trees).
+for extra_mig in \
+  "$ROOT/extensions/study-journal/backend/migrations/study_journal" \
+  "$ROOT/../linear-erp/backend/db/migrations/erp" \
+  "$ROOT/../linear-job/backend/db/migrations/jobs"; do
+  if [[ -z "${LINEAR_BACKEND_ROOT:-}" || "$LINEAR_BACKEND_ROOT" == "$ROOT/backend" ]] && [[ -d "$extra_mig" ]]; then
+    check_dir "$extra_mig" "$(basename "$extra_mig")"
+  fi
+done
 
 if (( migration_count == 0 )); then
   echo "No SQL migrations found in: $MIGRATIONS_DIR" >&2

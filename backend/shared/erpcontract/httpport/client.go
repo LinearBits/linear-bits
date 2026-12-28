@@ -105,7 +105,10 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 	defer func() { _ = safe.DrainAndClose(resp.Body, safe.DefaultMaxDrainBytes) }()
 
 	if resp.StatusCode >= 400 {
-		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
+		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
+		if readErr != nil {
+			return resp.StatusCode, fmt.Errorf("core platform returned HTTP %d (read error body: %w)", resp.StatusCode, readErr)
+		}
 		var p httputil.Problem
 		if json.Unmarshal(raw, &p) == nil && p.Detail != "" {
 			return resp.StatusCode, fmt.Errorf("core platform %d (%s): %s", resp.StatusCode, p.Code, p.Detail)

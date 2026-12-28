@@ -218,8 +218,14 @@ prepare_v1_schemas() {
 }
 
 v2_migrate() {
+  local tags=()
+  [[ -f "$ROOT/../linear-erp/backend/go.mod" ]] && tags+=(erp_embedded)
+  [[ -f "$ROOT/../linear-job/backend/go.mod" ]] && tags+=(jobs_embedded)
+  [[ -f "$ROOT/extensions/study-journal/backend/go.mod" ]] && tags+=(ext_study_journal)
+  local tag_args=()
+  (( ${#tags[@]} > 0 )) && tag_args=(-tags "${tags[*]}")
   (cd "$ROOT/backend" && isolated DATABASE_URL="$TARGET_URL" MIGRATIONS_DIR="$ROOT/backend/db/migrations" \
-    MIGRATION_MODULES=all go run ./cmd/migrate)
+    MIGRATION_MODULES=all go run ${tag_args[@]+"${tag_args[@]}"} ./cmd/migrate)
 }
 
 run_cutover() {
@@ -258,8 +264,14 @@ run_shop_modules_check() {
   db_psql "$ADMIN_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE \"$shop_db\""
   local status=0
   (
+    local tags=()
+    [[ -f "$ROOT/../linear-erp/backend/go.mod" ]] && tags+=(erp_embedded)
+    [[ -f "$ROOT/../linear-job/backend/go.mod" ]] && tags+=(jobs_embedded)
+    [[ -f "$ROOT/extensions/study-journal/backend/go.mod" ]] && tags+=(ext_study_journal)
+    local tag_args=()
+    (( ${#tags[@]} > 0 )) && tag_args=(-tags "${tags[*]}")
     cd "$ROOT/backend" && isolated DATABASE_URL="$shop_url" MIGRATIONS_DIR="$ROOT/backend/db/migrations" \
-      MIGRATION_MODULES=shop go run ./cmd/migrate
+      MIGRATION_MODULES=shop go run ${tag_args[@]+"${tag_args[@]}"} ./cmd/migrate
   ) || status=1
   if (( status == 0 )); then
     local unexpected

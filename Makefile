@@ -666,4 +666,4 @@ _free-port:
 	        _resume-parser-backend-run _require-node _require-shipping-node _require-go _require-uv _require-deps _require-docker \
 	        _free-dev-ports _free-port
 
-.PHONY: backend-native
+.PHONY: backend-native backend-lint

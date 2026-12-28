@@ -146,6 +146,10 @@ for (const [domainIndex, domain] of domainNames.entries()) {
       ? "expect(status).to.equal(303); expect(res.getHeader('location')).to.exist;"
       : "";
     const errorMediaType = browserHTMLRoutes.has(routeKey(route)) ? "text/html" : "application/json";
+    const errorMediaCheck =
+      errorMediaType === "application/json"
+        ? "expect(contentType).to.match(/application\\/(?:problem\\+)?json/);"
+        : `expect(contentType).to.include('${errorMediaType}');`;
     const routeContractGuards = [
       probeWithoutSession ? 'expect(status).to.equal(401);' : '',
       validSessionGuard,
@@ -177,7 +181,7 @@ for (const [domainIndex, domain] of domainNames.entries()) {
       .replace("returns structured API errors", "returns the declared error media type")
       .replace(
         "      expect(contentType).to.include('application/json');\n      expect(res.getBody()).to.be.an('object');",
-        `      const expectedMediaType = '${errorMediaType}';\n      expect(contentType).to.include(expectedMediaType);\n      if (expectedMediaType === 'application/json') expect(res.getBody()).to.be.an('object');`
+        `      const expectedMediaType = '${errorMediaType}';\n      ${errorMediaCheck}\n      if (expectedMediaType === 'application/json') expect(res.getBody()).to.be.an('object');`
       );
     const redirectAwareRequest = settingsBlock
       ? request.replace("\ntests {", `${settingsBlock}tests {`)

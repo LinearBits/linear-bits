@@ -54,8 +54,8 @@ verify_database_tree() (
 
 database_changes_pending() {
   local base="$database_base_sha"
-  local paths=(backend/db/migrations/ backend/db/seeds/)
-  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql')
+  local paths=(backend/db/migrations/ backend/db/seeds/ extensions/study-journal/backend/migrations/)
+  local untracked_paths=(':(glob)backend/db/migrations/**/*.sql' ':(glob)backend/db/seeds/*.sql' ':(glob)extensions/study-journal/backend/migrations/**/*.sql')
 
   if [[ -n "$(git -C "$ROOT" ls-files --others -- "${untracked_paths[@]}")" ]]; then
     echo "    (untracked migration or seed — assuming the database may change)" >&2
@@ -499,9 +499,20 @@ release_migration_files() {
   if [[ "${DATABASE_GATE_SOURCE:-commit}" == "worktree" ]]; then
     find "$ROOT/backend/db/migrations" -mindepth 1 -maxdepth 2 -type f -name '*.sql' |
       sed "s#^$ROOT/backend/db/migrations/##"
+    for extra_root in \
+      "$ROOT/extensions/study-journal/backend/migrations" \
+      "$ROOT/../linear-erp/backend/db/migrations" \
+      "$ROOT/../linear-job/backend/db/migrations"; do
+      if [[ -d "$extra_root" ]]; then
+        find "$extra_root" -mindepth 2 -maxdepth 2 -type f -name '*.sql' |
+          sed "s#^$extra_root/##"
+      fi
+    done
   else
     git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- backend/db/migrations/ |
       sed -n 's#^backend/db/migrations/\(.*\.sql\)$#\1#p'
+    git -C "$ROOT" ls-tree -r --name-only "$pad_sha" -- extensions/study-journal/backend/migrations/ |
+      sed -n 's#^extensions/study-journal/backend/migrations/\(.*\.sql\)$#\1#p'
   fi
 }
 

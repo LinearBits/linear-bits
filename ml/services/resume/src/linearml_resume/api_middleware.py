@@ -72,7 +72,11 @@ class ServiceHTTPMiddleware:
                 response_headers["x-request-id"] = request_id
                 if origin_is_allowed:
                     response_headers["access-control-allow-origin"] = origin
-                    response_headers["vary"] = "Origin"
+                    existing_vary = response_headers.get("vary", "")
+                    vary_values = [v.strip() for v in existing_vary.split(",") if v.strip()]
+                    if not any(v.lower() == "origin" for v in vary_values):
+                        vary_values.append("Origin")
+                    response_headers["vary"] = ", ".join(vary_values)
                     response_headers["access-control-allow-methods"] = (
                         "GET, POST, PUT, DELETE, OPTIONS"
                     )

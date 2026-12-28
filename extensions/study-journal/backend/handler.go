@@ -5,9 +5,7 @@ package ext_study_journal
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -219,22 +217,16 @@ func (h *Handler) handleUpsert(w http.ResponseWriter, r *http.Request, viewer ex
 		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_item_id", "invalid itemId")
 		return
 	}
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxRequestBytes))
-	if err != nil {
-		var tooLarge *http.MaxBytesError
-		if errors.As(err, &tooLarge) {
-			httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "payload_too_large", "entry payload too large")
-			return
-		}
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_body", "could not read body")
-		return
-	}
 	var body struct {
 		Takeaway      string `json:"takeaway"`
 		InvariantNote string `json:"invariantNote"`
 		Language      string `json:"language"`
 	}
-	if err := json.Unmarshal(raw, &body); err != nil {
+	if err := httputil.DecodeStrictJSON(w, r, &body, maxRequestBytes); err != nil {
+		if errors.Is(err, httputil.ErrRequestTooLarge) {
+			httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "payload_too_large", "entry payload too large")
+			return
+		}
 		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid JSON body")
 		return
 	}
@@ -309,7 +301,10 @@ func (h *Handler) onProblemVerified(ctx context.Context, e extcontract.ProblemVe
 	notifier := h.notifier
 	h.notifierMu.RUnlock()
 	if notifier != nil && validItemID(e.ProblemID) {
-		if existing, err := h.store.List(ctx, e.ProfileID, e.ProblemID); err == nil && len(existing) == 0 {
+		existing, err := h.store.List(ctx, e.ProfileID, e.ProblemID)
+		if err != nil {
+			slog.WarnContext(ctx, "study-journal: failed to check existing entries before reminder", "problem", e.ProblemID, "error", err)
+		} else if len(existing) == 0 {
 			if err := notifier.Notify(ctx, extcontract.NotificationInput{
 				ProfileID:    e.ProfileID,
 				SourceModule: "study-journal",

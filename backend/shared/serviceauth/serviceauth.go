@@ -22,6 +22,9 @@ const (
 	BearerPrefix        = "Bearer "
 )
 
+// DefaultMaxTokenTTL bounds the maximum allowed lifetime of a verified service JWT.
+const DefaultMaxTokenTTL = 10 * time.Minute
+
 var (
 	// ErrInvalidToken indicates a malformed, unsigned, or bad-signature token.
 	ErrInvalidToken = errors.New("serviceauth: invalid service token")
@@ -31,6 +34,8 @@ var (
 	ErrAudienceMismatch = errors.New("serviceauth: token audience mismatch")
 	// ErrIssuerMismatch indicates the token iss is not trusted.
 	ErrIssuerMismatch = errors.New("serviceauth: token issuer mismatch")
+	// ErrScopeMismatch indicates the token scope is missing or conflicts with X-Linear-Scope.
+	ErrScopeMismatch = errors.New("serviceauth: token scope mismatch")
 )
 
 // IdentityClaims carries authenticated caller and service scope identity
@@ -107,11 +112,13 @@ type Verifier struct {
 	audience       string
 	trustedIssuers map[string]struct{}
 	clockSkew      time.Duration
+	maxTTL         time.Duration
 	now            func() time.Time
 }
 
-// NewVerifier returns a Verifier enforcing signature, expiry, audience, and
-// trusted issuer checks.
+// NewVerifier returns a Verifier enforcing signature, issued-at, expiry,
+// max-TTL, audience, and trusted issuer checks. At least one trusted issuer is
+// required so misconfigured verifiers fail closed.
 func NewVerifier(secret, audience string, trustedIssuers []string) (*Verifier, error) {
 	if len(secret) < 16 {
 		return nil, errors.New("serviceauth: signing secret must be at least 16 bytes")
@@ -125,11 +132,15 @@ func NewVerifier(secret, audience string, trustedIssuers []string) (*Verifier, e
 			issuers[trimmed] = struct{}{}
 		}
 	}
+	if len(issuers) == 0 {
+		return nil, errors.New("serviceauth: at least one trusted issuer is required")
+	}
 	return &Verifier{
 		secret:         []byte(secret),
 		audience:       strings.TrimSpace(audience),
 		trustedIssuers: issuers,
 		clockSkew:      15 * time.Second,
+		maxTTL:         DefaultMaxTokenTTL,
 		now:            time.Now,
 	}, nil
 }
@@ -166,16 +177,24 @@ func (v *Verifier) Verify(token string) (IdentityClaims, error) {
 	if err := json.Unmarshal(payloadBytes, &claims); err != nil {
 		return IdentityClaims{}, ErrInvalidToken
 	}
-	if claims.ExpiresAt <= v.now().UTC().Add(-v.clockSkew).Unix() {
+	now := v.now().UTC()
+	if claims.IssuedAt <= 0 || claims.IssuedAt > now.Add(v.clockSkew).Unix() {
+		return IdentityClaims{}, ErrInvalidToken
+	}
+	if claims.ExpiresAt <= now.Add(-v.clockSkew).Unix() {
 		return IdentityClaims{}, ErrExpiredToken
+	}
+	if claims.ExpiresAt <= claims.IssuedAt || (v.maxTTL > 0 && claims.ExpiresAt-claims.IssuedAt > int64(v.maxTTL/time.Second)) {
+		return IdentityClaims{}, ErrInvalidToken
 	}
 	if claims.Audience != v.audience {
 		return IdentityClaims{}, ErrAudienceMismatch
 	}
-	if len(v.trustedIssuers) > 0 {
-		if _, ok := v.trustedIssuers[claims.Issuer]; !ok {
-			return IdentityClaims{}, ErrIssuerMismatch
-		}
+	if _, ok := v.trustedIssuers[claims.Issuer]; !ok {
+		return IdentityClaims{}, ErrIssuerMismatch
+	}
+	if strings.TrimSpace(claims.Scope) == "" {
+		return IdentityClaims{}, ErrScopeMismatch
 	}
 	return claims, nil
 }
@@ -212,7 +231,36 @@ func Middleware(v *Verifier, onUnauthorized func(http.ResponseWriter, *http.Requ
 				onUnauthorized(w, r, err)
 				return
 			}
+			if hdrScope := strings.TrimSpace(r.Header.Get(ScopeHeader)); hdrScope != "" && hdrScope != claims.Scope {
+				onUnauthorized(w, r, ErrScopeMismatch)
+				return
+			}
 			next.ServeHTTP(w, r.WithContext(WithClaims(r.Context(), claims)))
+		})
+	}
+}
+
+// RequireIssuers enforces that the verified serviceauth token's issuer is one
+// of allowed. Callers must already have passed through Middleware.
+func RequireIssuers(allowed []string, onForbidden func(http.ResponseWriter, *http.Request, error)) func(http.Handler) http.Handler {
+	set := make(map[string]struct{}, len(allowed))
+	for _, iss := range allowed {
+		if trimmed := strings.TrimSpace(iss); trimmed != "" {
+			set[trimmed] = struct{}{}
+		}
+	}
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			claims, ok := ClaimsFromContext(r.Context())
+			if !ok {
+				onForbidden(w, r, ErrInvalidToken)
+				return
+			}
+			if _, permitted := set[claims.Issuer]; !permitted {
+				onForbidden(w, r, ErrIssuerMismatch)
+				return
+			}
+			next.ServeHTTP(w, r)
 		})
 	}
 }

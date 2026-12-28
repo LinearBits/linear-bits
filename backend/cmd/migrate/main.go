@@ -72,7 +72,16 @@ func resolveMigrationsFS(dirOverride string) (fs.FS, string, error) {
 		if err != nil {
 			return nil, "", err
 		}
-		return os.DirFS(abs), abs, nil
+		diskFS := os.DirFS(abs)
+		// Compose registered co-located modules underneath diskFS so disk
+		// copies (e.g. /out/migrations in the container image) still win while
+		// unified checkouts never skip erp/, jobs/, or study_journal/.
+		overlays := migrate.RegisteredModuleFS()
+		if len(overlays) == 0 {
+			return diskFS, abs, nil
+		}
+		overlays = append(overlays, migrate.ModuleFS{FS: diskFS})
+		return migrate.ComposeFS(nil, overlays...), abs, nil
 	}
 	return database.MigrationFiles(), "embedded:backend/db/migrations", nil
 }

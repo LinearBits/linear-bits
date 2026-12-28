@@ -25,6 +25,6 @@ tests {
   test("disabled tech catalog fails closed before public lookup", function () {
     expect(res.getStatus()).to.equal(503);
     expect(res.getHeader('retry-after')).to.equal('60');
-    expect(res.getBody().error).to.equal('feature temporarily unavailable');
+    expect(res.getBody().detail || res.getBody().error).to.equal('feature temporarily unavailable');
   });
 }

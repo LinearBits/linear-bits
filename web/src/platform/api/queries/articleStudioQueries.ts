@@ -10,14 +10,20 @@ import { accountQuery, PlatformQueryError, type AccountQuery } from '../query/ac
 async function readJson(path: string, init: RequestInit): Promise<unknown> {
   const response = await window.fetch(apiUrl(path), { credentials: 'include', ...init });
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+    const body = (await response.json().catch(() => null)) as {
+      detail?: unknown;
+      error?: unknown;
+      title?: unknown;
+    } | null;
+    const message =
+      (typeof body?.detail === 'string' && body.detail) ||
+      (typeof body?.error === 'string' && body.error) ||
+      (typeof body?.title === 'string' && body.title) ||
+      '';
     throw new PlatformQueryError({
       ok: false,
       status: response.status,
-      error:
-        typeof body?.error === 'string' && body.error
-          ? body.error
-          : `Workspace request failed (${response.status}).`,
+      error: message || `Workspace request failed (${response.status}).`,
     });
   }
   return response.json();

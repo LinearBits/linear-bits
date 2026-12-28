@@ -166,7 +166,7 @@ export function readRelayConfig(env) {
       env.HOCUSPOCUS_MAX_PREAUTH_SOCKETS_PER_IP,
       PREAUTH_SOCKETS_PER_IP,
     ),
-    trustProxyHeaders: !/^(false|0|no)$/i.test(trimmed(env.HOCUSPOCUS_TRUST_PROXY_HEADERS)),
+    trustProxyHeaders: /^(true|1|yes)$/i.test(trimmed(env.HOCUSPOCUS_TRUST_PROXY_HEADERS)),
     logFormat: trimmed(env.HOCUSPOCUS_LOG_FORMAT).toLowerCase() === 'text' ? 'text' : 'json',
     messageBytesPerSec: resolveIntSetting(
       env.HOCUSPOCUS_MESSAGE_BYTES_PER_SEC,

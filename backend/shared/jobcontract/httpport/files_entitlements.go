@@ -111,10 +111,12 @@ func (c *Client) AllowanceFor(ctx context.Context, opts jobcontract.ResolveOptio
 }
 
 // SpendAllowance debits a metered allowance via Core Platform.
+// The third return value reports whether the meter is known to the catalog.
 func (c *Client) SpendAllowance(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, amount int, reason, spendRef string, now time.Time) (jobcontract.Allowance, bool, bool, error) {
 	var out struct {
 		Allowance jobcontract.Allowance `json:"allowance"`
 		Allowed   bool                  `json:"allowed"`
+		Known     bool                  `json:"known"`
 		Replayed  bool                  `json:"replayed"`
 	}
 	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/entitlements/spend", map[string]any{
@@ -125,7 +127,7 @@ func (c *Client) SpendAllowance(ctx context.Context, opts jobcontract.ResolveOpt
 		"spend_ref": spendRef,
 		"now":       now.UTC().Format(time.RFC3339Nano),
 	}, &out)
-	return out.Allowance, out.Allowed, out.Replayed, err
+	return out.Allowance, out.Allowed, out.Known || out.Replayed, err
 }
 
 // Refund refunds a metered allowance via Core Platform.

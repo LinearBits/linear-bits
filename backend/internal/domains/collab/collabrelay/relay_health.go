@@ -348,6 +348,9 @@ func childEnv(apiPort, relayPort string) []string {
 	keep["PORT"] = relayPort
 	keep["HOCUSPOCUS_PORT"] = relayPort
 	keep["HOCUSPOCUS_BIND"] = "127.0.0.1"
+	if strings.TrimSpace(keep["HOCUSPOCUS_TRUST_PROXY_HEADERS"]) == "" {
+		keep["HOCUSPOCUS_TRUST_PROXY_HEADERS"] = "true"
+	}
 	if databaseURL := strings.TrimSpace(keep["HOCUSPOCUS_DATABASE_URL"]); databaseURL != "" {
 		keep["DATABASE_URL"] = databaseURL
 	}

@@ -61,8 +61,14 @@ function documentId(kind: Kind, doc: CreativeDocument): string {
 }
 
 async function responseError(response: Response): Promise<Error> {
-  const data = (await response.json().catch(() => null)) as { error?: string } | null;
-  return new Error(data?.error || `Workspace request failed (${response.status}).`);
+  const data = (await response.json().catch(() => null)) as {
+    detail?: string;
+    error?: string;
+    title?: string;
+  } | null;
+  return new Error(
+    data?.detail || data?.error || data?.title || `Workspace request failed (${response.status}).`,
+  );
 }
 
 /** The documents of a list, archive fields normalized. */

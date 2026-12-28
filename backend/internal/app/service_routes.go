@@ -19,9 +19,6 @@ func (s *Service) register(mux *http.ServeMux, guard httproute.AccessGuard) {
 	registry := httproute.NewRegistry(mux)
 	registry.SetAccessGuard(guard)
 	s.mountRoutes(registry)
-	if s.internalAPI != nil {
-		s.internalAPI.Mount(mux)
-	}
 }
 
 func (s *Service) mountRoutes(registry *httproute.Registry) {

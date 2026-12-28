@@ -179,9 +179,7 @@ export function createRelayHooks({
           : EMPTY_DENY_SET;
         if (!violated.size && !connection.readOnly) {
           violated = decodeFailed
-            ? deny.size
-              ? new Set(['*'])
-              : EMPTY_DENY_SET
+            ? new Set(['*'])
             : clientOwnership.admit(document, docUpdate, {
                 owner: context?.user?.id,
                 deny,
@@ -216,7 +214,7 @@ export function createRelayHooks({
       postAuth.authenticated(connection.request);
       postAuthSlots.release(connection.request);
       const ws = connection.webSocket;
-      if (ws.readyState === ws.OPEN) preAuth.watch(ws, connection.request);
+      if (ws?.readyState === ws?.OPEN) preAuth.watch(ws, connection.request);
     });
     const exp = typeof context?.user?.exp === 'number' ? context.user.exp : null;
     if (authSecret && exp !== null) {

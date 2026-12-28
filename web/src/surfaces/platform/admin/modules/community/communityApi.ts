@@ -296,7 +296,11 @@ export async function fetchCommentExport(filters: CommentFilters): Promise<Resul
     const text = await res.text();
     if (!res.ok) {
       const body = parseJson(text);
-      const message = typeof body?.error === 'string' && body.error ? body.error : '';
+      const message =
+        (typeof body?.detail === 'string' && body.detail) ||
+        (typeof body?.error === 'string' && body.error) ||
+        (typeof body?.title === 'string' && body.title) ||
+        '';
       return { ok: false, error: message || `Export failed (${res.status})` };
     }
     const contentType = (res.headers.get('content-type') ?? '').toLowerCase();

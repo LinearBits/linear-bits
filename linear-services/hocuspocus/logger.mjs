@@ -31,6 +31,22 @@ function splitFields(errOrFields, maybeFields) {
   return errOrFields;
 }
 
+function safeStringify(value) {
+  const seen = new WeakSet();
+  try {
+    return JSON.stringify(value, (_key, v) => {
+      if (typeof v === 'bigint') return v.toString();
+      if (v && typeof v === 'object') {
+        if (seen.has(v)) return '[Circular]';
+        seen.add(v);
+      }
+      return v;
+    });
+  } catch {
+    return JSON.stringify({ error: 'unserializable log payload' });
+  }
+}
+
 export function createRelayLogger({
   service = 'hocuspocus',
   format = 'json',
@@ -41,17 +57,17 @@ export function createRelayLogger({
     const stream = level === 'info' ? out : err;
     const text = String(msg);
     if (format === 'text') {
-      const extra = Object.keys(fields).length > 0 ? ` ${JSON.stringify(fields)}` : '';
+      const extra = Object.keys(fields).length > 0 ? ` ${safeStringify(fields)}` : '';
       stream.write(`[${service}] ${level.toUpperCase()} ${text}${extra}\n`);
       return;
     }
     stream.write(
-      `${JSON.stringify({
+      `${safeStringify({
+        ...fields,
         ts: new Date().toISOString(),
         level,
         service,
         msg: text,
-        ...fields,
       })}\n`,
     );
   };

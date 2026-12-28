@@ -1,6 +1,7 @@
 package logging
 
 import (
+	"fmt"
 	"log/slog"
 	"regexp"
 	"strings"
@@ -29,17 +30,35 @@ var scrubAttrKeys = map[string]struct{}{
 	"private_key":    {},
 	"database_url":   {},
 	"dsn":            {},
+	"jwt":            {},
+	"privatekey":     {},
+	"clientsecret":   {},
+	"passwordhash":   {},
+	"passphrase":     {},
+	"signing_key":    {},
+	"encryption_key": {},
+	"stripe_key":     {},
+	"csrf":           {},
+	"otp":            {},
+	"credential":     {},
+	"credentials":    {},
+	"signature":      {},
+	"key":            {},
 }
 
 var (
 	emailPattern = regexp.MustCompile(`[^\s@<>"'(),;:]+@[^\s@<>"'(),;:]+\.[^\s@<>"'(),;:]+`)
+	dsnPattern   = regexp.MustCompile(`([a-zA-Z][a-zA-Z0-9+.\-]*://[^:@/\s]+):([^@/\s]+)@`)
 	tokenPattern = regexp.MustCompile(`(?i)(bearer\s+[A-Za-z0-9._\-]+|sk_(?:live|test)_[A-Za-z0-9]+|whsec_[A-Za-z0-9]+|phc_[A-Za-z0-9]+|ljx_[A-Za-z0-9._\-]+)`)
 )
 
-// RedactText replaces embedded email addresses and known secret tokens in s.
+// RedactText replaces embedded email addresses, DSN credentials, and known secret tokens in s.
 func RedactText(s string) string {
 	if s == "" {
 		return s
+	}
+	if strings.Contains(s, "://") && strings.Contains(s, "@") {
+		s = dsnPattern.ReplaceAllString(s, "${1}:[redacted]@")
 	}
 	if strings.Contains(s, "@") {
 		s = emailPattern.ReplaceAllString(s, "[email]")
@@ -116,6 +135,20 @@ func redactAttr(attr slog.Attr, prefix string) (slog.Attr, bool) {
 		orig := attr.Value.String()
 		if clean := RedactText(orig); clean != orig {
 			return slog.String(attr.Key, clean), true
+		}
+		return attr, true
+	case slog.KindAny:
+		switch v := attr.Value.Any().(type) {
+		case error:
+			orig := v.Error()
+			if clean := RedactText(orig); clean != orig {
+				return slog.String(attr.Key, clean), true
+			}
+		case fmt.Stringer:
+			orig := v.String()
+			if clean := RedactText(orig); clean != orig {
+				return slog.String(attr.Key, clean), true
+			}
 		}
 		return attr, true
 	case slog.KindGroup:

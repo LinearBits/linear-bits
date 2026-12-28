@@ -84,7 +84,7 @@ func (h *Handler) handleImportLearnCourses(w http.ResponseWriter, r *http.Reques
 		Courses:   courses,
 	})
 	if err != nil {
-		writeRuntimeError(w, err, "failed to import Linear Learn courses")
+		writeRuntimeError(w, r, err, "failed to import Linear Learn courses")
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")

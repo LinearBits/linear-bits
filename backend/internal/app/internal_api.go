@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -26,7 +27,7 @@ type internalUserFileStoreAdapter struct {
 }
 
 func (a internalUserFileStoreAdapter) UpsertResumeOriginalFile(ctx context.Context, file jobcontract.UserFile) (string, error) {
-	return a.repo.UpsertResumeOriginalFile(ctx, profile.UserFile{
+	id, err := a.repo.UpsertResumeOriginalFile(ctx, profile.UserFile{
 		ID:             file.ID,
 		OwnerProfileID: file.OwnerProfileID,
 		Purpose:        file.Purpose,
@@ -37,6 +38,10 @@ func (a internalUserFileStoreAdapter) UpsertResumeOriginalFile(ctx context.Conte
 		SHA256:         file.SHA256,
 		CreatedAt:      file.CreatedAt,
 	})
+	if errors.Is(err, profile.ErrUserFileKeyOwnedElsewhere) {
+		return "", jobcontract.ErrUserFileKeyOwnedElsewhere
+	}
+	return id, err
 }
 
 func (a internalUserFileStoreAdapter) DeleteUserFileReturningKey(ctx context.Context, fileID, ownerID string) (string, bool, error) {
@@ -65,27 +70,29 @@ func openInternalAPIHandler(
 	if err != nil {
 		return nil, err
 	}
-	var resolver func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error)
+	var resolver func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error)
 	if authSvc != nil {
 		padRes := erpbridge.NewPadSessionResolver(authSvc)
-		resolver = func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error) {
+		resolver = func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error) {
 			req, reqErr := http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
 			if reqErr != nil {
-				return nil, reqErr
+				return nil, http.StatusInternalServerError, "session lookup failed", reqErr
 			}
 			if strings.TrimSpace(cookieHeader) != "" {
 				req.Header.Set("Cookie", cookieHeader)
 			}
-			ident, _, _ := padRes(ctx, req)
-			return ident, nil
+			ident, status, msg := padRes(ctx, req)
+			return ident, status, msg, nil
 		}
 	}
 	var publish func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
 	if events != nil {
-		publish = func(_ context.Context, eventType, tenantID, entityID string, _ map[string]any) error {
+		publish = func(_ context.Context, eventType, tenantID, entityID string, payload map[string]any) error {
+			companyID, _ := payload["company_id"].(string)
 			domainevents.Publish(events, domainevents.ERPDomainEvent, "", domainevents.ERPDomainEventPayload{
 				EventType: eventType,
 				TenantID:  tenantID,
+				CompanyID: companyID,
 				EntityID:  entityID,
 			})
 			return nil
@@ -125,7 +132,7 @@ type InternalCoreDeps struct {
 	LearningEvidence jobcontract.LearningEvidencePort
 	SkillPrep        jobcontract.SkillPrepProvider
 	Entitlements     jobcontract.EntitlementEngine
-	ResolveSession   func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, error)
+	ResolveSession   func(ctx context.Context, cookieHeader string) (*erpcontract.PadIdentity, int, string, error)
 	PublishERPEvent  func(ctx context.Context, eventType, tenantID, entityID string, payload map[string]any) error
 	RevenuePostings  func(ctx context.Context, limit int) ([]erpcontract.PlatformRevenuePosting, error)
 }
@@ -142,39 +149,62 @@ func newInternalAPIHandler(deps InternalCoreDeps) *internalAPIHandler {
 	return &internalAPIHandler{deps: deps}
 }
 
+func decodeInternalJSON(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64, invalidMsg string) bool {
+	if err := httputil.DecodeStrictJSON(w, r, dst, maxBytes); err != nil {
+		if errors.Is(err, httputil.ErrRequestTooLarge) {
+			httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "payload_too_large", "request body too large")
+			return false
+		}
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", invalidMsg)
+		return false
+	}
+	return true
+}
+
 func (h *internalAPIHandler) Mount(mux *http.ServeMux) {
 	if h == nil || h.deps.Verifier == nil {
 		return
 	}
+	forbidden := func(w http.ResponseWriter, r *http.Request, _ error) {
+		httputil.WriteErrForRequest(w, r, http.StatusForbidden, "service_scope_forbidden", "service caller not permitted for this route")
+	}
+	erpOnly := serviceauth.RequireIssuers([]string{"linear-erp"}, forbidden)
+	jobsOnly := serviceauth.RequireIssuers([]string{"linear-jobs"}, forbidden)
+	erpOrJobs := serviceauth.RequireIssuers([]string{"linear-erp", "linear-jobs"}, forbidden)
+	wrap := func(mw func(http.Handler) http.Handler, fn http.HandlerFunc) http.Handler {
+		return mw(fn)
+	}
+
 	inner := http.NewServeMux()
+	// Shared session resolution (ERP & Jobs)
+	inner.Handle("POST /api/internal/v1/auth/resolve-session", wrap(erpOrJobs, h.handleResolveSession))
 	// ERP -> Core
-	inner.HandleFunc("POST /api/internal/v1/auth/resolve-session", h.handleResolveSession)
-	inner.HandleFunc("POST /api/internal/v1/events/erp", h.handlePublishERPEvent)
-	inner.HandleFunc("GET /api/internal/v1/billing/revenue-postings", h.handleListRevenuePostings)
+	inner.Handle("POST /api/internal/v1/events/erp", wrap(erpOnly, h.handlePublishERPEvent))
+	inner.Handle("GET /api/internal/v1/billing/revenue-postings", wrap(erpOnly, h.handleListRevenuePostings))
 	// Jobs -> Core (Profiles)
-	inner.HandleFunc("GET /api/internal/v1/profiles/by-verified-email", h.handleProfileByVerifiedEmail)
-	inner.HandleFunc("GET /api/internal/v1/profiles/with-email", h.handleProfilesWithEmail)
-	inner.HandleFunc("GET /api/internal/v1/profiles/search", h.handleSearchProfiles)
-	inner.HandleFunc("POST /api/internal/v1/profiles/summaries", h.handleProfileSummaries)
-	inner.HandleFunc("GET /api/internal/v1/profiles/{id}/summary", h.handleProfileSummary)
-	inner.HandleFunc("GET /api/internal/v1/profiles/{id}", h.handleProfileByID)
+	inner.Handle("GET /api/internal/v1/profiles/by-verified-email", wrap(jobsOnly, h.handleProfileByVerifiedEmail))
+	inner.Handle("GET /api/internal/v1/profiles/with-email", wrap(jobsOnly, h.handleProfilesWithEmail))
+	inner.Handle("GET /api/internal/v1/profiles/search", wrap(jobsOnly, h.handleSearchProfiles))
+	inner.Handle("POST /api/internal/v1/profiles/summaries", wrap(jobsOnly, h.handleProfileSummaries))
+	inner.Handle("GET /api/internal/v1/profiles/{id}/summary", wrap(jobsOnly, h.handleProfileSummary))
+	inner.Handle("GET /api/internal/v1/profiles/{id}", wrap(jobsOnly, h.handleProfileByID))
 	// Jobs -> Learn evidence
-	inner.HandleFunc("GET /api/internal/v1/learn/profiles/{id}/credentials", h.handleProfileCredentials)
-	inner.HandleFunc("GET /api/internal/v1/learn/profiles/{id}/portfolio-progress", h.handlePortfolioProgress)
-	inner.HandleFunc("GET /api/internal/v1/learn/profiles/{id}/weekly-progress", h.handleWeeklyProgress)
-	inner.HandleFunc("POST /api/internal/v1/learn/skill-prep", h.handleSkillPrep)
+	inner.Handle("GET /api/internal/v1/learn/profiles/{id}/credentials", wrap(jobsOnly, h.handleProfileCredentials))
+	inner.Handle("GET /api/internal/v1/learn/profiles/{id}/portfolio-progress", wrap(jobsOnly, h.handlePortfolioProgress))
+	inner.Handle("GET /api/internal/v1/learn/profiles/{id}/weekly-progress", wrap(jobsOnly, h.handleWeeklyProgress))
+	inner.Handle("POST /api/internal/v1/learn/skill-prep", wrap(jobsOnly, h.handleSkillPrep))
 	// Jobs -> User files
-	inner.HandleFunc("PUT /api/internal/v1/user-files/resume-original", h.handleUpsertResumeOriginal)
-	inner.HandleFunc("GET /api/internal/v1/user-files/expired", h.handleListExpiredFiles)
-	inner.HandleFunc("GET /api/internal/v1/user-files", h.handleListUserFileKeys)
-	inner.HandleFunc("GET /api/internal/v1/user-files/{id}", h.handleGetUserFile)
-	inner.HandleFunc("DELETE /api/internal/v1/user-files/{id}", h.handleDeleteUserFile)
-	inner.HandleFunc("POST /api/internal/v1/user-files/{id}/purge", h.handlePurgeUserFile)
+	inner.Handle("PUT /api/internal/v1/user-files/resume-original", wrap(jobsOnly, h.handleUpsertResumeOriginal))
+	inner.Handle("GET /api/internal/v1/user-files/expired", wrap(jobsOnly, h.handleListExpiredFiles))
+	inner.Handle("GET /api/internal/v1/user-files", wrap(jobsOnly, h.handleListUserFileKeys))
+	inner.Handle("GET /api/internal/v1/user-files/{id}", wrap(jobsOnly, h.handleGetUserFile))
+	inner.Handle("DELETE /api/internal/v1/user-files/{id}", wrap(jobsOnly, h.handleDeleteUserFile))
+	inner.Handle("POST /api/internal/v1/user-files/{id}/purge", wrap(jobsOnly, h.handlePurgeUserFile))
 	// Jobs -> Entitlements
-	inner.HandleFunc("POST /api/internal/v1/entitlements/require", h.handleRequireEntitlement)
-	inner.HandleFunc("POST /api/internal/v1/entitlements/allowance", h.handleAllowanceFor)
-	inner.HandleFunc("POST /api/internal/v1/entitlements/spend", h.handleSpendAllowance)
-	inner.HandleFunc("POST /api/internal/v1/entitlements/refund", h.handleRefundAllowance)
+	inner.Handle("POST /api/internal/v1/entitlements/require", wrap(jobsOnly, h.handleRequireEntitlement))
+	inner.Handle("POST /api/internal/v1/entitlements/allowance", wrap(jobsOnly, h.handleAllowanceFor))
+	inner.Handle("POST /api/internal/v1/entitlements/spend", wrap(jobsOnly, h.handleSpendAllowance))
+	inner.Handle("POST /api/internal/v1/entitlements/refund", wrap(jobsOnly, h.handleRefundAllowance))
 
 	guarded := serviceauth.Middleware(h.deps.Verifier, func(w http.ResponseWriter, r *http.Request, _ error) {
 		httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "invalid_service_token", "valid service token required")
@@ -190,13 +220,23 @@ func (h *internalAPIHandler) handleResolveSession(w http.ResponseWriter, r *http
 	var req struct {
 		Cookie string `json:"cookie"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 16<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid request body")
+	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid request body") {
 		return
 	}
-	ident, err := h.deps.ResolveSession(r.Context(), req.Cookie)
+	ident, status, msg, err := h.deps.ResolveSession(r.Context(), req.Cookie)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "session lookup failed")
+		return
+	}
+	if status >= 500 {
+		httputil.WriteErrForRequest(w, r, status, "session_unavailable", "session lookup unavailable")
+		return
+	}
+	if status == http.StatusForbidden {
+		if strings.TrimSpace(msg) == "" {
+			msg = "forbidden"
+		}
+		httputil.WriteErrForRequest(w, r, http.StatusForbidden, "forbidden", msg)
 		return
 	}
 	if ident == nil {
@@ -217,8 +257,7 @@ func (h *internalAPIHandler) handlePublishERPEvent(w http.ResponseWriter, r *htt
 		EntityID  string         `json:"entity_id"`
 		Payload   map[string]any `json:"payload"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 64<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid event payload")
+	if !decodeInternalJSON(w, r, &req, 64<<10, "invalid event payload") {
 		return
 	}
 	if err := h.deps.PublishERPEvent(r.Context(), req.EventType, req.TenantID, req.EntityID, req.Payload); err != nil {
@@ -230,7 +269,7 @@ func (h *internalAPIHandler) handlePublishERPEvent(w http.ResponseWriter, r *htt
 
 func (h *internalAPIHandler) handleListRevenuePostings(w http.ResponseWriter, r *http.Request) {
 	if h.deps.RevenuePostings == nil {
-		httputil.WriteJSON(w, http.StatusOK, []erpcontract.PlatformRevenuePosting{})
+		httputil.WriteErrForRequest(w, r, http.StatusNotImplemented, "not_configured", "revenue postings reader unavailable")
 		return
 	}
 	limit := parseIntQuery(r, "limit", 100, 1, 500)
@@ -270,14 +309,16 @@ func (h *internalAPIHandler) handleProfileSummaries(w http.ResponseWriter, r *ht
 	var req struct {
 		IDs []string `json:"ids"`
 	}
-	if err := httputil.DecodeStrictJSON(w, r, &req, 64<<10); err != nil {
-		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_json", "invalid request body")
+	if !decodeInternalJSON(w, r, &req, 64<<10, "invalid request body") {
 		return
 	}
 	out, err := h.deps.Profiles.ProfileSummariesByIDs(r.Context(), req.IDs)
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile summaries failed")
 		return
+	}
+	if out == nil {
+		out = map[string]jobcontract.ProfileSummary{}
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
@@ -310,6 +351,9 @@ func (h *internalAPIHandler) handleProfilesWithEmail(w http.ResponseWriter, r *h
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile list failed")
 		return
 	}
+	if out == nil {
+		out = []jobcontract.ProfileSummary{}
+	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }
 
@@ -332,6 +376,9 @@ func (h *internalAPIHandler) handleSearchProfiles(w http.ResponseWriter, r *http
 	if err != nil {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "profile search failed")
 		return
+	}
+	if out == nil {
+		out = []string{}
 	}
 	httputil.WriteJSON(w, http.StatusOK, out)
 }

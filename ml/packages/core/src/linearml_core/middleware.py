@@ -95,36 +95,73 @@ class BodySizeLimitMiddleware:
         self.app = app
         self.max_bytes = max_bytes
 
-    async def _reject(self, scope: dict[str, Any], receive: Callable, send: Callable) -> None:
+    async def _reject_with(
+        self,
+        scope: dict[str, Any],
+        receive: Callable,
+        send: Callable,
+        *,
+        status_code: int,
+        code: str,
+        message: str,
+    ) -> None:
         from starlette.responses import JSONResponse
 
         response = JSONResponse(
-            status_code=413,
-            content={
-                "detail": error_detail(
-                    "request_too_large",
-                    f"request body exceeds {self.max_bytes} bytes",
-                )
-            },
+            status_code=status_code,
+            content={"detail": error_detail(code, message)},
         )
         await response(scope, receive, send)
+
+    async def _reject(self, scope: dict[str, Any], receive: Callable, send: Callable) -> None:
+        await self._reject_with(
+            scope,
+            receive,
+            send,
+            status_code=413,
+            code="request_too_large",
+            message=f"request body exceeds {self.max_bytes} bytes",
+        )
 
     async def __call__(self, scope: dict[str, Any], receive: Callable, send: Callable) -> None:
         if scope.get("type") != "http" or scope.get("method") not in self._BODY_METHODS:
             await self.app(scope, receive, send)
             return
 
-        declared = next(
-            (value for name, value in scope.get("headers") or [] if name == b"content-length"),
-            None,
-        )
-        if declared is not None:
-            try:
-                if int(declared) > self.max_bytes:
-                    await self._reject(scope, receive, send)
+        declared_values = [
+            value for name, value in scope.get("headers") or [] if name == b"content-length"
+        ]
+        if declared_values:
+            parsed_lengths: set[int] = set()
+            for raw in declared_values:
+                try:
+                    length = int(raw.strip())
+                except ValueError:
+                    length = -1
+                if length < 0:
+                    await self._reject_with(
+                        scope,
+                        receive,
+                        send,
+                        status_code=400,
+                        code="invalid_content_length",
+                        message="invalid Content-Length header",
+                    )
                     return
-            except ValueError:
-                pass  # malformed header — the streaming counter below still applies
+                parsed_lengths.add(length)
+            if len(parsed_lengths) > 1:
+                await self._reject_with(
+                    scope,
+                    receive,
+                    send,
+                    status_code=400,
+                    code="invalid_content_length",
+                    message="conflicting Content-Length headers",
+                )
+                return
+            if next(iter(parsed_lengths)) > self.max_bytes:
+                await self._reject(scope, receive, send)
+                return
 
         total = 0
         response_started = False

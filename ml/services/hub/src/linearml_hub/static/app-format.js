@@ -1,6 +1,7 @@
 "use strict";
 
-const API_URL = "/api/v1/overview";
+const API_URL = "./api/v1/overview";
+const API_KEY_STORAGE_KEY = "linearml_hub_api_key";
 const REQUEST_TIMEOUT_MS = 12000;
 
 const READY_STATES = new Set([

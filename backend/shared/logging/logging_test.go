@@ -129,3 +129,26 @@ func TestRequestIDMiddleware(t *testing.T) {
 		t.Fatalf("expected generated 24-hex id for invalid upstream token, got %q", seenCtxID)
 	}
 }
+
+func TestRedactingHandlerScrubsKindAnyErrorsAndDSNs(t *testing.T) {
+	t.Parallel()
+	var buf bytes.Buffer
+	logger := slog.New(NewRedactingHandler(slog.NewJSONHandler(&buf, nil)))
+
+	logger.Error("connection failed",
+		"error", errors.New("dial postgres://appuser:superpass@localhost:5432/db failed for carol@example.org with Bearer tok.123"),
+		"jwt", "eyJabc.def.ghi",
+		"x-api-key", "raw-key-value",
+		"signing_key", "sign-secret",
+	)
+
+	out := buf.String()
+	for _, secret := range []string{"superpass", "carol@example.org", "tok.123", "eyJabc.def.ghi", "raw-key-value", "sign-secret"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("log leaked %q: %s", secret, out)
+		}
+	}
+	if !strings.Contains(out, "postgres://appuser:[redacted]@localhost:5432/db") {
+		t.Errorf("expected redacted DSN with username preserved: %s", out)
+	}
+}

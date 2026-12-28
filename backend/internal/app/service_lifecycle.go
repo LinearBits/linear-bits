@@ -18,6 +18,16 @@ func (s *Service) MountERPHTTP(outer *http.ServeMux) {
 	s.erp.MountERPHTTP(outer)
 }
 
+// MountInternalAPI mounts serviceauth-guarded /api/internal/v1/* endpoints on
+// the outer mux so server-to-server traffic from standalone ERP and Jobs
+// bypasses browser Origin/CSRF checks, SessionMiddleware, and webhook rate limits.
+func (s *Service) MountInternalAPI(outer *http.ServeMux) {
+	if s == nil || s.internalAPI == nil {
+		return
+	}
+	s.internalAPI.Mount(outer)
+}
+
 // InspectERP returns live ERP subsystem diagnostics when mounted (nil otherwise).
 func (s *Service) InspectERP(ctx context.Context) *erp.RuntimeStatus {
 	if s == nil || !s.erp.Mounted() {

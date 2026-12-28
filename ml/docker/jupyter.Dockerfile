@@ -11,7 +11,7 @@ ENV PYTHONUNBUFFERED=1 \
 
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential \
     && rm -rf /var/lib/apt/lists/* \
-    && pip install --no-cache-dir 'uv==0.11.16' \
+    && pip install --no-cache-dir 'uv==0.13.6' \
     && groupadd --system --gid 10001 linearml \
     && useradd --system --uid 10001 --gid linearml --create-home linearml
 

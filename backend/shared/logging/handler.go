@@ -2,6 +2,7 @@ package logging
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -143,8 +144,12 @@ func groupPrefix(groups []string) string {
 	return strings.Join(groups, ".") + "."
 }
 
+func needsTextRedaction(s string) bool {
+	return strings.Contains(s, "@") || tokenPattern.MatchString(s) || (strings.Contains(s, "://") && dsnPattern.MatchString(s))
+}
+
 func recordNeedsRedaction(record slog.Record, prefix string) bool {
-	if strings.Contains(record.Message, "@") || tokenPattern.MatchString(record.Message) {
+	if needsTextRedaction(record.Message) {
 		return true
 	}
 	needs := false
@@ -177,7 +182,14 @@ func attrNeedsRedaction(attr slog.Attr, prefix string) bool {
 	switch resolved.Kind() {
 	case slog.KindString:
 		s := resolved.String()
-		return strings.Contains(s, "@") || tokenPattern.MatchString(s)
+		return needsTextRedaction(s)
+	case slog.KindAny:
+		switch v := resolved.Any().(type) {
+		case error:
+			return needsTextRedaction(v.Error())
+		case fmt.Stringer:
+			return needsTextRedaction(v.String())
+		}
 	case slog.KindGroup:
 		children := resolved.Group()
 		if len(children) == 0 {

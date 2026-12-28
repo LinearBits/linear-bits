@@ -1,7 +1,9 @@
 package app
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -53,11 +55,14 @@ func TestInternalAPIAuthAndRoundTrip(t *testing.T) {
 	newInternalAPIHandler(InternalCoreDeps{
 		Verifier: verifier,
 		Profiles: stubInternalProfiles{},
-		ResolveSession: func(_ context.Context, cookie string) (*erpcontract.PadIdentity, error) {
+		ResolveSession: func(_ context.Context, cookie string) (*erpcontract.PadIdentity, int, string, error) {
 			if cookie == "" {
-				return nil, nil
+				return nil, http.StatusUnauthorized, "unauthorized", nil
 			}
-			return &erpcontract.PadIdentity{ProfileID: "u-1", Email: "ada@example.com"}, nil
+			if cookie == "suspended=1" {
+				return nil, http.StatusForbidden, "account suspended", nil
+			}
+			return &erpcontract.PadIdentity{ProfileID: "u-1", Email: "ada@example.com", IsImpersonating: cookie == "imp=1"}, 0, "", nil
 		},
 		PublishERPEvent: func(_ context.Context, eventType, _, _ string, _ map[string]any) error {
 			gotEvent = eventType
@@ -114,5 +119,130 @@ func TestInternalAPIAuthAndRoundTrip(t *testing.T) {
 	}
 	if gotEvent != "sale.posted" {
 		t.Fatalf("gotEvent = %q, want sale.posted", gotEvent)
+	}
+
+	// Cross-scope authorization: ERP token cannot access Jobs profile routes; Jobs token cannot post ERP events.
+	erpTok, _ := erpSigner.Sign(serviceauth.IdentityClaims{Audience: "linear-core", Scope: "erp"})
+	erpReq, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/api/internal/v1/profiles/u-1/summary", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	erpReq.Header.Set(serviceauth.AuthorizationHeader, serviceauth.BearerPrefix+erpTok)
+	erpResp, doErr := http.DefaultClient.Do(erpReq)
+	if doErr != nil {
+		t.Fatal(doErr)
+	}
+	_ = erpResp.Body.Close()
+	if erpResp.StatusCode != http.StatusForbidden {
+		t.Fatalf("erp calling jobs route status = %d, want 403", erpResp.StatusCode)
+	}
+
+	// Impersonation and 403 suspended propagation over Jobs ResolveSession.
+	impIdent, status, _, err := jobsClient.ResolveSession(t.Context(), "imp=1")
+	if err != nil || status != 0 || impIdent == nil || !impIdent.IsImpersonating {
+		t.Fatalf("imp ResolveSession = (%+v, %d, %v), want IsImpersonating=true", impIdent, status, err)
+	}
+	_, suspStatus, _, _ := jobsClient.ResolveSession(t.Context(), "suspended=1")
+	if suspStatus != http.StatusForbidden {
+		t.Fatalf("suspended ResolveSession status = %d, want 403", suspStatus)
+	}
+}
+
+type stubConflictUserFiles struct {
+	jobcontract.UserFileStorePort
+}
+
+func (stubConflictUserFiles) UpsertResumeOriginalFile(context.Context, jobcontract.UserFile) (string, error) {
+	return "", jobcontract.ErrUserFileKeyOwnedElsewhere
+}
+
+type stubUnavailableEntitlements struct {
+	jobcontract.EntitlementEngine
+}
+
+func (stubUnavailableEntitlements) Require(context.Context, jobcontract.ResolveOptions, string) (int, string) {
+	return http.StatusOK, ""
+}
+func (stubUnavailableEntitlements) AllowanceFor(context.Context, jobcontract.ResolveOptions, string, time.Time) (jobcontract.Allowance, bool, error) {
+	return jobcontract.Allowance{}, false, jobcontract.ErrAllowanceUnavailable
+}
+func (stubUnavailableEntitlements) SpendAllowance(context.Context, jobcontract.ResolveOptions, string, int, string, string, time.Time) (jobcontract.Allowance, bool, bool, error) {
+	return jobcontract.Allowance{}, false, false, jobcontract.ErrAllowanceUnavailable
+}
+func (stubUnavailableEntitlements) Refund(context.Context, string, string, int, string, string) (int, error) {
+	return 0, nil
+}
+
+func TestInternalAPIErrorStatusesAndCrossScope(t *testing.T) {
+	const secret = "super-secret-internal-jwt-key-123456"
+	verifier, err := serviceauth.NewVerifier(secret, "linear-core", []string{"linear-jobs", "linear-erp"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	newInternalAPIHandler(InternalCoreDeps{
+		Verifier:     verifier,
+		UserFiles:    stubConflictUserFiles{},
+		Entitlements: stubUnavailableEntitlements{},
+		PublishERPEvent: func(context.Context, string, string, string, map[string]any) error {
+			return nil
+		},
+	}).Mount(mux)
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+
+	jobsSigner, err := serviceauth.NewSigner(secret, "linear-jobs", time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobsClient, err := jobhttp.NewClient(jobhttp.Config{BaseURL: srv.URL, Signer: jobsSigner})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// 409 maps to jobcontract.ErrUserFileKeyOwnedElsewhere.
+	_, err = jobsClient.UpsertResumeOriginalFile(t.Context(), jobcontract.UserFile{OwnerProfileID: "u-1", StorageKey: "k-1"})
+	if !errors.Is(err, jobcontract.ErrUserFileKeyOwnedElsewhere) {
+		t.Fatalf("UpsertResumeOriginalFile err = %v, want ErrUserFileKeyOwnedElsewhere", err)
+	}
+
+	// 503 maps to jobcontract.ErrAllowanceUnavailable.
+	_, _, err = jobsClient.AllowanceFor(t.Context(), jobcontract.ResolveOptions{ProfileID: "u-1"}, "ai_apply", time.Now().UTC())
+	if !errors.Is(err, jobcontract.ErrAllowanceUnavailable) {
+		t.Fatalf("AllowanceFor err = %v, want ErrAllowanceUnavailable", err)
+	}
+
+	jobsTok, err := jobsSigner.Sign(serviceauth.IdentityClaims{Audience: "linear-core", Scope: "jobs"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doJobs := func(path string, body []byte) int {
+		req, reqErr := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL+path, bytes.NewReader(body))
+		if reqErr != nil {
+			t.Fatal(reqErr)
+		}
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set(serviceauth.AuthorizationHeader, serviceauth.BearerPrefix+jobsTok)
+		resp, doErr := http.DefaultClient.Do(req)
+		if doErr != nil {
+			t.Fatal(doErr)
+		}
+		defer resp.Body.Close()
+		return resp.StatusCode
+	}
+
+	// 400 malformed now.
+	if got := doJobs("/api/internal/v1/entitlements/allowance", []byte(`{"now":"not-a-timestamp"}`)); got != http.StatusBadRequest {
+		t.Fatalf("malformed now status = %d, want 400", got)
+	}
+	// 413 oversized payload (>16KiB valid JSON prefix on /entitlements/allowance).
+	oversized := append([]byte(`{"reason":"`), bytes.Repeat([]byte("a"), 20<<10)...)
+	oversized = append(oversized, '"', '}')
+	if got := doJobs("/api/internal/v1/entitlements/allowance", oversized); got != http.StatusRequestEntityTooLarge {
+		t.Fatalf("oversized body status = %d, want 413", got)
+	}
+	// 403 cross-scope: Jobs cannot publish ERP domain events.
+	if got := doJobs("/api/internal/v1/events/erp", []byte(`{"event_type":"sale.posted"}`)); got != http.StatusForbidden {
+		t.Fatalf("jobs calling /events/erp status = %d, want 403", got)
 	}
 }

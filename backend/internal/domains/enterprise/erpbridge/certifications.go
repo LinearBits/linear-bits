@@ -71,7 +71,7 @@ func (h *Handler) handleListCertifications(w http.ResponseWriter, r *http.Reques
 		}
 		if matched != nil {
 			if err := h.runtime.CheckSignIn(h.withCaller(r), tenantID, matched.ERPUserID); err != nil {
-				writeRuntimeError(w, err, "could not check the workspace's sign-in rules")
+				writeRuntimeError(w, r, err, "could not check the workspace's sign-in rules")
 				return
 			}
 		}

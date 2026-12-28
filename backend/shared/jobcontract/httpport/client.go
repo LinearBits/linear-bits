@@ -108,10 +108,21 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 	defer func() { _ = safe.DrainAndClose(resp.Body, safe.DefaultMaxDrainBytes) }()
 
 	if resp.StatusCode >= 400 {
-		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
+		raw, readErr := io.ReadAll(io.LimitReader(resp.Body, 8<<10))
+		if readErr != nil {
+			return resp.StatusCode, fmt.Errorf("core platform returned HTTP %d (read error body: %w)", resp.StatusCode, readErr)
+		}
 		var p httputil.Problem
-		if json.Unmarshal(raw, &p) == nil && p.Detail != "" {
-			return resp.StatusCode, fmt.Errorf("core platform %d (%s): %s", resp.StatusCode, p.Code, p.Detail)
+		if json.Unmarshal(raw, &p) == nil {
+			switch p.Code {
+			case "user_file_key_owned_elsewhere":
+				return resp.StatusCode, jobcontract.ErrUserFileKeyOwnedElsewhere
+			case "allowance_unavailable":
+				return resp.StatusCode, jobcontract.ErrAllowanceUnavailable
+			}
+			if p.Detail != "" {
+				return resp.StatusCode, fmt.Errorf("core platform %d (%s): %s", resp.StatusCode, p.Code, p.Detail)
+			}
 		}
 		return resp.StatusCode, fmt.Errorf("core platform returned HTTP %d", resp.StatusCode)
 	}
@@ -123,22 +134,46 @@ func (c *Client) doJSON(ctx context.Context, method, path string, body, out any)
 	return resp.StatusCode, nil
 }
 
-// ResolveSessionProfileID resolves a caller's Cookie header against Core
-// Platform and returns the authenticated profile ID, or "" on 401/404.
-func (c *Client) ResolveSessionProfileID(ctx context.Context, cookieHeader string) (string, error) {
-	var out struct {
-		ProfileID string `json:"ProfileID"`
-	}
+// SessionIdentity holds the resolved Core Platform session identity needed by
+// standalone Linear Jobs (including impersonation state for memberOnlyGuard).
+type SessionIdentity struct {
+	ProfileID       string `json:"profile_id"`
+	IsImpersonating bool   `json:"is_impersonating"`
+	IsSuspended     bool   `json:"is_suspended"`
+	IsAnonymous     bool   `json:"is_anonymous"`
+}
+
+// ResolveSession resolves a caller's Cookie header against Core Platform.
+// Returns (nil, nil) on 401/404, or a typed error/identity with HTTP status info.
+func (c *Client) ResolveSession(ctx context.Context, cookieHeader string) (*SessionIdentity, int, string, error) {
+	var out SessionIdentity
 	status, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/auth/resolve-session", map[string]string{
 		"cookie": cookieHeader,
 	}, &out)
 	if status == http.StatusUnauthorized || status == http.StatusNotFound {
-		return "", nil
+		return nil, http.StatusUnauthorized, "unauthorized", nil
+	}
+	if status == http.StatusForbidden {
+		return nil, http.StatusForbidden, "forbidden", nil
 	}
 	if err != nil {
+		return nil, status, "session lookup failed", err
+	}
+	out.ProfileID = strings.TrimSpace(out.ProfileID)
+	if out.ProfileID == "" {
+		return nil, http.StatusUnauthorized, "unauthorized", nil
+	}
+	return &out, 0, "", nil
+}
+
+// ResolveSessionProfileID resolves a caller's Cookie header against Core
+// Platform and returns the authenticated profile ID, or "" on 401/404.
+func (c *Client) ResolveSessionProfileID(ctx context.Context, cookieHeader string) (string, error) {
+	ident, _, _, err := c.ResolveSession(ctx, cookieHeader)
+	if err != nil || ident == nil {
 		return "", err
 	}
-	return strings.TrimSpace(out.ProfileID), nil
+	return ident.ProfileID, nil
 }
 
 // ProfileSummaryByID fetches a single profile projection from Core Platform.

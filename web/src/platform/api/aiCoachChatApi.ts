@@ -164,8 +164,12 @@ async function fetchJson<T>(path: string, init?: RequestInit): Promise<T> {
     publishSessionUnauthorized(path);
   }
   if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(coachErrorMessage(res.status, body?.error));
+    const body = (await res.json().catch(() => null)) as {
+      detail?: string;
+      error?: string;
+      title?: string;
+    } | null;
+    throw new Error(coachErrorMessage(res.status, body?.detail || body?.error || body?.title));
   }
   return (await res.json()) as T;
 }
@@ -238,7 +242,9 @@ async function consumeCoachStream(
   }
   if (!res.ok) {
     const errBody = (await res.json().catch(() => null)) as {
+      detail?: string;
       error?: string;
+      title?: string;
       reason?: string;
     } | null;
     if (res.status === 402 && errBody?.reason === 'usage_limit_reached') {
@@ -246,7 +252,9 @@ async function consumeCoachStream(
         'Daily AI Coach limit reached on your plan. Add your own API key in Settings → AI Providers or upgrade to Pro.',
       );
     }
-    throw new Error(coachErrorMessage(res.status, errBody?.error));
+    throw new Error(
+      coachErrorMessage(res.status, errBody?.detail || errBody?.error || errBody?.title),
+    );
   }
   const ct = (res.headers.get('content-type') || '').toLowerCase();
   if (!ct.includes('text/event-stream') || !res.body) {
@@ -306,7 +314,14 @@ async function consumeCoachStream(
       sawTerminal = true;
       onEvent({
         type: 'error',
-        error: typeof parsed.error === 'string' ? parsed.error : 'AI Coach failed.',
+        error:
+          typeof parsed.detail === 'string' && parsed.detail
+            ? parsed.detail
+            : typeof parsed.error === 'string' && parsed.error
+              ? parsed.error
+              : typeof parsed.title === 'string' && parsed.title
+                ? parsed.title
+                : 'AI Coach failed.',
       });
     } else if (eventName === 'done') {
       sawTerminal = true;

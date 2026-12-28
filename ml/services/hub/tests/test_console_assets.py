@@ -52,9 +52,9 @@ class ConsoleAssetContractTests(unittest.TestCase):
             if tag == "script" and attrs.get("src")
         ]
         cls.js_parts = [
-            (STATIC_DIR / url.removeprefix("/static/")).read_text(encoding="utf-8")
+            (STATIC_DIR / url.removeprefix("./static/")).read_text(encoding="utf-8")
             for url in cls.script_urls
-            if url.startswith("/static/") and url.endswith(".js")
+            if url.startswith("./static/") and url.endswith(".js")
         ]
         cls.js = "\n".join(cls.js_parts)
 
@@ -69,14 +69,14 @@ class ConsoleAssetContractTests(unittest.TestCase):
         ]
 
         expected_scripts = [
-            "/static/app-format.js",
-            "/static/app-render.js",
-            "/static/app.js",
+            "./static/app-format.js",
+            "./static/app-render.js",
+            "./static/app.js",
         ]
         self.assertEqual(expected_scripts, scripts)
-        self.assertIn("/static/app.css", stylesheets)
+        self.assertIn("./static/app.css", stylesheets)
         for url in scripts:
-            self.assertTrue((STATIC_DIR / url.removeprefix("/static/")).is_file(), url)
+            self.assertTrue((STATIC_DIR / url.removeprefix("./static/")).is_file(), url)
 
         runtime_urls = [url for url in [*scripts, *stylesheets] if url]
         for url in runtime_urls:

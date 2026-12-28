@@ -197,7 +197,11 @@ export async function seedResourceLibrary(
     if (!res.ok) {
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not save the library.',
+        error:
+          (typeof data?.detail === 'string' && data.detail) ||
+          (typeof data?.error === 'string' && data.error) ||
+          (typeof data?.title === 'string' && data.title) ||
+          'Could not save the library.',
       };
     }
     const snapshot = snapshotFrom(data);
@@ -240,7 +244,11 @@ export async function saveStudioResource(
     if (!res.ok) {
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not save the link.',
+        error:
+          (typeof data?.detail === 'string' && data.detail) ||
+          (typeof data?.error === 'string' && data.error) ||
+          (typeof data?.title === 'string' && data.title) ||
+          'Could not save the link.',
       };
     }
     const resource = resourceFromWire((data?.resource ?? null) as ResourceWire);
@@ -287,7 +295,11 @@ export async function setStudioResourceArchived(
     if (!res.ok) {
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not update the archive.',
+        error:
+          (typeof data?.detail === 'string' && data.detail) ||
+          (typeof data?.error === 'string' && data.error) ||
+          (typeof data?.title === 'string' && data.title) ||
+          'Could not update the archive.',
       };
     }
     const saved = resourceFromWire((data?.resource ?? null) as ResourceWire);
@@ -318,7 +330,11 @@ export async function deleteStudioResource(
       const data = await readBody(res);
       return {
         ok: false,
-        error: typeof data?.error === 'string' ? data.error : 'Could not remove the link.',
+        error:
+          (typeof data?.detail === 'string' && data.detail) ||
+          (typeof data?.error === 'string' && data.error) ||
+          (typeof data?.title === 'string' && data.title) ||
+          'Could not remove the link.',
       };
     }
     return { ok: true };

@@ -55,4 +55,4 @@ USER 10001:10001
 
 EXPOSE 8091
 # Railway injects PORT; fall back to 8091 for local/compose runs.
-CMD ["sh", "-c", "uvicorn linearml_resume.main:app --host 0.0.0.0 --port ${PORT:-8091}"]
+CMD ["sh", "-c", "exec uvicorn linearml_resume.main:app --host 0.0.0.0 --port ${PORT:-8091}"]

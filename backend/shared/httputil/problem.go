@@ -167,6 +167,9 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, p Problem) {
 				p.RequestID = strings.TrimSpace(r.Header.Get(logging.RequestIDHeader))
 			}
 		}
+		if len(p.RequestID) > 128 {
+			p.RequestID = p.RequestID[:128]
+		}
 		if p.TraceID == "" {
 			p.TraceID = logging.TraceIDFromContext(r.Context())
 		}

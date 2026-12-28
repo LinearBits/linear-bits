@@ -27,12 +27,27 @@ async function refreshOverview() {
     controller.abort();
   }, REQUEST_TIMEOUT_MS);
   try {
+    const headers = { Accept: "application/json" };
+    const apiKey = window.sessionStorage.getItem(API_KEY_STORAGE_KEY);
+    if (apiKey) {
+      headers.Authorization = `Bearer ${apiKey}`;
+    }
     const response = await fetch(API_URL, {
       method: "GET",
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers,
       signal: controller.signal,
     });
+    if (response.status === 401) {
+      const entered = window.prompt("Enter Linear ML Hub API key:");
+      if (entered && entered.trim()) {
+        window.sessionStorage.setItem(API_KEY_STORAGE_KEY, entered.trim());
+        controller.abort();
+        refreshOverview();
+        return;
+      }
+      throw new Error("Overview request requires an API key (HTTP 401).");
+    }
     if (!response.ok) {
       throw new Error(`Overview request returned HTTP ${response.status}.`);
     }
@@ -196,7 +211,8 @@ function initialize() {
   cacheReferences();
   bindEvents();
   setupSectionNavigation();
-  refs.quickstartCommand.textContent = `curl -s '${window.location.origin}${API_URL}' | jq '.summary'`;
+  const overviewUrl = new URL(API_URL, window.location.href).href;
+  refs.quickstartCommand.textContent = `curl -s '${overviewUrl}' | jq '.summary'`;
   window.setInterval(updateFreshness, 30000);
   refreshOverview();
 }
