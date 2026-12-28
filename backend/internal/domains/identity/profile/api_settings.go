@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"reflect"
@@ -88,7 +89,9 @@ func storedSettingsRevisions(value any) map[string]int64 {
 func mergeProfileSettingsPatch(existingRaw json.RawMessage, patch map[string]any, expected map[string]int64) (json.RawMessage, error) {
 	merged := map[string]any{}
 	if len(existingRaw) > 0 {
-		_ = json.Unmarshal(existingRaw, &merged)
+		if err := json.Unmarshal(existingRaw, &merged); err != nil {
+			slog.Warn("profile: corrupt stored settings JSON reset during merge", "error", err)
+		}
 		if merged == nil {
 			merged = map[string]any{}
 		}
@@ -200,7 +203,7 @@ func (h *Handler) handleProfileSettings(w http.ResponseWriter, r *http.Request) 
 		} else {
 			existingRaw, loadErr := h.repo.GetProfileSettings(ctx, p.ID)
 			if loadErr != nil {
-				httputil.LogAndWriteErr(w, loadErr, http.StatusInternalServerError, "load failed", "profile_id", p.ID)
+				httputil.LogAndWriteErrForRequest(w, r, loadErr, http.StatusInternalServerError, "load failed", "profile_id", p.ID)
 				return
 			}
 			if out, err = merge(existingRaw); err == nil {
@@ -216,7 +219,7 @@ func (h *Handler) handleProfileSettings(w http.ResponseWriter, r *http.Request) 
 			return
 		}
 		if err != nil {
-			httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID)
+			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "save failed", "profile_id", p.ID)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")

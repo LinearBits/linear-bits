@@ -52,7 +52,7 @@ func (h *Handler) handleListInterviews(w http.ResponseWriter, r *http.Request) {
 	archived := queryFlag(r, "archived")
 	list, total, err := h.repo.ListInterviewSessions(ctx, p.ID, archived, limit, offset)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	body := map[string]any{
@@ -162,7 +162,7 @@ func (h *Handler) handleCreateInterview(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "create failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "create failed")
 		return
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
@@ -179,7 +179,7 @@ func (h *Handler) allowAnotherBoard(w http.ResponseWriter, r *http.Request, p *i
 	ctx := r.Context()
 	active, err := h.activeBoardCount(ctx, p)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return 0, allowance, false
 	}
 	if alreadyOpen && active > 0 {
@@ -188,7 +188,7 @@ func (h *Handler) allowAnotherBoard(w http.ResponseWriter, r *http.Request, p *i
 	allowance, allowed, known, err := h.engine.CountAllowance(ctx, boardResolveOptions(p),
 		entitlementkit.MeterInterviewBoards, active)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusServiceUnavailable, "board allowance unavailable")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "board allowance unavailable")
 		return 0, allowance, false
 	}
 	if !known || allowance.Unlimited {
@@ -286,7 +286,7 @@ func (h *Handler) handleGetInterviewByToken(w http.ResponseWriter, r *http.Reque
 	}
 	session, err := h.repo.GetInterviewSessionByToken(ctx, token)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	// Disabled / ended / missing links are indistinguishable to guests.
@@ -328,7 +328,7 @@ func (h *Handler) handleGetInterview(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	session, err := h.repo.GetInterviewSession(ctx, id)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "query failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "query failed")
 		return
 	}
 	if session == nil || session.OwnerProfileID == nil || *session.OwnerProfileID != p.ID {
@@ -373,7 +373,7 @@ func (h *Handler) setInterviewArchived(w http.ResponseWriter, r *http.Request, a
 	id := r.PathValue("id")
 	archivedAt, found, err := h.repo.UpdateInterviewSessionArchived(ctx, id, p.ID, archived)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "update failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "update failed")
 		return
 	}
 	if !found {
@@ -402,7 +402,7 @@ func (h *Handler) handleDeleteInterview(w http.ResponseWriter, r *http.Request) 
 	}
 	found, err := h.repo.DeleteInterviewSession(r.Context(), session.ID, *session.OwnerProfileID)
 	if err != nil {
-		httputil.LogAndWriteErr(w, err, http.StatusInternalServerError, "delete failed")
+		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "delete failed")
 		return
 	}
 	if !found {

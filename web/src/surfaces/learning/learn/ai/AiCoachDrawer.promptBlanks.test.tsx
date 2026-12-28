@@ -66,6 +66,7 @@ describe('a blank that a prompt left in the message', () => {
       variables: [{ key: 'place', label: 'Place', optional: true }],
     });
     render(<AiCoachDrawer />);
+    await screen.findByRole('button', { name: 'Prompts' });
     fireEvent.change(message(), { target: { value: 'I use grid[[0]].' } });
     fireEvent.click(screen.getByRole('button', { name: 'Prompts' }));
     const library = await screen.findByRole('dialog', { name: 'Start from a prompt' });
@@ -92,6 +93,7 @@ describe('a blank that a prompt left in the message', () => {
 
   it('sends double brackets a person typed', async () => {
     render(<AiCoachDrawer />);
+    await screen.findByRole('button', { name: 'Prompts' });
     fireEvent.change(message(), { target: { value: 'Why is grid[[0]] slow? [[Place]]' } });
     send();
     await waitFor(() => expect(sent()).toEqual(['Why is grid[[0]] slow? [[Place]]']));
