@@ -24,6 +24,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	httptransport "github.com/LinearBits/linear-bits/internal/transport/http"
 	"github.com/LinearBits/linear-bits/realtime/hub"
+	"github.com/LinearBits/linear-bits/shared/logging"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
@@ -60,8 +61,9 @@ func run() error {
 	// workers started below are capturable, and the unset-DSN production
 	// warning fires at boot. Init is Once-guarded; the later call is a no-op.
 	observability.Init()
-	slog.SetDefault(slog.New(observability.NewSentryHandler(jsonHandler)))
+	slog.SetDefault(slog.New(logging.NewContextAttrsHandler(logging.NewRedactingHandler(observability.NewSentryHandler(jsonHandler)))))
 	safe.SetPanicHandler(func(ctx context.Context, name string, recovered any, stack []byte) {
+		observability.CapturePanic(recovered, map[string]string{"goroutine": name})
 		slog.ErrorContext(ctx, "recovered goroutine panic",
 			"goroutine", name,
 			"panic", recovered,

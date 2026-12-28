@@ -6,14 +6,11 @@ package server
 import (
 	"bufio"
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net"
 	"net/http"
 	"runtime/debug"
-	"strconv"
 	"strings"
 	"time"
 
@@ -26,6 +23,7 @@ import (
 	"github.com/LinearBits/linear-bits/realtime/hub"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/logging"
 )
 
 // Handler returns the HTTP handler serving /ws, /new, health probes, /api/* and /.
@@ -155,7 +153,7 @@ func HandlerWithMedia(
 	if outerWrap != nil {
 		root = outerWrap(root)
 	}
-	globalMux := requestLogger(recoverPanic(observability.DefaultStatusCounter.Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root)))))
+	globalMux := logging.RequestIDMiddleware(false)(requestLogger(recoverPanic(observability.DefaultStatusCounter.Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root))))))
 	return policy.uploadReadDeadline(globalMux)
 }
 
@@ -230,9 +228,12 @@ func recoverPanic(next http.Handler) http.Handler {
 				if err == http.ErrAbortHandler { //nolint:errorlint // sentinel compare on a recover() value
 					panic(err)
 				}
-				requestID := r.Header.Get("X-Request-ID")
+				requestID := logging.RequestIDFromContext(r.Context())
+				if requestID == "" {
+					requestID = r.Header.Get(logging.RequestIDHeader)
+				}
 				route := observability.RequestRoute(r)
-				slog.Error("panic recovered", "error", err, "route", route, "request_id", requestID, "stack", string(debug.Stack()))
+				slog.ErrorContext(r.Context(), "panic recovered", "error", err, "route", route, "request_id", requestID, "stack", string(debug.Stack()))
 				// Recovering keeps the process up but also hides the crash from
 				// everything except the log; report it before answering.
 				observability.CapturePanic(err, map[string]string{
@@ -248,7 +249,7 @@ func recoverPanic(next http.Handler) http.Handler {
 					// complete answer (and a cacheable one). Abort it instead.
 					panic(http.ErrAbortHandler)
 				}
-				httputil.WriteErr(w, http.StatusInternalServerError, "internal server error")
+				httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "internal_error", "internal server error")
 			}
 		}()
 		next.ServeHTTP(w, r)
@@ -259,8 +260,8 @@ func isWebSocketUpgrade(r *http.Request) bool {
 	return observability.IsWebSocketUpgrade(r)
 }
 
-// logRecorder captures the status line for the request log. Never wraps a
-// WebSocket upgrade — a ResponseWriter that hides Hijack breaks it (G005).
+// logRecorder captures the status line for the request log while forwarding
+// http.Flusher and http.Hijacker so SSE and WebSocket upgrades continue to work.
 type logRecorder struct {
 	http.ResponseWriter
 	status int
@@ -297,24 +298,33 @@ func (l *logRecorder) Hijack() (net.Conn, *bufio.ReadWriter, error) {
 func requestLogger(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
-		requestID := newRequestID()
+		ctx := r.Context()
+		requestID := logging.RequestIDFromContext(ctx)
+		if requestID == "" {
+			requestID = logging.NewRequestID()
+			ctx = logging.WithRequestID(ctx, requestID)
+		}
+		if logging.ScopeFromContext(ctx) == "" {
+			ctx = logging.WithScope(ctx, "core")
+		}
+		r = r.WithContext(ctx)
 		r.Header.Del(observability.RoutePatternHeader)
-		r.Header.Set("X-Request-ID", requestID)
-		w.Header().Set("X-Request-ID", requestID)
+		r.Header.Set(logging.RequestIDHeader, requestID)
+		w.Header().Set(logging.RequestIDHeader, requestID)
 		if isWebSocketUpgrade(r) {
 			rec := &logRecorder{ResponseWriter: w}
 			next.ServeHTTP(rec, r)
 			if rec.status >= http.StatusBadRequest {
-				slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", rec.status, "duration", time.Since(start).String())
+				slog.InfoContext(r.Context(), "request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", rec.status, "duration", time.Since(start).String())
 				return
 			}
-			slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "duration", time.Since(start).String())
+			slog.InfoContext(r.Context(), "request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "duration", time.Since(start).String())
 			return
 		}
 		rec := &logRecorder{ResponseWriter: w}
 		next.ServeHTTP(rec, r)
 		if errors.Is(r.Context().Err(), context.Canceled) {
-			slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", 499, "outcome", "canceled", "duration", time.Since(start).String())
+			slog.InfoContext(r.Context(), "request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", 499, "outcome", "canceled", "duration", time.Since(start).String())
 			return
 		}
 		if rec.status == 0 {
@@ -328,7 +338,7 @@ func requestLogger(next http.Handler) http.Handler {
 		}
 		// Status makes 5xx greppable in Railway logs, which are the only error
 		// surface when no Sentry DSN is configured.
-		slog.Info("request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", rec.status, "duration", time.Since(start).String())
+		slog.InfoContext(r.Context(), "request", "method", r.Method, "route", observability.RequestRoute(r), "request_id", requestID, "status", rec.status, "duration", time.Since(start).String())
 	})
 }
 
@@ -342,12 +352,4 @@ func isERPOwnedPath(path string) bool {
 		path == "/openapi.json" ||
 		path == "/docs" || strings.HasPrefix(path, "/docs/") ||
 		path == "/workerz" || path == "/startupz"
-}
-
-func newRequestID() string {
-	var value [12]byte
-	if _, err := rand.Read(value[:]); err == nil {
-		return hex.EncodeToString(value[:])
-	}
-	return strconv.FormatInt(time.Now().UnixNano(), 36)
 }

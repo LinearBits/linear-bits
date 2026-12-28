@@ -17,6 +17,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/clientip"
+	sharedhttputil "github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/netguard"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
@@ -32,6 +33,12 @@ func (r *Relay) Upstream() string {
 	return r.upstream
 }
 
+type collabNotReadyResponse struct {
+	Status string `json:"status"`
+	OK     bool   `json:"ok"`
+	Collab string `json:"collab"`
+}
+
 // Mount serves /collab from the child and fails /readyz while the child is down.
 func (r *Relay) Mount(next http.Handler) http.Handler {
 	if r == nil {
@@ -43,7 +50,7 @@ func (r *Relay) Mount(next http.Handler) http.Handler {
 			proxy := r.proxy
 			r.mu.Unlock()
 			if proxy == nil {
-				http.Error(w, "collab relay unavailable", http.StatusBadGateway)
+				sharedhttputil.WriteErrForRequest(w, req, http.StatusBadGateway, "collab_unavailable", "collab relay unavailable")
 				return
 			}
 			proxy.ServeHTTP(w, req)
@@ -51,9 +58,11 @@ func (r *Relay) Mount(next http.Handler) http.Handler {
 		}
 		if req.URL.Path == "/readyz" && (req.Method == http.MethodGet || req.Method == http.MethodHead) {
 			if err := r.Healthy(req.Context()); err != nil {
-				w.Header().Set("Content-Type", "application/json; charset=utf-8")
-				w.WriteHeader(http.StatusServiceUnavailable)
-				fmt.Fprintf(w, `{"status":"not_ready","ok":false,"collab":"unavailable"}`+"\n")
+				sharedhttputil.WriteJSON(w, http.StatusServiceUnavailable, collabNotReadyResponse{
+					Status: "not_ready",
+					OK:     false,
+					Collab: "unavailable",
+				})
 				return
 			}
 		}
@@ -242,8 +251,8 @@ func newProxy(upstream string) http.Handler {
 				pr.Out.Header.Set("X-Forwarded-For", addr)
 			}
 		},
-		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, _ error) {
-			http.Error(w, "collab relay unavailable", http.StatusBadGateway)
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, _ error) {
+			sharedhttputil.WriteErrForRequest(w, r, http.StatusBadGateway, "collab_unavailable", "collab relay unavailable")
 		},
 	}
 }

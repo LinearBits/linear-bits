@@ -5,6 +5,8 @@ import (
 	"crypto/subtle"
 	"net/http"
 	"strings"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 const HeaderName = "X-Linear-Asset-Token"
@@ -17,12 +19,12 @@ func Middleware(expectedToken string) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if expectedToken == "" {
-				http.Error(w, `{"error":"service token not configured"}`, http.StatusInternalServerError)
+				httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "service_token_unconfigured", "service token not configured")
 				return
 			}
 			got := strings.TrimSpace(r.Header.Get(HeaderName))
 			if got == "" || subtle.ConstantTimeCompare([]byte(got), []byte(expectedToken)) != 1 {
-				http.Error(w, `{"error":"unauthorized"}`, http.StatusUnauthorized)
+				httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "unauthorized", "unauthorized")
 				return
 			}
 			next.ServeHTTP(w, r)
@@ -35,7 +37,7 @@ func TenantScope(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		tenant := strings.TrimSpace(r.Header.Get(TenantHeaderName))
 		if tenant == "" {
-			http.Error(w, `{"error":"tenant header required"}`, http.StatusBadRequest)
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "tenant_header_required", "tenant header required")
 			return
 		}
 		// "public" and "private" are the service's own scope prefixes. A tenant
@@ -43,7 +45,7 @@ func TenantScope(next http.Handler) http.Handler {
 		// read private objects without a signed URL.
 		reserved := strings.EqualFold(tenant, "public") || strings.EqualFold(tenant, "private")
 		if reserved || strings.Contains(tenant, "/") || strings.Contains(tenant, "..") || tenant == "." {
-			http.Error(w, `{"error":"invalid tenant"}`, http.StatusBadRequest)
+			httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "invalid_tenant", "invalid tenant")
 			return
 		}
 		ctx := context.WithValue(r.Context(), tenantContextKey{}, tenant)

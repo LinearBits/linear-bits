@@ -147,8 +147,7 @@ func (h *Handler) handleMemberYouTubeScripts(w http.ResponseWriter, r *http.Requ
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "studio scripts unavailable")
 		return
 	}
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(items)
+	httputil.WriteJSON(w, http.StatusOK, items)
 }
 
 func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Request) {
@@ -198,8 +197,7 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 			httputil.LogAndWriteErrForRequest(w, r, err, http.StatusServiceUnavailable, "script could not be saved")
 			return
 		}
-		w.Header().Set("Content-Type", "application/json")
-		_ = json.NewEncoder(w).Encode(memberYouTubeRecord{Script: input.Script, Revision: next})
+		httputil.WriteJSON(w, http.StatusOK, memberYouTubeRecord{Script: input.Script, Revision: next})
 		return
 	}
 	if len(input.Script) != 0 || input.Revision < 1 {
