@@ -29,6 +29,17 @@ export function parseQuizChoiceLabel(label: string): ParsedQuizChoiceLabel {
   return { headline, detail };
 }
 
+/** True when two or more choices collapse to the same pre-reveal headline. */
+export function hasDuplicateQuizChoiceHeadlines(labels: readonly string[]): boolean {
+  const seen = new Set<string>();
+  for (const label of labels) {
+    const { headline } = parseQuizChoiceLabel(label);
+    if (seen.has(headline)) return true;
+    seen.add(headline);
+  }
+  return false;
+}
+
 /** One whole bound, nested parens included ("O(max(m, n))", "O(k · C(n, k))"). */
 export function isComplexityHeadline(s: string): boolean {
   const t = s.trim();

@@ -13,6 +13,7 @@ import type { Item } from '@/content/types';
 import type { CheckpointDef } from '@/content/checkpoints/types';
 import type { CheckpointResult, drawQuestions } from '@/lib/quiz/checkpoint';
 import { QuizChoiceLabel } from '@/components/shared/QuizChoiceLabel';
+import { hasDuplicateQuizChoiceHeadlines } from '@/lib/quiz';
 import { QuizCodeBlock } from '@/components/shared/QuizCodeBlock';
 import type { AiCoachPanelProps } from '@/surfaces/learning/learn/ai/AiCoachPanel';
 import { AiCoachPopover } from '@/surfaces/learning/learn/ai/AiCoachPopover';
@@ -267,30 +268,42 @@ export function CheckpointQuestionForm({
           <QuizCodeBlock code={question.promptCode} language={question.language} size="prompt" />
         ) : null}
         <div className="checkpoint-choices">
-          {question.choices.map((choice, choiceIndex) => {
-            const selected = answers[index] === choiceIndex;
-            return (
-              <label
-                key={choiceIndex}
-                className={cn('checkpoint-choice', selected && 'checkpoint-choice--selected')}
-              >
-                <input
-                  type="radio"
-                  name={groupName}
-                  value={choiceIndex}
-                  checked={selected}
-                  onChange={() => onPick(choiceIndex)}
-                />
-                <span className="min-w-0 flex-1">
-                  <QuizChoiceLabel label={choice.label} showDetail={answers[index] != null} />
-                  {choice.code?.trim() ? (
-                    <QuizCodeBlock code={choice.code} language={question.language} size="choice" />
-                  ) : null}
-                </span>
-                <ArrowRightIcon aria-hidden="true" />
-              </label>
+          {(() => {
+            const showChoiceDetail = hasDuplicateQuizChoiceHeadlines(
+              question.choices.map((item) => item.label),
             );
-          })}
+            return question.choices.map((choice, choiceIndex) => {
+              const selected = answers[index] === choiceIndex;
+              return (
+                <label
+                  key={choiceIndex}
+                  className={cn('checkpoint-choice', selected && 'checkpoint-choice--selected')}
+                >
+                  <input
+                    type="radio"
+                    name={groupName}
+                    value={choiceIndex}
+                    checked={selected}
+                    onChange={() => onPick(choiceIndex)}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <QuizChoiceLabel
+                      label={choice.label}
+                      showDetail={answers[index] != null || showChoiceDetail}
+                    />
+                    {choice.code?.trim() ? (
+                      <QuizCodeBlock
+                        code={choice.code}
+                        language={question.language}
+                        size="choice"
+                      />
+                    ) : null}
+                  </span>
+                  <ArrowRightIcon aria-hidden="true" />
+                </label>
+              );
+            });
+          })()}
         </div>
       </fieldset>
 

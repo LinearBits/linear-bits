@@ -1,5 +1,10 @@
 // Presentation and validation.
-export { isCodeHeadline, isComplexityHeadline, parseQuizChoiceLabel } from './quizChoiceFormat';
+export {
+  hasDuplicateQuizChoiceHeadlines,
+  isCodeHeadline,
+  isComplexityHeadline,
+  parseQuizChoiceLabel,
+} from './quizChoiceFormat';
 export { QUIZ_CORRECT_MS, QUIZ_WRONG_MS } from './quizConstants';
 export { COMPLEXITY_POOL, formatComplexityChoice } from './complexityHints';
 

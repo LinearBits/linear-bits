@@ -144,6 +144,31 @@ describe('NotebookQuiz', () => {
     expect(screen.getByTestId('nb-quiz-streak').textContent).toBe('1 in a row');
   });
 
+  it('reveals distinguishing details before selection when choice headlines would collide', () => {
+    const colliding: NotebookQuizQuestion[] = [
+      {
+        prompt:
+          'Two counters: `a = make_counter(0)` and `b = make_counter(0)`. Do they share state?',
+        choices: [
+          'No — each factory call creates a fresh total for its own add',
+          'Yes — nonlocal makes total global',
+          'Yes — closures share captured names by default',
+          'Only if both are called on the same line',
+        ],
+        answerIndex: 0,
+        explanation:
+          'Each make_counter call builds a new scope; each returned add drags its own along.',
+      },
+    ];
+    render(<NotebookQuiz questions={colliding} />);
+    const radios = screen.getAllByRole('radio');
+    expect(radios).toHaveLength(4);
+    expect(screen.getByText('nonlocal makes total global')).toBeTruthy();
+    expect(screen.getByText('closures share captured names by default')).toBeTruthy();
+    const visibleLabels = radios.map((radio) => radio.textContent?.trim());
+    expect(new Set(visibleLabels).size).toBe(4);
+  });
+
   it('marks a wrong pick, reveals the right one, and warns the run resets', () => {
     const { container } = render(<NotebookQuiz questions={QUESTIONS} />);
     answerFirst(false);

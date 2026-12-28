@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  hasDuplicateQuizChoiceHeadlines,
   isCodeHeadline,
   isComplexityHeadline,
   parseQuizChoiceLabel,
@@ -23,6 +24,29 @@ describe('parseQuizChoiceLabel', () => {
       headline: '(i - 1) / 2',
       detail: 'parent index formula',
     });
+  });
+});
+
+describe('hasDuplicateQuizChoiceHeadlines', () => {
+  it('detects choices whose em-dash headlines collide before reveal', () => {
+    expect(
+      hasDuplicateQuizChoiceHeadlines([
+        'No — each factory call creates a fresh total for its own add',
+        'Yes — nonlocal makes total global',
+        'Yes — closures share captured names by default',
+        'Only if both are called on the same line',
+      ]),
+    ).toBe(true);
+  });
+
+  it('returns false when all headlines are distinct (including case-sensitive answers)', () => {
+    expect(
+      hasDuplicateQuizChoiceHeadlines([
+        'package main — declares an executable package',
+        'import "fmt" — imports formatting helpers',
+      ]),
+    ).toBe(false);
+    expect(hasDuplicateQuizChoiceHeadlines(['ready=true', 'ready=True', 'ready=1'])).toBe(false);
   });
 });
 
