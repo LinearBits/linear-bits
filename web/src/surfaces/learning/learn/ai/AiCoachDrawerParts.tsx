@@ -80,7 +80,7 @@ export function AiCoachDrawerComposer({
           {enabled === false
             ? 'AI Coach is currently unavailable.'
             : 'Checking AI Coach availability…'}
-          <button type="button" onClick={onRetry} className="text-accent underline">
+          <button tabIndex={0} type="button" onClick={onRetry} className="text-accent underline">
             Check again
           </button>
         </div>

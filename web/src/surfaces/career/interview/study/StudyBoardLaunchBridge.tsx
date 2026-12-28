@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ArrowRightIcon, Loader2Icon, RotateCcwIcon } from 'lucide-react';
 import { useCanvasCollab } from '@/surfaces/collaboration/collab/CanvasCollabProvider';
@@ -115,7 +115,7 @@ export function StudyBoardLaunchBridge() {
   }, [runtime]);
   // The card covers the page: Esc is always a way back to the board behind it.
   const failed = !!title && !loading && !!error;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!failed) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
