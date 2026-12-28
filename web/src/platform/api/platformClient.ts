@@ -24,6 +24,9 @@ import {
   buildGetDedupeKey,
   failureDetails,
   refusalDetails,
+  refusalFields,
+  refusalMessage,
+  refusalRequestId,
   requestDeadlineMs,
   requestTerminationReason,
   retryAfterHeaderMs,
@@ -253,6 +256,8 @@ export type PlatformResult<T> =
       usageLimit?: UsageLimitDenial;
       retryAfterMs?: number;
       code?: string;
+      requestId?: string;
+      fields?: Record<string, unknown>;
     };
 
 function audienceChangedResult<T>(): PlatformResult<T> {
@@ -345,10 +350,12 @@ async function performPlatformFetchResultInner<T>(
         if (audienceChanged()) return audienceChangedResult();
         const error = isServerFailureStatus(res.status)
           ? SERVER_ERROR_MESSAGE
-          : (body?.error ?? `Request failed (${res.status})`);
+          : (refusalMessage(body) ?? `Request failed (${res.status})`);
         const details = refusalDetails(body);
         const usageLimit = parseUsageLimitDenial(res.status, body);
         const retryAfterMs = res.status === 429 ? retryAfterHeaderMs(res) : undefined;
+        const requestId = refusalRequestId(body);
+        const fields = refusalFields(body);
         reportRequestFailure(path, method, res.status, null, state);
         if (
           path !== '/api/auth/me' &&
@@ -365,6 +372,8 @@ async function performPlatformFetchResultInner<T>(
           ...(usageLimit ? { usageLimit } : {}),
           ...(retryAfterMs !== undefined ? { retryAfterMs } : {}),
           ...(typeof body?.code === 'string' && body.code ? { code: body.code } : {}),
+          ...(requestId ? { requestId } : {}),
+          ...(fields ? { fields } : {}),
         };
       }
       const text = await res.text();

@@ -318,6 +318,37 @@ describe('platform/api/platformClient', () => {
     ).resolves.toMatchObject({ ok: false, status: 409, code: 'content-version-stale' });
   });
 
+  it('reads top-level RFC 7807 Problem detail, code, fields, and request_id', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            type: 'https://linearbits.com/errors/validation_error',
+            title: 'Unprocessable Entity',
+            status: 422,
+            detail: 'display name is required',
+            code: 'validation_error',
+            fields: { display_name: 'required' },
+            request_id: 'req-learn-422',
+          }),
+          { status: 422, headers: { 'Content-Type': 'application/problem+json' } },
+        ),
+      ),
+    );
+
+    await expect(
+      platformFetchResult('/api/profiles/me', { method: 'PATCH', body: '{}' }),
+    ).resolves.toEqual({
+      ok: false,
+      status: 422,
+      error: 'display name is required',
+      code: 'validation_error',
+      fields: { display_name: 'required' },
+      requestId: 'req-learn-422',
+    });
+  });
+
   it('cancels a retryable response body before issuing the next GET', async () => {
     const cancel = vi.fn();
     const response = new Response(new ReadableStream({ cancel }), {

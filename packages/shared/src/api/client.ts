@@ -60,6 +60,16 @@ export type FetchResult<T> =
   | { ok: true; status: number; data: T }
   | { ok: false; status: number; error: string };
 
+type ErrorBody = { detail?: unknown; error?: unknown; title?: unknown };
+
+function readErrorBodyMessage(body: ErrorBody | null): string | undefined {
+  if (!body || typeof body !== 'object') return undefined;
+  for (const candidate of [body.detail, body.error, body.title]) {
+    if (typeof candidate === 'string' && candidate.trim() !== '') return candidate;
+  }
+  return undefined;
+}
+
 async function request<T>(
   path: string,
   init: RequestInit,
@@ -80,10 +90,10 @@ async function request<T>(
     }
     const text = await res.text();
     if (!res.ok) {
-      const body = parseJsonText<{ error?: string }>(text);
+      const body = parseJsonText<ErrorBody>(text);
       const error = isServerFailureStatus(res.status)
         ? SERVER_ERROR_MESSAGE
-        : (body?.error ?? `Request failed (${res.status})`);
+        : (readErrorBodyMessage(body) ?? `Request failed (${res.status})`);
       // Protected requests are hints; /me is already the authoritative check.
       if (
         path !== '/api/auth/me' &&

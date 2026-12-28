@@ -15,9 +15,20 @@ const READ_TIMEOUT_MS = 90_000;
 
 async function refusal(res: Response): Promise<string> {
   if (res.status === 401) return 'Sign in to upload a résumé.';
-  const body = (await res.json().catch(() => null)) as { error?: { message?: unknown } } | null;
-  const message = body?.error?.message;
-  if (typeof message === 'string' && message.trim()) {
+  const body = (await res.json().catch(() => null)) as {
+    detail?: unknown;
+    error?: { message?: unknown; detail?: unknown } | string;
+    title?: unknown;
+  } | null;
+  const nested = body?.error && typeof body.error === 'object' ? body.error : undefined;
+  const message = [
+    body?.detail,
+    typeof body?.error === 'string' ? body.error : undefined,
+    nested?.message,
+    nested?.detail,
+    body?.title,
+  ].find((value): value is string => typeof value === 'string' && value.trim() !== '');
+  if (message) {
     return message.charAt(0).toUpperCase() + message.slice(1);
   }
   return 'This résumé could not be read. Try again in a moment.';
