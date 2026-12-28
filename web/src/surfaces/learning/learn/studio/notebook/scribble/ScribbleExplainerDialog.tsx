@@ -91,11 +91,15 @@ export function ScribbleExplainerDialog({
   }
   const { steps } = explainer;
   const total = steps.length;
+  const singleStep = total <= 1;
   const current = Math.min(index, total - 1);
   const step = steps[current]!;
   const last = current === total - 1;
 
-  useFocusTrap(true, panelRef, { onEscape: onClose, initialFocusSelector: '.sx-nav__next' });
+  useFocusTrap(true, panelRef, {
+    onEscape: onClose,
+    initialFocusSelector: singleStep ? '.sx-dialog__close' : '.sx-nav__next',
+  });
   useBodyScrollLock(true);
 
   const go = useCallback(
@@ -125,7 +129,7 @@ export function ScribbleExplainerDialog({
   }, [current]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (singleStep || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as HTMLElement;
     if (target.closest('input, textarea, select, [contenteditable="true"]')) return;
     if (event.key === 'ArrowRight') go(current + 1);
@@ -165,6 +169,7 @@ export function ScribbleExplainerDialog({
           className="sx-dialog overview-book-spread"
           data-book-theme={appearance.theme}
           data-tone={step.tone}
+          data-single-step={singleStep ? 'true' : undefined}
           style={spreadStyle}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={onKeyDown}
@@ -217,62 +222,66 @@ export function ScribbleExplainerDialog({
             </ScribbleStepContext.Provider>
           </div>
 
-          <footer className="sx-dialog__foot">
-            <nav ref={trailRef} className="sx-trail" aria-label="Steps">
-              <ol>
-                {steps.map((entry, i) => {
-                  const state = i === current ? 'current' : i <= reached ? 'seen' : 'ahead';
-                  return (
-                    <li
-                      key={entry.id}
-                      className="sx-trail__stop"
-                      data-state={state}
-                      data-tone={entry.tone}
-                    >
-                      {i > 0 ? <TrailLink done={i <= reached} /> : null}
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        className="sx-trail__dot"
-                        aria-current={i === current ? 'step' : undefined}
-                        aria-label={`Step ${i + 1}: ${entry.label}`}
-                        title={entry.label}
-                        onClick={() => go(i)}
-                      >
-                        {i + 1}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
-            </nav>
-            <div className="sx-nav">
-              <button
-                tabIndex={0}
-                type="button"
-                className="sx-nav__btn sx-nav__back"
-                onClick={() => go(current - 1)}
-                disabled={current === 0}
-              >
-                ← Back
-              </button>
-              <p className="sx-nav__where" aria-hidden="true">
-                {step.label}
-              </p>
-              <button
-                tabIndex={0}
-                type="button"
-                className={cn('sx-nav__btn sx-nav__next', last && 'sx-nav__next--again')}
-                onClick={() => (last ? go(0) : go(current + 1))}
-              >
-                {last ? 'Start over ↺' : 'Next →'}
-              </button>
-            </div>
-          </footer>
+          {!singleStep ? (
+            <>
+              <footer className="sx-dialog__foot">
+                <nav ref={trailRef} className="sx-trail" aria-label="Steps">
+                  <ol>
+                    {steps.map((entry, i) => {
+                      const state = i === current ? 'current' : i <= reached ? 'seen' : 'ahead';
+                      return (
+                        <li
+                          key={entry.id}
+                          className="sx-trail__stop"
+                          data-state={state}
+                          data-tone={entry.tone}
+                        >
+                          {i > 0 ? <TrailLink done={i <= reached} /> : null}
+                          <button
+                            tabIndex={0}
+                            type="button"
+                            className="sx-trail__dot"
+                            aria-current={i === current ? 'step' : undefined}
+                            aria-label={`Step ${i + 1}: ${entry.label}`}
+                            title={entry.label}
+                            onClick={() => go(i)}
+                          >
+                            {i + 1}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </nav>
+                <div className="sx-nav">
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="sx-nav__btn sx-nav__back"
+                    onClick={() => go(current - 1)}
+                    disabled={current === 0}
+                  >
+                    ← Back
+                  </button>
+                  <p className="sx-nav__where" aria-hidden="true">
+                    {step.label}
+                  </p>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className={cn('sx-nav__btn sx-nav__next', last && 'sx-nav__next--again')}
+                    onClick={() => (last ? go(0) : go(current + 1))}
+                  >
+                    {last ? 'Start over ↺' : 'Next →'}
+                  </button>
+                </div>
+              </footer>
 
-          <p className="sr-only" aria-live="polite">
-            Step {current + 1} of {total}: {step.label}
-          </p>
+              <p className="sr-only" aria-live="polite">
+                Step {current + 1} of {total}: {step.label}
+              </p>
+            </>
+          ) : null}
         </div>
       </div>
     </div>,

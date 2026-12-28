@@ -1,9 +1,12 @@
 /** @vitest-environment happy-dom */
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { AuthContext } from '@/platform/session/authContext';
+import { lessonAnimationSpec } from '../lessonBookExtras';
 import { ScribbleExplainerDialog } from './ScribbleExplainerDialog';
 import { buildSpecExplainer } from './spec/buildSpecExplainer';
+import type { SpecStep } from './spec/scribbleSpec';
 import KNAPSACK from './specs/dynamic-programming/imp-63-0-1-knapsack';
 import TWO_SUM_SORTED from './specs/arrays/two-sum-sorted';
 import PER_INDEX from './specs/arrays/two-sum-sorted/per-index-complement-search';
@@ -24,6 +27,53 @@ function renderDialog() {
 }
 
 const heading = () => screen.getByRole('heading', { level: 3 }).textContent;
+
+const PROTOCOL_ANIMATION_STEP: SpecStep = {
+  id: 'animate',
+  label: 'One behavior, many',
+  title: 'Many record types answer one call',
+  tone: 'purple',
+  body: [
+    'A Protocol names a [[purple|behavior]] without naming a type. Here the behavior is **score**: any record that can answer it hands back a number.',
+    'Watch one report function accept a Result, a Counter and a Candidate. The types differ, yet each answers the same call. A Note with no score breaks the contract: a type checker flags it, and at runtime the call fails.',
+  ],
+  note: 'Depend on the smallest behavior you need; new record types then plug in without touching the caller.',
+  scene: {
+    kind: 'graph',
+    headline: 'report asks only for score',
+    nodes: [
+      { id: 'rep', x: 50, y: 12 },
+      { id: 'Res', x: 14, y: 78 },
+      { id: 'Note', x: 86, y: 78 },
+    ],
+    edges: [
+      { from: 'rep', to: 'Res' },
+      { from: 'rep', to: 'Note' },
+    ],
+    frames: [
+      { hint: 'report needs one thing from its input: a score behavior that returns a number.' },
+      { hint: 'A Result record (Ada, 9) has score, so report accepts it and reads 9.' },
+    ],
+  },
+};
+
+function renderSingleStepAnimation(onClose = vi.fn()) {
+  const spec = lessonAnimationSpec(
+    'python-micro-dataclass-protocol',
+    'Dataclasses store records and protocols name behavior',
+    PROTOCOL_ANIMATION_STEP,
+  );
+  render(
+    <ScribbleExplainerDialog
+      explainer={buildSpecExplainer(spec, { autoPlay: true })}
+      onClose={onClose}
+    />,
+  );
+  return {
+    onClose,
+    dialog: screen.getByRole('dialog', { name: 'Many record types answer one call' }),
+  };
+}
 
 describe('ScribbleExplainerDialog', () => {
   afterEach(() => {
@@ -173,5 +223,102 @@ describe('ScribbleExplainerDialog', () => {
       KNAPSACK.itemId,
       expect.any(AbortSignal),
     );
+  });
+
+  it('omits the redundant multi-step footer and counter on single-step lesson animations', () => {
+    const { onClose, dialog } = renderSingleStepAnimation();
+    expect(dialog.getAttribute('data-single-step')).toBe('true');
+    expect(dialog.querySelector('.sx-dialog__foot')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Steps' })).toBeNull();
+    expect(dialog.querySelector('.sx-caption__count')).toBeNull();
+
+    expect(document.activeElement).toBe(
+      within(dialog).getByRole('button', { name: 'Close the doodle explainer' }),
+    );
+    expect(within(dialog).getByRole('button', { name: 'Next move' })).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: /Stop/ })).toBeTruthy();
+    expect(within(dialog).getByRole('complementary', { name: 'Remember' }).textContent).toContain(
+      'Depend on the smallest behavior you need',
+    );
+
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [795, 486],
+    [960, 486],
+  ])(
+    'keeps single-step and multi-step dialogs bounded, scrollable and compacted at %i × %i',
+    (width, height) => {
+      const { happyDOM } = window as unknown as import('happy-dom').Window;
+      const original = { width: window.innerWidth, height: window.innerHeight };
+      const style = document.createElement('style');
+      style.textContent = readFileSync(import.meta.dirname + '/scribble-explainer.css', 'utf8');
+      try {
+        happyDOM.setViewport({ width, height });
+        document.head.append(style);
+
+        const single = renderSingleStepAnimation();
+        const scrim = screen.getByTestId('scribble-explainer-dialog');
+        const shell = single.dialog.parentElement!;
+        const body = single.dialog.querySelector<HTMLElement>('.sx-dialog__body')!;
+        const tape = single.dialog.querySelector<HTMLElement>('.sx-dialog__tape')!;
+        const scene = single.dialog.querySelector<SVGElement>('.sx-scene')!;
+        const note = single.dialog.querySelector<HTMLElement>('.sx-note')!;
+
+        expect(getComputedStyle(scrim).gridTemplateRows).toBe('minmax(0, 1fr)');
+        expect(getComputedStyle(scrim).gridTemplateColumns).toBe('minmax(0, 1fr)');
+        expect(getComputedStyle(shell).minHeight).toMatch(/^0(?:px)?$/);
+        expect(getComputedStyle(shell).maxHeight).toBe('min(896px, 100%)');
+        expect(getComputedStyle(single.dialog).height).toBe('100%');
+        expect(getComputedStyle(single.dialog).maxHeight).toBe('100%');
+        expect(getComputedStyle(body).overflowY).toBe('auto');
+        expect(getComputedStyle(body).overflowX).toBe('hidden');
+        expect(getComputedStyle(body).minHeight).toMatch(/^0(?:px)?$/);
+        expect(getComputedStyle(tape).display).toBe('none');
+        expect(getComputedStyle(scene).maxHeight).toBe(
+          width <= 860 ? 'min(288px, 42dvh)' : 'calc(100dvh - 120px)',
+        );
+        expect(parseFloat(getComputedStyle(note).paddingTop)).toBeCloseTo(10.4, 1);
+
+        cleanup();
+
+        const multi = renderDialog();
+        const multiBody = multi.dialog.querySelector<HTMLElement>('.sx-dialog__body')!;
+        const multiFoot = multi.dialog.querySelector<HTMLElement>('.sx-dialog__foot')!;
+        const multiScene = multi.dialog.querySelector<SVGElement>('.sx-scene')!;
+        const nextBtn = within(multiFoot).getByRole('button', { name: 'Next →' });
+        expect(getComputedStyle(multiBody).overflowY).toBe('auto');
+        expect(getComputedStyle(multiBody).overflowX).toBe('hidden');
+        expect(getComputedStyle(multiScene).maxHeight).toBe(
+          width <= 860 ? 'min(288px, 42dvh)' : 'calc(100dvh - 176px)',
+        );
+        expect(parseFloat(getComputedStyle(nextBtn).minHeight)).toBeCloseTo(32.8, 1);
+      } finally {
+        style.remove();
+        happyDOM.setViewport(original);
+      }
+    },
+  );
+
+  it('preserves full-height desktop proportions at 1280 × 800', () => {
+    const { happyDOM } = window as unknown as import('happy-dom').Window;
+    const original = { width: window.innerWidth, height: window.innerHeight };
+    const style = document.createElement('style');
+    style.textContent = readFileSync(import.meta.dirname + '/scribble-explainer.css', 'utf8');
+    try {
+      happyDOM.setViewport({ width: 1280, height: 800 });
+      document.head.append(style);
+
+      const { dialog } = renderSingleStepAnimation();
+      const tape = dialog.querySelector<HTMLElement>('.sx-dialog__tape')!;
+      const note = dialog.querySelector<HTMLElement>('.sx-note')!;
+      expect(getComputedStyle(tape).display).not.toBe('none');
+      expect(parseFloat(getComputedStyle(note).paddingTop)).toBeCloseTo(15.2, 1);
+    } finally {
+      style.remove();
+      happyDOM.setViewport(original);
+    }
   });
 });
