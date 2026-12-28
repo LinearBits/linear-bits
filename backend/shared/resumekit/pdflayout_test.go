@@ -2,6 +2,7 @@ package resumekit
 
 import (
 	"encoding/json"
+	"errors"
 	"math"
 	"strings"
 	"testing"
@@ -85,7 +86,7 @@ func TestExtractPDFLayoutRefusesEncryptedAndForeignFiles(t *testing.T) {
 	if _, err := ExtractPDFLayout([]byte("not a pdf")); err == nil {
 		t.Fatal("non-PDF accepted")
 	}
-	if _, err := ExtractPDFLayout([]byte("%PDF-1.7\n1 0 obj << /Encrypt 2 0 R >> endobj")); err != ErrEncryptedDocument {
+	if _, err := ExtractPDFLayout([]byte("%PDF-1.7\n1 0 obj << /Encrypt 2 0 R >> endobj")); !errors.Is(err, ErrEncryptedDocument) {
 		t.Fatalf("encrypted err = %v", err)
 	}
 	if _, err := ExtractPDFLayout([]byte("%PDF-1.7\n%%EOF")); err == nil {

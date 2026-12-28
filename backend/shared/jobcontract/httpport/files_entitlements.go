@@ -1,0 +1,150 @@
+package httpport
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"strconv"
+	"time"
+
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
+)
+
+// UpsertResumeOriginalFile stores/updates resume original metadata in Core Identity.
+func (c *Client) UpsertResumeOriginalFile(ctx context.Context, file jobcontract.UserFile) (string, error) {
+	var out struct {
+		ID string `json:"id"`
+	}
+	_, err := c.doJSON(ctx, http.MethodPut, "/api/internal/v1/user-files/resume-original", file, &out)
+	return out.ID, err
+}
+
+// GetUserFileByIDAndOwner fetches user file metadata owned by ownerID.
+func (c *Client) GetUserFileByIDAndOwner(ctx context.Context, fileID, ownerID string) (*jobcontract.UserFile, error) {
+	var out jobcontract.UserFile
+	status, err := c.doJSON(ctx, http.MethodGet, "/api/internal/v1/user-files/"+url.PathEscape(fileID)+"?owner_id="+url.QueryEscape(ownerID), nil, &out)
+	if status == http.StatusNotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// DeleteUserFile deletes a user file metadata row owned by ownerID.
+func (c *Client) DeleteUserFile(ctx context.Context, fileID, ownerID string) error {
+	_, err := c.doJSON(ctx, http.MethodDelete, "/api/internal/v1/user-files/"+url.PathEscape(fileID)+"?owner_id="+url.QueryEscape(ownerID), nil, nil)
+	return err
+}
+
+// DeleteUserFileReturningKey deletes a user file and returns its storage key.
+func (c *Client) DeleteUserFileReturningKey(ctx context.Context, fileID, ownerID string) (string, bool, error) {
+	var out struct {
+		StorageKey string `json:"storage_key"`
+		Deleted    bool   `json:"deleted"`
+	}
+	status, err := c.doJSON(ctx, http.MethodDelete, "/api/internal/v1/user-files/"+url.PathEscape(fileID)+"?owner_id="+url.QueryEscape(ownerID), nil, &out)
+	if status == http.StatusNotFound {
+		return "", false, nil
+	}
+	return out.StorageKey, out.Deleted, err
+}
+
+// ListUserFileKeysByOwner lists object keys owned by ownerID.
+func (c *Client) ListUserFileKeysByOwner(ctx context.Context, ownerID string) ([]string, error) {
+	var out []string
+	_, err := c.doJSON(ctx, http.MethodGet, "/api/internal/v1/user-files?owner_id="+url.QueryEscape(ownerID), nil, &out)
+	return out, err
+}
+
+// ListUserFilesByPurposeBefore lists expired user files for background cleanup.
+func (c *Client) ListUserFilesByPurposeBefore(ctx context.Context, purpose string, before time.Time, afterID string, limit int) ([]jobcontract.UserFile, error) {
+	q := url.Values{
+		"purpose":  {purpose},
+		"before":   {before.UTC().Format(time.RFC3339)},
+		"after_id": {afterID},
+		"limit":    {strconv.Itoa(limit)},
+	}
+	var out []jobcontract.UserFile
+	_, err := c.doJSON(ctx, http.MethodGet, "/api/internal/v1/user-files/expired?"+q.Encode(), nil, &out)
+	return out, err
+}
+
+// PurgeExpiredUserFile deletes one expired user file row idempotently.
+func (c *Client) PurgeExpiredUserFile(ctx context.Context, fileID, purpose string, before time.Time) (bool, error) {
+	var out struct {
+		Purged bool `json:"purged"`
+	}
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/user-files/"+url.PathEscape(fileID)+"/purge", map[string]any{
+		"purpose": purpose,
+		"before":  before.UTC().Format(time.RFC3339),
+	}, &out)
+	return out.Purged, err
+}
+
+// CheckEntitlement evaluates an entitlement flag via Core Platform.
+func (c *Client) CheckEntitlement(ctx context.Context, opts jobcontract.ResolveOptions, flag string) (int, string, error) {
+	var out struct {
+		Status  int    `json:"status"`
+		Message string `json:"message"`
+	}
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/entitlements/require", map[string]any{
+		"opts": opts,
+		"flag": flag,
+	}, &out)
+	return out.Status, out.Message, err
+}
+
+// AllowanceFor fetches the caller's metered allowance from Core Platform.
+func (c *Client) AllowanceFor(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, now time.Time) (jobcontract.Allowance, bool, error) {
+	var out struct {
+		Allowance jobcontract.Allowance `json:"allowance"`
+		Found     bool                  `json:"found"`
+	}
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/entitlements/allowance", map[string]any{
+		"opts":      opts,
+		"meter_key": meterKey,
+		"now":       now.UTC().Format(time.RFC3339Nano),
+	}, &out)
+	return out.Allowance, out.Found, err
+}
+
+// SpendAllowance debits a metered allowance via Core Platform.
+func (c *Client) SpendAllowance(ctx context.Context, opts jobcontract.ResolveOptions, meterKey string, amount int, reason, spendRef string, now time.Time) (jobcontract.Allowance, bool, bool, error) {
+	var out struct {
+		Allowance jobcontract.Allowance `json:"allowance"`
+		Allowed   bool                  `json:"allowed"`
+		Replayed  bool                  `json:"replayed"`
+	}
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/entitlements/spend", map[string]any{
+		"opts":      opts,
+		"meter_key": meterKey,
+		"amount":    amount,
+		"reason":    reason,
+		"spend_ref": spendRef,
+		"now":       now.UTC().Format(time.RFC3339Nano),
+	}, &out)
+	return out.Allowance, out.Allowed, out.Replayed, err
+}
+
+// Refund refunds a metered allowance via Core Platform.
+func (c *Client) Refund(ctx context.Context, profileID, meterKey string, amount int, reason, refID string) (int, error) {
+	var out struct {
+		Balance int `json:"balance"`
+	}
+	_, err := c.doJSON(ctx, http.MethodPost, "/api/internal/v1/entitlements/refund", map[string]any{
+		"profile_id": profileID,
+		"meter_key":  meterKey,
+		"amount":     amount,
+		"reason":     reason,
+		"ref_id":     refID,
+	}, &out)
+	return out.Balance, err
+}
+
+var (
+	_ jobcontract.ProfileLookupPort    = (*Client)(nil)
+	_ jobcontract.UserFileStorePort    = (*Client)(nil)
+	_ jobcontract.LearningEvidencePort = (*Client)(nil)
+)

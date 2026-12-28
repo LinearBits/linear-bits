@@ -3,6 +3,7 @@ package httputil
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,27 +11,54 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"github.com/LinearBits/linear-bits/shared/logging"
 )
 
-func TestWriteClientErrReflectsCuratedMessage(t *testing.T) {
+func TestWriteClientErrMasksUntaggedErrors(t *testing.T) {
 	w := httptest.NewRecorder()
-	WriteClientErr(w, errors.New("please provide a valid email"), http.StatusBadRequest, "invalid request")
+	WriteClientErr(w, errors.New("unexpected third-party sdk error"), http.StatusBadRequest, "invalid request")
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d", w.Code)
 	}
-	if !strings.Contains(w.Body.String(), "please provide a valid email") {
-		t.Fatalf("body = %q", w.Body.String())
+	var p Problem
+	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil {
+		t.Fatalf("unmarshal problem: %v (%s)", err, w.Body.String())
+	}
+	if p.Detail != "invalid request" || p.Error != "invalid request" || p.Code != "bad_request" {
+		t.Fatalf("unexpected problem: %+v", p)
+	}
+	if strings.Contains(w.Body.String(), "third-party") {
+		t.Fatalf("leaked untagged error: %q", w.Body.String())
 	}
 }
 
-func TestWriteClientErrHidesInternal(t *testing.T) {
+func TestWriteClientErrAllowsExplicitClientError(t *testing.T) {
 	w := httptest.NewRecorder()
-	WriteClientErr(w, errors.New("pq: duplicate key value violates unique constraint"), http.StatusBadRequest, "invalid request")
-	if !strings.Contains(w.Body.String(), "invalid request") {
-		t.Fatalf("body = %q, want public message", w.Body.String())
+	req := httptest.NewRequest(http.MethodPost, "/api/items", nil)
+	req = req.WithContext(logging.WithRequestID(req.Context(), "req-abc"))
+	WriteClientErrForRequest(
+		w,
+		req,
+		NewCodedClientError(http.StatusUnprocessableEntity, "invalid_email", "please provide a valid email", map[string]any{"email": "must include @"}),
+		http.StatusBadRequest,
+		"invalid request",
+	)
+	if w.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("status = %d, want 422", w.Code)
 	}
-	if strings.Contains(w.Body.String(), "pq:") {
-		t.Fatalf("leaked internal error: %q", w.Body.String())
+	if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/problem+json") {
+		t.Fatalf("Content-Type = %q", ct)
+	}
+	var p Problem
+	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil {
+		t.Fatalf("unmarshal problem: %v", err)
+	}
+	if p.Code != "invalid_email" || p.Detail != "please provide a valid email" || p.Error != p.Detail {
+		t.Fatalf("unexpected problem: %+v", p)
+	}
+	if p.RequestID != "req-abc" || p.Fields["email"] != "must include @" {
+		t.Fatalf("missing request_id or fields: %+v", p)
 	}
 }
 
@@ -52,6 +80,13 @@ func TestRequestErrorLogUsesRoutePatternWithoutPathIdentifiers(t *testing.T) {
 	}
 	if !strings.Contains(got, `"route":"GET /api/educator/learners/{learnerId}"`) {
 		t.Fatalf("error log omitted the matched route: %s", got)
+	}
+	var p Problem
+	if err := json.Unmarshal(w.Body.Bytes(), &p); err != nil {
+		t.Fatalf("invalid problem body: %v (%s)", err, w.Body.String())
+	}
+	if p.Status != 500 || p.Code != "internal_error" || p.RequestID != "request-1" {
+		t.Fatalf("unexpected problem: %+v", p)
 	}
 }
 
@@ -98,5 +133,15 @@ func TestWriteJSONReportsAnUnencodableValue(t *testing.T) {
 	WriteJSON(httptest.NewRecorder(), http.StatusOK, map[string]any{"bad": make(chan int)})
 	if !strings.Contains(logs.String(), "could not be encoded") {
 		t.Fatalf("logs = %q, want the encoding fault", logs.String())
+	}
+}
+
+func TestTimeoutErrBodyIsValidProblem(t *testing.T) {
+	var p Problem
+	if err := json.Unmarshal([]byte(TimeoutErrBody), &p); err != nil {
+		t.Fatalf("TimeoutErrBody invalid JSON: %v", err)
+	}
+	if p.Status != http.StatusGatewayTimeout || p.Code != "request_timeout" || p.Detail != "request timeout" || p.Error != "request timeout" {
+		t.Fatalf("unexpected TimeoutErrBody: %+v", p)
 	}
 }

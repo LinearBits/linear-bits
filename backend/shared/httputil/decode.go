@@ -72,6 +72,12 @@ func DecodeJSONInto(w http.ResponseWriter, r *http.Request, dst any, maxBytes in
 	return nil
 }
 
+// DecodeStrictJSON decodes a single non-null JSON payload into dst while
+// enforcing maxBytes, rejecting trailing tokens, and disallowing unknown fields.
+func DecodeStrictJSON(w http.ResponseWriter, r *http.Request, dst any, maxBytes int64) error {
+	return DecodeJSONInto(w, r, dst, maxBytes, true)
+}
+
 // IsClientGoneWriteError reports whether a response write error reflects a
 // client disconnecting rather than a server encoding failure.
 func IsClientGoneWriteError(err error) bool {

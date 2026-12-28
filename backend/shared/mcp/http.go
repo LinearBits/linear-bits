@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"slices"
@@ -77,9 +78,11 @@ type notification struct {
 }
 
 func write(w http.ResponseWriter, status int, body response) {
-	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(body)
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		slog.Debug("mcp http response encode failed", "status", status, "error", err)
+	}
 }
 
 func validID(id json.RawMessage) bool {
