@@ -2,13 +2,14 @@
 
 import uvicorn
 from linearml_core.auth import is_production
+from linearml_core.serving import UvicornOptions
 
 from linearml_hub.config import get_settings
 
 
 def main() -> None:
     settings = get_settings()
-    uvicorn_kwargs: dict[str, object] = {
+    uvicorn_kwargs: UvicornOptions = {
         "factory": True,
         "host": settings.host,
         "port": settings.port,

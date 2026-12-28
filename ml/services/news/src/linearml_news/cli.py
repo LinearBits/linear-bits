@@ -67,10 +67,11 @@ def main(argv: list[str] | None = None) -> int:
 
         import uvicorn
         from linearml_core.auth import is_production
+        from linearml_core.serving import UvicornOptions
 
         from linearml_news.serving.app import create_app
 
-        uvicorn_kwargs: dict[str, object] = {
+        uvicorn_kwargs: UvicornOptions = {
             "host": args.host or settings.host,
             "port": args.port or settings.port,
             "log_level": os.environ.get("LOG_LEVEL", "info").lower(),

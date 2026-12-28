@@ -62,8 +62,9 @@ def main() -> None:
     from linearml_core.auth import is_production
     from linearml_core.config import resolve_environment
     from linearml_core.logging import configure_json_logging
+    from linearml_core.serving import UvicornOptions
 
-    uvicorn_kwargs: dict[str, object] = {
+    uvicorn_kwargs: UvicornOptions = {
         "host": args.host,
         "port": args.port,
         "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
