@@ -13,7 +13,7 @@ import (
 // the modular per-business migration tree (core in backend/db/migrations plus
 // co-located erp/ and jobs/ sibling migration trees when checked out).
 func TestEnterpriseSchemaContracts(t *testing.T) {
-	read := func(name string) string {
+	read := func(t *testing.T, name string) string {
 		t.Helper()
 		b, err := embeddeddb.Migrations.ReadFile("migrations/" + name)
 		if err != nil {
@@ -41,7 +41,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	}
 
 	t.Run("base extensions and functions", func(t *testing.T) {
-		sql := read("base/001_extensions_and_ledger.sql")
+		sql := read(t, "base/001_extensions_and_ledger.sql")
 		for _, want := range []string{
 			"create extension if not exists",
 			"public.schema_migrations",
@@ -53,7 +53,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	})
 
 	t.Run("identity unified human account and roles", func(t *testing.T) {
-		sql := read("identity/001_identity_schema.sql")
+		sql := read(t, "identity/001_identity_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists identity",
 			"create table identity.users",
@@ -77,7 +77,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	})
 
 	t.Run("erp single schema and workspace identity", func(t *testing.T) {
-		sql := read("erp/001_erp_schema.sql")
+		sql := read(t, "erp/001_erp_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists erp",
 			"create table erp.tenants",
@@ -106,7 +106,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	})
 
 	t.Run("platform control plane and notification outbox", func(t *testing.T) {
-		sql := read("platform/001_platform_schema.sql")
+		sql := read(t, "platform/001_platform_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists platform",
 			"create table platform.audit_logs",
@@ -125,7 +125,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	})
 
 	t.Run("billing unified ledger", func(t *testing.T) {
-		sql := read("billing/001_billing_schema.sql")
+		sql := read(t, "billing/001_billing_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists billing",
 			"create table billing.accounts",
@@ -142,7 +142,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	})
 
 	t.Run("jobs schema and resume ingestion", func(t *testing.T) {
-		sql := read("jobs/001_jobs_schema.sql")
+		sql := read(t, "jobs/001_jobs_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists jobs",
 			"create table jobs.employer_organizations",
@@ -164,7 +164,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 	})
 
 	t.Run("collab and video schemas", func(t *testing.T) {
-		collabSQL := read("collab/001_collab_schema.sql")
+		collabSQL := read(t, "collab/001_collab_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists collab",
 			"create table collab.appointments",
@@ -176,7 +176,7 @@ func TestEnterpriseSchemaContracts(t *testing.T) {
 				t.Errorf("collab/001_collab_schema.sql missing %q", want)
 			}
 		}
-		videoSQL := read("video/001_video_schema.sql")
+		videoSQL := read(t, "video/001_video_schema.sql")
 		for _, want := range []string{
 			"create schema if not exists video",
 			"create table video.youtube_scripts",
