@@ -27,12 +27,105 @@ function clip(text: string, length: number): string {
   return `${head.replace(/[\s,;:(–—-]+$/, '')}…`;
 }
 
-function consoleLines(text: string): string[] {
-  return text
+// A 2-card CardsScene fits 280px per card (32px horizontal padding, 15px * 0.56em
+// estimated width in scribbleSpecRuleHelpers.ts → 29 chars max; 28 leaves room
+// for digits and brackets) across up to 3 lines.
+const CONSOLE_LINE_LIMIT = 28;
+const CONSOLE_MAX_LINES = 3;
+
+function wrapConsoleLine(line: string, limit: number): string[] {
+  const flat = line.trim().replace(/\s+/g, ' ');
+  if (flat.length <= limit) return [flat];
+  const parts: string[] = [];
+  let rest = flat;
+  const minBreak = Math.floor(limit * 0.4);
+  while (rest.length > limit) {
+    let outerSpace = -1;
+    let anySpace = -1;
+    let parenDepth = 0;
+    for (let i = 0; i <= limit; i += 1) {
+      const ch = rest[i];
+      if (ch === '(') parenDepth += 1;
+      else if (ch === ')' && parenDepth > 0) parenDepth -= 1;
+      else if (ch === ' ') {
+        anySpace = i;
+        if (parenDepth === 0) outerSpace = i;
+      }
+    }
+    const cut = outerSpace >= minBreak ? outerSpace : anySpace >= minBreak ? anySpace : -1;
+    if (cut !== -1) {
+      parts.push(rest.slice(0, cut).trimEnd());
+      rest = rest.slice(cut + 1).trimStart();
+    } else {
+      parts.push(rest.slice(0, limit));
+      rest = rest.slice(limit);
+    }
+  }
+  if (rest) parts.push(rest);
+  return parts;
+}
+
+function appendEllipsis(line: string, limit: number): string {
+  return line.length >= limit ? `${line.slice(0, limit - 1).trimEnd()}…` : `${line}…`;
+}
+
+interface ConsolePreview {
+  lines: string[];
+  totalLines: number;
+  truncated: boolean;
+}
+
+function formatConsolePreview(text: string): ConsolePreview {
+  const rawLines = text
     .trim()
     .split('\n')
-    .slice(0, 3)
-    .map((line) => clipCode(line, 20));
+    .map((line) => line.trim().replace(/\s+/g, ' '));
+  const totalLines = rawLines.length;
+
+  // Wrap 1- and 2-line outputs across the 3 card slots so complete outputs fit
+  // verbatim instead of clipping early at 20 characters.
+  if (totalLines < CONSOLE_MAX_LINES) {
+    const wrapped = rawLines.flatMap((line) => wrapConsoleLine(line, CONSOLE_LINE_LIMIT));
+    if (wrapped.length <= CONSOLE_MAX_LINES) {
+      return { lines: wrapped, totalLines, truncated: false };
+    }
+    if (totalLines === 1) {
+      const shown = wrapped.slice(0, CONSOLE_MAX_LINES);
+      shown[CONSOLE_MAX_LINES - 1] = appendEllipsis(
+        shown[CONSOLE_MAX_LINES - 1]!,
+        CONSOLE_LINE_LIMIT,
+      );
+      return { lines: shown, totalLines, truncated: true };
+    }
+    // Keep both logical lines visible when two lines wrap past 3 visual slots.
+    const [first, second] = rawLines as [string, string];
+    const firstWrapped = wrapConsoleLine(first, CONSOLE_LINE_LIMIT);
+    const secondWrapped = wrapConsoleLine(second, CONSOLE_LINE_LIMIT);
+    if (firstWrapped.length === 1) {
+      const tail = secondWrapped.slice(0, CONSOLE_MAX_LINES - 1);
+      tail[tail.length - 1] = appendEllipsis(tail[tail.length - 1]!, CONSOLE_LINE_LIMIT);
+      return { lines: [firstWrapped[0]!, ...tail], totalLines, truncated: true };
+    }
+    if (secondWrapped.length === 1) {
+      const head = firstWrapped.slice(0, CONSOLE_MAX_LINES - 1);
+      head[head.length - 1] = appendEllipsis(head[head.length - 1]!, CONSOLE_LINE_LIMIT);
+      return { lines: [...head, secondWrapped[0]!], totalLines, truncated: true };
+    }
+    return {
+      lines: [clipCode(first, CONSOLE_LINE_LIMIT), clipCode(second, CONSOLE_LINE_LIMIT)],
+      totalLines,
+      truncated: true,
+    };
+  }
+
+  const shown = rawLines.slice(0, CONSOLE_MAX_LINES);
+  const clippedLines = shown.map((line) => clipCode(line, CONSOLE_LINE_LIMIT));
+  const anyClipped = shown.some((line, index) => clippedLines[index] !== line);
+  return {
+    lines: clippedLines,
+    totalLines,
+    truncated: totalLines > CONSOLE_MAX_LINES || anyClipped,
+  };
 }
 
 export function courseLessonDoodles(
@@ -47,6 +140,23 @@ export function courseLessonDoodles(
   }
   const annotated = anatomy.lines.filter((line) => line.note).slice(0, 2);
   if (annotated.length < 2) throw new Error(`Lesson ${lesson.id} needs two annotated examples`);
+  const challenge = lab.run.challenge?.trim();
+  const inputPreview = formatConsolePreview(lab.run.stdin?.trim() || 'Built into the lab');
+  const outputPreview = formatConsolePreview(lab.run.expectedStdout?.trim() || 'No output');
+  const predictBody = challenge
+    ? [
+        'Trace the **unchanged lab code** first and check your prediction against the [[green|baseline output]] shown here.',
+        `**Try this after the baseline:** ${clip(challenge, 220)}`,
+      ]
+    : [clip(anatomy.caption, 240)];
+  const predictFooter = outputPreview.truncated
+    ? outputPreview.totalLines > CONSOLE_MAX_LINES
+      ? `Baseline lab prints ${outputPreview.totalLines} lines — run the lab to see all.`
+      : 'Baseline output trimmed to fit — run the lab to see all.'
+    : challenge
+      ? 'Output of the unchanged baseline lab (before Try this).'
+      : 'Output of the unchanged baseline lab code.';
+
   const steps: DoodleStep[] = [
     {
       id: 'concept',
@@ -108,21 +218,22 @@ export function courseLessonDoodles(
       label: 'Predict',
       title: 'Predict the lab output',
       tone: 'purple',
-      body: [clip(lab.run.challenge || anatomy.caption, 240)],
+      body: predictBody,
       scene: {
         kind: 'cards',
         cards: [
           {
-            title: 'Input',
-            lines: consoleLines(lab.run.stdin ?? 'Built into the lab'),
+            title: 'Baseline input',
+            lines: inputPreview.lines,
             tone: 'purple',
           },
           {
-            title: 'Expected output',
-            lines: consoleLines(lab.run.expectedStdout ?? 'No output'),
+            title: 'Baseline output',
+            lines: outputPreview.lines,
             tone: 'green',
           },
         ],
+        footer: predictFooter,
       },
     },
     {

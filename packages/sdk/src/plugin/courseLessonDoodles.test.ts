@@ -2,7 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { courseLessonDoodles, type LessonFigure } from './courseLessonDoodles.js';
 import type { PackLesson } from './packCurriculum.js';
 
-function lesson(title: string): PackLesson {
+function lesson(
+  title: string,
+  run: { expectedStdout?: string; stdin?: string; challenge?: string } = {},
+): PackLesson {
   return {
     id: 'demo-lesson',
     title,
@@ -14,7 +17,7 @@ function lesson(title: string): PackLesson {
         id: 'lab',
         lang: 'go',
         code: 'package main\n\nfunc main() {}\n',
-        run: { expectedStdout: '[0 1 1 0 1]\n' },
+        run: { expectedStdout: '[0 1 1 0 1]\n', ...run },
       },
     ],
   };
@@ -77,5 +80,88 @@ describe('courseLessonDoodles', () => {
     expect(lines).toContain('reversed prefix…');
     expect(lines).toContain('ListNode previous =…');
     expect(lines.every((line) => line.length <= 20)).toBe(true);
+  });
+
+  it('shows complete 22-char baseline stdout without truncation and separates Try this prompts', () => {
+    const predict = courseLessonDoodles(
+      lesson('Append, alias, and copy lists deliberately', {
+        expectedStdout: '3 [1, 2] [1, 2] [1, 2]\n',
+        challenge: 'Put a nested list inside `base` and observe what a shallow copy still shares.',
+      }),
+      figure,
+    ).steps.find((step) => step.id === 'predict');
+
+    expect(predict?.body).toHaveLength(2);
+    expect(predict?.body[0]).toMatch(/unchanged lab code/i);
+    expect(predict?.body[0]).toMatch(/baseline output/i);
+    expect(predict?.body[1]).toBe(
+      '**Try this after the baseline:** Put a nested list inside `base` and observe what a shallow copy still shares.',
+    );
+    expect(predict?.scene.kind).toBe('cards');
+    if (predict?.scene.kind !== 'cards') return;
+    expect(predict.scene.cards.map((card) => card.title)).toEqual([
+      'Baseline input',
+      'Baseline output',
+    ]);
+    expect(predict.scene.cards[1]?.lines).toEqual(['3 [1, 2] [1, 2] [1, 2]']);
+    expect(predict.scene.footer).toBe('Output of the unchanged baseline lab (before Try this).');
+  });
+
+  it('wraps longer single-line and two-line outputs across card lines within 28 characters', () => {
+    const single = courseLessonDoodles(
+      lesson('Counter multiset', {
+        expectedStdout: "['a', 'b', 'c'] {'a': 2, 'b': 1} 3 [('c', 5), ('a', 4)]\n",
+      }),
+      figure,
+    ).steps.find((step) => step.id === 'predict');
+    expect(single?.scene.kind).toBe('cards');
+    if (single?.scene.kind === 'cards') {
+      const lines = single.scene.cards[1]?.lines ?? [];
+      expect(lines.length).toBeLessThanOrEqual(3);
+      expect(lines.every((line) => line.length <= 28)).toBe(true);
+      expect(lines.join(' ')).toBe("['a', 'b', 'c'] {'a': 2, 'b': 1} 3 [('c', 5), ('a', 4)]");
+      expect(single.scene.footer).toBe('Output of the unchanged baseline lab code.');
+    }
+
+    const twoLine = courseLessonDoodles(
+      lesson('Groupby and accumulate', {
+        expectedStdout: '[(2, 2), (5, 3), (1, 1), (8, 2)]\n[0, 2, 5, 6, 8]\n',
+      }),
+      figure,
+    ).steps.find((step) => step.id === 'predict');
+    expect(twoLine?.scene.kind).toBe('cards');
+    if (twoLine?.scene.kind === 'cards') {
+      const lines = twoLine.scene.cards[1]?.lines ?? [];
+      expect(lines).toEqual(['[(2, 2), (5, 3), (1, 1),', '(8, 2)]', '[0, 2, 5, 6, 8]']);
+      expect(lines.every((line) => line.length <= 28)).toBe(true);
+    }
+  });
+
+  it('discloses omitted lines in the footer when baseline output exceeds three lines', () => {
+    const multi = courseLessonDoodles(
+      lesson('Recursive memo', {
+        expectedStdout: '1\n1\n8\n34\n',
+        challenge: 'Allow jumps of one, two, or three steps.',
+      }),
+      figure,
+    ).steps.find((step) => step.id === 'predict');
+    expect(multi?.scene.kind).toBe('cards');
+    if (multi?.scene.kind !== 'cards') return;
+    expect(multi.scene.cards[1]?.lines).toEqual(['1', '1', '8']);
+    expect(multi.scene.footer).toBe('Baseline lab prints 4 lines — run the lab to see all.');
+    expect((multi.scene.footer ?? '').length).toBeLessThanOrEqual(60);
+
+    const wideThreeLine = courseLessonDoodles(
+      lesson('Flood fill', {
+        expectedStdout: '5\n[[0 0 0 0] [0 0 0 0] [1 0 0 0]]\n0\n',
+      }),
+      figure,
+    ).steps.find((step) => step.id === 'predict');
+    expect(wideThreeLine?.scene.kind).toBe('cards');
+    if (wideThreeLine?.scene.kind !== 'cards') return;
+    expect(wideThreeLine.scene.cards[1]?.lines).toEqual(['5', '[[0 0 0 0] [0 0 0 0] [1 0 0…', '0']);
+    expect(wideThreeLine.scene.footer).toBe(
+      'Baseline output trimmed to fit — run the lab to see all.',
+    );
   });
 });
