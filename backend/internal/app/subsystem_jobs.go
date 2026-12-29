@@ -103,7 +103,9 @@ func (b *jobsBridge) Register(mux httproute.Router) {
 	if b == nil || b.rt == nil {
 		return
 	}
-	b.rt.Register(wrapJobsAdminRouter(mux))
+	// Jobs checks sessions, extension tokens and webhook signatures in its handlers.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	b.rt.Register(wrapJobsAdminRouter(delegated))
 }
 
 func (b *jobsBridge) StartWorkers(ctx context.Context, run func(name string, fn func(context.Context))) {

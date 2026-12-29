@@ -9,7 +9,6 @@
     "web/src/lib/editor/styleLiterals.ts": 1,
     "web/src/shell/chrome/AppSidebarLearnSections.tsx": 1,
     "web/src/shell/extensions/createPlatformHost.ts": 1,
-    "web/src/shell/resume-insight/ResumeInsightLayer.tsx": 1,
     "web/src/store/workspace/workspaceContext.tsx": 1,
     "web/src/surfaces/account/onboarding/dock/WelcomeDockHost.tsx": 1,
     "web/src/surfaces/career/interview/board/IdeaAnimationCardBody.tsx": 2,

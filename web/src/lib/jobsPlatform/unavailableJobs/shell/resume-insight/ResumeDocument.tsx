@@ -1,4 +1,4 @@
-import { certList, type ResumeMapping } from '@/platform/api/resumesApi';
+import { certList, type ResumeMapping } from '@/lib/resume/record';
 
 /** Plain reading view for standalone Learn builds without the Jobs package. */
 export function ResumeDocument({

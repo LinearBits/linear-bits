@@ -5,9 +5,7 @@ export interface ErrorBoundaryFallbackProps {
   readonly reset: () => void;
 }
 
-export type ErrorBoundaryFallback =
-  | ReactNode
-  | ((props: ErrorBoundaryFallbackProps) => ReactNode);
+export type ErrorBoundaryFallback = ReactNode | ((props: ErrorBoundaryFallbackProps) => ReactNode);
 
 export interface ErrorBoundaryProps {
   readonly children: ReactNode;

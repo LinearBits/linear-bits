@@ -723,7 +723,6 @@ export const SHELL_SLICE_EDGES = [
   'profile -> mcp',
   'profile -> settings',
   'realtime -> auth',
-  'resume-insight -> learn/tech',
   'routing -> article-studio',
   'routing -> auth',
   'routing -> billing',
