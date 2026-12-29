@@ -380,6 +380,13 @@ func TestIssuedSessionRecordsWhenItSignedIn(t *testing.T) {
 	if !ok || at.Before(before) || at.After(time.Now().Add(time.Second)) {
 		t.Fatalf("signed in at %v (ok=%v), want about now", at, ok)
 	}
+	if at.UnixMicro() != manager.GetInt64(reloaded, sessionSignedInAtMicrosKey) {
+		t.Fatal("the sign-in lost its subsecond timestamp")
+	}
+	manager.Remove(reloaded, sessionSignedInAtMicrosKey)
+	if old, ok := handler.SessionSignedInAt(reloaded); !ok || !old.Equal(at.Truncate(time.Second)) {
+		t.Fatalf("existing session signed in at %v (ok=%v), want %v", old, ok, at.Truncate(time.Second))
+	}
 	if method := handler.SessionSignInMethod(reloaded); method != "password" {
 		t.Fatalf("signed in by %q, want password", method)
 	}

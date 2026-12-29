@@ -33,6 +33,7 @@ const sessionEpochKey = "session_epoch"
 // issued before this key existed carry none and read as stale, which only asks
 // the person to sign in again.
 const sessionSignedInAtKey = "signed_in_at"
+const sessionSignedInAtMicrosKey = "signed_in_at_us"
 
 func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -461,7 +462,9 @@ func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID, method
 	}
 	s.sessions.Put(ctx, sessionProfileKey, profileID)
 	s.sessions.Put(ctx, sessionEpochKey, epoch)
-	s.sessions.Put(ctx, sessionSignedInAtKey, time.Now().Unix())
+	signedInAt := time.Now()
+	s.sessions.Put(ctx, sessionSignedInAtKey, signedInAt.Unix())
+	s.sessions.Put(ctx, sessionSignedInAtMicrosKey, signedInAt.UnixMicro())
 	s.keepSignInMethod(ctx, method)
 	telemetry.Event(ctx, "auth.session.issued", "outcome", "success", "profileId", profileID)
 	return s.withCompanySeat(ctx, p), nil
@@ -479,6 +482,9 @@ func (s *Handler) SessionSignedInAt(ctx context.Context) (at time.Time, ok bool)
 			at, ok = time.Time{}, false
 		}
 	}()
+	if micros := s.sessions.GetInt64(ctx, sessionSignedInAtMicrosKey); micros > 0 {
+		return time.UnixMicro(micros), true
+	}
 	unix := s.sessions.GetInt64(ctx, sessionSignedInAtKey)
 	if unix <= 0 {
 		return time.Time{}, false
