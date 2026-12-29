@@ -59,10 +59,8 @@ Site Config's **Jobs** section only links to Admin → Jobs → Settings, the on
 the site config. Site Config saves never send that block, so the server's merge keeps it as stored.
 `GET /api/config/site` publishes the block and `/jobs` reads it through `useJobsSiteConfig()`. It
 holds the Linear Job Companion listing per store (`extensionStores`: Chrome, Edge, Firefox, Safari;
-each empty or an https link on that store's own marketplace host), the board's `defaultView` (list
-or grid) and `defaultSort` for viewers with no saved preference, and `featuredRoles`, the role
-categories Jobs Home offers as Browse chips in the operator's order (none picked shows all 13). A
-store left empty falls back to the build's `VITE_JOB_EXTENSION_<BROWSER>_URL`, and Chrome then to
-the published listing. Jobs → Settings saves the block whole; the server refuses an off-host
-listing, an unknown view or sort, or an unknown or repeated role, and the public read drops any such
-stored value field by field.
+each empty or an https link on that store's own marketplace host) and the board's `defaultView` (list
+or grid) and `defaultSort` for viewers with no saved preference. A store left empty falls back to
+the build's `VITE_JOB_EXTENSION_<BROWSER>_URL`, and Chrome then to the published listing. Jobs →
+Settings saves the block whole; the server refuses an off-host listing or an unknown view or sort,
+and the public read drops any such stored value field by field.

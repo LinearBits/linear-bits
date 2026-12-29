@@ -5,13 +5,10 @@ import (
 	"net/url"
 	"slices"
 	"strings"
-
-	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
 // jobsSiteConfigKey is the siteLayout block holding the Jobs module's operator
-// settings: the extension's marketplace listings, the board's default view and
-// sort, and the role categories Jobs Home features.
+// settings: the extension's marketplace listings and the default view/sort.
 const jobsSiteConfigKey = "jobs"
 
 const maxJobsStoreURL = 300
@@ -45,21 +42,6 @@ func trustedJobsStoreURL(store, href string) bool {
 	return slices.Contains(hosts, strings.ToLower(u.Hostname()))
 }
 
-// jobsRoleCategory reads one featured-role id: an IT category the embedded
-// Jobs board registers, spelled exactly as the board serves it. Without Jobs
-// compiled in, no id qualifies.
-func jobsRoleCategory(value any) (string, bool) {
-	s, ok := value.(string)
-	if !ok {
-		return "", false
-	}
-	s = strings.TrimSpace(s)
-	if !jobcontract.IsRoleCategory(s) {
-		return "", false
-	}
-	return s, true
-}
-
 // publicJobsConfig projects the stored Jobs block for every viewer: allow-listed
 // keys only, each value kept only when the client can use it. A field left out
 // takes its client default (normalizeJobsSiteConfig in linear-bits).
@@ -82,15 +64,6 @@ func publicJobsConfig(jobs map[string]any) map[string]any {
 	}
 	if sort, ok := jobs["defaultSort"].(string); ok && slices.Contains(jobsBoardSorts, sort) {
 		out["defaultSort"] = sort
-	}
-	if raw, ok := jobs["featuredRoles"].([]any); ok {
-		featured := make([]string, 0, len(raw))
-		for _, item := range raw {
-			if id, ok := jobsRoleCategory(item); ok && !slices.Contains(featured, id) {
-				featured = append(featured, id)
-			}
-		}
-		out["featuredRoles"] = featured
 	}
 	return out
 }
@@ -127,22 +100,6 @@ func validateJobsSiteConfigPatch(value any) error {
 			sort, ok := nested.(string)
 			if !ok || !slices.Contains(jobsBoardSorts, sort) {
 				return fmt.Errorf("jobs.defaultSort must be one of %s", strings.Join(jobsBoardSorts, ", "))
-			}
-		case "featuredRoles":
-			arr, ok := nested.([]any)
-			if !ok {
-				return fmt.Errorf("jobs.featuredRoles must be an array of role categories")
-			}
-			seen := make(map[string]bool, len(arr))
-			for _, item := range arr {
-				id, ok := jobsRoleCategory(item)
-				if !ok {
-					return fmt.Errorf("jobs.featuredRoles items must be role categories like \"backend\"")
-				}
-				if seen[id] {
-					return fmt.Errorf("jobs.featuredRoles lists %q twice", id)
-				}
-				seen[id] = true
 			}
 		default:
 			return fmt.Errorf("unknown jobs field %q", key)

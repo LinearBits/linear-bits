@@ -144,8 +144,6 @@ export type ResolvedJobsSiteConfig = {
   extensionStores: Record<ExtensionStoreKey, string>;
   defaultView: JobsBoardView;
   defaultSort: JobsBoardSort;
-  /** Role-category ids for the Home "Browse" chips, in operator order; `[]` shows all. */
-  featuredRoles: string[];
 };
 
 /**
@@ -161,12 +159,7 @@ export const DEFAULT_JOBS_SITE_CONFIG: Readonly<ResolvedJobsSiteConfig> = {
   },
   defaultView: 'list',
   defaultSort: 'fresh',
-  featuredRoles: [],
 };
-
-function isJobsRoleCategoryId(value: unknown): boolean {
-  return typeof value === 'string' && (JOBS_ROLE_CATEGORY_IDS as readonly string[]).includes(value);
-}
 
 function publicOriginHostname(publicOrigin: string): string {
   try {
@@ -200,14 +193,6 @@ export function normalizeJobsSiteConfig(
         ? ''
         : (trustedStoreHref(key, href) ?? (key === 'chrome' ? defaultChromeListing : ''));
   }
-  const featuredRoles: string[] = [];
-  if (Array.isArray(jobs.featuredRoles)) {
-    for (const value of jobs.featuredRoles) {
-      if (typeof value !== 'string') continue;
-      const id = value.trim();
-      if (isJobsRoleCategoryId(id) && !featuredRoles.includes(id)) featuredRoles.push(id);
-    }
-  }
   return {
     extensionStores,
     defaultView: JOBS_BOARD_VIEWS.includes(jobs.defaultView as JobsBoardView)
@@ -216,7 +201,6 @@ export function normalizeJobsSiteConfig(
     defaultSort: JOBS_BOARD_SORTS.includes(jobs.defaultSort as JobsBoardSort)
       ? (jobs.defaultSort as JobsBoardSort)
       : DEFAULT_JOBS_SITE_CONFIG.defaultSort,
-    featuredRoles,
   };
 }
 
