@@ -837,7 +837,7 @@ register(
   hermetic,
   'github.com/LinearBits/linear-erp/internal/modules/ai/service',
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
-  ['TestPgQuotaStore_Integration'],
+  ['TestPgQuotaStore_Integration', 'TestPredictionReader_Integration'],
 );
 register(
   hermetic,
@@ -934,6 +934,12 @@ register(
   'github.com/LinearBits/linear-erp/internal/modules/knowledge',
   'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
   ['TestPurgeDeletedDocuments_Integration'],
+);
+register(
+  hermetic,
+  'github.com/LinearBits/linear-erp/internal/modules/templates/repository',
+  'set INTEGRATION_DATABASE_URL to a dedicated disposable database',
+  ['TestSavedTemplateStore_Integration'],
 );
 register(
   hermetic,
