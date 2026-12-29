@@ -5,7 +5,6 @@ import type { GraphInputs } from '@/domain/learn/mapTypes';
 import { track } from '@/lib/analytics/track';
 import { buildAppUrl, navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
 import { armKeepPlansHash, plansHashBody } from '@/lib/navigation/plansRoute';
-import { countLabel } from '@/lib/utils/plural';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { useFeatureGate } from '@/platform/config/useSiteConfigFeatures';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -69,12 +68,10 @@ function MockInterviewButton() {
 export function AtlasOverview({
   inputs,
   params,
-  reviewDue,
   onOpenProblem,
 }: {
   inputs: GraphInputs;
   params: URLSearchParams;
-  reviewDue: number;
   onOpenProblem: (itemId: string) => void;
 }) {
   const recallId = params.get('recall');
@@ -96,11 +93,6 @@ export function AtlasOverview({
               {result === 'correct' ? 'Recall correct' : 'Recall needs practice'}
             </span>
           </div>
-        ) : null}
-        {reviewDue > 0 ? (
-          <span className="atlas-stage__facts">
-            {countLabel(reviewDue, 'course')} due for review
-          </span>
         ) : null}
       </div>
       <div className="atlas-stage__actions">

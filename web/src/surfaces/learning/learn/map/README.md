@@ -4,6 +4,7 @@
 
 At `/learn/map`, `CourseAtlas` opens the full catalog. Selecting a course previews its progress, reviews, next step and linked reference material. Topic previews list the required steps by section and show unmet prerequisites. Longer lists start with nine steps and can expand in place. The course path opens only after the learner chooses Explore path.
 
+- With no course selected, Study next offers up to three accessible steps, prioritizing recent work. Due for review lists available items in queue order. Reviewing a problem opens Run and preserves the return to the map.
 - The catalog grid becomes a left rail in a detailed path. Both list every course section (`Interview prep`, `Programming languages`, `CS & Math Foundations`, `More courses`, and dev-only `Labs`), with search (`/`) and progress filters.
 - The `topic` query selects a preview. Adding `graph=1` opens its path. The onboarding link uses `recall` and `recallResult` to show the last recall answer without changing completion.
 - The overview offers the Tech Encyclopedia and the timed mock interview when available. A signed-in learner with access and an active plan goes to that plan. Other learners continue through Practice after signing in.

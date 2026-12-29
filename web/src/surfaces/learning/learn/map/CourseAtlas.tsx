@@ -38,6 +38,7 @@ import { StatePill } from '@/surfaces/learning/learn/courses/courseVisuals';
 import { useLastActivity } from '@/surfaces/learning/learn/courses/useLastActivity';
 import { CourseAtlasRail, DSA_ROADMAP_ID, PATTERN_FLOWCHART_ID } from './CourseAtlasRail';
 import { AtlasOverview, AtlasPreview, stepActionLabel } from './AtlasOverview';
+import { AtlasStudy } from './AtlasStudy';
 import { CourseChapterMap } from './CourseChapterMap';
 import { PatternFlowchartView } from './PatternFlowchartView';
 import { SkillRoadmapView } from './SkillRoadmapView';
@@ -76,8 +77,8 @@ export interface CourseAtlasProps {
   accessLine?: string;
   labs?: readonly AtlasLabDef[];
   onOpenCourse: (courseId: string, chapterId?: string) => void;
-  onOpenItem: (itemId: string, courseId: string) => void;
-  onOpenProblem: (itemId: string) => void;
+  onOpenItem: (itemId: string, courseId: string, stage?: 'run') => void;
+  onOpenProblem: (itemId: string, stage?: 'run') => void;
   onOpenLab?: (labId: string) => void;
 }
 
@@ -253,12 +254,7 @@ export function CourseAtlas({
         data-overview={showOverview}
       >
         {showOverview ? (
-          <AtlasOverview
-            params={params}
-            inputs={inputs}
-            reviewDue={overview.reviewDue}
-            onOpenProblem={onOpenProblem}
-          />
+          <AtlasOverview params={params} inputs={inputs} onOpenProblem={onOpenProblem} />
         ) : (
           <div className="atlas-mobile-bar">
             {mobilePane === 'catalog' ? (
@@ -317,7 +313,15 @@ export function CourseAtlas({
           {...(onOpenLab ? { onOpenLab } : {})}
         />
 
-        {showOverview ? (
+        {showOverview && !selectedCourse ? (
+          <AtlasStudy
+            summaries={summaries}
+            courses={courses}
+            inputs={inputs}
+            onOpenItem={onOpenItem}
+            onOpenProblem={onOpenProblem}
+          />
+        ) : showOverview ? (
           <AtlasPreview
             course={selectedCourse}
             catalogCourse={selectedCourse ? coursesById.get(selectedCourse.openId) : undefined}

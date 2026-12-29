@@ -12,6 +12,11 @@ import { recallMapPath } from '@/lib/navigation/learnMapRoute';
 import { publishPlanScope, resetPlanRunningForTests } from '@/store/study/planRunSignal';
 
 const viewer = vi.hoisted(() => ({ signedIn: false }));
+const due = vi.hoisted(() => ({ ids: [] as string[] }));
+vi.mock('@/store/study', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/study')>()),
+  useReviewQueue: () => due.ids,
+}));
 vi.mock('@/hooks/useEntitlements', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useEntitlements')>()),
   useEntitlements: () => ({ can: () => false }),
@@ -229,6 +234,7 @@ afterEach(() => {
   cleanup();
   activity.stats = {};
   viewer.signedIn = false;
+  due.ids = [];
   resetPlanRunningForTests();
 });
 
@@ -288,6 +294,34 @@ describe('CourseAtlas', () => {
     expect(screen.getByTestId('atlas-rail-course-ext-calculus')).toBeTruthy();
     // Pattern Flowchart lives cleanly inside the left catalog rail.
     expect(screen.getByTestId('atlas-rail-pattern-flowchart')).toBeTruthy();
+  });
+
+  it('offers a recent course and keeps due problems separate from new study', () => {
+    viewer.signedIn = true;
+    due.ids = ['two-sum'];
+    activity.stats = { 'go-1': { lastAttemptAt: 500 } };
+    const onOpenItem = vi.fn();
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={makeInputs(['go-1'])}
+        onOpenCourse={vi.fn()}
+        onOpenItem={onOpenItem}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const study = within(screen.getByRole('region', { name: 'Study next' }));
+    const reviews = within(screen.getByRole('region', { name: 'Due for review' }));
+    const resume = study.getAllByRole('button')[0]!;
+    expect(resume.textContent).toContain('go-2 title');
+    expect(resume.textContent).toContain('Resume');
+    fireEvent.click(resume);
+    expect(onOpenItem).toHaveBeenCalledWith('go-2', 'golang-tiny');
+    fireEvent.click(reviews.getByRole('button', { name: /Two Sum.*Review/ }));
+    expect(onOpenItem).toHaveBeenLastCalledWith('two-sum', 'arrays', 'run');
+    fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
+    expect(screen.queryByRole('region', { name: 'Study next' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Due for review' })).toBeNull();
   });
 
   it('shows the required topic steps and prevents opening a step with an unmet prerequisite', () => {

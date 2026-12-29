@@ -405,7 +405,8 @@ export function LearnMapPage() {
     [track, tracks],
   );
   const onOpenItem = useCallback(
-    (itemId: string, owningCourseId: string) => openProblemFromMap(itemId, owningCourseId),
+    (itemId: string, owningCourseId: string, stage?: 'run') =>
+      openProblemFromMap(itemId, owningCourseId, stage),
     [openProblemFromMap],
   );
 
@@ -503,7 +504,9 @@ export function LearnMapPage() {
             labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
             onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
             onOpenItem={onOpenItem}
-            onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}
+            onOpenProblem={(itemId, stage) =>
+              openProblem(itemId, { returnToLibrary: false, ...(stage ? { stage } : {}) })
+            }
             onOpenLab={enterExperiments}
           />
         </div>

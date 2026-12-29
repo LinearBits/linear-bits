@@ -278,10 +278,14 @@ export function useProblemOpenNavigation({
   );
 
   const openProblemFromMap = useCallback(
-    (id: string, courseId: string) => {
-      requestProblemOpen(id, () => {
-        mapReturnCourseId.current = cleanRouteParam(courseId) ?? null;
-      });
+    (id: string, courseId: string, stage?: 'run') => {
+      requestProblemOpen(
+        id,
+        () => {
+          mapReturnCourseId.current = cleanRouteParam(courseId) ?? null;
+        },
+        stage,
+      );
     },
     [mapReturnCourseId, requestProblemOpen],
   );
