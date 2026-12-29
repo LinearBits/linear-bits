@@ -106,7 +106,11 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
   const [streak, setStreak] = useState(0);
   const [secondsLeft, setSecondsLeft] = useState(DUEL_SECONDS);
   const [duelEnded, setDuelEnded] = useState(false);
-  const [lastVerdict, setLastVerdict] = useState<'hit' | 'miss' | null>(null);
+  const [lastAnswer, setLastAnswer] = useState<{
+    pattern: string;
+    answer: string;
+    correct: boolean;
+  } | null>(null);
   const [pageHidden, setPageHidden] = useState(isPageHidden);
 
   const navigation = useOptionalWorkspaceNavigation();
@@ -161,13 +165,15 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       const points = Math.round(100 * multiplier);
       setPlayerScore((s) => s + points);
       setStreak((st) => st + 1);
-      setLastVerdict('hit');
     } else {
       setStreak(0);
-      setLastVerdict('miss');
     }
 
-    // Move to next challenge
+    setLastAnswer({
+      pattern: round.pattern,
+      answer: choice === 'A' ? round.choiceA : round.choiceB,
+      correct: isCorrect,
+    });
     setRoundIndex((i) => i + 1);
   };
 
@@ -198,7 +204,7 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
     setStreak(0);
     setSecondsLeft(DUEL_SECONDS);
     setDuelEnded(false);
-    setLastVerdict(null);
+    setLastAnswer(null);
   };
 
   // Equal scores are a draw, not a win: `>=` crowned the player on every tie.
@@ -275,6 +281,16 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
       <div className="duel-arena">
         {!duelEnded ? (
           <div className="duel-card">
+            {lastAnswer && (
+              <div
+                role="status"
+                className={`duel-verdict-flash ${lastAnswer.correct ? 'is-hit' : 'is-miss'}`}
+              >
+                Previous answer ({lastAnswer.pattern}, {lastAnswer.answer}){' '}
+                {lastAnswer.correct ? '✓ Correct!' : '✗ Incorrect!'}
+              </div>
+            )}
+
             <div className="duel-card__top">
               <span className="duel-pattern-badge">{round.pattern}</span>
               <span className="duel-room-badge">
@@ -287,15 +303,6 @@ export function DojoDuelArena({ embedded = false }: { readonly embedded?: boolea
             <div className="duel-code-box">
               <code>{round.codeSnippet}</code>
             </div>
-
-            {lastVerdict && (
-              <div
-                aria-live="polite"
-                className={`duel-verdict-flash ${lastVerdict === 'hit' ? 'is-hit' : 'is-miss'}`}
-              >
-                {lastVerdict === 'hit' ? '✓ Correct!' : '✗ Incorrect!'}
-              </div>
-            )}
 
             <div className="duel-choice-grid">
               <button

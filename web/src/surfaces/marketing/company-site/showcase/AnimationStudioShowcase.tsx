@@ -511,7 +511,7 @@ export function AnimationStudioShowcase({ viewer }: { readonly viewer: LandingVi
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-3 text-xs">
               <LandingLink
-                href="/learn/studio?item=two-sum-sorted&mode=visualize&focus=problem"
+                href="/learn/studio?item=prep-arrays-two-sum&mode=visualize&focus=problem"
                 className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
               >
                 <span>Step Two Sum live in Studio</span>

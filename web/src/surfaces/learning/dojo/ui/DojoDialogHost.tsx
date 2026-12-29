@@ -240,7 +240,11 @@ function DojoDialogBody() {
             {/* Every way into a game lands here — hub, problem page, board card,
                 deep link — so this is where the plan holding it (`games`) is
                 checked, each problem's own game included. */}
-            <FeaturePlanGate feature="games" variant="inline">
+            <FeaturePlanGate
+              feature="games"
+              variant="inline"
+              onFollowDetails={() => closeDojo(runtime)}
+            >
               <DojoSessionGate gameId={gameId} title={title}>
                 {restoringProgress ? (
                   <DojoDialogLoading restoring />

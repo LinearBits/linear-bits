@@ -39,6 +39,7 @@ import {
   hasUnsavedWork,
   nextEmptyPeg,
   pickerCollection,
+  startingEmptyPeg,
   type BoardMode,
   type PegFilter,
 } from './memoryAlphabetContentModel';
@@ -328,6 +329,15 @@ export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetConten
     setStatus('');
   };
   const selectPeg = useLatestHandler(select);
+  const startBuilding = useLatestHandler(() => {
+    if (editingDisabled) {
+      goToMode('build');
+      return;
+    }
+    const target = startingEmptyPeg(selectedId, choices);
+    if (target) select(target.id, true);
+    else goToMode('build');
+  });
   const selectSpelledPeg = useLatestHandler((id: string, queue: readonly string[] = [id]) => {
     const anchor = document.querySelector<HTMLElement>('#alphabet-panel-spell .peg-speller__input');
     if (!anchor) return;
@@ -540,6 +550,7 @@ export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetConten
               onStorySavePreparationChange={registerStorySave}
               onStoryDraftDirtyChange={setStoryDraftDirty}
               onSelectSpelledPeg={selectSpelledPeg}
+              onStartBuilding={startBuilding}
               total={total}
               onGoToMode={goToMode}
             />

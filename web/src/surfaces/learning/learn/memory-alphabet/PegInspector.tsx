@@ -303,7 +303,7 @@ export function PegInspector({
       {!compact && (
         <div className="peg-inspector__stage">
           {chosen ? (
-            <PegPlate option={chosen} watermark={peg.symbol} />
+            <PegPlate option={chosen} watermark={peg.symbol} eager />
           ) : (
             <PegPlateEmpty watermark={peg.symbol} />
           )}
@@ -367,7 +367,7 @@ export function PegInspector({
             <div className="peg-picker-preview__card">
               <div className="peg-inspector__stage" aria-hidden>
                 {preview ? (
-                  <PegPlate option={preview} watermark={peg.symbol} fit="cover" />
+                  <PegPlate option={preview} watermark={peg.symbol} fit="cover" eager />
                 ) : (
                   <PegPlateEmpty watermark={peg.symbol} />
                 )}

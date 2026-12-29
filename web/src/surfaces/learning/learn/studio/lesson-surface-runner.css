@@ -830,9 +830,9 @@
 
 .lesson-surface--book-pages .lesson-topbar__inner--book {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: start;
-  column-gap: var(--book-leaf-gap);
+  column-gap: calc(var(--book-leaf-gap) / 2);
   row-gap: calc(0.16rem * var(--book-type-scale, 1));
   padding: var(--book-surface-pad-y) var(--book-surface-pad-x)
     calc(0.26rem * var(--book-type-scale, 1));
@@ -857,27 +857,32 @@
   align-items: stretch;
   justify-content: flex-start;
   gap: calc(0.2rem * var(--book-type-scale, 1));
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1;
   padding-inline: var(--book-leaf-pad-inner) var(--book-leaf-pad-outer);
   padding-top: calc(0.02rem * var(--book-type-scale, 1));
 }
 
-/* Catalog pager sits on the binding between facing leaves. */
+/* Catalog pager occupies its own center spine track between facing leaves so
+   long titles and wide folio controls never pass underneath it. */
 .lesson-surface--book-pages .lesson-book-masthead__binding {
   display: flex;
   align-items: center;
   justify-content: center;
-  grid-column: 1 / -1;
+  grid-column: 2;
   grid-row: 1;
   z-index: 5;
   justify-self: center;
   align-self: start;
   width: max-content;
-  max-width: min(100%, 12rem);
+  max-width: 100%;
   min-width: 0;
   padding-top: calc(0.06rem * var(--book-type-scale, 1));
   pointer-events: none;
+}
+
+.lesson-surface--book-pages .lesson-book-masthead__binding:empty {
+  display: none;
 }
 
 .lesson-surface--book-pages .lesson-book-masthead__binding > * {

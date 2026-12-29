@@ -2,8 +2,8 @@
  * @vitest-environment happy-dom
  */
 import type { ComponentType } from 'react';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import {
   registerSurfaceSlots,
   type DataStructureCabinGalleryButtonSlotProps,
@@ -66,6 +66,11 @@ describe('LessonBookMasthead', () => {
       DataStructureCabinGalleryButton:
         DataStructureCabinGalleryButton as ComponentType<DataStructureCabinGalleryButtonSlotProps>,
     });
+  });
+
+  afterEach(() => {
+    cleanup();
+    registerSurfaceSlots({ ProblemMemoryRoomButton: null });
   });
 
   it('renders a compact two-leaf masthead with scaled typography hooks', () => {
@@ -207,6 +212,35 @@ describe('LessonBookMasthead', () => {
     const button = await screen.findByRole('button', { name: 'Open memory scene for Array' });
     fireEvent.click(button);
     expect(screen.getByRole('dialog', { name: 'Six Bays, One Reach' })).toBeTruthy();
+  });
+
+  it('opens the Binary Search Tree Cabin scene and omits ProblemMemoryRoomButton on trees-recursion-subtree', async () => {
+    registerSurfaceSlots({
+      ProblemMemoryRoomButton: ({ itemId }) => (
+        <button type="button" data-testid="memory-room-slot">
+          {itemId}
+        </button>
+      ),
+    });
+
+    render(
+      <LessonBookMasthead
+        itemId="trees-recursion-subtree"
+        titleId="lesson-title"
+        title="Recursion on trees: a subtree is a smaller tree"
+        summary="Many tree questions reduce naturally to answers from child subtrees."
+        isMicroCodingLesson={false}
+        done={false}
+        onToggleComplete={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('memory-room-slot')).toBeNull();
+    const button = await screen.findByRole('button', {
+      name: 'Open memory scene for Binary Search Tree',
+    });
+    fireEvent.click(button);
+    expect(screen.getByRole('dialog', { name: 'Every Branch Chooses a Side' })).toBeTruthy();
   });
 
   it('hides the Dojo button when the lesson id is unmapped', () => {

@@ -132,6 +132,18 @@ describe('DojoDuelArena', () => {
     }
   });
 
+  it('labels consecutive wrong and right answers with the previous pattern and choice', () => {
+    render(<DojoDuelArena />);
+    expect(screen.queryByText(/Previous answer/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Option A left\+\+/i }));
+    expect(screen.getByRole('heading', { name: /Minimum Window Substring/ })).toBeTruthy();
+    expect(screen.getByText('Previous answer (Two Pointers, left++) ✗ Incorrect!')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'a' });
+    expect(screen.getByRole('heading', { name: /Next Greater Element/ })).toBeTruthy();
+    expect(screen.getByText('Previous answer (Sliding Window, left++) ✓ Correct!')).toBeTruthy();
+    expect(screen.queryByText(/Incorrect!/)).toBeNull();
+  });
+
   it('awards score and increases combo on correct choice (Option B for two-pointers)', () => {
     render(<DojoDuelArena />);
 

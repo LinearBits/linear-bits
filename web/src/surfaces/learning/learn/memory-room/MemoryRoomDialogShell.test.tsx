@@ -162,4 +162,94 @@ describe('MemoryRoomDialogShell', () => {
     expect(screen.getByText('Expanded room key')).toBeTruthy();
     expect(screen.getByText("Computer fullscreen isn't available here.")).toBeTruthy();
   });
+
+  it('scrolls an overflowing primary pane via PageDown/PageUp in compact, expanded, and re-collapsed states', () => {
+    render(<ShellHarness />);
+    const dialog = screen.getByRole('dialog', { name: 'Memory room test' });
+    const primary = dialog.querySelector('.memory-room-dialog-shell__primary') as HTMLElement;
+    const closeButton = screen.getByRole('button', { name: 'Close test memory room' });
+
+    const installOverflow = (el: HTMLElement, clientHeight: number, scrollHeight: number) => {
+      let top = 0;
+      Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => clientHeight });
+      Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => scrollHeight });
+      Object.defineProperty(el, 'scrollTop', {
+        configurable: true,
+        get: () => top,
+        set: (value: number) => {
+          top = Math.max(0, Math.min(scrollHeight - clientHeight, value));
+        },
+      });
+      el.scrollBy = ((arg?: ScrollToOptions | number, y?: number) => {
+        const delta = typeof arg === 'number' ? (y ?? 0) : (arg?.top ?? 0);
+        el.scrollTop = el.scrollTop + delta;
+      }) as HTMLElement['scrollBy'];
+    };
+
+    installOverflow(primary, 320, 720);
+
+    // Compact mode: initial chrome focus forwards PageDown/PageUp to primary pane.
+    closeButton.focus();
+    fireEvent.keyDown(closeButton, { key: 'PageDown' });
+    expect(primary.scrollTop).toBeGreaterThan(0);
+    fireEvent.keyDown(closeButton, { key: 'PageDown' });
+    expect(primary.scrollTop).toBe(400);
+    fireEvent.keyDown(closeButton, { key: 'PageUp' });
+    expect(primary.scrollTop).toBeLessThan(400);
+
+    // Expanded mode: chrome PageDown still scrolls primary, while expanded aside keeps its own keys.
+    primary.scrollTop = 0;
+    const expandButton = screen.getByRole('button', { name: 'Expand memory room' });
+    fireEvent.click(expandButton);
+    expect(dialog.getAttribute('data-presentation')).toBe('expanded');
+    const collapseButton = screen.getByRole('button', {
+      name: 'Return memory room to compact view',
+    });
+    collapseButton.focus();
+    fireEvent.keyDown(collapseButton, { key: 'PageDown' });
+    expect(primary.scrollTop).toBeGreaterThan(0);
+
+    const beforeAsideKey = primary.scrollTop;
+    const expandedKey = screen.getByText('Expanded room key');
+    fireEvent.keyDown(expandedKey, { key: 'PageDown' });
+    expect(primary.scrollTop).toBe(beforeAsideKey);
+
+    // Collapsing back to compact preserves primary scrolling.
+    primary.scrollTop = 0;
+    fireEvent.click(collapseButton);
+    expect(dialog.getAttribute('data-presentation')).toBe('compact');
+    fireEvent.keyDown(closeButton, { key: 'PageDown' });
+    expect(primary.scrollTop).toBeGreaterThan(0);
+    fireEvent.keyDown(closeButton, { key: 'PageDown' });
+    expect(primary.scrollTop).toBe(400);
+  });
+
+  it('falls back to a scrollable direct child when primary uses overflow-y: hidden', () => {
+    render(<ShellHarness />);
+    const dialog = screen.getByRole('dialog', { name: 'Memory room test' });
+    const primary = dialog.querySelector('.memory-room-dialog-shell__primary') as HTMLElement;
+    const child = primary.firstElementChild as HTMLElement;
+    const closeButton = screen.getByRole('button', { name: 'Close test memory room' });
+
+    primary.style.overflowY = 'hidden';
+    child.style.overflowY = 'auto';
+    let top = 0;
+    Object.defineProperty(child, 'clientHeight', { configurable: true, get: () => 300 });
+    Object.defineProperty(child, 'scrollHeight', { configurable: true, get: () => 650 });
+    Object.defineProperty(child, 'scrollTop', {
+      configurable: true,
+      get: () => top,
+      set: (value: number) => {
+        top = Math.max(0, Math.min(350, value));
+      },
+    });
+    child.scrollBy = ((arg?: ScrollToOptions | number, y?: number) => {
+      const delta = typeof arg === 'number' ? (y ?? 0) : (arg?.top ?? 0);
+      child.scrollTop = child.scrollTop + delta;
+    }) as HTMLElement['scrollBy'];
+
+    closeButton.focus();
+    fireEvent.keyDown(closeButton, { key: 'PageDown' });
+    expect(child.scrollTop).toBeGreaterThan(0);
+  });
 });

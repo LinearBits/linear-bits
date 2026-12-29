@@ -8,6 +8,7 @@ import {
   rovingIndex,
   saveButtonLabel,
   saveStateLabel,
+  startingEmptyPeg,
 } from './memoryAlphabetContentModel';
 import { ALL_PEGS, LETTER_PEGS, NUMBER_PEGS } from './pegs';
 
@@ -67,6 +68,16 @@ describe('nextEmptyPeg', () => {
     );
     expect(nextEmptyPeg(first!.id, choices)).toBe(second);
     expect(nextEmptyPeg(last.id, choices)).toBe(first);
+  });
+});
+
+describe('startingEmptyPeg', () => {
+  it('keeps an unchosen selection and otherwise advances to the next empty peg', () => {
+    const [first, second] = ALL_PEGS;
+    expect(startingEmptyPeg(first!.id, {})).toBe(first);
+    expect(startingEmptyPeg(first!.id, { [first!.id]: first!.options[0]!.id })).toBe(second);
+    const full = Object.fromEntries(ALL_PEGS.map((peg) => [peg.id, peg.options[0]!.id]));
+    expect(startingEmptyPeg(first!.id, full)).toBeUndefined();
   });
 });
 

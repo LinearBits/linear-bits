@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PegScene } from './PegScene';
 import { pegById } from './pegs';
@@ -85,5 +85,43 @@ describe('memory scene SVG composition', () => {
 
     act(() => notify?.([{ target: observed[0]!, isIntersecting: true }]));
     expect(lazy?.getAttribute('href')).toContain('d-drum');
+  });
+
+  it('replaces the SVG image node and shows a loading state across D -> O -> G swaps', () => {
+    const dog = pegById('d')!.options.find((o) => o.name === 'Dog') ?? pegById('d')!.options[0]!;
+    const octopus =
+      pegById('o')!.options.find((o) => o.name === 'Octopus') ?? pegById('o')!.options[0]!;
+    const gift = pegById('g')!.options.find((o) => o.name === 'Gift') ?? pegById('g')!.options[0]!;
+
+    const { container, rerender } = render(<PegScene option={dog} eager />);
+    const svgD = container.querySelector('.peg-art__drawing--cinematic')!;
+    const imgD = svgD.querySelector('image')!;
+    expect(svgD.getAttribute('data-loading')).toBe('true');
+
+    fireEvent.load(imgD);
+    expect(svgD.getAttribute('data-loading')).toBeNull();
+
+    // Stepping D -> O mounts a fresh <image> node so the prior Dog bitmap is never retained.
+    rerender(<PegScene option={octopus} eager />);
+    const svgO = container.querySelector('.peg-art__drawing--cinematic')!;
+    const imgO = svgO.querySelector('image')!;
+    expect(imgO).not.toBe(imgD);
+    expect(svgO.getAttribute('data-loading')).toBe('true');
+
+    fireEvent.load(imgO);
+    expect(svgO.getAttribute('data-loading')).toBeNull();
+
+    // Stepping O -> G mounts another fresh <image> node with loading state until loaded.
+    rerender(<PegScene option={gift} eager />);
+    const svgG = container.querySelector('.peg-art__drawing--cinematic')!;
+    const imgG = svgG.querySelector('image')!;
+    expect(imgG).not.toBe(imgO);
+    expect(svgG.getAttribute('data-loading')).toBe('true');
+
+    // Revisiting an already-loaded image (D) skips the loading shimmer immediately.
+    rerender(<PegScene option={dog} eager />);
+    expect(
+      container.querySelector('.peg-art__drawing--cinematic')?.getAttribute('data-loading'),
+    ).toBeNull();
   });
 });

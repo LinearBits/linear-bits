@@ -257,6 +257,43 @@ processes:
       backoff_seconds: 2
 
   # ---------------------------------------------------------------------------
+  # Optional sibling studios (disabled)
+  # ---------------------------------------------------------------------------
+  linear-video:
+    description: Linear Video Studio :4410 (sibling ../linear-video, Node 20)
+    namespace: studio
+    disabled: true
+    command: >
+      bash -c 'node_bin="$$(command -v node || true)";
+      if [ -z "$$node_bin" ] || ! "$$node_bin" -v 2>/dev/null | grep -q "^v20\."; then
+        nvm_dir="$${NVM_DIR:-$$HOME/.nvm}";
+        for cand in "$$nvm_dir"/versions/node/v20.*/bin/node; do
+          if [ -x "$$cand" ]; then node_bin="$$cand"; fi;
+        done;
+      fi;
+      if [ -n "$$node_bin" ]; then export PATH="$$(dirname "$$node_bin"):$$PATH"; fi;
+      exec "$${node_bin:-node}" web/server.mjs'
+    working_dir: ../linear-video
+    environment:
+      - "HOST=127.0.0.1"
+      - "PORT=4410"
+      - "NO_OPEN=1"
+    readiness_probe:
+      http_get:
+        host: 127.0.0.1
+        scheme: http
+        path: /api/health
+        port: 4410
+      initial_delay_seconds: 2
+      period_seconds: 3
+      timeout_seconds: 5
+      success_threshold: 1
+      failure_threshold: 15
+    availability:
+      restart: on_failure
+      backoff_seconds: 2
+
+  # ---------------------------------------------------------------------------
   # Optional Docker helpers (disabled)
   # ---------------------------------------------------------------------------
   piston:

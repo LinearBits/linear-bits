@@ -21,6 +21,8 @@ import {
 import { Tooltip } from '@linearbits/design/components';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { getDojoGame } from '@/content/dojo/dojoRegistry';
+import { hasMemoryRoomSpecIdentity } from '@/content/memoryRoomSpecIdentities';
+import { canonicalItemId } from '@/lib/content/itemAliases';
 import { cn } from '@/lib/utils/cn';
 import { useReducedMotion } from '@/lib/utils/useReducedMotion';
 import { ErrorBoundary } from '@/shell/ErrorBoundary';
@@ -258,6 +260,7 @@ export function LessonStudyRow({
     () => (extras.doodles ? lessonDoodleSpec(lessonId, extras.doodles) : null),
     [extras.doodles, lessonId],
   );
+  const hasAuthoredMemoryRoom = hasMemoryRoomSpecIdentity(canonicalItemId(lessonId), lessonId);
   return (
     <div className={cn('nb-lesson-study', className)} role="group" aria-label={`Study ${title}`}>
       {animation && doodlesOn ? (
@@ -271,11 +274,13 @@ export function LessonStudyRow({
         </StudyChip>
       ) : null}
       <StudyChip tone="orange" label="Memory Room">
-        <ProblemMemoryRoomButtonSlot
-          itemId={lessonId}
-          label={title}
-          className="lesson-book-masthead__scene nb-lesson-study__room shrink-0"
-        />
+        {hasAuthoredMemoryRoom ? (
+          <ProblemMemoryRoomButtonSlot
+            itemId={lessonId}
+            label={title}
+            className="lesson-book-masthead__scene nb-lesson-study__room shrink-0"
+          />
+        ) : null}
       </StudyChip>
       <StudyChip tone="green" label="Games">
         <OpenDojoButton

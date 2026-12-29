@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { encodeMemoryAlphabetPersonal } from '@/lib/memory/memoryAlphabetPersonal';
 import { MemoryAlphabetLocaleProvider } from './memoryAlphabetLocale';
 import { PegDrill } from './PegDrill';
-import { NUMBER_PEGS } from './pegs';
+import { NUMBER_PEGS, pegById } from './pegs';
 
 const answers = (count: number) =>
   Object.fromEntries(NUMBER_PEGS.slice(0, count).map((peg) => [peg.id, peg.options[0]!.id]));
@@ -36,7 +36,7 @@ function answerCurrent(correct = true) {
   const right = buttons.find((button) =>
     toPicture
       ? button.getAttribute('aria-label') === peg.options[0]!.name
-      : button.textContent === peg.symbol,
+      : button.querySelector('.peg-drill__choice-symbol')?.textContent === peg.symbol,
   )!;
   fireEvent.click(correct ? right : buttons.find((button) => button !== right)!);
   return peg;
@@ -320,5 +320,42 @@ describe('PegDrill', () => {
     );
     expect(screen.getByText('10 أسئلة. بلا مؤقت. خذ وقتك.')).toBeTruthy();
     expect(screen.getByTestId('peg-drill').getAttribute('dir')).toBe('rtl');
+  });
+
+  it('clearly distinguishes Number 0 from Letter O in prompts and character choices', () => {
+    const zero = pegById('n0')!;
+    const letterO = pegById('o')!;
+    const letterD = pegById('d')!;
+    const letterG = pegById('g')!;
+    const ring = zero.options.find((o) => o.name === 'Ring') ?? zero.options[0]!;
+    const octopus = letterO.options.find((o) => o.name === 'Octopus') ?? letterO.options[0]!;
+    const dog = letterD.options.find((o) => o.name === 'Dog') ?? letterD.options[0]!;
+    const gift = letterG.options.find((o) => o.name === 'Gift') ?? letterG.options[0]!;
+    const mixedChoices = {
+      n0: ring.id,
+      o: octopus.id,
+      d: dog.id,
+      g: gift.id,
+    };
+
+    // Picture-to-character question: both 0 and O appear with explicit Number / Letter labels.
+    const { unmount } = render(
+      <PegDrill choices={mixedChoices} random={seeded([0.8, 0.0, 0.2, 0.4, 0.6])} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Start drilling' }));
+    const group = screen.getByRole('group');
+    const zeroBtn = within(group).getByRole('button', { name: 'Peg 0 (Number)' });
+    const letterOBtn = within(group).getByRole('button', { name: 'Peg O (Letter)' });
+    expect(zeroBtn.querySelector('.peg-drill__choice-kind')?.textContent).toBe('Number');
+    expect(letterOBtn.querySelector('.peg-drill__choice-kind')?.textContent).toBe('Letter');
+    fireEvent.click(zeroBtn);
+    expect(screen.getByText(`Yes — 0 is ${ring.name}.`)).toBeTruthy();
+    unmount();
+
+    // Character-to-picture question: prompt pairs the glyph with its Number / Letter tag.
+    render(<PegDrill choices={mixedChoices} random={seeded([0.1, 0.0, 0.2, 0.4, 0.6])} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Start drilling' }));
+    expect(document.querySelector('.peg-drill__prompt-symbol')?.textContent).toBe('0');
+    expect(document.querySelector('.peg-drill__kind-tag')?.textContent).toBe('Number');
   });
 });

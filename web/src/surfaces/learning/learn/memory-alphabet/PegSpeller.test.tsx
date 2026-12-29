@@ -131,4 +131,60 @@ describe('PegSpeller', () => {
     fireEvent.change(screen.getByLabelText('Escríbelo'), { target: { value: 'a' } });
     expect(screen.getByText('Falta 1 imagen; pulsa ? para completarla.')).toBeTruthy();
   });
+
+  it('hides the word and strip letter labels during Picture-only recall and restores them on exit', () => {
+    const dPeg = pegById('d')!;
+    const oPeg = pegById('o')!;
+    const gPeg = pegById('g')!;
+    const dog = dPeg.options.find((o) => o.name === 'Dog') ?? dPeg.options[0]!;
+    const octopus = oPeg.options.find((o) => o.name === 'Octopus') ?? oPeg.options[0]!;
+    const gift = gPeg.options.find((o) => o.name === 'Gift') ?? gPeg.options[0]!;
+
+    render(<PegSpeller choices={{ d: dog.id, o: octopus.id, g: gift.id }} onSelect={vi.fn()} />);
+
+    const input = screen.getByLabelText('Spell it out') as HTMLInputElement;
+    fireEvent.change(input, { target: { value: 'DOG' } });
+    expect(input.value).toBe('DOG');
+
+    const strip = screen.getByRole('list');
+    expect(within(strip).getByRole('img', { name: `D is ${dog.name}` })).toBeTruthy();
+    expect(within(strip).getByText('D')).toBeTruthy();
+    expect(within(strip).getByText('O')).toBeTruthy();
+    expect(within(strip).getByText('G')).toBeTruthy();
+
+    // Turning on Picture-only recall must conceal the word and letter labels in the left pane.
+    const recallToggle = screen.getByLabelText('Picture-only recall') as HTMLInputElement;
+    fireEvent.click(recallToggle);
+    expect(recallToggle.checked).toBe(true);
+    expect(input.type).toBe('text');
+    expect(input.readOnly).toBe(true);
+    expect(input.value).toBe('•••');
+    expect(input.value).not.toContain('DOG');
+    expect(within(strip).queryByText('D')).toBeNull();
+    expect(within(strip).queryByText('O')).toBeNull();
+    expect(within(strip).queryByText('G')).toBeNull();
+    expect(within(strip).queryByRole('img', { name: `D is ${dog.name}` })).toBeNull();
+    expect(within(strip).getByRole('img', { name: 'Picture 1' })).toBeTruthy();
+    expect(within(strip).getByRole('img', { name: 'Picture 2' })).toBeTruthy();
+    expect(within(strip).getByRole('img', { name: 'Picture 3' })).toBeTruthy();
+    expect(
+      screen.getByText('Word and letter labels are hidden while picture-only recall is on.'),
+    ).toBeTruthy();
+
+    // Revealing a single card in rehearsal must not spoil the remaining letters in the left pane.
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal answer' }));
+    expect(screen.getByText(dog.name)).toBeTruthy();
+    expect(input.value).toBe('•••');
+    expect(within(strip).queryByText('O')).toBeNull();
+    expect(within(strip).queryByText('G')).toBeNull();
+
+    // Turning Picture-only recall back off restores the word and strip labels intact.
+    fireEvent.click(recallToggle);
+    expect(input.readOnly).toBe(false);
+    expect(input.value).toBe('DOG');
+    expect(within(strip).getByText('D')).toBeTruthy();
+    expect(within(strip).getByText('O')).toBeTruthy();
+    expect(within(strip).getByText('G')).toBeTruthy();
+    expect(within(strip).getByRole('img', { name: `D is ${dog.name}` })).toBeTruthy();
+  });
 });

@@ -22,9 +22,12 @@ import {
   buildRunnableProgram,
   formatRunnableInput,
   parseRunnableInput,
+  prepareSnippetRun,
+  snippetUsesHarness,
   useCodeRunner,
   useRunnableLang,
 } from '@/lib/run';
+import { coursePracticeStdin } from '@/lib/run/coursePracticeStdin';
 import { isPrimaryChainVariant } from '@/domain/learn/codeVariants';
 import { useCanvasStatic } from '@/lib/canvas/canvasContext';
 import { recordEngagement } from '@/lib/analytics/engagement';
@@ -222,7 +225,11 @@ function RunStudioInner({
     resetToSolution();
   }, [analyticsPattern, item.id, resetToSolution]);
 
-  const selectedInputText = selectedCase ? formatRunnableInput(selectedCase.input) : customText;
+  const stdin = selectedCase
+    ? coursePracticeStdin(item.id, selectedCase.id, selectedCase.input)
+    : undefined;
+  const selectedInputText =
+    stdin ?? (selectedCase ? formatRunnableInput(selectedCase.input) : customText);
   const parsedInput = useMemo(
     () =>
       selectedCase
@@ -231,11 +238,25 @@ function RunStudioInner({
     [customText, selectedCase],
   );
   const buildPrepared = useCallback(
-    (source: string): PreparedProgram =>
-      parsedInput.ok
+    (source: string): PreparedProgram => {
+      if (stdin !== undefined && !snippetUsesHarness(source, lang)) {
+        const run = prepareSnippetRun(source, lang, stdin);
+        if (!run.ok) return run;
+        return {
+          ok: true,
+          program: {
+            source: run.code,
+            stdin: run.stdin,
+            entrypoint: 'program',
+            harness: 'The example is passed directly to standard input.',
+          },
+        };
+      }
+      return parsedInput.ok
         ? buildRunnableProgram(source, lang, parsedInput.value, item.id)
-        : { ok: false as const, error: parsedInput.error },
-    [item.id, lang, parsedInput],
+        : { ok: false as const, error: parsedInput.error };
+    },
+    [item.id, lang, parsedInput, stdin],
   );
 
   const [displayDraft, setDisplayDraft] = useState(draft);

@@ -108,6 +108,27 @@
   background: #17120f;
 }
 
+.peg-art__drawing--cinematic[data-loading='true'] {
+  background: linear-gradient(
+    110deg,
+    #17120f 24%,
+    color-mix(in srgb, white 10%, #17120f) 48%,
+    #17120f 72%
+  );
+  background-size: 220% 100%;
+  animation: peg-art-shimmer 1.15s ease-in-out infinite;
+}
+
+@keyframes peg-art-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
 .peg-art.peg-plate .peg-art__subject {
   color: var(--peg-ink);
   overflow: visible;
@@ -156,7 +177,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .peg-art.peg-plate,
-  .peg-art.peg-plate .peg-art__subject {
+  .peg-art.peg-plate .peg-art__subject,
+  .peg-art__drawing--cinematic[data-loading='true'] {
     animation: none;
     transition: none;
   }

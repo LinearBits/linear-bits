@@ -601,4 +601,107 @@ describe('Memory Alphabet studio', () => {
     fireEvent.click(practice);
     expect(window.history.length).toBe(length + 1);
   });
+
+  it('keeps Focus decks stacked in flow ahead of starter and backup controls on a 795x486 viewport', () => {
+    const prevWidth = window.innerWidth;
+    const prevHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 795 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 486 });
+
+    try {
+      render(<MemoryAlphabetContent />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Focus' }));
+
+      const numbersDeck = screen.getByTestId('mas-deck-number');
+      const lettersDeck = screen.getByTestId('mas-deck-letter');
+      const starters = document.querySelector('.mas-starters') as HTMLElement;
+      const footer = document.querySelector('.mas-footer') as HTMLElement;
+      expect(starters).toBeTruthy();
+      expect(footer).toBeTruthy();
+
+      // Everything selected: Numbers deck -> Letters deck -> A head start -> backup footer.
+      expect(
+        Boolean(
+          numbersDeck.compareDocumentPosition(lettersDeck) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(true);
+      expect(
+        Boolean(lettersDeck.compareDocumentPosition(starters) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true);
+      expect(
+        Boolean(starters.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true);
+
+      // Next arrow advances Numbers front card from 0 (Ring) to 1 (Candle).
+      expect(document.getElementById('alphabet-card-n0')?.hasAttribute('data-front')).toBe(true);
+      expect(document.getElementById('alphabet-card-n0')?.textContent).toContain('Ring');
+      fireEvent.click(within(numbersDeck).getByRole('button', { name: 'Next card' }));
+      expect(document.getElementById('alphabet-card-n1')?.hasAttribute('data-front')).toBe(true);
+      expect(document.getElementById('alphabet-card-n1')?.textContent).toContain('Candle');
+
+      // Filtering to Numbers 0–9 leaves only the Numbers deck ahead of starters and backup footer.
+      fireEvent.click(screen.getByRole('button', { name: 'Numbers 0–9' }));
+      expect(screen.queryByTestId('mas-deck-letter')).toBeNull();
+      const filteredNumbersDeck = screen.getByTestId('mas-deck-number');
+      expect(
+        Boolean(
+          filteredNumbersDeck.compareDocumentPosition(starters) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ),
+      ).toBe(true);
+      expect(
+        Boolean(starters.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING),
+      ).toBe(true);
+    } finally {
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: prevWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: prevHeight });
+    }
+  });
+
+  it.each(['Atlas', 'Recall', 'Focus'] as const)(
+    'opens the first peg picker when clicking Start building from How it works in %s mode',
+    async (boardLabel) => {
+      render(<MemoryAlphabetContent />);
+      fireEvent.click(screen.getByRole('radio', { name: boardLabel }));
+
+      fireEvent.click(screen.getByRole('tab', { name: 'How it works' }));
+      const rulesDrawer = screen.getByRole('dialog', { name: 'How it works' });
+      const startBuilding = await within(rulesDrawer).findByRole('button', {
+        name: 'Start building',
+      });
+      expect(within(rulesDrawer).getByText('Choose your first picture')).toBeTruthy();
+      expect(within(rulesDrawer).getByText('Start with the peg already open.')).toBeTruthy();
+
+      fireEvent.click(startBuilding);
+
+      expect(screen.queryByRole('dialog', { name: 'How it works' })).toBeNull();
+      expect(screen.getByRole('tab', { name: 'My alphabet' }).getAttribute('aria-selected')).toBe(
+        'true',
+      );
+      expect(screen.getByRole('dialog', { name: 'Choose a picture for 0' })).toBeTruthy();
+      expect(document.getElementById('alphabet-card-n0')?.getAttribute('aria-expanded')).toBe(
+        'true',
+      );
+    },
+  );
+
+  it('opens the next empty peg on Continue building from How it works, while closing the drawer leaves the picker closed', async () => {
+    render(<MemoryAlphabetContent />);
+
+    // Dismissing the drawer via Close does not pop open the picker.
+    fireEvent.click(screen.getByRole('tab', { name: 'How it works' }));
+    await screen.findByRole('button', { name: 'Start building' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close rules drawer' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    // Choosing 0 then clicking Continue building from How it works opens peg 1 (even if filtered out).
+    pick();
+    closePicker();
+    fireEvent.click(screen.getByRole('button', { name: 'Letters A–Z' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'How it works' }));
+    const continueBuilding = await screen.findByRole('button', { name: 'Continue building' });
+    fireEvent.click(continueBuilding);
+
+    expect(screen.queryByRole('dialog', { name: 'How it works' })).toBeNull();
+    expect(await screen.findByRole('dialog', { name: 'Choose a picture for 1' })).toBeTruthy();
+  });
 });

@@ -121,6 +121,13 @@
   block-size: 0.85rem;
 }
 
+.peg-drill__prompt-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .peg-drill__prompt {
   display: flex;
   align-items: center;
@@ -141,8 +148,23 @@
   box-shadow: inset 0 0 0 1px var(--ma-edge-soft);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 1.1rem;
+  font-variant-numeric: slashed-zero;
   font-weight: 800;
   color: var(--ma-accent-ink);
+}
+
+.peg-drill__kind-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.55rem;
+  border: 1px solid var(--ma-edge-soft);
+  border-radius: 999px;
+  background: var(--ma-surface2);
+  color: var(--ma-ink2);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .peg-drill__stage {
@@ -214,8 +236,18 @@
   block-size: 3rem;
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 1.6rem;
+  font-variant-numeric: slashed-zero;
   font-weight: 800;
   color: var(--ma-ink);
+}
+
+.peg-drill__choice-kind {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-transform: uppercase;
+  color: var(--ma-ink3);
 }
 
 .peg-drill__result {
@@ -421,6 +453,7 @@
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: 1.55rem;
+  font-variant-numeric: slashed-zero;
   font-weight: 800;
 }
 
@@ -528,7 +561,17 @@
 }
 
 .peg-drill__missed strong {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-variant-numeric: slashed-zero;
   color: var(--ma-accent-ink);
+}
+
+.peg-drill__missed-kind {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ma-ink3);
 }
 
 .peg-drill--session :is(.peg-drill__prompt, .peg-drill__title):focus {

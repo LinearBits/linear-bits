@@ -84,7 +84,12 @@ function MindMapMemorySceneDialog({ open, onClose, scene }: MindMapMemorySceneDi
         />
       }
     >
-      <div className="mind-map-memory-scene__scroll">
+      <div
+        className="mind-map-memory-scene__scroll"
+        role="region"
+        aria-label={`${scene.sceneName} scene details`}
+        tabIndex={0}
+      >
         <figure className="mind-map-memory-scene__figure">
           <div className="mind-map-memory-scene__art">
             {imageFailed ? (

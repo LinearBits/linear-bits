@@ -39,7 +39,17 @@ export function coursePracticeAnimations(
       similar: exercise.similar,
       brief: { statement: exercise.statement, example: exercise.sample },
     },
-    load: async () => (await import('./coursePracticeReplay.js')).coursePracticeReplay(exercise),
+    load: async () => {
+      const { coursePracticeReplay } = await import('./coursePracticeReplay.js');
+      const replay = coursePracticeReplay(exercise);
+      // The replay API takes a full example. Live inputs also feed Test Cases,
+      // Copy and Run, where only stdin belongs. The brief still owns stdout.
+      return {
+        ...replay,
+        inputs: replay.inputs.map((input) => ({ ...input, value: input.value.stdin })),
+        record: (stdin: string) => replay.record({ ...exercise.sample, stdin }),
+      };
+    },
   }));
 }
 

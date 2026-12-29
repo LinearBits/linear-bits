@@ -63,8 +63,8 @@ export function CycleSavingsBanner({
             </span>
           ) : annualSavingsCents > 0 ? (
             <span className="ml-1.5 text-ink3">
-              Switch to yearly to save {formatAmount(annualSavingsCents, comparisonCurrency)}
-              {savePct ? ` (${savePct}%)` : ''}
+              Yearly saves {formatAmount(annualSavingsCents, comparisonCurrency)}
+              {savePct ? ` (${savePct}%)` : ''} compared with 12 monthly payments
             </span>
           ) : null}
         </span>

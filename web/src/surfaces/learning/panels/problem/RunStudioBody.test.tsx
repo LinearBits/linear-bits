@@ -2434,6 +2434,23 @@ describe('RunStudioBody testcase runner', () => {
     expect(screen.queryByRole('dialog', { name: 'Run commands' })).toBeNull();
   });
 
+  it('runs a course program with the original stdin transcript', () => {
+    const stdin = '4\nkai 30\nada 45\nbo 30\nzed 12\n';
+    canvasState.item.id = 'ext-go-leaderboard';
+    canvasState.inputId = 'example';
+    Object.assign(canvasState.plugin.inputs[0]!, { id: 'example', value: stdin });
+    render(
+      <RunStudioBody
+        headerProps={{} as never}
+        hideHeader
+        headerDensity="compact"
+        narrowBody={false}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /^run code$/i }));
+    expect(runMock).toHaveBeenCalledWith(expect.objectContaining({ stdin }));
+  });
+
   it('keeps an input as a testcase of the learner’s own', () => {
     render(
       <RunStudioBody

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } f
 import type { KeyboardEvent } from 'react';
 
 import { QuizChoiceLabel } from '@/components/shared/QuizChoiceLabel';
+import { hasDuplicateQuizChoiceHeadlines } from '@/lib/quiz';
 import { usePersonalizationAccess } from '@/surfaces/learning/learn/marks/useProblemMarksAccount';
 
 import type { NotebookQuizQuestion } from './notebookLessonContent';
@@ -357,6 +358,7 @@ export function NotebookQuiz({ questions, lessonId, onComplete, onClose }: Noteb
 
   const promptId = `${baseId}-q${index}`;
   const choiceCount = question?.choices.length ?? 0;
+  const showChoiceDetail = question ? hasDuplicateQuizChoiceHeadlines(question.choices) : false;
   const cleanStreak = answers.filter(
     (ans, idx) => ans != null && ans === questions[idx]?.answerIndex,
   ).length;
@@ -449,7 +451,11 @@ export function NotebookQuiz({ questions, lessonId, onComplete, onClose }: Noteb
                     <span aria-hidden="true" className="nb-quiz-choice__key">
                       {choiceIndex + 1}
                     </span>
-                    <QuizChoiceLabel label={choice} state={state} showDetail={revealed} />
+                    <QuizChoiceLabel
+                      label={choice}
+                      state={state}
+                      showDetail={revealed || showChoiceDetail}
+                    />
                     {revealed && state === 'correct' ? <CheckMark /> : null}
                     {revealed && state === 'wrong' ? <CrossMark /> : null}
                     {revealed && state === 'correct' ? (

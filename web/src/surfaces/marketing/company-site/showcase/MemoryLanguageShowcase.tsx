@@ -48,7 +48,7 @@ const PLATE_TABS = GRAMMAR_SCENE_PLATES.map((p) => ({
 }));
 
 export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingViewerState }) {
-  const { districtCount } = useSiteStats();
+  const { castGuideCount, city3dDistrictCount } = useSiteStats();
   const [plateId, setPlateId] = useState(GRAMMAR_SCENE_PLATES[0]!.id);
   const [pickedChoice, setPickedChoice] = useState<string | null>(null);
   const [castId, setCastId] = useState<BigOCityGuideId>(BIGO_CITY_CAST_SUMMARY[0]!.id);
@@ -261,9 +261,9 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                   <LayersIcon className="size-3.5" aria-hidden="true" />
                   <span>Act III · BigO City Cast</span>
                 </span>
-                {districtCount > 0 && (
+                {castGuideCount > 0 && (
                   <span className="font-mono text-xs text-foreground-lighter">
-                    {countLabel(districtCount, 'district')}
+                    {countLabel(castGuideCount, 'guide')}
                   </span>
                 )}
               </div>
@@ -410,8 +410,8 @@ export function MemoryLanguageShowcase({ viewer }: { readonly viewer: LandingVie
                     <div className="absolute inset-x-0 bottom-0 flex flex-col items-start justify-end gap-2 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pt-12 pb-4">
                       <p className="max-w-xs text-xs font-medium text-white drop-shadow-xs">
                         Walk 5 themed Memory Palaces &amp;{' '}
-                        {districtCount > 0
-                          ? countLabel(districtCount, 'interactive 3D district')
+                        {city3dDistrictCount > 0
+                          ? countLabel(city3dDistrictCount, 'interactive 3D district')
                           : 'interactive 3D districts'}{' '}
                         right in the browser.
                       </p>

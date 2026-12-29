@@ -7,7 +7,7 @@ import {
   buildCurriculumNavigation,
   withChapterCheckpoints,
 } from './courseAuthoring.js';
-import { withCourseLessonStudy } from './course-practice.js';
+import { coursePracticeAnimations, withCourseLessonStudy } from './course-practice.js';
 import { coursePracticeReplay } from './coursePracticeReplay.js';
 import type { PackCurriculum } from './packCurriculum.js';
 
@@ -327,14 +327,34 @@ describe('withCourseLessonStudy', () => {
       { language: 'java', useQuestionCountAsMinutes: true },
     );
     const cp = withLang.courses[0]?.topics[0]?.checkpoints?.[0] as
-      | (Record<string, unknown> & { estimatedMinutes?: number; skillIds?: string[] })
-      | undefined;
+      (Record<string, unknown> & { estimatedMinutes?: number; skillIds?: string[] }) | undefined;
     expect(cp?.estimatedMinutes).toBe(2);
     expect(cp?.skillIds).toEqual(['demo-topic', 'demo-course', 'java', 'chapter-checkpoint']);
   });
 });
 
 describe('coursePracticeReplay', () => {
+  it.each([
+    ['ext-go-leaderboard', '4\nkai 30\nada 45\nbo 30\nzed 12\n', 'ada 45\nbo 30\nkai 30\nzed 12\n'],
+    ['ext-go-first-thermostat', '6 18\n1 8 18 18 26 40\n', '2\n'],
+    ['ext-demo-echo', 'keep\n\nthis\n', 'keep\n\nthis\n'],
+  ])('keeps %s stdout in the brief and out of the live sample', async (id, stdin, stdout) => {
+    const [extension] = coursePracticeAnimations([
+      {
+        topicId: 'demo-topic',
+        similar: [],
+        meta: { id, title: 'Demo', difficulty: 'Easy', summary: '', tags: [] },
+        statement: 'Read the input.',
+        sample: { stdin, stdout },
+        trace: [],
+      },
+    ]);
+    const plugin = await extension!.load();
+    expect(plugin.inputs[0]?.value).toBe(stdin);
+    expect(plugin.record(stdin)).toEqual([]);
+    expect(extension!.study?.brief?.example).toEqual({ stdin, stdout });
+  });
+
   it('wraps every row in one board area, the element the replay sizes itself to', () => {
     const plugin = coursePracticeReplay({
       topicId: 'demo-topic',

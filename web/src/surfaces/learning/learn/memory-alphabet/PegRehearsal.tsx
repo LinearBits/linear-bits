@@ -18,9 +18,11 @@ import './memory-alphabet-tools.css';
 export function PegRehearsal({
   items,
   active = true,
+  onRecallChange,
 }: {
   items: readonly { symbol: string; option: PegOption }[];
   active?: boolean;
+  onRecallChange?: (recall: boolean) => void;
 }) {
   const { language } = useMemoryAlphabetLocale();
   const t = ALPHABET_TOOLS_TEXT[language];
@@ -172,8 +174,10 @@ export function PegRehearsal({
             type="checkbox"
             checked={recall}
             onChange={(event) => {
-              setRecall(event.target.checked);
+              const next = event.target.checked;
+              setRecall(next);
               setRevealed(false);
+              onRecallChange?.(next);
             }}
           />
           {t.recall}

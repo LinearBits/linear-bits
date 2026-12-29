@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scrollRouteInventory } from './scroll-route-inventory.mjs';
@@ -20,13 +21,23 @@ test('member inventory covers nested Jobs and personal ERP without adding tenant
   assert.ok(!routes.some((path) => path.includes('tenant=')));
   assert.deepEqual(routes, scrollRouteInventory({ routeSource, role: 'free' }));
 });
-test('verified admin inventory follows registry leaf paths and excludes member assumptions', () => {
-  assert.deepEqual(
-    scrollRouteInventory({
-      routeSource,
-      admin: true,
-      adminSource: "path: 'users', path: 'data', path: 'users'",
-    }),
-    ['/admin', '/admin/overview', '/admin/users', '/admin/data'],
-  );
+test('default admin sweep covers registered modules and the articles extension once', () => {
+  const routes = scrollRouteInventory({ routeSource, admin: true });
+  const expected = new Set(['/admin', '/admin/overview', '/admin/articles']);
+  for (const file of [
+    'shell/adminRegistryModules.tsx',
+    'modules/companies/companiesModule.ts',
+    'modules/comps/compsModule.ts',
+  ]) {
+    const source = readFileSync(
+      new URL('../../src/surfaces/platform/admin/' + file, import.meta.url),
+      'utf8',
+    );
+    const paths = [...source.matchAll(/path:\s*['"]([^'"]+)['"]/g)];
+    assert.ok(paths.length, 'Missing route declarations in ' + file);
+    for (const [, path] of paths) expected.add('/admin/' + path);
+  }
+  assert.ok(expected.has('/admin/users'));
+  assert.deepEqual(new Set(routes), expected);
+  assert.equal(routes.length, expected.size);
 });

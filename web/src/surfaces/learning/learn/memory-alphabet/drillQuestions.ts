@@ -25,6 +25,7 @@ type DrillDirection = 'to-picture' | 'to-character';
 interface DrillChoice {
   /** Peg id of the peg this choice belongs to; the answer's matches `pegId`. */
   id: string;
+  kind: Peg['kind'];
   option: PegOption;
   symbol: string;
   label: string;
@@ -34,6 +35,7 @@ export interface DrillQuestion {
   direction: DrillDirection;
   /** The peg being asked about. */
   pegId: string;
+  kind: Peg['kind'];
   symbol: string;
   label: string;
   answer: DrillChoice;
@@ -91,6 +93,7 @@ export function memoryAlphabetRulesDestination(
 function toChoice(entry: DrillPeg): DrillChoice {
   return {
     id: entry.peg.id,
+    kind: entry.peg.kind,
     option: entry.option,
     symbol: entry.peg.symbol,
     label: entry.peg.label,
@@ -139,6 +142,7 @@ export function buildDrillQuestion(
   return {
     direction,
     pegId: subject.peg.id,
+    kind: subject.peg.kind,
     symbol: subject.peg.symbol,
     label: subject.peg.label,
     answer: toChoice(subject),

@@ -67,15 +67,17 @@ export function ScribbleStepLayout({
     <div className="sx-step">
       <div className="sx-stage">{scene}</div>
       <div className="sx-caption">
-        <p className="sx-caption__count">
-          <span className="sx-caption__num" aria-hidden="true">
-            {index + 1}
-          </span>
-          <span className="sr-only">
-            Step {index + 1} of {total}
-          </span>
-          <span aria-hidden="true">of {total}</span>
-        </p>
+        {total > 1 ? (
+          <p className="sx-caption__count">
+            <span className="sx-caption__num" aria-hidden="true">
+              {index + 1}
+            </span>
+            <span className="sr-only">
+              Step {index + 1} of {total}
+            </span>
+            <span aria-hidden="true">of {total}</span>
+          </p>
+        ) : null}
         <h3 className="sx-caption__title">{title}</h3>
         <div className="sx-caption__body">{children}</div>
         {controls ? <div className="sx-caption__controls">{controls}</div> : null}

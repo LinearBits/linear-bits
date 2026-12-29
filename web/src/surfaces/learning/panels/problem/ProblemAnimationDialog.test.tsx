@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { Item } from '@/content';
@@ -792,6 +793,39 @@ describe('ProblemAnimationDialog', () => {
     await screen.findByRole('dialog', { name: 'demo-anim' });
     expect(flowCss.load).toHaveBeenCalled();
   });
+
+  it.each([388, 875])(
+    'keeps the replay scrollable at %i × 480 with and without a notice',
+    async (width) => {
+      const { happyDOM } = window as unknown as import('happy-dom').Window;
+      const original = { width: window.innerWidth, height: window.innerHeight };
+      const style = document.createElement('style');
+      style.textContent = readFileSync(import.meta.dirname + '/ProblemAnimationDialog.css', 'utf8');
+      try {
+        happyDOM.setViewport({ width, height: 480 });
+        document.head.append(style);
+        const item = problemItem('binary-search');
+        render(
+          <ProblemAnimationDialog
+            item={item}
+            animations={listProblemAnimations(item)}
+            onClose={() => {}}
+          />,
+        );
+        for (const name of [/recursive/i, /iterative/i]) {
+          fireEvent.click(screen.getByRole('tab', { name }));
+          const body = screen.getByRole('tabpanel', { name });
+          const controls = await within(body).findByRole('toolbar', { name: /replay transport/i });
+          expect(getComputedStyle(body).overflowY).toBe('auto');
+          expect(getComputedStyle(controls.closest('.anim-replay')!).flexShrink).toBe('0');
+          expect(getComputedStyle(controls).flexWrap).toBe('wrap');
+        }
+      } finally {
+        style.remove();
+        happyDOM.setViewport(original);
+      }
+    },
+  );
 
   it('shows tabs for multiple animations and remounts the player on switch', async () => {
     const item = problemItem('binary-search');

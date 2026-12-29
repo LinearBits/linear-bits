@@ -8,6 +8,7 @@ import {
   XIcon,
 } from 'lucide-react';
 import { QuizChoiceLabel } from '@/components/shared/QuizChoiceLabel';
+import { hasDuplicateQuizChoiceHeadlines } from '@/lib/quiz';
 import type { Item } from '@/content/types';
 import { QUIZ_CORRECT_MS, QUIZ_WRONG_MS } from '@/lib/quiz';
 import { cn } from '@/lib/utils/cn';
@@ -241,63 +242,68 @@ export function MobileQuizFrame({
         role="radiogroup"
         aria-label="Quiz answer options"
       >
-        {choices.map((c, i) => {
-          const showCorrect = answered && i === answer;
-          const showWrong = answered && i === picked && i !== answer;
-          const choiceState = showCorrect
-            ? 'correct'
-            : showWrong
-              ? 'wrong'
-              : answered
-                ? 'dim'
-                : 'idle';
-          return (
-            <button
-              tabIndex={answered ? -1 : 0}
-              key={`${c.label}-${i}`}
-              type="button"
-              role="radio"
-              aria-checked={picked === i}
-              disabled={answered}
-              onClick={() => choose(i)}
-              className={cn(
-                'mobile-choice flex items-start gap-3 rounded-2xl border px-3.5 py-3 text-left shadow-theme-sm transition-all',
-                !answered && 'border-edge bg-panel/85 active:scale-[0.97] hover:border-accent/40',
-                showCorrect && 'mobile-choice-correct border-good bg-goodbg',
-                showWrong && 'mobile-choice-wrong border-bad bg-badbg',
-                answered &&
-                  !showCorrect &&
-                  !showWrong &&
-                  'mobile-choice-dim border-edge/70 opacity-60',
-              )}
-            >
-              <span
+        {(() => {
+          const showChoiceDetail = hasDuplicateQuizChoiceHeadlines(
+            choices.map((item) => item.label),
+          );
+          return choices.map((c, i) => {
+            const showCorrect = answered && i === answer;
+            const showWrong = answered && i === picked && i !== answer;
+            const choiceState = showCorrect
+              ? 'correct'
+              : showWrong
+                ? 'wrong'
+                : answered
+                  ? 'dim'
+                  : 'idle';
+            return (
+              <button
+                tabIndex={answered ? -1 : 0}
+                key={`${c.label}-${i}`}
+                type="button"
+                role="radio"
+                aria-checked={picked === i}
+                disabled={answered}
+                onClick={() => choose(i)}
                 className={cn(
-                  'grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[length:var(--fs-sm)] font-bold',
-                  showCorrect && 'bg-good text-[var(--good-contrast)]',
-                  showWrong && 'bg-bad text-[var(--bad-contrast)]',
-                  !showCorrect && !showWrong && 'bg-panel2 text-ink2',
+                  'mobile-choice flex items-start gap-3 rounded-2xl border px-3.5 py-3 text-left shadow-theme-sm transition-all',
+                  !answered && 'border-edge bg-panel/85 active:scale-[0.97] hover:border-accent/40',
+                  showCorrect && 'mobile-choice-correct border-good bg-goodbg',
+                  showWrong && 'mobile-choice-wrong border-bad bg-badbg',
+                  answered &&
+                    !showCorrect &&
+                    !showWrong &&
+                    'mobile-choice-dim border-edge/70 opacity-60',
                 )}
               >
-                {showCorrect ? (
-                  <CheckIcon className="h-4 w-4" />
-                ) : showWrong ? (
-                  <XIcon className="h-4 w-4" />
-                ) : (
-                  LETTERS[i]
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <QuizChoiceLabel
-                  label={c.label}
-                  size="mobile"
-                  state={choiceState}
-                  showDetail={answered}
-                />
-              </span>
-            </button>
-          );
-        })}
+                <span
+                  className={cn(
+                    'grid h-7 w-7 shrink-0 place-items-center rounded-lg text-[length:var(--fs-sm)] font-bold',
+                    showCorrect && 'bg-good text-[var(--good-contrast)]',
+                    showWrong && 'bg-bad text-[var(--bad-contrast)]',
+                    !showCorrect && !showWrong && 'bg-panel2 text-ink2',
+                  )}
+                >
+                  {showCorrect ? (
+                    <CheckIcon className="h-4 w-4" />
+                  ) : showWrong ? (
+                    <XIcon className="h-4 w-4" />
+                  ) : (
+                    LETTERS[i]
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <QuizChoiceLabel
+                    label={c.label}
+                    size="mobile"
+                    state={choiceState}
+                    showDetail={answered || showChoiceDetail}
+                  />
+                </span>
+              </button>
+            );
+          });
+        })()}
       </div>
 
       {answered && (

@@ -1,4 +1,6 @@
 /** @vitest-environment happy-dom */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { catalogAssetUrl } from '@linearbits/shared/assets';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -6,6 +8,12 @@ import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { registerMemoryLanguageHosts } from '@/shell/routing/registerMemoryLanguageHosts';
 import { MindMapMemorySceneButton } from './MindMapMemorySceneButton';
 import { getMindMapMemoryScene } from './mindMapMemoryScenes';
+
+const SHELL_CSS = readFileSync(
+  resolve(__dirname, '../../memory-room/memory-room-dialog-shell.css'),
+  'utf8',
+);
+const SCENE_CSS = readFileSync(resolve(__dirname, './mind-map-memory-scene.css'), 'utf8');
 
 const preloadKey = vi.hoisted(() => vi.fn());
 
@@ -161,5 +169,132 @@ describe('MindMapMemorySceneButton', () => {
       name: `${scene.sceneName}: ${scene.cast} in the ${scene.room}.`,
     });
     expect(fallback.textContent).toBe(scene.sceneName);
+  });
+
+  it('keeps short-viewport graphs scenes scrollable in compact, expanded, and re-collapsed views', async () => {
+    // Regression: at ~795x486, compact mind-map scenes clipped the lower Move
+    // card because `.memory-room-dialog-shell__primary` only enabled
+    // `overflow: auto` in expanded mode and `__body` lacked a bounded `1fr` row.
+    expect(SHELL_CSS).toMatch(
+      /\.memory-room-dialog-shell \{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;[^}]*min-height:\s*0;[^}]*overflow:\s*hidden;/,
+    );
+    expect(SHELL_CSS).toMatch(/\.memory-room-dialog-shell__chrome \{[^}]*flex:\s*0 0 auto;/);
+    expect(SHELL_CSS).toMatch(
+      /\.memory-room-dialog-shell__body \{[^}]*flex:\s*1 1 auto;[^}]*min-height:\s*0;[^}]*grid-template-rows:\s*minmax\(0,\s*1fr\);/,
+    );
+    expect(SHELL_CSS).toMatch(
+      /\.memory-room-dialog-shell__primary \{[^}]*min-height:\s*0;[^}]*overflow:\s*auto;[^}]*overscroll-behavior:\s*contain;/,
+    );
+    expect(SCENE_CSS).toMatch(
+      /\.mind-map-memory-scene__dialog \{[^}]*max-height:\s*min\(48rem,\s*calc\(100dvh - clamp\(1\.1rem,\s*5vw,\s*4rem\)\)\);/,
+    );
+    expect(SCENE_CSS).not.toMatch(/\.mind-map-memory-scene__dialog \{[^}]*display:\s*flex;/);
+    expect(SCENE_CSS).toMatch(
+      /\.memory-room-dialog-shell__scrim\.mind-map-memory-scene__scrim\[data-presentation='expanded'\] \{[^}]*padding:\s*max\(0\.85rem,/,
+    );
+
+    const styleEl = document.createElement('style');
+    styleEl.textContent = `${SHELL_CSS}\n${SCENE_CSS}`;
+    document.head.append(styleEl);
+
+    const prevWidth = window.innerWidth;
+    const prevHeight = window.innerHeight;
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 795 });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 486 });
+
+    try {
+      for (const { branchId, branchTitle, expectedName } of [
+        { branchId: 'reach', branchTitle: 'Reach', expectedName: 'Ripple Lantern BFS' },
+        { branchId: 'explore', branchTitle: 'Explore', expectedName: 'Depth Ink Trail' },
+      ]) {
+        const scene = getMindMapMemoryScene('graphs', branchId)!;
+        expect(scene.sceneName).toBe(expectedName);
+
+        const view = render(
+          <MindMapMemorySceneButton tabId="graphs" branchId={branchId} branchTitle={branchTitle} />,
+        );
+        fireEvent.click(
+          screen.getByRole('button', { name: `Open memory scene for ${branchTitle}` }),
+        );
+
+        const dialog = await screen.findByRole('dialog', { name: scene.sceneName });
+        const primary = dialog.querySelector('.memory-room-dialog-shell__primary') as HTMLElement;
+        const scrollRegion = screen.getByRole('region', {
+          name: `${scene.sceneName} scene details`,
+        });
+        expect(scrollRegion.getAttribute('tabindex')).toBe('0');
+        expect(primary.contains(scrollRegion)).toBe(true);
+        expect(scrollRegion.textContent).toContain('Move');
+        expect(scrollRegion.textContent).toContain(scene.moveCue);
+
+        // Wire short-viewport overflow geometry matching 795x486 (primary 342px tall,
+        // scene content 700px tall with the Move card at the bottom).
+        let top = 0;
+        Object.defineProperty(primary, 'clientHeight', { configurable: true, get: () => 342 });
+        Object.defineProperty(primary, 'scrollHeight', { configurable: true, get: () => 700 });
+        Object.defineProperty(primary, 'scrollTop', {
+          configurable: true,
+          get: () => top,
+          set: (value: number) => {
+            top = Math.max(0, Math.min(358, value));
+          },
+        });
+        primary.scrollBy = ((arg?: ScrollToOptions | number, y?: number) => {
+          const delta = typeof arg === 'number' ? (y ?? 0) : (arg?.top ?? 0);
+          primary.scrollTop = primary.scrollTop + delta;
+        }) as HTMLElement['scrollBy'];
+
+        const closeButton = screen.getByRole('button', { name: 'Close memory scene' });
+
+        const primaryOverflow = () => {
+          const style = getComputedStyle(primary);
+          return style.overflowY || style.overflow;
+        };
+
+        // Compact view: scrollable primary pane reaches the lower Move card via PageDown.
+        expect(dialog.getAttribute('data-presentation')).toBe('compact');
+        expect(primaryOverflow()).toBe('auto');
+        closeButton.focus();
+        fireEvent.keyDown(closeButton, { key: 'PageDown' });
+        expect(primary.scrollTop).toBeGreaterThan(0);
+        fireEvent.keyDown(closeButton, { key: 'PageDown' });
+        expect(primary.scrollTop).toBe(358);
+        fireEvent.keyDown(closeButton, { key: 'PageUp' });
+        expect(primary.scrollTop).toBeLessThan(358);
+
+        // Expanded view: left scene pane remains scrollable and reaches Move.
+        primary.scrollTop = 0;
+        fireEvent.click(screen.getByRole('button', { name: 'Expand memory room' }));
+        expect(dialog.getAttribute('data-presentation')).toBe('expanded');
+        expect(primaryOverflow()).toBe('auto');
+        const collapseButton = screen.getByRole('button', {
+          name: 'Return memory room to compact view',
+        });
+        collapseButton.focus();
+        fireEvent.keyDown(collapseButton, { key: 'PageDown' });
+        expect(primary.scrollTop).toBeGreaterThan(0);
+        fireEvent.keyDown(collapseButton, { key: 'PageDown' });
+        expect(primary.scrollTop).toBe(358);
+
+        // Collapsing back to compact must NOT restore clipping.
+        primary.scrollTop = 0;
+        fireEvent.click(collapseButton);
+        expect(dialog.getAttribute('data-presentation')).toBe('compact');
+        expect(primaryOverflow()).toBe('auto');
+        closeButton.focus();
+        fireEvent.keyDown(closeButton, { key: 'PageDown' });
+        expect(primary.scrollTop).toBeGreaterThan(0);
+        fireEvent.keyDown(closeButton, { key: 'PageDown' });
+        expect(primary.scrollTop).toBe(358);
+
+        fireEvent.click(closeButton);
+        expect(screen.queryByRole('dialog')).toBeNull();
+        view.unmount();
+      }
+    } finally {
+      styleEl.remove();
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: prevWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: prevHeight });
+    }
   });
 });

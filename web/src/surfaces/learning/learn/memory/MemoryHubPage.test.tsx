@@ -266,6 +266,27 @@ describe('MemoryHubPage', () => {
     expect(await screen.findByTestId('code-to-pattern-tool')).toBeTruthy();
   });
 
+  it('uses the selected 2D palace title and still rejects unknown worlds', async () => {
+    window.history.replaceState(null, '', '/learn/memory/worlds');
+    const hub = render(<MemoryHubPage />);
+    fireEvent.click(await screen.findByText('Array City'));
+    expect(window.location.search).toBe('?kind=2d');
+    await screen.findByTestId('hub-palace-stage');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({ title: 'Array City · LinearBits' }),
+    );
+    hub.unmount();
+    window.history.replaceState(null, '', '/learn/memory/worlds/unknown?kind=2d');
+    render(<MemoryHubPage />);
+    await screen.findByTestId('hub-palace-stage');
+    expect(pageSeoSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        title: 'World not found · LinearBits',
+        robots: 'noindex,nofollow',
+      }),
+    );
+  });
+
   it('hydrates deep-linked room slug, world stage, and ?view=alphabet URLs directly', async () => {
     window.history.replaceState(null, '', '/learn/memory/rooms/two-sum');
     const first = render(<MemoryHubPage />);
@@ -293,6 +314,11 @@ describe('MemoryHubPage', () => {
     );
     const palace = await screen.findByTestId('hub-palace-stage');
     expect(palace.getAttribute('data-world')).toBe('array-city');
+    await waitFor(() =>
+      expect(pageSeoSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ title: 'Array City · LinearBits', robots: 'noindex,nofollow' }),
+      ),
+    );
     second.unmount();
 
     window.history.replaceState(null, '', '/learn/memory/recall/graphs');

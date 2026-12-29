@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { TrendingUpIcon } from 'lucide-react';
 import { QuizChoiceLabel } from '../../../../components/shared/QuizChoiceLabel';
+import { hasDuplicateQuizChoiceHeadlines } from '@/lib/quiz';
 import { COMPLEXITY_POOL, formatComplexityChoice, buildShuffledChoices } from '@/lib/quiz';
 import { patternsForTags } from '../../../../content/patterns';
 
@@ -56,6 +57,7 @@ export function ComplexityPanelBody() {
   }
   const answered = picked !== null;
   const wrong = answered && picked !== formattedAnswer;
+  const showChoiceDetail = hasDuplicateQuizChoiceHeadlines(choices);
   return (
     <div className="practice-panel practice-panel--complexity nodrag flex flex-col gap-2">
       <Section title={`Complexity of ${item.title}`} bordered={false}>
@@ -76,7 +78,12 @@ export function ComplexityPanelBody() {
                 mono={false}
                 onClick={() => setPicked(c)}
               >
-                <QuizChoiceLabel label={c} size="studio" state={state} showDetail={answered} />
+                <QuizChoiceLabel
+                  label={c}
+                  size="studio"
+                  state={state}
+                  showDetail={answered || showChoiceDetail}
+                />
               </Option>
             );
           })}

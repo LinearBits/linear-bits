@@ -11,6 +11,8 @@
   inset: 0;
   z-index: 60;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: clamp(0.5rem, 2.4vh, 2rem) clamp(0.5rem, 2.4vw, 2rem);
   background: color-mix(in srgb, #241a08 60%, transparent);
@@ -23,8 +25,13 @@
   width: 100%;
   max-width: 78rem;
   height: 100%;
-  max-height: 56rem;
+  max-height: min(56rem, 100%);
   min-height: 0;
+}
+
+.sx-shell > .sx-dialog {
+  height: 100%;
+  max-height: 100%;
 }
 
 /* ---- the sheet ---- */
@@ -335,9 +342,10 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 1.1rem 1.4rem 1.2rem var(--sx-gutter);
+  padding: 1.1rem 1.4rem 1.45rem var(--sx-gutter);
   background:
     linear-gradient(
         90deg,
@@ -355,6 +363,10 @@
         var(--sx-rule) var(--sx-pitch)
       )
       local;
+}
+
+.sx-dialog[data-single-step='true'] .sx-dialog__body {
+  border-radius: 0 0 calc(0.7rem - 1.5px) calc(0.7rem - 1.5px);
 }
 
 .sx-sheet {
@@ -1027,6 +1039,114 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     margin-bottom: 0.2rem;
+  }
+}
+
+/* ---- short viewports: keep caption, controls and sticky takeaway clear ---- */
+
+@media (max-height: 640px) {
+  .sx-scrim {
+    padding-block: 0.4rem;
+  }
+
+  .sx-dialog {
+    --sx-pitch: calc(1.45rem * var(--book-type-scale, 1));
+  }
+
+  .sx-dialog__tape {
+    display: none;
+  }
+
+  .sx-dialog__head {
+    gap: 0.75rem;
+    padding-block: 0.55rem 0.45rem;
+  }
+
+  .sx-banner__title {
+    font-size: calc(1.25rem * var(--book-type-scale, 1));
+  }
+
+  .sx-banner__kicker {
+    font-size: calc(0.84rem * var(--book-type-scale, 1));
+  }
+
+  .sx-dialog__close {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .sx-dialog__body {
+    padding-block: 0.7rem 1.35rem;
+  }
+
+  .sx-step {
+    gap: 0.8rem 1.2rem;
+  }
+
+  .sx-stage .sx-scene {
+    max-height: calc(100dvh - 11rem);
+  }
+
+  .sx-dialog[data-single-step='true'] .sx-stage .sx-scene {
+    max-height: calc(100dvh - 7.5rem);
+  }
+
+  .sx-caption {
+    gap: 0.35rem;
+    font-size: calc(0.95rem * var(--book-type-scale, 1));
+  }
+
+  .sx-caption__num {
+    min-width: 1.75rem;
+    height: 1.75rem;
+    font-size: calc(1.1rem * var(--book-type-scale, 1));
+  }
+
+  .sx-caption__title {
+    font-size: calc(1.25rem * var(--book-type-scale, 1));
+  }
+
+  .sx-caption__body p {
+    margin-bottom: 0.25rem;
+  }
+
+  .sx-note {
+    margin-top: 0.25rem;
+    padding: 0.65rem 0.85rem 0.6rem;
+    font-size: calc(0.9rem * var(--book-type-scale, 1));
+    line-height: 1.32;
+    transform: rotate(0.4deg);
+  }
+
+  .sx-dialog__foot {
+    gap: 0.3rem;
+    padding-block: 0.4rem 0.45rem;
+  }
+
+  .sx-trail ol {
+    padding-block: 0.1rem;
+  }
+
+  .sx-trail__dot {
+    width: 1.65rem;
+    height: 1.65rem;
+    font-size: calc(0.85rem * var(--book-type-scale, 1));
+  }
+
+  .sx-nav__btn {
+    min-height: 2.05rem;
+    padding: 0.2rem 0.9rem;
+    font-size: calc(0.95rem * var(--book-type-scale, 1));
+  }
+}
+
+@media (max-width: 860px) and (max-height: 640px) {
+  .sx-stage .sx-scene {
+    max-height: min(18rem, 42dvh);
+  }
+
+  .sx-dialog[data-single-step='true'] .sx-stage .sx-scene {
+    max-height: min(18rem, 42dvh);
   }
 }
 

@@ -1,19 +1,35 @@
 /* Landscape collectible deck: widescreen scenes, live drag, paper depth. */
 
 .mas-deck {
-  --mas-deck-size: clamp(300px, min(100%, calc(var(--mas-art-size, 112px) * 3.8)), 540px);
-  --mas-deck-art: calc(var(--mas-deck-size) * 24 / 43);
+  container-type: inline-size;
+  --mas-deck-gutter: 4.4rem;
   --mas-deck-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   isolation: isolate;
-  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
+  overflow-x: clip;
+  overflow-y: visible;
   padding: 0.4rem 0 0.2rem;
 }
 
 .mas-deck__board {
+  /* Resolve deck width from the container's inline size (cqi), never %:
+     --mas-deck-art drives block height on an auto-height container, where a
+     percentage resolves to auto (0px) and lets absolute cards spill over
+     following sections. */
+  --mas-deck-available: max(0px, calc(100cqi - var(--mas-deck-gutter) * 2));
+  --mas-deck-size: min(
+    var(--mas-deck-available),
+    clamp(240px, calc(var(--mas-art-size, 112px) * 3.8), 540px)
+  );
+  --mas-deck-art: calc(var(--mas-deck-size) * 24 / 43);
+  --mas-deck-fan-clearance: calc(1.5rem + var(--mas-deck-size) * 0.16);
   position: relative;
-  min-height: calc(var(--mas-deck-art) + 5.6rem);
-  padding-inline: 4.4rem;
+  min-height: calc(var(--mas-deck-art) + 5.15rem + var(--mas-deck-fan-clearance));
+  padding: 0.75rem var(--mas-deck-gutter) var(--mas-deck-fan-clearance);
   touch-action: pan-y;
 }
 
@@ -43,7 +59,8 @@
 
 .mas-deck__nav {
   position: absolute;
-  top: calc(50% - 1.45rem);
+  top: calc(1.3rem + var(--mas-deck-art) / 2);
+  translate: 0 -50%;
   z-index: 16;
   display: grid;
   width: 2.75rem;
@@ -428,9 +445,20 @@
   }
 }
 
-@media (max-width: 720px) {
+@container (width <= 640px) {
   .mas-deck__board {
-    padding-inline: 2.8rem;
+    --mas-deck-gutter: 2.8rem;
+  }
+
+  .mas-deck__nav {
+    width: 2.35rem;
+    height: 2.35rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .mas-deck {
+    --mas-deck-gutter: 2.8rem;
   }
 
   .mas-deck__nav {

@@ -32,6 +32,8 @@ export interface ScratchProblemExample {
   label: string;
   detail?: string | undefined;
   input: unknown;
+  /** Course programs consume text directly, including its trailing newline. */
+  stdin?: string | undefined;
   /** The worked outcome the problem panel publishes; absent for a withheld sample. */
   workedOutcome?: string | undefined;
   /** The published expected output the Run page checks this example against. */
@@ -124,8 +126,8 @@ export function scratchConsoleCases(input: {
       label: example.label,
       detail: example.detail,
       source: 'problem',
-      stdin: formatRunnableInput(example.input),
-      args: { value: example.input },
+      stdin: example.stdin ?? formatRunnableInput(example.input),
+      ...(example.stdin === undefined ? { args: { value: example.input } } : {}),
       ...(example.workedOutcome !== undefined
         ? { outcome: { label: 'Worked outcome', text: example.workedOutcome } }
         : example.expected !== undefined

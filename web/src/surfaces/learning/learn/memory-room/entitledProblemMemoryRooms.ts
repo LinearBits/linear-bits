@@ -1,6 +1,8 @@
 import { catalogAssetUrl, catalogEntry } from '@linearbits/shared/assets/catalog';
 import { listCatalogByPrefix } from '@linearbits/shared/assets/catalogHelpers';
 import { ROOMLESS_SQL_PRACTICE_ITEM_IDS } from '@/content/allowlists/roomlessSqlPractice';
+import { hasMemoryRoomSpecIdentity } from '@/content/memoryRoomSpecIdentities';
+import { canonicalItemId } from '@/lib/content/itemAliases';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { MemoryRoomPayload } from '@/lib/memory/roomSpec';
@@ -198,11 +200,11 @@ function preferredFolder(
  */
 function computeCanonicalPlate(
   identity: ProblemMemoryRoomIdentity,
-  canonicalItemId?: string,
+  payloadItemId?: string,
   runtime: AppRuntime = currentAppRuntime(),
 ): PublicPlate | null {
   const ids = [
-    ...new Set([canonicalItemId, identity.itemId, identity.pluginId].filter(Boolean)),
+    ...new Set([payloadItemId, identity.itemId, identity.pluginId].filter(Boolean)),
   ] as string[];
   const exact = platesForSlugs(ids, runtime);
   if (exact.length) return preferredFolder(exact, identity.courseId);
@@ -235,6 +237,13 @@ function computeCanonicalPlate(
     if (isSubsetOf(titleTokens, importedExact[0]!.tokens)) {
       return preferredFolder(importedExact, identity.courseId);
     }
+  }
+
+  // Fuzzy title/slug scoring only resolves naming drift for items that actually
+  // own an authored Memory Room spec; reading lessons and unroomed items must
+  // fail closed rather than borrowing an unrelated problem's plate.
+  if (!ids.some((id) => hasMemoryRoomSpecIdentity(canonicalItemId(id), id))) {
+    return null;
   }
 
   const queryTokens = new Set([...tokens(ids.join(' ')), ...titleTokensList]);
@@ -284,11 +293,11 @@ const MAX_CANONICAL_PLATE_CACHE_ENTRIES = 1024;
 
 function resolveCanonicalPlate(
   identity: ProblemMemoryRoomIdentity,
-  canonicalItemId?: string,
+  payloadItemId?: string,
   runtime: AppRuntime = currentAppRuntime(),
 ): PublicPlate | null {
   if (
-    [canonicalItemId, identity.itemId, identity.pluginId].some(
+    [payloadItemId, identity.itemId, identity.pluginId].some(
       (id) => id && ROOMLESS_PROBLEM_IDS.has(id),
     )
   ) {
@@ -296,7 +305,7 @@ function resolveCanonicalPlate(
   }
   const { canonicalPlateCache } = plateIndexState(runtime);
   const key = [
-    canonicalItemId ?? '',
+    payloadItemId ?? '',
     identity.itemId,
     identity.pluginId ?? '',
     identity.courseId ?? '',
@@ -308,7 +317,7 @@ function resolveCanonicalPlate(
     canonicalPlateCache.set(key, cached);
     return cached;
   }
-  const resolved = computeCanonicalPlate(identity, canonicalItemId, runtime);
+  const resolved = computeCanonicalPlate(identity, payloadItemId, runtime);
   canonicalPlateCache.set(key, resolved);
   if (canonicalPlateCache.size > MAX_CANONICAL_PLATE_CACHE_ENTRIES) {
     canonicalPlateCache.delete(canonicalPlateCache.keys().next().value!);
