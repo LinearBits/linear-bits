@@ -759,8 +759,15 @@ preserving the exact app, backend, and asset SHAs.
 ## Public hostnames
 
 Cloudflare manages DNS for the apex and `www` hosts. Keep the apex DNS-only and
-proxy the `www` CNAME. Do not add a `*.linearbits.com` wildcard record. The static
-catalog assets CDN serves from R2 through `assets-cdn` (`linear-pad-assets-cdn`).
+proxy the `www` CNAME. Do not add a `*.linearbits.com` wildcard record. Each
+catalog Worker uses a separate proxied DNS record and a zone route scoped to
+`/catalog/*`. Keep custom domains, `workers.dev` and preview URLs disabled for these catalog Workers.
+
+Courses, Encyclopedia and Runtime have separate static Workers. Preserve their
+existing custom domains (`courses.linearbits.com`, `encyclopedia.linearbits.com`
+and `runtime.linearbits.com`) when publishing. Set `workers_dev = false` and
+`preview_urls = false` in each Wrangler deployment configuration and verify the
+company URL after publishing.
 
 Catalog images are same-origin `/catalog/…` on `linearbits-app`. The server proxies
 that path to the `CATALOG_UPSTREAM` origin. Set this variable on the deployed
@@ -793,35 +800,30 @@ The browser maps legacy asset URLs to same-origin catalog paths.
 
 ### Catalog edge delivery
 
-`linear-services/workers/catalog-edge/` provides same-origin catalog delivery directly
+`linear-services/workers/catalog-edge/` serves its own catalog hostnames directly
 from R2, reusing the assets Worker's immutable cache, conditional requests, and video
 byte ranges. Objects absent from R2 fall back to `linearbits-app`'s direct Railway
 hostname, which preserves bundled plates and width derivatives. Successful immutable
 fallback objects enter the edge cache; HTML shells and redirects never become images.
 Cookies, authorization, referrers, and unrelated query parameters are not forwarded.
 
-The committed configuration has **no live zone route**. Verify a full plate, bundled
-derivative, missing object, conditional request, and video byte range, then deploy
-to production (`npx wrangler@4 deploy --env production` from the worker directory).
-
-Activating production requires an authorized switch of the apex DNS record to proxied
-and a zone route restricted to `linearbits.com/catalog/*`; keep all authenticated API,
-HTML, and realtime traffic outside this Worker. Recheck OAuth, private response caching,
-security headers, and realtime connections after the DNS switch. Test public network
-reachability because earlier Worker custom-domain routes had regional failures; do not
-create a Worker custom domain. The route and DNS changes are separate from uploading
-the Worker and must be reviewed before activation. At scale, use a paid Workers allowance
-and monitor request/CPU usage rather than relying on the shared free daily quota.
-
-Rollback removes the catalog zone route and restores the previous DNS mode; existing
-same-origin hub serving remains intact. Measure hub egress and edge byte-cache hit rate
-after activation to verify savings; an uploaded Worker without the route saves nothing.
+Set `HUB_ORIGIN` to the app's direct Railway HTTPS origin for each edge deployment.
+Without it the Worker serves only R2 objects. From `linear-services/workers/catalog-edge/`,
+run `npx wrangler@4 deploy --var "HUB_ORIGIN:$HUB_ORIGIN"` for the default route.
+Verify a full plate, bundled derivative, missing object, conditional request and video
+byte range before repeating with `--env production` on the production route.
+Leave the apex and its same-origin proxy unchanged. To roll back an edge deployment,
+restore the previous Worker version on the affected hostname.
 
 | Public route | Target |
 | --- | --- |
 | `linearbits.com` | production `linearbits-app` (Railway custom domain, DNS-only) |
 | `www.linearbits.com` | Cloudflare Single Redirect, 308 to the HTTPS apex |
 | `linearbits.com/catalog/*` | production app's same-origin catalog proxy |
+| `catalog-origin.linearbits.com/catalog/*` | `linear-pad-assets-cdn` (R2 upstream for the proxy) |
+| `catalog-static.linearbits.com/catalog/*` | `linearbits-catalog` (static mirror) |
+| `catalog-edge.linearbits.com/catalog/*` | `linearbits-catalog-edge` (R2 with hub fallback) |
+| `catalog-edge-production.linearbits.com/catalog/*` | `linearbits-catalog-edge-production` (R2 with hub fallback) |
 
 Pad API is same-origin. The unified app proxies `/api/healthz`,
 `/uploads/public/*`, and the relevant WebSocket routes to its embedded services.

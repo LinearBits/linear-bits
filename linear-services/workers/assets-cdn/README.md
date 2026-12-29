@@ -1,28 +1,20 @@
 # Catalog assets (R2 + static origin)
 
 The Learn hub serves public catalog objects at same-origin `/catalog/…`.
-The hub proxies them to the catalog Worker origin set in `CATALOG_UPSTREAM`
-(a `workers.dev` or custom domain other than the hub's own). The
-`linearbits-catalog` static-assets Worker publishes only objects in the
-committed manifest. Static asset requests do not invoke Worker
-code, so they do not consume the free Worker request quota. The original
-`linear-pad-assets-cdn` Worker remains bound to R2 bucket `linearbits-assets`
-for catalog publishing and as an alternate origin. Do not attach
-`assets.linearbits.com` as a Worker custom domain.
+On Railway, `CATALOG_UPSTREAM=https://catalog-origin.linearbits.com` points to
+the `linear-pad-assets-cdn` Worker. Its zone route handles only `/catalog/*`
+and reads from the `linearbits-assets` R2 bucket. The `linearbits-catalog`
+static mirror at `catalog-static.linearbits.com` publishes only objects in the
+committed manifest. Static asset requests do not invoke Worker code.
 
 Apps resolve art via `@linearbits/shared/assets`
 (`requireCatalogAssetUrl`, `problemHeroUrl`, `mindMapMemoryUrl`, …). Git keeps
 the hashed map in `packages/shared/src/assets/catalog-manifest.json` plus
 typed paths in `catalog-paths.generated.ts`.
 
-The static origin serves original portrait WebPs for `?w=512` and `?w=768`.
-The original R2 Worker can still resize those requests through its Images
-binding. The Learn hub restores single byte-range responses for catalog videos
-when the static origin returns a whole `200` response, preserving video seeking.
-
-Whole objects have hashed names and immutable cache headers. The static origin
-does not answer `Range` itself; the Learn hub handles video ranges. The R2 Worker
-continues to answer video ranges directly when used as an alternate origin.
+Whole objects have hashed names and immutable cache headers. The R2 Worker
+resizes portraits for `?w=512` and `?w=768` through its Images binding and
+serves video byte ranges directly. The static mirror returns whole files.
 
 ## Developer checklist
 
@@ -32,7 +24,7 @@ continues to answer video ranges directly when used as an alternate origin.
 3. npm run assets:publish       # upload + merge manifest + regenerate types
 4. Commit catalog-manifest.json + catalog-paths.generated.ts
 5. npm run assets:static:deploy # verify R2 objects and publish manifest keys
-6. Smoke the static origin and Learn /catalog, then npm run assets:evict
+6. Check the R2 origin, static mirror and Learn /catalog, then npm run assets:evict
 7. Later restores: npm run assets:pull -- logical/path.webp or --prefix path/
 ```
 
@@ -77,6 +69,8 @@ intentional full rewrite from disk.
    Use `npx wrangler@4 whoami` after login and export the intended
    `CLOUDFLARE_ACCOUNT_ID` before running the publisher or deployment scripts.
    Keep `ASSETS_R2_BUCKET` aligned with the Worker's R2 binding.
+   Create a proxied DNS record for the catalog origin and verify the
+   `/catalog/*` zone route in [wrangler.toml](wrangler.toml) before deploying.
 2. Then (Node ≥ 22 for wrangler@4):
 
 ```bash
@@ -89,11 +83,11 @@ npx wrangler@4 deploy
 ## Day-to-day apps
 
 Learn defaults to same-origin `/catalog`. No local assets server is required
-after publishing R2 and the static origin. Set
+after publishing to R2. Set
 `VITE_ASSETS_URL=http://localhost:4390` only while authoring unpublished webps.
 
-The hub proxies `/catalog` to the static origin. `assets.linearbits.com` is a
-DNS-only Railway hostname on the same hub.
+`assets.linearbits.com` is a DNS-only Railway hostname on the same hub.
+Never use it as the hub's own `CATALOG_UPSTREAM`.
 
 ## Retrieve helpers (TypeScript)
 

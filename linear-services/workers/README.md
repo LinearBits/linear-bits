@@ -11,9 +11,9 @@ the address in `CATALOG_UPSTREAM`.
 
 | Folder | Worker | Purpose |
 | --- | --- | --- |
-| [`assets-cdn/`](assets-cdn/README.md) | `linear-pad-assets-cdn` | Serves art from the R2 bucket, with video ranges and image resizing |
-| [`catalog-static/`](catalog-static) | `linearbits-catalog` | Serves the published art as static files, with no Worker code |
-| [`catalog-edge/`](catalog-edge) | `linearbits-catalog-edge` | Serves `/catalog` from R2, and falls back to the Learn site |
+| [`assets-cdn/`](assets-cdn/README.md) | `linear-pad-assets-cdn` | Serves catalog assets to the Learn hub from R2 at `catalog-origin.linearbits.com`, with video ranges and image resizing |
+| [`catalog-static/`](catalog-static) | `linearbits-catalog` | Mirrors published art at `catalog-static.linearbits.com` as static files |
+| [`catalog-edge/`](catalog-edge) | `linearbits-catalog-edge` and `linearbits-catalog-edge-production` | Serve R2 with a Learn fallback at `catalog-edge.linearbits.com` and `catalog-edge-production.linearbits.com` respectively |
 | [`www-linearbits-redirect/`](www-linearbits-redirect) | `www-linearbits-redirect` | Redirects `www.linearbits.com` to `linearbits.com` with status 308 |
 
 The [catalog assets guide](assets-cdn/README.md) explains how to add, publish, and check art.
@@ -32,7 +32,7 @@ which is safe because file names contain a content hash.
 - When R2 has no such file, it asks `HUB_ORIGIN`. Without `HUB_ORIGIN`, it returns 503.
 - It forwards only cache and range headers, so no cookie or token reaches the fallback.
 
-Set `HUB_ORIGIN` when you deploy. Its value is empty in [`wrangler.toml`](catalog-edge/wrangler.toml).
+Set `HUB_ORIGIN` to the direct Railway HTTPS origin when you deploy. Its value is empty in [`wrangler.toml`](catalog-edge/wrangler.toml).
 
 ## Test
 
@@ -47,6 +47,9 @@ fails if two Workers claim the same hostname. It needs no Cloudflare account.
 
 ## Deploy
 
+Each catalog Worker handles only `/catalog/*` on its own proxied DNS record in the LinearBits zone.
+Keep the apex DNS-only. Catalog deployments disable `workers.dev` and preview URLs.
+
 Deploy `catalog-static` with `npm run assets:static:deploy`. For another Worker, sign in to Cloudflare and
 confirm the account before you deploy:
 
@@ -56,6 +59,7 @@ npx wrangler@4 whoami
 npx wrangler@4 deploy --var HUB_ORIGIN:https://hub.example.com
 ```
 
+Add `--env production` to deploy the production edge route.
 The bucket name, Worker names, and routes in the `wrangler.toml` files belong to LinearBits. Change them for
 your own account.
 
