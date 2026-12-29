@@ -21,6 +21,7 @@ import {
   useBannerStack,
 } from '@linearbits/sdk/ui';
 import { ConnectionDot } from '@linearbits/design/ui/ConnectionDot';
+import { ErrorBoundary } from '@linearbits/design/ui/ErrorBoundary';
 import { SwipeHint } from '@linearbits/design/ui/SwipeHint';
 import { Frame, Reveal, UsedIn, type PartGroup } from './InterfacePartsKit';
 
@@ -176,6 +177,22 @@ export const FEEDBACK_PARTS: PartGroup = {
             Fix the row, then import the file again.
           </ErrorDisplay>
         </Reveal>
+      ),
+    },
+    {
+      name: 'ErrorBoundary',
+      files: ['ErrorBoundary'],
+      rule: 'Shared React render-crash boundary primitive. Wrap surfaces and panels so one subtree crash never takes down the whole shell.',
+      example: (
+        <Frame>
+          <ErrorBoundary
+            fallback={
+              <p className="m-0 p-3 text-sm text-ink3">Fallback shown if the subtree crashes.</p>
+            }
+          >
+            <p className="m-0 p-3 text-sm text-ink">Protected subtree rendering normally.</p>
+          </ErrorBoundary>
+        </Frame>
       ),
     },
     {
