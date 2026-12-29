@@ -32,6 +32,7 @@ import {
   questionNote,
   type PushNoteDetail,
   type PushNotesDetail,
+  type PushQuestionDetail,
 } from './boardPushEvents';
 import { LOCAL_IDEA_BOARD_SAVE_EVENT } from './localIdeaBoardDoc';
 import { boardNoRoomNotice } from './boardCapNotices';
@@ -82,6 +83,7 @@ export function useIdeaBoardIntake({
   fitRef,
   seedTemplate,
   inRoom,
+  hostRoom,
   debriefBoard,
   collaborating,
   reveal,
@@ -108,6 +110,7 @@ export function useIdeaBoardIntake({
   fitRef: MutableRefObject<() => unknown>;
   seedTemplate: string | undefined;
   inRoom: boolean;
+  hostRoom: string | null;
   debriefBoard: unknown;
   collaborating: boolean | undefined;
   reveal: Reveal;
@@ -117,6 +120,8 @@ export function useIdeaBoardIntake({
   hideInterviewToolsRef.current = hideInterviewTools;
   const activeRef = useRef(active);
   activeRef.current = active;
+  const roomRef = useRef<string | null>(null);
+  roomRef.current = inRoom ? hostRoom : null;
   const showToolRef = useRef<
     (kind: 'interview' | 'tool', id: string | null | undefined, add: boolean) => void
   >(() => {});
@@ -267,8 +272,27 @@ export function useIdeaBoardIntake({
       return true;
     };
     const handlePushQuestion = (e: Event) => {
-      const detail = (e as CustomEvent<{ text: string; category?: string; added?: number }>).detail;
-      if (!detail?.text || taken(detail)) return;
+      const detail = (e as CustomEvent<PushQuestionDetail>).detail;
+      if (!detail?.text || detail.added || detail.duplicate) return;
+      if (detail.targetRoom) {
+        const current = boardRef.current;
+        if (
+          roomRef.current !== detail.targetRoom ||
+          current.status !== 'connected' ||
+          !current.canEdit ||
+          current.isGuest ||
+          current.isSolo ||
+          detail.text.length > 4000
+        )
+          return;
+        if (
+          current.allNotes.some((note) => note.kind === 'question' && note.body === detail.text)
+        ) {
+          detail.duplicate = true;
+          return;
+        }
+        if (current.noteRoom() < 1) return;
+      } else if (taken(detail)) return;
       detail.added = placeCardsRef.current([noteOf(questionNote(detail.text, detail.category))]);
     };
     const handlePushNote = (e: Event) => {
@@ -292,7 +316,7 @@ export function useIdeaBoardIntake({
       window.removeEventListener(PUSH_NOTE_EVENT, handlePushNote);
       window.removeEventListener(PUSH_NOTES_EVENT, handlePushNotes);
     };
-  }, []);
+  }, [boardRef]);
 
   useEffect(() => {
     const zoomToCard = (found: IdeaNote) => {
