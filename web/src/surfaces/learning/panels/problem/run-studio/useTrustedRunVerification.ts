@@ -47,7 +47,7 @@ import {
 export type TrustedVerificationState =
   | { status: 'idle' }
   | { status: 'verifying'; message: string }
-  | { status: 'verified'; message: string; replayed: boolean }
+  | { status: 'verified'; message: string; replayed: boolean; freshSolve?: true }
   | { status: 'unavailable'; message: string }
   | { status: 'rejected'; message: string };
 
@@ -220,6 +220,7 @@ export function useTrustedRunVerification({
           policyVersion,
         });
       }
+      return newlyLatched;
     },
     [
       contentVersion,
@@ -466,11 +467,16 @@ export function useTrustedRunVerification({
           assisted: verified.assisted === true,
         };
         submitAttemptRef.current = null;
-        recordCompletion(verified.policyVersion);
+        const freshSolve =
+          recordCompletion(verified.policyVersion) &&
+          !verified.replayed &&
+          !verified.assisted &&
+          !pendingMockVerificationRef.current;
         setVerificationState({
           status: 'verified',
           message: verifiedSolveMessage(verified.replayed, verified.assisted === true),
           replayed: verified.replayed,
+          ...(freshSolve ? { freshSolve: true } : {}),
         });
         return true;
       })()

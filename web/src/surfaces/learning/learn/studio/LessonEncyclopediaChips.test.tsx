@@ -9,6 +9,10 @@ import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { LessonEncyclopediaChips } from './LessonEncyclopediaChips';
 
 const navigateToAppUrl = vi.hoisted(() => vi.fn());
+vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/config/useSiteConfigFeatures')>()),
+  useFeatureGate: () => () => true,
+}));
 vi.mock('@/lib/navigation/appRoute', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/navigation/appRoute')>()),
   navigateToAppUrl,
@@ -18,6 +22,24 @@ describe('LessonEncyclopediaChips', () => {
   afterEach(() => {
     setLiveTechSkills(null);
     navigateToAppUrl.mockReset();
+  });
+
+  it('opens the dynamic array question with the answer hidden and links the same bank entry', async () => {
+    const lesson = <LessonEncyclopediaChips lessonId="arrays-dynamic-arrays-amortized" />;
+    const page = render(lesson);
+    fireEvent.click(await screen.findByText('Interview Questions'));
+    expect(screen.getByText(/Explain amortized O/)).toBeTruthy();
+    expect(screen.queryByText(/Amortized O\(1\) averages/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Reveal answer/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Open in Interview Bank/ }));
+    expect(navigateToAppUrl).toHaveBeenCalledWith(
+      '/learn/tech?mode=questions&skills=big-o&question=big-o-amortized-analysis-core',
+    );
+    page.unmount();
+    render(lesson);
+    const summary = await screen.findByText('Interview Questions');
+    expect(summary.closest('details')?.open).toBe(true);
+    expect(screen.getByRole('button', { name: 'Hide answer' })).toBeTruthy();
   });
 
   it('links a lesson to the Tech Encyclopedia entries that cite it', async () => {

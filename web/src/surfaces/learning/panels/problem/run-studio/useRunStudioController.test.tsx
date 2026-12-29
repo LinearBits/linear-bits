@@ -48,7 +48,7 @@ const activationMocks = vi.hoisted(() => ({
   completeFirstRun: vi.fn(() => null as { itemId: string } | null),
 }));
 const assessmentMocks = vi.hoisted(() => ({
-  beginMockAssessmentVerification: vi.fn(() => 'verification-token'),
+  beginMockAssessmentVerification: vi.fn<() => string | null>(() => 'verification-token'),
   recordMockAssessmentOutcome: vi.fn(),
   resolveMockAssessmentVerification: vi.fn(),
 }));
@@ -1080,6 +1080,22 @@ describe('useRunStudioController trusted completion', () => {
     expect(schedulerMocks.recordRunPassed).not.toHaveBeenCalled();
   });
 
+  it('suggests a follow-up only on a new independent verify, never on a repeated submit', async () => {
+    runCodeMock.mockResolvedValue(runResult({ stdout: suiteStdout }));
+    assessmentMocks.beginMockAssessmentVerification.mockReturnValue(null);
+    const controller = renderTrustedController();
+    await submitAfterGreenSuite(controller);
+    expect(controller.result.current.verificationState).toMatchObject({
+      status: 'verified',
+      freshSolve: true,
+    });
+    await act(async () => {
+      await controller.result.current.triggerSubmit();
+    });
+    expect(controller.result.current.verificationState).not.toHaveProperty('freshSolve');
+    expect(schedulerMocks.recordRunPassed).toHaveBeenCalledTimes(1);
+  });
+
   it('accepts an exact replay but schedules only once for the same source', async () => {
     runCodeMock.mockResolvedValue(runResult({ stdout: suiteStdout }));
     attestationMocks.verifyTrustedRunResult.mockImplementation(async () => ({
@@ -1106,6 +1122,7 @@ describe('useRunStudioController trusted completion', () => {
     });
 
     expect(result.current.verificationState).toMatchObject({ status: 'verified', replayed: true });
+    expect(result.current.verificationState).not.toHaveProperty('freshSolve');
     expect(attestationMocks.createRunChallenge).toHaveBeenCalledTimes(1);
     expect(schedulerMocks.recordRunPassed).toHaveBeenCalledTimes(1);
     expect(schedulerMocks.scheduleReview).toHaveBeenCalledTimes(1);

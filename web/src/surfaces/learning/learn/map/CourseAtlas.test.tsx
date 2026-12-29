@@ -12,7 +12,17 @@ import { recallMapPath } from '@/lib/navigation/learnMapRoute';
 import { publishPlanScope, resetPlanRunningForTests } from '@/store/study/planRunSignal';
 
 const viewer = vi.hoisted(() => ({ signedIn: false }));
-const due = vi.hoisted(() => ({ ids: [] as string[] }));
+const due = vi.hoisted(() => ({
+  ids: [] as string[],
+  questions: {} as Record<string, { questionId: string; skillId: string; due: number }>,
+}));
+vi.mock('@/hooks/techPrep/useTopicReviews', () => ({
+  useTopicReviews: () => ({ cards: due.questions, settled: true, saveStatus: 'device' }),
+}));
+vi.mock('@/store/persistence/srs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/persistence/srs')>()),
+  useSrsData: () => ({ cards: { 'two-sum': { problemId: 'two-sum', due: 100 } } }),
+}));
 vi.mock('@/store/study', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/store/study')>()),
   useReviewQueue: () => due.ids,
@@ -235,6 +245,7 @@ afterEach(() => {
   activity.stats = {};
   viewer.signedIn = false;
   due.ids = [];
+  due.questions = {};
   resetPlanRunningForTests();
 });
 
@@ -294,6 +305,29 @@ describe('CourseAtlas', () => {
     expect(screen.getByTestId('atlas-rail-course-ext-calculus')).toBeTruthy();
     // Pattern Flowchart lives cleanly inside the left catalog rail.
     expect(screen.getByTestId('atlas-rail-pattern-flowchart')).toBeTruthy();
+  });
+
+  it('orders mixed reviews by due time and opens the exact interview prompt', async () => {
+    due.ids = ['two-sum'];
+    const questionId = 'big-o-amortized-analysis-core';
+    due.questions = { [questionId]: { questionId, skillId: 'big-o', due: 50 } };
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={makeInputs()}
+        onOpenCourse={vi.fn()}
+        onOpenItem={vi.fn()}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const reviews = within(screen.getByRole('region', { name: 'Due for review' }));
+    const question = await reviews.findByRole('button', { name: /amortized.*Interview question/i });
+    expect(reviews.getAllByRole('button')[0]).toBe(question);
+    expect(reviews.getByRole('heading').textContent).toContain('2');
+    fireEvent.click(question);
+    expect(location.pathname + location.search).toBe(
+      '/learn/tech?mode=questions&skills=big-o&question=big-o-amortized-analysis-core&review=1',
+    );
   });
 
   it('offers a recent course and keeps due problems separate from new study', () => {
