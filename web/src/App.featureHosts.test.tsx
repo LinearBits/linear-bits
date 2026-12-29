@@ -12,9 +12,11 @@ const account = vi.hoisted(() => ({
 }));
 const dojoUrlSync = vi.hoisted(() => vi.fn());
 
+const navState = vi.hoisted(() => ({ route: 'learn' }));
+
 vi.mock('@/store/workspace', () => ({
   useWorkspaceChrome: () => ({ settingsOpen: false }),
-  useWorkspaceNavigation: () => ({ route: 'learn', hubPage: 'dashboard' }),
+  useWorkspaceNavigation: () => ({ route: navState.route, hubPage: 'dashboard' }),
 }));
 vi.mock('@/platform/session/authContext', () => ({ useAuthOptional: () => account.value }));
 vi.mock('./surfaces/marketing/pages/useCmsPageSlug', () => ({ useCmsPageSlug: () => null }));
@@ -52,7 +54,11 @@ vi.mock('./surfaces/commerce/billing/section/BillingProblemBanner', () => ({
   BillingProblemBanner: () => <div data-testid="billing-problem-banner-host" />,
 }));
 vi.mock('./shell/routing/routes', () => ({
-  ROUTES: { learn: { label: 'My Learning' } },
+  ROUTES: {
+    learn: { label: 'My Learning' },
+    erp: { label: 'Linear ERP' },
+    jobs: { label: 'Jobs' },
+  },
   RouteFallback: () => null,
   ErpSidebarHost: () => null,
   PlatformPaletteSync: () => null,
@@ -86,6 +92,9 @@ vi.mock('@/surfaces/learning/learn/tour', async (importOriginal) => ({
   hasSeenLearnTour: () => false,
   useLearnTourReplayRequests: () => 0,
 }));
+vi.mock('@/shell/AiCoachDrawerHost', () => ({
+  AiCoachDrawerHost: () => <div data-testid="ai-coach-host" />,
+}));
 vi.mock('@/store/dojo/useDojoDialogUrlSync', () => ({ useDojoDialogUrlSync: dojoUrlSync }));
 
 import { AppHeaderProvider } from '@/shell/AppHeaderContext';
@@ -110,6 +119,7 @@ describe('AppFrame feature-flagged hosts', () => {
     flags.off.clear();
     addon.maintenanceUnavailable = false;
     account.value = null;
+    navState.route = 'learn';
     dojoUrlSync.mockClear();
   });
 
@@ -141,6 +151,71 @@ describe('AppFrame feature-flagged hosts', () => {
       cleanup();
     }
     expect(dojoUrlSync).not.toHaveBeenCalled();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('keeps Learn overlays off ERP workspace and external guest/shared-résumé pages', async () => {
+    account.value = { userId: 'member-fixture', isAnonymous: false, loading: false };
+    navState.route = 'erp';
+    window.history.replaceState(null, '', '/erp/sales');
+    await renderFrame();
+    expect(await screen.findByTestId('app-header')).toBeTruthy();
+    expect(await screen.findByTestId('global-search')).toBeTruthy();
+    expect(await screen.findByTestId('ai-coach-host')).toBeTruthy();
+    expect(screen.queryByTestId('quick-scratch')).toBeNull();
+    expect(screen.queryByTestId('interview-setup')).toBeNull();
+    expect(screen.queryByTestId('learn-tour')).toBeNull();
+    expect(dojoUrlSync).not.toHaveBeenCalled();
+    cleanup();
+
+    for (const path of ['/erp/interview/tok-1', '/erp/stop-emails#secret']) {
+      window.history.replaceState(null, '', path);
+      await renderFrame();
+      for (const id of [
+        'app-header',
+        'global-search',
+        'quick-scratch',
+        'interview-setup',
+        'learn-tour',
+        'feedback',
+        'ai-coach-host',
+      ]) {
+        expect(screen.queryByTestId(id), path).toBeNull();
+      }
+      cleanup();
+    }
+
+    window.history.replaceState(null, '', '/erp/site');
+    await renderFrame();
+    expect(screen.queryByTestId('app-header')).toBeNull();
+    expect(screen.queryByTestId('feedback')).toBeNull();
+    expect(screen.queryByTestId('ai-coach-host')).toBeNull();
+    expect(await screen.findByTestId('global-search')).toBeTruthy();
+    cleanup();
+
+    navState.route = 'jobs';
+    window.history.replaceState(null, '', '/jobs/r/abcdefghij12');
+    await renderFrame();
+    for (const id of [
+      'app-header',
+      'maintenance-banner',
+      'global-search',
+      'quick-scratch',
+      'interview-setup',
+      'learn-tour',
+      'feedback',
+      'ai-coach-host',
+    ]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(dojoUrlSync).not.toHaveBeenCalled();
+    cleanup();
+
+    window.history.replaceState(null, '', '/jobs/overview');
+    await renderFrame();
+    expect(screen.queryByTestId('app-header')).toBeNull();
+    expect(screen.queryByTestId('ai-coach-host')).toBeNull();
+    expect(await screen.findByTestId('global-search')).toBeTruthy();
     window.history.replaceState(null, '', '/');
   });
 

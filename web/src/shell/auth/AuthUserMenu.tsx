@@ -432,6 +432,7 @@ export function AuthUserMenu({
       className={cn('auth-user-menu account-menu ph-no-capture', isMobile && 'account-menu--sheet')}
     >
       <AuthUserMenuIdentity
+        mode={productMode}
         signedIn={signedIn}
         profile={profile}
         impersonating={Boolean(impersonating)}

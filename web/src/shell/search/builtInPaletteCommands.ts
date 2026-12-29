@@ -76,6 +76,7 @@ const SHARED_COMMAND_IDS = new Set([
 ]);
 
 function isBuiltInCommandInMode(id: string, mode: 'learn' | 'jobs' | 'erp'): boolean {
+  if (id === 'nav:shortcuts') return mode !== 'erp';
   if (SHARED_COMMAND_IDS.has(id)) return true;
   const isJobsCommand = id.startsWith('nav:jobs') || id === 'nav:resumes' || id === 'nav:apply-kit';
   if (mode === 'jobs') return isJobsCommand;

@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { legalPageHref } from '@/surfaces/marketing/legal/legalPages';
 import { CONSENT_BANNER_BODY, CONSENT_POLICY_LINK_LABEL } from './consentCopy';
 import { hasDecided, setConsent, subscribeConsent } from '@/lib/consent/consentStore';
-import { readCurrentPage } from '@/lib/navigation/appRoute';
+import { jobsPublicSubpath, readCurrentPage } from '@/lib/navigation/appRoute';
 import { useAppPathname } from '@/lib/navigation/useAppLocation';
 
 /**
@@ -16,12 +16,15 @@ export function CookieConsentBanner() {
   const decided = useSyncExternalStore(subscribeConsent, hasDecided, () => true);
   // The banner is mounted above the workspace provider, so it reads the route
   // from the URL rather than navigation context.
-  const page = readCurrentPage(useAppPathname());
+  const pathname = useAppPathname();
+  const page = readCurrentPage(pathname);
+  const sharedResume = jobsPublicSubpath(pathname)?.startsWith('/r/') === true;
   // The back office is one authenticated operator, not a visitor to be measured:
   // nothing on /admin is tagged, and the fixed banner would sit over the
   // console's bottom panel row until answered. In the ERP it would cover the
-  // till's action bar. Storage stays denied while nobody has been asked.
-  if (decided || page === 'admin' || page === 'erp') return null;
+  // till's action bar. On a shared résumé, the reader is an external recipient.
+  // Storage stays denied while nobody has been asked.
+  if (decided || page === 'admin' || page === 'erp' || sharedResume) return null;
 
   return (
     <div

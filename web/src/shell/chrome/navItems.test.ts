@@ -991,6 +991,23 @@ describe('useNavItems', () => {
       }
     });
 
+    it('omits Learn walkthrough and Learn shortcuts on ERP and walkthrough on Jobs', () => {
+      signIn();
+      try {
+        window.history.replaceState({}, '', '/erp/workspace');
+        const erpIds = supportIds();
+        expect(erpIds).not.toContain('replay-walkthrough');
+        expect(erpIds).not.toContain('shortcuts');
+
+        window.history.replaceState({}, '', '/jobs/pipeline');
+        const jobsIds = supportIds();
+        expect(jobsIds).not.toContain('replay-walkthrough');
+        expect(jobsIds).toContain('shortcuts');
+      } finally {
+        window.history.replaceState({}, '', '/');
+      }
+    });
+
     it('asks for the replay before landing the learner on the dashboard', () => {
       signIn();
       const { result } = renderHook(() => useNavItems());

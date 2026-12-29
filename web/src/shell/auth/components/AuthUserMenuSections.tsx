@@ -15,8 +15,16 @@ import {
   COLOR_BLIND_PALETTE_LABEL,
   MORE_CONTRAST_LABEL,
 } from '@/lib/chrome/appearanceLabels';
+import type { ActiveProductMode } from '@/lib/navigation/productMode';
 import { authStrings as s } from '../strings';
 import { AccountMenuSubmenu } from './AccountMenuRows';
+
+const GUEST_DESCRIPTION: Record<ActiveProductMode, string> = {
+  learn:
+    'Every Easy problem and lesson opens without signing in, and your progress saves in this browser. Sign in free to open every Medium and Hard problem and keep bookmarks and tags; Pro syncs your learning across devices.',
+  jobs: 'Sign in to track applications, save résumés, and sync your job search across devices.',
+  erp: 'Sign in to open your company workspaces, manage roles, and save settings across devices.',
+};
 
 /** Names the year when it is not this one: an annual plan renews on today's month and day. */
 function formatPeriodEnd(iso: string): string {
@@ -29,6 +37,7 @@ function formatPeriodEnd(iso: string): string {
 }
 
 export function AuthUserMenuIdentity({
+  mode = 'learn',
   signedIn,
   profile,
   impersonating,
@@ -42,6 +51,7 @@ export function AuthUserMenuIdentity({
   onEnterPricing,
   onRequestSignIn,
 }: {
+  mode?: ActiveProductMode;
   signedIn: boolean;
   profile: {
     avatar_seed?: string | null;
@@ -130,9 +140,7 @@ export function AuthUserMenuIdentity({
           <div className="account-menu__who">
             <p className="account-menu__name">Browsing as a guest</p>
             <p className="account-menu__email account-menu__email--wrap">
-              Every Easy problem and lesson opens without signing in, and your progress saves in
-              this browser. Sign in free to open every Medium and Hard problem and keep bookmarks
-              and tags; Pro syncs your learning across devices.
+              {GUEST_DESCRIPTION[mode]}
             </p>
           </div>
           {onRequestSignIn ? (

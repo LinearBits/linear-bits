@@ -485,6 +485,23 @@ describe('AuthUserMenu for guests', () => {
     expect(onRequestSignIn).toHaveBeenCalledOnce();
     unmount();
   });
+
+  it('uses product-specific guest copy in ERP and Jobs instead of Learn copy', () => {
+    try {
+      window.history.replaceState({}, '', '/erp/workspace');
+      const erp = renderMenu(true);
+      expect(screen.getByText(/Sign in to open your company workspaces/)).toBeTruthy();
+      expect(screen.queryByText(/Easy problem and lesson/)).toBeNull();
+      erp.unmount();
+
+      window.history.replaceState({}, '', '/jobs/search');
+      renderMenu(true);
+      expect(screen.getByText(/Sign in to track applications, save résumés/)).toBeTruthy();
+      expect(screen.queryByText(/Easy problem and lesson/)).toBeNull();
+    } finally {
+      window.history.replaceState({}, '', '/');
+    }
+  });
 });
 
 describe('AuthUserMenu sign-out failure', () => {

@@ -183,10 +183,11 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
       },
     });
   }
+  const mode = productModeForPathname(pathname);
   // Same gate as the "My Learning" destination above: the walkthrough explains a
   // console a signed-out visitor cannot open, so offering it to them would be a
   // menu row that lands on the sign-in wall.
-  if (signedIn && navGate('my-learning') && gate(['learn_tour'])) {
+  if (mode === 'learn' && signedIn && navGate('my-learning') && gate(['learn_tour'])) {
     supportItems.push({
       id: 'replay-walkthrough',
       label: 'Replay walkthrough',
@@ -200,7 +201,7 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
   }
   // A page tour points at the screen already open, so it is offered on any
   // screen that has one — guests included — and nowhere else.
-  if (gate(['learn_tour']) && hasPageTour(tourSurface)) {
+  if (mode !== 'erp' && gate(['learn_tour']) && hasPageTour(tourSurface)) {
     supportItems.push({
       id: 'page-tour',
       label: 'Tour this page',
@@ -210,15 +211,17 @@ export function buildNavMenuGroups(ctx: NavBuildContext): NavGroup[] {
     });
   }
   const companyUrl = getCompanyUrl();
-  supportItems.push({
-    id: 'shortcuts',
-    label: 'Keyboard shortcuts',
-    icon: HelpCircleIcon,
-    active: false,
-    onSelect: openShortcutsHelp,
-  });
+  if (mode !== 'erp') {
+    supportItems.push({
+      id: 'shortcuts',
+      label: 'Keyboard shortcuts',
+      icon: HelpCircleIcon,
+      active: false,
+      onSelect: openShortcutsHelp,
+    });
+  }
   // Tech Prep's header leaves these two out; the other products still show them there.
-  if (productModeForPathname(pathname) === 'learn') {
+  if (mode === 'learn') {
     supportItems.push(
       {
         id: 'theme',
