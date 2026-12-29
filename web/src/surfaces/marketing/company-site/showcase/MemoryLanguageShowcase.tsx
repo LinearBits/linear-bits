@@ -1,4 +1,6 @@
-import { Component, Suspense, lazy, useState, type ReactNode } from 'react';
+import { Suspense, lazy, useState, type ReactNode } from 'react';
+import { ErrorBoundary } from '@linearbits/design/ui/ErrorBoundary';
+import { reportCrash } from '@/lib/telemetry/crashReporter';
 import {
   ArrowRightIcon,
   BoxIcon,
@@ -29,17 +31,26 @@ const LazyCityWorldStage = lazy(() =>
   loadMemoryHubCityStage().then((mod) => ({ default: mod.CityWorldStage })),
 );
 
-class StageErrorBoundary extends Component<
-  { readonly fallback: ReactNode; readonly children: ReactNode },
-  { hasError: boolean }
-> {
-  override state = { hasError: false };
-  static getDerivedStateFromError() {
-    return { hasError: true };
-  }
-  override render() {
-    return this.state.hasError ? this.props.fallback : this.props.children;
-  }
+function StageErrorBoundary({
+  fallback,
+  children,
+}: {
+  readonly fallback: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <ErrorBoundary
+      onError={(error, info) =>
+        reportCrash(error, {
+          where: 'memory-language-showcase',
+          extra: { componentStack: info.componentStack?.split('\n').slice(0, 8).join('\n') ?? '' },
+        })
+      }
+      fallback={fallback}
+    >
+      {children}
+    </ErrorBoundary>
+  );
 }
 
 const PLATE_TABS = GRAMMAR_SCENE_PLATES.map((p) => ({

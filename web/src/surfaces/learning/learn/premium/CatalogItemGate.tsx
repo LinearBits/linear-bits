@@ -1,5 +1,7 @@
-import { Component, Suspense, useCallback, useMemo, type ReactNode } from 'react';
+import { Suspense, useCallback, useMemo, type ReactNode } from 'react';
 import { LockIcon, UnlockIcon } from 'lucide-react';
+import { ErrorBoundary } from '@linearbits/design/ui/ErrorBoundary';
+import { reportCrash } from '@/lib/telemetry/crashReporter';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getLiveCatalogSource, useLiveCatalog } from '@/content/catalogStore';
 import {
@@ -86,22 +88,20 @@ function useCatalogLockViewer(): CatalogLockViewer {
 
 import { CatalogItemScenePreviewSlot } from '@/components/shared/surfaceSlots';
 
-class CatalogItemScenePreviewBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  override render() {
-    if (this.state.failed) {
-      return <p className="product-auth-gate__preview-unavailable">Preview unavailable.</p>;
-    }
-    return this.props.children;
-  }
+function CatalogItemScenePreviewBoundary({ children }: { readonly children: ReactNode }) {
+  return (
+    <ErrorBoundary
+      onError={(error, info) =>
+        reportCrash(error, {
+          where: 'catalog-item-preview',
+          extra: { componentStack: info.componentStack?.split('\n').slice(0, 8).join('\n') ?? '' },
+        })
+      }
+      fallback={<p className="product-auth-gate__preview-unavailable">Preview unavailable.</p>}
+    >
+      {children}
+    </ErrorBoundary>
+  );
 }
 
 /**

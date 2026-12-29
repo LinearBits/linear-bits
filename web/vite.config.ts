@@ -1299,10 +1299,9 @@ export default defineConfig(({ command, mode }): UserConfig => {
       // ~1000 chunks: gzip-measuring each one is pure console output and real
       // build time. check:bundle-budget measures the sizes that are gated.
       reportCompressedSize: false,
-      // App-owned generated chunks are split below; the remaining large chunks are
-      // lazy vendor payloads from Mermaid/editor internals.
-      // Unrelated to layout breakpoints (e.g. sidebar tab bar uses compact labels below 900px).
-      chunkSizeWarningLimit: 1500,
+      // App-owned generated chunks and heavy lazy vendor libs are split below;
+      // keep the warning ceiling low so newly growing chunks surface in build output.
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         // Without this, importing one name from a host seam or the platform index
         // loads every module it lists. A function written in one of these files
@@ -1720,6 +1719,12 @@ export default defineConfig(({ command, mode }): UserConfig => {
                     if (has('/node_modules/@hocuspocus/')) return 'hocuspocus';
                     if (has('/mermaid/node_modules/elkjs/')) return 'mermaid-elkjs';
                     if (has('/elkjs/')) return 'elkjs';
+                    if (has('/node_modules/@sentry/')) return 'vendor-sentry';
+                    if (has('/node_modules/pdfjs-dist/')) return 'vendor-pdfjs';
+                    if (has('/node_modules/jspdf/')) return 'vendor-jspdf';
+                    if (has('/node_modules/@pdf-lib/fontkit/') || has('/node_modules/fontkit/'))
+                      return 'vendor-fontkit';
+                    if (has('/node_modules/pdf-lib/')) return 'vendor-pdf-lib';
                     // One chunk per editor grammar. languageExtension.ts loads each
                     // pack with its own dynamic import; folding the packs (and their
                     // @lezer grammars) into the shared `codemirror` bucket below made

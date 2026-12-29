@@ -153,6 +153,10 @@
       "types": "./dist/ui/EmptyState.d.ts",
       "import": "./dist/ui/EmptyState.js"
     },
+    "./ui/ErrorBoundary": {
+      "types": "./dist/ui/ErrorBoundary.d.ts",
+      "import": "./dist/ui/ErrorBoundary.js"
+    },
     "./ui/ExpandingTextArea": {
       "types": "./dist/ui/ExpandingTextArea.d.ts",
       "import": "./dist/ui/ExpandingTextArea.js"

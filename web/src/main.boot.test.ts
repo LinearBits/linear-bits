@@ -35,7 +35,7 @@ describe('main.tsx boot error boundary', () => {
   it('collapses the raw error message behind "Technical details"', () => {
     // Mirrors shell/ErrorBoundary: the throw message is for a bug report, not
     // for the learner, so it must not render as visible body copy.
-    const boundary = source.slice(source.indexOf('class BootErrorBoundary'));
+    const boundary = source.slice(source.indexOf('function BootErrorBoundary'));
     expect(boundary).toMatch(/<details className="boot-card__detail">/);
     expect(boundary).toMatch(/<summary>Technical details<\/summary>/);
     expect(boundary).toMatch(/<code>\{message\}<\/code>/);
