@@ -28,9 +28,9 @@ func TestAnnounceCreatedAccountPublishesOnlyNewAccounts(t *testing.T) {
 		got = append(got, e)
 	})
 
-	h.announceCreatedAccount(&identitykit.Profile{ID: "returning", Email: "a@example.com"}, false)
-	h.announceCreatedAccount(&identitykit.Profile{ID: "no-email"}, true)
-	h.announceCreatedAccount(nil, true)
+	h.announceCreatedAccount(context.Background(), &identitykit.Profile{ID: "returning", Email: "a@example.com"}, false)
+	h.announceCreatedAccount(context.Background(), &identitykit.Profile{ID: "no-email"}, true)
+	h.announceCreatedAccount(context.Background(), nil, true)
 	h.welcomeCreatedAccount(context.Background(), &identitykit.Profile{ID: "welcomed", Email: "w@example.com"}, true)
 	bus.Wait()
 

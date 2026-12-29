@@ -52,7 +52,7 @@ func (s *Handler) walletEnabled() bool {
 // siweExpectedDomain is the host the SIWE message must name — derived server-side
 // from the app origin, never from a request parameter.
 func (s *Handler) siweExpectedDomain() (string, bool) {
-	origin, ok := allowedReturnOrigin("")
+	origin, ok := allowedReturnOrigin(s.origins, "")
 	if !ok {
 		return "", false
 	}
@@ -231,7 +231,7 @@ func (s *Handler) handleWalletVerify(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not complete sign-in")
 		return
 	}
-	s.announceCreatedAccount(p, created)
+	s.announceCreatedAccount(r.Context(), p, created)
 	if p.IsSuspended() {
 		httputil.WriteErr(w, http.StatusUnauthorized, "could not sign in")
 		return

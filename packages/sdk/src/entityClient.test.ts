@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createStateEntityApi } from './entityClient';
+import { createRestEntityApi, createStateEntityApi, EntityResponseError } from './entityClient';
 import type { ModuleStateStore } from './host';
 
 type Note = { id: string; title: string; updatedAt?: string; createdAt?: string };
@@ -235,5 +235,62 @@ describe('createStateEntityApi (F035 race & durability guarantees)', () => {
 
     expect((await api.list()).items[0]?.title).toBe('Account B');
     expect(reads).toBe(2);
+  });
+});
+
+describe('createRestEntityApi response schema', () => {
+  const noteSchema = {
+    parse(input: unknown): Note {
+      const value = input as { id?: unknown; title?: unknown };
+      if (typeof value?.id !== 'string' || typeof value.title !== 'string') {
+        throw Object.assign(new Error('bad'), {
+          issues: [{ path: ['title'], code: 'invalid_type' }],
+        });
+      }
+      return input as Note;
+    },
+  };
+  const json = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
+
+  it('rejects a malformed record with a typed error that names paths, not values', async () => {
+    const fetchFn = vi.fn().mockResolvedValue(json({ id: 'n1', title: 5 }));
+    const api = createRestEntityApi<Note>(fetchFn, 'Note', '/api/ext/x/notes', {
+      schema: noteSchema,
+    });
+    await expect(api.get('n1')).rejects.toMatchObject({
+      name: 'EntityResponseError',
+      code: 'invalid-response',
+      issues: 'title:invalid_type',
+    });
+  });
+
+  it('validates every item of a page and of a bare array', async () => {
+    const page = {
+      items: [{ id: 'a', title: 't' }, { id: 'b' }],
+      total: 2,
+      page: 1,
+      size: 25,
+      hasMore: false,
+    };
+    const api = createRestEntityApi<Note>(vi.fn().mockResolvedValue(json(page)), 'Note', '/n', {
+      schema: noteSchema,
+    });
+    await expect(api.list()).rejects.toBeInstanceOf(EntityResponseError);
+    const array = createRestEntityApi<Note>(
+      vi.fn().mockResolvedValue(json([{ id: 'a', title: 't' }])),
+      'Note',
+      '/n',
+      { schema: noteSchema },
+    );
+    await expect(array.list()).resolves.toMatchObject({ total: 1 });
+  });
+
+  it('behaves as before without a schema', async () => {
+    const api = createRestEntityApi<Note>(
+      vi.fn().mockResolvedValue(json({ id: 'a', title: 5 })),
+      'Note',
+      '/n',
+    );
+    await expect(api.get('a')).resolves.toEqual({ id: 'a', title: 5 });
   });
 });

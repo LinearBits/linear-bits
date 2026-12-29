@@ -102,8 +102,13 @@ var guardAnswersFirst = map[string]string{
 func accessGuard(auth identitykit.Authenticator, engine func() *entitlement.Engine) httproute.AccessGuard {
 	return func(route httproute.Route) func(http.Handler) http.Handler {
 		var guards []func(http.Handler) http.Handler
-		if route.Options.Access == httproute.Staff {
+		switch route.Options.Access {
+		case httproute.Staff:
 			guards = append(guards, staffGuard(auth, route.Options.Denied))
+		case httproute.User:
+			guards = append(guards, sessionGuard(auth, true))
+		case httproute.Guest:
+			guards = append(guards, sessionGuard(auth, false))
 		}
 		if route.Options.RequiresEntitlement() {
 			guards = append(guards, entitlementGuard(auth, engine, route.Options))
@@ -155,6 +160,34 @@ func staffGuard(auth identitykit.Authenticator, denied string) func(http.Handler
 			}
 			if !p.HasAdminPanelAccess() {
 				httputil.WriteErr(w, http.StatusForbidden, denied)
+				return
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
+// sessionGuard admits a caller whose session resolves, and with account set
+// only a signed-in, non-anonymous one. It refuses with the status and wording
+// the learner handlers' own owner checks write (the authenticator's verdict
+// for a missing, revoked or suspended session, "sign in required" for a guest
+// where an account is needed), so a route moving behind it answers a refused
+// caller byte for byte as before. The handler keeps its own check, which also
+// owns anything finer than "is signed in" (a module grant, a resource owner).
+func sessionGuard(auth identitykit.Authenticator, account bool) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if auth == nil {
+				httputil.WriteErr(w, http.StatusUnauthorized, "auth unavailable")
+				return
+			}
+			p, code, msg := auth.ProfileFromRequest(r.Context(), r)
+			if code != 0 {
+				httputil.WriteErr(w, code, msg)
+				return
+			}
+			if p == nil || (account && p.IsAnonymous) {
+				httputil.WriteErr(w, http.StatusUnauthorized, "sign in required")
 				return
 			}
 			next.ServeHTTP(w, r)

@@ -1,5 +1,4 @@
 import {
-  Component,
   memo,
   useEffect,
   useLayoutEffect,
@@ -8,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { ErrorBoundary } from '@linearbits/design/ui/ErrorBoundary';
 import { cn } from '@/lib/utils/cn';
 import { nodeText, RADIUS_CTRL } from '@linearbits/design/ui/typography';
 import {
@@ -194,16 +194,8 @@ function attachVizFitSync({
 }
 
 /** A frame that throws while measuring must not take the live board down with it. */
-class FootprintBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
-  override state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
-  override render() {
-    return this.state.failed ? null : this.props.children;
-  }
+function FootprintBoundary({ children }: { readonly children: ReactNode }) {
+  return <ErrorBoundary fallback={null}>{children}</ErrorBoundary>;
 }
 
 /**

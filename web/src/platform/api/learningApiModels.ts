@@ -1,4 +1,4 @@
-import { EMPTY_RESPONSE_ERROR_MESSAGE } from '@linearbits/shared/api';
+import { EMPTY_RESPONSE_ERROR_MESSAGE, type ResponseSchema } from '@linearbits/shared/api';
 import { syncFailure, type SyncResult } from '@/lib/network/syncResult';
 import { isRecord } from '@/lib/utils/isRecord';
 import {
@@ -166,6 +166,8 @@ export function listPullResult<TBody, TItem>(
   return { ok: true, status: res.status, data: items };
 }
 
+export type PagedBody = Record<string, unknown> & { nextBefore?: string; nextBeforeId?: string };
+
 const SYNC_PAGE_LIMIT = 1500;
 const SYNC_MAX_PAGES = 8;
 
@@ -178,6 +180,8 @@ export async function pullPagedRows<TItem>(args: {
   maxRows?: number;
   maxPages?: number;
   fallbackToItemCursor?: boolean;
+  /** Boundary check for each page body; a failing page fails the whole pull. */
+  schema?: ResponseSchema<PagedBody>;
 }): Promise<PlatformResult<TItem[]>> {
   const audience = getPlatformFetchAudienceKey();
   const all: TItem[] = [];
@@ -194,9 +198,10 @@ export async function pullPagedRows<TItem>(args: {
     const qs = new URLSearchParams({ limit: String(pageLimit) });
     if (before) qs.set('before', before);
     if (before && beforeId) qs.set('beforeId', beforeId);
-    const res = await platformFetchResult<
-      Record<string, unknown> & { nextBefore?: string; nextBeforeId?: string }
-    >(`${args.path}?${qs.toString()}`);
+    const res = await platformFetchResult<PagedBody>(
+      `${args.path}?${qs.toString()}`,
+      args.schema ? { schema: args.schema } : {},
+    );
     if (getPlatformFetchAudienceKey() !== audience) {
       return { ok: false, status: 0, error: `${args.path} pagination audience changed` };
     }

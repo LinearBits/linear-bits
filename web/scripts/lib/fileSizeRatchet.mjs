@@ -1,9 +1,64 @@
 /**
  * Shrink-only ceiling table for production TypeScript files exceeding
- * `MAX_PRODUCTION_FILE_LINES` (600 LOC).
+ * `MAX_PRODUCTION_FILE_LINES` (600 LOC) across `web/src` and `packages/<pkg>/src`.
  *
  * Re-seed with: `node web/scripts/gates/check-file-size.mjs --print-ratchet`
  */
 export const MAX_PRODUCTION_FILE_LINES = 600;
 
-export const FILE_SIZE_RATCHET = {};
+export const FILE_SIZE_RATCHET = {
+  'packages/anim-animations/src/canvas/curatedScenes.ts': 1287,
+  'packages/anim-animations/src/canvas/sceneSequenceBuilders.ts': 628,
+  'packages/anim-animations/src/canvas/sceneStructureBuilders.ts': 1136,
+  'packages/block-editor/src/BlockEditor.tsx': 759,
+  'packages/block-editor/src/plugins/EmbedBlocks.tsx': 668,
+  'packages/block-editor/src/plugins/MediaBlocks.tsx': 637,
+  'packages/design/src/ui/feedback.tsx': 608,
+  'packages/design/src/ui/FormCard.tsx': 684,
+  'packages/design/src/ui/SidebarControl.tsx': 655,
+  'packages/realtime/src/useRoom.tsx': 802,
+  'packages/recording-tools/src/tools/RecordingDeckTabs.tsx': 746,
+  'packages/rooms-3d/src/big-o-city/city-badger-shaft/badgerShaft.tsx': 755,
+  'packages/rooms-3d/src/big-o-city/city-binary-library/binaryLibrary.tsx': 666,
+  'packages/rooms-3d/src/big-o-city/city-bit-switchyard/bitSwitchyard.tsx': 786,
+  'packages/rooms-3d/src/big-o-city/city-clock-tower/clockTower.tsx': 847,
+  'packages/rooms-3d/src/big-o-city/city-donut-diner/donutDiner.tsx': 738,
+  'packages/rooms-3d/src/big-o-city/city-gadget-loft/gadgetLoft.tsx': 1012,
+  'packages/rooms-3d/src/big-o-city/city-heap-junkyard/heapJunkyard.tsx': 727,
+  'packages/rooms-3d/src/big-o-city/city-kids-pd/kidsPd.tsx': 703,
+  'packages/rooms-3d/src/big-o-city/city-link-depot/linkDepot.tsx': 813,
+  'packages/rooms-3d/src/big-o-city/city-quest-dig/questDig.tsx': 820,
+  'packages/rooms-3d/src/big-o-city/city-queue-boulevard/queueBoulevard.tsx': 627,
+  'packages/rooms-3d/src/big-o-city/city-union-station/unionStation.tsx': 696,
+  'packages/rooms-3d/src/RoomScene.tsx': 702,
+  'packages/rooms-3d/src/shared/character.tsx': 731,
+  'packages/rooms-3d/src/shared/kits/conservatory/plantersAndFixtures.tsx': 869,
+  'packages/rooms-3d/src/shared/kits/conservatory/potting.tsx': 705,
+  'packages/rooms-3d/src/shared/kits/dining/tablewareAndSideboard.tsx': 712,
+  'packages/rooms-3d/src/shared/kits/gallery/sculpturesAndFixtures.tsx': 666,
+  'packages/rooms-3d/src/shared/kits/gallery/wallWorks.tsx': 662,
+  'packages/rooms-3d/src/shared/kits/hall/coatsAndSeating.tsx': 625,
+  'packages/rooms-3d/src/shared/kits/hall/wallFixtures.tsx': 642,
+  'packages/rooms-3d/src/shared/kits/kitchen/cabinetry.tsx': 636,
+  'packages/rooms-3d/src/shared/kits/kitchen/cookwareAndPrep.tsx': 753,
+  'packages/rooms-3d/src/shared/kits/kitchen/rangeAndStorage.tsx': 712,
+  'packages/rooms-3d/src/shared/kits/library/bookcases.tsx': 708,
+  'packages/rooms-3d/src/shared/kits/lounge/booksAndShelves.tsx': 610,
+  'packages/rooms-3d/src/shared/kits/lounge/hearthAndLighting.tsx': 651,
+  'packages/rooms-3d/src/shared/kits/sleeping/bedAndNightstand.tsx': 621,
+  'packages/rooms-3d/src/shared/kits/sleeping/storageFurniture.tsx': 764,
+  'packages/rooms-3d/src/shared/kits/store/goodsAndShelving.tsx': 737,
+  'packages/rooms-3d/src/shared/kits/study/deskAndSeating.tsx': 660,
+  'packages/rooms-3d/src/shared/kits/study/storageAndFiles.tsx': 713,
+  'packages/rooms-3d/src/shared/kits/utility/appliancesAndSink.tsx': 797,
+  'packages/rooms-3d/src/shared/kits/utility/laundryAndStorage.tsx': 623,
+  'packages/rooms-3d/src/shared/kits/workshop/toolsAndMachinery.tsx': 780,
+  'packages/sdk/src/components/EntityTablePage.tsx': 895,
+  'packages/sdk/src/module.ts': 908,
+  'packages/shared/src/billing/BillingUsagePage.tsx': 922,
+  'packages/shared/src/feedback/FeedbackDialog.tsx': 796,
+  'packages/shared/src/feedback/OperatorReportDialog.tsx': 779,
+  'packages/typealong/src/typeAlongEngine.ts': 691,
+  'packages/typealong/src/typeAlongSections.ts': 603,
+  'surfaces/learning/panels/problem/illustrations/SequenceIllustration.tsx': 1062,
+};

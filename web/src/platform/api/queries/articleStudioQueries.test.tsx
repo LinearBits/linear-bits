@@ -56,7 +56,7 @@ describe('article studio queries', () => {
     expect(list.listedAt).toBeGreaterThan(0);
     const [url, init] = fetchSpy.mock.calls[0] ?? [];
     expect(String(url)).toContain('/api/studio/youtube/documents/resource');
-    expect(init?.headers).toEqual({ 'X-LinearBits-Studio-Account': 'member-1' });
+    expect(new Headers(init?.headers).get('X-LinearBits-Studio-Account')).toBe('member-1');
   });
 
   it('fails a refused list with the reason the server gave', async () => {
@@ -74,7 +74,10 @@ describe('article studio queries', () => {
     await waitFor(() => expect(result.current.data?.statusBySlug).toEqual({ mine: 'review' }));
 
     // The next account's read fails: it is left with nothing, not A's answer.
-    fetchSpy.mockResolvedValueOnce(json({ error: 'down' }, 503));
+    // A 5xx also arms a /healthz probe through platformClient; answer it cleanly.
+    fetchSpy.mockImplementation(async (input) =>
+      String(input).includes('/healthz') ? json({ ok: true }, 200) : json({ error: 'down' }, 503),
+    );
     act(() => publishAccountSession({ id: 'b', anonymous: false }));
     expect(result.current.data).toBeUndefined();
     await waitFor(() => expect(result.current.isError).toBe(true));

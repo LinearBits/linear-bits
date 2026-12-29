@@ -156,7 +156,7 @@ func (h *Handler) handleRunToken(w http.ResponseWriter, r *http.Request) {
 			"action":   req.Action,
 			"cost":     result.Cost,
 			"balance":  result.Balance,
-			"min_plan": minPlanFor(h.engine, entitlementkit.FlagDebugTrace),
+			"min_plan": minPlanFor(r.Context(), h.engine, entitlementkit.FlagDebugTrace),
 		}
 		if stateErr == nil {
 			body["allowance"] = state.Allowance

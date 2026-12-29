@@ -119,8 +119,8 @@ type ProblemStatsStore interface {
 }
 
 func (h *Handler) registerProblemStatsRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.Public), httproute.Free())
 	free.HandleFunc("GET /api/learning/problem-stats", h.learnGated(h.handleGetProblemStats))
 	free.HandleFunc("GET /api/learning/problem-stats/percentile", h.learnGated(h.handleGetRuntimePercentile))
 	saved.HandleFunc("GET /api/learning/submissions/{id}/percentile", h.learnGated(h.handleGetSubmissionPercentile))

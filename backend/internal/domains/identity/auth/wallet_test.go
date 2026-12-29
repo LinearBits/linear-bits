@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"github.com/decred/dcrd/dcrec/secp256k1/v4"
@@ -155,7 +156,7 @@ func TestWalletVerifyRejectsSessionProfileChangeSinceChallenge(t *testing.T) {
 	store := &siweBindingStore{providerTestStore: newProviderTestStore()}
 	store.byID["member-1"] = &identitykit.Profile{ID: "member-1", Email: "member@example.com"}
 	manager := scs.New()
-	handler := &Handler{profiles: store, sessions: manager}
+	handler := &Handler{profiles: store, sessions: manager, origins: config.LoadOrigins()}
 
 	// Sign in as member-1 at epoch 1 and issue SIWE challenge.
 	ctx, err := manager.Load(context.Background(), "")

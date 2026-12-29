@@ -8,6 +8,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	// mounts member or public routes takes mux and declares its console routes
 	// itself. Each handler still checks the module grant it needs.
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
+	open := httproute.With(mux, httproute.Access(httproute.Public))
 	admin.HandleFunc("GET /api/admin/users", h.handleListUsers)
 	admin.HandleFunc("GET /api/admin/users/{id}", h.handleGetUser)
 	admin.HandleFunc("PATCH /api/admin/users/{id}", h.handlePatchUser)
@@ -15,11 +16,11 @@ func (h *Handler) Register(mux httproute.Router) {
 	admin.HandleFunc("PATCH /api/admin/users/{id}/billing", h.handlePatchUserBilling)
 	admin.HandleFunc("POST /api/admin/users/{id}/billing/clear", h.handleClearUserBilling)
 
-	mux.HandleFunc("GET /api/config/site", h.handlePublicSiteConfig)
+	open.HandleFunc("GET /api/config/site", h.handlePublicSiteConfig)
 	admin.HandleFunc("GET /api/admin/config/site", h.handleAdminSiteConfig)
 	admin.HandleFunc("PUT /api/admin/config/site", h.handlePutSiteConfig)
 
-	mux.HandleFunc("GET /api/pages/{slug}", h.handlePublicPage)
+	open.HandleFunc("GET /api/pages/{slug}", h.handlePublicPage)
 	admin.HandleFunc("GET /api/admin/pages", h.handleListPages)
 	admin.HandleFunc("GET /api/admin/pages/{id}", h.handleGetPage)
 	admin.HandleFunc("POST /api/admin/pages", h.handleCreatePage)

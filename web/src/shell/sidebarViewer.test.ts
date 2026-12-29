@@ -16,9 +16,12 @@ import {
   isMemoryStagePath,
   isSidebarFreeSurface,
   isUnifiedErpRailSurface,
+  useErpGuestPage,
   useErpPublicPage,
   useHiddenSidebarSurface,
+  useJobsLandingPage,
   useJobsPublicPage,
+  useJobsSharedResumePage,
   useSidebarCarriesMap,
 } from './sidebarViewer';
 
@@ -119,10 +122,32 @@ describe('useErpPublicPage', () => {
     }
   });
 
-  it('keeps the page behind the link in a campaign mail outside ERP workspace chrome', () => {
+  it('keeps the page behind the link in a campaign mail outside site chrome', () => {
     window.history.replaceState(null, '', '/erp/stop-emails#secret');
-    const { result } = renderHook(() => useErpPublicPage('erp'));
-    expect(result.current).toBe(true);
+    const { result } = renderHook(() => ({
+      page: useErpPublicPage('erp'),
+      company: useCompanyPage(),
+    }));
+    expect(result.current).toEqual({ page: true, company: true });
+  });
+
+  it('keeps ERP guest and invite flows outside ERP workspace chrome', () => {
+    const { result } = renderHook(() => ({
+      page: useErpPublicPage('erp'),
+      guest: useErpGuestPage('erp'),
+      company: useCompanyPage(),
+    }));
+    for (const path of [
+      '/erp/interview/tok-1',
+      '/erp/accept-invite',
+      '/erp/onboarding',
+      '/erp/customer-signup',
+    ]) {
+      act(() => pushAppUrl(path));
+      expect(result.current, path).toEqual({ page: true, guest: true, company: false });
+    }
+    act(() => pushAppUrl('/erp/site'));
+    expect(result.current).toEqual({ page: true, guest: false, company: false });
   });
 
   it('keeps both shared workflow routes outside ERP workspace chrome', () => {
@@ -147,6 +172,19 @@ describe('useJobsPublicPage', () => {
     expect(result.current).toBe(false);
     act(() => pushAppUrl('/jobs/legal/browser-extension-privacy'));
     expect(result.current).toBe(true);
+  });
+
+  it('distinguishes Jobs landing pages and shared résumés from extension docs', () => {
+    const { result } = renderHook(() => ({
+      landing: useJobsLandingPage('jobs'),
+      shared: useJobsSharedResumePage('jobs'),
+    }));
+    act(() => pushAppUrl('/jobs/overview'));
+    expect(result.current).toEqual({ landing: true, shared: false });
+    act(() => pushAppUrl('/jobs/r/abcdefghij12'));
+    expect(result.current).toEqual({ landing: false, shared: true });
+    act(() => pushAppUrl('/jobs/legal/browser-extension-privacy'));
+    expect(result.current).toEqual({ landing: false, shared: false });
   });
 
   it('answers false off the Jobs route', () => {

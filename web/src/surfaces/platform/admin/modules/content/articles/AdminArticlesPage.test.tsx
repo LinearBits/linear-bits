@@ -144,16 +144,19 @@ describe('Articles admin tabs', () => {
   // Retry reloaded the whole admin app, dropping anything else open in it.
   it('retries a failed database load by asking for the list again', async () => {
     const answers = [500, 200];
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(
-        async () =>
-          new Response(JSON.stringify({ articles: [] }), {
-            status: answers.shift() ?? 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-      ),
-    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      if (String(input).includes('/healthz')) {
+        return new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return new Response(JSON.stringify({ articles: [] }), {
+        status: answers.shift() ?? 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
     render(<AdminArticlesPage />);
     expect((await screen.findByRole('alert', {}, settle)).textContent).toBe(
       'Could not load the article database. Retry before editing.',
@@ -162,14 +165,19 @@ describe('Articles admin tabs', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(screen.queryByRole('alert')).toBeNull();
     expect(await screen.findByText('Articles tab loaded', {}, settle)).toBeTruthy();
-    expect(fetch).toHaveBeenCalledTimes(2);
+    const articleLoads = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/api/admin/youtube/articles'),
+    );
+    expect(articleLoads).toHaveLength(2);
   });
 
   it('puts focus back on Retry when the retry fails too', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => new Response('{}', { status: 503 })),
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) =>
+      String(input).includes('/healthz')
+        ? new Response(JSON.stringify({ ok: true }), { status: 200 })
+        : new Response('{}', { status: 503 }),
     );
+    vi.stubGlobal('fetch', fetchMock);
     render(<AdminArticlesPage />);
     const retry = await screen.findByRole('button', { name: 'Retry' }, settle);
     retry.focus();
@@ -177,7 +185,10 @@ describe('Articles admin tabs', () => {
     fireEvent.click(retry);
     const again = await screen.findByRole('button', { name: 'Retry' }, settle);
     await waitFor(() => expect(document.activeElement).toBe(again));
-    expect(fetch).toHaveBeenCalledTimes(2);
+    const articleLoads = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/api/admin/youtube/articles'),
+    );
+    expect(articleLoads).toHaveLength(2);
   });
 
   // A token renewal hands back a new profile object; re-hydrating then pruned drafts mid-edit.

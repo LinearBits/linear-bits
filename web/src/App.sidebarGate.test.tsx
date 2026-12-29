@@ -42,7 +42,21 @@ vi.mock('./shell/config/MaintenanceBanner', () => ({ MaintenanceBanner: () => nu
 vi.mock('./surfaces/learning/learn/tokens/useWalletStatus', () => ({
   useWalletStatus: () => ({ metered: false, level: 'ok' }),
 }));
-vi.mock('./shell/chrome/AppHeader', () => ({ AppHeader: () => null }));
+vi.mock('./shell/chrome/AppHeader', () => ({
+  AppHeader: ({
+    desktopNavHidden,
+    unifiedRail,
+  }: {
+    desktopNavHidden?: boolean;
+    unifiedRail?: string | null;
+  }) => (
+    <div
+      data-testid="app-header"
+      data-desktop-nav-hidden={String(Boolean(desktopNavHidden))}
+      data-unified-rail={unifiedRail ?? ''}
+    />
+  ),
+}));
 vi.mock('./shell/chrome/AppSidebarLearnSections', () => ({
   AppSidebarLearnSections: () => <div data-testid="learn-rail-section" />,
 }));
@@ -491,6 +505,68 @@ describe('AppFrame sidebar gate', () => {
     authState.value = GUEST;
     await renderFrame();
     expect(tabsMounted()).toBe(false);
+  });
+
+  it('keeps AppHeader and the rail off /home, Jobs landing/shared résumé, and ERP public/guest routes', async () => {
+    authState.value = GUEST;
+    nav.route = 'home';
+    for (const path of ['/', '/home']) {
+      window.history.replaceState(null, '', path);
+      const view = await renderFrame();
+      expect(screen.queryByTestId('app-header')).toBeNull();
+      expect(erpRailMounted()).toBe(false);
+      view.unmount();
+    }
+
+    nav.route = 'jobs';
+    for (const path of ['/jobs', '/jobs/overview', '/jobs/r/abcdefghij12']) {
+      window.history.replaceState(null, '', path);
+      const view = await renderFrame();
+      expect(screen.queryByTestId('app-header'), path).toBeNull();
+      expect(erpRailMounted(), path).toBe(false);
+      view.unmount();
+    }
+
+    nav.route = 'erp';
+    for (const path of [
+      '/erp',
+      '/erp/site',
+      '/erp/product/pos',
+      '/erp/pricing',
+      '/erp/interview/guest-tok',
+      '/erp/workflow/shared/guest-tok',
+      '/erp/accept-invite?token=inv-1',
+      '/erp/onboarding',
+      '/erp/customer-signup',
+      '/erp/stop-emails#secret',
+    ]) {
+      window.history.replaceState(null, '', path);
+      const view = await renderFrame();
+      expect(screen.queryByTestId('app-header'), path).toBeNull();
+      expect(erpRailMounted(), path).toBe(false);
+      view.unmount();
+    }
+  });
+
+  it('mounts AppHeader with desktopNavHidden on ERP workspace and Learn routes', async () => {
+    authState.value = SIGNED_IN;
+    nav.route = 'erp';
+    for (const path of ['/erp/workspace', '/erp/dashboard', '/erp?tenant=t-1']) {
+      window.history.replaceState(null, '', path);
+      const view = await renderFrame();
+      const header = screen.getByTestId('app-header');
+      expect(header.getAttribute('data-desktop-nav-hidden'), path).toBe('true');
+      expect(header.getAttribute('data-unified-rail'), path).toBe('apps');
+      view.unmount();
+    }
+
+    nav.route = 'learn';
+    window.history.replaceState(null, '', '/learn');
+    const view = await renderFrame();
+    const header = screen.getByTestId('app-header');
+    expect(header.getAttribute('data-desktop-nav-hidden')).toBe('true');
+    expect(header.getAttribute('data-unified-rail')).toBe('learn');
+    view.unmount();
   });
 
   it('renders no sidebar outside an AuthProvider', async () => {

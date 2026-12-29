@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 )
@@ -111,7 +112,7 @@ func nativeExchangeBody(code, verifier string) string {
 func nativeExchangeHandler(store *nativeTestStore) (*Handler, http.Handler) {
 	manager := scs.New()
 	manager.Cookie.Name = "linear_pad_session"
-	h := &Handler{profiles: store, sessions: manager, nativeExchangeLimit: newKeyedLimiter(100, time.Minute)}
+	h := &Handler{profiles: store, sessions: manager, nativeExchangeLimit: newKeyedLimiter(100, time.Minute), origins: config.LoadOrigins(), platformAdminEmail: config.LoadPlatformAdmin().Email}
 	return h, h.SessionMiddleware(http.HandlerFunc(h.handleNativeOAuthExchange))
 }
 

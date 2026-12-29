@@ -36,21 +36,53 @@ func isEncodeFault(err error) bool {
 	return errors.As(err, &unsupportedType) || errors.As(err, &unsupportedValue) || errors.As(err, &marshaler)
 }
 
-// WriteErr sends a unified RFC 7807 superset error envelope.
-// Callers with access to *http.Request should prefer WriteErrForRequest so
-// request_id and trace_id are populated automatically.
+// WriteErr sends a unified RFC 7807 superset error envelope. request_id comes
+// from the X-Request-ID response header the request-id middleware sets, so a
+// bare WriteErr is correlated like any other response. Callers with access to
+// *http.Request should still prefer WriteErrForRequest, which also fills
+// trace_id.
 func WriteErr(w http.ResponseWriter, status int, msg string) {
 	WriteProblem(w, nil, NewProblem(nil, status, DefaultCodeForStatus(status), msg))
 }
 
 // TimeoutErrBody is the JSON body for http.TimeoutHandler so timed-out routes
-// match the unified RFC 7807 superset envelope on the wire.
-const TimeoutErrBody = `{"type":"https://linearbits.com/errors/request_timeout","title":"Gateway Timeout","status":504,"detail":"request timeout","error":"request timeout","code":"request_timeout"}` + "\n"
+// match the unified RFC 7807 superset envelope on the wire. Its problem type
+// follows ConfigureErrorTypeBaseURL like every other problem.
+func TimeoutErrBody() string {
+	const detail = "request timeout"
+	body, err := json.Marshal(Problem{
+		Type:   problemTypeURI("request_timeout"),
+		Title:  "Gateway Timeout",
+		Status: http.StatusGatewayTimeout,
+		Detail: detail,
+		Error:  detail,
+		Code:   "request_timeout",
+	})
+	if err != nil {
+		// Problem holds only strings and an int; json cannot fail on it.
+		return `{"status":504,"code":"request_timeout"}` + "\n"
+	}
+	return string(body) + "\n"
+}
 
 // LogAndWriteErr logs the internal error structuredly and returns a safe public message.
-// Prefer LogAndWriteErrForRequest whenever *http.Request is available.
+// It carries any X-Request-ID the middleware placed on w so logs stay correlated
+// with the response body. Prefer LogAndWriteErrForRequest whenever *http.Request
+// is available (which also records method, route pattern, and trace_id).
 func LogAndWriteErr(w http.ResponseWriter, err error, status int, publicMsg string, args ...any) {
-	slog.Error("http handler error", append([]any{"error", err, "status", status}, args...)...)
+	ctx := context.Background()
+	reqID := ""
+	if w != nil {
+		reqID = logging.SanitizeRequestID(w.Header().Get(logging.RequestIDHeader))
+		if reqID != "" {
+			ctx = logging.WithRequestID(ctx, reqID)
+		}
+	}
+	base := []any{"error", err, "status", status}
+	if reqID != "" {
+		base = append(base, "request_id", reqID)
+	}
+	slog.ErrorContext(ctx, "http handler error", append(base, args...)...)
 	WriteErr(w, status, publicMsg)
 }
 

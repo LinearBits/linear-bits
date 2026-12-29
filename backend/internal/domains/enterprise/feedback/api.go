@@ -22,9 +22,7 @@ import (
 )
 
 // Authenticator resolves the (optional) signed-in reporter.
-type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
+type Authenticator = identitykit.Authenticator
 
 // Store is the persistence surface the handlers need. *Repository implements it;
 // the seam keeps handler tests free of a live Postgres.
@@ -140,9 +138,10 @@ func (h *Handler) Register(mux httproute.Router) {
 	// save a picture. The extra 512 KB covers the message, the diagnostics
 	// envelope and the rest of the JSON. The upload budget lets a slow uplink
 	// finish sending it.
-	httproute.With(mux, httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody((4<<20)+(512<<10))).
+	// Submitting a report is open to an anonymous visitor; the session is optional (reporter).
+	httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody((4<<20)+(512<<10))).
 		HandleFunc("POST /api/feedback", h.handleSubmit)
-	mux.HandleFunc("GET /api/feedback/mine", h.handleListMine)
+	httproute.With(mux, httproute.Access(httproute.User)).HandleFunc("GET /api/feedback/mine", h.handleListMine)
 	h.registerReplyRoutes(mux)
 	h.registerScreenshotRoutes(mux)
 	h.registerAdminRoutes(mux)

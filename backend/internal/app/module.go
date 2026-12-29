@@ -265,9 +265,7 @@ func mountGatedModule(core httproute.Router, mod Module, enabled func(context.Co
 		inner := handler
 		handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if !isHealthProbe(sub, r, healthPattern) && !enabled(r.Context()) {
-				w.Header().Set("Content-Type", "application/json")
-				w.WriteHeader(http.StatusNotFound)
-				_, _ = w.Write([]byte(`{"error":"module disabled"}`))
+				httputil.WriteErrForRequest(w, r, http.StatusNotFound, "module_disabled", "module disabled")
 				return
 			}
 			inner.ServeHTTP(w, r)
@@ -299,9 +297,7 @@ func recoverModule(name string, next http.Handler) http.Handler {
 				panic(v)
 			}
 			slog.ErrorContext(r.Context(), "app: module handler panic", "module", name, "path", r.URL.Path, "panic", v)
-			w.Header().Set("Content-Type", "application/json")
-			w.WriteHeader(http.StatusInternalServerError)
-			_, _ = w.Write([]byte(`{"error":"module failed"}`))
+			httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "module_failed", "module failed")
 		}()
 		next.ServeHTTP(w, r)
 	})

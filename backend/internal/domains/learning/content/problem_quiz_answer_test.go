@@ -13,7 +13,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
 type fakePracticeAnswers struct {

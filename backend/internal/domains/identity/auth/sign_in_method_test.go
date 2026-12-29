@@ -11,11 +11,13 @@ import (
 	"testing"
 
 	"github.com/alexedwards/scs/v2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 func TestSignInMethodsListsOnlyWhatTheServerOffers(t *testing.T) {
 	t.Setenv("APP_URL", "https://learn.example.test")
-	h := &Handler{profiles: newProviderTestStore(), sessions: scs.New()}
+	h := &Handler{profiles: newProviderTestStore(), sessions: scs.New(), origins: config.LoadOrigins()}
 	if got := h.SignInMethods(); !slices.Equal(got, []string{"password"}) {
 		t.Fatalf("methods = %v, want password only", got)
 	}

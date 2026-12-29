@@ -32,12 +32,15 @@ type engagementEmailInput struct {
 }
 
 func (h *EngagementEmailHandler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/learning-email/preferences", h.handleGet)
-	mux.HandleFunc("PUT /api/learning-email/preferences", h.handlePut)
-	mux.HandleFunc("GET "+notificationemail.EngagementUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	// The unsubscribe link authenticates by its token, not a session.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	user.HandleFunc("GET /api/learning-email/preferences", h.handleGet)
+	user.HandleFunc("PUT /api/learning-email/preferences", h.handlePut)
+	delegated.HandleFunc("GET "+notificationemail.EngagementUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
 		serveUnsubscribePage(w, r, engagementUnsubscribeCopy)
 	})
-	mux.HandleFunc("POST "+notificationemail.EngagementUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
+	delegated.HandleFunc("POST "+notificationemail.EngagementUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
 		serveUnsubscribe(w, r, engagementUnsubscribeCopy, h.optOutByToken)
 	})
 }

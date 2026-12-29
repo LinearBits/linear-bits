@@ -16,9 +16,7 @@ import (
 )
 
 // Authenticator resolves the (optional) signed-in reporter.
-type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
+type Authenticator = identitykit.Authenticator
 
 // Store is the persistence surface the handler needs. *Repository implements
 // it; the seam keeps handler tests free of a live Postgres.
@@ -37,7 +35,8 @@ func NewHandler(repo Store, auth Authenticator) *Handler {
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("POST /api/client-errors", h.handleReport)
+	// A crash beacon is accepted from anyone; the session only attributes it (reporter).
+	httproute.With(mux, httproute.Access(httproute.Delegated)).HandleFunc("POST /api/client-errors", h.handleReport)
 }
 
 // reporter resolves the signed-in profile without requiring one. An expired or

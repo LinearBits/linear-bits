@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/mail"
 )
@@ -23,7 +24,7 @@ func (s *welcomeSender) Send(_ context.Context, to, subject, htmlBody string) er
 
 func welcomeHandler() (*Handler, *welcomeSender) {
 	sender := &welcomeSender{sent: make(chan string, 4)}
-	return &Handler{mail: mail.NewService(sender, mail.Config{From: "hello@example.com"})}, sender
+	return &Handler{mail: mail.NewService(sender, mail.Config{From: "hello@example.com"}), platformAdminEmail: config.LoadPlatformAdmin().Email}, sender
 }
 
 func awaitSend(t *testing.T, sender *welcomeSender) string {

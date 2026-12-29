@@ -1,5 +1,6 @@
-import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AlertTriangleIcon } from 'lucide-react';
+import { ErrorBoundary as BaseErrorBoundary } from '@linearbits/design/ui/ErrorBoundary';
 import {
   isFeedbackAvailable,
   openFeedbackDialog,
@@ -18,16 +19,6 @@ interface Props {
   resetKey?: string | number;
   /** Prefix for the console.error, so logs point at the failing surface. */
   label?: string;
-}
-
-interface State {
-  error: Error | null;
-  reloading: boolean;
-  /** Automatic stale-chunk recovery gave up; only a manual reload is left. */
-  staleExhausted: boolean;
-  /** Whether a report raised from here would actually reach a dialog. */
-  canReport: boolean;
-  copyDiagnostics?: 'copied' | 'failed' | null;
 }
 
 const PRESERVED_AUTH_KEYS = new Set<string>([
@@ -137,142 +128,140 @@ function resetSafeWorkspaceState(): void {
   }
 }
 
-/**
- * Catches render/runtime errors in a subtree so one bad plugin View or panel
- * can't white-screen the whole app. Two mount points: around each plugin View
- * (keyed by problem id, so switching problems recovers) and around the whole
- * Shell as a backstop.
- */
-export class ErrorBoundary extends Component<Props, State> {
-  override state: State = {
-    error: null,
-    reloading: false,
-    staleExhausted: false,
-    canReport: isFeedbackAvailable(),
-  };
+function isStaleWhileOnline(error: Error): boolean {
+  return (
+    isStaleChunkError(error) && !(typeof navigator !== 'undefined' && navigator.onLine === false)
+  );
+}
 
-  private unsubscribeFeedback: (() => void) | null = null;
-  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+interface ShellErrorFallbackProps {
+  readonly error: Error;
+  readonly label?: string | undefined;
+  readonly customFallback?: ReactNode;
+  readonly reloading: boolean;
+  readonly staleExhausted: boolean;
+  readonly onStaleExhausted: () => void;
+  readonly onReset: () => void;
+}
 
-  static getDerivedStateFromError(
-    error: Error,
-  ): Pick<State, 'error' | 'reloading' | 'staleExhausted'> {
-    return { error, reloading: false, staleExhausted: false };
-  }
+function ShellErrorFallback({
+  error,
+  label,
+  customFallback,
+  reloading,
+  staleExhausted,
+  onStaleExhausted,
+  onReset,
+}: ShellErrorFallbackProps) {
+  // The feedback bus is the hook-free equivalent of a context read: a listener
+  // exists only while the lazy FeedbackHost is mounted. Subscribing handles the
+  // host registering after this fallback has already rendered.
+  const [canReport, setCanReport] = useState(isFeedbackAvailable);
+  const [copyDiagnostics, setCopyDiagnostics] = useState<'copied' | 'failed' | null>(null);
+  const unmountedRef = useRef(false);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  /**
-   * A class component cannot call `useFeatureGate()`, and this one renders
-   * exactly when the subtree below it has failed, so a context read is not
-   * safe here. The feedback bus is the hook-free equivalent: a listener exists
-   * only while the flag-gated FeedbackHost is mounted. Subscribing (rather than
-   * reading once) is what makes it correct — the host is `lazy()`, so it can
-   * register after this boundary has already rendered its fallback.
-   */
-  override componentDidMount() {
-    this.unsubscribeFeedback = subscribeFeedbackAvailability((canReport) => {
-      this.setState({ canReport });
-    });
-    const canReport = isFeedbackAvailable();
-    if (canReport !== this.state.canReport) this.setState({ canReport });
-  }
+  useEffect(() => {
+    unmountedRef.current = false;
+    const unsubscribe = subscribeFeedbackAvailability(setCanReport);
+    setCanReport(isFeedbackAvailable());
+    return () => {
+      unmountedRef.current = true;
+      unsubscribe();
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      copiedTimerRef.current = null;
+    };
+  }, []);
 
-  private unmounted = false;
-
-  override componentWillUnmount() {
-    this.unmounted = true;
-    this.unsubscribeFeedback?.();
-    this.unsubscribeFeedback = null;
-    if (this.copiedTimer) clearTimeout(this.copiedTimer);
-    this.copiedTimer = null;
-  }
-
-  override componentDidUpdate(prev: Props) {
-    if (prev.resetKey !== this.props.resetKey && this.state.error) {
-      this.setState({ error: null, reloading: false, staleExhausted: false });
-    }
-  }
-
-  override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(
-      `[ErrorBoundary${this.props.label ? ` ${this.props.label}` : ''}]`,
-      error,
-      info.componentStack,
-    );
-    if (reloadOnceForStaleChunk(error)) {
-      this.setState({ reloading: true });
-      return;
-    }
-    if (this.isStaleWhileOnline(error)) this.setState({ staleExhausted: true });
-    // React swallows the throw here, so this is the only chance to report it:
-    // without it a broken route is a fallback card and a console line nobody sees.
-    reportCrash(error, {
-      where: 'shell-boundary',
-      tags: { label: this.props.label ?? 'unknown' },
-      extra: { componentStack: info.componentStack?.split('\n').slice(0, 8).join('\n') ?? '' },
-    });
-  }
-
-  /**
-   * Offline, a chunk failure is a network failure and "Try again" is right.
-   * Online, it is a deploy the retry guard has stopped reloading for, so the
-   * only useful affordance is a plain reload.
-   */
-  private isStaleWhileOnline(error: Error): boolean {
+  if (reloading) {
     return (
-      isStaleChunkError(error) && !(typeof navigator !== 'undefined' && navigator.onLine === false)
+      <div
+        className="error-boundary page-status-scroll w-full p-6 text-center"
+        role="status"
+        aria-live="polite"
+        aria-busy={reloading}
+        aria-label="LinearBits is reloading"
+      >
+        <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
+          <h2 className="error-boundary__title text-base font-semibold text-ink">
+            Updating LinearBits…
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink2">
+            A newer version is available. Reloading to restore the session.
+          </p>
+        </div>
+      </div>
     );
   }
 
-  private handleRetry = () => {
-    const { error } = this.state;
-    if (!error) return;
+  if (customFallback !== undefined) return customFallback;
+
+  if (staleExhausted) {
+    return (
+      <div
+        className="error-boundary page-status-scroll w-full p-6 text-center"
+        role="alert"
+        aria-live="assertive"
+      >
+        <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
+          <h2 className="error-boundary__title text-base font-semibold text-ink">
+            A new version of LinearBits is live.
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-ink2">Reload to continue.</p>
+          <div className="mt-4 flex items-center justify-center gap-2">
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-bg shadow-theme-sm transition hover:translate-y-[-1px] hover:shadow-theme-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              Reload
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const handleRetry = () => {
     // Lazy chunks and HMR can leave a dead module graph; clearing state alone
     // just rethrows the same fetch error on the next render.
     if (reloadOnceForStaleChunk(error)) return;
-    if (this.isStaleWhileOnline(error)) {
-      this.setState({ staleExhausted: true });
+    if (isStaleWhileOnline(error)) {
+      onStaleExhausted();
       return;
     }
-    this.setState({ error: null });
+    onReset();
   };
 
-  private handleReload = () => {
+  const handleReload = () => {
     if (typeof window !== 'undefined' && window.location?.reload) {
       window.location.reload();
     }
   };
 
-  private handleResetState = () => {
+  const handleResetState = () => {
     resetSafeWorkspaceState();
     if (typeof window !== 'undefined' && window.location?.reload) {
       window.location.reload();
     } else {
-      this.setState({ error: null });
+      onReset();
     }
   };
 
-  /**
-   * The moment someone sees a broken panel is the moment they are willing to
-   * report it — and the only moment we can hand them the stack for free.
-   * Only reachable while `state.canReport` says a launcher can receive it.
-   */
-  private handleReport = () => {
-    const { error } = this.state;
-    if (!error) return;
+  const handleReport = () => {
     openFeedbackDialog({
       kind: 'bug',
-      message: `${error.message}\n\nA panel failed to render${this.props.label ? ` (${this.props.label})` : ''}.\n\nWhat I was doing:\n`,
+      message: `${error.message}\n\nA panel failed to render${label ? ` (${label})` : ''}.\n\nWhat I was doing:\n`,
       extra: {
-        boundary: this.props.label ?? 'unknown',
+        boundary: label ?? 'unknown',
         errorMessage: error.message,
         errorStack: error.stack?.split('\n').slice(0, 8).join('\n'),
       },
     });
   };
 
-  private handleCopyDiagnostics = async () => {
-    const { error } = this.state;
-    if (!error) return;
+  const handleCopyDiagnostics = async () => {
     const sanitizedStack = error.stack
       ? error.stack
           .split('\n')
@@ -284,7 +273,7 @@ export class ErrorBoundary extends Component<Props, State> {
       : 'No stack trace available';
     const report = [
       `LinearBits Diagnostic Report`,
-      `Boundary: ${this.props.label ?? 'general'}`,
+      `Boundary: ${label ?? 'general'}`,
       `Time: ${new Date().toISOString()}`,
       `URL: ${typeof window !== 'undefined' ? window.location.pathname : 'unknown'}`,
       `User Agent: ${typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown'}`,
@@ -297,147 +286,144 @@ export class ErrorBoundary extends Component<Props, State> {
       () => 'copied' as const,
       () => 'failed' as const,
     );
-    if (this.unmounted) return;
-    this.setState({ copyDiagnostics: outcome });
-    if (this.copiedTimer) clearTimeout(this.copiedTimer);
-    this.copiedTimer = setTimeout(() => {
-      this.copiedTimer = null;
-      if (!this.unmounted) this.setState({ copyDiagnostics: null });
+    if (unmountedRef.current) return;
+    setCopyDiagnostics(outcome);
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = setTimeout(() => {
+      copiedTimerRef.current = null;
+      if (!unmountedRef.current) setCopyDiagnostics(null);
     }, 2000);
   };
 
-  override render() {
-    if (this.state.reloading) {
-      return (
-        <div
-          className="error-boundary page-status-scroll w-full p-6 text-center"
-          role="status"
-          aria-live="polite"
-          aria-busy={this.state.reloading}
-          aria-label="LinearBits is reloading"
-        >
-          <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
-            <h2 className="error-boundary__title text-base font-semibold text-ink">
-              Updating LinearBits…
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink2">
-              A newer version is available. Reloading to restore the session.
-            </p>
-          </div>
+  return (
+    <div
+      className="error-boundary page-status-scroll w-full p-6 text-center"
+      role="alert"
+      aria-live="assertive"
+    >
+      <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
+        <div className="mx-auto mb-3 grid size-10 place-items-center rounded-2xl bg-badbg font-mono text-sm font-semibold text-bad">
+          <AlertTriangleIcon size={18} aria-hidden="true" />
         </div>
-      );
-    }
-    if (this.state.error) {
-      if (this.props.fallback !== undefined) return this.props.fallback;
-      if (this.state.staleExhausted) {
-        return (
-          <div
-            className="error-boundary page-status-scroll w-full p-6 text-center"
-            role="alert"
-            aria-live="assertive"
+        <h2 className="error-boundary__title text-base font-semibold text-ink">
+          This view needs a refresh.
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-ink2">
+          LinearBits kept the rest of the workspace alive, but this panel hit a render error.
+        </p>
+        {/* Collapsed by default: the raw throw message is for whoever reads
+            the bug report, not for the learner staring at the panel. It stays
+            one click away so a report can still quote it. */}
+        <details className="error-boundary__details mt-3 text-left">
+          <summary className="cursor-pointer text-xs text-ink3">Technical details</summary>
+          <code className="error-boundary__message mt-2 block max-h-36 overflow-auto break-words rounded-xl border border-edge bg-bg/70 px-3 py-2 font-mono text-xs text-ink3">
+            {error.message}
+          </code>
+        </details>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <button
+            tabIndex={0}
+            type="button"
+            title="Retry rendering this panel"
+            onClick={handleRetry}
+            className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-bg shadow-theme-sm transition hover:translate-y-[-1px] hover:shadow-theme-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           >
-            <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
-              <h2 className="error-boundary__title text-base font-semibold text-ink">
-                A new version of LinearBits is live.
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-ink2">Reload to continue.</p>
-              <div className="mt-4 flex items-center justify-center gap-2">
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={() => window.location.reload()}
-                  className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-bg shadow-theme-sm transition hover:translate-y-[-1px] hover:shadow-theme-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                >
-                  Reload
-                </button>
-              </div>
-            </div>
-          </div>
-        );
-      }
-      return (
-        <div
-          className="error-boundary page-status-scroll w-full p-6 text-center"
-          role="alert"
-          aria-live="assertive"
-        >
-          <div className="error-boundary__card max-w-[42ch] rounded-[calc(var(--radius)*1.4)] border border-edge bg-[var(--surface-glass,var(--panel))] p-5 shadow-theme-xl ring-1 ring-edge/40 [-webkit-backdrop-filter:blur(12px)] backdrop-blur-md">
-            <div className="mx-auto mb-3 grid size-10 place-items-center rounded-2xl bg-badbg font-mono text-sm font-semibold text-bad">
-              <AlertTriangleIcon size={18} aria-hidden="true" />
-            </div>
-            <h2 className="error-boundary__title text-base font-semibold text-ink">
-              This view needs a refresh.
-            </h2>
-            <p className="mt-2 text-sm leading-relaxed text-ink2">
-              LinearBits kept the rest of the workspace alive, but this panel hit a render error.
-            </p>
-            {/* Collapsed by default: the raw throw message is for whoever reads
-                the bug report, not for the learner staring at the panel. It stays
-                one click away so a report can still quote it. */}
-            <details className="error-boundary__details mt-3 text-left">
-              <summary className="cursor-pointer text-xs text-ink3">Technical details</summary>
-              <code className="error-boundary__message mt-2 block max-h-36 overflow-auto break-words rounded-xl border border-edge bg-bg/70 px-3 py-2 font-mono text-xs text-ink3">
-                {this.state.error.message}
-              </code>
-            </details>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <button
-                tabIndex={0}
-                type="button"
-                title="Retry rendering this panel"
-                onClick={this.handleRetry}
-                className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-bg shadow-theme-sm transition hover:translate-y-[-1px] hover:shadow-theme-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-              >
-                Try again
-              </button>
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={this.handleReload}
-                className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-              >
-                Reload Application
-              </button>
-              <button
-                tabIndex={0}
-                type="button"
-                title="Clears saved layout and view settings, then reloads. Your code and notes stay."
-                onClick={this.handleResetState}
-                className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-bad/50 hover:bg-badbg/30 hover:text-bad active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bad/40"
-              >
-                Reset State
-              </button>
-              {/* Withheld when feedback is switched off: an operator turning
-                  the flag off must not leave a button that silently does
-                  nothing. "Try again" is the affordance that always works. */}
-              {this.state.canReport ? (
-                <button
-                  tabIndex={0}
-                  type="button"
-                  onClick={this.handleReport}
-                  className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                >
-                  Report this
-                </button>
-              ) : null}
-              <button
-                tabIndex={0}
-                type="button"
-                aria-live="polite"
-                onClick={() => void this.handleCopyDiagnostics()}
-                className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-              >
-                {this.state.copyDiagnostics === 'copied'
-                  ? 'Copied Diagnostics!'
-                  : this.state.copyDiagnostics === 'failed'
-                    ? 'Could not copy'
-                    : 'Copy Diagnostics'}
-              </button>
-            </div>
-          </div>
+            Try again
+          </button>
+          <button
+            tabIndex={0}
+            type="button"
+            onClick={handleReload}
+            className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          >
+            Reload Application
+          </button>
+          <button
+            tabIndex={0}
+            type="button"
+            title="Clears saved layout and view settings, then reloads. Your code and notes stay."
+            onClick={handleResetState}
+            className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-bad/50 hover:bg-badbg/30 hover:text-bad active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-bad/40"
+          >
+            Reset State
+          </button>
+          {/* Withheld when feedback is switched off: an operator turning
+              the flag off must not leave a button that silently does
+              nothing. "Try again" is the affordance that always works. */}
+          {canReport ? (
+            <button
+              tabIndex={0}
+              type="button"
+              onClick={handleReport}
+              className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              Report this
+            </button>
+          ) : null}
+          <button
+            tabIndex={0}
+            type="button"
+            aria-live="polite"
+            onClick={() => void handleCopyDiagnostics()}
+            className="rounded-full border border-edge bg-panel2/60 px-4 py-2 text-sm font-semibold text-ink2 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+          >
+            {copyDiagnostics === 'copied'
+              ? 'Copied Diagnostics!'
+              : copyDiagnostics === 'failed'
+                ? 'Could not copy'
+                : 'Copy Diagnostics'}
+          </button>
         </div>
-      );
-    }
-    return this.props.children;
-  }
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Catches render/runtime errors in a subtree so one bad plugin View or panel
+ * can't white-screen the whole app. Two mount points: around each plugin View
+ * (keyed by problem id, so switching problems recovers) and around the whole
+ * Shell as a backstop.
+ */
+export function ErrorBoundary({ children, fallback, resetKey, label }: Props) {
+  const [reloading, setReloading] = useState(false);
+  const [staleExhausted, setStaleExhausted] = useState(false);
+
+  return (
+    <BaseErrorBoundary
+      resetKeys={resetKey !== undefined ? [resetKey] : undefined}
+      onError={(error, info) => {
+        console.error(`[ErrorBoundary${label ? ` ${label}` : ''}]`, error, info.componentStack);
+        if (reloadOnceForStaleChunk(error)) {
+          setReloading(true);
+          return;
+        }
+        if (isStaleWhileOnline(error)) setStaleExhausted(true);
+        // React swallows the throw here, so this is the only chance to report it:
+        // without it a broken route is a fallback card and a console line nobody sees.
+        reportCrash(error, {
+          where: 'shell-boundary',
+          tags: { label: label ?? 'unknown' },
+          extra: { componentStack: info.componentStack?.split('\n').slice(0, 8).join('\n') ?? '' },
+        });
+      }}
+      onReset={() => {
+        setReloading(false);
+        setStaleExhausted(false);
+      }}
+      fallback={({ error, reset }) => (
+        <ShellErrorFallback
+          error={error}
+          label={label}
+          customFallback={fallback}
+          reloading={reloading}
+          staleExhausted={staleExhausted}
+          onStaleExhausted={() => setStaleExhausted(true)}
+          onReset={reset}
+        />
+      )}
+    >
+      {children}
+    </BaseErrorBoundary>
+  );
 }

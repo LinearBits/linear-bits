@@ -9,6 +9,13 @@ import {
   readProblemMessage,
   requestAbortScope,
 } from './request';
+import {
+  INVALID_RESPONSE_CODE,
+  INVALID_RESPONSE_ERROR_MESSAGE,
+  checkResponse,
+  reportSchemaFailure,
+  type ResponseSchema,
+} from './schema';
 import { publishSessionUnauthorized } from './sessionSignal';
 
 // Was 30s while Learn's `platformClient.ts` used 5s for the same backend, so
@@ -59,7 +66,22 @@ export async function isArcadeConfigured(): Promise<boolean> {
 
 export type FetchResult<T> =
   | { ok: true; status: number; data: T }
-  | { ok: false; status: number; error: string };
+  | { ok: false; status: number; error: string; code?: string };
+
+/**
+ * `RequestInit` plus an optional response `schema`. When given, a 2xx body that
+ * fails it returns `{ ok: false, code: 'invalid-response' }` (and is reported)
+ * instead of reaching the caller typed as `T` but shaped like anything.
+ */
+export type SchemaRequestInit<T> = RequestInit & { schema?: ResponseSchema<T> | undefined };
+
+function splitSchema<T>(init: SchemaRequestInit<T>): {
+  requestInit: RequestInit;
+  schema: ResponseSchema<T> | undefined;
+} {
+  const { schema, ...requestInit } = init;
+  return { requestInit, schema };
+}
 
 type ErrorBody = { detail?: unknown; error?: unknown; title?: unknown };
 
@@ -68,6 +90,7 @@ async function request<T>(
   init: RequestInit,
   headers: Headers,
   timeoutMs?: number,
+  schema?: ResponseSchema<T>,
 ): Promise<FetchResult<T>> {
   const abortScope = requestAbortScope(init.signal, timeoutMs);
   try {
@@ -110,6 +133,24 @@ async function request<T>(
     if (body === null) {
       return { ok: false, status: res.status, error: EMPTY_RESPONSE_ERROR_MESSAGE };
     }
+    if (schema) {
+      const checked = checkResponse(schema, body);
+      if (!checked.ok) {
+        reportSchemaFailure({
+          path,
+          method: (init.method ?? 'GET').toUpperCase(),
+          status: res.status,
+          issues: checked.issues,
+        });
+        return {
+          ok: false,
+          status: res.status,
+          error: INVALID_RESPONSE_ERROR_MESSAGE,
+          code: INVALID_RESPONSE_CODE,
+        };
+      }
+      return { ok: true, status: res.status, data: checked.data };
+    }
     return { ok: true, status: res.status, data: body };
   } catch {
     return { ok: false, status: 0, error: NETWORK_ERROR_MESSAGE };
@@ -120,16 +161,20 @@ async function request<T>(
 
 export async function platformFetchStatus<T>(
   path: string,
-  init: RequestInit = {},
+  init: SchemaRequestInit<T> = {},
 ): Promise<FetchResult<T>> {
-  const headers = new Headers(init.headers);
-  if (!headers.has('Content-Type') && init.body) {
+  const { requestInit, schema } = splitSchema(init);
+  const headers = new Headers(requestInit.headers);
+  if (!headers.has('Content-Type') && requestInit.body) {
     headers.set('Content-Type', 'application/json');
   }
-  return request<T>(path, init, headers);
+  return request<T>(path, requestInit, headers, undefined, schema);
 }
 
-export async function platformFetch<T>(path: string, init: RequestInit = {}): Promise<T | null> {
+export async function platformFetch<T>(
+  path: string,
+  init: SchemaRequestInit<T> = {},
+): Promise<T | null> {
   const res = await platformFetchStatus<T>(path, init);
   return res.ok ? res.data : null;
 }
@@ -182,12 +227,13 @@ export function requireWriteDocument<T extends object>(
  */
 export async function platformAuthRequest<T>(
   path: string,
-  init: RequestInit,
+  init: SchemaRequestInit<T>,
   timeoutMs?: number,
 ): Promise<FetchResult<T>> {
-  const headers = new Headers(init.headers);
+  const { requestInit, schema } = splitSchema(init);
+  const headers = new Headers(requestInit.headers);
   if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
-  return request<T>(path, init, headers, timeoutMs);
+  return request<T>(path, requestInit, headers, timeoutMs, schema);
 }

@@ -14,6 +14,10 @@ package archtest
 //   - package-state: package-level sync.Mutex/RWMutex/Once/Map, sync/atomic
 //     and atomic.* variables. State lives on instances, so a second replica,
 //     or a second instance in a test, starts clean.
+//   - config-load: config.Load*() calls in internal/domains. Configuration is
+//     read from the environment once, at boot in internal/app, and reaches a
+//     domain through its constructor or Deps; a handler that re-reads it pays
+//     an env scan per request and cannot be tested without t.Setenv.
 // Counts may only fall. A new file or a higher count fails. When a count
 // drops, rerun with UPDATE_LAYERING_BASELINE=1 to record it; that update
 // never raises a count or adds a file.
@@ -103,6 +107,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	if h.db == nil {
 		return
 	}
+	_ = config.LoadOrigins()
 	_, _ = pool.Exec(r.Context(), "select 1")
 	httputil.WriteJSON(w, http.StatusOK, map[string]any{"ok": true})
 	_ = pgx.ErrNoRows
@@ -122,6 +127,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 		"setter-injection " + file: 1,
 		"nil-db-fallback " + file:  1,
 		"package-state " + file:    3,
+		"config-load " + file:      1,
 	}
 	for key, count := range want {
 		if found[key] != count {
@@ -161,7 +167,7 @@ func scanLayering(root string) (map[string]int, error) {
 		if ast.IsGenerated(file) {
 			return nil
 		}
-		for kind, count := range layeringCounts(file) {
+		for kind, count := range layeringCounts(file, rel) {
 			if count > 0 {
 				found[kind+" "+rel] = count
 			}
@@ -171,8 +177,9 @@ func scanLayering(root string) (map[string]int, error) {
 	return found, err
 }
 
-func layeringCounts(file *ast.File) map[string]int {
+func layeringCounts(file *ast.File, rel string) map[string]int {
 	counts := map[string]int{}
+	inDomains := strings.HasPrefix(rel, "internal/domains/")
 	servesHTTP := false
 	sqlUses := 0
 	for _, spec := range file.Imports {
@@ -208,6 +215,9 @@ func layeringCounts(file *ast.File) map[string]int {
 			}
 		case *ast.CallExpr:
 			name := calledName(node.Fun)
+			if inDomains && isConfigLoadCall(node) {
+				counts["config-load"]++
+			}
 			if sqlCallNames[name] && !isURLQueryCall(node) {
 				if _, isSelector := node.Fun.(*ast.SelectorExpr); isSelector {
 					sqlUses++
@@ -231,6 +241,17 @@ func layeringCounts(file *ast.File) map[string]int {
 		counts["handler-sql"] = sqlUses
 	}
 	return counts
+}
+
+// isConfigLoadCall matches config.Load*(...): the section loaders that read
+// the process environment.
+func isConfigLoadCall(call *ast.CallExpr) bool {
+	selector, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || !strings.HasPrefix(selector.Sel.Name, "Load") {
+		return false
+	}
+	pkg, ok := selector.X.(*ast.Ident)
+	return ok && pkg.Name == "config"
 }
 
 func takesResponseWriter(fn *ast.FuncType) bool {

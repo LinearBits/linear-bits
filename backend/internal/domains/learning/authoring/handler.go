@@ -177,11 +177,11 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := os.ReadFile(filepath.Join(h.packageRoot(), "manifest.json"))
 	if err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "manifest unreadable"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "manifest unreadable")
 		return
 	}
 	if !json.Valid(raw) {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "corrupt manifest"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "corrupt manifest")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -195,16 +195,16 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("id")
 	if !safeID.MatchString(id) {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "invalid id")
 		return
 	}
 	meta, err := h.animationMeta(id)
 	if err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "corrupt manifest"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "corrupt manifest")
 		return
 	}
 	if meta == nil {
-		httputil.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "not found"})
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "", "not found")
 		return
 	}
 	file := h.findSource(id)
@@ -212,7 +212,7 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 	if file != "" {
 		body, err := os.ReadFile(file)
 		if err != nil {
-			httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "source unreadable"})
+			httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "source unreadable")
 			return
 		}
 		text := string(body)
@@ -238,7 +238,7 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 	}
 	id := r.PathValue("id")
 	if !safeID.MatchString(id) {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid id"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "invalid id")
 		return
 	}
 	var body struct {
@@ -248,29 +248,29 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSourceBody)).Decode(&body)
 	var tooLarge *http.MaxBytesError
 	if errors.As(err, &tooLarge) {
-		httputil.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "source too large (max ~1.5MB)"})
+		httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "", "source too large (max ~1.5MB)")
 		return
 	}
 	if err != nil || body.Source == nil {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "source required"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "source required")
 		return
 	}
 	if len(*body.Source) > maxSourceBytes {
-		httputil.WriteJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "source too large (max ~1.5MB)"})
+		httputil.WriteErrForRequest(w, r, http.StatusRequestEntityTooLarge, "", "source too large (max ~1.5MB)")
 		return
 	}
 	expected := revisionHeader(r.Header.Get("If-Match"), body.BaseHash)
 	if expected == "" {
-		httputil.WriteJSON(w, http.StatusPreconditionRequired, map[string]string{"error": "source revision required"})
+		httputil.WriteErrForRequest(w, r, http.StatusPreconditionRequired, "", "source revision required")
 		return
 	}
 	if !revisionPattern.MatchString(expected) {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid source revision"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "invalid source revision")
 		return
 	}
 
 	if !h.mu.TryLock() {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]string{"error": "another authoring write is in progress"})
+		httputil.WriteErrForRequest(w, r, http.StatusConflict, "", "another authoring write is in progress")
 		return
 	}
 	defer h.mu.Unlock()
@@ -283,23 +283,23 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 		// variant registry import it in the same journaled write.
 		meta, err := h.animationMeta(id)
 		if err != nil {
-			httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "corrupt manifest"})
+			httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "corrupt manifest")
 			return
 		}
 		if meta == nil {
-			httputil.WriteJSON(w, http.StatusNotFound, map[string]string{"error": "unknown animation id; add it as a problem variant first"})
+			httputil.WriteErrForRequest(w, r, http.StatusNotFound, "", "unknown animation id; add it as a problem variant first")
 			return
 		}
 		file = filepath.Join(h.srcRoot(), id, "index.tsx")
 	}
 	resolved, ok := inside(h.srcRoot(), file)
 	if !ok {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "path escapes animations root"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "path escapes animations root")
 		return
 	}
 	current, err := readOptional(resolved)
 	if err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to save animation source"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "failed to save animation source")
 		return
 	}
 	currentRevision := sourceRevision(current)
@@ -309,12 +309,12 @@ func (h *Handler) Put(w http.ResponseWriter, r *http.Request) {
 	}
 	if scaffold {
 		if err := os.MkdirAll(filepath.Dir(resolved), 0o755); err != nil {
-			httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to save animation source"})
+			httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "failed to save animation source")
 			return
 		}
 	}
 	if err := atomicWrite(resolved, []byte(*body.Source)); err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to save animation source"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "failed to save animation source")
 		return
 	}
 	revision := sourceRevision(body.Source)
@@ -333,73 +333,73 @@ func (h *Handler) AddVariant(w http.ResponseWriter, r *http.Request) {
 		Label       string `json:"label"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&body); err != nil {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid json"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "invalid json")
 		return
 	}
 	if !safeID.MatchString(problemID) {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid problem id"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "invalid problem id")
 		return
 	}
 	if !safeID.MatchString(body.AnimationID) {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid animation id"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "invalid animation id")
 		return
 	}
 	if utf8.RuneCountInString(body.Label) > 200 {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "label must be a string of at most 200 characters"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "label must be a string of at most 200 characters")
 		return
 	}
 	if !h.mu.TryLock() {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]string{"error": "another authoring write is in progress"})
+		httputil.WriteErrForRequest(w, r, http.StatusConflict, "", "another authoring write is in progress")
 		return
 	}
 	defer h.mu.Unlock()
 
 	if h.findSource(body.AnimationID) != "" {
-		httputil.WriteJSON(w, http.StatusConflict, map[string]string{"error": "animation id already exists"})
+		httputil.WriteErrForRequest(w, r, http.StatusConflict, "", "animation id already exists")
 		return
 	}
 	known, err := h.knownProblem(problemID)
 	if err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "corrupt manifest"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "corrupt manifest")
 		return
 	}
 	if !known {
-		httputil.WriteJSON(w, http.StatusNotFound, map[string]string{"error": fmt.Sprintf("unknown problem id %q", problemID)})
+		httputil.WriteErrForRequest(w, r, http.StatusNotFound, "", fmt.Sprintf("unknown problem id %q", problemID))
 		return
 	}
 	file := filepath.Join(h.srcRoot(), body.AnimationID, "index.tsx")
 	resolved, ok := inside(h.srcRoot(), file)
 	if !ok {
-		httputil.WriteJSON(w, http.StatusBadRequest, map[string]string{"error": "path escapes animations root"})
+		httputil.WriteErrForRequest(w, r, http.StatusBadRequest, "", "path escapes animations root")
 		return
 	}
 	indexPath, variantsPath := h.indexPath(), h.variantsPath()
 	originalIndex, err := os.ReadFile(indexPath)
 	if err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "animation index unreadable"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "animation index unreadable")
 		return
 	}
 	originalVariants, err := os.ReadFile(variantsPath)
 	if err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "variant registry unreadable"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "variant registry unreadable")
 		return
 	}
 	name := uniqueExportName(body.AnimationID, string(originalIndex))
 	nextIndex, err := insertIndex(string(originalIndex), body.AnimationID, name)
 	if err != nil {
 		slog.WarnContext(r.Context(), "authoring: failed to update animation index", "animation_id", body.AnimationID, "error", err)
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to update animation index"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "failed to update animation index")
 		return
 	}
 	nextVariants, err := addVariantEntry(originalVariants, problemID, body.AnimationID, body.Label)
 	if err != nil {
 		slog.WarnContext(r.Context(), "authoring: failed to update variant registry", "problem_id", problemID, "animation_id", body.AnimationID, "error", err)
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to update variant registry"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "failed to update variant registry")
 		return
 	}
 	src := scaffoldSource(body.AnimationID, firstNonEmpty(body.Label, body.AnimationID), name)
 	if err := h.writeVariant(h.journalPath(), indexPath, variantsPath, resolved, string(originalIndex), string(originalVariants), nextIndex, nextVariants, src); err != nil {
-		httputil.WriteJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to add animation variant"})
+		httputil.WriteErrForRequest(w, r, http.StatusInternalServerError, "", "failed to add animation variant")
 		return
 	}
 	rel, _ := filepath.Rel(h.Repo, resolved)
@@ -462,7 +462,7 @@ func (h *Handler) Build(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) requireProfile(w http.ResponseWriter, r *http.Request) bool {
 	if h.Auth == nil {
-		httputil.WriteJSON(w, http.StatusUnauthorized, map[string]string{"error": "sign in required"})
+		httputil.WriteErrForRequest(w, r, http.StatusUnauthorized, "", "sign in required")
 		return false
 	}
 	p, status, msg := h.Auth.ProfileFromRequest(r.Context(), r)
@@ -473,13 +473,13 @@ func (h *Handler) requireProfile(w http.ResponseWriter, r *http.Request) bool {
 		if msg == "" {
 			msg = "sign in required"
 		}
-		httputil.WriteJSON(w, status, map[string]string{"error": msg})
+		httputil.WriteErrForRequest(w, r, status, "", msg)
 		return false
 	}
 	// The Hub rewrites animation source in the repository: an operator tool,
 	// so a signed-in learner is not enough even on a development build.
 	if !p.HasAdminPanelAccess() {
-		httputil.WriteJSON(w, http.StatusForbidden, map[string]string{"error": "admin access required"})
+		httputil.WriteErrForRequest(w, r, http.StatusForbidden, "", "admin access required")
 		return false
 	}
 	return true

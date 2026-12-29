@@ -23,7 +23,7 @@ import (
 )
 
 type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
+	identitykit.Authenticator
 	StartImpersonation(ctx context.Context, targetID string) error
 }
 

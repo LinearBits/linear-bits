@@ -7,12 +7,12 @@ interface EditableContentProps {
   className: string;
   content: string;
   placeholder: string;
-  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
-  onInput?: React.FormEventHandler<HTMLDivElement>;
-  onFocus?: React.FocusEventHandler<HTMLDivElement>;
-  onBlur?: React.FocusEventHandler<HTMLDivElement>;
-  dir?: string;
-  tagName?: 'div' | 'code';
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement> | undefined;
+  onInput?: React.FormEventHandler<HTMLDivElement> | undefined;
+  onFocus?: React.FocusEventHandler<HTMLDivElement> | undefined;
+  onBlur?: React.FocusEventHandler<HTMLDivElement> | undefined;
+  dir?: string | undefined;
+  tagName?: 'div' | 'code' | undefined;
 }
 
 /**

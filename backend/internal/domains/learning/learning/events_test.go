@@ -33,12 +33,12 @@ func TestPublishLessonsAndCourseCompletedEvents(t *testing.T) {
 	h := &Handler{}
 	h.events = bus
 
-	h.publishLessonsCompleted("prof-1", []insertedLessonRead{
+	h.publishLessonsCompleted(context.Background(), "prof-1", []insertedLessonRead{
 		{ItemID: "arrays-intro", CourseID: "arrays"},
 		{ItemID: "arrays-intro", CourseID: "arrays"},
 		{ItemID: "hash-maps-intro", CourseID: "hashing"},
 	})
-	h.publishCourseCompleted("prof-1", "arrays")
+	h.publishCourseCompleted(context.Background(), "prof-1", "arrays")
 	bus.Wait()
 
 	mu.Lock()

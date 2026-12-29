@@ -1,12 +1,16 @@
 import {
   EMPTY_RESPONSE_ERROR_MESSAGE,
+  INVALID_RESPONSE_CODE,
+  INVALID_RESPONSE_ERROR_MESSAGE,
   NETWORK_ERROR_MESSAGE,
   SERVER_ERROR_MESSAGE,
   apiUrl,
+  checkResponse,
   isServerFailureStatus,
   parseJsonText,
   readJson,
   requestAbortScope,
+  type ResponseSchema,
 } from '@linearbits/shared/api';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -258,7 +262,23 @@ export type PlatformResult<T> =
       code?: string;
       requestId?: string;
       fields?: Record<string, unknown>;
+      /** A 503's own sentence from the refusal body; `error` is replaced for every 5xx. */
+      bodyMessage?: string;
     };
+
+/**
+ * The words the server wrote for the reader, for callers that show them instead
+ * of their own copy: a 4xx, a deliberate 501, or a 503 that says why. Any other
+ * 5xx body is written for operators and yields `undefined`.
+ */
+export function platformRefusalWords(
+  failure: Extract<PlatformResult<unknown>, { ok: false }>,
+): string | undefined {
+  if (failure.status < 400) return undefined;
+  if (failure.status === 503) return failure.bodyMessage;
+  if (failure.status >= 500 && failure.status !== 501) return undefined;
+  return failure.error.startsWith('Request failed (') ? undefined : failure.error;
+}
 
 function audienceChangedResult<T>(): PlatformResult<T> {
   return { ok: false, status: 0, error: 'Request audience changed', reason: 'audience-changed' };
@@ -288,21 +308,30 @@ async function performPlatformFetchResult<T>(
   }
 }
 
+/** FormData and Blob bodies carry their own boundary or type; forcing JSON would corrupt them. */
+function isSelfDescribingBody(body: BodyInit): boolean {
+  return (
+    (typeof FormData !== 'undefined' && body instanceof FormData) ||
+    (typeof Blob !== 'undefined' && body instanceof Blob) ||
+    (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams)
+  );
+}
+
 async function performPlatformFetchResultInner<T>(
   path: string,
   init: PlatformFetchInit,
   audienceSignal: AbortSignal | null,
   state?: PlatformClientRuntimeState,
 ): Promise<PlatformResult<T>> {
-  const { auth, timeoutMs, ...requestInit } = init;
+  const { auth, retry, timeoutMs, ...requestInit } = init;
   const deadlineMs = requestDeadlineMs(timeoutMs);
   const headers = new Headers(requestInit.headers);
-  if (!headers.has('Content-Type') && init.body) {
+  if (!headers.has('Content-Type') && init.body && !isSelfDescribingBody(init.body)) {
     headers.set('Content-Type', 'application/json');
   }
   const credentials = requestInit.credentials ?? (auth === false ? 'omit' : 'include');
   const method = (requestInit.method ?? 'GET').toUpperCase();
-  const maxAttempts = method === 'GET' ? MAX_GET_RETRIES + 1 : 1;
+  const maxAttempts = method === 'GET' && retry !== false ? MAX_GET_RETRIES + 1 : 1;
   const audienceKey = method === 'GET' ? getPlatformFetchAudienceKey : getPlatformWriteAudienceKey;
   const requestAudience = credentials !== 'omit' ? audienceKey() : null;
   const audienceChanged = () => requestAudience !== null && audienceKey() !== requestAudience;
@@ -348,9 +377,12 @@ async function performPlatformFetchResultInner<T>(
       if (!res.ok) {
         const body = await readJson<RefusalBody>(res);
         if (audienceChanged()) return audienceChangedResult();
+        const bodyMessage = refusalMessage(body);
+        // A 503 may say why (maintenance, a dependency); `error` is masked, so keep the words aside.
+        const keepBodyMessage = res.status === 503 ? bodyMessage : undefined;
         const error = isServerFailureStatus(res.status)
           ? SERVER_ERROR_MESSAGE
-          : (refusalMessage(body) ?? `Request failed (${res.status})`);
+          : (bodyMessage ?? `Request failed (${res.status})`);
         const details = refusalDetails(body);
         const usageLimit = parseUsageLimitDenial(res.status, body);
         const retryAfterMs = res.status === 429 ? retryAfterHeaderMs(res) : undefined;
@@ -384,6 +416,7 @@ async function performPlatformFetchResultInner<T>(
           ...(code ? { code } : {}),
           ...(requestId ? { requestId } : {}),
           ...(fields ? { fields } : {}),
+          ...(keepBodyMessage ? { bodyMessage: keepBodyMessage } : {}),
         };
       }
       const text = await res.text();
@@ -426,11 +459,52 @@ async function performPlatformFetchResultInner<T>(
   return { ok: false, status: 0, error: NETWORK_ERROR_MESSAGE };
 }
 
+/**
+ * Fails a successful result whose body does not satisfy `schema`. The failure is
+ * a normal typed result (never a throw) and is reported so a drifting endpoint
+ * shows up in telemetry instead of as an `undefined` dereference in a screen.
+ */
+function applyResponseSchema<T>(
+  result: PlatformResult<unknown>,
+  schema: ResponseSchema<T>,
+  path: string,
+  method: string,
+): PlatformResult<T> {
+  if (!result.ok) return result;
+  // A 204 carries no body to validate; callers already handle `data: null`.
+  if (result.data === null) return { ok: true, status: result.status, data: null };
+  const checked = checkResponse(schema, result.data);
+  if (checked.ok) return { ok: true, status: result.status, data: checked.data };
+  const safePath = path.split(/[?#]/)[0] ?? path;
+  reportCrash(new Error(`Platform response failed schema: ${method} ${safePath}`), {
+    where: 'platform-fetch',
+    extra: { path: safePath, method, status: result.status, issues: checked.issues },
+  });
+  return {
+    ok: false,
+    status: result.status,
+    error: INVALID_RESPONSE_ERROR_MESSAGE,
+    code: INVALID_RESPONSE_CODE,
+  };
+}
+
 /** Coalesce identical boot reads so providers share one parsed response. */
 export function platformFetchResult<T>(
   path: string,
-  init: PlatformFetchInit = {},
+  init: PlatformFetchInit<T> = {},
   runtime: AppRuntime = currentAppRuntime(),
+): Promise<PlatformResult<T>> {
+  const { schema, ...requestInit } = init;
+  const pending = platformFetchRaw<T>(path, requestInit, runtime);
+  if (!schema) return pending;
+  const method = (init.method ?? 'GET').toUpperCase();
+  return pending.then((result) => applyResponseSchema(result, schema, path, method));
+}
+
+function platformFetchRaw<T>(
+  path: string,
+  init: PlatformFetchInit,
+  runtime: AppRuntime,
 ): Promise<PlatformResult<T>> {
   const state = clientStateFor(runtime);
   const key = buildGetDedupeKey(path, init, getPlatformFetchAudienceKey());
@@ -449,7 +523,7 @@ export function platformFetchResult<T>(
 
 export async function platformFetch<T>(
   path: string,
-  init: PlatformFetchInit = {},
+  init: PlatformFetchInit<T> = {},
 ): Promise<T | null> {
   const result = await platformFetchResult<T>(path, init);
   if (!result.ok) {
@@ -472,17 +546,40 @@ export const {
   platformFetchResult,
 });
 
+type PlatformAuthFailure = { ok: false; error: string; code?: string };
+
+/**
+ * Auth-style request that always sends a JSON content type. With a `schema`,
+ * `data` is a validated `T` (a bodiless 204 is then a failed response, since the
+ * caller named a shape it needs). Without one, `data` is `null` for a 204 and an
+ * unchecked `T` otherwise, so callers must handle the empty case.
+ */
+export function platformAuthRequest<T>(
+  path: string,
+  init: PlatformFetchInit<T> & { schema: ResponseSchema<T> },
+): Promise<{ ok: true; data: T } | PlatformAuthFailure>;
+export function platformAuthRequest<T>(
+  path: string,
+  init: PlatformFetchInit<T>,
+): Promise<{ ok: true; data: T | null } | PlatformAuthFailure>;
 export async function platformAuthRequest<T>(
   path: string,
-  init: PlatformFetchInit,
-): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  init: PlatformFetchInit<T>,
+): Promise<{ ok: true; data: T | null } | PlatformAuthFailure> {
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   const result = await platformFetchResult<T>(path, { ...init, headers });
   if (!result.ok) {
-    return { ok: false, error: result.status === 0 ? NETWORK_ERROR_MESSAGE : result.error };
+    return {
+      ok: false,
+      error: result.status === 0 ? NETWORK_ERROR_MESSAGE : result.error,
+      ...(result.code ? { code: result.code } : {}),
+    };
   }
-  return { ok: true, data: (result.data ?? ({} as T)) as T };
+  if (init.schema && result.data === null) {
+    return { ok: false, error: INVALID_RESPONSE_ERROR_MESSAGE, code: INVALID_RESPONSE_CODE };
+  }
+  return { ok: true, data: result.data };
 }

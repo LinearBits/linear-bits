@@ -12,6 +12,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 // LogSink writes the alert to the log at error level, tagged so the Sentry
@@ -36,12 +38,7 @@ type WebhookSink struct {
 // refuses redirects so secret webhook paths cannot be redirected elsewhere.
 func NewWebhookSink(rawURL string, client *http.Client) *WebhookSink {
 	if client == nil {
-		client = &http.Client{
-			Timeout: 10 * time.Second,
-			CheckRedirect: func(*http.Request, []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		}
+		client = egress.NewClient(egress.Options{Name: "opsalert_webhook", Timeout: 10 * time.Second, NoRedirect: true})
 	}
 	return &WebhookSink{url: strings.TrimSpace(rawURL), client: client}
 }

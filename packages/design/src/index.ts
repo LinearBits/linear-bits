@@ -362,6 +362,12 @@ export {
 export { SortDropdown, type SortDropdownOption, type SortDropdownProps } from './ui/SortDropdown';
 export { TextLink, type TextLinkProps } from './ui/TextLink';
 export {
+  ErrorBoundary,
+  type ErrorBoundaryFallback,
+  type ErrorBoundaryFallbackProps,
+  type ErrorBoundaryProps,
+} from './ui/ErrorBoundary';
+export {
   CANVAS_MARGIN,
   FIT_VIEW_DURATION_MS,
   MIN_VIEWPORT_HEIGHT,

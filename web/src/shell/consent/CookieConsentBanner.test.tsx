@@ -128,19 +128,22 @@ describe('CookieConsentBanner', () => {
     expect(getConsent()).not.toBeNull();
   });
 
-  it.each(['/admin', '/erp/pos/terminal'])('stays out of the back office at %s', (path) => {
-    installBootstrap(null);
-    resetConsentForTests();
-    window.history.replaceState({}, '', path);
+  it.each(['/admin', '/erp/pos/terminal', '/jobs/r/abcdefghij12'])(
+    'stays out of non-marketing surface at %s',
+    (path) => {
+      installBootstrap(null);
+      resetConsentForTests();
+      window.history.replaceState({}, '', path);
 
-    render(<CookieConsentBanner />);
-    expect(screen.queryByRole('dialog', { name: /cookie preferences/i })).toBeNull();
+      render(<CookieConsentBanner />);
+      expect(screen.queryByRole('dialog', { name: /cookie preferences/i })).toBeNull();
 
-    // Still undecided, so the learner surfaces must ask on the way back out.
-    act(() => {
-      window.history.replaceState({}, '', '/learn');
-      window.dispatchEvent(new PopStateEvent('popstate'));
-    });
-    expect(screen.getByRole('dialog', { name: /cookie preferences/i })).toBeTruthy();
-  });
+      // Still undecided, so the learner surfaces must ask on the way back out.
+      act(() => {
+        window.history.replaceState({}, '', '/learn');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      expect(screen.getByRole('dialog', { name: /cookie preferences/i })).toBeTruthy();
+    },
+  );
 });

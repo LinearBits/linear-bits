@@ -127,9 +127,10 @@ export function AppHeader({
   const searchEnabled = useFeatureGate()(['global_search']);
   const inErpRoute = productMode === 'erp';
   const inJobsRoute = productMode === 'jobs';
+  const isLearnMode = productMode === 'learn';
   // Tech Prep's rail names the product and each page carries its own title, so the
   // header repeats neither: it holds what to do next and the few standing tools.
-  const learnWorkspace = desktopNavHidden && productMode === 'learn' && route !== 'admin';
+  const learnWorkspace = desktopNavHidden && isLearnMode && route !== 'admin';
 
   useEffect(() => {
     if (isExplicitModePathname(pathname)) {
@@ -148,7 +149,9 @@ export function AppHeader({
 
   const opensWorkspace =
     (isPhone || sidebarHidden) && unifiedRail != null && typeof chrome?.setMenuOpen === 'function';
-  const showGlobalMenu = !opensWorkspace && (isPhone || (isCompactNavigation && !desktopNavHidden));
+  const showLearnDesktopNav = isLearnMode && !desktopNavHidden;
+  const showGlobalMenu =
+    !opensWorkspace && isLearnMode && (isPhone || (isCompactNavigation && !desktopNavHidden));
   const showDesktopTools = !isPhone && (!showGlobalMenu || !isCompactNavigation);
   const focusTargets = opensWorkspace || showGlobalMenu ? COMPACT_NAV_TARGETS : WIDE_NAV_TARGETS;
   useNavigationFocusHandoff(HEADER_NAVIGATION, focusTargets);
@@ -297,7 +300,7 @@ export function AppHeader({
             )}
           </div>
 
-          {!desktopNavHidden && !showGlobalMenu && !isPhone && (
+          {showLearnDesktopNav && !showGlobalMenu && !isPhone && (
             <div className="app-header__center flex min-w-0 flex-1 items-center justify-center">
               <AppHeaderNav
                 primary={nav.primary}

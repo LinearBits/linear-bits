@@ -1,4 +1,5 @@
 import { randomId } from '@linearbits/shared/randomId';
+import { billingCatalogResponseSchema } from '@linearbits/shared/api';
 import { platformFetchResult, type PlatformResult } from './platformClient';
 import { buildAppUrl } from '@/lib/navigation/appRoute';
 import type {
@@ -351,7 +352,10 @@ function checkoutAttemptKeyForRequest(key?: string): string {
 }
 
 export async function fetchBillingPlans(): Promise<PlatformResult<BillingPlansResponse>> {
-  return platformFetchResult<BillingPlansResponse>('/api/billing/catalog', { cache: 'no-store' });
+  return platformFetchResult<BillingPlansResponse>('/api/billing/catalog', {
+    cache: 'no-store',
+    schema: billingCatalogResponseSchema<BillingPlansResponse>(),
+  });
 }
 
 export type CheckoutPriceQuote = { priceCents: number; currency: string };

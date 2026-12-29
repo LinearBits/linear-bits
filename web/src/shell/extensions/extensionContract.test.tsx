@@ -178,6 +178,69 @@ describe('module host', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  describe('host.fetch scope', () => {
+    const reach = async (
+      owner: string,
+      path: string,
+      manifest?: Parameters<typeof createPlatformHost>[3],
+    ) => {
+      const fetchImpl = vi.fn(async () => new Response('{}'));
+      const host = createPlatformHost(
+        services({ fetchImpl }),
+        owner,
+        currentAccountSession(),
+        manifest,
+      );
+      const result = await host.fetch(path).then(
+        () => 'allowed',
+        (error: Error) => error.message,
+      );
+      return { result, called: fetchImpl.mock.calls.length };
+    };
+
+    it('reaches only the module backend, bare or nested, with a query', async () => {
+      for (const path of ['/api/ext/acme', '/api/ext/acme/', '/api/ext/acme/x/1?y=2']) {
+        expect(await reach('acme', path)).toEqual({ result: 'allowed', called: 1 });
+      }
+    });
+
+    it('refuses other /api/ areas, sibling modules and look-alike prefixes with a clear error', async () => {
+      for (const path of [
+        '/api/learning/progress',
+        '/api/auth/me',
+        '/api/admin/users',
+        '/api/ext/other/x',
+        '/api/ext/acme-evil/x',
+        '/api/ext',
+        '/api/ext/',
+      ]) {
+        const { result, called } = await reach('acme', path);
+        expect(result).toMatch(/only reaches \/api\/ext\/acme\/.*apiScopes/);
+        expect(called).toBe(0);
+      }
+    });
+
+    it('follows backendApiModule when it differs from the module id', async () => {
+      const manifest = { backendApiModule: 'ledger' };
+      expect((await reach('acme', '/api/ext/ledger/rows', manifest)).result).toBe('allowed');
+      expect((await reach('acme', '/api/ext/acme/rows', manifest)).called).toBe(0);
+    });
+
+    it('adds declared apiScopes and ignores malformed ones', async () => {
+      const manifest = { apiScopes: ['/api/learning/', '/api/', '/api/ext/', 'api/auth/'] };
+      expect((await reach('acme', '/api/learning/progress', manifest)).result).toBe('allowed');
+      expect((await reach('acme', '/api/auth/me', manifest)).called).toBe(0);
+      expect((await reach('acme', '/api/billing/me', manifest)).called).toBe(0);
+    });
+
+    it('keeps first-party modules working: study-journal reaches its own backend only', async () => {
+      expect((await reach('study-journal', '/api/ext/study-journal/entries')).result).toBe(
+        'allowed',
+      );
+      expect((await reach('study-journal', '/api/learning/progress')).called).toBe(0);
+    });
+  });
+
   it('isolates a throwing hook from other hooks and from the emitter', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const good = vi.fn();

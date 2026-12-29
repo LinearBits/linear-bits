@@ -1,0 +1,12 @@
+# Shrink-only: see internal/archtest/package_size_ratchet_test.go. <kind> <package> <count>
+files internal/app 74
+files internal/domains/admin/admin 155
+files internal/domains/commerce/billing 71
+files internal/domains/learning/content 83
+files internal/domains/learning/learning 201
+handler-methods internal/domains/admin/admin 457
+handler-methods internal/domains/admin/youtubestudio 106
+handler-methods internal/domains/commerce/billing 163
+handler-methods internal/domains/identity/auth 101
+handler-methods internal/domains/learning/content 146
+handler-methods internal/domains/learning/learning 384

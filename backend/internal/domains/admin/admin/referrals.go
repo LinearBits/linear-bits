@@ -29,11 +29,12 @@ import (
 // themselves when they read their code or claim somebody else's.
 
 func (h *Handler) registerReferralRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/referrals/me", h.handleReferralMe)
-	mux.HandleFunc("POST /api/referrals/claim", h.handleReferralClaim)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/referrals/me", h.handleReferralMe)
+	user.HandleFunc("POST /api/referrals/claim", h.handleReferralClaim)
 	// Public: the share link's landing page reports the visit before anyone
 	// has an account. Rate-limited per address in internal/transport/http.
-	mux.HandleFunc("POST /api/referrals/visit", h.handleReferralVisit)
+	httproute.With(mux, httproute.Access(httproute.Public)).HandleFunc("POST /api/referrals/visit", h.handleReferralVisit)
 }
 
 func (h *Handler) handleReferralMe(w http.ResponseWriter, r *http.Request) {

@@ -1,5 +1,4 @@
-// @ts-nocheck
-import React, { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { MessageSquareIcon, XIcon, SendIcon, Trash2Icon } from 'lucide-react';
 import type { Block } from './types';
 

@@ -93,6 +93,7 @@ func (s *Service) StartBackgroundWorkers(ctx context.Context) {
 	for _, start := range []func(context.Context){
 		s.StartTelemetryLogs,
 		s.StartContentEmbeddingWorker,
+		s.StartEventOutboxRelay,
 		s.StartNotificationEmailWorker,
 		s.StartRetentionSweeper,
 		s.StartOpsAlertWorker,
@@ -194,6 +195,16 @@ func (s *Service) waitForWorkers(timeout time.Duration) {
 	case <-timer.C:
 		slog.Warn("app: background workers still running at shutdown", "waited", timeout.String())
 	}
+}
+
+// StartEventOutboxRelay launches the relay that delivers durable domain events
+// (domainevents.PublishDurable) to the bus's subscribers. It stands down when
+// there is no database behind the bus.
+func (s *Service) StartEventOutboxRelay(ctx context.Context) {
+	if s == nil || s.eventOutbox == nil {
+		return
+	}
+	s.runWorker(ctx, "event-outbox", s.eventOutbox.Run)
 }
 
 // StartNotificationEmailWorker launches preference-aware, retryable candidate

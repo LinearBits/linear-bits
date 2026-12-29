@@ -230,11 +230,14 @@ func (h *Handler) WebhookEnabled() bool {
 // Add a route to the closed set only if it can begin a charge.
 func (h *Handler) Register(mux httproute.Router) {
 	h.registerEngineRoutes(mux)
-	mux.HandleFunc("GET /api/billing/value-summary", h.handleBillingValueSummary)
-	mux.HandleFunc("POST /api/billing/checkout", h.handleCheckout)
-	mux.HandleFunc("POST /api/billing/portal", h.handlePortal)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/billing/value-summary", h.handleBillingValueSummary)
+	user.HandleFunc("POST /api/billing/checkout", h.handleCheckout)
+	user.HandleFunc("POST /api/billing/portal", h.handlePortal)
 	h.registerCancelIntentRoutes(mux)
-	mux.HandleFunc("POST /api/billing/webhook", h.handleWebhook)
+	// The Stripe signature authenticates the webhook, not a session.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	delegated.HandleFunc("POST /api/billing/webhook", h.handleWebhook)
 	billingAdmin := httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("forbidden"))
 	billingAdmin.HandleFunc("POST /api/billing/admin/resync/{id}", h.handleAdminResync)
 	h.registerSupportOpsRoutes(billingAdmin)

@@ -20,7 +20,7 @@ import (
 
 func (h *Handler) registerAnalyticsIntegrationRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
-	mux.HandleFunc("GET /api/analytics/config", h.handleGetPublicAnalyticsConfig)
+	httproute.With(mux, httproute.Access(httproute.Public)).HandleFunc("GET /api/analytics/config", h.handleGetPublicAnalyticsConfig)
 	admin.HandleFunc("GET /api/admin/analytics/integrations", h.handleGetAnalyticsIntegrations)
 	admin.HandleFunc("PUT /api/admin/analytics/integrations/{provider}", h.handleUpdateAnalyticsIntegration)
 	admin.HandleFunc("POST /api/admin/analytics/alert-rules", h.handleCreateAnalyticsAlertRule)

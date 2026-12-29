@@ -174,7 +174,7 @@ func (h *Handler) handleCompleteEnrollment(w http.ResponseWriter, r *http.Reques
 		httputil.WriteErr(w, http.StatusConflict, "course not yet complete")
 		return
 	}
-	h.publishCourseCompleted(ownerProfile.ID, enrollment.CourseID)
+	h.publishCourseCompleted(r.Context(), ownerProfile.ID, enrollment.CourseID)
 	visible := h.visibleEnrollmentResumes(r.Context(), ownerProfile, []EnrollmentDTO{*enrollment})[0]
 	httputil.WriteJSON(w, http.StatusOK, enrollmentResponse{Enrollment: visible})
 }

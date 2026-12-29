@@ -47,15 +47,16 @@ func isAdminRoute(route httproute.Route) bool {
 
 // adminAccessViolations is the rule every registered route is held to: a
 // console route declares who may call it, Public only by name, and Staff
-// behind the guard unless it is a named exception. No other route declares a
-// level yet, so one that does was handed the console's router by mistake and
-// would refuse the members it serves.
+// behind the guard unless it is a named exception. A route outside the console
+// that declares Staff was handed the console's router by mistake and would
+// refuse the members it serves. Outside the console a route may declare any
+// other level; TestEveryAPIRouteDeclaresItsAccess holds that half.
 func adminAccessViolations(routes []httproute.Route) []string {
 	var out []string
 	for _, route := range routes {
 		access := route.Options.Access
 		if !isAdminRoute(route) {
-			if access != httproute.AccessUndeclared {
+			if access == httproute.Staff {
 				out = append(out, fmt.Sprintf("%s declares access=%s outside /api/admin", route.Pattern, access))
 			}
 			continue
@@ -74,7 +75,7 @@ func adminAccessViolations(routes []httproute.Route) []string {
 				out = append(out, fmt.Sprintf("%s declares access=staff but is mounted without the guard", route.Pattern))
 			}
 		default:
-			out = append(out, fmt.Sprintf("%s declares an access level this test does not know", route.Pattern))
+			out = append(out, fmt.Sprintf("%s declares access=%s on a console route; console routes are staff", route.Pattern, access))
 		}
 	}
 	return out

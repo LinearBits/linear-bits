@@ -34,8 +34,8 @@ type entitlementEngine interface {
 	Refund(ctx context.Context, profileID, meterKey string, amount int, reason, refID string) (int, error)
 	FreeLearningPolicyState(ctx context.Context) (active, known bool)
 	CodeExecutionPolicyState(ctx context.Context) (active, known bool)
-	MinPlanFor(entitlementKey string) string
-	UpgradePlanFor(meterKey string, current int) string
+	MinPlanFor(ctx context.Context, entitlementKey string) string
+	UpgradePlanFor(ctx context.Context, meterKey string, current int) string
 }
 
 func freeLearningPolicy(ctx context.Context, e entitlementEngine) bool {
@@ -53,9 +53,9 @@ func codeExecutionPolicyState(ctx context.Context, e entitlementEngine) (active,
 	return e.CodeExecutionPolicyState(ctx)
 }
 
-func minPlanFor(e entitlementEngine, key string) string {
+func minPlanFor(ctx context.Context, e entitlementEngine, key string) string {
 	if e == nil {
 		return "pro"
 	}
-	return e.MinPlanFor(key)
+	return e.MinPlanFor(ctx, key)
 }

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Core block plugin registration.
  * Importing this module auto-registers all built-in block types.

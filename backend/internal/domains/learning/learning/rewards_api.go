@@ -323,7 +323,7 @@ type rewardDayXPBatcher interface {
 const rewardLedgerWindow = 14
 
 func (h *Handler) registerRewardRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
+	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization), httproute.Access(httproute.User))
 	saved.HandleFunc("GET /api/learning/rewards", h.learnGated(h.handleGetRewards))
 	saved.HandleFunc("POST /api/learning/rewards/recompute", h.learnGated(h.handleRecomputeRewards))
 }

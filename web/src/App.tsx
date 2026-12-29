@@ -6,11 +6,7 @@ import { ReplayStoreProvider } from '@/store/replay';
 import { useAppSidebarBehavior } from '@/store/user-prefs/appSidebarPrefs';
 import { PersonalizationScopeProvider } from '@/store/user-prefs/personalizationScope';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
-import {
-  routeBoundaryResetKey,
-  useAccountBoundaryKey,
-  useOnLandingAlias,
-} from '@/shell/appFrameNavigation';
+import { routeBoundaryResetKey, useAccountBoundaryKey } from '@/shell/appFrameNavigation';
 import { registerShellSurfaceHosts } from './shell/registerShellSurfaceSlots';
 import { registerMemoryLanguageHosts } from './shell/routing/registerMemoryLanguageHosts';
 import { QueryRuntimeGate, useAppRuntime } from '@/lib/runtime/RuntimeContext';
@@ -40,9 +36,12 @@ import {
   isImmersiveRailSurface,
   isSidebarFreeSurface,
   isUnifiedErpRailSurface,
+  useErpGuestPage,
   useErpPublicPage,
   useHiddenSidebarSurface,
+  useJobsLandingPage,
   useJobsPublicPage,
+  useJobsSharedResumePage,
   useSidebarViewer,
 } from '@/shell/sidebarViewer';
 import { useCompanyPage } from '@/shell/companyPage';
@@ -203,12 +202,20 @@ export function AppFrame() {
     headerVariant === 'none' &&
     canvasVariant === 'interview' &&
     (route === 'interview' || route === 'workspace');
-  const onLandingAlias = useOnLandingAlias(route);
-  // `/` renders the Tech Prep landing page for both guests and signed-in learners,
-  // bringing its own chrome rather than wrapping it in the workspace rail.
-  const ownChrome = immersiveStudyBoard || (route === 'home' && !onLandingAlias);
+  const jobsPublicPage = useJobsPublicPage(route);
+  const jobsLandingPage = useJobsLandingPage(route);
+  const jobsSharedResume = useJobsSharedResumePage(route);
+  const erpPublicPage = useErpPublicPage(route);
+  const erpGuestPage = useErpGuestPage(route);
+  const ownChrome = immersiveStudyBoard || route === 'home';
   const companyPage = useCompanyPage();
-  const showHeader = cmsSlug ? true : entry?.chrome !== 'none' && !ownChrome && !companyPage;
+  const externalPage = companyPage || jobsSharedResume;
+  const hideOverlays = isAdminRoute || externalPage || erpPublicPage || jobsLandingPage;
+  const hideLearnOverlays = hideOverlays || route === 'erp';
+  const hideGlobalSearch = isAdminRoute || externalPage || erpGuestPage;
+  const showHeader = cmsSlug
+    ? true
+    : entry?.chrome !== 'none' && !ownChrome && !externalPage && !erpPublicPage && !jobsLandingPage;
   const mobile = useIsMobile();
   const { menuOpen, setMenuOpen } = useWorkspaceChrome();
   const sidebarViewer = useSidebarViewer();
@@ -221,8 +228,6 @@ export function AppFrame() {
     entry != null &&
     entry.chrome !== 'none' &&
     !isSidebarFreeSurface(route, canvasVariant);
-  const jobsPublicPage = useJobsPublicPage(route);
-  const erpPublicPage = useErpPublicPage(route);
   // LandingShell routes render their own <header>, <nav>, <main id="main-content">, and <footer>.
   const usesLandingShell =
     route === 'home' || route === 'company' || erpPublicPage || jobsPublicPage;
@@ -447,7 +452,7 @@ export function AppFrame() {
             </Suspense>
           </ErrorBoundary>
         ) : null}
-        {isAdminRoute || companyPage || !routePainted ? null : (
+        {hideLearnOverlays || !routePainted ? null : (
           <FeatureGate flags={['interview_setup']}>
             <ErrorBoundary label="interview-setup" fallback={null}>
               <QueryRuntimeGate fallback={null}>
@@ -462,25 +467,20 @@ export function AppFrame() {
           <SettingsDialogHost />
           <ProblemSourceUnavailableDialogGate />
         </SiteOnly>
-        {/* The learner overlays step aside for the admin console, which brings its
-            own. Global search binds ⌘K on `window`, and so does the console's
-            command palette — leaving both mounted opens two modal dialogs with two
-            focus traps on one keypress, and picking a learner result navigates the
-            operator out of the console. */}
-        {isAdminRoute || companyPage ? null : (
+        {/* Skip global search on admin (owns ⌘K) and external guest/customer pages. */}
+        {hideGlobalSearch ? null : (
+          <FeatureGate flags={['global_search']}>
+            <GlobalSearchHost audienceKey={searchAudienceKey} authLoading={auth?.loading ?? false}>
+              <ErrorBoundary label="platform-palette-sync" fallback={null}>
+                <Suspense fallback={null}>
+                  <PlatformPaletteSync />
+                </Suspense>
+              </ErrorBoundary>
+            </GlobalSearchHost>
+          </FeatureGate>
+        )}
+        {hideLearnOverlays ? null : (
           <>
-            <FeatureGate flags={['global_search']}>
-              <GlobalSearchHost
-                audienceKey={searchAudienceKey}
-                authLoading={auth?.loading ?? false}
-              >
-                <ErrorBoundary label="platform-palette-sync" fallback={null}>
-                  <Suspense fallback={null}>
-                    <PlatformPaletteSync />
-                  </Suspense>
-                </ErrorBoundary>
-              </GlobalSearchHost>
-            </FeatureGate>
             {routePainted || scratchOverlay ? (
               <FeatureGate flags={['scratch']}>
                 <ErrorBoundary label="quick-scratch" fallback={null}>
@@ -493,11 +493,11 @@ export function AppFrame() {
               </FeatureGate>
             ) : null}
             <ShortcutsHelpGate />
-            {/* Also unbinds the `?game=` URL sync, so a stale link or launcher
-                cannot open a dojo with the switch off. */}
-            <FeatureGate flags={['dojo']}>
-              <DojoDialogGate />
-            </FeatureGate>
+            {route === 'jobs' ? null : (
+              <FeatureGate flags={['dojo']}>
+                <DojoDialogGate />
+              </FeatureGate>
+            )}
             <FeatureGate flags={['learn_tour']}>
               <LearnTourGate ready={routePainted} />
             </FeatureGate>
@@ -505,18 +505,17 @@ export function AppFrame() {
           </>
         )}
       </ErrorBoundary>
-      {/* Keep feedback available after a panel failure and off the interview console. */}
-      {isAdminRoute || companyPage ? null : (
+      {hideOverlays ? null : (
         <ErrorBoundary label="feedback" fallback={null}>
           <FeedbackFeatureHost />
         </ErrorBoundary>
       )}
-      {!isAdminRoute && !companyPage && (
+      {!hideOverlays && (
         <Suspense fallback={null}>
           <AiCoachDrawerHost disabled={false} />
         </Suspense>
       )}
-      {!isAdminRoute && !companyPage && auth?.userId && !auth.isAnonymous && !auth.loading ? (
+      {!hideOverlays && auth?.userId && !auth.isAnonymous && !auth.loading ? (
         <ErrorBoundary label="ai-key-nudge" fallback={null}>
           <QueryRuntimeGate fallback={null}>
             <Suspense fallback={null}>
@@ -525,10 +524,9 @@ export function AppFrame() {
           </QueryRuntimeGate>
         </ErrorBoundary>
       ) : null}
-      {creatorRecordingTools && !companyPage ? (
+      {creatorRecordingTools && !externalPage && !erpGuestPage ? (
         <ErrorBoundary label="recording-tools" fallback={null}>
           <Suspense fallback={null}>
-            {/* A query change (tab, filter) must not remount the overlay and wipe a take's marks. */}
             <RecordingTools key={`${route}:${pathname}`} showLauncher={false} />
           </Suspense>
         </ErrorBoundary>

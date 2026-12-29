@@ -111,8 +111,10 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
       },
     ],
   });
+  const modules = [acmeModule, opsModule];
   return {
-    inTreePlatformModules: [acmeModule, opsModule],
+    inTreePlatformModules: modules,
+    installedPlatformModule: (id: string) => modules.find((m) => m.id === id),
     isInstalledPackActive: () => true,
   };
 });

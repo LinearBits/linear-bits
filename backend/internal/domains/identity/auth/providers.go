@@ -52,14 +52,14 @@ func (s *Handler) authProviderStore() (providerStore, bool) {
 
 func (s *Handler) googleEnabled() bool {
 	_, storeOK := s.authProviderStore()
-	_, originOK := allowedReturnOrigin("")
-	return s.SessionsEnabled() && storeOK && s.google != nil && s.google.Enabled() && s.oauthCipher != nil && originOK && !crossSiteCookiesEnabled()
+	_, originOK := allowedReturnOrigin(s.origins, "")
+	return s.SessionsEnabled() && storeOK && s.google != nil && s.google.Enabled() && s.oauthCipher != nil && originOK && !crossSiteCookiesEnabled(s.origins)
 }
 
 func (s *Handler) githubEnabled() bool {
 	_, storeOK := s.authProviderStore()
-	_, originOK := allowedReturnOrigin("")
-	return s.SessionsEnabled() && storeOK && s.github != nil && s.github.Enabled() && s.oauthCipher != nil && originOK && !crossSiteCookiesEnabled()
+	_, originOK := allowedReturnOrigin(s.origins, "")
+	return s.SessionsEnabled() && storeOK && s.github != nil && s.github.Enabled() && s.oauthCipher != nil && originOK && !crossSiteCookiesEnabled(s.origins)
 }
 
 func (s *Handler) phoneEnabled() bool {
@@ -163,7 +163,7 @@ func (s *Handler) startOAuth(w http.ResponseWriter, r *http.Request, provider, n
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid return_to")
 		return
 	}
-	returnOrigin, ok := allowedReturnOrigin(r.URL.Query().Get("return_origin"))
+	returnOrigin, ok := allowedReturnOrigin(s.origins, r.URL.Query().Get("return_origin"))
 	if !ok {
 		httputil.WriteErr(w, http.StatusBadRequest, "invalid return_origin")
 		return
@@ -361,7 +361,7 @@ func (s *Handler) finishOAuthCallback(w http.ResponseWriter, r *http.Request, ca
 		s.redirectOAuthResult(w, r, state, "server_error")
 		return
 	}
-	s.announceCreatedAccount(p, created)
+	s.announceCreatedAccount(r.Context(), p, created)
 	if p.IsSuspended() {
 		s.redirectOAuthResult(w, r, state, "account_unavailable")
 		return
@@ -497,10 +497,10 @@ func (s *Handler) redirectAuthSuccess(w http.ResponseWriter, r *http.Request, or
 }
 
 func (s *Handler) redirectAuth(w http.ResponseWriter, r *http.Request, origin, returnTo, authError string, created bool) {
-	if normalized, ok := allowedReturnOrigin(origin); origin != "" && ok {
+	if normalized, ok := allowedReturnOrigin(s.origins, origin); origin != "" && ok {
 		origin = normalized
 	} else {
-		origin, _ = allowedReturnOrigin("")
+		origin, _ = allowedReturnOrigin(s.origins, "")
 	}
 	if origin == "" {
 		httputil.WriteErr(w, http.StatusServiceUnavailable, "auth redirect unavailable")

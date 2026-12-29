@@ -96,6 +96,7 @@ Four fields on `PlatformModule` make modules composable without touching core:
 | `requires` | Modules this one builds on: module IDs or [core module](#core-modules) IDs. A module turns off whenever any module it requires is off. |
 | `category` | One of the canonical `PLATFORM_CATEGORIES` (`Overview`, `Learning`, `Career`, `Sales`, `Customers`, `Finance`, `People`, `Operations`, `Automation`, `Workspace`) used by `PlatformSidebar` and `Admin → Platform → Modules`. |
 | `backendApiModule` | The paired Go module name, served at `/api/ext/<backendApiModule>/`. The admin workbench flags a module whose backend is not mounted. (`backendModules` lists ERP tenant module codes for workspace-scoped ERP modules.) |
+| `apiScopes` | Extra `/api/<area>/` prefixes (lowercase, trailing slash, e.g. `/api/learning/`) that `host.fetch` may reach besides `/api/ext/<backendApiModule>/`. Never bare `/api/` or `/api/ext/`; `validateModule` rejects them. Omit unless the module genuinely calls another API area: `host.fetch` carries the viewer's session, so every other path is refused with an error naming the module. |
 
 Scaffold a full-stack module in one command:
 
@@ -556,7 +557,9 @@ Patterns outside that prefix are never reached, so a module cannot shadow or
 collide with a core route. A panic in a module handler returns HTTP 500 and is
 logged with the module name. The registered name must match `Name()` and use
 lowercase letters, digits, `-`, or `_`. Frontend extensions call these routes
-with `host.fetch('/api/ext/<name>/...')`.
+with `host.fetch('/api/ext/<name>/...')`. `host.fetch` reaches only the module's own
+`/api/ext/<backendApiModule>/` (the module `id` when `backendApiModule` is omitted) and any
+manifest `apiScopes`; any other path rejects before a request is made.
 
 ```bash
 npm run new-backend-module -- study_streaks --privacy --flag --category Learning --requires learning
@@ -623,6 +626,25 @@ publish, and call `bus.Wait()` before asserting.
 
 Adding a topic or a payload field is compatible. Renaming or removing one is
 breaking and needs a deprecation period documented in this guide.
+
+#### Durable topics
+
+`account.created`, `credential.issued`, `ticket.replied`, `lesson.completed`
+and `course.completed` are published with `domainevents.PublishDurable`: the
+event is written to `platform.event_outbox` first, and a relay worker
+(`event-outbox`, leased so every replica can run it) hands it to the same
+subscribers. A full queue or a crash therefore delays these events instead of
+losing them. The cost is **at-least-once delivery**: after a crash between a
+subscriber running and the relay acknowledging, the event arrives again, so a
+subscriber of a durable topic must be idempotent (key on `CredentialID`,
+`CommentID`, `CourseID`, or the profile and lesson). An event that fails ten
+leases, names an unknown topic, or no longer decodes is dead-lettered
+(`dead_lettered_at`, `last_error`) for an operator; delivered rows are pruned
+after seven days, and account erasure deletes the rows for the profile. Mark a new core topic durable in
+`DurableTopics` (`topics.go`) and publish it with `PublishDurable`; a topic
+that is not registered there still publishes best-effort. To make an event
+commit or roll back with your own transaction, build the record with
+`domainevents.EncodeRecord` and write it with `outboxpg.EnqueueTx(ctx, tx, rec)`.
 
 ### Conflict-free database migration
 

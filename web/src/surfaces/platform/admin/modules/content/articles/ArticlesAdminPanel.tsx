@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
-import { apiUrl } from '@linearbits/shared/api/request';
+import { platformFetchResult } from '@/platform/api/platformClient';
 import { EmptyState } from '@linearbits/design/ui/EmptyState';
 import {
   ArchiveIcon,
@@ -64,13 +64,13 @@ export function ArticlesAdminPanel() {
       async (signal) => {
         // A save the server takes while this list is on its way is missing from it but not deleted.
         const requestedAt = Date.now();
-        const response = await window.fetch(apiUrl('/api/admin/youtube/articles'), {
-          credentials: 'include',
-          signal,
-        });
+        const response = await platformFetchResult<{ articles?: ServerHydratedArticleInput[] }>(
+          '/api/admin/youtube/articles',
+          { signal, retry: false },
+        );
         if (!response.ok) throw new Error('Could not load the article database.');
-        const data = (await response.json()) as { articles?: ServerHydratedArticleInput[] };
-        if (Array.isArray(data.articles)) {
+        const data = response.data;
+        if (Array.isArray(data?.articles)) {
           applyServerArticlesHydration(data.articles, { authoritative: true, requestedAt });
         }
         return true;

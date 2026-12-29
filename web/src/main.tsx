@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { flushSync } from 'react-dom';
 import ReactDOM from 'react-dom/client';
+import { ErrorBoundary } from '@linearbits/design/ui/ErrorBoundary';
 import {
   installVitePreloadErrorRecovery,
   reloadOnceForStaleChunk,
@@ -140,74 +141,69 @@ if (import.meta.env.PROD) {
   }
 }
 
-type BootErrorBoundaryState = {
-  error: Error | null;
-  reloading: boolean;
-};
+function BootErrorBoundary({ children }: React.PropsWithChildren) {
+  const [reloading, setReloading] = useState(false);
 
-class BootErrorBoundary extends React.Component<React.PropsWithChildren, BootErrorBoundaryState> {
-  override state: BootErrorBoundaryState = { error: null, reloading: false };
-
-  static getDerivedStateFromError(error: Error): BootErrorBoundaryState {
-    return { error, reloading: false };
-  }
-
-  override componentDidCatch(error: Error) {
-    console.error('LinearBits render failed.', error);
-    if (reloadOnceForStaleChunk(error)) {
-      this.setState({ reloading: true });
-      return;
-    }
-    // Both sinks, not just Sentry: with no DSN configured a boot white-screen
-    // was the one crash that reached neither reporter.
-    reportCrash(error, { where: 'boot-boundary' });
-  }
-
-  override render() {
-    if (this.state.error) {
-      if (this.state.reloading) {
+  return (
+    <ErrorBoundary
+      onError={(error, info) => {
+        console.error('LinearBits render failed.', error);
+        if (reloadOnceForStaleChunk(error)) {
+          setReloading(true);
+          return;
+        }
+        // Both sinks, not just Sentry: with no DSN configured a boot white-screen
+        // was the one crash that reached neither reporter.
+        reportCrash(error, {
+          where: 'boot-boundary',
+          extra: { componentStack: info.componentStack?.split('\n').slice(0, 8).join('\n') ?? '' },
+        });
+      }}
+      fallback={({ error }) => {
+        if (reloading) {
+          return (
+            <main className="boot-shell" aria-label="LinearBits is reloading">
+              <section className="boot-card">
+                <span className="boot-mark" aria-hidden="true">
+                  LB
+                </span>
+                <h1>Updating LinearBits…</h1>
+                <p>A newer version is available. Reloading to restore the session.</p>
+              </section>
+            </main>
+          );
+        }
+        const message = error.message || 'Unknown startup error';
         return (
-          <main className="boot-shell" aria-label="LinearBits is reloading">
+          <main className="boot-shell" aria-label="LinearBits could not start">
             <section className="boot-card">
               <span className="boot-mark" aria-hidden="true">
                 LB
               </span>
-              <h1>Updating LinearBits…</h1>
-              <p>A newer version is available. Reloading to restore the session.</p>
+              <h1>LinearBits needs a reload</h1>
+              <p>The workspace hit a startup error. Refresh the page to restore the session.</p>
+              {/* Collapsed like shell/ErrorBoundary: the raw throw message is for
+                  a bug report, not the learner. */}
+              <details className="boot-card__detail">
+                <summary>Technical details</summary>
+                <code>{message}</code>
+              </details>
+              <button
+                tabIndex={0}
+                type="button"
+                className="boot-card__reload"
+                onClick={() => location.reload()}
+              >
+                Reload
+              </button>
             </section>
           </main>
         );
-      }
-      const message = this.state.error.message || 'Unknown startup error';
-      return (
-        <main className="boot-shell" aria-label="LinearBits could not start">
-          <section className="boot-card">
-            <span className="boot-mark" aria-hidden="true">
-              LB
-            </span>
-            <h1>LinearBits needs a reload</h1>
-            <p>The workspace hit a startup error. Refresh the page to restore the session.</p>
-            {/* Collapsed like shell/ErrorBoundary: the raw throw message is for
-                a bug report, not the learner. */}
-            <details className="boot-card__detail">
-              <summary>Technical details</summary>
-              <code>{message}</code>
-            </details>
-            <button
-              tabIndex={0}
-              type="button"
-              className="boot-card__reload"
-              onClick={() => location.reload()}
-            >
-              Reload
-            </button>
-          </section>
-        </main>
-      );
-    }
-
-    return this.props.children;
-  }
+      }}
+    >
+      {children}
+    </ErrorBoundary>
+  );
 }
 
 function subscribeConsentRoute(listener: () => void): () => void {

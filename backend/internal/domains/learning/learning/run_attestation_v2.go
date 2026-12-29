@@ -200,7 +200,7 @@ func (h *Handler) RunAttestationV2Configured() bool { return h.runAttestationV2 
 // Both routes close on `run_attestation`; run-challenges also closes on
 // `code_runner`. The code_runner table is above registerRunTokenRoutes.
 func (h *Handler) registerRunAttestationV2Routes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	free.HandleFunc("POST /api/learning/run-challenges", h.learnGated(h.handleIssueRunChallenge))
 	free.HandleFunc("POST /api/learning/verify-run-v2", h.learnGated(h.handleVerifyRunV2))
 	free.HandleFunc("POST /api/learning/run-challenges/release", h.learnGated(h.handleReleaseRunChallenge))

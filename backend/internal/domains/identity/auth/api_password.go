@@ -113,7 +113,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	// which promotes whatever row already holds it. Registering it first would
 	// be promoted on the next boot that has PLATFORM_ADMIN_PASSWORD set.
 	// Checked AFTER bcrypt so timing does not distinguish reserved emails.
-	if IsSeededTestEmail(email) || isPlatformAdminEmail(email) {
+	if IsSeededTestEmail(email) || s.isPlatformAdminEmail(email) {
 		telemetry.Event(r.Context(), "auth.signup", "outcome", "conflict", "method", "password")
 		httputil.WriteErr(w, http.StatusConflict, "could not create account with those details")
 		return
@@ -144,7 +144,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	sess.AccountCreated = !mergedExisting
 	if !mergedExisting {
 		// Before the session is issued, for the reason on announceCreatedAccount.
-		s.publishAccountCreated(sess.ProfileID, "password")
+		s.publishAccountCreated(r.Context(), sess.ProfileID, "password")
 	}
 	// Recorded before the session is issued, so an account never exists
 	// without its acceptance row. A merged sign-in re-accepts too: the person

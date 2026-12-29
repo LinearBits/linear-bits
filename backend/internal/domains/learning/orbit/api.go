@@ -1,7 +1,6 @@
 package orbit
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -20,9 +19,7 @@ import (
 )
 
 // Authenticator resolves the (optional) signed-in viewer.
-type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
+type Authenticator = identitykit.Authenticator
 
 // Handler serves the orbit read and the account-only writes.
 type Handler struct {
@@ -71,14 +68,17 @@ func NewHandler(repo Store, auth Authenticator, opts ...HandlerOption) *Handler 
 //
 // release_flags_test.go pins the closed list against Register.
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/orbit/{entityType}/{entityId}", h.released(h.handleSnapshot))
-	mux.HandleFunc("PUT /api/orbit/{entityType}/{entityId}/reaction", h.released(h.handlePutReaction))
-	mux.HandleFunc("DELETE /api/orbit/{entityType}/{entityId}/reaction", h.released(h.handleDeleteReaction))
-	mux.HandleFunc("GET /api/orbit/{entityType}/{entityId}/comments", h.released(h.handleListComments))
-	mux.HandleFunc("POST /api/orbit/{entityType}/{entityId}/comments", h.released(h.handlePostComment))
-	mux.HandleFunc("GET /api/orbit/comments/mine", h.released(h.handleListMyComments))
-	mux.HandleFunc("PATCH /api/orbit/comments/{id}", h.released(h.handleEditComment))
-	mux.HandleFunc("DELETE /api/orbit/comments/{id}", h.released(h.handleDeleteComment))
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	// A thread reads for anyone; a signed-in viewer only sees their own mark.
+	delegated.HandleFunc("GET /api/orbit/{entityType}/{entityId}", h.released(h.handleSnapshot))
+	user.HandleFunc("PUT /api/orbit/{entityType}/{entityId}/reaction", h.released(h.handlePutReaction))
+	user.HandleFunc("DELETE /api/orbit/{entityType}/{entityId}/reaction", h.released(h.handleDeleteReaction))
+	delegated.HandleFunc("GET /api/orbit/{entityType}/{entityId}/comments", h.released(h.handleListComments))
+	user.HandleFunc("POST /api/orbit/{entityType}/{entityId}/comments", h.released(h.handlePostComment))
+	user.HandleFunc("GET /api/orbit/comments/mine", h.released(h.handleListMyComments))
+	user.HandleFunc("PATCH /api/orbit/comments/{id}", h.released(h.handleEditComment))
+	user.HandleFunc("DELETE /api/orbit/comments/{id}", h.released(h.handleDeleteComment))
 }
 
 func (h *Handler) released(next http.HandlerFunc) http.HandlerFunc {

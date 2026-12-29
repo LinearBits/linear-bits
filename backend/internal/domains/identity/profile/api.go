@@ -219,35 +219,37 @@ const FreeSettingsWaiver = "free-settings-keys"
 
 // Register mounts the profile routes onto the given mux.
 func (h *Handler) Register(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(personalizationEntitlement))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Entitlement(personalizationEntitlement), httproute.Access(httproute.User))
+	user := httproute.With(mux, httproute.Free(), httproute.Access(httproute.User))
+	open := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Public))
+	delegated := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Delegated))
 	h.registerAccountClosureRoutes(mux)
-	free.HandleFunc("GET /api/integrations/catalog", h.handleIntegrationCatalog)
-	free.HandleFunc("GET /api/profiles/me/integrations", h.handleProfileIntegrations)
+	open.HandleFunc("GET /api/integrations/catalog", h.handleIntegrationCatalog)
+	user.HandleFunc("GET /api/profiles/me/integrations", h.handleProfileIntegrations)
 	// The routes that store or re-point an AI key require AI Coach or Jobs access;
 	// DELETE stays open so a stored key can
 	// always be removed, and every GET stays open.
-	free.HandleFunc("PUT /api/profiles/me/integrations/ai/{provider}", h.aiIntegrationGated(h.handleAIProviderIntegration))
-	free.HandleFunc("PATCH /api/profiles/me/integrations/ai/{provider}", h.aiIntegrationGated(h.handleAIProviderIntegration))
-	free.HandleFunc("POST /api/profiles/me/integrations/ai/{provider}/verify", h.aiIntegrationGated(h.handleAIProviderIntegration))
-	free.HandleFunc("DELETE /api/profiles/me/integrations/ai/{provider}", h.handleAIProviderIntegration)
-	free.HandleFunc("PATCH /api/profiles/me/integrations/ai/runtime", h.aiIntegrationGated(h.handleAIRuntime))
-	free.HandleFunc("PUT /api/profiles/me/integrations/ai/routes", h.aiIntegrationGated(h.handleAIFeatureRoutes))
+	user.HandleFunc("PUT /api/profiles/me/integrations/ai/{provider}", h.aiIntegrationGated(h.handleAIProviderIntegration))
+	user.HandleFunc("PATCH /api/profiles/me/integrations/ai/{provider}", h.aiIntegrationGated(h.handleAIProviderIntegration))
+	user.HandleFunc("POST /api/profiles/me/integrations/ai/{provider}/verify", h.aiIntegrationGated(h.handleAIProviderIntegration))
+	user.HandleFunc("DELETE /api/profiles/me/integrations/ai/{provider}", h.handleAIProviderIntegration)
+	user.HandleFunc("PATCH /api/profiles/me/integrations/ai/runtime", h.aiIntegrationGated(h.handleAIRuntime))
+	user.HandleFunc("PUT /api/profiles/me/integrations/ai/routes", h.aiIntegrationGated(h.handleAIFeatureRoutes))
 	saved.HandleFunc("POST /api/profiles/me/integrations/storage/{provider}/oauth/start", h.handleStorageOAuthStart)
-	free.HandleFunc("GET /api/integrations/storage/{provider}/oauth/callback", h.handleStorageOAuthCallback)
+	delegated.HandleFunc("GET /api/integrations/storage/{provider}/oauth/callback", h.handleStorageOAuthCallback)
 	saved.HandleFunc("PUT /api/profiles/me/integrations/storage/s3", h.handleS3StorageIntegration)
-	free.HandleFunc("DELETE /api/profiles/me/integrations/storage/{provider}", h.handleDeleteStorageIntegration)
+	user.HandleFunc("DELETE /api/profiles/me/integrations/storage/{provider}", h.handleDeleteStorageIntegration)
 	saved.HandleFunc("PATCH /api/profiles/me/integrations/storage/runtime", h.handleStorageRuntime)
 	saved.HandleFunc("POST /api/profiles/me/integrations/storage/{provider}/test", h.handleTestStorageIntegration)
 	h.registerTermsRoutes(mux)
-	free.HandleFunc("GET /api/profiles/me/settings", h.handleProfileSettings)
+	user.HandleFunc("GET /api/profiles/me/settings", h.handleProfileSettings)
 	// Appearance and Jobs keys are every account's; the composition root's
 	// FreeSettingsWaiver admits a write that touches only those.
 	httproute.With(saved, httproute.Waiver(FreeSettingsWaiver)).
 		HandleFunc("PUT /api/profiles/me/settings", h.handleProfileSettings)
-	free.HandleFunc("PATCH /api/profiles/me", h.handleUpdateMe)
-	free.HandleFunc("GET /api/profiles/{id}", h.handleGetProfile)
-	free.HandleFunc("GET /api/profiles", h.handleGetProfiles)
+	user.HandleFunc("PATCH /api/profiles/me", h.handleUpdateMe)
+	open.HandleFunc("GET /api/profiles/{id}", h.handleGetProfile)
+	user.HandleFunc("GET /api/profiles", h.handleGetProfiles)
 }
 
 func (h *Handler) handleUpdateMe(w http.ResponseWriter, r *http.Request) {

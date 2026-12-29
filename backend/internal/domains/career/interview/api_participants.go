@@ -56,7 +56,7 @@ func (h *Handler) allowAnotherGuest(w http.ResponseWriter, r *http.Request, host
 	// limit: a kick landing first makes it a new seat, and the unlocked write
 	// let a scripted approve/kick/approve burst seat more guests than the plan.
 	if !allowed && !alreadyApproved {
-		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine, allowance, ""))
+		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, ""))
 		return 0, allowance, false
 	}
 	if !known || allowance.Unlimited {
@@ -263,7 +263,7 @@ func (h *Handler) handleAdmissionChange(w http.ResponseWriter, r *http.Request, 
 	}
 	participant, found, err := h.setAdmission(r.Context(), session.ID, profileID, status, limit)
 	if errors.Is(err, ErrGuestLimitReached) {
-		h.writeLimitReached(w, allowance)
+		h.writeLimitReached(w, r, allowance)
 		return
 	}
 	if err != nil {

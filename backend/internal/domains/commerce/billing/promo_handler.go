@@ -15,7 +15,9 @@ import (
 )
 
 func (h *Handler) registerPromoRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/billing/promo-codes/{code}", h.handlePromoCodePreview)
+	// The session is optional: an anonymous caller previews a code too.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	delegated.HandleFunc("GET /api/billing/promo-codes/{code}", h.handlePromoCodePreview)
 }
 
 // optionalProfile returns the signed-in, non-anonymous caller or nil.

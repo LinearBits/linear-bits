@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
+import { useAppPathname } from '@/lib/navigation/useAppLocation';
 import { useCompanyPage } from './companyPage';
+import { isJobsSharedResumePath } from './sidebarViewer';
 
-/** Notices and tools of LinearBits, which a company's own customers never see. */
+/** Notices and tools of LinearBits, which external customers and résumé readers never see. */
 export function SiteOnly({ children }: { readonly children: ReactNode }) {
-  return useCompanyPage() ? null : children;
+  const companyPage = useCompanyPage();
+  const sharedResume = isJobsSharedResumePath(useAppPathname());
+  return companyPage || sharedResume ? null : children;
 }

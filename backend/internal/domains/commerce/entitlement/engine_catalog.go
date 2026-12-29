@@ -135,8 +135,8 @@ func (e *Engine) CodeExecutionPolicyState(ctx context.Context) (active, known bo
 	return CodeExecutionPolicyState(ctx, e)
 }
 
-func (e *Engine) MinPlanFor(entitlementKey string) string {
-	return MinPlanFor(e, entitlementKey)
+func (e *Engine) MinPlanFor(ctx context.Context, entitlementKey string) string {
+	return MinPlanFor(ctx, e, entitlementKey)
 }
 
 func (e *Engine) MeteredAllowanceWindow(ctx context.Context, key string) string {

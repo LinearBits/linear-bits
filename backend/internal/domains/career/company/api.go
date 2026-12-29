@@ -51,8 +51,9 @@ func NewHandler(notifier Notifier, store LeadStore) *Handler {
 // Register mounts the public company routes. Both are safe for anonymous
 // callers; the marketing origin must be present in ALLOWED_ORIGINS.
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/company/overview", h.handleOverview)
-	mux.HandleFunc("POST /api/company/contact", h.handleContact)
+	open := httproute.With(mux, httproute.Access(httproute.Public))
+	open.HandleFunc("GET /api/company/overview", h.handleOverview)
+	open.HandleFunc("POST /api/company/contact", h.handleContact)
 }
 
 // overview is the canonical, code-owned company snapshot. Keeping it in the

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
-import { apiUrl } from '@linearbits/shared/api/request';
+import { platformFetchResult } from '@/platform/api/platformClient';
 import { Skeleton, WorkspacePageHeader } from '@linearbits/sdk/ui';
 import { FileTextIcon, Link2Icon } from 'lucide-react';
 import { BrowserRouter } from 'react-router-dom';
@@ -94,15 +94,14 @@ function AdminArticlesContent() {
             // A save the server takes while this list is on its way (the studio's resend
             // of a local-only save, say) is missing from it but not deleted.
             const requestedAt = Date.now();
-            const response = await window.fetch(apiUrl('/api/admin/youtube/articles'), {
-              credentials: 'include',
-              signal,
-            });
+            const response = await platformFetchResult<{
+              articles?: ServerHydratedArticleInput[];
+            }>('/api/admin/youtube/articles', { signal, retry: false });
             if (!response.ok) {
               throw new Error('Could not load the article database. Retry before editing.');
             }
-            const data = (await response.json()) as { articles?: ServerHydratedArticleInput[] };
-            if (Array.isArray(data.articles)) {
+            const data = response.data;
+            if (Array.isArray(data?.articles)) {
               applyServerArticlesHydration(data.articles, { authoritative: true, requestedAt });
             }
             return true;

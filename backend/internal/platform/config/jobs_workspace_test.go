@@ -2,6 +2,30 @@ package config
 
 import "testing"
 
+func TestJobsPrivateWorkspaceLocalArchive(t *testing.T) {
+	env := map[string]string{
+		"APP_ENV": "development", "APP_URL": "http://127.0.0.1:4321",
+		"JOBS_PRIVATE_EMAIL": "owner@example.invalid", "JOBS_PRIVATE_KEY": "test",
+		"JOBS_PRIVATE_LOCAL_DIR": t.TempDir(),
+	}
+	read := func(key string) string { return env[key] }
+	if got := loadJobsPrivateWorkspace(read); got.LocalDir != env["JOBS_PRIVATE_LOCAL_DIR"] {
+		t.Fatal("missing local archive")
+	}
+	for key, value := range map[string]string{
+		"APP_ENV": "production", "GO_ENV": "production", "APP_URL": "https://app.example.invalid",
+		"JOBS_PRIVATE_LOCAL_DIR": "relative", "JOBS_PRIVATE_S3_BUCKET": "other",
+		"JOBS_PRIVATE_EMAIL": "", "JOBS_PRIVATE_KEY": "",
+	} {
+		previous := env[key]
+		env[key] = value
+		if loadJobsPrivateWorkspace(read) != (JobsPrivateWorkspace{}) {
+			t.Errorf("local archive enabled with %s=%q", key, value)
+		}
+		env[key] = previous
+	}
+}
+
 func TestJobsPrivateWorkspaceRequiresIndependentBucket(t *testing.T) {
 	env := map[string]string{
 		"S3_BUCKET": "media", "JOBS_PRIVATE_EMAIL": "owner@example.invalid",

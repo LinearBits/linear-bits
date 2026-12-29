@@ -227,12 +227,14 @@ func (h *Handler) storeAvailable(w http.ResponseWriter) bool {
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User),
+		httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
+	open := httproute.With(mux, httproute.Access(httproute.Public), httproute.Free())
 	saved.HandleFunc("GET /api/prep-plans", h.handleListPrepPlans)
 	saved.HandleFunc("POST /api/prep-plans", h.handleCreatePrepPlan)
 	// Literal segments outrank {id} in Go 1.22 routing, so these never shadow.
-	free.HandleFunc("GET /api/prep-plans/templates", h.handleListPlanTemplates)
+	open.HandleFunc("GET /api/prep-plans/templates", h.handleListPlanTemplates)
 	free.HandleFunc("POST /api/prep-plans/generate", h.handleGeneratePrepPlan)
 	saved.HandleFunc("GET /api/prep-plans/{id}", h.handleGetPrepPlan)
 	saved.HandleFunc("PUT /api/prep-plans/{id}", h.handleUpdatePrepPlan)

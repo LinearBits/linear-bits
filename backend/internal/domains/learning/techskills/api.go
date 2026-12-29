@@ -91,27 +91,33 @@ func NewHandler(repo Store, auth identitykit.Authenticator, opts ...Option) *Han
 //
 // TestAdminWritesStayReachableWithTheTechFlagOff pins that asymmetry.
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/tech-skills", h.publicFeature(h.handleCatalog))
+	// The catalog, skill and lookup reads treat the session as optional: a
+	// signed-in caller with incident access sees the unredacted playbooks.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	open := httproute.With(mux, httproute.Access(httproute.Public))
+	delegated.HandleFunc("GET /api/tech-skills", h.publicFeature(h.handleCatalog))
 	// The guard words its refusal the way viewerProfile does.
 	admin := httproute.With(mux, httproute.Access(httproute.Staff),
 		httproute.Denied("content access required"))
 	admin.HandleFunc("GET /api/admin/tech-skills", h.handleAdminCatalog)
-	mux.HandleFunc("GET /api/tech-skills/categories", h.publicFeature(h.handleCategories))
-	mux.HandleFunc("POST /api/tech-skills/lookup", h.publicFeature(h.handleLookup))
-	mux.HandleFunc("POST /api/tech-skills/skill-prep", h.publicFeature(h.handleSkillPrep))
-	mux.HandleFunc("POST /api/tech-skills/skill-prep/evaluate", h.publicFeature(h.handleEvaluateSkillAnswer))
+	open.HandleFunc("GET /api/tech-skills/categories", h.publicFeature(h.handleCategories))
+	delegated.HandleFunc("POST /api/tech-skills/lookup", h.publicFeature(h.handleLookup))
+	open.HandleFunc("POST /api/tech-skills/skill-prep", h.publicFeature(h.handleSkillPrep))
+	open.HandleFunc("POST /api/tech-skills/skill-prep/evaluate", h.publicFeature(h.handleEvaluateSkillAnswer))
 
 	// Admin CRUD (content-editor gated; the two deletes additionally require
 	// content delete). Registered before the {id} read route so the more
 	// specific method+path patterns win where they overlap.
-	mux.HandleFunc("POST /api/tech-skills", h.invalidatesCatalog(h.handleCreateSkill))
-	mux.HandleFunc("PUT /api/tech-skills/{id}", h.invalidatesCatalog(h.handleUpdateSkill))
-	mux.HandleFunc("DELETE /api/tech-skills/{id}", h.invalidatesCatalog(h.handleDeleteSkill))
-	mux.HandleFunc("POST /api/tech-skills/categories", h.invalidatesCatalog(h.handleCreateCategory))
-	mux.HandleFunc("PUT /api/tech-skills/categories/{id}", h.invalidatesCatalog(h.handleUpdateCategory))
-	mux.HandleFunc("DELETE /api/tech-skills/categories/{id}", h.invalidatesCatalog(h.handleDeleteCategory))
+	// The handler's own check (CanEditContent) decides the module grant.
+	editor := httproute.With(mux, httproute.Access(httproute.User))
+	editor.HandleFunc("POST /api/tech-skills", h.invalidatesCatalog(h.handleCreateSkill))
+	editor.HandleFunc("PUT /api/tech-skills/{id}", h.invalidatesCatalog(h.handleUpdateSkill))
+	editor.HandleFunc("DELETE /api/tech-skills/{id}", h.invalidatesCatalog(h.handleDeleteSkill))
+	editor.HandleFunc("POST /api/tech-skills/categories", h.invalidatesCatalog(h.handleCreateCategory))
+	editor.HandleFunc("PUT /api/tech-skills/categories/{id}", h.invalidatesCatalog(h.handleUpdateCategory))
+	editor.HandleFunc("DELETE /api/tech-skills/categories/{id}", h.invalidatesCatalog(h.handleDeleteCategory))
 
-	mux.HandleFunc("GET /api/tech-skills/{id}", h.publicFeature(h.handleSkill))
+	delegated.HandleFunc("GET /api/tech-skills/{id}", h.publicFeature(h.handleSkill))
 }
 
 // LookupSkills resolves canonical/alias/lexicon/id names to KB entries.

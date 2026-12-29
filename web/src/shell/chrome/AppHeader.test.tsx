@@ -753,6 +753,25 @@ describe('AppHeader', () => {
     expect(narrowLink.className).toContain('lb-gh-btn--icon-only');
   });
 
+  it('never renders Learn navigation pills or mobile drawer outside Learn mode', () => {
+    for (const path of ['/erp/interview/tok-1', '/jobs/r/abcdefghij12']) {
+      window.history.replaceState(null, '', path);
+      navState.route = path.startsWith('/erp') ? 'erp' : 'jobs';
+      viewport.width = 1440;
+      const desktop = render(<Harness />);
+      expect(screen.queryByRole('navigation', { name: 'Primary' }), path).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Courses' }), path).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Practice' }), path).toBeNull();
+      desktop.unmount();
+
+      viewport.width = 390;
+      const phone = render(<Harness />);
+      expect(screen.queryByRole('button', { name: 'Open navigation menu' }), path).toBeNull();
+      phone.unmount();
+    }
+    window.history.replaceState(null, '', '/');
+  });
+
   it('uses ultra-compact chrome density by default without rendering a header density toggle button', () => {
     const { container } = render(<Harness />);
     const header = container.querySelector('header')!;

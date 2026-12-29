@@ -9,7 +9,7 @@
 // and the route inventory is printed from it (WriteTable).
 //
 // Who may call a route is declared the same way (Access). The Registry wraps
-// the handler of a route that declares a level above Public in the guard the
+// the handler of a route that declares a guarded level (Guest, User, Staff) in the guard the
 // composition root supplies (SetAccessGuard), so the refusal no longer depends
 // on the handler remembering its own check. The handler keeps that check: the
 // guard is the coarse tier in front of it.
@@ -46,7 +46,13 @@ type Router interface {
 }
 
 // AccessLevel is who may call a route. The zero value declares nothing: the
-// handler alone decides, as every route did before levels existed.
+// handler alone decides, as every route did before levels existed. An /api
+// route that declares nothing is a defect (see the route access rule in
+// internal/app), so a new route is closed by default rather than open by
+// omission.
+//
+// The levels are ordered by what the Registry enforces ahead of the handler:
+// Public and Delegated install no guard, Guest, User and Staff do.
 type AccessLevel uint8
 
 const (
@@ -55,15 +61,37 @@ const (
 	// Public is a route that states it answers callers the surface it sits on
 	// would otherwise refuse. No guard is installed for it.
 	Public
+	// Delegated is a route whose handler authenticates the caller itself
+	// because no session decides it: a webhook verifies a signature, a share
+	// link a token, an endpoint treats the session as optional. It is a
+	// reviewed, named decision rather than an omission. No guard is installed.
+	Delegated
+	// Guest is a route any resolvable session may call, an anonymous guest's
+	// included. The guard refuses a request with no valid session before the
+	// handler runs.
+	Guest
+	// User is a route only a signed-in, non-anonymous account may call. The
+	// guard refuses guests and requests with no valid session.
+	User
 	// Staff is a route only an account that may open the admin console may
 	// call. Which console module the caller needs stays the handler's check.
 	Staff
 )
 
+// Guarded reports whether the Registry wraps a route of this level in the
+// access guard.
+func (l AccessLevel) Guarded() bool { return l >= Guest }
+
 func (l AccessLevel) String() string {
 	switch l {
 	case Public:
 		return "public"
+	case Delegated:
+		return "delegated"
+	case Guest:
+		return "guest"
+	case User:
+		return "user"
 	case Staff:
 		return "staff"
 	}
@@ -260,7 +288,7 @@ type Route struct {
 
 // AccessGuard returns the middleware that enforces what route declared, or nil
 // to leave the route to its handler. It is asked once per route that declares a
-// level above Public or an entitlement, at registration.
+// guarded level (Guest, User or Staff) or an entitlement, at registration.
 type AccessGuard func(route Route) func(http.Handler) http.Handler
 
 // Registry mounts routes on a ServeMux and records each one. Registration is
@@ -310,10 +338,10 @@ func (g *Registry) describe(module, pattern string, opts Options) Route {
 }
 
 // guardFor returns the access guard of route, or nil when it declared neither
-// a level above Public nor an entitlement, or the composition root left it to
+// a guarded level nor an entitlement, or the composition root left it to
 // its handler.
 func (g *Registry) guardFor(route Route) func(http.Handler) http.Handler {
-	if g.guard == nil || (route.Options.Access <= Public && !route.Options.RequiresEntitlement()) {
+	if g.guard == nil || (!route.Options.Access.Guarded() && !route.Options.RequiresEntitlement()) {
 		return nil
 	}
 	return g.guard(route)
@@ -436,7 +464,7 @@ func Lines(routes []Route) []string {
 			method = "*"
 		}
 		options := route.Options.String()
-		if route.Options.Access > Public && !route.Guarded {
+		if route.Options.Access.Guarded() && !route.Guarded {
 			level := "access=" + route.Options.Access.String()
 			options = strings.Replace(options, level, level+"(handler)", 1)
 		}

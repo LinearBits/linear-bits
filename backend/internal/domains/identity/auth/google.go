@@ -362,9 +362,8 @@ func safeReturnTo(raw string) (string, bool) {
 	return parsed.String(), true
 }
 
-func allowedReturnOrigin(requested string) (string, bool) {
+func allowedReturnOrigin(origins config.Origins, requested string) (string, bool) {
 	allowed := make(map[string]struct{})
-	origins := config.LoadOrigins()
 	appOrigin, appOK := parseWebOriginOrURL(origins.AppURL, false)
 	if appOK {
 		allowed[appOrigin] = struct{}{}

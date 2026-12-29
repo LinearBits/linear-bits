@@ -1,14 +1,26 @@
 package app
 
 import (
+	"context"
+	"io"
 	"log/slog"
+	"os"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
+type localJobsArchive string
+
+func (dir localJobsArchive) Download(_ context.Context, key string) (io.ReadCloser, error) {
+	return os.OpenInRoot(string(dir), key)
+}
+
 func openJobsPrivateWorkspace(cfg config.JobsPrivateWorkspace) jobcontract.PrivateWorkspace {
+	if cfg.LocalDir != "" {
+		return jobcontract.PrivateWorkspace{Store: localJobsArchive(cfg.LocalDir), Email: cfg.Email, Key: cfg.Key}
+	}
 	if cfg.Bucket == "" {
 		return jobcontract.PrivateWorkspace{}
 	}

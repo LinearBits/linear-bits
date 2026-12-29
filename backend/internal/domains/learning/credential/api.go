@@ -125,9 +125,11 @@ func (h *Handler) issuanceAvailable() (int, string) {
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
+	// A public credential is read by anyone holding its unguessable slug.
+	shared := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
 	// Issuing a verified credential is the paid plan's, not saved learning's.
-	paid := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization),
+	paid := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization),
 		httproute.PaidOperation("verified credential issuance requires Pro"))
 	// Problem/track self-issuance. Closes on the `credentials` release flag;
 	// every other credential route (list, revoke, rotate, public verification,
@@ -140,8 +142,8 @@ func (h *Handler) Register(mux httproute.Router) {
 	paid.HandleFunc("POST /api/interviews/{id}/attest", h.handleAttestInterview)
 	free.HandleFunc("POST /api/credentials/{id}/revoke", h.handleRevoke)
 	free.HandleFunc("POST /api/credentials/{id}/rotate-slug", h.handleRotateSlug)
-	free.HandleFunc("GET /api/credentials/public/{slug}", h.handlePublic)
-	free.HandleFunc("GET /api/credentials/public/{slug}/metadata", h.handleTokenMetadata)
+	shared.HandleFunc("GET /api/credentials/public/{slug}", h.handlePublic)
+	shared.HandleFunc("GET /api/credentials/public/{slug}/metadata", h.handleTokenMetadata)
 	mux.HandleFunc("GET /.well-known/linearbits-credential-jwks.json", h.handleJWKS)
 	// The guard words its refusal the way fullAdmin does.
 	admin := httproute.With(mux, httproute.Access(httproute.Staff),

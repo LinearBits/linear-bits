@@ -84,6 +84,26 @@ the account identity, `publishAccountSession` empties the client before any subs
 effects that guard their own request. The rules are in
 [the query layer README](../web/src/platform/api/query/README.md).
 
+#### HTTP client and response validation
+
+`platformFetchResult` (`web/src/platform/api/platformClient.ts`) and the shared client
+(`packages/shared/src/api/client.ts`) take an optional `schema`: anything with `parse(input): T`, which a
+Zod schema already is. A 2xx body that fails it returns a typed failure (`code: 'invalid-response'`,
+`error: INVALID_RESPONSE_ERROR_MESSAGE`) and is reported with the failing paths and issue codes, never the
+values. `createRestEntityApi(fetch, entity, basePath, { schema })` does the same for module entity
+backends and rejects with `EntityResponseError`. Boundary schemas live in
+`packages/shared/src/api/responseSchemas.ts` for `/api/auth/me` and sign-in, `/api/billing/me` and
+`/api/billing/catalog`, and the `/api/progress` and `/api/reviews/due` sync reads. They are key checks, not
+copies of the wire type: list the keys a screen dereferences unguarded, keep unknown keys (`z.looseObject`),
+and the caller receives the original body. `platformAuthRequest` without a schema returns `data: null` for a
+204 instead of inventing `{}`.
+
+Learn has one HTTP client. Games, the Article Studio and the résumé reader call `platformFetchResult`
+(or `platformFetch`), so a 401 reaches the session signal and a 5xx the outage banner on every surface.
+`check:boundaries` runs `web/scripts/gates/check-raw-fetch.mjs`, a shrink-only count per file of raw
+`fetch`/`window.fetch` calls (baseline `web/scripts/lib/rawFetchRatchet.json`); what remains there is the
+client itself, third-party and same-origin asset loads, boot code, and calls not yet migrated.
+
 #### Product surfaces (`src/surfaces`)
 
 A product vertical large enough to own its sub-layers lives under `web/src/surfaces/<domain>/<slice>/`:
@@ -191,7 +211,7 @@ classification the sibling modules share. Within a domain a handler calls a serv
 runs SQL. A dependency is a constructor argument (`New(Deps) (*X, error)`), not a `Set*` method or a
 `db == nil` fallback. State lives on instances, not in package-level mutexes, `sync.Once` or atomics, and a
 response is a struct rather than `map[string]any`. [`layering_test.go`](../backend/internal/archtest/layering_test.go)
-counts each of these per file in a shrink-only baseline; record a drop with `UPDATE_LAYERING_BASELINE=1`. Write
+counts each of these per file in a shrink-only baseline; record a drop with `UPDATE_LAYERING_BASELINE=1`. It also counts `config.Load*()` calls in `internal/domains`: load a section once at boot and inject it. [`package_size_ratchet_test.go`](../backend/internal/archtest/package_size_ratchet_test.go) freezes the packages past 60 production files or 100 `Handler` methods, and [`bare_http_client_ratchet_test.go`](../backend/internal/archtest/bare_http_client_ratchet_test.go) freezes bare `http.Client{}` literals: outbound HTTP is built with `shared/egress` (`egress.NewClient`), which propagates the request id and records per-upstream call metrics in `shared/metrics`. Write
 audit rows with `internal/platform/audit`, not `internal/domains/admin/admin`. Account erasure and export
 rules are the `internal/platform/privacy` registry: each domain declares a `privacy.Plan` for the tables
 it owns in its own `privacy_plan.go`, and `internal/app/privacyplan` registers them in execution order

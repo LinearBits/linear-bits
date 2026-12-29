@@ -131,8 +131,8 @@ func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOptio
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	saved.HandleFunc("GET /api/canvases", h.handleListCanvases)
 	saved.HandleFunc("POST /api/canvases", h.handleCreateCanvas)
 	saved.HandleFunc("GET /api/canvases/{id}", h.handleGetCanvas)

@@ -369,7 +369,7 @@ func (w *deadlineResponseWriter) writeTimeout() {
 	w.Header().Del("Content-Length")
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.ResponseWriter.WriteHeader(http.StatusServiceUnavailable)
-	_, _ = w.ResponseWriter.Write([]byte(httputil.TimeoutErrBody))
+	_, _ = w.ResponseWriter.Write([]byte(httputil.TimeoutErrBody()))
 }
 
 func (w *deadlineResponseWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }

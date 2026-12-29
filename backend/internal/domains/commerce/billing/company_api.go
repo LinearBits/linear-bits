@@ -18,21 +18,25 @@ const companyStripeTimeout = 25 * time.Second
 
 // Register mounts the Enterprise plan's routes.
 func (c *CompanyPlans) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/enterprise/pricing", c.handlePricing)
-	mux.HandleFunc("GET /api/enterprise/company", c.handleCompany)
-	mux.HandleFunc("PATCH /api/enterprise/company", c.handleUpdateCompany)
-	mux.HandleFunc("DELETE /api/enterprise/company", c.handleDiscardCompany)
-	slow := httproute.With(mux, httproute.Timeout(companyStripeTimeout))
+	open := httproute.With(mux, httproute.Access(httproute.Public))
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	slow := httproute.With(mux, httproute.Access(httproute.User), httproute.Timeout(companyStripeTimeout))
+	// The invitation token, not a session, authorises the preview.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	open.HandleFunc("GET /api/enterprise/pricing", c.handlePricing)
+	user.HandleFunc("GET /api/enterprise/company", c.handleCompany)
+	user.HandleFunc("PATCH /api/enterprise/company", c.handleUpdateCompany)
+	user.HandleFunc("DELETE /api/enterprise/company", c.handleDiscardCompany)
 	slow.HandleFunc("POST /api/enterprise/checkout", c.handleCheckout)
 	slow.HandleFunc("POST /api/enterprise/company/seats", c.handleSeats)
 	slow.HandleFunc("POST /api/enterprise/company/portal", c.handlePortal)
-	mux.HandleFunc("POST /api/enterprise/company/invitations", c.handleInvite)
-	mux.HandleFunc("POST /api/enterprise/company/invitations/{id}/resend", c.handleResendInvitation)
-	mux.HandleFunc("DELETE /api/enterprise/company/invitations/{id}", c.handleRevokeInvitation)
-	mux.HandleFunc("PATCH /api/enterprise/company/members/{id}", c.handleUpdateMember)
-	mux.HandleFunc("DELETE /api/enterprise/company/members/{id}", c.handleRemoveMember)
-	mux.HandleFunc("POST /api/enterprise/invitations/preview", c.handlePreviewInvitation)
-	mux.HandleFunc("POST /api/enterprise/invitations/accept", c.handleAcceptInvitation)
+	user.HandleFunc("POST /api/enterprise/company/invitations", c.handleInvite)
+	user.HandleFunc("POST /api/enterprise/company/invitations/{id}/resend", c.handleResendInvitation)
+	user.HandleFunc("DELETE /api/enterprise/company/invitations/{id}", c.handleRevokeInvitation)
+	user.HandleFunc("PATCH /api/enterprise/company/members/{id}", c.handleUpdateMember)
+	user.HandleFunc("DELETE /api/enterprise/company/members/{id}", c.handleRemoveMember)
+	delegated.HandleFunc("POST /api/enterprise/invitations/preview", c.handlePreviewInvitation)
+	user.HandleFunc("POST /api/enterprise/invitations/accept", c.handleAcceptInvitation)
 	c.registerStaffRoutes(httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("forbidden")))
 }
 

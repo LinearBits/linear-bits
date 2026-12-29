@@ -39,6 +39,17 @@ const UNIFIED_ERP_RAIL_EXTRA: ReadonlySet<AppRoute> = new Set(ROUTE_CHROME.unifi
  */
 const HIDDEN_SIDEBAR_ROUTES: ReadonlySet<AppRoute> = new Set(ROUTE_CHROME.hiddenSidebar);
 
+/** Public guest-flow paths under `/erp` that render without site header or search chrome. */
+const ERP_GUEST_PREFIXES = [
+  '/erp/interview',
+  '/erp/workflow/share',
+  '/erp/workflow/shared',
+  '/erp/accept-invite',
+  '/erp/onboarding',
+  '/erp/customer-signup',
+  ...COMPANY_PAGE_PREFIXES,
+] as const;
+
 /** Public marketing and guest-flow paths under `/erp` that render without the app rail. */
 const ERP_PUBLIC_OR_GUEST_PREFIXES = [
   '/erp/site',
@@ -48,18 +59,16 @@ const ERP_PUBLIC_OR_GUEST_PREFIXES = [
   '/erp/pricing',
   '/erp/solutions',
   '/erp/legal',
-  '/erp/interview',
-  '/erp/workflow/share',
-  '/erp/workflow/shared',
-  '/erp/accept-invite',
-  '/erp/onboarding',
-  '/erp/customer-signup',
-  '/erp/stop-emails',
-  ...COMPANY_PAGE_PREFIXES,
+  ...ERP_GUEST_PREFIXES,
 ] as const;
 
 /** The ERP's workflow canvas, where the sidebar hides to 0px + header slide-over drawer. */
 const ERP_HIDDEN_SIDEBAR_PREFIXES = ['/erp/workflow/canvas'] as const;
+
+function isErpGuestPath(pathname: string): boolean {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  return ERP_GUEST_PREFIXES.some((prefix) => clean === prefix || clean.startsWith(`${prefix}/`));
+}
 
 function isErpPublicOrGuestPath(pathname: string, search = ''): boolean {
   const clean = pathname.replace(/\/+$/, '') || '/';
@@ -97,6 +106,8 @@ export function isMemoryStagePath(pathname: string): boolean {
 const readErpPublicPage = () =>
   typeof location !== 'undefined' && isErpPublicOrGuestPath(location.pathname, location.search);
 
+const readErpGuestPage = () => typeof location !== 'undefined' && isErpGuestPath(location.pathname);
+
 const readErpCanvasPage = () =>
   typeof location !== 'undefined' && isErpCanvasPath(location.pathname);
 
@@ -111,6 +122,15 @@ export function useErpPublicPage(route: AppRoute | undefined): boolean {
   return useSyncExternalStore(
     subscribeSharedAppLocation,
     route === 'erp' ? readErpPublicPage : notPublic,
+    notPublic,
+  );
+}
+
+/** True on headerless ERP guest flows (interview link, shared workflow, invite, onboarding, company pages). */
+export function useErpGuestPage(route: AppRoute | undefined): boolean {
+  return useSyncExternalStore(
+    subscribeSharedAppLocation,
+    route === 'erp' ? readErpGuestPage : notPublic,
     notPublic,
   );
 }
@@ -181,6 +201,47 @@ const readJobsPublicPathname = () =>
 const notPublic = () => false;
 const noPathname = () => '';
 
+export function isJobsSharedResumePath(pathname: string): boolean {
+  return jobsPublicSubpath(pathname)?.startsWith('/r/') === true;
+}
+
+function isJobsLandingPathname(
+  pathname: string,
+  auth: ReturnType<typeof useAuthOptional>,
+): boolean {
+  if (pathname === '/jobs/overview') return true;
+  if (pathname === '/jobs') {
+    if (auth == null) return true;
+    const verified =
+      auth.configured && !auth.isAnonymous && (auth.profile != null || Boolean(auth.userId));
+    if (verified) return false;
+    const undecided = auth.loading || auth.authUnavailable || !auth.configured;
+    return !(undecided && readSignedInHint());
+  }
+  return false;
+}
+
+/** True on `/jobs/overview` and signed-out `/jobs`, which render `LandingShell`. */
+export function useJobsLandingPage(route: AppRoute | undefined): boolean {
+  const pathname = useSyncExternalStore(
+    subscribeSharedAppLocation,
+    route === 'jobs' ? readJobsPublicPathname : noPathname,
+    noPathname,
+  );
+  const auth = useAuthOptional();
+  return route === 'jobs' && Boolean(pathname) && isJobsLandingPathname(pathname, auth);
+}
+
+/** True on `/jobs/r/:slug`, an externally shared résumé rendered without site chrome. */
+export function useJobsSharedResumePage(route: AppRoute | undefined): boolean {
+  const pathname = useSyncExternalStore(
+    subscribeSharedAppLocation,
+    route === 'jobs' ? readJobsPublicPathname : noPathname,
+    noPathname,
+  );
+  return route === 'jobs' && Boolean(pathname) && isJobsSharedResumePath(pathname);
+}
+
 /**
  * Whether this is a public Jobs page (a shared résumé, the extension's privacy
  * and support pages, the `/jobs/overview` showcase, or the signed-out `/jobs`
@@ -195,16 +256,7 @@ export function useJobsPublicPage(route: AppRoute | undefined): boolean {
   const auth = useAuthOptional();
   if (route !== 'jobs' || !pathname) return false;
   if (jobsPublicSubpath(pathname) != null) return true;
-  if (pathname === '/jobs/overview') return true;
-  if (pathname === '/jobs') {
-    if (auth == null) return true;
-    const verified =
-      auth.configured && !auth.isAnonymous && (auth.profile != null || Boolean(auth.userId));
-    if (verified) return false;
-    const undecided = auth.loading || auth.authUnavailable || !auth.configured;
-    return !(undecided && readSignedInHint());
-  }
-  return false;
+  return isJobsLandingPathname(pathname, auth);
 }
 
 /**

@@ -475,12 +475,12 @@ func (e *Engine) ResolveProfile(ctx context.Context, p *identitykit.Profile) (*e
 }
 
 // PlanOnlyResolve resolves catalog rules for a plan without per-user grants.
-func PlanOnlyResolve(reg *Registry, planID, subscriptionStatus string) *entitlementkit.Resolved {
-	return PlanOnlyResolveAt(reg, planID, subscriptionStatus, nil, time.Now().UTC())
+func PlanOnlyResolve(ctx context.Context, reg *Registry, planID, subscriptionStatus string) *entitlementkit.Resolved {
+	return PlanOnlyResolveAt(ctx, reg, planID, subscriptionStatus, nil, time.Now().UTC())
 }
 
 // PlanOnlyResolveAt is PlanOnlyResolve with an optional comp period end.
-func PlanOnlyResolveAt(reg *Registry, planID, subscriptionStatus string, periodEnd *time.Time, now time.Time) *entitlementkit.Resolved {
+func PlanOnlyResolveAt(ctx context.Context, reg *Registry, planID, subscriptionStatus string, periodEnd *time.Time, now time.Time) *entitlementkit.Resolved {
 	effective := EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, now)
 	out := &entitlementkit.Resolved{
 		EffectivePlan: effective,
@@ -488,6 +488,6 @@ func PlanOnlyResolveAt(reg *Registry, planID, subscriptionStatus string, periodE
 		Limits:        map[string]int{},
 		Content:       map[string]bool{},
 	}
-	applyRules(context.Background(), reg, out, RuleSourcePlan, effective)
+	applyRules(ctx, reg, out, RuleSourcePlan, effective)
 	return out
 }

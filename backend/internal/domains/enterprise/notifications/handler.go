@@ -145,12 +145,13 @@ func (h *Handler) Register(mux httproute.Router) {
 	if h == nil || mux == nil {
 		return
 	}
-	mux.HandleFunc("GET /api/notifications", h.handleList)
-	mux.HandleFunc("GET /api/notifications/sources", h.handleListSources)
-	mux.HandleFunc("POST /api/notifications/{id}/read", h.handleMarkRead)
-	mux.HandleFunc("POST /api/notifications/read-all", h.handleMarkAllRead)
-	mux.HandleFunc("GET /api/notifications/preferences", h.handleListPreferences)
-	mux.HandleFunc("PUT /api/notifications/preferences", h.handleUpsertPreferences)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/notifications", h.handleList)
+	user.HandleFunc("GET /api/notifications/sources", h.handleListSources)
+	user.HandleFunc("POST /api/notifications/{id}/read", h.handleMarkRead)
+	user.HandleFunc("POST /api/notifications/read-all", h.handleMarkAllRead)
+	user.HandleFunc("GET /api/notifications/preferences", h.handleListPreferences)
+	user.HandleFunc("PUT /api/notifications/preferences", h.handleUpsertPreferences)
 }
 
 func (h *Handler) handleListSources(w http.ResponseWriter, r *http.Request) {

@@ -11,6 +11,21 @@ test('excludes tests, generated files, and pure data/harness catalogs', () => {
   assert.equal(isExcludedFromFileSizeRatchet('lib/run/harness/java.ts'), true);
   assert.equal(isExcludedFromFileSizeRatchet('content/dojo/problem/problemDojoCatalog.ts'), true);
   assert.equal(isExcludedFromFileSizeRatchet('plugins/_generated/courses.ts'), true);
+  assert.equal(
+    isExcludedFromFileSizeRatchet('surfaces/learning/panels/problem/illustrations/javaExamples.ts'),
+    true,
+  );
+  assert.equal(
+    isExcludedFromFileSizeRatchet(
+      'surfaces/learning/panels/problem/illustrations/SequenceIllustration.tsx',
+    ),
+    false,
+  );
+  assert.equal(isExcludedFromFileSizeRatchet('packages/sdk/src/module.ts'), false);
+  assert.equal(
+    isExcludedFromFileSizeRatchet('packages/anim-animations/src/imported/prepManifest.ts'),
+    true,
+  );
   assert.equal(isExcludedFromFileSizeRatchet('App.tsx'), false);
 });
 

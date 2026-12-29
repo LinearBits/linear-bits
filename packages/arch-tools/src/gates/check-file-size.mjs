@@ -17,7 +17,8 @@ export function isExcludedFromFileSizeRatchet(rel, extraPredicates = []) {
     rel.startsWith('lib/run/harness/') ||
     /(?:Data|Catalog|Templates|Presets|Stubs|Profiles)\.ts$/.test(rel) ||
     /(?:^|\/)localAuthor[^/]*\.ts$/.test(rel) ||
-    rel.includes('/illustrations/') ||
+    (rel.includes('/illustrations/') && /(?:Examples|\.data)\.ts$/.test(rel)) ||
+    rel.includes('anim-animations/src/imported/') ||
     rel.endsWith('/MemorySceneSvg.tsx') ||
     rel.endsWith('/DataStructureMemoryScene.tsx') ||
     rel.endsWith('/PatternMemoryTableaus.tsx')
@@ -29,13 +30,23 @@ export function isExcludedFromFileSizeRatchet(rel, extraPredicates = []) {
 
 export function measureProductionFileLines(
   srcDir,
-  { isExcluded = isExcludedFromFileSizeRatchet, skipDirs = ['node_modules', '_generated'] } = {},
+  {
+    isExcluded = isExcludedFromFileSizeRatchet,
+    skipDirs = ['node_modules', '_generated', 'dist'],
+    extraDirs = [],
+  } = {},
 ) {
   const counts = {};
-  for (const file of walkFiles(srcDir, (_path, name) => /\.(ts|tsx)$/.test(name), { skipDirs })) {
-    const rel = relative(srcDir, file).replace(/\\/g, '/');
-    if (isExcluded(rel)) continue;
-    counts[rel] = readFileSync(file, 'utf8').split('\n').length;
+  const scan = (dir, prefix = '', excludeFn = isExcluded) => {
+    for (const file of walkFiles(dir, (_path, name) => /\.(ts|tsx)$/.test(name), { skipDirs })) {
+      const rel = `${prefix}${relative(dir, file).replace(/\\/g, '/')}`;
+      if (excludeFn(rel)) continue;
+      counts[rel] = readFileSync(file, 'utf8').split('\n').length;
+    }
+  };
+  scan(srcDir);
+  for (const extra of extraDirs) {
+    scan(extra.dir, extra.prefix ?? '', extra.isExcluded ?? isExcluded);
   }
   return counts;
 }
@@ -90,6 +101,7 @@ export function evaluateFileSizeRatchet({
 
 export function runFileSizeGate({
   srcDir,
+  extraDirs = [],
   ratchet = {},
   maxLines = 600,
   shrinkThreshold = 20,
@@ -99,7 +111,7 @@ export function runFileSizeGate({
   log = console.log,
   error = console.error,
 }) {
-  const fileLines = measureProductionFileLines(srcDir, { isExcluded });
+  const fileLines = measureProductionFileLines(srcDir, { isExcluded, extraDirs });
 
   if (argv.includes('--print-ratchet')) {
     const entries = Object.entries(fileLines)

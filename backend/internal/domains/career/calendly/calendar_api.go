@@ -74,12 +74,15 @@ func calendarViewOf(p calendarProvider, conn *calendarConnection) calendarConnec
 }
 
 func (h *Handler) registerCalendarRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/calendly/connections", h.handleCalendarConnections)
-	mux.HandleFunc("PATCH /api/calendly/connections/{provider}", h.handleCalendarSettings)
-	mux.HandleFunc("DELETE /api/calendly/connections/{provider}", h.handleCalendarDisconnect)
-	mux.HandleFunc("POST /api/calendly/connections/{provider}/connect", h.handleCalendarConnect)
-	mux.HandleFunc("GET /api/calendly/connections/{provider}/callback", h.handleCalendarCallback)
-	mux.HandleFunc("GET /api/calendly/connections/{provider}/calendars", h.handleCalendarList)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	// The OAuth callback authenticates by its signed state, not the session.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	user.HandleFunc("GET /api/calendly/connections", h.handleCalendarConnections)
+	user.HandleFunc("PATCH /api/calendly/connections/{provider}", h.handleCalendarSettings)
+	user.HandleFunc("DELETE /api/calendly/connections/{provider}", h.handleCalendarDisconnect)
+	user.HandleFunc("POST /api/calendly/connections/{provider}/connect", h.handleCalendarConnect)
+	delegated.HandleFunc("GET /api/calendly/connections/{provider}/callback", h.handleCalendarCallback)
+	user.HandleFunc("GET /api/calendly/connections/{provider}/calendars", h.handleCalendarList)
 }
 
 func (h *Handler) calendarOwner(w http.ResponseWriter, r *http.Request) (string, calendarStore, bool) {

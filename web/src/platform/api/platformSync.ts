@@ -168,7 +168,7 @@ type ReplayScope = 'all' | 'marks';
 interface PlatformSyncDependencies {
   getAudience: () => string;
   getAudienceKey: () => string;
-  platformFetchResult: <T>(path: string, init?: PlatformFetchInit) => Promise<PlatformResult<T>>;
+  platformFetchResult: <T>(path: string, init?: PlatformFetchInit<T>) => Promise<PlatformResult<T>>;
 }
 
 export function createPlatformSync({
@@ -330,7 +330,7 @@ export function createPlatformSync({
 
   async function platformSyncRequest<T>(
     path: string,
-    init: PlatformFetchInit,
+    init: PlatformFetchInit<T>,
   ): Promise<SyncResult> {
     // Over the cap, a normal request that may be cut short by the unload still
     // beats a keepalive request the browser refuses to send at all. Also stash

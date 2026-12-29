@@ -13,15 +13,19 @@ import (
 	"github.com/alexedwards/scs/v2"
 )
 
-func crossSiteCookiesEnabled() bool {
+func crossSiteCookiesEnabled(origins config.Origins) bool {
 	// SameSite=None + Partitioned only when COOKIE_CROSS_SITE is set behind an
 	// origin allowlist. ALLOWED_ORIGINS alone means Lax+Secure so SPAs on
 	// *.linearbits.com sharing the same-origin linearbits.com API get true SSO (no CHIPS).
-	origins := config.LoadOrigins()
+	return origins.AllowedOrigins != "" && origins.CookieCrossSite
+}
+
+// warnIgnoredCrossSiteCookies logs once, at boot, when COOKIE_CROSS_SITE is
+// set without the ALLOWED_ORIGINS allowlist it needs.
+func warnIgnoredCrossSiteCookies(origins config.Origins) {
 	if origins.AllowedOrigins == "" && origins.CookieCrossSite {
 		slog.Warn("auth: COOKIE_CROSS_SITE ignored — set ALLOWED_ORIGINS to enable cross-site cookies safely")
 	}
-	return origins.AllowedOrigins != "" && origins.CookieCrossSite
 }
 
 // isDevHost reports whether a host only ever resolves inside a developer's
@@ -58,11 +62,10 @@ func localHTTPOriginsOnly(raw string) bool {
 	return found
 }
 
-func sessionCookieSecure() bool {
+func sessionCookieSecure(origins config.Origins) bool {
 	if config.IsProduction() {
 		return true
 	}
-	origins := config.LoadOrigins()
 	if origins.AllowedOrigins != "" {
 		return !localHTTPOriginsOnly(origins.AllowedOrigins)
 	}

@@ -112,7 +112,7 @@ type MemoryRoomStudyStore interface {
 // would replace the device's copy with a server set that no longer had them. A
 // learner whose plan lapsed keeps the study history they legitimately made.
 func (h *Handler) registerMemoryRoomStudyRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
 	saved.HandleFunc("GET /api/learning/memory-room-study", h.learnGated(h.handleGetMemoryRoomStudy))
 	saved.HandleFunc("PUT /api/learning/memory-room-study", h.learnGated(h.handlePutMemoryRoomStudy))
 }

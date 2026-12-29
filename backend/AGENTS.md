@@ -22,7 +22,9 @@ A skill marked *local* is ignored by Git, so a fresh clone does not have it. Use
 
 - **Table ownership is enforced.** Every migration table needs a single owner in `db/ownership.yaml`; `internal/archtest/table_ownership_test.go` blocks new cross-owner queries.
 - **Env reads stay in `internal/platform/config`.** `internal/archtest/env_reads_test.go` freezes remaining direct `os.Getenv` / `os.LookupEnv` / `os.Environ` calls.
-- **Constructors, not `Set*` mutators.** `internal/archtest/layering_test.go` ratchets `Set*` setters, `db == nil` fallbacks, package-level mutable state, and `map[string]any` responses.
+- **Constructors, not `Set*` mutators.** `internal/archtest/layering_test.go` ratchets `Set*` setters, `db == nil` fallbacks, package-level mutable state, `map[string]any` responses, and `config.Load*()` calls in `internal/domains` (load once at boot in `internal/app`, inject through the constructor).
+- **Outbound HTTP goes through `shared/egress`.** `egress.NewClient` carries the request id to the upstream and records per-upstream call metrics; `internal/archtest/bare_http_client_ratchet_test.go` freezes the bare `http.Client{}` literals that remain.
+- **God packages are frozen.** `internal/archtest/package_size_ratchet_test.go` caps production files (60) and `Handler` methods (100) per package under `internal/`; the packages already past that may only shrink. Split by capability instead.
 - **Build profiles (`full` vs `oss`).** `LINEARBITS_PROFILE=oss` compiles with `-tags "no_erp ext_study_journal no_jobs"` without sibling checkouts. Keep host imports behind `shared/erpcontract` and `shared/jobcontract`.
 - **SQL is generated from `db/queries/`.** Never hand-edit `sqlc` output; run `sqlc generate` and verify with `make backend-sqlc-diff`.
 - **Privacy registry.** Every domain owning user data registers its `privacy.Plan` in `privacy_plan.go`, wired by `internal/app/privacyplan`.

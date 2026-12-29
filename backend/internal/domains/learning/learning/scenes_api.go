@@ -63,13 +63,17 @@ func ValidateSceneBook() error {
 }
 
 func (h *Handler) registerSceneRoutes(mux, free, saved httproute.Router) {
-	free.HandleFunc("GET /api/learn/scenes", h.learnGated(privateSceneResponse(h.handleGetSceneTopics)))
-	free.HandleFunc("GET /api/learn/scenes/{topicId}", h.learnGated(privateSceneResponse(h.handleGetSceneTopic)))
-	saved.HandleFunc("GET /api/memory-scene-preferences", h.learnGated(h.handleGetMemoryScenePreferences))
-	saved.HandleFunc("PUT /api/memory-scene-preferences", h.learnGated(h.handlePutMemoryScenePreferences))
-	free.HandleFunc("GET /api/content-reactions/{entityType}/{entityId}", h.learnGated(h.handleGetContentReaction))
-	free.HandleFunc("PUT /api/content-reactions/{entityType}/{entityId}", h.learnGated(h.handlePutContentReaction))
-	free.HandleFunc("GET /api/learn/scene-images/{file}", h.learnGated(h.handleGetSceneImage))
+	open := httproute.With(free, httproute.Access(httproute.Public))
+	userSaved := httproute.With(saved, httproute.Access(httproute.User))
+	userFree := httproute.With(free, httproute.Access(httproute.User))
+	delegatedFree := httproute.With(free, httproute.Access(httproute.Delegated))
+	open.HandleFunc("GET /api/learn/scenes", h.learnGated(privateSceneResponse(h.handleGetSceneTopics)))
+	open.HandleFunc("GET /api/learn/scenes/{topicId}", h.learnGated(privateSceneResponse(h.handleGetSceneTopic)))
+	userSaved.HandleFunc("GET /api/memory-scene-preferences", h.learnGated(h.handleGetMemoryScenePreferences))
+	userSaved.HandleFunc("PUT /api/memory-scene-preferences", h.learnGated(h.handlePutMemoryScenePreferences))
+	delegatedFree.HandleFunc("GET /api/content-reactions/{entityType}/{entityId}", h.learnGated(h.handleGetContentReaction))
+	userFree.HandleFunc("PUT /api/content-reactions/{entityType}/{entityId}", h.learnGated(h.handlePutContentReaction))
+	open.HandleFunc("GET /api/learn/scene-images/{file}", h.learnGated(h.handleGetSceneImage))
 	h.registerSceneConsoleRoutes(httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("forbidden")))
 }
 

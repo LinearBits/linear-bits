@@ -144,10 +144,79 @@ func TestWriteJSONReportsAnUnencodableValue(t *testing.T) {
 
 func TestTimeoutErrBodyIsValidProblem(t *testing.T) {
 	var p Problem
-	if err := json.Unmarshal([]byte(TimeoutErrBody), &p); err != nil {
+	if err := json.Unmarshal([]byte(TimeoutErrBody()), &p); err != nil {
 		t.Fatalf("TimeoutErrBody invalid JSON: %v", err)
 	}
 	if p.Status != http.StatusGatewayTimeout || p.Code != "request_timeout" || p.Detail != "request timeout" || p.Error != "request timeout" {
 		t.Fatalf("unexpected TimeoutErrBody: %+v", p)
+	}
+	if want := "https://linearbits.com/errors/request_timeout"; p.Type != want {
+		t.Fatalf("type = %q, want %q", p.Type, want)
+	}
+}
+
+func TestTimeoutErrBodyFollowsConfiguredTypeBaseURL(t *testing.T) {
+	t.Cleanup(func() { ConfigureErrorTypeBaseURL("") })
+	ConfigureErrorTypeBaseURL("https://errors.example.test/v1")
+	var p Problem
+	if err := json.Unmarshal([]byte(TimeoutErrBody()), &p); err != nil {
+		t.Fatalf("TimeoutErrBody invalid JSON: %v", err)
+	}
+	if want := "https://errors.example.test/v1/request_timeout"; p.Type != want {
+		t.Fatalf("type = %q, want %q", p.Type, want)
+	}
+}
+
+func TestWriteErrCarriesTheRequestIDTheMiddlewareSetOnTheResponse(t *testing.T) {
+	rec := httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "req-from-middleware")
+	WriteErr(rec, http.StatusForbidden, "nope")
+
+	var p Problem
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "req-from-middleware" || p.Status != http.StatusForbidden || p.Error != "nope" {
+		t.Fatalf("problem = %+v", p)
+	}
+
+	// An id that is not a safe token is dropped rather than echoed.
+	rec = httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "bad id\nwith newline")
+	WriteErr(rec, http.StatusBadRequest, "bad")
+	p = Problem{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "" {
+		t.Fatalf("unsafe request id echoed: %q", p.RequestID)
+	}
+
+	// The request's own id wins over the response header.
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req = req.WithContext(logging.WithRequestID(req.Context(), "req-ctx"))
+	rec = httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "req-header")
+	WriteErrForRequest(rec, req, http.StatusNotFound, "", "missing")
+	p = Problem{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "req-ctx" {
+		t.Fatalf("request id = %q, want req-ctx", p.RequestID)
+	}
+}
+
+func TestLogAndWriteErrCarriesMiddlewareRequestID(t *testing.T) {
+	rec := httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "req-log-42")
+	LogAndWriteErr(rec, errors.New("boom"), http.StatusInternalServerError, "something failed")
+
+	var p Problem
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "req-log-42" || p.Status != http.StatusInternalServerError || p.Error != "something failed" {
+		t.Fatalf("problem = %+v", p)
 	}
 }

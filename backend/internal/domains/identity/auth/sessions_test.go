@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 )
@@ -347,8 +348,8 @@ func TestCrossSiteCookiesEnabled(t *testing.T) {
 			for k, v := range tt.env {
 				t.Setenv(k, v)
 			}
-			if got := crossSiteCookiesEnabled(); got != tt.expected {
-				t.Fatalf("crossSiteCookiesEnabled() = %v, want %v", got, tt.expected)
+			if got := crossSiteCookiesEnabled(config.LoadOrigins()); got != tt.expected {
+				t.Fatalf("crossSiteCookiesEnabled(config.LoadOrigins()) = %v, want %v", got, tt.expected)
 			}
 		})
 	}
@@ -358,7 +359,7 @@ func TestSessionCookieFlagsCrossSite(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "https://algomove.up.railway.app")
 	t.Setenv("COOKIE_CROSS_SITE", "true")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -379,7 +380,7 @@ func TestSessionCookieFlagsSameSiteProd(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "https://linearpad.linearbits.com,https://linearjob.linearbits.com")
 	t.Setenv("COOKIE_CROSS_SITE", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -402,7 +403,7 @@ func TestSessionCookieFlagsLocalDev(t *testing.T) {
 	t.Setenv("API_PUBLIC_URL", "")
 	t.Setenv("APP_URL", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -425,7 +426,7 @@ func TestSessionCookieSecureForHTTPSPublicURLWithoutAllowlist(t *testing.T) {
 	t.Setenv("API_PUBLIC_URL", "https://api.example.com")
 	t.Setenv("APP_URL", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -440,7 +441,7 @@ func TestSessionCookieFlagsLocalDevWithAllowlist(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "http://localhost:4321,http://127.0.0.1:4329")
 	t.Setenv("COOKIE_CROSS_SITE", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -463,7 +464,7 @@ func TestSessionCookieFlagsLocalDevWithLANOrigin(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "http://localhost:4321,http://127.0.0.1:4329,http://192.168.1.20:4321,http://dev-laptop.local:4321")
 	t.Setenv("COOKIE_CROSS_SITE", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -478,7 +479,7 @@ func TestSessionCookieSecureWhenAllowlistMixesLANAndHTTPS(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "http://192.168.1.20:4321,https://linearpad.linearbits.com")
 	t.Setenv("COOKIE_CROSS_SITE", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}
@@ -496,7 +497,7 @@ func TestSessionCookieSecureInProductionRegardlessOfOrigins(t *testing.T) {
 	t.Setenv("API_PUBLIC_URL", "")
 	t.Setenv("APP_URL", "")
 
-	if !sessionCookieSecure() {
+	if !sessionCookieSecure(config.LoadOrigins()) {
 		t.Fatal("production must set Secure even when the allowlist looks local")
 	}
 }
@@ -505,7 +506,7 @@ func TestSessionCookieSecureForPublicHTTPOrigin(t *testing.T) {
 	t.Setenv("ALLOWED_ORIGINS", "http://linearpad.linearbits.com")
 	t.Setenv("COOKIE_CROSS_SITE", "")
 
-	sm, db, err := newSessionManager("postgres://unused")
+	sm, db, err := newSessionManager("postgres://unused", config.LoadOrigins())
 	if err != nil {
 		t.Fatalf("newSessionManager: %v", err)
 	}

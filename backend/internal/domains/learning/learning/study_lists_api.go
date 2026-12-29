@@ -60,7 +60,7 @@ type StudyListStore interface {
 }
 
 func (h *Handler) registerStudyListRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	free.HandleFunc("GET /api/learning/lists", h.learnGated(h.handleListStudyLists))
 	free.HandleFunc("POST /api/learning/lists", h.learnGated(h.handleCreateStudyList))
 	free.HandleFunc("PATCH /api/learning/lists/{id}", h.learnGated(h.handleUpdateStudyList))

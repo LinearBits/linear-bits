@@ -12,6 +12,7 @@ import {
   hostsLearnPadOnThisOrigin,
   LEARN_PAD_PUBLIC_ORIGIN,
   UNUSABLE_PUBLIC_API_HOSTS,
+  setSchemaFailureReporter,
 } from '@linearbits/shared/api';
 
 /**
@@ -230,6 +231,15 @@ export function reportCrash(error: unknown, context?: ErrorReportContext): void 
   reportError(error, context);
   beacon(error, context);
 }
+
+// The shared HTTP client (billing, admin) has no telemetry of its own; a 2xx body
+// that fails its response schema is reported through this seam.
+setSchemaFailureReporter(({ path, method, status, issues }) =>
+  reportCrash(new Error(`Platform response failed schema: ${method} ${path}`), {
+    where: 'platform-fetch',
+    extra: { path, method, status, issues },
+  }),
+);
 
 /** Test-only: the session counters and the endpoint are module state. */
 export function resetCrashReporterForTests(endpoint?: string): void {

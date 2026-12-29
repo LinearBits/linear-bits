@@ -22,7 +22,7 @@ type RecallDojoProblemLoader interface {
 }
 
 func (h *Handler) registerRecallDojoRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
 	private := func(next http.HandlerFunc) http.HandlerFunc {
 		return func(w http.ResponseWriter, r *http.Request) {
 			setTokenCacheHeaders(w)

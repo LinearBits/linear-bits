@@ -109,6 +109,24 @@ export {
   timeoutSignal,
 } from './request';
 export {
+  INVALID_RESPONSE_CODE,
+  INVALID_RESPONSE_ERROR_MESSAGE,
+  checkResponse,
+  reportSchemaFailure,
+  setSchemaFailureReporter,
+  summarizeSchemaFailure,
+} from './schema';
+export {
+  authSessionResponseSchema,
+  billingCatalogResponseSchema,
+  billingMeResponseSchema,
+  otpChallengeResponseSchema,
+  profileResponseSchema,
+  progressPageResponseSchema,
+  reviewsDueResponseSchema,
+} from './responseSchemas';
+export type { ResponseSchema, SchemaCheck, SchemaFailureReport } from './schema';
+export {
   publishSessionUnauthorized,
   resetSessionSignalForTests,
   subscribeSessionUnauthorized,
@@ -122,7 +140,7 @@ export {
   requireWriteDocument,
   resetPlatformConfiguredCache,
 } from './client';
-export type { FetchResult } from './client';
+export type { FetchResult, SchemaRequestInit } from './client';
 export {
   archiveBrowseCategory,
   archiveCourse,

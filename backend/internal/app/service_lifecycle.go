@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
 )
 
@@ -26,6 +27,16 @@ func (s *Service) MountInternalAPI(outer *http.ServeMux) {
 		return
 	}
 	s.internalAPI.Mount(outer)
+}
+
+// StatusCounter is the counter the HTTP transport records every response into
+// and the ops alert worker reads. Nil on a nil Service (no database): the
+// counter's middleware is then a pass-through.
+func (s *Service) StatusCounter() *observability.StatusCounter {
+	if s == nil {
+		return nil
+	}
+	return s.statusCounter
 }
 
 // InternalAPIEnabled reports whether serviceauth-guarded /api/internal/v1/* routes are mounted.

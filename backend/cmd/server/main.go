@@ -25,6 +25,7 @@ import (
 	httptransport "github.com/LinearBits/linear-bits/internal/transport/http"
 	"github.com/LinearBits/linear-bits/realtime/hub"
 	"github.com/LinearBits/linear-bits/shared/logging"
+	"github.com/LinearBits/linear-bits/shared/metrics"
 	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
@@ -83,6 +84,10 @@ func run() error {
 	// takes its settings from cfg.
 	cfg, err := bootConfig()
 	if err != nil {
+		slog.Error("invalid configuration", "error", err)
+		return err
+	}
+	if err := cfg.Ops.Validate(); err != nil {
 		slog.Error("invalid configuration", "error", err)
 		return err
 	}
@@ -182,7 +187,13 @@ func run() error {
 	}
 
 	wsHub := hub.NewWithMaxRooms(cfg.MaxRooms)
-	handler := httptransport.HandlerWithMedia(wsHub, api, cfg, outerWrap, mediaCfg, mediaStore)
+	// Outermost, so the RED metrics time the whole stack and see the responses
+	// the inner middlewares answer themselves. /metrics is served by the ops
+	// listener below, never by this handler.
+	handler := observability.NewHTTPMetrics(metrics.Default()).Middleware(
+		httptransport.HandlerWithMedia(wsHub, api, cfg, outerWrap, mediaCfg, mediaStore))
+	waitOps := startOpsListener(rootCtx, stopCtx, cfg.Ops, metrics.Default())
+	defer waitOps()
 	srv := newHTTPServer(*addr, handler)
 
 	err = serve(rootCtx, stopCtx, srv, srv.ListenAndServe)

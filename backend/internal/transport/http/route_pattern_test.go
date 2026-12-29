@@ -16,7 +16,7 @@ func TestOuterRoutesReachTheLogAndPanicReportWithTheirPattern(t *testing.T) {
 		w.WriteHeader(http.StatusBadGateway)
 	})
 	mux.HandleFunc("GET /boom", func(http.ResponseWriter, *http.Request) { panic("boom") })
-	stack := observability.DefaultStatusCounter.Middleware(recordRoutePattern(mux))
+	stack := (&observability.StatusCounter{}).Middleware(recordRoutePattern(mux))
 
 	for path, want := range map[string]string{
 		"/v1/files/tenant/a.pdf": "GET /v1/files/{key...}",

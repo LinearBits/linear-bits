@@ -454,11 +454,20 @@ describe('large learner-state pagination', () => {
       before: updatedAt,
       beforeId: 'raw-a',
     });
-    expect(platformFetchResult).toHaveBeenNthCalledWith(1, `${testCase.path}?limit=1500`);
-    expect(platformFetchResult).toHaveBeenNthCalledWith(2, `${testCase.path}?${cursor.toString()}`);
+    expect(platformFetchResult).toHaveBeenNthCalledWith(
+      1,
+      `${testCase.path}?limit=1500`,
+      expect.any(Object),
+    );
+    expect(platformFetchResult).toHaveBeenNthCalledWith(
+      2,
+      `${testCase.path}?${cursor.toString()}`,
+      expect.any(Object),
+    );
     expect(platformFetchResult).toHaveBeenNthCalledWith(
       3,
       `${testCase.path}?${nextCursor.toString()}`,
+      expect.any(Object),
     );
   });
 
@@ -480,7 +489,11 @@ describe('large learner-state pagination', () => {
       data: [{ problemId: 'legacy-row' }],
     });
     const cursor = new URLSearchParams({ limit: '1500', before: updatedAt });
-    expect(platformFetchResult).toHaveBeenNthCalledWith(2, `/api/progress?${cursor.toString()}`);
+    expect(platformFetchResult).toHaveBeenNthCalledWith(
+      2,
+      `/api/progress?${cursor.toString()}`,
+      expect.any(Object),
+    );
   });
 
   it('continues through a filtered mistake page within the two-page window budget', async () => {
@@ -518,10 +531,15 @@ describe('large learner-state pagination', () => {
       ok: true,
       data: [{ id: 'visible-b' }],
     });
-    expect(platformFetchResult).toHaveBeenNthCalledWith(1, '/api/progress/mistakes?limit=2');
+    expect(platformFetchResult).toHaveBeenNthCalledWith(
+      1,
+      '/api/progress/mistakes?limit=2',
+      expect.any(Object),
+    );
     expect(platformFetchResult).toHaveBeenNthCalledWith(
       2,
       `/api/progress/mistakes?${new URLSearchParams({ limit: '2', before: createdAt, beforeId: 'raw-c' }).toString()}`,
+      expect.any(Object),
     );
     expect(platformFetchResult).toHaveBeenCalledTimes(2);
   });
@@ -552,6 +570,7 @@ describe('large learner-state pagination', () => {
     expect(platformFetchResult).toHaveBeenNthCalledWith(
       2,
       `/api/progress/mistakes?${new URLSearchParams({ limit: '2', before: createdAt }).toString()}`,
+      expect.any(Object),
     );
   });
 

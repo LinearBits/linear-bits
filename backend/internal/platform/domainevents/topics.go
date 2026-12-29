@@ -103,3 +103,17 @@ var (
 	// ERPDomainEvent fires when the embedded Linear ERP domain bus publishes an event.
 	ERPDomainEvent = NewTopic[ERPDomainEventPayload]("erp.domain_event")
 )
+
+// DurableTopics are the core topics a business process depends on, so they are
+// published with PublishDurable and relayed at-least-once by the Outbox. The
+// rest stay best-effort: AttemptRecorded and ProblemVerified are high-volume
+// signals a subscriber can rebuild from the database, BookingChanged has its
+// own transactional outbox in the scheduling module, and ERPDomainEvent is
+// forwarded from a bus that is itself durable.
+func DurableTopics(o *Outbox) {
+	RegisterDurable(o, AccountCreated)
+	RegisterDurable(o, CredentialIssued)
+	RegisterDurable(o, TicketReplied)
+	RegisterDurable(o, LessonCompleted)
+	RegisterDurable(o, CourseCompleted)
+}

@@ -476,8 +476,8 @@ func (h *Handler) handlePatchLearnerAssignment(w http.ResponseWriter, r *http.Re
 // coaching_release_flags_test.go walks this function and fails on a route that
 // is in neither list.
 func (h *Handler) registerCoachingRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	free.HandleFunc("GET /api/coaching/educators", h.learnGated(privateCoachingRead(h.handleGetEligibleEducators)))
 	free.HandleFunc("GET /api/coaching/sharing", h.learnGated(privateCoachingRead(h.handleGetCoachingShares)))
 	saved.HandleFunc("PUT /api/coaching/sharing/{educatorId}", h.learnGated(h.handlePutCoachingShare))

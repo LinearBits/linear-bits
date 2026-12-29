@@ -116,7 +116,7 @@ func parseLearnerZone(raw string) (*time.Location, bool) {
 }
 
 func (h *Handler) registerActivityDayRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	// Deliberately under /api/learning/activity/…, not /api/activity: the
 	// latter is the Pro-only activity FEED, which declares personalization.
 	// These two are telemetry about the account, not data served back to it.

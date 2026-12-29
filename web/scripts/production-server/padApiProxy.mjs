@@ -276,14 +276,14 @@ export function proxyPadApiRequest(
  * (backend/internal/transport/http/server.go), the embedded collab relay at
  * `/collab` and below (backend/internal/domains/collab/collabrelay), and the embedded ERP's
  * realtime socket at exactly `/api/v1/ws` (backend/internal/domains/enterprise/erpbridge, which
- * keeps ERP's own cookie and Origin checks on the upgrade). Nothing else on
- * this origin speaks WebSocket, so nothing else may reach the private network
- * that way.
+ * keeps ERP's own cookie and Origin checks on the upgrade). Interview rooms
+ * use the public canvas socket with a 64-character guest token.
  */
 export function isPadApiUpgradePath(pathname) {
   return (
     pathname === '/ws' ||
     pathname === '/api/v1/ws' ||
+    /^\/api\/v1\/public\/interview-canvas\/[a-f0-9]{64}\/ws$/.test(pathname) ||
     pathname === '/collab' ||
     pathname.startsWith('/collab/')
   );

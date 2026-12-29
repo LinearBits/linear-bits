@@ -86,8 +86,8 @@ type CompanyLoopStore interface {
 }
 
 func (h *Handler) registerCompanyLoopRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Delegated))
+	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization), httproute.Access(httproute.User))
 	free.HandleFunc("GET /api/learning/company-loops", h.learnGated(h.handleGetCompanyLoops))
 	saved.HandleFunc("PUT /api/learning/company-loops/{companyId}/progress", h.learnGated(h.handlePutCompanyLoopProgress))
 }

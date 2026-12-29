@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Data Block Components
  * Table, Progress, Metrics blocks
@@ -59,7 +58,7 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const addRow = () => {
     commitProps((curr, currRows) => {
-      const cols = currRows[0].length;
+      const cols = currRows[0]?.length ?? 1;
       return { ...curr, rows: [...currRows, Array(cols).fill('')] };
     });
   };
@@ -80,7 +79,7 @@ export const TableBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const deleteCol = (index: number) => {
     commitProps((curr, currRows) => {
-      if (currRows[0].length <= 1) return curr;
+      if ((currRows[0]?.length ?? 0) <= 1) return curr;
       return {
         ...curr,
         rows: currRows.map((row: string[]) => row.filter((_: string, i: number) => i !== index)),
@@ -291,7 +290,7 @@ export const MetricsBlock = ({ block, onUpdate }: BlockComponentProps) => {
         style={{ gridTemplateColumns: `repeat(${Math.min(metrics.length, 4)}, 1fr)` }}
       >
         {(metrics as Record<string, string>[]).map((metric, i) => {
-          const Icon = iconMap[metric.icon] || BarChart3Icon;
+          const Icon = (metric.icon ? iconMap[metric.icon] : undefined) || BarChart3Icon;
           const isPositive = metric.change?.startsWith('+');
 
           return (

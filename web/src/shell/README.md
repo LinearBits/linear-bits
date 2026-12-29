@@ -20,7 +20,13 @@ the place and lists the destinations: the brand, one Start button, and icon butt
 collaboration, the AI coach and notifications beside the account. It has no workspace label,
 launcher, theme switch or GitHub link; the last two are in Help & Support, and the theme is in the
 account menu as well. Where a page hides the rail and has no Back button, the header shows a
-`Tech Prep / <page>` breadcrumb instead.
+`Tech Prep / <page>` breadcrumb instead. Learn's horizontal nav pills (`AppHeaderNav`) and global
+mobile drawer render only when `productMode === 'learn'`; `AppHeader` is not mounted on `/` or
+`/home` (`LandingShell`), `/jobs/overview` or signed-out `/jobs` (`LandingShell`), shared
+résumés (`/jobs/r/:slug`), company customer pages (including `/erp/stop-emails`), or ERP public
+and guest flows (which render either `LandingShell` or headerless `PublicSiteFrame` /
+`CompanyPage`). `WorkspaceFallbackNavigation`, guest account-menu copy, Help support actions, and
+app-level overlays follow the same mode and external-page boundaries.
 
 `HeaderQuickActions` offers what to do next in the current app and the focus timer. In Tech Prep it
 is one split button (`HeaderStartMenu`): the best next step (resume, else due reviews, else a random

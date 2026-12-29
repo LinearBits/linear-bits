@@ -11,11 +11,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
 )
 
-var defaultRevokeClient = &http.Client{Timeout: relayRevokeTimeout}
+var defaultRevokeClient = egress.NewClient(egress.Options{Name: "collab_relay_revoke", Timeout: relayRevokeTimeout})
 
 // RevokeDocument asks the relay to re-check every live connection to doc now.
 // Its sweep runs once a minute, so an ended interview, a kick, a lock or a

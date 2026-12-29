@@ -1,10 +1,8 @@
-// @ts-nocheck
 /**
  * Advanced Block Components
  * Kanban, Database, AvatarGroup blocks
  */
 
-import React from 'react';
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '../ui/table';
 import type { Block } from '../types';
@@ -410,7 +408,7 @@ export const AvatarGroupBlock = ({ block, onUpdate }: AvatarGroupBlockProps) => 
       'bg-orange-500',
       'bg-teal-500',
     ];
-    return colors[Math.floor(Math.random() * colors.length)];
+    return colors[Math.floor(Math.random() * colors.length)] ?? 'bg-blue-500';
   };
 
   const addAvatar = () => {

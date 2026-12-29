@@ -49,7 +49,7 @@ const maxTokenSpendReqBytes = 1 << 12
 // release_flags_test.go (TestTokenUnlocksFreezesSpendingNotHoldings) pins both
 // sides.
 func (h *Handler) registerTokenRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	free.HandleFunc("GET /api/learning/tokens", h.learnGated(h.handleTokenState))
 	free.HandleFunc("POST /api/learning/tokens/spend", h.learnGated(h.handleTokenSpend))
 }
@@ -307,7 +307,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 			"cost":    result.Cost,
 			"balance": result.Balance,
 			"min_plan": minPlanFor(
-				h.engine, entitlementkit.FlagPremiumContent),
+				r.Context(), h.engine, entitlementkit.FlagPremiumContent),
 		}
 		if !result.PeriodEnd.IsZero() {
 			body["period_end"] = result.PeriodEnd

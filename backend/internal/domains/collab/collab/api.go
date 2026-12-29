@@ -144,10 +144,14 @@ func (h *Handler) interviewCollabEnabled(ctx context.Context) bool {
 // answer from roomAccess, so the live answer is the token's `ro` brought up to
 // date; the relay keeps the token's `ro` only while it cannot get one.
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("POST /api/collab/token", h.handleMintToken)
-	mux.HandleFunc("POST /api/collab/authz", h.handleRelayAuthz)
-	mux.HandleFunc("POST /api/collab/rooms/{code}/close", h.handleCloseRoom(true))
-	mux.HandleFunc("POST /api/collab/rooms/{code}/reopen", h.handleCloseRoom(false))
+	// An anonymous guest holding an interview invite may mint a token, so the
+	// token route takes any session; the handler decides what a guest may open.
+	httproute.With(mux, httproute.Access(httproute.Guest)).HandleFunc("POST /api/collab/token", h.handleMintToken)
+	// The relay proves itself with the shared X-Collab-Secret, not a session.
+	httproute.With(mux, httproute.Access(httproute.Delegated)).HandleFunc("POST /api/collab/authz", h.handleRelayAuthz)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("POST /api/collab/rooms/{code}/close", h.handleCloseRoom(true))
+	user.HandleFunc("POST /api/collab/rooms/{code}/reopen", h.handleCloseRoom(false))
 }
 
 // handleRelayAuthz answers the Hocuspocus relay's periodic re-check for one live

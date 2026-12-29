@@ -13,11 +13,11 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mcp"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
 // Deps supplies all host dependencies required to construct the MCP Handler.
@@ -117,7 +117,10 @@ func (h *Handler) Service() *Service { return h.svc }
 // Register mounts all MCP, OAuth, PAT, External Server Hub, Playground, and Audit routes.
 func (h *Handler) Register(mux httproute.Router) {
 	routes := httproute.With(mux, httproute.Free())
-	fixedTimeout := httproute.With(mux, httproute.Free(), httproute.Timeout(30*time.Second))
+	open := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Public))
+	delegated := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Delegated))
+	user := httproute.With(mux, httproute.Free(), httproute.Access(httproute.User))
+	fixedTimeout := httproute.With(mux, httproute.Free(), httproute.Access(httproute.User), httproute.Timeout(30*time.Second))
 
 	// Public OAuth discovery, MCP Server Card, Registry Auth & token lifecycle
 	routes.HandleFunc("GET /.well-known/oauth-protected-resource", h.handleProtectedResourceMetadata)
@@ -128,40 +131,40 @@ func (h *Handler) Register(mux httproute.Router) {
 	routes.HandleFunc("GET /.well-known/mcp/server-card.json", h.handleServerCard)
 	routes.HandleFunc("GET /.well-known/mcp.json", h.handleServerCard)
 	routes.HandleFunc("GET /.well-known/mcp-registry-auth", h.handleRegistryAuth)
-	routes.HandleFunc("POST /api/oauth/register", h.handleOAuthRegister)
-	routes.HandleFunc("POST /api/oauth/token", h.handleOAuthToken)
-	routes.HandleFunc("POST /api/oauth/revoke", h.handleOAuthRevoke)
+	open.HandleFunc("POST /api/oauth/register", h.handleOAuthRegister)
+	delegated.HandleFunc("POST /api/oauth/token", h.handleOAuthToken)
+	delegated.HandleFunc("POST /api/oauth/revoke", h.handleOAuthRevoke)
 
 	// Streamable HTTP MCP server endpoint (bearer-authenticated per request)
-	routes.HandleFunc("POST /api/mcp", h.handleMCP)
-	routes.HandleFunc("GET /api/mcp", h.handleMCPMethodNotAllowed)
-	routes.HandleFunc("DELETE /api/mcp", h.handleMCPMethodNotAllowed)
+	delegated.HandleFunc("POST /api/mcp", h.handleMCP)
+	open.HandleFunc("GET /api/mcp", h.handleMCPMethodNotAllowed)
+	open.HandleFunc("DELETE /api/mcp", h.handleMCPMethodNotAllowed)
 
 	// OAuth consent & connected apps (canonical + query-param forms for CIMD URLs)
-	routes.HandleFunc("GET /api/mcp/oauth/client", h.handleOAuthClientInfo)
-	routes.HandleFunc("GET /api/mcp/oauth/clients/{id}", h.handleOAuthClientInfo)
+	user.HandleFunc("GET /api/mcp/oauth/client", h.handleOAuthClientInfo)
+	user.HandleFunc("GET /api/mcp/oauth/clients/{id}", h.handleOAuthClientInfo)
 	fixedTimeout.HandleFunc("POST /api/mcp/oauth/authorize", h.handleOAuthAuthorize)
-	routes.HandleFunc("GET /api/mcp/connected-apps", h.handleListConnectedApps)
-	routes.HandleFunc("DELETE /api/mcp/connected-apps", h.handleRevokeConnectedApp)
-	routes.HandleFunc("DELETE /api/mcp/connected-apps/{id}", h.handleRevokeConnectedApp)
+	user.HandleFunc("GET /api/mcp/connected-apps", h.handleListConnectedApps)
+	user.HandleFunc("DELETE /api/mcp/connected-apps", h.handleRevokeConnectedApp)
+	user.HandleFunc("DELETE /api/mcp/connected-apps/{id}", h.handleRevokeConnectedApp)
 
 	// Personal Access Tokens
-	routes.HandleFunc("GET /api/mcp/tokens", h.handleListPersonalTokens)
-	routes.HandleFunc("POST /api/mcp/tokens", h.handleCreatePersonalToken)
-	routes.HandleFunc("DELETE /api/mcp/tokens/{id}", h.handleRevokePersonalToken)
+	user.HandleFunc("GET /api/mcp/tokens", h.handleListPersonalTokens)
+	user.HandleFunc("POST /api/mcp/tokens", h.handleCreatePersonalToken)
+	user.HandleFunc("DELETE /api/mcp/tokens/{id}", h.handleRevokePersonalToken)
 
 	// Hub overview, External MCP servers, Playground & Audit log
-	routes.HandleFunc("GET /api/mcp/overview", h.handleOverview)
-	routes.HandleFunc("GET /api/mcp/servers", h.handleListExternalServers)
+	user.HandleFunc("GET /api/mcp/overview", h.handleOverview)
+	user.HandleFunc("GET /api/mcp/servers", h.handleListExternalServers)
 	fixedTimeout.HandleFunc("POST /api/mcp/servers", h.handleCreateExternalServer)
-	routes.HandleFunc("PATCH /api/mcp/servers/{id}", h.handleUpdateExternalServer)
-	routes.HandleFunc("POST /api/mcp/servers/{id}/sync", h.handleSyncExternalServer)
-	routes.HandleFunc("DELETE /api/mcp/servers/{id}", h.handleDeleteExternalServer)
-	routes.HandleFunc("GET /api/mcp/playground/catalog", h.handlePlaygroundCatalog)
+	user.HandleFunc("PATCH /api/mcp/servers/{id}", h.handleUpdateExternalServer)
+	user.HandleFunc("POST /api/mcp/servers/{id}/sync", h.handleSyncExternalServer)
+	user.HandleFunc("DELETE /api/mcp/servers/{id}", h.handleDeleteExternalServer)
+	user.HandleFunc("GET /api/mcp/playground/catalog", h.handlePlaygroundCatalog)
 	fixedTimeout.HandleFunc("POST /api/mcp/playground/call", h.handlePlaygroundCall)
 	fixedTimeout.HandleFunc("POST /api/mcp/playground/resource", h.handlePlaygroundReadResource)
 	fixedTimeout.HandleFunc("POST /api/mcp/playground/prompt", h.handlePlaygroundGetPrompt)
-	routes.HandleFunc("GET /api/mcp/audit", h.handleListAuditLogs)
+	user.HandleFunc("GET /api/mcp/audit", h.handleListAuditLogs)
 }
 
 func (h *Handler) apiBaseURL(r *http.Request) string {

@@ -169,8 +169,9 @@ func loopbackHost(host string) bool {
 
 func (h *Handler) registerEngagementRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
-	mux.HandleFunc("POST /api/engagement/events", h.handleRecordEngagement)
-	mux.HandleFunc("POST /api/engagement/events/batch", h.handleRecordEngagementBatch)
+	guest := httproute.With(mux, httproute.Access(httproute.Guest))
+	guest.HandleFunc("POST /api/engagement/events", h.handleRecordEngagement)
+	guest.HandleFunc("POST /api/engagement/events/batch", h.handleRecordEngagementBatch)
 	admin.HandleFunc("GET /api/admin/engagement", h.handleEngagementReport)
 	h.registerFeedbackDigestRoutes(admin)
 	h.registerProductUpdateRoutes(admin)

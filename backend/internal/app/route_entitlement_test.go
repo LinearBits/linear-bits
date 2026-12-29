@@ -221,7 +221,10 @@ func TestRoutesSeparateSavedStateFromFreePractice(t *testing.T) {
 			Entitlement: entitlementkit.FlagPersonalization, Waiver: profile.FreeSettingsWaiver}},
 		{http.MethodPut, "/api/notes", httproute.Options{Entitlement: entitlementkit.FlagPersonalization}},
 	} {
-		if got := routeServing(t, routes, mux, tc.method, tc.path).Options; got != tc.want {
+		got := routeServing(t, routes, mux, tc.method, tc.path).Options
+		// Who may call the route is the access rule's to check, not this test's.
+		got.Access = httproute.AccessUndeclared
+		if got != tc.want {
 			t.Errorf("%s %s declares %+v, want %+v", tc.method, tc.path, got, tc.want)
 		}
 	}

@@ -160,7 +160,7 @@ func HandlerWithMedia(
 	if outerWrap != nil {
 		root = outerWrap(root)
 	}
-	coreGlobal := requestLoggerWithDeferredID(api.InternalAPIEnabled(), recoverPanic(observability.DefaultStatusCounter.Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root)))))
+	coreGlobal := requestLoggerWithDeferredID(api.InternalAPIEnabled(), recoverPanic(api.StatusCounter().Middleware(observability.Middleware(securityHeaders(cfg.TrustsForwardedProto(), root)))))
 	untrustedReqID := logging.RequestIDMiddleware(false)(coreGlobal)
 	return policy.uploadReadDeadline(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if api.InternalAPIEnabled() && isInternalAPIPath(r.URL.Path) {

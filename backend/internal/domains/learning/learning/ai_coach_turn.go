@@ -95,7 +95,7 @@ func (h *Handler) handleSendAICoachMessage(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if limitReached {
-		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine,
+		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(ctx, h.engine,
 			entitlementkit.Allowance{Key: entitlementkit.MeterAIRequests, Period: h.engine.MeterAllowancePeriod(ctx, entitlementkit.MeterAIRequests)}, ""))
 		return
 	}

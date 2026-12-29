@@ -102,8 +102,8 @@ func NewHandler(repo Store, auth identitykit.Authenticator, opts ...HandlerOptio
 //
 // release_flags_test.go pins both sides against Register.
 func (h *Handler) Register(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	saved.HandleFunc("GET /api/problem-canvases", h.handleList)
 	saved.HandleFunc("GET /api/problem-canvases/{itemId}", h.handleGet)
 	saved.HandleFunc("PUT /api/problem-canvases/{itemId}", h.handlePut)

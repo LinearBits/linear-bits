@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useState, useRef, useEffect, useCallback } from 'react';
 import type { SlashMenuPosition } from '../types';
 import { createAnimationFrameScheduler } from '../internal/animationFrameScheduler';
@@ -259,8 +258,9 @@ export function useSlashMenu(
       if (e.key === 'Enter') {
         e.preventDefault();
         e.stopPropagation();
-        if (filtered[current.index]) {
-          applySlashCommand(filtered[current.index]);
+        const selected = filtered[current.index];
+        if (selected) {
+          applySlashCommand(selected);
         }
         return;
       }

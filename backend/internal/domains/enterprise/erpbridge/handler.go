@@ -345,20 +345,23 @@ func (h *Handler) Register(mux httproute.Router) {
 	if h == nil || mux == nil {
 		return
 	}
-	mux.HandleFunc("GET /api/erp/status", h.handleStatus)
-	mux.HandleFunc("GET /api/erp/host-context", h.handleHostContext)
-	mux.HandleFunc("GET /api/erp/workspaces", h.handleListWorkspaces)
-	mux.HandleFunc("POST /api/erp/workspaces", h.handleProvisionWorkspace)
-	mux.HandleFunc("POST /api/erp/workspaces/restore", h.handleRestoreWorkspace)
-	mux.HandleFunc("POST /api/erp/invitations/accept", h.handleAcceptInvitation)
-	mux.HandleFunc("GET /api/erp/invitations/by-token", h.handleInvitationByToken)
-	mux.HandleFunc("POST /api/erp/invitations/accept-token", h.handleAcceptInvitationToken)
+	open := httproute.With(mux, httproute.Access(httproute.Public))
+	guest := httproute.With(mux, httproute.Access(httproute.Guest))
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	open.HandleFunc("GET /api/erp/status", h.handleStatus)
+	open.HandleFunc("GET /api/erp/host-context", h.handleHostContext)
+	user.HandleFunc("GET /api/erp/workspaces", h.handleListWorkspaces)
+	user.HandleFunc("POST /api/erp/workspaces", h.handleProvisionWorkspace)
+	user.HandleFunc("POST /api/erp/workspaces/restore", h.handleRestoreWorkspace)
+	user.HandleFunc("POST /api/erp/invitations/accept", h.handleAcceptInvitation)
+	user.HandleFunc("GET /api/erp/invitations/by-token", h.handleInvitationByToken)
+	user.HandleFunc("POST /api/erp/invitations/accept-token", h.handleAcceptInvitationToken)
 	httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("ERP platform console access required")).
 		HandleFunc("GET /api/erp/admin/overview", h.handleAdminOverview)
 	httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("user or ERP platform console access required")).
 		HandleFunc("GET /api/erp/admin/users/{profileId}/workspaces", h.handleAdminUserWorkspaces)
-	mux.HandleFunc("POST /api/erp/training/learn-courses", h.handleImportLearnCourses)
-	mux.HandleFunc("GET /api/erp/certifications", h.handleListCertifications)
+	user.HandleFunc("POST /api/erp/training/learn-courses", h.handleImportLearnCourses)
+	guest.HandleFunc("GET /api/erp/certifications", h.handleListCertifications)
 }
 
 func (h *Handler) erpFlagOn(ctx context.Context) bool {

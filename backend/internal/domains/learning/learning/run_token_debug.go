@@ -41,7 +41,7 @@ func (h *Handler) spendDebugTrace(w http.ResponseWriter, r *http.Request, p *ide
 			Reason:  "pro_required",
 			Action:  action,
 			Feature: entitlementkit.FlagDebugTrace,
-			MinPlan: minPlanFor(h.engine, entitlementkit.FlagDebugTrace),
+			MinPlan: minPlanFor(r.Context(), h.engine, entitlementkit.FlagDebugTrace),
 		})
 		return RunQuota{}, nil, false
 	} else if code != 0 {
@@ -62,7 +62,7 @@ func (h *Handler) spendDebugTrace(w http.ResponseWriter, r *http.Request, p *ide
 		}, p, true
 	}
 	if known && (allowance.Limit > 0 || hasExecution) {
-		body := entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagDebugTrace)
+		body := entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, entitlementkit.FlagDebugTrace)
 		body["action"] = action
 		httputil.WriteJSON(w, http.StatusPaymentRequired, body)
 		return RunQuota{}, nil, false

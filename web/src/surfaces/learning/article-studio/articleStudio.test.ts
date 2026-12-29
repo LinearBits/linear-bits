@@ -232,7 +232,9 @@ describe('markdown fence/directive parsing and revision-0 document deletion', ()
       }
       return new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } });
     });
+    // The list read still goes through `window.fetch` (articleStudioQueries); writes use global fetch.
     vi.stubGlobal('window', { ...(origWindow ?? {}), fetch: mockFetch });
+    vi.stubGlobal('fetch', mockFetch);
     try {
       await loadMemberCreativeDocuments('acct-rev0', 'article');
       await expect(

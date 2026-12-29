@@ -114,7 +114,7 @@ func (h *Handler) AddModuleSearcher(searcher ModuleSearcher) {
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/search", h.handleSearch)
+	httproute.With(mux, httproute.Access(httproute.User)).HandleFunc("GET /api/search", h.handleSearch)
 }
 
 func requireSignedIn(p *identitykit.Profile) (int, string) {

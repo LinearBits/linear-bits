@@ -144,7 +144,7 @@ func (h *Handler) handleAdminRevokeCredential(w http.ResponseWriter, r *http.Req
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "credential revocation failed")
 	default:
 		if h.events != nil && row != nil {
-			domainevents.Publish(h.events, domainevents.CredentialIssued, row.ProfileID, domainevents.CredentialIssuedPayload{
+			_ = domainevents.PublishDurable(r.Context(), h.events, domainevents.CredentialIssued, row.ProfileID, domainevents.CredentialIssuedPayload{
 				CredentialID: row.ID,
 				SubjectKind:  row.SubjectKind,
 				SubjectID:    row.SubjectID,

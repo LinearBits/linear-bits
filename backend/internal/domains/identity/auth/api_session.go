@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
@@ -33,6 +34,7 @@ const sessionEpochKey = "session_epoch"
 // issued before this key existed carry none and read as stale, which only asks
 // the person to sign in again.
 const sessionSignedInAtKey = "signed_in_at"
+const sessionSignedInAtMicrosKey = "signed_in_at_us"
 
 func (s *Handler) handleGuest(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
@@ -377,7 +379,7 @@ func (s *Handler) SessionContextMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error) {
+func newSessionManager(databaseURL string, origins config.Origins) (*scs.SessionManager, *sql.DB, error) {
 	db, err := openSessionDB(databaseURL)
 	if err != nil {
 		return nil, nil, err
@@ -389,7 +391,7 @@ func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error)
 	sm.IdleTimeout = 0
 	sm.Cookie.Name = SessionCookieName
 	sm.Cookie.HttpOnly = true
-	if crossSiteCookiesEnabled() {
+	if crossSiteCookiesEnabled(origins) {
 		sm.Cookie.SameSite = http.SameSiteNoneMode
 		sm.Cookie.Secure = true
 		// CHIPS: without Partitioned, Chrome/Safari drop the cookie on
@@ -398,7 +400,7 @@ func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error)
 		sm.Cookie.Partitioned = true
 	} else {
 		sm.Cookie.SameSite = http.SameSiteLaxMode
-		sm.Cookie.Secure = sessionCookieSecure()
+		sm.Cookie.Secure = sessionCookieSecure(origins)
 	}
 	return sm, db, nil
 }
@@ -461,7 +463,9 @@ func (s *Handler) issueSessionWithProfile(ctx context.Context, profileID, method
 	}
 	s.sessions.Put(ctx, sessionProfileKey, profileID)
 	s.sessions.Put(ctx, sessionEpochKey, epoch)
-	s.sessions.Put(ctx, sessionSignedInAtKey, time.Now().Unix())
+	signedInAt := time.Now()
+	s.sessions.Put(ctx, sessionSignedInAtKey, signedInAt.Unix())
+	s.sessions.Put(ctx, sessionSignedInAtMicrosKey, signedInAt.UnixMicro())
 	s.keepSignInMethod(ctx, method)
 	telemetry.Event(ctx, "auth.session.issued", "outcome", "success", "profileId", profileID)
 	return s.withCompanySeat(ctx, p), nil
@@ -479,6 +483,9 @@ func (s *Handler) SessionSignedInAt(ctx context.Context) (at time.Time, ok bool)
 			at, ok = time.Time{}, false
 		}
 	}()
+	if micros := s.sessions.GetInt64(ctx, sessionSignedInAtMicrosKey); micros > 0 {
+		return time.UnixMicro(micros), true
+	}
 	unix := s.sessions.GetInt64(ctx, sessionSignedInAtKey)
 	if unix <= 0 {
 		return time.Time{}, false

@@ -75,6 +75,9 @@ func (h *Handler) RunnerSessionSecretConfigured() bool {
 //
 // release_flags_test.go (TestCodeRunnerDrainsRunsAndKeepsRecords) pins both sides.
 func (h *Handler) registerRunTokenRoutes(free httproute.Router) {
+	// Both answer a caller without a session when the free-learning policy is on
+	// (run-token) or no expected_profile_id is sent (run-quota), so they authenticate in the handler.
+	free = httproute.With(free, httproute.Access(httproute.Delegated))
 	free.HandleFunc("POST /api/learning/run-token", h.learnGated(h.handleRunToken))
 	free.HandleFunc("GET /api/learning/run-quota", h.learnGated(h.handleRunQuota))
 }

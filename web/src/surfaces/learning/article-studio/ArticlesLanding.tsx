@@ -1,34 +1,40 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  BrainIcon,
-  EyeIcon,
+  ArrowDownIcon,
   LayersIcon,
-  LibraryIcon as LibraryIcon,
+  LibraryIcon,
   PenSquareIcon,
-  ScrollTextIcon,
+  RssIcon,
+  SearchIcon,
 } from 'lucide-react';
 import { SIMULATOR_STACK } from './simulatorStack';
 import { SimulatorStackPicker } from './SimulatorUnitView';
 import './articleDoc.css';
-import { ARTICLE_CATEGORIES, allArticlesWithCustom, articleSeriesWithCustom } from './catalog';
+import { allArticlesWithCustom, articleSeriesWithCustom, filterArticles } from './catalog';
 import { CUSTOM_ARTICLES_EVENT, getArticleMetadata } from './articleDrafts';
 import { FINISHED_AT, readingHistory, type ReadingEntry } from './readingHistory';
-import { ContinueReading, Featured, SeriesPanel } from './ArticlesLandingParts';
-import { countOf, formatCount, formatDuration } from './format';
-import { plural } from '@/lib/utils/plural';
 import {
-  ArticleCard,
-  articleHref,
-  articlesRoot,
-  categoryStyle,
-  libraryHref,
-  rememberShelf,
-  safeArticleAssetSrc,
-} from './shared';
+  ArticleIndexRow,
+  ContinueReadingStrip,
+  DashboardCard,
+  FeaturedSpotlight,
+  SeriesIndexPanel,
+  SeriesShelfHeader,
+} from './ArticlesLandingParts';
+import {
+  ArticlesLandingToolbar,
+  type LandingViewMode,
+  type SortMode,
+  type StatusFilter,
+} from './ArticlesLandingToolbar';
+import { countOf, formatCount, formatDuration } from './format';
+import { articlesRoot, libraryHref, rememberShelf } from './shared';
 import type { ArticleSummary } from './types';
 import { studioArticlesHref, useCanAuthorStudioContent } from '@/hooks/useStudioAuthoring';
+import { useSlashFocus, useViewerChoice } from './viewerHooks';
+
+const VIEW_MODES: readonly LandingViewMode[] = ['series', 'grid', 'index'];
+const VIEW_KEY = 'article-studio:landing-view';
 
 function newestFirst(articles: readonly ArticleSummary[]): ArticleSummary[] {
   return [...articles].sort(
@@ -36,40 +42,65 @@ function newestFirst(articles: readonly ArticleSummary[]): ArticleSummary[] {
   );
 }
 
-/** The story the front page leads with: one the studio marked featured, else the newest. */
+/** The story the dashboard highlights: one the studio marked featured, else the newest. */
 function pickFeatured(articles: readonly ArticleSummary[]): ArticleSummary | null {
   const featured = articles.find((article) => getArticleMetadata(article.slug).featured === true);
   return featured ?? newestFirst(articles)[0] ?? null;
 }
 
-const METHOD = [
-  {
-    icon: EyeIcon,
-    title: 'Infer the scene',
-    body: 'Every idea opens on an illustrated memory room. Look first, predict what the action means, then check.',
-  },
-  {
-    icon: ScrollTextIcon,
-    title: 'Read the evidence',
-    body: 'Short sections explain the mechanism, where it stops working, and the studies behind it — sources linked.',
-  },
-  {
-    icon: BrainIcon,
-    title: 'Walk it from memory',
-    body: 'Recall mode hides the prose. Walk the rooms in order and rebuild the argument before you peek.',
-  },
-] as const;
+function sortArticles(
+  articles: readonly ArticleSummary[],
+  sort: SortMode,
+): readonly ArticleSummary[] {
+  if (sort === 'series') return articles;
+  const copy = [...articles];
+  if (sort === 'newest') {
+    return copy.sort(
+      (left, right) => (right.date ?? '').localeCompare(left.date ?? '') || right.part - left.part,
+    );
+  }
+  if (sort === 'shortest') {
+    return copy.sort(
+      (left, right) =>
+        left.readingMinutes - right.readingMinutes || left.title.localeCompare(right.title),
+    );
+  }
+  return copy.sort(
+    (left, right) =>
+      right.sceneCount - left.sceneCount || right.readingMinutes - left.readingMinutes,
+  );
+}
+
+function matchesStatus(progress: number, status: StatusFilter): boolean {
+  if (status === 'all') return true;
+  if (status === 'read') return progress >= FINISHED_AT;
+  if (status === 'started') return progress > 0 && progress < FINISHED_AT;
+  return progress <= 0;
+}
 
 /**
- * The articles front page: a featured story, how the articles teach, the
- * newest work, every series, topics and tags. Everything here is derived from
- * the catalog, so publishing an article updates it with no list to edit.
+ * The articles landing dashboard: compact masthead, unobstructed featured spotlight,
+ * live series index, optional continue-reading strip, sticky search/filter toolbar,
+ * and three switchable browsing layouts (grouped series shelves, compact grid, ledger index).
  */
 export function ArticlesLanding() {
   const canAuthor = useCanAuthorStudioContent();
   const [version, setVersion] = useState(0);
   const [history, setHistory] = useState<readonly ReadingEntry[]>([]);
   const [stackOpen, setStackOpen] = useState(false);
+
+  const [queryText, setQueryText] = useState('');
+  const [category, setCategory] = useState<string | undefined>(undefined);
+  const [seriesId, setSeriesId] = useState<string | undefined>(undefined);
+  const [tag, setTag] = useState<string | undefined>(undefined);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [sort, setSort] = useState<SortMode>('series');
+  const [tagsOpen, setTagsOpen] = useState(false);
+  const [viewMode, chooseViewMode] = useViewerChoice(VIEW_KEY, VIEW_MODES, 'series');
+
+  const searchRef = useRef<HTMLInputElement>(null);
+  useSlashFocus(searchRef);
+
   useEffect(() => {
     rememberShelf(articlesRoot());
     setHistory(readingHistory());
@@ -77,97 +108,152 @@ export function ArticlesLanding() {
     window.addEventListener(CUSTOM_ARTICLES_EVENT, onCustomChange);
     return () => window.removeEventListener(CUSTOM_ARTICLES_EVENT, onCustomChange);
   }, []);
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const allSeries = useMemo(() => articleSeriesWithCustom(), [version]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const articles = useMemo(() => allArticlesWithCustom(), [version]);
+
   const bySlug = useMemo(
     () => new Map(articles.map((article) => [article.slug, article] as const)),
     [articles],
   );
-  // The featured flag lives in article metadata, which can change while the article list does not.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const featured = useMemo(() => pickFeatured(articles), [articles, version]);
-  const latest = useMemo(
-    () =>
-      newestFirst(articles)
-        .filter((article) => article.slug !== featured?.slug)
-        .slice(0, 3),
-    [articles, featured],
-  );
-  const finished = useMemo(
-    () =>
-      new Set(history.filter((entry) => entry.progress >= FINISHED_AT).map((entry) => entry.slug)),
+  const progressBySlug = useMemo(
+    () => new Map(history.map((entry) => [entry.slug, entry.progress] as const)),
     [history],
   );
-  const { totalMinutes, totalRooms, topics } = useMemo(() => {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const featured = useMemo(() => pickFeatured(articles), [articles, version]);
+
+  const { totalMinutes, totalRooms, categories, tags } = useMemo(() => {
     let minutes = 0;
     let rooms = 0;
-    const byCategory = new Map<string, { count: number; sample: (typeof articles)[number] }>();
+    const catCounts = new Map<string, number>();
+    const tagCounts = new Map<string, number>();
     for (const article of articles) {
       minutes += article.readingMinutes;
       rooms += article.sceneCount;
-      const entry = byCategory.get(article.category);
-      if (entry) entry.count += 1;
-      else byCategory.set(article.category, { count: 1, sample: article });
+      catCounts.set(article.category, (catCounts.get(article.category) ?? 0) + 1);
+      for (const item of article.tags) {
+        tagCounts.set(item, (tagCounts.get(item) ?? 0) + 1);
+      }
     }
-    const topicList = ARTICLE_CATEGORIES.flatMap((category) => {
-      const entry = byCategory.get(category.id);
-      if (!entry) return [];
-      return [{ ...category, count: entry.count, sample: entry.sample }];
-    });
-    return { totalMinutes: minutes, totalRooms: rooms, topics: topicList };
+    const categoryList = [...catCounts.entries()]
+      .map(([id, count]) => ({ id, count }))
+      .sort((left, right) => right.count - left.count || left.id.localeCompare(right.id));
+    const tagList = [...tagCounts.entries()].sort(
+      (left, right) => right[1] - left[1] || left[0].localeCompare(right[0]),
+    );
+    return { totalMinutes: minutes, totalRooms: rooms, categories: categoryList, tags: tagList };
   }, [articles]);
-  const tags = useMemo(() => {
+
+  const trimmedQuery = queryText.trim();
+  const hasFilters = Boolean(trimmedQuery || category || seriesId || tag || statusFilter !== 'all');
+
+  const matched = useMemo(() => {
+    const base = filterArticles(
+      {
+        ...(category ? { category } : {}),
+        ...(seriesId ? { seriesId } : {}),
+        ...(tag ? { tag } : {}),
+        ...(trimmedQuery ? { query: trimmedQuery } : {}),
+      },
+      articles,
+    );
+    const withStatus =
+      statusFilter === 'all'
+        ? base
+        : base.filter((article) =>
+            matchesStatus(progressBySlug.get(article.slug) ?? 0, statusFilter),
+          );
+    return sortArticles(withStatus, sort);
+  }, [articles, category, seriesId, tag, trimmedQuery, statusFilter, progressBySlug, sort]);
+
+  const topicCounts = useMemo(() => {
+    const base = filterArticles(
+      {
+        ...(seriesId ? { seriesId } : {}),
+        ...(tag ? { tag } : {}),
+        ...(trimmedQuery ? { query: trimmedQuery } : {}),
+      },
+      articles,
+    ).filter((article) => matchesStatus(progressBySlug.get(article.slug) ?? 0, statusFilter));
     const counts = new Map<string, number>();
-    for (const article of articles) {
-      for (const tag of article.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const article of base) {
+      counts.set(article.category, (counts.get(article.category) ?? 0) + 1);
     }
-    return [...counts.entries()]
-      .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
-      .slice(0, 14);
-  }, [articles]);
-  const starter = allSeries[0]?.articles[0] ?? null;
+    return { map: counts, total: base.length };
+  }, [articles, seriesId, tag, trimmedQuery, statusFilter, progressBySlug]);
+
+  const seriesCounts = useMemo(() => {
+    const base = filterArticles(
+      {
+        ...(category ? { category } : {}),
+        ...(tag ? { tag } : {}),
+        ...(trimmedQuery ? { query: trimmedQuery } : {}),
+      },
+      articles,
+    ).filter((article) => matchesStatus(progressBySlug.get(article.slug) ?? 0, statusFilter));
+    const counts = new Map<string, number>();
+    for (const article of base) {
+      counts.set(article.seriesId, (counts.get(article.seriesId) ?? 0) + 1);
+    }
+    return counts;
+  }, [articles, category, tag, trimmedQuery, statusFilter, progressBySlug]);
+
+  const isCrossFilteredForSeries = Boolean(
+    trimmedQuery || category || tag || statusFilter !== 'all',
+  );
+  const showSeriesShelves = viewMode === 'series' && sort === 'series' && !isCrossFilteredForSeries;
+
+  const visibleShelves = useMemo(() => {
+    if (!showSeriesShelves) return [];
+    return allSeries.filter((series) => !seriesId || series.id === seriesId);
+  }, [showSeriesShelves, allSeries, seriesId]);
+
+  const libraryCarryHref = libraryHref({
+    ...(category ? { topic: category } : {}),
+    ...(seriesId ? { series: seriesId } : {}),
+    ...(tag ? { tag } : {}),
+    ...(trimmedQuery ? { q: trimmedQuery } : {}),
+    ...(sort === 'newest' ? { sort: 'newest' } : {}),
+  });
+
+  const clearFilters = () => {
+    setQueryText('');
+    setCategory(undefined);
+    setSeriesId(undefined);
+    setTag(undefined);
+    setStatusFilter('all');
+    searchRef.current?.focus();
+  };
+
+  const toggleSeries = (nextId: string) => {
+    setSeriesId((current) => (current === nextId ? undefined : nextId));
+  };
+
+  const focusResults = () => {
+    const region = document.getElementById('article-dashboard-results');
+    region?.focus({ preventScroll: true });
+    region?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+  };
+
+  const toggleIndexSort = (col: SortMode) => {
+    setSort((current) => (current === col ? 'series' : col));
+  };
 
   return (
     <div className="article-studio article-landing">
-      <header className="article-landing__hero">
-        <div className="article-studio__intro article-landing__intro">
-          <span className="article-studio__eyebrow">LinearBits Articles</span>
-          <h1>
-            Ideas built to be <em>remembered</em>.
-          </h1>
-          <p>
-            Research-backed essays on memory, learning and the history of AI. Every article is a
-            short walk through illustrated memory rooms — so the idea is still there next week, not
-            just at the end of the page.
-          </p>
-          <div className="article-landing__hero-actions">
-            {starter ? (
-              <a className="article-landing__cta" href={articleHref(starter.slug)}>
-                Start reading <ArrowRightIcon size={15} aria-hidden="true" />
-              </a>
-            ) : null}
-            <a className="article-landing__ghost" href={libraryHref()}>
-              <LibraryIcon size={15} aria-hidden="true" /> Browse the library
-            </a>
-            <button
-              tabIndex={0}
-              type="button"
-              className="article-landing__ghost"
-              onClick={() => setStackOpen(true)}
-            >
-              <LayersIcon size={15} aria-hidden="true" /> Simulator Stack ({SIMULATOR_STACK.length})
-            </button>
-            {canAuthor ? (
-              <a className="article-landing__ghost" href={studioArticlesHref()}>
-                <PenSquareIcon size={15} aria-hidden="true" /> Write in Studio
-              </a>
-            ) : null}
-          </div>
-          <dl className="article-landing__stats">
+      <header className="article-landing__masthead">
+        <div className="article-landing__masthead-left">
+          <h1>Articles</h1>
+          <p>Research essays built as walkable memory rooms and interactive simulators.</p>
+        </div>
+
+        <div className="article-landing__masthead-right">
+          <dl className="article-landing__stats" aria-label="Catalog overview">
             <div>
-              <dt>Articles</dt>
+              <dt>Essays</dt>
               <dd>{formatCount(articles.length)}</dd>
             </div>
             <div>
@@ -175,153 +261,228 @@ export function ArticlesLanding() {
               <dd>{formatCount(allSeries.length)}</dd>
             </div>
             <div>
-              <dt>Simulators</dt>
-              <dd>{formatCount(SIMULATOR_STACK.length)}</dd>
-            </div>
-            <div>
-              <dt>Memory rooms</dt>
+              <dt>Rooms</dt>
               <dd>{formatCount(totalRooms)}</dd>
             </div>
             <div>
-              <dt>Reading</dt>
+              <dt>Read time</dt>
               <dd>{formatDuration(totalMinutes)}</dd>
             </div>
           </dl>
+
+          <div className="article-landing__actions">
+            <button
+              type="button"
+              className="article-landing__btn"
+              onClick={() => setStackOpen(true)}
+            >
+              <LayersIcon size={14} aria-hidden="true" />
+              <span>Simulators</span>
+              <span className="article-landing__pill-count">
+                {formatCount(SIMULATOR_STACK.length)}
+              </span>
+            </button>
+            <a className="article-landing__btn" href={libraryCarryHref}>
+              <LibraryIcon size={14} aria-hidden="true" />
+              <span>Full library</span>
+            </a>
+            {canAuthor ? (
+              <a
+                className="article-landing__btn article-landing__btn--accent"
+                href={studioArticlesHref()}
+              >
+                <PenSquareIcon size={14} aria-hidden="true" />
+                <span>Write in Studio</span>
+              </a>
+            ) : null}
+          </div>
         </div>
-        {featured ? <Featured article={featured} /> : null}
       </header>
 
       {stackOpen ? <SimulatorStackPicker onClose={() => setStackOpen(false)} /> : null}
 
-      <ContinueReading entries={history} bySlug={bySlug} />
+      <div className="article-landing__deck">
+        {featured ? <FeaturedSpotlight article={featured} onSelectSeries={toggleSeries} /> : null}
+        <SeriesIndexPanel
+          seriesList={allSeries}
+          counts={seriesCounts}
+          activeSeriesId={seriesId}
+          isCrossFiltered={isCrossFilteredForSeries}
+          onSelectSeries={toggleSeries}
+        />
+      </div>
 
-      <section className="article-landing__method" aria-labelledby="article-landing-method">
-        <div className="article-landing__section-head">
-          <span className="article-studio__eyebrow">How every article works</span>
-          <h2 id="article-landing-method">Look, read, then walk it back.</h2>
-        </div>
-        <ol>
-          {METHOD.map(({ icon: Icon, title, body }, index) => (
-            <li key={title}>
-              <span className="article-landing__method-icon" aria-hidden="true">
-                <Icon size={18} />
-              </span>
-              <span className="article-landing__method-step">0{index + 1}</span>
-              <h3>{title}</h3>
-              <p>{body}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
+      <ContinueReadingStrip entries={history} bySlug={bySlug} />
 
-      {latest.length ? (
-        <section className="article-landing__latest" aria-labelledby="article-landing-latest">
-          <div className="article-landing__section-head">
-            <div>
-              <span className="article-studio__eyebrow">Fresh off the desk</span>
-              <h2 id="article-landing-latest">Latest articles</h2>
-            </div>
-            <a className="article-landing__more" href={libraryHref({ sort: 'newest' })}>
-              Everything, newest first <ArrowUpRightIcon size={14} aria-hidden="true" />
-            </a>
+      <ArticlesLandingToolbar
+        searchRef={searchRef}
+        queryText={queryText}
+        onQueryChange={setQueryText}
+        onSubmitSearch={focusResults}
+        hasHistory={history.length > 0}
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
+        sort={sort}
+        onSortChange={setSort}
+        viewMode={viewMode}
+        onViewModeChange={chooseViewMode}
+        categories={categories}
+        topicCounts={topicCounts}
+        category={category}
+        onCategoryChange={setCategory}
+        tags={tags}
+        tag={tag}
+        onTagChange={setTag}
+        tagsOpen={tagsOpen}
+        onToggleTags={() => setTagsOpen((open) => !open)}
+        seriesId={seriesId}
+        onClearSeries={() => setSeriesId(undefined)}
+        hasFilters={hasFilters}
+        onClearFilters={clearFilters}
+        matchedCount={matched.length}
+        totalCount={articles.length}
+        libraryCarryHref={libraryCarryHref}
+      />
+
+      <section
+        id="article-dashboard-results"
+        className="article-landing__results"
+        aria-label="Browse articles"
+        tabIndex={-1}
+      >
+        {matched.length === 0 ? (
+          <div className="article-studio__empty article-landing__empty">
+            <SearchIcon size={24} aria-hidden="true" />
+            <h3>
+              {trimmedQuery
+                ? `No matches for “${trimmedQuery}”`
+                : 'No articles match these filters'}
+            </h3>
+            <p>Broaden your search or clear active topic, series, or tag filters.</p>
+            <button type="button" onClick={clearFilters}>
+              Clear filters
+            </button>
           </div>
-          <div className="article-studio__grid article-landing__latest-grid" data-layout="grid">
-            {latest.map((article) => (
-              <div
-                key={article.slug}
-                className="article-landing__card"
-                data-read={finished.has(article.slug)}
+        ) : viewMode === 'index' ? (
+          <div className="article-landing__index-wrap">
+            <div className="article-landing__index-head">
+              <span />
+              <span>Pt</span>
+              <span>Article</span>
+              <span>Topic</span>
+              <span>Series</span>
+              <button
+                type="button"
+                className="article-landing__col-num"
+                aria-pressed={sort === 'rooms'}
+                onClick={() => toggleIndexSort('rooms')}
               >
-                <ArticleCard article={article} />
-              </div>
-            ))}
+                Rooms
+                {sort === 'rooms' ? <ArrowDownIcon size={11} aria-hidden="true" /> : null}
+              </button>
+              <button
+                type="button"
+                className="article-landing__col-num"
+                aria-pressed={sort === 'shortest'}
+                onClick={() => toggleIndexSort('shortest')}
+              >
+                Time
+                {sort === 'shortest' ? <ArrowDownIcon size={11} aria-hidden="true" /> : null}
+              </button>
+              <button
+                type="button"
+                aria-pressed={sort === 'newest'}
+                onClick={() => toggleIndexSort('newest')}
+              >
+                Date
+                {sort === 'newest' ? <ArrowDownIcon size={11} aria-hidden="true" /> : null}
+              </button>
+              <span />
+            </div>
+            <div className="article-landing__index-body">
+              {matched.map((article) => (
+                <ArticleIndexRow
+                  key={article.slug}
+                  article={article}
+                  progress={progressBySlug.get(article.slug) ?? 0}
+                />
+              ))}
+            </div>
           </div>
-        </section>
-      ) : null}
-
-      <section className="article-landing__series-list" aria-labelledby="article-landing-series">
-        <div className="article-landing__section-head">
-          <div>
-            <span className="article-studio__eyebrow">Read in order</span>
-            <h2 id="article-landing-series">The series</h2>
+        ) : showSeriesShelves ? (
+          <div className="article-landing__shelves">
+            {visibleShelves.map((series) => {
+              const plannedRemaining = Math.max(0, series.plannedParts - series.articles.length);
+              const singlePlanned = series.articles.length === 1 && plannedRemaining > 0;
+              return (
+                <section
+                  key={series.id}
+                  className="article-landing__shelf"
+                  aria-labelledby={`landing-series-${series.id}`}
+                >
+                  <SeriesShelfHeader
+                    series={series}
+                    isFocused={seriesId === series.id}
+                    onFocusSeries={() => toggleSeries(series.id)}
+                  />
+                  <div
+                    className="article-landing__grid"
+                    data-single-series={singlePlanned || undefined}
+                  >
+                    {series.articles.map((article) => (
+                      <DashboardCard
+                        key={article.slug}
+                        article={article}
+                        progress={progressBySlug.get(article.slug) ?? 0}
+                        showSeries={false}
+                      />
+                    ))}
+                    {singlePlanned ? (
+                      <div className="article-landing__planned">
+                        <span className="article-landing__planned-label">
+                          {countOf(plannedRemaining, 'more part')} planned
+                        </span>
+                        <p>{series.description}</p>
+                        <span className="article-landing__planned-next">
+                          Next up: Part {series.articles.length + 1} of {series.plannedParts}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
+                </section>
+              );
+            })}
           </div>
-          <a className="article-landing__more" href={libraryHref()}>
-            Open the library <ArrowUpRightIcon size={14} aria-hidden="true" />
-          </a>
-        </div>
-        {allSeries.length ? (
-          allSeries.map((series, index) => (
-            <SeriesPanel key={series.id} series={series} index={index} />
-          ))
         ) : (
-          <div className="article-studio__empty">
-            <h3>No series yet</h3>
-            <p>Published articles appear here grouped by series.</p>
-            <a href={libraryHref()}>Browse every article</a>
+          <div className="article-landing__grid">
+            {matched.map((article) => (
+              <DashboardCard
+                key={article.slug}
+                article={article}
+                progress={progressBySlug.get(article.slug) ?? 0}
+                showSeries
+              />
+            ))}
           </div>
         )}
       </section>
 
-      {topics.length ? (
-        <section className="article-landing__topics" aria-labelledby="article-landing-topics">
-          <div className="article-landing__section-head">
-            <div>
-              <span className="article-studio__eyebrow">Explore by topic</span>
-              <h2 id="article-landing-topics">Find your way in</h2>
-            </div>
-          </div>
-          <ul>
-            {topics.map((topic) => (
-              <li key={topic.id}>
-                <a href={libraryHref({ topic: topic.id })} style={categoryStyle(topic.id)}>
-                  <span className="article-landing__topic-art" aria-hidden="true">
-                    {topic.sample ? (
-                      <img
-                        src={safeArticleAssetSrc(topic.sample.cover.src) || undefined}
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : null}
-                  </span>
-                  <span className="article-landing__topic-copy">
-                    <span className="article-studio__cat">{topic.label}</span>
-                    <strong>{countOf(topic.count, 'article')}</strong>
-                    {topic.sample ? <small>{topic.sample.title}</small> : null}
-                  </span>
-                  <ArrowRightIcon size={15} aria-hidden="true" />
-                </a>
-              </li>
-            ))}
-          </ul>
-          {tags.length ? (
-            <div className="article-landing__tags" role="group" aria-label="Popular tags">
-              {tags.map(([tag, count]) => (
-                <a key={tag} href={libraryHref({ tag })}>
-                  #{tag}{' '}
-                  <span>
-                    {formatCount(count)}
-                    <span className="sr-only"> {plural(count, 'article')}</span>
-                  </span>
-                </a>
-              ))}
-            </div>
-          ) : null}
-        </section>
-      ) : null}
-
-      <section className="article-landing__follow" aria-labelledby="article-landing-follow">
-        <div>
-          <span className="article-studio__eyebrow">Admin preview</span>
-          <h2 id="article-landing-follow">Review the article library.</h2>
-          <p>Browse articles by topic, series and tag before the public release.</p>
-        </div>
-        <div className="article-landing__follow-actions">
-          <a className="article-landing__ghost" href={libraryHref()}>
-            <LibraryIcon size={15} aria-hidden="true" /> Open the library
+      <footer className="article-landing__footer">
+        <p>
+          Every essay pairs an illustrated memory room with sourced evidence and a hidden-prose
+          recall test.
+        </p>
+        <div className="article-landing__footer-links">
+          <a href={libraryHref()}>Full library</a>
+          <button type="button" onClick={() => setStackOpen(true)}>
+            Simulators ({formatCount(SIMULATOR_STACK.length)})
+          </button>
+          <a href="/articles/feed.xml">
+            <RssIcon size={13} aria-hidden="true" />
+            RSS
           </a>
         </div>
-      </section>
+      </footer>
     </div>
   );
 }

@@ -135,7 +135,7 @@ type MemoryRoomAnnotationStore interface {
 // routes are on the OPEN side, as the operator's de-escalation desk. Read that
 // table before adding a route here.
 func (h *Handler) registerMemoryRoomAnnotationRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Public))
 	// Public, unauthenticated: the same posture as GET
 	// /api/memory-room-overrides. Small, non-sensitive display metadata fetched
 	// once at learner app boot.

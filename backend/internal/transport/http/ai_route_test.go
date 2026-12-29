@@ -149,8 +149,8 @@ func TestRouteDeadlineReturnsJSON503WithoutResponseBuffer(t *testing.T) {
 	if got := rec.Header().Get("Content-Type"); got != "application/json; charset=utf-8" {
 		t.Fatalf("Content-Type = %q", got)
 	}
-	if got := rec.Body.String(); got != httputil.TimeoutErrBody {
-		t.Fatalf("body = %q, want %q", got, httputil.TimeoutErrBody)
+	if got := rec.Body.String(); got != httputil.TimeoutErrBody() {
+		t.Fatalf("body = %q, want %q", got, httputil.TimeoutErrBody())
 	}
 }
 
@@ -212,7 +212,7 @@ func TestDeadlineKeepsAdmissionUntilHandlerReturns(t *testing.T) {
 	}
 	close(release)
 	<-done
-	if first.Code != http.StatusServiceUnavailable || first.Body.String() != httputil.TimeoutErrBody {
+	if first.Code != http.StatusServiceUnavailable || first.Body.String() != httputil.TimeoutErrBody() {
 		t.Fatalf("first response = %d %q", first.Code, first.Body.String())
 	}
 }

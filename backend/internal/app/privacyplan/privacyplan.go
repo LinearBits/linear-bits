@@ -27,6 +27,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/domainevents/outboxpg"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
@@ -95,6 +96,7 @@ func Registry(identity, jobs privacy.Plan, extensions ...privacy.Plan) (*privacy
 		database.PrivacyPlan(),
 		featureflags.PrivacyPlan(),
 		notificationemail.PrivacyPlan(),
+		outboxpg.PrivacyPlan(),
 		opsalert.PrivacyPlan(),
 		aispendPrivacyPlan(),
 		extkitPrivacyPlan(),

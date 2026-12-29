@@ -106,7 +106,7 @@ type CheckpointGradeKeyLoader interface {
 }
 
 func (h *Handler) registerTrustRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
 	free.HandleFunc("POST /api/learning/grade-checkpoint", h.learnGated(h.handleGradeCheckpoint))
 }
 

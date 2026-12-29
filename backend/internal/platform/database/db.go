@@ -413,6 +413,9 @@ func applyPoolConfig(cfg *pgxpool.Config, sizes config.Database) {
 	cfg.MaxConnLifetime = defaultPoolMaxConnLifetime
 	cfg.MaxConnIdleTime = defaultPoolMaxConnIdleTime
 	cfg.ConnConfig.ConnectTimeout = poolConnectTimeout
+	if cfg.ConnConfig.Tracer == nil {
+		cfg.ConnConfig.Tracer = newMetricsQueryTracer(nil)
+	}
 	// pgxpool.ParseConfig always returns a non-nil ConnConfig.RuntimeParams
 	// (pgconn.ParseConfig initializes it), so no nil-check is needed here.
 	// Railway's small /dev/shm can exhaust under concurrent parallel queries.

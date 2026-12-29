@@ -70,8 +70,8 @@ func (h *Handler) canCaptureVersion(ctx context.Context, p *identitykit.Profile)
 }
 
 func (h *Handler) registerVersions(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	saved.HandleFunc("GET /api/problem-canvases/{itemId}/versions", h.handleListVersions)
 	saved.HandleFunc("POST /api/problem-canvases/{itemId}/versions", h.handleCaptureVersion)
 	saved.HandleFunc("GET /api/problem-canvases/{itemId}/versions/{canvasVersion}", h.handleGetVersion)

@@ -30,6 +30,7 @@ type Config struct {
 	PlatformAdmin PlatformAdmin
 	RunCeiling    RunCeiling
 	Origins       Origins
+	Ops           Ops
 
 	// SeedTestUserPasswordSet reports SEED_TEST_USER_PASSWORD, which a named
 	// production environment refuses.
@@ -144,6 +145,7 @@ func LoadFrom(get Lookup) Config {
 	cfg.PlatformAdmin = loadPlatformAdmin(get)
 	cfg.RunCeiling = loadRunCeiling(get)
 	cfg.Origins = loadOrigins(get)
+	cfg.Ops = loadOps(get)
 	cfg.SeedTestUserPasswordSet = strings.TrimSpace(get("SEED_TEST_USER_PASSWORD")) != ""
 
 	if p := get("PORT"); p != "" {

@@ -53,17 +53,19 @@ func (h *Handler) compMailer() (compMailer, bool) {
 
 func (h *Handler) registerCompRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
 	admin.HandleFunc("GET /api/admin/comps", h.handleListComps)
 	admin.HandleFunc("POST /api/admin/comps", h.handleCreateComp)
 	admin.HandleFunc("POST /api/admin/comps/{id}/revoke", h.handleRevokeComp)
 	admin.HandleFunc("POST /api/admin/comps/{id}/resend", h.handleResendComp)
 	// Redemption is a customer route, not an admin one: the recipient is signed
 	// in as themselves when they claim it.
-	mux.HandleFunc("POST /api/comps/redeem", h.handleRedeemComp)
+	user.HandleFunc("POST /api/comps/redeem", h.handleRedeemComp)
 	// POST carries the token in the body so it stays out of access logs; GET
 	// remains for clients loaded before the switch.
-	mux.HandleFunc("GET /api/comps/preview", h.handlePreviewComp)
-	mux.HandleFunc("POST /api/comps/preview", h.handlePreviewComp)
+	delegated.HandleFunc("GET /api/comps/preview", h.handlePreviewComp)
+	delegated.HandleFunc("POST /api/comps/preview", h.handlePreviewComp)
 }
 
 func (h *Handler) handleCreateComp(w http.ResponseWriter, r *http.Request) {

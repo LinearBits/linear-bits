@@ -208,23 +208,26 @@ func (h *Handler) requireInterviewEnabled(w http.ResponseWriter, r *http.Request
 // internal/interview/release_flags_test.go pins this table over every route
 // registered below, so a new route cannot join the surface without a decision.
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/interviews", h.handleListInterviews)
-	mux.HandleFunc("POST /api/interviews", h.handleCreateInterview)
-	mux.HandleFunc("GET /api/interviews/token/{token}", h.handleGetInterviewByToken)
-	mux.HandleFunc("POST /api/interviews/token/{token}/join-request", h.handleJoinRequest)
-	mux.HandleFunc("GET /api/interviews/{id}", h.handleGetInterview)
-	mux.HandleFunc("PATCH /api/interviews/{id}", h.handleUpdateInterview)
-	mux.HandleFunc("POST /api/interviews/{id}/end", h.handleEndInterview)
-	mux.HandleFunc("POST /api/interviews/{id}/reopen", h.handleReopenInterview)
-	mux.HandleFunc("POST /api/interviews/{id}/rotate-token", h.handleRotateToken)
-	mux.HandleFunc("POST /api/interviews/{id}/archive", h.handleArchiveInterview)
-	mux.HandleFunc("POST /api/interviews/{id}/restore", h.handleRestoreInterview)
-	mux.HandleFunc("DELETE /api/interviews/{id}", h.handleDeleteInterview)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	guest := httproute.With(mux, httproute.Access(httproute.Guest))
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	user.HandleFunc("GET /api/interviews", h.handleListInterviews)
+	user.HandleFunc("POST /api/interviews", h.handleCreateInterview)
+	delegated.HandleFunc("GET /api/interviews/token/{token}", h.handleGetInterviewByToken)
+	guest.HandleFunc("POST /api/interviews/token/{token}/join-request", h.handleJoinRequest)
+	user.HandleFunc("GET /api/interviews/{id}", h.handleGetInterview)
+	user.HandleFunc("PATCH /api/interviews/{id}", h.handleUpdateInterview)
+	user.HandleFunc("POST /api/interviews/{id}/end", h.handleEndInterview)
+	user.HandleFunc("POST /api/interviews/{id}/reopen", h.handleReopenInterview)
+	user.HandleFunc("POST /api/interviews/{id}/rotate-token", h.handleRotateToken)
+	user.HandleFunc("POST /api/interviews/{id}/archive", h.handleArchiveInterview)
+	user.HandleFunc("POST /api/interviews/{id}/restore", h.handleRestoreInterview)
+	user.HandleFunc("DELETE /api/interviews/{id}", h.handleDeleteInterview)
 	// Literal "sessions" avoids conflicting with GET /api/interviews/token/{token}
 	// (Go ServeMux rejects overlapping wildcards at the same path depth).
-	mux.HandleFunc("GET /api/interviews/sessions/{id}/participants", h.handleListParticipants)
-	mux.HandleFunc("POST /api/interviews/sessions/{id}/participants/{profileId}/approve", h.handleApproveParticipant)
-	mux.HandleFunc("POST /api/interviews/sessions/{id}/participants/{profileId}/kick", h.handleKickParticipant)
+	user.HandleFunc("GET /api/interviews/sessions/{id}/participants", h.handleListParticipants)
+	user.HandleFunc("POST /api/interviews/sessions/{id}/participants/{profileId}/approve", h.handleApproveParticipant)
+	user.HandleFunc("POST /api/interviews/sessions/{id}/participants/{profileId}/kick", h.handleKickParticipant)
 }
 
 // sessionAccessReader is the access-columns read (GetInterviewSessionAccess).

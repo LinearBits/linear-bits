@@ -109,9 +109,9 @@ func WithBillingCanceller(b BillingCanceller) HandlerOption {
 }
 
 func (h *Handler) registerAccountClosureRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
-	free.HandleFunc("GET /api/profiles/me/export", h.handleExportMyData)
-	free.HandleFunc("POST /api/profiles/me/delete", h.handleCloseMyAccount)
+	user := httproute.With(mux, httproute.Free(), httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/profiles/me/export", h.handleExportMyData)
+	user.HandleFunc("POST /api/profiles/me/delete", h.handleCloseMyAccount)
 }
 
 // signedInProfile resolves a real (non-guest) account, writing the error

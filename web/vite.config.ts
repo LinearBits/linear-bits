@@ -1299,10 +1299,9 @@ export default defineConfig(({ command, mode }): UserConfig => {
       // ~1000 chunks: gzip-measuring each one is pure console output and real
       // build time. check:bundle-budget measures the sizes that are gated.
       reportCompressedSize: false,
-      // App-owned generated chunks are split below; the remaining large chunks are
-      // lazy vendor payloads from Mermaid/editor internals.
-      // Unrelated to layout breakpoints (e.g. sidebar tab bar uses compact labels below 900px).
-      chunkSizeWarningLimit: 1500,
+      // App-owned generated chunks and heavy lazy vendor libs are split below;
+      // keep the warning ceiling low so newly growing chunks surface in build output.
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         // Without this, importing one name from a host seam or the platform index
         // loads every module it lists. A function written in one of these files
@@ -1826,6 +1825,27 @@ export default defineConfig(({ command, mode }): UserConfig => {
                   return erpSuiteHelpers.suiteChunkNameForId(id.replace(/\\/g, '/'));
                 },
                 priority: 65,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                // Heavy lazy vendor libraries ranked below `app-initial` without recursive
+                // dependency capture so they never pull shared runtime helpers out of boot.
+                name(id: string) {
+                  const normalized = id.replace(/\\/g, '/');
+                  if (!normalized.includes('/node_modules/')) return null;
+                  if (normalized.includes('/node_modules/@sentry/')) return 'vendor-sentry';
+                  if (normalized.includes('/node_modules/pdfjs-dist/')) return 'vendor-pdfjs';
+                  if (
+                    normalized.includes('/node_modules/@pdf-lib/fontkit/') ||
+                    normalized.includes('/node_modules/fontkit/')
+                  ) {
+                    return 'vendor-fontkit';
+                  }
+                  if (normalized.includes('/node_modules/pdf-lib/')) return 'vendor-pdf-lib';
+                  return null;
+                },
+                priority: 64,
                 minSize: 0,
                 includeDependenciesRecursively: false,
               },

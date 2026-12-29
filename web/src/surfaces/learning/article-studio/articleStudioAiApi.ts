@@ -1,5 +1,5 @@
 import { safeLocal } from '@/lib/persistence/safeStorage';
-import { apiUrl } from '@linearbits/shared/api/request';
+import { platformFetchResult } from '@/platform/api/platformClient';
 import type {
   StudioAIAction,
   YouTubeStudioAIGenerateRequest,
@@ -63,13 +63,15 @@ export async function fetchStudioAIStatus(
 
   if (!canSyncOverNetwork()) return fallback;
   try {
-    const res = await window.fetch(apiUrl(studioAIPath('status', memberAccountId)), {
-      method: 'GET',
-      credentials: 'include',
-      headers: studioAIHeaders(memberAccountId),
-    });
-    if (!res.ok) return fallback;
-    const data = (await res.json()) as YouTubeStudioAIStatus;
+    const res = await platformFetchResult<YouTubeStudioAIStatus>(
+      studioAIPath('status', memberAccountId),
+      {
+        method: 'GET',
+        headers: studioAIHeaders(memberAccountId),
+      },
+    );
+    if (!res.ok || !res.data) return fallback;
+    const data = res.data;
     if (
       localCfg.apiKey &&
       data.profileConfigured &&
