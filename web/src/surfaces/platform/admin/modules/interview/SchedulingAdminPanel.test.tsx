@@ -1206,7 +1206,7 @@ describe('SchedulingAdminPanel', () => {
       rows: [booking, secondBooking],
       total: 2,
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     const secondBookingButton = await screen.findByRole('button', { name: /Architecture review/ });
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
     dirtyStateObserver.mockClear();
@@ -1217,7 +1217,9 @@ describe('SchedulingAdminPanel', () => {
       expect(secondBookingButton.closest('tr')?.getAttribute('aria-selected')).toBe('true'),
     );
     expect(dirtyStateObserver).not.toHaveBeenCalledWith(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    });
     expect(screen.queryByRole('dialog', { name: 'Discard draft and reload bookings?' })).toBeNull();
   });
 
