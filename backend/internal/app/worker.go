@@ -205,6 +205,11 @@ func (s *Service) StartEventOutboxRelay(ctx context.Context) {
 		return
 	}
 	s.runWorker(ctx, "event-outbox", s.eventOutbox.Run)
+	if s.eventOutboxStore != nil {
+		s.runWorker(ctx, "event-outbox-listen", func(wctx context.Context) {
+			s.eventOutboxStore.Listen(wctx, s.eventOutbox.Wake)
+		})
+	}
 }
 
 // StartNotificationEmailWorker launches preference-aware, retryable candidate
