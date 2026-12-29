@@ -63,7 +63,7 @@
       "id": "linear-job",
       "role": "suite",
       "path": "../linear-job",
-      "description": "LinearBits Jobs vertical suite (Go module github.com/LinearBits/linear-job implementing jobcontract.Runtime, sqlc queries, web apps/jobs, jobsPlatform admin console, and career-jobs module; BSL 1.1 application, separate Canvas terms).",
+      "description": "Linear Job owns the Jobs runtime, employer catalog, résumé insights, billing rules, web app, admin console, Job Companion and the self-hosted AI Apply worker.",
       "verifyCommands": [
         ["node", "scripts/check-arch.mjs"],
         ["go", "-C", "backend", "vet", "./..."],
@@ -94,7 +94,7 @@
       "id": "linear-browser-extension",
       "role": "extensions",
       "path": "../linear-browser-extension",
-      "description": "LinearBits Chrome MV3 browser extensions (Creators, Job Companion, and LeetCode Spatial Memory Rooms) and the self-hosted AI Apply worker (services/ai-apply-worker; AGPL-3.0-or-later).",
+      "description": "Chrome MV3 extensions for Creators and LeetCode Spatial Memory Rooms, with release packaging for Job Companion from linear-job.",
       "verifyCommands": [
         ["npm", "run", "check"],
         ["npm", "run", "build"],
