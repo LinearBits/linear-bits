@@ -1,5 +1,6 @@
 import {
   CheckCircle2Icon,
+  ChevronRightIcon,
   CompassIcon,
   FlaskConicalIcon,
   GitForkIcon,
@@ -185,7 +186,9 @@ export function CourseAtlasRail({
           ) : course.requiredDone > 0 ? (
             <span className="atlas-rail__trail">{pct}%</span>
           ) : (
-            <span className="atlas-rail__trail">{course.sections}</span>
+            <span className="atlas-rail__trail" aria-hidden="true">
+              <ChevronRightIcon size={14} />
+            </span>
           )}
         </button>
       </li>
@@ -266,6 +269,7 @@ export function CourseAtlasRail({
               return (
                 <section
                   key={section.id}
+                  data-shelf={section.id}
                   className="atlas-rail__group"
                   aria-labelledby={`atlas-group-${section.id}`}
                 >

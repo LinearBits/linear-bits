@@ -28,7 +28,7 @@ export function PlanDetailStudyTools() {
           <span className="plan-detail-study-tools__copy">
             <span className="plan-detail-study-tools__name">Timed mock</span>
             <span className="plan-detail-study-tools__hint">
-              {MOCK_PROBLEM_COUNT} problems · {MOCK_DURATION_MINUTES} minutes
+              Up to {MOCK_PROBLEM_COUNT} problems · {MOCK_DURATION_MINUTES} minutes
             </span>
           </span>
           <div className="plan-detail-study-tools__action">
