@@ -71,6 +71,7 @@ require (
 	github.com/redis/go-redis/v9 v9.21.0 // indirect
 	github.com/resend/resend-go/v3 v3.9.2 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
+	github.com/sergi/go-diff v1.4.5 // indirect
 	github.com/shopspring/decimal v1.4.0 // indirect
 	github.com/standard-webhooks/standard-webhooks/libraries v0.0.1 // indirect
 	github.com/tidwall/gjson v1.18.0 // indirect
