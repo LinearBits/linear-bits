@@ -114,7 +114,7 @@ vi.mock('@/store/billing/premiumUpgradeContext', () => ({
 vi.mock('@/store/workspace', () => ({
   useOptionalWorkspaceNavigation: () => null,
 }));
-vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', () => ({
+vi.mock('@/hooks/sessionIntegrity', () => ({
   useSessionIntegrity: () => ({ trusted: true, revalidating: false, sessionExpired: false }),
 }));
 

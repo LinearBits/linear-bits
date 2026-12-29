@@ -672,7 +672,6 @@ export const SHELL_SLICE_EDGES = [
   'learn/studio -> learn/scenes',
   'learn/studio -> learn/tour',
   'learn/studio -> sync',
-  'learn/tech -> learn/premium',
   'learn/tech -> learn/tour',
   'legal -> pages',
   'onboarding -> learn/dashboard',

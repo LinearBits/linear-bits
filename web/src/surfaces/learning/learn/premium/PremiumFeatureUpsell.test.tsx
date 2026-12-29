@@ -56,7 +56,7 @@ vi.mock('@/hooks/useTokens', () => ({
   }),
 }));
 
-vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', () => ({
+vi.mock('@/hooks/sessionIntegrity', () => ({
   useSessionIntegrity: () => ({
     freshness: 'fresh',
     sessionExpired: integrityState.sessionExpired,
