@@ -36,6 +36,10 @@ import { useDojoDialogOpen } from '@/store/dojo/dojoDialogStore';
 import { useDojoDialogUrlSync } from '@/store/dojo/useDojoDialogUrlSync';
 
 const CatalogSyncHost = lazyOf(prefetchCatalogProvider, (m) => m.CatalogProvider);
+const WarmLinks = lazyOf(
+  () => import('./routing/useWarmLinks'),
+  (m) => m.WarmLinks,
+);
 const SettingsDialog = preloadableLazy(() =>
   import('@/surfaces/account/settings/SettingsDialog').then((m) => m.SettingsDialog),
 );
@@ -79,6 +83,16 @@ export function ProblemSourceUnavailableDialogGate() {
  * No resetKey on purpose — React.lazy caches the rejection, so a reset would
  * only re-throw it and file a second crash report.
  */
+
+export function WarmLinksGate() {
+  return (
+    <ErrorBoundary label="warm-links" fallback={null}>
+      <Suspense fallback={null}>
+        <WarmLinks />
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
 
 /** Mount SettingsDialog only after first open so canvas UI stays out of the landing chunk. */
 export function SettingsDialogHost() {

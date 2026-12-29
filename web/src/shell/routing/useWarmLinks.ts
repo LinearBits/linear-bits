@@ -100,3 +100,8 @@ export function useWarmLinks(): void {
     };
   }, [runtime]);
 }
+
+export function WarmLinks() {
+  useWarmLinks();
+  return null;
+}

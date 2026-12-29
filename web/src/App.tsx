@@ -52,7 +52,6 @@ import { useAppDrawerBehavior } from './shell/useAppDrawerBehavior';
 import { ROUTES, Shell, routeFeatureAvailability, type RouteEntry } from './shell/routing/routes';
 import { prefetchAppHeader } from './shell/prefetchFrameChunks';
 import { lazyOf } from './shell/preloadableLazy';
-import { useWarmLinks } from './shell/routing/useWarmLinks';
 import { RouteFocusManager } from './shell/routing/RouteFocusManager';
 import { AppSidebarLearnSections } from '@/shell/sidebarDrawer';
 import { useRoutePainted, useSidebarDrawerPreload } from '@/shell/useAfterRoutePaint';
@@ -66,6 +65,7 @@ import {
   RouteCatalogBoundary,
   SettingsDialogHost,
   ShortcutsHelpGate,
+  WarmLinksGate,
   WelcomeDockGate,
 } from './shell/appOverlayGates';
 import { useAppPathname, useAppSearch } from '@/lib/navigation/useAppLocation';
@@ -248,7 +248,6 @@ export function AppFrame() {
   const mountLearnRailSection = showLearnRailSection && (!drawerOnlyRail || menuOpen);
   // Closed overlays every page carries; mounted at boot, their chunks delay the route's own.
   const routePainted = useRoutePainted();
-  useWarmLinks();
   const drawerClosed = showUnifiedErpRail && drawerOnlyRail && !menuOpen;
   useSidebarDrawerPreload(drawerClosed, showLearnRailSection);
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
@@ -445,6 +444,7 @@ export function AppFrame() {
             </Suspense>
           </ErrorBoundary>
         </SiteOnly>
+        {routePainted && <WarmLinksGate />}
         {HAS_EXTENSION_PACKS ? (
           <ErrorBoundary label="extension-hooks" fallback={null}>
             <Suspense fallback={null}>
