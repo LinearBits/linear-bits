@@ -1,28 +1,17 @@
-import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { isArcadeConfigured } from '@/platform/api/platformClient';
 import { PLATFORM_STORAGE_KEYS, readText, writeText } from '../../lib/persistence/platformStorage';
-import { apiServerHttpBase } from '@linearbits/shared';
 
-interface PlatformHealthState {
-  available: boolean | null;
-  checkedAt: number;
-}
+/**
+ * Games' slice of the platform client. HTTP, health probing, the 401 session
+ * signal and retries all live in `@/platform/api/platformClient`; this file
+ * keeps only what is specific to Games: the guest-derived personal room code.
+ */
+export { platformFetch } from '@/platform/api/platformClient';
 
-const PLATFORM_HEALTH_TOKEN = createRuntimeToken<PlatformHealthState>(
-  'collaboration/games-platform-health',
-);
-
-const PLATFORM_FAILURE_TTL_MS = 30_000;
-const PLATFORM_SUCCESS_TTL_MS = 5 * 60_000;
-
-type PlatformFetchInit = RequestInit & { auth?: boolean | undefined };
-
-function apiUrl(path: string): string {
-  const normalizedPath = path.startsWith('/') ? path : `/${path}`;
-  return `${apiServerHttpBase()}${normalizedPath}`;
-}
-
-async function readJson<T>(res: Response): Promise<T | null> {
-  return (await res.json().catch(() => null)) as T | null;
+/** Whether the pad API answers with the arcade (Postgres-backed stats) enabled. */
+export function isPlatformConfigured(runtime: AppRuntime): Promise<boolean> {
+  return isArcadeConfigured(runtime);
 }
 
 function makeLocalId(): string {
@@ -55,49 +44,4 @@ export function getPersonalRoomCode(): string {
   const code = derivePersonalRoomCode(getOrCreateLocalGuestId());
   writeText(PLATFORM_STORAGE_KEYS.PERSONAL_ROOM, code);
   return code;
-}
-
-export async function isPlatformConfigured(runtime: AppRuntime): Promise<boolean> {
-  const health = runtime.get(PLATFORM_HEALTH_TOKEN, () => ({ available: null, checkedAt: 0 }));
-  if (health.available !== null) {
-    const ttl = health.available ? PLATFORM_SUCCESS_TTL_MS : PLATFORM_FAILURE_TTL_MS;
-    if (Date.now() - health.checkedAt < ttl) return health.available;
-  }
-  const probe = async (path: string): Promise<boolean | null> => {
-    try {
-      const res = await fetch(apiUrl(path));
-      if (!res.ok) return null;
-      const body = (await res.json()) as { arcade?: boolean } | null;
-      return body?.arcade === undefined ? null : Boolean(body.arcade);
-    } catch {
-      return null;
-    }
-  };
-  health.available = (await probe('/api/healthz')) ?? (await probe('/healthz')) ?? false;
-  health.checkedAt = Date.now();
-  return health.available;
-}
-
-export async function platformFetch<T>(
-  path: string,
-  init: PlatformFetchInit = {},
-): Promise<T | null> {
-  const { auth: _auth, ...requestInit } = init;
-  void _auth;
-  const headers = new Headers(requestInit.headers);
-  if (!headers.has('Content-Type') && init.body) {
-    headers.set('Content-Type', 'application/json');
-  }
-  try {
-    const res = await fetch(apiUrl(path), {
-      ...requestInit,
-      headers,
-      credentials: requestInit.credentials ?? 'include',
-    });
-    if (!res.ok) return null;
-    if (res.status === 204) return null;
-    return readJson<T>(res);
-  } catch {
-    return null;
-  }
 }

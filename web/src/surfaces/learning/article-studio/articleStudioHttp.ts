@@ -1,4 +1,4 @@
-import { apiUrl, readProblemMessage } from '@linearbits/shared/api/request';
+import { platformFetchResult, platformRefusalWords } from '@/platform/api/platformClient';
 
 export function canSyncOverNetwork(): boolean {
   if (typeof window === 'undefined' || typeof window.fetch !== 'function') {
@@ -67,45 +67,24 @@ const STUDIO_ERROR_MESSAGES: Record<StudioRequestErrorKind, string> = {
 };
 
 export async function studioRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  let res: Response;
-  try {
-    res = await window.fetch(apiUrl(path), {
-      credentials: 'include',
-      ...init,
-      headers: {
-        ...(init.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-        ...(init.headers as Record<string, string> | undefined),
-      },
-    });
-  } catch {
-    throw new StudioRequestError('unavailable', 0, STUDIO_OFFLINE_MESSAGE);
-  }
-  const contentType = res.headers?.get?.('content-type') ?? '';
-  if (res.ok && !contentType.includes('text/html')) {
-    const text = res.status === 204 ? '' : await res.text();
-    try {
-      return (text ? JSON.parse(text) : undefined) as T;
-    } catch {
-      throw new StudioRequestError('unavailable', res.status, STUDIO_OFFLINE_MESSAGE);
-    }
-  }
-  if (res.ok) throw new StudioRequestError('unavailable', res.status, STUDIO_OFFLINE_MESSAGE);
-  let message = '';
-  if (res.status < 500 || res.status === 501 || res.status === 503) {
-    try {
-      const body = await res.json();
-      message = readProblemMessage(body) ?? '';
-    } catch {
-      // No JSON body: the generic message for the status applies.
-    }
+  const result = await platformFetchResult<T>(path, init);
+  if (result.ok) return (result.data ?? undefined) as T;
+  // Unreachable, or a 2xx whose body was not JSON (a proxy's HTML page, a truncated reply).
+  if (result.status === 0 || (result.status >= 200 && result.status < 300)) {
+    throw new StudioRequestError('unavailable', result.status, STUDIO_OFFLINE_MESSAGE);
   }
   const kind: StudioRequestErrorKind =
-    res.status === 409 || res.status === 428
+    result.status === 409 || result.status === 428
       ? 'conflict'
-      : res.status === 404
+      : result.status === 404
         ? 'not_found'
-        : res.status >= 500 || res.status === 408 || res.status === 429
+        : result.status >= 500 || result.status === 408 || result.status === 429
           ? 'unavailable'
           : 'rejected';
-  throw new StudioRequestError(kind, res.status, message || STUDIO_ERROR_MESSAGES[kind]);
+  // The server's words where it wrote them for the reader; the studio's per-kind copy otherwise.
+  throw new StudioRequestError(
+    kind,
+    result.status,
+    platformRefusalWords(result) || STUDIO_ERROR_MESSAGES[kind],
+  );
 }

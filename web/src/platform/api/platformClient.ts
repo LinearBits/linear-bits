@@ -262,7 +262,23 @@ export type PlatformResult<T> =
       code?: string;
       requestId?: string;
       fields?: Record<string, unknown>;
+      /** A 503's own sentence from the refusal body; `error` is replaced for every 5xx. */
+      bodyMessage?: string;
     };
+
+/**
+ * The words the server wrote for the reader, for callers that show them instead
+ * of their own copy: a 4xx, a deliberate 501, or a 503 that says why. Any other
+ * 5xx body is written for operators and yields `undefined`.
+ */
+export function platformRefusalWords(
+  failure: Extract<PlatformResult<unknown>, { ok: false }>,
+): string | undefined {
+  if (failure.status < 400) return undefined;
+  if (failure.status === 503) return failure.bodyMessage;
+  if (failure.status >= 500 && failure.status !== 501) return undefined;
+  return failure.error.startsWith('Request failed (') ? undefined : failure.error;
+}
 
 function audienceChangedResult<T>(): PlatformResult<T> {
   return { ok: false, status: 0, error: 'Request audience changed', reason: 'audience-changed' };
@@ -292,6 +308,15 @@ async function performPlatformFetchResult<T>(
   }
 }
 
+/** FormData and Blob bodies carry their own boundary or type; forcing JSON would corrupt them. */
+function isSelfDescribingBody(body: BodyInit): boolean {
+  return (
+    (typeof FormData !== 'undefined' && body instanceof FormData) ||
+    (typeof Blob !== 'undefined' && body instanceof Blob) ||
+    (typeof URLSearchParams !== 'undefined' && body instanceof URLSearchParams)
+  );
+}
+
 async function performPlatformFetchResultInner<T>(
   path: string,
   init: PlatformFetchInit,
@@ -301,7 +326,7 @@ async function performPlatformFetchResultInner<T>(
   const { auth, timeoutMs, ...requestInit } = init;
   const deadlineMs = requestDeadlineMs(timeoutMs);
   const headers = new Headers(requestInit.headers);
-  if (!headers.has('Content-Type') && init.body) {
+  if (!headers.has('Content-Type') && init.body && !isSelfDescribingBody(init.body)) {
     headers.set('Content-Type', 'application/json');
   }
   const credentials = requestInit.credentials ?? (auth === false ? 'omit' : 'include');
@@ -352,9 +377,12 @@ async function performPlatformFetchResultInner<T>(
       if (!res.ok) {
         const body = await readJson<RefusalBody>(res);
         if (audienceChanged()) return audienceChangedResult();
+        const bodyMessage = refusalMessage(body);
+        // A 503 may say why (maintenance, a dependency); `error` is masked, so keep the words aside.
+        const keepBodyMessage = res.status === 503 ? bodyMessage : undefined;
         const error = isServerFailureStatus(res.status)
           ? SERVER_ERROR_MESSAGE
-          : (refusalMessage(body) ?? `Request failed (${res.status})`);
+          : (bodyMessage ?? `Request failed (${res.status})`);
         const details = refusalDetails(body);
         const usageLimit = parseUsageLimitDenial(res.status, body);
         const retryAfterMs = res.status === 429 ? retryAfterHeaderMs(res) : undefined;
@@ -388,6 +416,7 @@ async function performPlatformFetchResultInner<T>(
           ...(code ? { code } : {}),
           ...(requestId ? { requestId } : {}),
           ...(fields ? { fields } : {}),
+          ...(keepBodyMessage ? { bodyMessage: keepBodyMessage } : {}),
         };
       }
       const text = await res.text();

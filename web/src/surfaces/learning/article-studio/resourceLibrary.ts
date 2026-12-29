@@ -1,5 +1,5 @@
 import { safeLocal } from '@/lib/persistence/safeStorage';
-import { apiUrl } from '@linearbits/shared/api/request';
+import { platformFetchResult, platformRefusalWords } from '@/platform/api/platformClient';
 import {
   FREE_RESOURCES,
   type FreeResource,
@@ -135,9 +135,29 @@ export function rememberResourceLibrary(resources: readonly FreeResource[]) {
   safeLocal.setItem(LOCAL_KEY, JSON.stringify({ resources }));
 }
 
-async function readBody(res: Response): Promise<Record<string, unknown> | null> {
-  const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-  return data;
+type ResourceReply =
+  { ok: true; data: Record<string, unknown> | null } | { ok: false; error: string };
+
+const UNREACHABLE = 'Could not reach the studio database.';
+
+/**
+ * One studio-library request through the platform client, so a 401 reaches the
+ * session signal like every other call. A refusal carries the server's own words
+ * only when it wrote them for the reader; outages and bodiless replies get the
+ * caller's `generic` and `fallback` sentences.
+ */
+async function resourceRequest(
+  path: string,
+  init: RequestInit,
+  copy: { generic: string; fallback: string },
+): Promise<ResourceReply> {
+  const result = await platformFetchResult<Record<string, unknown>>(path, init);
+  if (result.ok) return { ok: true, data: result.data };
+  if (result.status === 0) return { ok: false, error: UNREACHABLE };
+  if (result.status >= 500 && result.status !== 501 && result.status !== 503) {
+    return { ok: false, error: copy.generic };
+  }
+  return { ok: false, error: platformRefusalWords(result) ?? copy.fallback };
 }
 
 function snapshotFrom(data: Record<string, unknown> | null): ResourceLibrarySnapshot | null {
@@ -157,28 +177,23 @@ export async function loadResourceLibrary(
   signal?: AbortSignal,
 ): Promise<{ ok: true; snapshot: ResourceLibrarySnapshot } | { ok: false }> {
   if (!canSyncResources()) return { ok: false };
-  try {
-    const res = await window.fetch(apiUrl('/api/admin/youtube/resources'), {
-      credentials: 'include',
-      ...(signal ? { signal } : {}),
-    });
-    if (!res.ok) return { ok: false };
-    const snapshot = snapshotFrom(await readBody(res));
-    return snapshot ? { ok: true, snapshot } : { ok: false };
-  } catch {
-    return { ok: false };
-  }
+  const res = await resourceRequest('/api/admin/youtube/resources', signal ? { signal } : {}, {
+    generic: '',
+    fallback: '',
+  });
+  if (!res.ok) return { ok: false };
+  const snapshot = snapshotFrom(res.data);
+  return snapshot ? { ok: true, snapshot } : { ok: false };
 }
 
 export async function seedResourceLibrary(
   resources: readonly FreeResource[],
 ): Promise<{ ok: true; snapshot: ResourceLibrarySnapshot } | { ok: false; error: string }> {
-  if (!canSyncResources()) return { ok: false, error: 'Could not reach the studio database.' };
-  try {
-    const res = await window.fetch(apiUrl('/api/admin/youtube/resources/seed'), {
+  if (!canSyncResources()) return { ok: false, error: UNREACHABLE };
+  const res = await resourceRequest(
+    '/api/admin/youtube/resources/seed',
+    {
       method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         resources: resources.map((item, index) => ({
           id: item.id,
@@ -192,25 +207,15 @@ export async function seedResourceLibrary(
           sortOrder: index,
         })),
       }),
-    });
-    const data = await readBody(res);
-    if (!res.ok) {
-      return {
-        ok: false,
-        error:
-          res.status >= 500 && res.status !== 501 && res.status !== 503
-            ? 'Could not save the library. Please try again.'
-            : (typeof data?.detail === 'string' && data.detail.trim()) ||
-              (typeof data?.error === 'string' && data.error.trim()) ||
-              (typeof data?.title === 'string' && data.title.trim()) ||
-              'Could not save the library.',
-      };
-    }
-    const snapshot = snapshotFrom(data);
-    return snapshot ? { ok: true, snapshot } : { ok: false, error: 'Could not save the library.' };
-  } catch {
-    return { ok: false, error: 'Could not reach the studio database.' };
-  }
+    },
+    {
+      generic: 'Could not save the library. Please try again.',
+      fallback: 'Could not save the library.',
+    },
+  );
+  if (!res.ok) return res;
+  const snapshot = snapshotFrom(res.data);
+  return snapshot ? { ok: true, snapshot } : { ok: false, error: 'Could not save the library.' };
 }
 
 export async function saveStudioResource(
@@ -220,51 +225,30 @@ export async function saveStudioResource(
   | { ok: true; resource: FreeResource; persisted: ResourcePersistence }
   | { ok: false; error: string }
 > {
-  if (!canSyncResources()) return { ok: false, error: 'Could not reach the studio database.' };
-  try {
-    const res = await window.fetch(
-      apiUrl(
-        id
-          ? `/api/admin/youtube/resources/${encodeURIComponent(id)}`
-          : '/api/admin/youtube/resources',
-      ),
-      {
-        method: id ? 'PUT' : 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: draft.name,
-          url: draft.url,
-          lane: draft.lane,
-          summary: draft.summary,
-          license: draft.license,
-          sourceUrl: draft.sourceUrl,
-        }),
-      },
-    );
-    const data = await readBody(res);
-    if (!res.ok) {
-      return {
-        ok: false,
-        error:
-          res.status >= 500 && res.status !== 501 && res.status !== 503
-            ? 'Could not save the link. Please try again.'
-            : (typeof data?.detail === 'string' && data.detail.trim()) ||
-              (typeof data?.error === 'string' && data.error.trim()) ||
-              (typeof data?.title === 'string' && data.title.trim()) ||
-              'Could not save the link.',
-      };
-    }
-    const resource = resourceFromWire((data?.resource ?? null) as ResourceWire);
-    if (!resource) return { ok: false, error: 'Could not save the link.' };
-    return {
-      ok: true,
-      resource,
-      persisted: data?.persisted === 'database' ? 'database' : 'memory',
-    };
-  } catch {
-    return { ok: false, error: 'Could not reach the studio database.' };
-  }
+  if (!canSyncResources()) return { ok: false, error: UNREACHABLE };
+  const res = await resourceRequest(
+    id ? `/api/admin/youtube/resources/${encodeURIComponent(id)}` : '/api/admin/youtube/resources',
+    {
+      method: id ? 'PUT' : 'POST',
+      body: JSON.stringify({
+        name: draft.name,
+        url: draft.url,
+        lane: draft.lane,
+        summary: draft.summary,
+        license: draft.license,
+        sourceUrl: draft.sourceUrl,
+      }),
+    },
+    { generic: 'Could not save the link. Please try again.', fallback: 'Could not save the link.' },
+  );
+  if (!res.ok) return res;
+  const resource = resourceFromWire((res.data?.resource ?? null) as ResourceWire);
+  if (!resource) return { ok: false, error: 'Could not save the link.' };
+  return {
+    ok: true,
+    resource,
+    persisted: res.data?.persisted === 'database' ? 'database' : 'memory',
+  };
 }
 
 /** Archives (or restores) one link; nothing is deleted and the link keeps its fields. */
@@ -275,80 +259,50 @@ export async function setStudioResourceArchived(
   | { ok: true; resource: FreeResource; persisted: ResourcePersistence }
   | { ok: false; error: string }
 > {
-  if (!canSyncResources()) return { ok: false, error: 'Could not reach the studio database.' };
-  try {
-    const res = await window.fetch(
-      apiUrl(`/api/admin/youtube/resources/${encodeURIComponent(resource.id)}`),
-      {
-        method: 'PUT',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: resource.name,
-          url: resource.url,
-          lane: resource.lane,
-          summary: resource.summary,
-          license: resource.license,
-          sourceUrl: resource.source?.url ?? '',
-          sourceForge: resource.source?.forge ?? '',
-          archived,
-        }),
-      },
-    );
-    const data = await readBody(res);
-    if (!res.ok) {
-      return {
-        ok: false,
-        error:
-          res.status >= 500 && res.status !== 501 && res.status !== 503
-            ? 'Could not update the archive. Please try again.'
-            : (typeof data?.detail === 'string' && data.detail.trim()) ||
-              (typeof data?.error === 'string' && data.error.trim()) ||
-              (typeof data?.title === 'string' && data.title.trim()) ||
-              'Could not update the archive.',
-      };
-    }
-    const saved = resourceFromWire((data?.resource ?? null) as ResourceWire);
-    if (!saved) return { ok: false, error: 'Could not update the archive.' };
-    return {
-      ok: true,
-      resource: saved,
-      persisted: data?.persisted === 'database' ? 'database' : 'memory',
-    };
-  } catch {
-    return { ok: false, error: 'Could not reach the studio database.' };
-  }
+  if (!canSyncResources()) return { ok: false, error: UNREACHABLE };
+  const res = await resourceRequest(
+    `/api/admin/youtube/resources/${encodeURIComponent(resource.id)}`,
+    {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: resource.name,
+        url: resource.url,
+        lane: resource.lane,
+        summary: resource.summary,
+        license: resource.license,
+        sourceUrl: resource.source?.url ?? '',
+        sourceForge: resource.source?.forge ?? '',
+        archived,
+      }),
+    },
+    {
+      generic: 'Could not update the archive. Please try again.',
+      fallback: 'Could not update the archive.',
+    },
+  );
+  if (!res.ok) return res;
+  const saved = resourceFromWire((res.data?.resource ?? null) as ResourceWire);
+  if (!saved) return { ok: false, error: 'Could not update the archive.' };
+  return {
+    ok: true,
+    resource: saved,
+    persisted: res.data?.persisted === 'database' ? 'database' : 'memory',
+  };
 }
 
 export async function deleteStudioResource(
   id: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
-  if (!canSyncResources()) return { ok: false, error: 'Could not reach the studio database.' };
-  try {
-    const res = await window.fetch(
-      apiUrl(`/api/admin/youtube/resources/${encodeURIComponent(id)}`),
-      {
-        method: 'DELETE',
-        credentials: 'include',
-      },
-    );
-    if (!res.ok) {
-      const data = await readBody(res);
-      return {
-        ok: false,
-        error:
-          res.status >= 500 && res.status !== 501 && res.status !== 503
-            ? 'Could not remove the link. Please try again.'
-            : (typeof data?.detail === 'string' && data.detail.trim()) ||
-              (typeof data?.error === 'string' && data.error.trim()) ||
-              (typeof data?.title === 'string' && data.title.trim()) ||
-              'Could not remove the link.',
-      };
-    }
-    return { ok: true };
-  } catch {
-    return { ok: false, error: 'Could not reach the studio database.' };
-  }
+  if (!canSyncResources()) return { ok: false, error: UNREACHABLE };
+  const res = await resourceRequest(
+    `/api/admin/youtube/resources/${encodeURIComponent(id)}`,
+    { method: 'DELETE' },
+    {
+      generic: 'Could not remove the link. Please try again.',
+      fallback: 'Could not remove the link.',
+    },
+  );
+  return res.ok ? { ok: true } : res;
 }
 
 export function localResourceFromDraft(draft: ResourceDraft): FreeResource {

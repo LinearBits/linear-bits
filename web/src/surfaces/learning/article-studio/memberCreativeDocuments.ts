@@ -1,4 +1,8 @@
-import { apiUrl } from '@linearbits/shared/api/request';
+import {
+  platformFetchResult,
+  platformRefusalWords,
+  type PlatformResult,
+} from '@/platform/api/platformClient';
 import { currentAccountSession } from '@/lib/session/accountSession';
 import {
   isStudioDocumentRecord,
@@ -60,19 +64,14 @@ function documentId(kind: Kind, doc: CreativeDocument): string {
   return kind === 'article' ? (doc as Article).slug : (doc as FreeResource).id;
 }
 
-async function responseError(response: Response): Promise<Error> {
-  if (response.status >= 500 && response.status !== 501 && response.status !== 503) {
-    return new Error(`Server error (${response.status}). Please try again.`);
+function resultError(failure: Extract<PlatformResult<unknown>, { ok: false }>): Error {
+  if (failure.status === 0) return new Error(failure.error);
+  if (failure.status >= 500 && failure.status !== 501 && failure.status !== 503) {
+    return new Error(`Server error (${failure.status}). Please try again.`);
   }
-  const data = (await response.json().catch(() => null)) as {
-    detail?: unknown;
-    error?: unknown;
-    title?: unknown;
-  } | null;
-  const msg = [data?.detail, data?.error, data?.title].find(
-    (v): v is string => typeof v === 'string' && v.trim() !== '',
+  return new Error(
+    platformRefusalWords(failure) ?? `Workspace request failed (${failure.status}).`,
   );
-  return new Error(msg?.trim() || `Workspace request failed (${response.status}).`);
 }
 
 /** The documents of a list, archive fields normalized. */
@@ -138,14 +137,13 @@ export async function saveMemberCreativeDocument<T extends CreativeDocument>(
   const id = documentId(kind, document);
   await cancelAccountQuery(identity, memberStudioDocumentsQuery(accountId, kind));
   const revision = revisionOf(accountId, kind, id) ?? 0;
-  const response = await window.fetch(apiUrl(studioDocumentsPath(kind, id)), {
+  const response = await platformFetchResult<unknown>(studioDocumentsPath(kind, id), {
     method: 'PUT',
-    credentials: 'include',
-    headers: { ...headers(accountId), 'Content-Type': 'application/json' },
+    headers: headers(accountId),
     body: JSON.stringify({ id, document, revision }),
   });
-  if (!response.ok) throw await responseError(response);
-  const result: unknown = await response.json();
+  if (!response.ok) throw resultError(response);
+  const result: unknown = response.data;
   if (!isStudioDocumentRecord(kind, result) || result.id !== id) {
     throw new Error('Workspace returned an invalid saved document.');
   }
@@ -182,13 +180,12 @@ export async function deleteMemberCreativeDocument(
     throw new Error('Reload this workspace before deleting the document.');
   }
   await cancelAccountQuery(identity, memberStudioDocumentsQuery(accountId, kind));
-  const response = await window.fetch(apiUrl(studioDocumentsPath(kind, id)), {
+  const response = await platformFetchResult<unknown>(studioDocumentsPath(kind, id), {
     method: 'DELETE',
-    credentials: 'include',
-    headers: { ...headers(accountId), 'Content-Type': 'application/json' },
+    headers: headers(accountId),
     body: JSON.stringify({ id, revision }),
   });
-  if (!response.ok) throw await responseError(response);
+  if (!response.ok) throw resultError(response);
   await settleWrite(identity, accountId, kind, (records) =>
     records.filter((record) => record.id !== id),
   );

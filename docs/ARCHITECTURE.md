@@ -24,7 +24,7 @@ Browser
 | `linear-bits`            | Unified core platform (`backend/` modular Go API & canonical `backend/db/`, `web/` shell/surfaces/modules, `ml/services/gateway/` unified ML API, `linear-services/`, workspace `packages/*`, `extensions/*`, build & verification scripts) |
 | `linear-courses`         | Curriculum monorepo (`https://github.com/LinearBits/linear-courses`, `courses/{algorithms,data-structures,design,go,java,math,python}`) built on `@linearbits/sdk` |
 | `linear-encyclopedia`    | Tech Encyclopedia sibling repository (`https://github.com/LinearBits/linear-encyclopedia`, `@linearbits/encyclopedia`) |
-| `linear-mobile`      | Unified native iOS and Android Expo client (`../linear-mobile/`, Learn + ERP), co-located inside `linearbits/` with its own lockfile |
+| `linear-mobile`      | App-of-apps native iOS and Android Expo suite (`../linear-mobile/apps/`: `linear-learn`, `linear-erp`, and `drive-companion`), co-located inside `linearbits/` with per-app lockfiles |
 | `linear-erp`             | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp` Go module injected via `-tags erp_embedded` (`!no_erp`), `@erp/*` & `@erp-platform/*` web modules and `../linear-erp/web/apps/erp`, the ERP data add-ons in `../linear-erp/addons/*`, and ERP ML service), with BSL 1.1 application code and separate terms for Canvas and other components |
 | `linear-memory-language`        | Memory Language sibling repository (grammar, book, room specs, Designed-Asset catalog, Big O City, and the `@memory/*` and `@memory-platform/*` web UI) |
 | `linear-job`             | Linear Jobs sibling repository (`github.com/LinearBits/linear-job` Go module injected via `-tags jobs_embedded` (`!no_jobs`), `@jobs/*`, `@jobs-platform/*` admin console, and `../linear-job/web/modules/career`), with BSL 1.1 application code and separate terms for Canvas and other components |
@@ -97,6 +97,12 @@ backends and rejects with `EntityResponseError`. Boundary schemas live in
 copies of the wire type: list the keys a screen dereferences unguarded, keep unknown keys (`z.looseObject`),
 and the caller receives the original body. `platformAuthRequest` without a schema returns `data: null` for a
 204 instead of inventing `{}`.
+
+Learn has one HTTP client. Games, the Article Studio and the résumé reader call `platformFetchResult`
+(or `platformFetch`), so a 401 reaches the session signal and a 5xx the outage banner on every surface.
+`check:boundaries` runs `web/scripts/gates/check-raw-fetch.mjs`, a shrink-only count per file of raw
+`fetch`/`window.fetch` calls (baseline `web/scripts/lib/rawFetchRatchet.json`); what remains there is the
+client itself, third-party and same-origin asset loads, boot code, and calls not yet migrated.
 
 #### Product surfaces (`src/surfaces`)
 
@@ -371,7 +377,7 @@ MCP clients (Claude, ChatGPT, MCP Inspector, Smithery) while refusing cookies an
 receive Jobs tools/resources/prompts through
 [the connector contract](../backend/shared/jobcontract/mcp.go) when `jobs_embedded`, `jobs`,
 and `jobs_connectors` are active. Inside Learning AI Coach (`POST /api/learning/ai`) and the platform-wide conversational AI Coach
-drawer (`/api/ai-coach/*`, `Cmd/Ctrl+J`, and `linear-mobile`'s `/coach` screen), MCP tools default on
+drawer (`/api/ai-coach/*`, `Cmd/Ctrl+J`, and `linear-mobile`'s `apps/linear-learn` `/coach` screen), MCP tools default on
 for signed-in members: a dynamic tool router exposes the entire authorized catalog (Learn,
 Workspace, ERP, Jobs, Profile, and `allowInCoach` external servers — never truncating at 32) via
 domain/keyword selection plus `discover_mcp_tools`, `list_mcp_resources`/`read_mcp_resource`, and
