@@ -11,6 +11,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/identity/auth"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
+	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5"
@@ -34,6 +35,9 @@ func profileRepositoryOptions(db *database.DB, legacyJobsPrivacy *profile.Legacy
 		}),
 		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
 			return billing.EraseUnclaimedCompanyInvitationsByEmail(ctx, exec, verifiedEmail)
+		}),
+		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
+			return techskills.EraseQuestionInvitationsByEmail(ctx, exec, verifiedEmail)
 		}),
 		profile.WithPreScrubEmailHook(func(ctx context.Context, exec profile.Execer, verifiedEmail string) error {
 			return company.EraseContactLeadsByEmail(ctx, exec, verifiedEmail)
