@@ -9,7 +9,7 @@ builds and checks are in [Build](../../../../docs/BUILD.md#native-learning-app) 
 
 ## Native learning app
 
-The sibling `linear-mobile` repository is the unified native iOS and Android client (Learn + ERP), built with
+The sibling `linear-mobile` repository hosts the standalone `apps/linear-learn` native iOS and Android client (Learn + Jobs, alongside standalone `apps/linear-erp` and `apps/drive-companion`), built with
 React Native, Expo SDK 57, TypeScript, and Expo Router. It has its own repository and dependency
 lockfile, so React 19 and the native runtime do not change Learn's React 18 dependency graph. Both
 platforms use the same screens for course discovery and enrollment, structured lessons,
