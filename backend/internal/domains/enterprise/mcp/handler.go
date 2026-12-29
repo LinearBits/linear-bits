@@ -13,11 +13,11 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/mcp"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
 // Deps supplies all host dependencies required to construct the MCP Handler.

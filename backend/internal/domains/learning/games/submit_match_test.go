@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
 func postMatch(h *Handler, body string) *httptest.ResponseRecorder {

@@ -11,9 +11,9 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/LinearBits/linear-bits/internal/platform/ratelimit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/ratelimit"
 )
 
 // POST /api/content/problems/{id}/quiz/answer grades one practice-quiz pick
