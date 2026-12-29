@@ -182,6 +182,8 @@ const featureFlagState = vi.hoisted(() => ({ debug_trace: true }));
 vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
   useFeatureFlag: (key: string, fallback = true) =>
     key === 'debug_trace' ? featureFlagState.debug_trace : fallback,
+  useFeatureGate: () => (flags: readonly string[]) =>
+    flags.every((key) => (key === 'debug_trace' ? featureFlagState.debug_trace : true)),
 }));
 
 const writeStorageJson = vi.hoisted(() => vi.fn());
