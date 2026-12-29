@@ -1639,24 +1639,24 @@ export default defineConfig(({ command, mode }): UserConfig => {
                   if (
                     (has('/packages/shared/src/') ||
                       has('/node_modules/@linearbits/shared/dist/')) &&
+                    ['/api/credentialsApi.ts', '/api/coachingApi.ts', '/api/usersApi.ts'].some(
+                      (file) => has(file) || has(file.replace(/\.tsx?$/, '.js')),
+                    )
+                  ) {
+                    // Reached through lazy studio/certifications/admin/marketing routes,
+                    // never on initial boot. Parking them in their own lazy chunk keeps
+                    // them out of both `shared-boot` and the heavy Editor.js/Canvas chunks.
+                    return 'shared-lazy-api';
+                  }
+                  if (
+                    (has('/packages/shared/src/') ||
+                      has('/node_modules/@linearbits/shared/dist/')) &&
                     [
                       '/catalogSync.ts',
                       '/permissions.ts',
                       '/api/config.ts',
                       '/api/client.ts',
                       '/api/types.ts',
-                      '/api/usersApi.ts',
-                      // Reached through the `shared/api` barrel from boot code, but its
-                      // only component importer lives inside the studio. Left unpinned it
-                      // lands in the studio chunk, and that one symbol makes the landing
-                      // page statically import the editor, the canvas and Elk with it.
-                      '/api/credentialsApi.ts',
-                      // Same trap, admin edition: the only importer is the
-                      // console's coaching panel, so unpinned it lands in the
-                      // Content Studio chunk — and the `shared/api` barrel then
-                      // statically imports that chunk, putting ~124 KiB gzip of
-                      // Editor.js on the learner's first load.
-                      '/api/coachingApi.ts',
                       '/billing/api.ts',
                       '/billing/helpers.ts',
                       '/billing/types.ts',
