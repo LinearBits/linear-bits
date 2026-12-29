@@ -205,7 +205,7 @@ classification the sibling modules share. Within a domain a handler calls a serv
 runs SQL. A dependency is a constructor argument (`New(Deps) (*X, error)`), not a `Set*` method or a
 `db == nil` fallback. State lives on instances, not in package-level mutexes, `sync.Once` or atomics, and a
 response is a struct rather than `map[string]any`. [`layering_test.go`](../backend/internal/archtest/layering_test.go)
-counts each of these per file in a shrink-only baseline; record a drop with `UPDATE_LAYERING_BASELINE=1`. Write
+counts each of these per file in a shrink-only baseline; record a drop with `UPDATE_LAYERING_BASELINE=1`. It also counts `config.Load*()` calls in `internal/domains`: load a section once at boot and inject it. [`package_size_ratchet_test.go`](../backend/internal/archtest/package_size_ratchet_test.go) freezes the packages past 60 production files or 100 `Handler` methods, and [`bare_http_client_ratchet_test.go`](../backend/internal/archtest/bare_http_client_ratchet_test.go) freezes bare `http.Client{}` literals: outbound HTTP is built with `shared/egress` (`egress.NewClient`), which propagates the request id and records per-upstream call metrics in `shared/metrics`. Write
 audit rows with `internal/platform/audit`, not `internal/domains/admin/admin`. Account erasure and export
 rules are the `internal/platform/privacy` registry: each domain declares a `privacy.Plan` for the tables
 it owns in its own `privacy_plan.go`, and `internal/app/privacyplan` registers them in execution order

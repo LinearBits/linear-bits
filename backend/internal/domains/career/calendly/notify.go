@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -72,7 +73,7 @@ func deliver(ctx context.Context, n Notifier, ev NotificationEvent) error {
 	return nil
 }
 
-var sharedHTTPClient = &http.Client{Timeout: 10 * time.Second}
+var sharedHTTPClient = egress.NewClient(egress.Options{Name: "calendly_notify", Timeout: 10 * time.Second})
 
 // NewNotifierFromEnv composes the active channels. The in-app/log channel is
 // always on; email uses the shared mail service when available; SMS (Twilio)

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -146,7 +147,7 @@ func NewWorker(opts WorkerOptions) *Worker {
 		}
 	}
 	if w.client == nil {
-		w.client = &http.Client{Timeout: 10 * time.Second}
+		w.client = egress.NewClient(egress.Options{Name: "opsalert_probe", Timeout: 10 * time.Second})
 	}
 	if w.thresholds.FiveXXPerMinute <= 0 {
 		w.thresholds = DefaultThresholds()

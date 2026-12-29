@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const maxRawServiceErrorRunes = 300
@@ -44,12 +45,16 @@ func NewExternalClientFromEnv() VoiceML {
 	if vc.APIURL == "" {
 		return nil
 	}
-	return newMLClient(vc.APIURL, vc.APIKey, &http.Client{Timeout: mlClientTimeout})
+	return newMLClient(vc.APIURL, vc.APIKey, newMLHTTPClient())
+}
+
+func newMLHTTPClient() *http.Client {
+	return egress.NewClient(egress.Options{Name: "voiceclone", Timeout: mlClientTimeout})
 }
 
 func newMLClient(baseURL, apiKey string, client *http.Client) *MLClient {
 	if client == nil {
-		client = &http.Client{Timeout: mlClientTimeout}
+		client = newMLHTTPClient()
 	}
 	return &MLClient{
 		baseURL: strings.TrimRight(strings.TrimSpace(baseURL), "/"),

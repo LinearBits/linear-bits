@@ -11,6 +11,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const resendSendTimeout = 15 * time.Second
@@ -59,13 +61,7 @@ func isLoopbackHost(host string) bool {
 var sharedResendHTTPClient = func() *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.MaxIdleConnsPerHost = 16
-	return &http.Client{
-		Timeout:   resendSendTimeout,
-		Transport: tr,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	return egress.NewClient(egress.Options{Name: "resend", Timeout: resendSendTimeout, NoRedirect: true, Transport: tr})
 }()
 
 // NewResendSender creates a sender backed by Resend. apiKey is the re_* API key;
