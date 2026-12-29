@@ -290,6 +290,31 @@ describe('CourseAtlas', () => {
     expect(screen.getByTestId('atlas-rail-pattern-flowchart')).toBeTruthy();
   });
 
+  it('shows the required topic steps and prevents opening a step with an unmet prerequisite', () => {
+    window.history.replaceState(null, '', '/learn/map?topic=arrays');
+    const onOpenItem = vi.fn();
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={{
+          ...makeInputs(),
+          unlocked: (id) => id !== 'arrays-2',
+          unmetPrereqs: () => ['arrays-1'],
+        }}
+        onOpenCourse={vi.fn()}
+        onOpenItem={onOpenItem}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const preview = within(screen.getByRole('region', { name: 'Course preview' }));
+    const locked = preview.getByRole('button', { name: /arrays-2 title/ });
+    expect(locked.textContent).toContain('After arrays-1 title');
+    fireEvent.click(locked);
+    expect(onOpenItem).not.toHaveBeenCalled();
+    fireEvent.click(preview.getByRole('button', { name: /arrays-1 title.*Up next/ }));
+    expect(onOpenItem).toHaveBeenCalledWith('arrays-1', 'arrays');
+  });
+
   it('previews a course with progress before opening its chapter inspector drawer', () => {
     activity.stats = { 'go-1': { lastAttemptAt: 500 } };
     const onOpenItem = vi.fn();

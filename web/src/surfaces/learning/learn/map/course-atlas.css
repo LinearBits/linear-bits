@@ -99,7 +99,7 @@
 }
 
 .atlas-stage__bar.atlas-overview,
-.atlas-stage__bar.atlas-preview {
+.atlas-preview .atlas-stage__bar {
   position: static;
   padding: 10px 16px;
   gap: 8px;
@@ -126,9 +126,120 @@
   font-weight: 400;
 }
 
-.atlas-stage__bar.atlas-preview {
+.atlas-preview {
   border-block-start: 1px solid var(--border);
-  border-block-end: 0;
+  min-width: 0;
+}
+
+.atlas-preview-path {
+  padding: 12px 16px 20px;
+}
+
+.atlas-preview-path__sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.atlas-preview-path__section {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.atlas-preview-path__section h3 {
+  margin: 0 0 2px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.atlas-preview-path > .atlas-btn {
+  margin-top: 12px;
+}
+
+.atlas-preview-step {
+  --step-color: var(--accent);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 9px 12px;
+  width: 100%;
+  text-align: start;
+  color: var(--text);
+  background: var(--surface-100, var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.atlas-preview-step[data-kind='problem'] {
+  --step-color: var(--good);
+}
+
+.atlas-preview-step[data-kind='quiz'] {
+  --step-color: var(--warn);
+}
+
+.atlas-preview-step[data-next='true'],
+.atlas-preview-step:hover:not(:disabled) {
+  border-color: var(--step-color);
+  background: color-mix(in srgb, var(--step-color) 8%, var(--surface));
+}
+
+.atlas-preview-step:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.atlas-preview-step:disabled {
+  cursor: not-allowed;
+  color: var(--text-2);
+}
+
+.atlas-preview-step__icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: var(--radius);
+  color: var(--step-color);
+  background: color-mix(in srgb, var(--step-color) 12%, var(--surface));
+}
+
+.atlas-preview-step__body {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.atlas-preview-step__title {
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+
+.atlas-preview-step__facts,
+.atlas-preview-step__reason {
+  font-size: 0.75rem;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+.atlas-preview-step__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 9px;
+}
+
+.atlas-preview-step__facts strong {
+  color: var(--step-color);
+  font-weight: 600;
 }
 
 .atlas-back {
@@ -141,9 +252,8 @@
     padding: 6px 10px;
   }
 
-  .atlas-stage__bar.atlas-preview {
-    max-height: 40dvh;
-    overflow-y: auto;
+  .atlas-preview-path {
+    padding-inline: 10px;
   }
 
   .atlas-preview .atlas-stage__summary {

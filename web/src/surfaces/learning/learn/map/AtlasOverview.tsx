@@ -1,5 +1,6 @@
 import { ArrowRightIcon, ClockIcon, LibraryIcon, PlayIcon } from 'lucide-react';
 import { useCatalogItem } from '@/content/catalogStore';
+import type { Course } from '@/content/types';
 import type { GraphInputs } from '@/domain/learn/mapTypes';
 import { track } from '@/lib/analytics/track';
 import { buildAppUrl, navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
@@ -18,6 +19,7 @@ import {
   type CourseSummary,
 } from '../courses/coursesDashboardModel';
 import { StatePill } from '../courses/courseVisuals';
+import { AtlasPreviewSteps } from './AtlasPreviewSteps';
 
 function MockInterviewButton() {
   const gate = useFeatureGate();
@@ -123,6 +125,8 @@ export function AtlasOverview({
 
 export function AtlasPreview({
   course,
+  catalogCourse,
+  inputs,
   step,
   onPreviewTopic,
   onOpenGraph,
@@ -130,6 +134,8 @@ export function AtlasPreview({
   onOpenCourse,
 }: {
   course: CourseSummary | undefined;
+  catalogCourse: Course | undefined;
+  inputs: GraphInputs;
   step: CourseNextStep | null;
   onPreviewTopic: (topicId: string) => void;
   onOpenGraph: () => void;
@@ -140,58 +146,65 @@ export function AtlasPreview({
   if (!course) return null;
   const action = stepActionLabel(course, step === course.review);
   return (
-    <section
-      className="atlas-stage__bar atlas-preview"
-      aria-label="Course preview"
-      aria-live="polite"
-    >
-      <div className="atlas-stage__identity">
-        <div className="atlas-stage__title-row">
-          <h2 className="atlas-stage__title">{course.title}</h2>
-          <StatePill state={course.state} />
-          <span className="atlas-stage__facts">
-            {course.requiredDone}/{course.requiredTotal} steps
-            {course.reviewDue > 0 && <span>{course.reviewDue} due</span>}
-            {course.minutesLeft > 0 && <span>{formatMinutes(course.minutesLeft)} left</span>}
-          </span>
+    <section className="atlas-preview" aria-label="Course preview">
+      <header className="atlas-stage__bar" aria-live="polite">
+        <div className="atlas-stage__identity">
+          <div className="atlas-stage__title-row">
+            <h2 className="atlas-stage__title">{course.title}</h2>
+            <StatePill state={course.state} />
+            <span className="atlas-stage__facts">
+              {course.requiredDone}/{course.requiredTotal} steps
+              {course.reviewDue > 0 && <span>{course.reviewDue} due</span>}
+              {course.minutesLeft > 0 && <span>{formatMinutes(course.minutesLeft)} left</span>}
+            </span>
+          </div>
+          {course.summary && <p className="atlas-stage__summary">{course.summary}</p>}
+          {course.topics && course.topics.length > 1 && (
+            <nav className="flex flex-wrap gap-1" aria-label="Course topics">
+              {course.topics.map((topic) => (
+                <button
+                  type="button"
+                  className="atlas-btn"
+                  key={topic.id}
+                  onClick={() => onPreviewTopic(topic.id)}
+                >
+                  {topic.title}
+                </button>
+              ))}
+            </nav>
+          )}
+          {step && gate(['tech']) && <RelatedReferences lessonId={step.id} />}
         </div>
-        {course.summary && <p className="atlas-stage__summary">{course.summary}</p>}
-        {course.topics && course.topics.length > 1 && (
-          <nav className="flex flex-wrap gap-1" aria-label="Course topics">
-            {course.topics.map((topic) => (
-              <button
-                type="button"
-                className="atlas-btn"
-                key={topic.id}
-                onClick={() => onPreviewTopic(topic.id)}
-              >
-                {topic.title}
-              </button>
-            ))}
-          </nav>
-        )}
-        {step && gate(['tech']) && <RelatedReferences lessonId={step.id} />}
-      </div>
-      <div className="atlas-stage__actions">
-        {step && (
-          <button
-            type="button"
-            className="atlas-btn atlas-btn--primary"
-            onClick={() => onOpenItem(step.id, step.courseId)}
-          >
-            <PlayIcon size={13} aria-hidden="true" />
-            {action}
-            <span className="atlas-btn__step">{step.title}</span>
+        <div className="atlas-stage__actions">
+          {step && (
+            <button
+              type="button"
+              className="atlas-btn atlas-btn--primary"
+              onClick={() => onOpenItem(step.id, step.courseId)}
+            >
+              <PlayIcon size={13} aria-hidden="true" />
+              {action}
+              <span className="atlas-btn__step">{step.title}</span>
+            </button>
+          )}
+          <button type="button" className="atlas-btn" onClick={onOpenGraph}>
+            Explore path
           </button>
-        )}
-        <button type="button" className="atlas-btn" onClick={onOpenGraph}>
-          Explore path
-        </button>
-        <button type="button" className="atlas-btn" onClick={() => onOpenCourse(course.openId)}>
-          Full syllabus
-          <ArrowRightIcon size={13} aria-hidden="true" />
-        </button>
-      </div>
+          <button type="button" className="atlas-btn" onClick={() => onOpenCourse(course.openId)}>
+            Full syllabus
+            <ArrowRightIcon size={13} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+      {catalogCourse && (
+        <AtlasPreviewSteps
+          key={catalogCourse.id}
+          course={catalogCourse}
+          inputs={inputs}
+          nextId={step?.id}
+          onOpenItem={onOpenItem}
+        />
+      )}
     </section>
   );
 }

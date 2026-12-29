@@ -2,7 +2,7 @@
 
 `web/src/surfaces/learning/learn/map/` owns the unified Courses route (`/learn/map` and `/learn/map/<courseId>`); its URL state is in `web/src/lib/navigation/learnMapRoute.ts`.
 
-At `/learn/map`, `CourseAtlas` opens the full catalog. Selecting a course previews its progress, reviews, next step and linked reference material. The course path opens only after the learner chooses Explore path.
+At `/learn/map`, `CourseAtlas` opens the full catalog. Selecting a course previews its progress, reviews, next step and linked reference material. Topic previews list the required steps by section and show unmet prerequisites. Longer lists start with nine steps and can expand in place. The course path opens only after the learner chooses Explore path.
 
 - The catalog grid becomes a left rail in a detailed path. Both list every course section (`Interview prep`, `Programming languages`, `CS & Math Foundations`, `More courses`, and dev-only `Labs`), with search (`/`) and progress filters.
 - The `topic` query selects a preview. Adding `graph=1` opens its path. The onboarding link uses `recall` and `recallResult` to show the last recall answer without changing completion.

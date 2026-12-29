@@ -320,6 +320,8 @@ export function CourseAtlas({
         {showOverview ? (
           <AtlasPreview
             course={selectedCourse}
+            catalogCourse={selectedCourse ? coursesById.get(selectedCourse.openId) : undefined}
+            inputs={inputs}
             step={courseStep}
             onOpenItem={onOpenItem}
             onOpenCourse={onOpenCourse}
