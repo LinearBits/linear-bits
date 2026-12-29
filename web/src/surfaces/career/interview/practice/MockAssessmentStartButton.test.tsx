@@ -635,6 +635,10 @@ describe('MockAssessmentStartButton', () => {
 
     expect(await screen.findByRole('button', { name: /Start timed assessment/ })).toBeTruthy();
     expect((await screen.findByText(/1 problem, 70 minutes/)).className).toContain('sr-only');
+    expect(
+      screen.getByRole('button', { name: /Start timed assessment · 1 problem · 70 minutes/ })
+        .textContent,
+    ).toContain('Start mock · 1 problem');
   });
 
   it('starts the assessment for an unlock already bought with tokens', async () => {

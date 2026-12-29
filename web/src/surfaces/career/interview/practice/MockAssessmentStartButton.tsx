@@ -133,6 +133,7 @@ export function MockAssessmentStartButton({
   const poolError = entitled && briefsQuery.isError;
 
   const gradable = (candidates ?? []).filter((candidate) => candidate.runnerCaseCount > 0).length;
+  const mockSize = countLabel(Math.min(gradable, MOCK_PROBLEM_COUNT), 'problem');
   const problemCount = useMemo(
     () => itemIds.filter((id) => catalog.getItem(id)?.kind === 'problem').length,
     [catalog, itemIds],
@@ -271,7 +272,7 @@ export function MockAssessmentStartButton({
     candidates === null
       ? null
       : gradable > 0
-        ? `${countLabel(Math.min(gradable, MOCK_PROBLEM_COUNT), 'problem')}, ${MOCK_DURATION_MINUTES} minutes, one clock. Review only after you submit.${
+        ? `${mockSize}, ${MOCK_DURATION_MINUTES} minutes, one clock. Review only after you submit.${
             withheld > 0
               ? ` ${countLabel(withheld, 'problem')} in this plan ${withheld === 1 ? 'is' : 'are'} not open to you and will not be drawn.`
               : ''
@@ -372,7 +373,9 @@ export function MockAssessmentStartButton({
       ? 'In progress'
       : 'Assessment in progress'
     : compact
-      ? 'Start mock'
+      ? gradable > 0
+        ? `Start mock · ${mockSize}`
+        : 'Start mock'
       : 'Start timed assessment';
 
   return (
@@ -382,7 +385,11 @@ export function MockAssessmentStartButton({
         type="button"
         onClick={() => void onStart()}
         disabled={authorizing || gradable === 0 || audience === null || session !== null}
-        aria-label={compact && !session ? 'Start timed assessment' : undefined}
+        aria-label={
+          compact && !session
+            ? `Start timed assessment · ${mockSize} · ${MOCK_DURATION_MINUTES} minutes`
+            : undefined
+        }
         className={cn(
           'inline-flex items-center gap-1.5 rounded-lg border border-edge font-medium text-ink3 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink disabled:opacity-40',
           compact ? 'px-2 py-1 text-[length:var(--fs-xs)]' : 'px-3 py-1.5 text-sm',

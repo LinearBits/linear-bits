@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { AlarmClockIcon } from 'lucide-react';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { MockAssessmentStartButton } from '@/surfaces/career/interview/practice/MockAssessmentStartButton';
-import { MOCK_DURATION_MINUTES, MOCK_PROBLEM_COUNT } from '@/store/interview/mockAssessment';
+import { MOCK_DURATION_MINUTES } from '@/store/interview/mockAssessment';
 import { usePlan } from './PlanContext';
 import './plan-detail-study-tools.css';
 
@@ -28,7 +28,7 @@ export function PlanDetailStudyTools() {
           <span className="plan-detail-study-tools__copy">
             <span className="plan-detail-study-tools__name">Timed mock</span>
             <span className="plan-detail-study-tools__hint">
-              Up to {MOCK_PROBLEM_COUNT} problems · {MOCK_DURATION_MINUTES} minutes
+              {MOCK_DURATION_MINUTES} minutes · Start when ready
             </span>
           </span>
           <div className="plan-detail-study-tools__action">
