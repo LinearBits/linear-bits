@@ -402,7 +402,7 @@ The `linearbits` Railway project runs a single `production` environment. The dep
 | --- | --- | --- |
 | `linearbits-app` | Root `Dockerfile`; `make ship-prod` | Web, Go API, ERP and embedded Hocuspocus in one supervised container; one replica |
 | `linearbits-ml` | `ml/`; `make ship-ml` | Python gateway for Pad utilities and resume parsing (`LINEAR_ML_GATEWAY_SERVICES=pad,resume`) |
-| `ai-apply-worker` | `../linear-browser-extension/services/ai-apply-worker/` at the pinned `linear-browser-extension` revision; `make ship-worker` | Optional; disabled in `../linear-private/linear-bits/.railway/railway.ts` unless explicitly enabled |
+| `ai-apply-worker` | `../linear-job/browser/services/ai-apply-worker/` at the pinned `linear-job` revision; `make ship-worker` | Optional; disabled in `../linear-private/linear-bits/.railway/railway.ts` unless explicitly enabled |
 | `db-backup` | `linear-services/db-backup/`; `../linear-private/linear-bits/scripts/ship.sh db-backup --env production` | Encrypted backups and retention; see the [restore runbook](RUNBOOK-DB-RESTORE.md). The recurring production schedule is paused. |
 | `Postgres` | Existing Railway database service | Owner credentials reserved for migrations, seeds and backup operations |
 
@@ -1047,7 +1047,7 @@ reader path during rollback. Monitor database fallback volume, verification fail
 
 ## Self-hosted AI Apply worker
 
-`../linear-browser-extension/services/ai-apply-worker/` is an opt-in, single-account worker with one active
+`../linear-job/browser/services/ai-apply-worker/` is an opt-in, single-account worker with one active
 application at a time. Install it using [BUILD.md](BUILD.md). The existing server remains
 responsible for account entitlement, queue claims, pacing, answers and submission evidence.
 Use a dedicated unprivileged OS account and a separate private browser profile for each
@@ -1063,7 +1063,7 @@ the worker with the token file and dedicated profile.
 AI_APPLY_TOKEN_FILE=/absolute/private/connection-token \
 AI_APPLY_PROFILE_DIR=/absolute/private/apply-worker \
 AI_APPLY_API_URL=https://learn.example.com \
-npm --prefix ../linear-browser-extension/services/ai-apply-worker start
+npm --prefix ../linear-job/browser/services/ai-apply-worker start
 ```
 
 Starting the worker authorizes processing this account's already-enabled AI Apply queue.
