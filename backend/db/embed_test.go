@@ -101,7 +101,6 @@ func TestEmbeddedSeeds(t *testing.T) {
 		{name: "enrichment", data: EnrichmentSeedSQL, want: []byte("pattern_cards")},
 		{name: "memory_rooms", data: MemoryRoomSeedSQL, want: []byte("memory_room_specs")},
 		{name: "achievement", data: AchievementSeedSQL, want: []byte("achievements")},
-		{name: "jobtrace", data: JobtraceSeedSQL, want: []byte("jobtrace_companies")},
 	}
 
 	for _, test := range tests {

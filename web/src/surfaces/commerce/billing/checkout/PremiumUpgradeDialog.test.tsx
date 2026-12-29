@@ -266,7 +266,14 @@ describe('PremiumUpgradeDialog flow', () => {
   it('keeps AI Apply copy and its catalog allowance when an interview is saved', () => {
     learnProfile.profile = { targetCompanyId: 'google', interviewDate: '2026-03-12' };
     mocks.pricingModel = pricingModel({
-      plans: [free, { ...pro, jobApplies: { limit: 250, period: 'month' } }],
+      plans: [
+        free,
+        {
+          ...pro,
+          jobApplies: { limit: 250, period: 'month' },
+          resumeSlots: { limit: 15, period: 'never' },
+        },
+      ],
     });
     render(
       <EmbeddedCheckoutProvider>
@@ -278,6 +285,7 @@ describe('PremiumUpgradeDialog flow', () => {
     );
     expect(screen.getByText('Automate your applications.')).toBeTruthy();
     expect(screen.getByText('250 monthly job applies')).toBeTruthy();
+    expect(screen.getByText('15 active résumés')).toBeTruthy();
     expect(screen.queryByText(/match deck|autopilot|saved searches/i)).toBeNull();
     expect(screen.queryByText(/prepare for your Google interview/)).toBeNull();
   });

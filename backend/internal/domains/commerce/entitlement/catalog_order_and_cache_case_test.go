@@ -41,6 +41,8 @@ func TestCatalogListsOffersBySortOrderAndEntitlementsByKey(t *testing.T) {
 }
 
 func TestMonthlyApplyCreditsWithoutEngineHonoursThePeriodEnd(t *testing.T) {
+	entitlementkit.RegisterMeterDefaults(planFree, map[string]int{entitlementkit.MeterJobApplies: 5})
+	entitlementkit.RegisterMeterDefaults(planPro, map[string]int{entitlementkit.MeterJobApplies: 200})
 	ctx := context.Background()
 	future := time.Now().Add(24 * time.Hour)
 	past := time.Now().Add(-24 * time.Hour)

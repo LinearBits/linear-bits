@@ -78,7 +78,7 @@ export const SIBLING_SUITES = Object.freeze([
     requiredDirs: ['web/apps/jobs', 'web/jobsPlatform', 'web/modules'],
     graphDirs: ['web'],
     testDirs: ['web/apps/jobs', 'web/jobsPlatform', 'web/modules'],
-    hostSeams: [],
+    hostSeams: ['src/lib/integrations/extensionStores.ts'],
   },
   {
     // The Memory Language reader, the memory rooms and the Memory House. The

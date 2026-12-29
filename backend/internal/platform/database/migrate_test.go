@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/db"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5"
@@ -114,7 +115,10 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	seedNames := append(RequiredLearnSeedNames(), SeedJobtraceName)
+	seedNames := RequiredLearnSeedNames()
+	if len(db.JobtraceSeedSQL) > 0 {
+		seedNames = append(seedNames, SeedJobtraceName)
+	}
 	for _, name := range seedNames {
 		state := seedStates[name]
 		if state.RowCount == 0 || !state.ChecksumCurrent {
@@ -132,10 +136,11 @@ func TestMigrationAndSeedLifecycle(t *testing.T) {
 	if !freePractice.Current {
 		t.Fatalf("free-practice contract = %+v", freePractice)
 	}
-	for table, minimum := range map[string]int{
-		"learn.achievements":      9,
-		"jobs.jobtrace_companies": 40,
-	} {
+	minimumRows := map[string]int{"learn.achievements": 9}
+	if len(db.JobtraceSeedSQL) > 0 {
+		minimumRows["jobs.jobtrace_companies"] = 40
+	}
+	for table, minimum := range minimumRows {
 		var count int
 		if err := pool.QueryRow(ctx, "select count(*) from "+table).Scan(&count); err != nil {
 			t.Fatal(err)
@@ -370,7 +375,7 @@ func TestOpenRunsConfiguredLifecycle(t *testing.T) {
 	}
 	beforeJobtrace := beforeSeeds[SeedJobtraceName]
 
-	dbHandle, err := Open(ctx, config.Load().Database)
+	dbHandle, err := Open(ctx, config.Load().Database, WithSeedProbes(testSeedProbes()))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +399,7 @@ func TestOpenRunsConfiguredLifecycle(t *testing.T) {
 			t.Fatalf("seed %s state = %+v", name, state)
 		}
 	}
-	if state := seeds[SeedJobtraceName]; state.RowCount == 0 || !state.ChecksumCurrent {
+	if state := seeds[SeedJobtraceName]; len(db.JobtraceSeedSQL) > 0 && (state.RowCount == 0 || !state.ChecksumCurrent) {
 		t.Fatalf("jobs company seed state = %+v (before Open: %+v)", state, beforeJobtrace)
 	}
 	if rooms := seeds[SeedMemoryRoomsName]; rooms.RowCount != 381 ||

@@ -193,11 +193,14 @@ func MinPlanFor(ctx context.Context, e *Engine, entitlementKey string) string {
 		}
 	}
 	entitlementKey = strings.TrimSpace(entitlementKey)
+	if plan := entitlementkit.FeatureMinimum(entitlementKey); plan != "" {
+		return plan
+	}
 	switch entitlementKey {
 	case entitlementkit.FlagMemorization, entitlementkit.FlagPremiumContent,
 		entitlementkit.FlagProblemScenes, entitlementkit.FlagScheduling:
 		return planFree
-	case entitlementkit.FlagAIResume, entitlementkit.FlagUnlimitedAI,
+	case entitlementkit.FlagUnlimitedAI,
 		entitlementkit.FlagDebugTrace, entitlementkit.FlagCodeExecution,
 		entitlementkit.FlagExtraSolutions, entitlementkit.FlagGames,
 		entitlementkit.FlagPlans, entitlementkit.FlagPrintablePacks,

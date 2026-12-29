@@ -228,9 +228,10 @@ if module_enabled learn; then
   apply_seed achievements "$BACKEND_ROOT/db/seeds/achievement_seed.sql" "select count(*)::bigint from learn.achievements"
 fi
 
-if module_enabled jobs && [[ -f "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" ]]; then
+jobs_seed="$BACKEND_ROOT/../../linear-job/backend/db/seeds/jobtrace_seed.sql"
+if module_enabled jobs && [[ -f "$jobs_seed" ]]; then
   echo "==> Synchronizing Linear Pad curated companies..."
-  apply_seed jobtrace_companies "$BACKEND_ROOT/db/seeds/jobtrace_seed.sql" "select count(*)::bigint from jobs.jobtrace_companies"
+  apply_seed jobtrace_companies "$jobs_seed" "select count(*)::bigint from jobs.jobtrace_companies"
 fi
 
 if module_enabled learn && [[ "${SEED_CONTENT:-}" == "1" || "${SEED_CONTENT:-}" == "true" ]]; then

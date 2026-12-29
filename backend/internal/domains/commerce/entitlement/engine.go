@@ -119,12 +119,6 @@ func (e *Engine) MonthlyApplyCreditsForProfile(ctx context.Context, opts entitle
 }
 
 func fallbackMonthlyAppliesAt(planID, subscriptionStatus string, periodEnd *time.Time) int {
-	switch EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, time.Now().UTC()) {
-	case planPro:
-		return 200
-	case planStarter, planFree:
-		return 5
-	default:
-		return 0
-	}
+	plan := EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, time.Now().UTC())
+	return entitlementkit.DefaultMeterLimit(plan, entitlementkit.MeterJobApplies)
 }

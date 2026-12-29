@@ -28,7 +28,7 @@ Browser
 | `linear-erp`             | Enterprise/ERP sibling repository (`github.com/LinearBits/linear-erp` Go module injected via `-tags erp_embedded` (`!no_erp`), `@erp/*` & `@erp-platform/*` web modules and `../linear-erp/web/apps/erp`, the ERP data add-ons in `../linear-erp/addons/*`, and ERP ML service), with BSL 1.1 application code and separate terms for Canvas and other components |
 | `linear-memory-language`        | Memory Language sibling repository (grammar, book, room specs, Designed-Asset catalog, Big O City, and the `@memory/*` and `@memory-platform/*` web UI) |
 | `linear-job`             | Linear Jobs sibling repository (`github.com/LinearBits/linear-job` Go module injected via `-tags jobs_embedded` (`!no_jobs`), `@jobs/*`, `@jobs-platform/*` admin console, and `../linear-job/web/modules/career`), with BSL 1.1 application code and separate terms for Canvas and other components |
-| `linear-browser-extension` | Chrome extensions (`../linear-browser-extension/extensions/`: `creators`, `job-companion`, `leetcode`) and the self-hosted AI Apply worker (`../linear-browser-extension/services/ai-apply-worker/`) |
+| `linear-browser-extension` | Chrome extensions for Creators and LeetCode, plus release packaging for Job Companion |
 | `linear-mcp`             | `@linearbits/mcp` command-line bridge to the hosted MCP endpoint, the client installer, and editor plugin manifests (see [LinearBits MCP](#linearbits-mcp)) |
 | `linear-runtime`         | Standalone home of the `@linearbits/runtime` animation library, kept in step with `packages/anim-runtime` |
 | `../../archived/cleanup-2026-12-03/*` | Archived legacy and retired single-purpose checkouts excluded from active builds and deployment |
@@ -430,7 +430,7 @@ This repository keeps only the integration contract:
 - **Host seams Jobs may import:** `@/lib`, `@/platform`, `@/design` and `@/shell/<slice>`
   (enforced by `../linear-job/scripts/check-arch.mjs`). Jobs pages remount on a session or
   account change so in-memory data never crosses accounts.
-- **Clients:** the Job Companion extension lives in `../linear-browser-extension/extensions/job-companion/` and the self-hosted AI Apply worker in `../linear-browser-extension/services/ai-apply-worker/`.
+- The Job Companion extension lives in `../linear-job/browser/extensions/job-companion/` and the self-hosted AI Apply worker in `../linear-job/browser/services/ai-apply-worker/`.
 
 ## Security boundary
 

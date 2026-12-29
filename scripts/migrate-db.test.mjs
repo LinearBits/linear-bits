@@ -22,7 +22,6 @@ const script = join(scriptsDir, 'migrate-db.sh');
 const mutableSeeds = ['achievements', 'jobtrace_companies', 'content', 'content_enrichment'];
 const seedFiles = {
   achievements: 'achievement_seed.sql',
-  jobtrace_companies: 'jobtrace_seed.sql',
   content: 'content_seed.sql',
   content_enrichment: 'enrichment_seed.sql',
   memory_rooms: 'memory_room_seed.sql',
@@ -35,6 +34,8 @@ const seedChecksums = Object.fromEntries(
       .digest('hex'),
   ]),
 );
+const jobsSeed = 'insert into jobs.jobtrace_companies (slug) values (\'fixture\');\n';
+seedChecksums.jobtrace_companies = createHash('sha256').update(jobsSeed).digest('hex');
 
 function runMigration({
   ledgerOverrides = {},
@@ -44,7 +45,10 @@ function runMigration({
 } = {}) {
   const sandbox = mkdtempSync(join(tmpdir(), 'migrate-db-seed-contract-'));
   const stubBin = join(sandbox, 'bin');
-  const backendRoot = join(sandbox, 'backend');
+  const backendRoot = join(sandbox, 'linear-bits', 'backend');
+  const jobsSeeds = join(sandbox, 'linear-job', 'backend', 'db', 'seeds');
+  mkdirSync(jobsSeeds, { recursive: true });
+  writeFileSync(join(jobsSeeds, 'jobtrace_seed.sql'), jobsSeed);
   const captureDir = join(sandbox, 'seed-sql');
   const applicationLog = join(sandbox, 'seed-applications.txt');
   const migrateLog = join(sandbox, 'go-migrate.txt');
@@ -239,7 +243,7 @@ test('unchanged seed checksums skip every canonical seed body', () => {
   try {
     assert.equal(run.result.status, 0, `${run.result.stdout}\n${run.result.stderr}`);
     assert.deepEqual(run.events, []);
-    for (const name of Object.keys(seedFiles)) {
+    for (const name of Object.keys(seedChecksums)) {
       assert.match(run.sql(name), /\\if :seed_unchanged[\s\S]+\\else[\s\S]+insert into/i);
     }
   } finally {

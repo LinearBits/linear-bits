@@ -8,6 +8,7 @@ import {
   XIcon,
 } from 'lucide-react';
 import type { BillingInterval } from '@linearbits/shared/billing/types';
+import { jobsUpgradeBenefits } from '@jobs/lib/billingCatalog';
 import { analyticsOriginOf } from '@/lib/analytics/origin';
 import { trackGa4Ecommerce } from '@/lib/analytics/ga4Ecommerce';
 import { track, type AnalyticsFeature } from '@/lib/analytics/track';
@@ -59,18 +60,11 @@ function proBenefits(
   limits: string | null,
   isJobsApply: boolean,
   jobAppliesLimit: number | null,
+  resumeSlots: number | null,
   aiRequests: PlanAllowance | null | undefined,
 ): string[] {
   if (isJobsApply) {
-    const applyQuota =
-      jobAppliesLimit && jobAppliesLimit > 0
-        ? `${jobAppliesLimit} monthly job applies`
-        : 'More managed applications';
-    return [
-      'You pick the jobs; AI Apply fills in and submits each application after you review it',
-      applyQuota,
-      'Apply through the Chrome runner or by email',
-    ];
+    return jobsUpgradeBenefits(jobAppliesLimit, resumeSlots);
   }
   const coach =
     aiRequests && aiRequests.limit !== 0
@@ -174,7 +168,13 @@ export function PremiumUpgradeDialog({
     request.featureLabel === 'AI Apply' ||
     request.source.startsWith('jobs:');
   const jobAppliesLimit = paidPlan?.jobApplies?.limit ?? null;
-  const benefits = proBenefits(paidRunSummary, isJobsApply, jobAppliesLimit, paidPlan?.aiRequests);
+  const benefits = proBenefits(
+    paidRunSummary,
+    isJobsApply,
+    jobAppliesLimit,
+    paidPlan?.resumeSlots?.limit ?? null,
+    paidPlan?.aiRequests,
+  );
   const feature = isJobsApply ? null : askedFor;
   const blockedMessage = planUnread
     ? 'We could not confirm your plan just now. Nothing was charged.'
@@ -190,7 +190,7 @@ export function PremiumUpgradeDialog({
     : request.lede?.trim() ||
       (!isJobsApply && namedLede) ||
       (isJobsApply
-        ? 'Pick the jobs you want. AI Apply fills in each application and submits it after you review it.'
+        ? 'Pick the jobs you want. AI Apply can submit with prior approval and pauses for new questions.'
         : 'Save your learning to your account on every device, run and verify code on the hosted judge, and get AI help when you are stuck.');
 
   // Once per dialog, keyed on the source that opened it. `feature:<key>` sources

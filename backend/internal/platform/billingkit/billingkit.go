@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
 
@@ -110,14 +111,8 @@ func MonthlyApplyCreditsAt(engine ApplyCreditsCatalog, planID, subscriptionStatu
 	if engine != nil {
 		return engine.MonthlyApplyCreditsForPlanAt(context.Background(), planID, subscriptionStatus, periodEnd)
 	}
-	switch EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, time.Now().UTC()) {
-	case PlanPro:
-		return 200
-	case PlanStarter, PlanFree:
-		return 5
-	default:
-		return 0
-	}
+	plan := EffectivePlanIDAt(planID, subscriptionStatus, periodEnd, time.Now().UTC())
+	return entitlementkit.DefaultMeterLimit(plan, entitlementkit.MeterJobApplies)
 }
 
 // NormalizePromoCode trims and upper-cases a promo code and validates its shape.

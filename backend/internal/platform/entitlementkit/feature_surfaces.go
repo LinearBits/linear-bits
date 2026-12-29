@@ -58,6 +58,11 @@ func FeatureModuleRank(module string) int {
 	return len(FeatureModules)
 }
 
+var externalFeature = FeatureSurface{
+	Module: "career", Enforcement: "none", OffMeans: "closed",
+	Surface: "The owning service supplies this feature when enabled.",
+}
+
 var featureSurfaces = map[string]FeatureSurface{
 	FlagLearn: {
 		Module: "library", Order: 0, Core: true, Enforcement: "none",
@@ -150,24 +155,10 @@ var featureSurfaces = map[string]FeatureSurface{
 		Meters:  []string{MeterAIRequests},
 		Surface: "Legacy unlimited-AI label. The AI coach is metered by AI requests in Usage limits.",
 	},
-	FlagAIResume: {
-		Module: "career", Order: 3, Enforcement: "none", OffMeans: "closed",
-		Surface: "AI resume tailoring in the Jobs app (enforced by the Jobs service).",
-	},
-	FlagResumes: {
-		Module: "career", Order: 0, Enforcement: "none", OffMeans: "closed",
-		Surface: "Resume Studio in the Jobs app (enforced by the Jobs service).",
-	},
-	FlagJobtrace: {
-		Module: "career", Order: 1, Enforcement: "none", OffMeans: "closed",
-		Meters:  []string{MeterTrackedJobs},
-		Surface: "Job tracker in the Jobs app (enforced by the Jobs service). The Jobs added or applied to allowance caps new jobs.",
-	},
-	FlagAutoApply: {
-		Module: "career", Order: 2, Enforcement: "api+app", OffMeans: "closed",
-		Meters:  []string{MeterJobApplies},
-		Surface: "AI Apply in Jobs: the member picks the jobs, and AI Apply fills in each application and submits it after review, through the browser runner or by email. Requires Pro.",
-	},
+	FlagAIResume:  externalFeature,
+	FlagResumes:   externalFeature,
+	FlagJobtrace:  externalFeature,
+	FlagAutoApply: externalFeature,
 	FlagPrioritySupport: {
 		Module: "perks", Order: 0, Enforcement: "api", OffMeans: "closed",
 		Surface: "Support threads are tagged priority for members who hold it.",

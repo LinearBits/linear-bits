@@ -34,17 +34,17 @@ contains only the extension's built files, with `manifest.json` at its root.
 
 ## Browser extensions
 
-The Chrome MV3 browser extensions live in the sibling `../linear-browser-extension/` repository (`extensions/creators`, `extensions/job-companion`, and `extensions/leetcode`), pinned for CI and hosted Docker builds in `.github/workspace-revisions.json`.
+The Chrome MV3 browser extensions live in the sibling `../linear-browser-extension/` repository (`extensions/creators` and `extensions/leetcode`), pinned for CI and hosted Docker builds in `.github/workspace-revisions.json`.
 Learn packages its Creators download during `web`'s production build (`npm --prefix web run sync:capture-extension`); set `LINEARBITS_REQUIRE_BROWSER_EXTENSION_SOURCE=1` to require it rather than degrading gracefully in standalone checkouts.
 The download uses the build's public Learn origin. Set `CAPTURE_TRUSTED_ORIGINS` to the full
 comma-separated list of trusted studio origins for script transfer, including the exact port for each
 HTTP loopback origin used during development. Set it to `none` to disable script exchange. The
 reference build also supports local studios.
 
-Build and package Job Companion from `../linear-browser-extension/extensions/job-companion/` with `npm run build`
-and `npm run package` (or `npm --prefix ../linear-browser-extension run build:job-companion`). Set `JOB_COMPANION_WORKSPACE_ORIGIN` to the installation's workspace origin
+Build and package Job Companion from `../linear-job/browser/extensions/job-companion/` with `npm run build`
+and `npm run package` (or `npm --prefix ../linear-job/browser run build:job-companion`). Set `JOB_COMPANION_WORKSPACE_ORIGIN` to the installation's workspace origin
 and `JOB_COMPANION_PACKAGE_DIR` to write the release ZIP and checksums to a separate directory.
-See `../linear-browser-extension/extensions/job-companion/README.md` for pairing and connection
+See `../linear-job/browser/extensions/job-companion/README.md` for pairing and connection
 settings.
 
 Build the LeetCode practice extension with
@@ -52,14 +52,14 @@ Build the LeetCode practice extension with
 Set `LEETCODE_LEARN_ORIGIN` to the deployment that serves the room walkthroughs.
 Set `LEETCODE_PACKAGE_OUT` to write the ZIP to a different path.
 Edit `../linear-browser-extension/extensions/leetcode/src/roomCatalog.js` to change shipped mappings.
-The single-account self-hosted AI Apply worker lives in the sibling `../linear-browser-extension/services/ai-apply-worker/`.
-Install with `npm ci --prefix ../linear-browser-extension/services/ai-apply-worker` and
-`npm --prefix ../linear-browser-extension/services/ai-apply-worker run browser:install` (Linux hosts also need
+The single-account self-hosted AI Apply worker lives in the sibling `../linear-job/browser/services/ai-apply-worker/`.
+Install with `npm ci --prefix ../linear-job/browser/services/ai-apply-worker` and
+`npm --prefix ../linear-job/browser/services/ai-apply-worker run browser:install` (Linux hosts also need
 Playwright's Chromium system dependencies). It loads the same source runner and page routines
-from its own repository's `extensions/job-companion/` (or staged `.release-deps/linear-browser-extension/extensions/job-companion/`) into a private
+from its own repository's `browser/extensions/job-companion/` (or staged `.release-deps/linear-job/browser/extensions/job-companion/`) into a private
 Chromium extension; there is no separate form-filling implementation.
-Run `npm --prefix ../linear-browser-extension/services/ai-apply-worker test` for configuration/account-isolation checks
-and `npm --prefix ../linear-browser-extension/services/ai-apply-worker run test:browser` for a real Chromium flow against
+Run `npm --prefix ../linear-job/browser/services/ai-apply-worker test` for configuration/account-isolation checks
+and `npm --prefix ../linear-job/browser/services/ai-apply-worker run test:browser` for a real Chromium flow against
 local synthetic API and HTTPS employer fixtures (requires `openssl`). The browser test verifies
 confirmed submission, one claim per tick, CAPTCHA handoff, and a pause that survives restart;
 it does not submit to real employers.

@@ -2,6 +2,7 @@ import { CheckIcon, ChevronDownIcon, MinusIcon, SlidersHorizontalIcon } from 'lu
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { useSiteStats } from '@/shell/config/siteStats';
+import { jobsComparisonHint } from '@jobs/lib/billingCatalog';
 import { resolvePlanAllowance } from '../catalog/planAllowances';
 import {
   CYCLE_SUFFIX,
@@ -33,6 +34,7 @@ function leadRows({
   freeGuests,
   paidGuests,
   paidName,
+  jobsHint,
 }: {
   freeCount: number;
   problemCount: number | null;
@@ -41,6 +43,7 @@ function leadRows({
   freeGuests: number | null;
   paidGuests: number | null;
   paidName: string;
+  jobsHint: string;
 }): readonly LeadRow[] {
   const boardLimit = (boards: number | null, guests: number | null) =>
     boards !== null && boards >= 0 && guests !== null && guests >= 0
@@ -67,7 +70,7 @@ function leadRows({
     {
       key: 'jobs_search',
       label: 'Job search and application tracking',
-      hint: 'Job search, the manual Apply Kit, and the application tracker.',
+      hint: jobsHint,
       includedEverywhere: true,
     },
   ];
@@ -131,6 +134,12 @@ export function PricingComparison({
     freeGuests: resolvePlanAllowance(catalogPlans, 'free', 'board_guests')?.limit ?? null,
     paidGuests: resolvePlanAllowance(catalogPlans, paidId, 'board_guests')?.limit ?? null,
     paidName,
+    jobsHint: jobsComparisonHint(
+      plans.find((plan) => plan.id === 'free')?.resumeSlots?.limit ?? null,
+      paid?.resumeSlots?.limit ?? null,
+      paidName,
+      paid?.jobApplies?.limit ?? null,
+    ),
   });
   if (!plans.length || !groups.length) return null;
   // A single bucket means the catalog defines no services — a lone "Everything

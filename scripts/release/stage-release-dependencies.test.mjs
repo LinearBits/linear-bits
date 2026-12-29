@@ -48,10 +48,10 @@ function fixture(t, { studyJournal = false, business = false } = {}) {
       'extensions/creators/package.json': '{"name":"@linearbits/extension-creators"}\n',
       'extensions/creators/scripts/customize-zip.mjs':
         'export function customizeCreatorsZip() {}\n',
-      'extensions/job-companion/package.json': '{"name":"@linearbits/extension-job-companion"}\n',
-      'extensions/job-companion/ai-apply.js': 'export const runner = true;\n',
-      'extensions/job-companion/ai-apply-page.js': 'export const page = true;\n',
-      'extensions/job-companion/fill.js': 'export const fill = true;\n',
+      'browser/extensions/job-companion/package.json': '{"name":"@linearbits/extension-job-companion"}\n',
+      'browser/extensions/job-companion/ai-apply.js': 'export const runner = true;\n',
+      'browser/extensions/job-companion/ai-apply-page.js': 'export const page = true;\n',
+      'browser/extensions/job-companion/fill.js': 'export const fill = true;\n',
       'extensions/leetcode/package.json': '{"name":"@linearbits/extension-leetcode"}\n',
       'backend/go.mod': `module example.invalid/${name}\n`,
       'modules/study-journal/backend/go.mod': `module example.invalid/${name}/study-journal\n`,
@@ -373,20 +373,20 @@ test('Learn includes private frontend sources and checks without sibling access'
   );
 });
 
-test('worker target stages Job Companion runner files from linear-browser-extension', (t) => {
+test('worker target stages Job Companion runner files from linear-job', (t) => {
   const f = fixture(t);
   const manifest = stageReleaseDependencies({ ...f, target: 'worker', requirePushed: true });
   assert.deepEqual(
     manifest.repositories.map((repo) => repo.name),
-    ['linear-browser-extension'],
+    ['linear-job'],
   );
   assert.ok(
     existsSync(
-      join(f.dest, '.release-deps/linear-browser-extension/extensions/job-companion/ai-apply.js'),
+      join(f.dest, '.release-deps/linear-job/browser/extensions/job-companion/ai-apply.js'),
     ),
   );
   assert.equal(
-    existsSync(join(f.dest, '.release-deps/linear-browser-extension/extensions/creators')),
+    existsSync(join(f.dest, '.release-deps/linear-job/web')),
     false,
   );
   assert.equal(
@@ -563,10 +563,10 @@ test('backend staging rejects a missing root license', (t) => {
   );
 });
 
-test('the pin command and stager read the archive, including the old extension name', (t) => {
+test('the pin command and stager read the archived Jobs revision', (t) => {
   const f = fixture(t);
   const { pins, pinsPath, workspaceRef } = archiveWorkspace(f);
-  const name = 'linear-browser-extension';
+  const name = 'linear-job';
   const sha = pins[name];
   const read = (ref) =>
     execFileSync(

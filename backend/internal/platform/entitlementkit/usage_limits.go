@@ -60,16 +60,6 @@ var usageLimitSurfaces = map[string]UsageLimitSurface{
 		Enforced:  true,
 		Countable: true,
 	},
-	MeterTrackedJobs: {
-		Surface:  "Jobs: a job added to the pipeline or applied to, once per job per period, from the web app, Job Companion or MCP. AI Apply submissions spend job_applies instead.",
-		Enforced: true,
-	},
-	MeterJobApplies:         {Surface: "Jobs service: auto-apply credits (granted per billing cycle by Stripe sync)."},
-	MeterResumeSlots:        {Surface: "Jobs service: stored resumes.", Countable: true},
-	MeterResumeExports:      {Surface: "Jobs service: resume exports."},
-	MeterHostedResumeDrafts: {Surface: "Jobs: hosted job-specific résumé drafts, when the pilot is enabled.", Enforced: true},
-	MeterSemanticMatches:    {Surface: "Jobs service: semantic job matches."},
-	MeterSavedSearches:      {Surface: "Jobs service: saved job searches.", Countable: true},
 }
 
 // UsageLimitSurfaceFor describes meterKey for the admin console. Unknown

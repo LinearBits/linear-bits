@@ -18,7 +18,7 @@ DB-driven entitlements for LinearBits. Learn opens authored content, with learni
 
 ## Seeded meters
 
-- `job_applies` — credits for hosted submission workflows (Free/Starter 5, Pro 200 per UTC calendar month). Assisted Apply opens the employer form and records the application without spending a credit.
+- `job_applies` — Free and Starter receive five email credits per UTC month. Pro receives 200 monthly credits shared between email and AI Apply. Free accounts also get five browser submissions once per account from the separate Jobs trial. Assisted Apply opens the employer form and records the application without spending a credit.
 - `tracked_jobs` — jobs added to the Jobs pipeline or applied to (Free/Starter 20 per UTC day, Pro unlimited). Linear Jobs spends it for the website, Job Companion and MCP alike, once per job per day; the rules are in [Daily limits](https://github.com/LinearBits/linear-job/blob/main/docs/ARCHITECTURE.md#daily-limits).
 - `ai_requests` — managed AI Coach replies. The Pro pilot is capped at 20 per UTC day and Free gets zero hosted replies. Run Studio's post-accept interviewer review (`solution_review` mode) spends from the same allowance. The existing customer access feature flag controls rollout.
 - `sandbox_runs` — paid hosted Run, Run All, and verified Submit share this allowance (Pro 100 per day, legacy Starter 500 per day, Free 3 per day). Read it with `GET /api/learning/run-quota`. A supported browser-local run uses no hosted allowance.
@@ -31,7 +31,8 @@ DB-driven entitlements for LinearBits. Learn opens authored content, with learni
 - `certificate_claims` — certifications claimed per month by an account without Personalization (Free/Starter 0, Pro unlimited). Above 0, the claim route's `httproute.Allowance(certificate_claims)` declaration lets `POST /api/certifications/{id}/claim` past the Personalization and Pro walls and the claim handler spends one per certification per period.
 - `streak_freezes` — monthly streak-freeze shields counted in the learner's local calendar month (`public.learning_streak_freezes`, Free/Starter 1, Pro 4). Read and spent via `/api/learning/streak-freezes` (falling back to 1/4 if the registry predates the rule).
 - `learn_tokens` — historical Learn wallet retained for old balances and grants; learning access no longer spends it
-- `resume_slots`, `resume_exports`, `semantic_matches`
+- `resume_slots` — active source résumés (Free/Starter 4, Pro 20). Saved versions and application snapshots do not consume slots.
+- `resume_exports`, `semantic_matches`
 
 Top-up add-ons are recurring offers whose grant rule stacks on a meter: `topup_runs_20` (+20 sandbox runs), `topup_boards_10` (+10 interview boards), `topup_guests_3` (+3 board guests), `topup_booking_links_5` (+5 booking links), `topup_ai_coach_50` (+50 AI coach replies), `topup_certificates_3` (+3 certificate claims). They ship inactive: an active offer needs a Stripe price, so an operator attaches one in Billing Catalog → Offers, switches it on, and retunes the amount in the Usage limits add-on column.
 
@@ -272,7 +273,7 @@ Or use Admin → Billing Catalog → Grant rules. Cache refreshes within ~2 minu
 
 Apply-credit packs are no longer sold or granted on pad. The public offer catalog hides offers that grant `job_applies`, and offer checkout or add-on attachment refuses them. Leftover Stripe credit-pack Checkout sessions fail fulfillment (`ErrCreditsMovedToJobs`) so the webhook claim is released and Stripe retries instead of ACKing an empty grant.
 
-Job apply credits belong to Linear Jobs, which has no Stripe wiring of its own.
+Linear Jobs owns the apply-credit ledger, plan defaults and operator descriptions in `linear-job/backend/access/catalog.go`. The embedded host registers them at startup. Live grant rules take precedence over the defaults.
 
 ## Add a new paid service (no deploy)
 

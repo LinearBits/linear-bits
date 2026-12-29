@@ -103,24 +103,12 @@ matching view. The SDK's `EntityTablePage` offers Review alongside the table whe
 details. A module supplying `onOpenRecord` keeps its own detail route. On narrow screens, Review
 opens the queue first and returns focus to the selected row when the detail view closes.
 
-## Résumé insight (`shell/resume-insight/`)
+## Résumé insight
 
-Hovering over a term on any résumé says what it is, what to ask or be ready to answer, and where the
-résumé uses it. Learn's interview console and every Jobs résumé view share this slice.
-
-- `ResumeInsightLayer` wraps any drawing of a résumé and owns the one card. Give it the mapping and
-  an `audience` (`candidate` or `interviewer`). Set `eager` where hovering is the point of the page;
-  otherwise the encyclopedia loads on the first hover. `renderCard` replaces the card.
-- `InsightText` marks terms in text you draw. Text that must stay untouched needs no marks: with
-  `textHover` the layer reads the word under the pointer. `data-text-runs` on a container tells it
-  that lines are split into runs, as a PDF's are.
-- `ResumeDocument` is a plain reading view with all of this in place.
-- `vocabulary.ts` knows skill names. An alias that is also an ordinary word belongs in
-  `ORDINARY_WORDS`, or prose will read as software.
-
-Nothing here calls a model. Explanations come from the encyclopedia while `tech` is on, and
-otherwise from the `glossary` the upload's reading saved
-([Reading an upload](../../../../linear-job/docs/ARCHITECTURE.md#reading-an-upload)).
+[Linear Job](https://github.com/LinearBits/linear-job/tree/main/web/apps/jobs/shell/resume-insight)
+owns the résumé reader, term matching and hover cards. The interview console consumes its
+`ResumeDocument` through the host adapter. The skill catalog and its loading hook remain available
+through `shell/resume-insight/` so both products read the same live vocabulary.
 
 ## Page scrolling
 
