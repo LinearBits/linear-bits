@@ -21,9 +21,7 @@ import (
 
 // Authenticator resolves the signed-in learner for the preference routes. The
 // unsubscribe routes deliberately do not use it.
-type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
+type Authenticator = identitykit.Authenticator
 
 // ReminderStore is the persistence surface the reminder routes need.
 // *ReminderRepository implements it; the seam keeps handler tests off Postgres.

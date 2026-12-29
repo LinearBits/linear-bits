@@ -16,9 +16,7 @@ import (
 )
 
 // Authenticator resolves the (optional) signed-in reporter.
-type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
+type Authenticator = identitykit.Authenticator
 
 // Store is the persistence surface the handler needs. *Repository implements
 // it; the seam keeps handler tests free of a live Postgres.

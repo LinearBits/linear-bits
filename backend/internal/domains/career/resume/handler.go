@@ -36,7 +36,7 @@ const (
 // Authenticator resolves the authenticated profile from an HTTP request.
 // *auth.Handler satisfies this interface.
 type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
+	identitykit.Authenticator
 	IsImpersonating(ctx context.Context) bool
 }
 

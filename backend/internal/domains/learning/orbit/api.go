@@ -1,7 +1,6 @@
 package orbit
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -20,9 +19,7 @@ import (
 )
 
 // Authenticator resolves the (optional) signed-in viewer.
-type Authenticator interface {
-	ProfileFromRequest(ctx context.Context, r *http.Request) (*identitykit.Profile, int, string)
-}
+type Authenticator = identitykit.Authenticator
 
 // Handler serves the orbit read and the account-only writes.
 type Handler struct {
