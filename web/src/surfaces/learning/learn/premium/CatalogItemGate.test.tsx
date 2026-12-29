@@ -160,9 +160,8 @@ vi.mock('@/hooks/useTokens', () => ({
  * same way `usePremiumFeature` already gates its own `allowed`.
  */
 const sessionIntegrityState = vi.hoisted(() => ({ trusted: true, sessionExpired: false }));
-vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/surfaces/commerce/billing/checkout/sessionIntegrity')>();
+vi.mock('@/hooks/sessionIntegrity', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/sessionIntegrity')>();
   return {
     ...actual,
     useSessionIntegrity: () => ({

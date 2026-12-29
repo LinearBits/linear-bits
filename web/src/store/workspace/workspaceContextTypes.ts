@@ -153,7 +153,7 @@ export interface WorkspaceNavigationCtx extends SimpleEnters {
   /** Open the learning map: the Atlas, or one course's canvas (writes `/learn/map[/{courseId}]`). */
   enterCourseMap: (courseId?: string | null) => void;
   /** Open an item from a course map — Back returns to that course's map. */
-  openProblemFromMap: (id: string, courseId: string) => void;
+  openProblemFromMap: (id: string, courseId: string, stage?: 'run') => void;
   /** Enter the "My Learning" dashboard; `{ replace: true }` for redirects. */
   enterLearn: (
     tab?: string | null | unknown,

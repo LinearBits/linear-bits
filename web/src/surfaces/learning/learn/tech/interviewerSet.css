@@ -1,0 +1,162 @@
+.interviewer-set {
+  display: grid;
+  gap: 0.75rem;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.interviewer-set h2,
+.interviewer-set h3,
+.interviewer-set h4 {
+  font-weight: 600;
+}
+
+.interviewer-set h2 {
+  margin-right: auto;
+  font-size: 1rem;
+}
+
+.interviewer-set h2 span,
+.interviewer-set h4,
+.interviewer-prompt span {
+  color: var(--ink2);
+  font-size: 0.75rem;
+}
+
+.interviewer-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  flex-wrap: wrap;
+}
+
+.interviewer-workspace,
+.interviewer-share {
+  display: grid;
+  gap: 0.75rem;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.interviewer-workspace > section,
+.interviewer-share > section,
+.interviewer-delivery,
+.interviewer-history article {
+  display: grid;
+  min-width: 0;
+  gap: 0.625rem;
+  border: 1px solid var(--edge);
+  border-radius: 0.625rem;
+  padding: 0.875rem;
+  background: var(--panel);
+}
+
+.interviewer-list ol,
+.interviewer-history {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.interviewer-list li {
+  border-radius: 0.375rem;
+  padding: 0.125rem;
+  border: 1px solid var(--edge);
+}
+
+.interviewer-list li.is-current,
+.interviewer-prompt[aria-pressed='true'] {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+}
+
+.interviewer-list li .interviewer-actions {
+  padding: 0 0.25rem 0.25rem;
+}
+
+.interviewer-list li button:not(.interviewer-prompt) {
+  padding: 0.25rem;
+  border-radius: 0.25rem;
+  color: var(--ink2);
+}
+
+.interviewer-set button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.interviewer-prompt {
+  text-align: left;
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 0.375rem;
+}
+
+.interviewer-prompt span {
+  display: block;
+  font-weight: 500;
+}
+
+.interviewer-prompt:hover,
+.interviewer-list li button:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--surface-2);
+}
+
+.interviewer-set :is(input, textarea, select) {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--edge);
+  background: var(--bg);
+  border-radius: 0.375rem;
+  color: var(--ink);
+}
+
+.interviewer-set label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.interviewer-set summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.interviewer-guide {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.interviewer-guide ul,
+.interviewer-share ol,
+.interviewer-history ol {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.interviewer-share ol,
+.interviewer-history ol {
+  list-style: decimal;
+}
+
+.interviewer-share li,
+.interviewer-history li {
+  margin-block: 0.5rem;
+  white-space: pre-wrap;
+}
+
+.interviewer-history audio {
+  max-width: 100%;
+}
+
+.interviewer-question {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.interviewer-set [role='alert'] {
+  color: var(--bad);
+}

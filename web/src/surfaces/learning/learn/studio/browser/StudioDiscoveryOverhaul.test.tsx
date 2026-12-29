@@ -162,6 +162,7 @@ describe('StudioGallery discovery overhaul', () => {
     fireEvent.click(blindBtn);
     expect(blindBtn.getAttribute('aria-pressed')).toBe('true');
     expect(screen.getAllByText('Hidden').length).toBeGreaterThan(0);
+    expect(document.querySelector('[class*="studio-library-table__open--"]')).toBeNull();
   });
 
   it('creates a custom study list from a table row and filters by it in the sheet bar', async () => {

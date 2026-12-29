@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
+import { pushQuestionSetToBoard } from '@/lib/interview/boardQuestions';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import {
@@ -40,13 +41,28 @@ import { BOARD_FULL_NOTICE } from './boardCapNotices';
 import { PRIVATE_LAYER_SAVE_EVENT } from './ideaBoardPrivateLayer';
 import { REVEAL_INTERVIEW_PANEL_EVENT } from './ideaInterviewPanels';
 
+const liveRoom = vi.hoisted(() => ({ room: null as string | null }));
+const mockCollab = () => ({
+  self: { id: 'host-1', name: 'Host' },
+  players: [],
+  spectators: [],
+  patchInterviewRuntime: vi.fn(),
+  session: {
+    kind: liveRoom.room ? 'interview' : 'solo',
+    boardTitle: 'Interview plan',
+    boardPurpose: liveRoom.room ? 'interview' : 'study',
+  },
+  room: liveRoom.room,
+  isHost: !!liveRoom.room,
+  isCollaborating: !!liveRoom.room,
+  status: 'open',
+});
+vi.mock('@/surfaces/collaboration/collab/canvasCollabContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/surfaces/collaboration/collab/canvasCollabContext')>()),
+  useCanvasCollabOptional: () => (liveRoom.room ? mockCollab() : null),
+}));
 vi.mock('@/surfaces/collaboration/collab/CanvasCollabProvider', () => ({
-  useCanvasCollab: () => ({
-    self: { id: 'host-1', name: 'Host' },
-    players: [],
-    session: { boardTitle: 'Interview plan', boardPurpose: 'study' },
-    isHost: false,
-  }),
+  useCanvasCollab: () => mockCollab(),
   useCanvasPresence: () => ({ peers: [] }),
 }));
 vi.mock('@/surfaces/collaboration/collab/useInterviewInviteUrl', () => ({
@@ -117,6 +133,7 @@ const notice = () => document.querySelector('.idea-board__notice')?.textContent 
 const go = (url: string) => window.history.replaceState(null, '', url);
 
 afterEach(() => {
+  liveRoom.room = null;
   go('/');
   clearPendingCanvasAddition();
   window.localStorage.clear();
@@ -371,6 +388,22 @@ describe('ideas board intake', () => {
       added = pushQuestionToBoard('');
     });
     expect(added).toBe(0);
+  });
+
+  it('shares only a complete set on the confirmed live board, once', () => {
+    liveRoom.room = 'room-a';
+    const doc = new Y.Doc();
+    render(board(doc));
+    const prompts = '1. How would you scale it?\n\n2. What could fail?';
+    act(() => {
+      expect(pushQuestionSetToBoard('room-b', prompts)).toBe('blocked');
+      expect(pushQuestionSetToBoard('room-a', 'x'.repeat(4001))).toBe('blocked');
+      expect(pushQuestionSetToBoard('room-a', prompts)).toBe('added');
+    });
+    act(() => {
+      expect(pushQuestionSetToBoard('room-a', prompts)).toBe('duplicate');
+    });
+    expect(readIdeaBoard(doc).notes).toMatchObject([{ kind: 'question', body: prompts }]);
   });
 
   it('drops dragged tool items where they land, or wires them to the card under them', () => {

@@ -67,6 +67,8 @@ Disallow: /learn/animation-hub
 Disallow: /learn/articles
 # mobile drill deck — session workspace
 Disallow: /learn/mobile
+# Shared interview questions and private responses
+Disallow: /learn/questions
 # My Scratch pad — per-account bookmarks, tags, and notes
 Disallow: /learn/scratch
 # booking management — per-invitee links
@@ -185,6 +187,8 @@ Disallow: /learn/animation-hub
 Disallow: /learn/articles
 # mobile drill deck — session workspace
 Disallow: /learn/mobile
+# Shared interview questions and private responses
+Disallow: /learn/questions
 # My Scratch pad — per-account bookmarks, tags, and notes
 Disallow: /learn/scratch
 # booking management — per-invitee links
@@ -306,6 +310,8 @@ Disallow: /learn/animation-hub
 Disallow: /learn/articles
 # mobile drill deck — session workspace
 Disallow: /learn/mobile
+# Shared interview questions and private responses
+Disallow: /learn/questions
 # My Scratch pad — per-account bookmarks, tags, and notes
 Disallow: /learn/scratch
 # booking management — per-invitee links

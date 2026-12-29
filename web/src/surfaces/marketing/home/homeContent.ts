@@ -224,8 +224,8 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         id: 'tech',
-        title: 'Full-Stack Hub',
-        line: 'Compare real-world tools and architecture trade-offs.',
+        title: 'Tech Encyclopedia',
+        line: 'Look up a tool or compare architecture trade-offs.',
         href: HOME_HREFS.tech,
         icon: BookOpenTextIcon,
         flag: 'tech',
@@ -273,7 +273,7 @@ export const FEATURE_GROUPS: readonly FeatureGroup[] = [
       },
       {
         id: 'interviews',
-        title: 'Mock interviews',
+        title: 'Peer interviews',
         line: 'Walk a partner through solutions on a shared board.',
         href: HOME_HREFS.interviews,
         icon: UsersIcon,

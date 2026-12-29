@@ -62,6 +62,11 @@ guests), a 3-level wayfinding bar (`LandingBreadcrumb.tsx`), and a compact 4-col
 staff role, and feature-flag gates so signed-in members never see guest CTAs, demo forms, or
 redundant pricing pitches.
 
+On `/home`, the Two Sum demo passes its first answer to the welcome dock. A direct room visit
+starts the full tour. Learners can go straight from recall to the [course map](../surfaces/learning/learn/map/README.md)
+or set their study pace first. The timed mock returns to the practice plan after checkout.
+Only the learner’s Start action begins a new timer.
+
 Use the shared `--studio-*` properties in `web/src/index.css` for workspace navigation.
 The desktop header is 40px high, with 30px header controls, 30px navigation
 rows and 28px nested rows. The rail uses `--studio-rail-w` (216px, resizable 180–340px when

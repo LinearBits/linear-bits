@@ -1,7 +1,7 @@
 import { ArrowRightIcon, ChevronDownIcon, ClapperboardIcon, FlaskConicalIcon } from 'lucide-react';
 import type { FaqEntry } from '@/lib/seo/structuredData';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
-import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
+import { FREE_ROOM_TOUR_HREF } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import { CurriculumCommandTable } from '@/shell/landing/CurriculumCommandTable';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -9,6 +9,7 @@ import type { HeroVariant, StartPlacement } from './heroCopy';
 import { HOME_HREFS, type HomeFlags } from './homeContent';
 import { HomeHero } from './HomeHero';
 import { LearnPillarsShowcase } from './LearnPillarsShowcase';
+import { MOCK_DURATION_MINUTES, MOCK_PROBLEM_COUNT } from '@/store/interview/mockAssessment';
 import { FeatureAtlas } from './FeatureAtlas';
 
 function FaqSection({ faq }: { readonly faq: readonly FaqEntry[] }) {
@@ -111,7 +112,11 @@ function FinalSection({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <LandingLink href={FREE_ROOM_HREF} onClick={onStart} className="lb-btn lb-btn--primary">
+            <LandingLink
+              href={FREE_ROOM_TOUR_HREF}
+              onClick={onStart}
+              className="lb-btn lb-btn--primary"
+            >
               <span>{PRIMARY_CTA}</span>
               <ArrowRightIcon className="size-4" aria-hidden="true" />
             </LandingLink>
@@ -134,14 +139,13 @@ export interface LandingExperienceProps {
   readonly onStartFreeRoom: (placement: StartPlacement) => void;
   readonly onBrowse: () => void;
   readonly onEnterCity: () => void;
-  readonly onProfile?: () => void;
-  readonly onPricing?: () => void;
   readonly faq: readonly FaqEntry[];
 }
 
 export function LandingExperience({
   viewer,
   flags,
+  billingEnabled,
   heroVariant = 'problem-first',
   onContinue,
   onStartFreeRoom,
@@ -154,11 +158,41 @@ export function LandingExperience({
       <HomeHero
         variant={heroVariant}
         viewer={viewer}
-        onStartFreeRoom={() => onStartFreeRoom('hero')}
+        onStartFreeRoom={onStartFreeRoom}
         onContinue={onContinue}
         onBrowse={onBrowse}
         onExploreCity={onEnterCity}
       />
+      {billingEnabled && !viewer.loading && !viewer.isPaidOrStaff && (
+        <section id="pricing" className="lb-band lb-band--tight" aria-labelledby="mock-heading">
+          <div className="lb-landing__container">
+            <div className="lb-card flex flex-wrap items-center gap-3 p-4">
+              <div className="min-w-0 flex-[1_1_22rem]">
+                <h2
+                  id="mock-heading"
+                  className="flex items-center gap-2 text-base font-semibold text-foreground"
+                >
+                  <span className="lb-tint-pill lb-tint-pill--violet">Pro</span>
+                  Try a timed mock interview
+                </h2>
+                <p className="mt-1 text-sm text-foreground-light">
+                  Solve up to {MOCK_PROBLEM_COUNT} problems from your practice plan in{' '}
+                  {MOCK_DURATION_MINUTES} minutes. Start the clock when you’re ready.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <LandingLink href={HOME_HREFS.plans} className="lb-btn lb-btn--primary lb-btn--sm">
+                  Explore practice plans
+                  <ArrowRightIcon className="size-4" aria-hidden="true" />
+                </LandingLink>
+                <LandingLink href="/pricing" className="lb-btn lb-btn--ghost lb-btn--sm">
+                  Compare Free and Pro
+                </LandingLink>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
       <CurriculumCommandTable canOpenTech={viewer.canOpenTech} />
       <LearnPillarsShowcase viewer={viewer} />
       <FeatureAtlas flags={flags} />

@@ -24,12 +24,14 @@ export function FreePracticeHero({
   busy,
   disabled,
   access,
+  forMock = false,
   onUse,
 }: {
   template: PlanTemplateView;
   busy: boolean;
   disabled: boolean;
   access: PlanItemsAccess;
+  forMock?: boolean;
   onUse: (template: PlanTemplateView) => void;
 }) {
   const impressionRef = usePlanTemplateImpression<HTMLElement>(template.id);
@@ -49,7 +51,11 @@ export function FreePracticeHero({
           free practice · start here
         </span>
         <h2 id="free-practice-title">{template.title}</h2>
-        <p className={cn('text-ink2', chromeText.sm)}>{template.tagline}</p>
+        <p className={cn('text-ink2', chromeText.sm)}>
+          {forMock
+            ? 'Choose this set for your timed mock interview. The clock starts when you press Start.'
+            : template.tagline}
+        </p>
         <div className="plans-hub__free-hero-meta">
           <span className="font-mono tabular-nums">
             {countLabel(template.problemCount, 'problem')}
@@ -85,7 +91,7 @@ export function FreePracticeHero({
         ) : (
           <PlayIcon className="h-4 w-4" aria-hidden />
         )}
-        Start the free Practice set
+        {forMock ? 'Use this set for a mock interview' : 'Start the free Practice set'}
       </button>
     </section>
   );

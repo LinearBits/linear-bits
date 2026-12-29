@@ -311,7 +311,8 @@ export function TechEncyclopediaPage() {
     if (filterSkills) setInitialBankSkills(filterSkills);
     if (typeof location === 'undefined') return;
     const params = new URLSearchParams(searchWithoutShareParams(location.search));
-    for (const name of ['tab', 'question', 'concept', ...PREP_PARAMS]) params.delete(name);
+    for (const name of ['tab', 'question', 'concept', 'review', 'interviewer', ...PREP_PARAMS])
+      params.delete(name);
     setPrepRun(null);
     if (mode === 'browse') params.delete('mode');
     else params.set('mode', mode);
@@ -336,7 +337,7 @@ export function TechEncyclopediaPage() {
   const { grade } = reviews;
   const { isQuestionPracticed, toggleQuestionPracticed } = controller;
   const gradeQuestion = useCallback(
-    (question: PrepQuestion, rating: TechPrepRating) => {
+    (question: Pick<PrepQuestion, 'id' | 'skillId'>, rating: TechPrepRating) => {
       grade(question, rating);
       if (!isQuestionPracticed(question.skillId, question.id)) {
         toggleQuestionPracticed(question.skillId, question.id);
@@ -458,7 +459,12 @@ export function TechEncyclopediaPage() {
               tabIndex={-1}
               aria-label={selected ? `${selected.name} reader` : 'Topic overview'}
             >
-              <div className="tech-encyclopedia-reader__body">
+              <div
+                className={cn(
+                  'tech-encyclopedia-reader__body',
+                  hubMode === 'questions' && !selected && 'tech-encyclopedia-reader__body--bank',
+                )}
+              >
                 {selected ? (
                   <TechSkillDetail
                     key={`${controller.viewerScope}:${selected.id}`}

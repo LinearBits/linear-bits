@@ -1,4 +1,6 @@
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
+import { PUSH_QUESTION_EVENT, type PushQuestionDetail } from '@/lib/interview/boardQuestions';
+export { PUSH_QUESTION_EVENT, type PushQuestionDetail };
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import type { IdeaColor, IdeaKind, IdeaNotePreset } from './ideaBoardDocument';
 
@@ -16,11 +18,6 @@ interface PushAck {
   anyBoard?: boolean;
 }
 
-interface PushQuestionDetail extends PushAck {
-  text: string;
-  category?: string | undefined;
-}
-
 export interface PushNoteDetail {
   title?: string | undefined;
   body: string;
@@ -34,7 +31,6 @@ export interface PushNotesDetail extends PushAck {
   notes: readonly PushNoteDetail[];
 }
 
-export const PUSH_QUESTION_EVENT = 'linear-pad:push-question-to-board';
 export const PUSH_NOTE_EVENT = 'linear-pad:push-note-to-board';
 export const PUSH_NOTES_EVENT = 'linear-pad:push-notes-to-board';
 

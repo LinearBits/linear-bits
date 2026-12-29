@@ -139,8 +139,9 @@ export function HeaderStartMenu() {
   const menuId = useId();
   const focusLabelId = useId();
 
-  const [main, ...rest] = actions;
-  const review = rest.find((action) => action.id === 'review');
+  const [main, ...secondary] = actions;
+  const review = secondary.find((action) => action.id === 'review');
+  const rest = secondary.filter((action) => action.id !== 'review');
   const rowCount = rest.length + FOCUS_PRESETS.length + (timerSet ? 1 : 0);
   const menu = useHeaderSplitMenu(rowCount, {
     align: 'left',

@@ -81,7 +81,7 @@ export function PlansHub({
   onRetryLoad?: () => void;
   fetching: boolean;
   creatingTemplate: string | null;
-  onUseTemplate: (template: PlanTemplateView) => void;
+  onUseTemplate: (template: PlanTemplateView, stage?: 'overview') => void;
   onOpenPlan: (planId: string) => void;
   onStartPlan: (planId: string) => void;
   onDeletePlan: (planId: string) => void;
@@ -125,6 +125,7 @@ export function PlansHub({
   );
   const params = new URLSearchParams(useAppSearch());
   const selectedView = params.get('practiceView');
+  const forMock = params.get('mock') === '1';
   const deviceProfile = useDeviceLearnProfile();
   const learnerProfile = useMemo(
     () => normalizeLearningProfile(deviceProfile.profile),
@@ -508,7 +509,8 @@ export function PlansHub({
                 busy={creatingTemplate === freeTemplate.id}
                 disabled={creatingTemplate !== null}
                 access={accessFor(freeTemplate)}
-                onUse={onUseTemplate}
+                forMock={forMock}
+                onUse={forMock ? (template) => onUseTemplate(template, 'overview') : onUseTemplate}
               />
             ) : null}
 

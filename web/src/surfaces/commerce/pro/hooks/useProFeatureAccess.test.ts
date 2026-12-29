@@ -42,6 +42,9 @@ vi.mock('@/store/billing/staffAccess', () => ({ useStaffAccess: () => state.staf
 vi.mock('@linearbits/shared/billing/EntitlementsProvider', () => ({
   useOptionalEntitlements: () => state.billing,
 }));
+vi.mock('@/hooks/sessionIntegrity', () => ({
+  useSessionIntegrity: () => state.integrity,
+}));
 vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', () => ({
   useSessionIntegrity: () => state.integrity,
 }));

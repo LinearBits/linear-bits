@@ -156,6 +156,7 @@ export const LibraryRow = memo(function LibraryRow({
       className={cn('studio-library-table__row', lastOpened && 'is-last-opened')}
       data-library-row
       data-library-id={item.id}
+      data-status={state.status}
       onClick={onRowClick}
       {...drag}
     >
@@ -230,7 +231,9 @@ export const LibraryRow = memo(function LibraryRow({
               onBlur={cancel}
               className={cn(
                 'studio-library-table__open',
-                item.difficulty && `studio-library-table__open--${item.difficulty.toLowerCase()}`,
+                !blindMode &&
+                  item.difficulty &&
+                  `studio-library-table__open--${item.difficulty.toLowerCase()}`,
               )}
               aria-label={`Open ${item.title}${verified ? ', verified' : ''}${lock.ariaSuffix}`}
             >

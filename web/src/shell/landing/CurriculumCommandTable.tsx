@@ -267,8 +267,8 @@ export function CurriculumCommandTable({ canOpenTech = true }: { readonly canOpe
         <LandingSectionHeader
           titleId="curriculum-title"
           eyebrow="Complete technical interview curriculum"
-          title="Every course and round in one Studio syllabus"
-          subtitle={`Filter across Algorithms, Data Structures, System Design, Python, Go, Java, Calculus & Discrete Math, and Full-Stack Tech Prep${problemCount > 0 ? ` — backed by ${countLabel(problemCount, 'problem')} with runnable verification.` : '.'}`}
+          title="Choose a learning path"
+          subtitle={`Preview a syllabus or open the full learning map${problemCount > 0 ? ` to explore ${countLabel(problemCount, 'problem')}` : ''}.`}
           action={
             <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost lb-btn--sm">
               <span>Open full Course Map</span>

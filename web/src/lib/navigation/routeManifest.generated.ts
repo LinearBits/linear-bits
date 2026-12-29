@@ -115,6 +115,11 @@ export const ROUTE_DEFS = {
     flags: { keys: ['billing'], feature: 'Pro features' },
   },
   profile: { segment: 'profile', label: 'Profile' },
+  'question-sets': {
+    segment: 'learn/questions',
+    label: 'Interview questions',
+    flags: { keys: ['tech'], feature: 'Interview questions' },
+  },
   redeem: { segment: 'redeem', label: 'Claim free access' },
   'reset-password': { segment: 'reset-password', label: 'Reset password' },
   scratch: {
@@ -291,6 +296,7 @@ export const ROUTE_CHROME = {
     'onboarding',
     'pricing',
     'privacy',
+    'question-sets',
     'reset-password',
     'scratch',
     'streak-badge',
@@ -307,10 +313,11 @@ export const ROUTE_CHROME = {
     'games',
     'jobs',
     'learn-memory',
+    'question-sets',
     'scratch',
     'tech',
   ],
-  immersiveRail: ['animation-hub', 'articles', 'dojo', 'learn-memory', 'scratch'],
+  immersiveRail: ['animation-hub', 'articles', 'dojo', 'learn-memory', 'question-sets', 'scratch'],
   hiddenSidebar: ['experiments', 'games', 'tech'],
   tabStripFree: [
     'about',
@@ -385,6 +392,7 @@ export const ROUTE_ANALYTICS_SURFACES = {
   privacy: 'published_page',
   pro: 'pro_features',
   profile: 'profile',
+  'question-sets': 'question_sets',
   redeem: 'gift_redemption',
   'reset-password': 'reset_password',
   scratch: 'my_scratch',
@@ -418,7 +426,7 @@ export const CORE_MODULE_ROUTES = {
   games: ['games'],
   jobs: ['jobs'],
   mobile: ['mobile'],
-  tech: ['tech'],
+  tech: ['question-sets', 'tech'],
 } as const satisfies Record<string, readonly Page[]>;
 
 /** Cold-load warm-up plans by path, longest first. `subtree` also matches paths below. */

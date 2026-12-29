@@ -286,6 +286,8 @@ owners:
     - learn.learning_reminder_digests
     - learn.learning_reminder_preferences
   domains/learning/techskills:
+    - learn.tech_question_audio
+    - learn.tech_question_sets
     - learn.tech_skill_categories
     - learn.tech_skill_category_map
     - learn.tech_skill_relations

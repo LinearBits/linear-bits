@@ -18,10 +18,18 @@ export const FREE_ROOM_ITEM_ID = 'prep-arrays-two-sum';
 
 /** Plain link target for anchors and crawlers; clicks go through {@link startFreeRoom}. */
 export const FREE_ROOM_HREF = `${pagePath('workspace')}?item=${encodeURIComponent(FREE_ROOM_ITEM_ID)}`;
+export const FREE_ROOM_TOUR_HREF = `${pagePath('onboarding')}#room`;
+
+export function recallTourHref(result: LandingRecall): string {
+  return `${pagePath('onboarding')}?pattern=two-sum&recallResult=${result}`;
+}
+
+export type LandingRecall = 'correct' | 'wrong';
+type DockRequest = 'direct' | LandingRecall;
 
 interface FreeRoomState {
   requestListeners: Set<() => void>;
-  requestInMemory: boolean;
+  requestInMemory: DockRequest | null;
 }
 
 const FREE_ROOM_TOKEN = createRuntimeToken<FreeRoomState>('account/freeRoom');
@@ -30,34 +38,35 @@ function freeRoomState(runtime: AppRuntime): FreeRoomState {
   return runtime.get(FREE_ROOM_TOKEN, (rt) => {
     const state: FreeRoomState = {
       requestListeners: new Set(),
-      requestInMemory: false,
+      requestInMemory: null,
     };
     onAccountDeparture(rt, () => {
-      state.requestInMemory = false;
+      state.requestInMemory = null;
     });
     return state;
   });
 }
 
-export function requestWelcomeDock(runtime: AppRuntime): void {
+export function requestWelcomeDock(runtime: AppRuntime, request: DockRequest = 'direct'): void {
   const state = freeRoomState(runtime);
-  const token = String(Date.now());
-  writeStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST, token);
-  state.requestInMemory = readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) !== token;
+  writeStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST, request);
+  state.requestInMemory =
+    readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) === request ? null : request;
   for (const listener of [...state.requestListeners]) listener();
 }
 
-/** True once per request: reading it clears it. */
-export function takeWelcomeDockRequest(runtime: AppRuntime): boolean {
-  if (!hasWelcomeDockRequest(runtime)) return false;
-  freeRoomState(runtime).requestInMemory = false;
+export function takeWelcomeDockRequest(runtime: AppRuntime): DockRequest | null {
+  const state = freeRoomState(runtime);
+  const request = state.requestInMemory ?? readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST);
+  if (request === null) return null;
+  state.requestInMemory = null;
   removeStorageValue(STORAGE_KEYS.WELCOME_DOCK_REQUEST);
-  return true;
+  return request === 'correct' || request === 'wrong' ? request : 'direct';
 }
 
 export function hasWelcomeDockRequest(runtime: AppRuntime): boolean {
   return (
-    freeRoomState(runtime).requestInMemory ||
+    freeRoomState(runtime).requestInMemory !== null ||
     readStorageText(STORAGE_KEYS.WELCOME_DOCK_REQUEST) !== null
   );
 }

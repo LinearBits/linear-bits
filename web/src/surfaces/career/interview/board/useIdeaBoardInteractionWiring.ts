@@ -124,6 +124,13 @@ export function useIdeaBoardInteractionWiring({
     fitRef: cam.fitRef,
     seedTemplate,
     inRoom: viewer.inRoom,
+    hostRoom:
+      collab.session.kind === 'interview' &&
+      collab.session.boardPurpose !== 'study' &&
+      collab.isHost &&
+      collab.isCollaborating
+        ? collab.room
+        : null,
     debriefBoard,
     collaborating: collab.isCollaborating,
     reveal: cam.reveal,

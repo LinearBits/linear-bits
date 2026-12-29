@@ -83,7 +83,7 @@ export function EncyclopediaHubHome({
   cardsSettled: boolean;
   /** The practice session on screen, if one is running. */
   prepRun: PrepRun | null;
-  onGrade: (question: PrepQuestion, rating: TechPrepRating) => void;
+  onGrade: (question: Pick<PrepQuestion, 'id' | 'skillId'>, rating: TechPrepRating) => void;
   onStartPrep: (run: PrepRun) => void;
   onExitPrep: () => void;
   onOpenConcept: (skillId: string, conceptId: string) => void;
@@ -133,6 +133,8 @@ export function EncyclopediaHubHome({
           resumeMatches={resumeMatches}
           initialSkillIds={initialBankSkills}
           initialQuestionId={initialQuestionId}
+          cards={cards}
+          onGrade={onGrade}
           onSelectSkill={onSelect}
         />
       ) : hubMode !== 'browse' ? (

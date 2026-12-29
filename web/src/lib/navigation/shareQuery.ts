@@ -33,12 +33,13 @@ const ROUTE_QUERY_KEYS = ['palace', 'chamber', 'series', 'topic', 'tag', 'q', 's
  * next screen and changes what it shows.
  */
 const PAGE_SCOPED_QUERY_KEYS: Readonly<Record<string, readonly string[]>> = {
-  recall: ['articles', 'workspace'],
+  recall: ['articles', 'workspace', 'course'],
+  recallResult: ['onboarding', 'course'],
   poker: ['home', 'interview'],
   tool: ['interview'],
   pattern: ['onboarding'],
   addProblem: ['workspace'],
-  view: ['interview', 'learn-memory', 'workspace'],
+  view: ['interview', 'learn-memory', 'workspace', 'course'],
 };
 
 /**
@@ -47,10 +48,16 @@ const PAGE_SCOPED_QUERY_KEYS: Readonly<Record<string, readonly string[]>> = {
  * rewrites (a reload reopens the same canvas) and drops on a hop elsewhere.
  */
 const PAGE_STATE_KEYS: Readonly<Record<string, string>> = {
+  skills: 'tech',
+  question: 'tech',
+  interviewer: 'tech',
+  review: 'tech',
   canvas: 'interview',
   company: 'plans',
   practiceSet: 'plans',
   practiceView: 'plans',
+  mock: 'plans',
+  graph: 'course',
   chapter: 'learn-memory',
   drawer: 'learn-memory',
   world: 'learn-memory',
@@ -135,11 +142,12 @@ export function parseSearchString(search: string): URLSearchParams {
 }
 
 /** Drop studio share keys and route filters; keep embed/state and other params. */
-export function searchWithoutShareParams(search: string): string {
+export function searchWithoutShareParams(search: string, keepCourseTopic = false): string {
   const params = parseSearchString(search);
   const kept = new URLSearchParams();
   for (const [key, value] of params.entries()) {
-    if (!SHARE_QUERY_KEY_SET.has(key)) kept.append(key, value);
+    if (!SHARE_QUERY_KEY_SET.has(key) || (keepCourseTopic && key === 'topic'))
+      kept.append(key, value);
   }
   const qs = kept.toString();
   return qs ? `?${qs}` : '';
@@ -214,7 +222,9 @@ export function searchForAppPage(
   // Route filters drop even on a same-page write: the nav entry for the page you
   // are on is how a learner gets back to its unfiltered home. Pages that keep a
   // filter in the URL write it through `replaceAppUrl` themselves.
-  const params = parseSearchString(searchWithoutShareParams(search));
+  const params = parseSearchString(
+    searchWithoutShareParams(search, page === 'course' && from === page),
+  );
   if (!keepsCheckoutReturn(page)) {
     for (const key of CHECKOUT_RETURN_KEYS) params.delete(key);
   }

@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
@@ -9,7 +8,6 @@ import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { FREE_TIER_FAQ_QUESTION, HOME_FAQ } from '@/lib/seo/faq';
 import { learnLandingNodes } from '@/lib/seo/learnLanding';
-import { startFreeRoom } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingShell } from '@/shell/landing/LandingShell';
 import { revealLandingSectionElement } from '@/shell/landing/landingNav';
 import { useLandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -29,6 +27,8 @@ const LANDING_ANCHORS: ReadonlySet<string> = new Set([
   'pillars',
   'faq',
   'landing-experience',
+  'recall',
+  'pricing',
 ]);
 
 export function LandingPage() {
@@ -55,15 +55,7 @@ export function LandingPage() {
     };
   }, []);
 
-  const runtime = useAppRuntime();
-  const {
-    enterBrowse,
-    enterProblemInMode,
-    enterProfile,
-    enterPricing,
-    enterMemory,
-    navigateToAppUrl,
-  } = useWorkspaceNavigation();
+  const { enterBrowse, enterLearn, enterProblemInMode, enterMemory } = useWorkspaceNavigation();
   const freeTierText = useFreeTierCopy();
   const { settled = true } = useSiteConfig();
   const readFlag = useFeatureFlagReader();
@@ -92,7 +84,6 @@ export function LandingPage() {
   );
 
   const billingEnabled = settled && routeOpenWith(readFlag, 'pricing');
-  const openLearn = useCallback(() => enterBrowse(), [enterBrowse]);
   const openBigOCity = useCallback(() => enterMemory(), [enterMemory]);
   const onStartFreeRoom = useCallback(
     (placement: StartPlacement) => {
@@ -101,9 +92,8 @@ export function LandingPage() {
         placement,
         variant: heroVariant,
       });
-      startFreeRoom(runtime, navigateToAppUrl);
     },
-    [heroVariant, navigateToAppUrl, runtime],
+    [heroVariant],
   );
 
   return (
@@ -112,10 +102,12 @@ export function LandingPage() {
       pillar="learn"
       crumbs={[{ label: 'LinearBits', href: '/' }, { label: 'LinearBits Learn' }]}
       subNav={[
-        { label: 'Command Deck', href: '/home', active: true },
-        ...(flags.memoryLanguage ? [{ label: 'Memory House', href: '/learn/memory/rooms' }] : []),
-        { label: 'Animation Hub', href: landingViewer.animationHref },
-        ...(flags.experiments ? [{ label: 'Labs', href: '/experiments' }] : []),
+        { label: 'Practice', href: '#recall' },
+        { label: 'Curriculum', href: '#curriculum' },
+        { label: 'Features', href: '#features' },
+        ...(billingEnabled && !landingViewer.loading && !landingViewer.isPaidOrStaff && flags.plans
+          ? [{ label: 'Pro', href: '#pricing' }]
+          : []),
       ]}
       testId="learn-landing"
     >
@@ -125,17 +117,15 @@ export function LandingPage() {
           <LandingExperience
             viewer={viewer}
             flags={flags}
-            billingEnabled={billingEnabled}
+            billingEnabled={billingEnabled && flags.plans}
             heroVariant={heroVariant}
             onContinue={() => {
               if (viewer.continueItem) enterProblemInMode(viewer.continueItem.id, 'learn');
-              else openLearn();
+              else enterLearn();
             }}
             onStartFreeRoom={onStartFreeRoom}
-            onBrowse={openLearn}
+            onBrowse={enterBrowse}
             onEnterCity={openBigOCity}
-            onProfile={enterProfile}
-            onPricing={enterPricing}
             faq={landingFaq}
           />
         </div>

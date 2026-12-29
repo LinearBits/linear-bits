@@ -103,7 +103,10 @@ export const ALLOWED_PARAMS: Record<AnalyticsEvent, readonly (keyof AnalyticsPar
   jobs_saved_search_create: ['signed_in'],
   jobs_search: ['signed_in'],
   landed_job_pay_it_forward: [],
+  learning_map_clicked: ['action'],
   lock_view: ['reason', 'feature', 'surface'],
+  mock_assessment_clicked: ['signed_in'],
+  mock_assessment_created: ['signed_in'],
   onboarding_room_complete: ['pattern', 'outcome', 'surface', 'campaign'],
   onboarding_skip: ['step', 'surface'],
   onboarding_step_view: ['step', 'goal', 'when', 'surface'],
@@ -134,7 +137,15 @@ export const ALLOWED_PARAMS: Record<AnalyticsEvent, readonly (keyof AnalyticsPar
 };
 
 const ALLOWED_VALUES = {
-  action: new Set(['dismissed', 'feedback']),
+  action: new Set([
+    'dismissed',
+    'feedback',
+    'topic',
+    'mock_interview',
+    'encyclopedia',
+    'roadmap',
+    'flowchart',
+  ]),
   context: new Set(['recommendation']),
   currency: new Set(['usd']),
   feature: new Set<string>(ANALYTICS_FEATURES),

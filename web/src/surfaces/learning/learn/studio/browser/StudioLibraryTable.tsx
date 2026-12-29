@@ -317,6 +317,7 @@ export function StudioLibraryTable({
               <SortHeader
                 label="Title"
                 sortKey="title"
+                className="studio-library-table__th--title"
                 activeKey={sortKey}
                 dir={sortDir}
                 onSort={onSort}

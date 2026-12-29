@@ -459,6 +459,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   // Hidden while identity is verified or an account switch settles, like `value`.
   const activePlanId = planVisible ? (activePlan?.id ?? null) : null;
   const activePlanTitle = activePlan?.title ?? '';
+  const isFreePractice = activePlan?.sourceTemplateId === FREE_PRACTICE_TEMPLATE_ID;
   const scopeItemIds = useMemo(
     () => itemIds.map((id) => catalog.getItem(id)?.id ?? id),
     [catalog, itemIds],
@@ -472,6 +473,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       activePlanId
         ? {
             planId: activePlanId,
+            isFreePractice,
             title: activePlanTitle,
             itemIds: scopeItemIds,
             planItemIds: itemIds,
@@ -484,6 +486,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
     );
   }, [
     activePlanId,
+    isFreePractice,
     activePlanTitle,
     itemIds,
     scopeItemIds,
