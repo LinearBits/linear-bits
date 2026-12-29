@@ -44,8 +44,24 @@ func WriteErr(w http.ResponseWriter, status int, msg string) {
 }
 
 // TimeoutErrBody is the JSON body for http.TimeoutHandler so timed-out routes
-// match the unified RFC 7807 superset envelope on the wire.
-const TimeoutErrBody = `{"type":"https://linearbits.com/errors/request_timeout","title":"Gateway Timeout","status":504,"detail":"request timeout","error":"request timeout","code":"request_timeout"}` + "\n"
+// match the unified RFC 7807 superset envelope on the wire. Its problem type
+// follows ConfigureErrorTypeBaseURL like every other problem.
+func TimeoutErrBody() string {
+	const detail = "request timeout"
+	body, err := json.Marshal(Problem{
+		Type:   problemTypeURI("request_timeout"),
+		Title:  "Gateway Timeout",
+		Status: http.StatusGatewayTimeout,
+		Detail: detail,
+		Error:  detail,
+		Code:   "request_timeout",
+	})
+	if err != nil {
+		// Problem holds only strings and an int; json cannot fail on it.
+		return `{"status":504,"code":"request_timeout"}` + "\n"
+	}
+	return string(body) + "\n"
+}
 
 // LogAndWriteErr logs the internal error structuredly and returns a safe public message.
 // Prefer LogAndWriteErrForRequest whenever *http.Request is available.

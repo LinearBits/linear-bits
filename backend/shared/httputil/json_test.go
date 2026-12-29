@@ -144,10 +144,25 @@ func TestWriteJSONReportsAnUnencodableValue(t *testing.T) {
 
 func TestTimeoutErrBodyIsValidProblem(t *testing.T) {
 	var p Problem
-	if err := json.Unmarshal([]byte(TimeoutErrBody), &p); err != nil {
+	if err := json.Unmarshal([]byte(TimeoutErrBody()), &p); err != nil {
 		t.Fatalf("TimeoutErrBody invalid JSON: %v", err)
 	}
 	if p.Status != http.StatusGatewayTimeout || p.Code != "request_timeout" || p.Detail != "request timeout" || p.Error != "request timeout" {
 		t.Fatalf("unexpected TimeoutErrBody: %+v", p)
+	}
+	if want := "https://linearbits.com/errors/request_timeout"; p.Type != want {
+		t.Fatalf("type = %q, want %q", p.Type, want)
+	}
+}
+
+func TestTimeoutErrBodyFollowsConfiguredTypeBaseURL(t *testing.T) {
+	t.Cleanup(func() { ConfigureErrorTypeBaseURL("") })
+	ConfigureErrorTypeBaseURL("https://errors.example.test/v1")
+	var p Problem
+	if err := json.Unmarshal([]byte(TimeoutErrBody()), &p); err != nil {
+		t.Fatalf("TimeoutErrBody invalid JSON: %v", err)
+	}
+	if want := "https://errors.example.test/v1/request_timeout"; p.Type != want {
+		t.Fatalf("type = %q, want %q", p.Type, want)
 	}
 }
