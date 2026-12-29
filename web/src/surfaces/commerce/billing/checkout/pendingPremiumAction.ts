@@ -95,8 +95,7 @@ export function readPendingPremiumAction(): PendingPremiumAction | null {
       v: VERSION,
       planId: value.planId.trim(),
       returnPath,
-      // Older checkouts saved a start command. Restore the plan and let the learner start the clock.
-      intent: intent?.kind === 'start-timed-assessment' ? null : intent,
+      intent,
       storedAt: value.storedAt,
     };
   } catch {

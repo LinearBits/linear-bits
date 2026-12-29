@@ -98,9 +98,6 @@ export type AnalyticsEvent =
   | 'review_session_start'
   /** A saved spaced-review session completed. */
   | 'review_session_complete'
-  | 'learning_map_clicked'
-  | 'mock_assessment_clicked'
-  | 'mock_assessment_created'
   /**
    * Tokens bought a lasting unlock. The wallet's activation signal: an account
    * that never fires this has never met the meter, so no allowance size and no
@@ -240,14 +237,7 @@ export type BlindspotQuestionId = (typeof BLINDSPOT_QUESTION_IDS)[number];
 
 /** Low-cardinality context only — no ids, emails, titles, URLs or free text. */
 export type AnalyticsParams = {
-  action?:
-    | 'dismissed'
-    | 'feedback'
-    | 'topic'
-    | 'mock_interview'
-    | 'encyclopedia'
-    | 'roadmap'
-    | 'flowchart';
+  action?: 'dismissed' | 'feedback';
   context?: 'recommendation';
   feedback?: 'helpful' | 'not_helpful' | 'too_easy' | 'too_hard';
   /** Which plan a billing event refers to, e.g. 'pro' / 'pro_annual'. */

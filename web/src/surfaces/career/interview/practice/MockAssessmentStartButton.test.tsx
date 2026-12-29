@@ -3,9 +3,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockAssessmentStartButton } from './MockAssessmentStartButton';
-import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
-import { storePendingPremiumAction } from '@/surfaces/commerce/billing/checkout/pendingPremiumAction';
-import { resumePendingPremiumAction } from '@/surfaces/commerce/billing/checkout/premiumActionResume';
 import {
   beginMockAssessment,
   mockAssessmentAudienceForAuth,
@@ -256,30 +253,6 @@ afterEach(async () => {
 });
 
 describe('MockAssessmentStartButton', () => {
-  it('restores the plan after checkout and waits for Start before authorizing the clock', async () => {
-    const returnPath = '/learn/plans?practiceView=sessions#plan/plan-1';
-    window.history.replaceState(null, '', '/subscribed?billing=success');
-    storePendingPremiumAction('pro', returnPath, {
-      kind: 'start-timed-assessment',
-      planId: 'plan-1',
-    });
-    const navigate = (url: string) => window.history.replaceState(null, '', url);
-    expect(resumePendingPremiumAction(navigate, currentAppRuntime())).toBe(true);
-    expect(window.location.pathname + window.location.search + window.location.hash).toBe(
-      returnPath,
-    );
-
-    problem('free-1', 3);
-    renderButton(['free-1']);
-    await screen.findByText(/1 problem, 70 minutes/);
-    expect(authorizePremiumLearningOperation).not.toHaveBeenCalled();
-    expect(snapshot().session).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: /Start timed assessment/ }));
-    await waitFor(() => expect(snapshot().session?.id).toBe('plan-1'));
-    expect(authorizePremiumLearningOperation).toHaveBeenCalledOnce();
-  });
-
   it('lets a guest run a timed assessment without saving it', async () => {
     authState.userId = '';
     authState.isAnonymous = true;
@@ -581,7 +554,9 @@ describe('MockAssessmentStartButton', () => {
         targetId: 'plan-1',
       }),
     );
-    expect(upsell.getAttribute('data-intent')).toBe('null');
+    expect(upsell.getAttribute('data-intent')).toBe(
+      JSON.stringify({ kind: 'start-timed-assessment', planId: 'plan-1' }),
+    );
     expect(screen.queryByRole('button', { name: /Start timed assessment/ })).toBeNull();
   });
 
@@ -594,9 +569,7 @@ describe('MockAssessmentStartButton', () => {
     renderButton(['free-1']);
 
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
-    expect(
-      screen.getByText(/minute mock with up to 4 problems\. It comes with Pro\./),
-    ).toBeTruthy();
+    expect(screen.getByText(/minute mock with one clock\. It comes with Pro\./)).toBeTruthy();
     expect(screen.queryByRole('note')).toBeNull();
   });
 
@@ -616,7 +589,7 @@ describe('MockAssessmentStartButton', () => {
     );
 
     expect(
-      screen.getByText(/minute mock with up to 4 problems\. It comes with Pro\./).className,
+      screen.getByText(/minute mock with one clock\. It comes with Pro\./).className,
     ).toContain('sr-only');
     expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });
