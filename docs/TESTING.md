@@ -71,7 +71,7 @@ grading, version changes, saved-prefix validation, concurrent replay, and accoun
 `npm --prefix web run check-recall-dojos` after changing its canonical content; see
 [generation commands](BUILD.md#native-learning-app).
 
-For synthetic authenticated UI checks, run `node ../linear-mobile/scripts/native-smoke-server.mjs`.
+For synthetic authenticated UI checks, run `node ../linear-mobile/apps/linear-learn/scripts/native-smoke-server.mjs`.
 It serves `127.0.0.1:8183` and accepts only `smoke@example.invalid` / `native-smoke-test`. It fetches
 public content fixtures at startup, then keeps all writes and sessions in memory; its checkpoint
 grades are deliberately synthetic. Point a simulator build at this URL with `EXPO_PUBLIC_API_URL`.
@@ -94,7 +94,7 @@ The synthetic Recall Dojo for `native-smoke-recall` has five stages and its own 
 separate from the three-token locked-problem fixture. Its HTTP tests exercise withheld answers,
 wrong-answer feedback, saved correct-stage prefixes, idempotent replay, expiry, insufficient funds,
 account isolation, and exclusion of Dojo records from public checkpoint results.
-Run `node --test ../linear-mobile/scripts/native-smoke-server.test.mjs` for
+Run `node --test ../linear-mobile/apps/linear-learn/scripts/native-smoke-server.test.mjs` for
 this isolated fixture suite; it does not establish deployed entitlement or grading acceptance.
 
 Before distributing an app, verify both actual platforms with an explicitly authorized test account

@@ -226,17 +226,22 @@ existing database.
 
 ## Native iOS and Android app
 
-The unified app (Learn + ERP) lives at the root of the separate [`linear-mobile`](https://github.com/LinearBits/linear-mobile) repository, which is not part of this
+The mobile apps live under `apps/` in the separate [`linear-mobile`](https://github.com/LinearBits/linear-mobile) repository (`apps/linear-learn`, `apps/linear-erp`, and `apps/drive-companion`), which is not part of this
 repository or its source export. The commands below need that checkout beside this one
-(`../linear-mobile`) so its imports of `web/` and `packages/shared/` resolve. Use Node
+(`../linear-mobile`) so `apps/linear-learn`'s imports of `web/` and `packages/shared/` resolve. Use Node
 `24.19.0` (`nvm use` inside `../linear-mobile/` reads its version pin), then run from this
 repository's root:
 
 ```bash
-npm --prefix ../linear-mobile install
-npm --prefix ../linear-mobile start
-npm --prefix ../linear-mobile run ios
-npm --prefix ../linear-mobile run android
+make -C ../linear-mobile learn-install
+npm --prefix ../linear-mobile run learn:start
+npm --prefix ../linear-mobile run learn:ios
+npm --prefix ../linear-mobile run learn:android
+# Or for standalone Linear ERP:
+make -C ../linear-mobile erp-install
+npm --prefix ../linear-mobile run erp:start
+npm --prefix ../linear-mobile run erp:ios
+npm --prefix ../linear-mobile run erp:android
 ```
 
 The `start` script opens Metro for an installed native development build.
@@ -244,13 +249,13 @@ The `ios` and `android` scripts build the native development client and launch i
 simulator or emulator. iOS needs Xcode, CocoaPods, and an installed simulator runtime. Android needs
 an Android SDK and a connected device or emulator. Expo generates the ignored native projects from
 `app.json` and `app.config.js`.
-Run `npx expo start --dev-client` from `../linear-mobile/` to reopen an installed development build.
+Run `npx expo start --dev-client` from `../linear-mobile/apps/linear-learn/` (or `../linear-mobile/apps/linear-erp/`) to reopen an installed development build.
 For a simulator-only loopback server on this Mac, use
 `NODE_OPTIONS=--dns-result-order=ipv4first npx expo start --dev-client --localhost --port 8185`.
 This avoids a Node 24 localhost mismatch where Metro listens on IPv6 but advertises IPv4 bundle URLs.
 
 The default API and web ports match the loopback contributor stack. Copy
-`../linear-mobile/.env.example` to `../linear-mobile/.env.local` to use a
+`../linear-mobile/apps/linear-learn/.env.example` to `../linear-mobile/apps/linear-learn/.env.local` (or the equivalent inside `apps/linear-erp/`) to use a
 different host. `EXPO_PUBLIC_API_ORIGIN` must match an Origin allowed by the API. Set
 `EXPO_PUBLIC_WEB_URL` when the public website has a separate origin for links and catalog artwork.
 Physical devices need a host they can reach, and the Android emulator can use `10.0.2.2` for a host API.
@@ -295,7 +300,7 @@ Account Settings includes JSON export through the iOS/Android share sheet and de
 deletion for eligible accounts; web preview cannot verify the native file/share interaction.
 
 After adding or updating native modules, rebuild the development client with `npm run ios` or
-`npm run android` inside `../linear-mobile/`; a Metro restart or Fast Refresh only updates JavaScript.
+`npm run android` inside the target app directory (`../linear-mobile/apps/linear-learn/` or `../linear-mobile/apps/linear-erp/`); a Metro restart or Fast Refresh only updates JavaScript.
 In particular, account export uses `expo-file-system` and `expo-sharing`, which must be compiled
 into the installed native client before the file/share flow can be accepted on a device.
 

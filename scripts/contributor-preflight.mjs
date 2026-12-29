@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** The unified native app (sibling linear-mobile checkout) compiles this checkout's sources. */
-const nativeLearnApp = join(repoRoot, '..', 'linear-mobile');
+/** The native Learn app (sibling linear-mobile/apps/linear-learn checkout) compiles this checkout's sources. */
+const nativeLearnApp = join(repoRoot, '..', 'linear-mobile', 'apps', 'linear-learn');
 
 /**
  * Paths where contributions extend Linear Pad without changing its core. Keep
@@ -209,8 +209,8 @@ export function planContributorChecks(
   // there can break a build this repository no longer holds.
   if (nativeLearnAppInstalled && (has('packages/shared/src/') || has('web/src/'))) {
     commands.push(
-      { label: 'Native app typecheck', cmd: 'npm', args: ['--prefix', '../linear-mobile', 'run', 'typecheck'] },
-      { label: 'Native app tests', cmd: 'npm', args: ['--prefix', '../linear-mobile', 'test'] },
+      { label: 'Native app typecheck', cmd: 'npm', args: ['--prefix', '../linear-mobile/apps/linear-learn', 'run', 'typecheck'] },
+      { label: 'Native app tests', cmd: 'npm', args: ['--prefix', '../linear-mobile/apps/linear-learn', 'test'] },
     );
   }
 

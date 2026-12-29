@@ -16,8 +16,8 @@ export function importNativeGeneratedModule<T>(url: URL): Promise<T> {
 const padRoot = fileURLToPath(new URL('../../../../', import.meta.url));
 
 /**
- * A file in the native Learn app, or null when its checkout (`learn/` in the
- * sibling linear-mobile repository) is absent, as in CI and Docker. With the
+ * A file in the native Learn app, or null when its checkout (`apps/linear-learn/`
+ * in the sibling linear-mobile repository) is absent, as in CI and Docker. With the
  * checkout present the URL comes back even if the file is gone, so the test fails.
  */
 export function nativeLearnAppFile(relativePath: string): URL | null {

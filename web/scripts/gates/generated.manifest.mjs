@@ -68,7 +68,7 @@
 /**
  * Path prefixes (monorepo-root-relative) that belong to a sibling repository.
  * The native Learn app's generated data lives in the sibling linear-mobile
- * checkout (`learn/`); its generators skip that output when it is absent. The
+ * checkout (`apps/linear-learn/`); its generators skip that output when it is absent. The
  * Designed-Asset workstation mirrors live in the sibling linear-memory-language checkout.
  * The hidden judge corpus lives in the private checkout and never in this repo.
  * A path declared foreign that this repo tracks means this list is stale.
@@ -196,7 +196,7 @@ export const GENERATED_ARTIFACTS = [
     entry: 'scripts/generators/export-native-image-quizzes.mts',
     env: {},
     extraArgs: [],
-    outputs: ['../linear-mobile/src/data/dataStructureImageQuizzes.ts'],
+    outputs: ['../linear-mobile/apps/linear-learn/src/data/dataStructureImageQuizzes.ts'],
     gated: true,
   },
   {
@@ -208,7 +208,7 @@ export const GENERATED_ARTIFACTS = [
     extraArgs: [],
     outputs: [
       'backend/internal/domains/learning/learning/recall_dojos.json',
-      '../linear-mobile/src/data/recallDojoPluginIds.ts',
+      '../linear-mobile/apps/linear-learn/src/data/recallDojoPluginIds.ts',
     ],
     gated: true,
   },
@@ -459,7 +459,7 @@ export const GENERATED_ARTIFACTS = [
     extraArgs: [],
     outputs: [
       'backend/internal/domains/learning/techskills/tech_skills.json',
-      '../linear-mobile/src/lib/techEncyclopedia.catalog.json',
+      '../linear-mobile/apps/linear-learn/src/lib/techEncyclopedia.catalog.json',
     ],
     gated: true,
   },

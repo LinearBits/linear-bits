@@ -82,7 +82,7 @@
       "id": "linear-mobile",
       "role": "mobile",
       "path": "../linear-mobile",
-      "description": "Unified Expo/React Native iOS and Android app (Linear Bits: Learn + ERP) compiling shared rules from linear-bits and bundled ERP shared contracts.",
+      "description": "App-of-apps Expo/React Native iOS and Android suite under apps/ (linear-learn, linear-erp, and drive-companion), compiling shared Learn rules from linear-bits and bundled ERP shared contracts.",
       "verifyCommands": [
         ["npm", "run", "arch"],
         ["npm", "run", "typecheck"],
