@@ -788,6 +788,7 @@ register(hermetic, 'github.com/LinearBits/linear-job/privacy', 'TEST_DATABASE_UR
   'TestEveryExportQueryRunsAgainstTheSchema',
 ]);
 register(hermetic, 'github.com/LinearBits/linear-job/jobs', 'TEST_DATABASE_URL is not set', [
+  'TestApplicationHistory',
   'TestATSReliabilityKeepsOtherMembersSitesPrivate',
   'TestZeroBalanceSubmitIsOwedAndSettledByTheNextGrant',
   'TestFirstCreditBalanceWritesItsInitialGrant',
