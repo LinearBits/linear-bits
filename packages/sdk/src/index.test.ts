@@ -425,15 +425,18 @@ describe('module apiScopes', () => {
     ).toEqual(['/api/ext/contacts/', '/api/learning/']);
   });
 
-  it('fails validateModule on a malformed scope', () => {
+  it('fails validateModule on a malformed scope or backendApiModule', () => {
     const result = validateModule({
       id: 'crm',
       title: 'CRM',
       category: 'Sales',
       pages: [{ path: 'home', title: 'Home', load: async () => ({ default: () => null }) }],
       apiScopes: ['/api/'],
+      backendApiModule: '../admin',
     } as never);
     expect(result.ok).toBe(false);
     expect(result.errors.join('\n')).toContain('apiScopes entry "/api/"');
+    expect(result.errors.join('\n')).toContain('backendApiModule "../admin"');
+    expect(moduleApiPrefixes({ id: 'crm', backendApiModule: '../admin' })).toEqual([]);
   });
 });

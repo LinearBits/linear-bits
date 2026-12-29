@@ -1719,12 +1719,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
                     if (has('/node_modules/@hocuspocus/')) return 'hocuspocus';
                     if (has('/mermaid/node_modules/elkjs/')) return 'mermaid-elkjs';
                     if (has('/elkjs/')) return 'elkjs';
-                    if (has('/node_modules/@sentry/')) return 'vendor-sentry';
-                    if (has('/node_modules/pdfjs-dist/')) return 'vendor-pdfjs';
-                    if (has('/node_modules/jspdf/')) return 'vendor-jspdf';
-                    if (has('/node_modules/@pdf-lib/fontkit/') || has('/node_modules/fontkit/'))
-                      return 'vendor-fontkit';
-                    if (has('/node_modules/pdf-lib/')) return 'vendor-pdf-lib';
                     // One chunk per editor grammar. languageExtension.ts loads each
                     // pack with its own dynamic import; folding the packs (and their
                     // @lezer grammars) into the shared `codemirror` bucket below made
@@ -1831,6 +1825,27 @@ export default defineConfig(({ command, mode }): UserConfig => {
                   return erpSuiteHelpers.suiteChunkNameForId(id.replace(/\\/g, '/'));
                 },
                 priority: 65,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
+                // Heavy lazy vendor libraries ranked below `app-initial` without recursive
+                // dependency capture so they never pull shared runtime helpers out of boot.
+                name(id: string) {
+                  const normalized = id.replace(/\\/g, '/');
+                  if (!normalized.includes('/node_modules/')) return null;
+                  if (normalized.includes('/node_modules/@sentry/')) return 'vendor-sentry';
+                  if (normalized.includes('/node_modules/pdfjs-dist/')) return 'vendor-pdfjs';
+                  if (
+                    normalized.includes('/node_modules/@pdf-lib/fontkit/') ||
+                    normalized.includes('/node_modules/fontkit/')
+                  ) {
+                    return 'vendor-fontkit';
+                  }
+                  if (normalized.includes('/node_modules/pdf-lib/')) return 'vendor-pdf-lib';
+                  return null;
+                },
+                priority: 64,
                 minSize: 0,
                 includeDependenciesRecursively: false,
               },

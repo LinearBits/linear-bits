@@ -2693,9 +2693,11 @@ export interface ModuleValidationResult {
 export declare function isValidApiScope(scope: string): boolean;
 /**
  * Every `/api/…/` prefix `host.fetch` may reach for a module: its own
- * `/api/ext/<backendApiModule ?? id>/` plus each valid `apiScopes` entry.
+ * `/api/ext/<backendApiModule ?? id>/` (when well-formed) plus each valid
+ * `apiScopes` entry.
  */
 export declare function moduleApiPrefixes(module: Pick<PlatformModule, 'id' | 'backendApiModule' | 'apiScopes'>): readonly string[];
+/** Returns every manifest validation error (empty when valid). */
 export declare function validateModule(module: PlatformModule): ModuleValidationResult;
 /** Validates and returns a unified `PlatformModule` manifest (throws on invalid config). */
 export declare function defineModule(module: PlatformModule): PlatformModule;

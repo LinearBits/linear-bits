@@ -49,63 +49,22 @@ export interface ErpSuiteMeta {
   readonly core: boolean;
 }
 
+const erpSuite = (
+  id: ErpSuiteId,
+  title: string,
+  backendId: string = id,
+  core = false,
+): ErpSuiteMeta => ({ id, backendId, schema: 'erp', title, core });
+
 export const ERP_SUITE_METADATA: Record<ErpSuiteId, ErpSuiteMeta> = {
-  kernel: {
-    id: 'kernel',
-    backendId: 'kernel',
-    schema: 'erp',
-    title: 'Platform Kernel',
-    core: true,
-  },
-  commerce: {
-    id: 'commerce',
-    backendId: 'commerce',
-    schema: 'erp',
-    title: 'Commerce & POS',
-    core: false,
-  },
-  supply: {
-    id: 'supply',
-    backendId: 'supply',
-    schema: 'erp',
-    title: 'Supply Chain & Inventory',
-    core: false,
-  },
-  finance: {
-    id: 'finance',
-    backendId: 'finance',
-    schema: 'erp',
-    title: 'Finance & Accounting',
-    core: false,
-  },
-  people: {
-    id: 'people',
-    backendId: 'people',
-    schema: 'erp',
-    title: 'People & HR',
-    core: false,
-  },
-  'crm-ops': {
-    id: 'crm-ops',
-    backendId: 'crmops',
-    schema: 'erp',
-    title: 'CRM & Service Operations',
-    core: false,
-  },
-  analytics: {
-    id: 'analytics',
-    backendId: 'analytics',
-    schema: 'erp',
-    title: 'Analytics & Reporting',
-    core: false,
-  },
-  automation: {
-    id: 'automation',
-    backendId: 'automation',
-    schema: 'erp',
-    title: 'Automation & AI',
-    core: false,
-  },
+  kernel: erpSuite('kernel', 'Platform Kernel', 'kernel', true),
+  commerce: erpSuite('commerce', 'Commerce & POS'),
+  supply: erpSuite('supply', 'Supply Chain & Inventory'),
+  finance: erpSuite('finance', 'Finance & Accounting'),
+  people: erpSuite('people', 'People & HR'),
+  'crm-ops': erpSuite('crm-ops', 'CRM & Service Operations', 'crmops'),
+  analytics: erpSuite('analytics', 'Analytics & Reporting'),
+  automation: erpSuite('automation', 'Automation & AI'),
 };
 
 const SUITE_SET: ReadonlySet<string> = new Set(ERP_SUITES);
@@ -689,8 +648,8 @@ function recordExtensionErrors(module: PlatformModule): readonly string[] {
   return errors;
 }
 
-/** Returns every manifest validation error (empty when valid). */
 const API_SCOPE_RE = /^\/api\/[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*\/$/;
+const BACKEND_API_MODULE_RE = /^[a-z0-9][a-z0-9_-]*$/;
 
 /** True for a well-formed `apiScopes` entry: `/api/<area>/…/`, and `/api/ext/<name>/` at least. */
 export function isValidApiScope(scope: string): boolean {
@@ -700,18 +659,32 @@ export function isValidApiScope(scope: string): boolean {
 
 /**
  * Every `/api/…/` prefix `host.fetch` may reach for a module: its own
- * `/api/ext/<backendApiModule ?? id>/` plus each valid `apiScopes` entry.
+ * `/api/ext/<backendApiModule ?? id>/` (when well-formed) plus each valid
+ * `apiScopes` entry.
  */
 export function moduleApiPrefixes(
   module: Pick<PlatformModule, 'id' | 'backendApiModule' | 'apiScopes'>,
 ): readonly string[] {
   const own = `/api/ext/${module.backendApiModule ?? module.id}/`;
-  const extra = (module.apiScopes ?? []).filter(isValidApiScope);
-  return [...new Set([own, ...extra])];
+  return [
+    ...new Set([
+      ...(isValidApiScope(own) ? [own] : []),
+      ...(module.apiScopes ?? []).filter(isValidApiScope),
+    ]),
+  ];
 }
 
+/** Returns every manifest validation error (empty when valid). */
 export function validateModule(module: PlatformModule): ModuleValidationResult {
   const errors: string[] = [];
+  if (
+    module.backendApiModule !== undefined &&
+    !BACKEND_API_MODULE_RE.test(module.backendApiModule)
+  ) {
+    errors.push(
+      `Module "${module.id}" backendApiModule "${module.backendApiModule}" must match /^[a-z0-9][a-z0-9_-]*$/`,
+    );
+  }
   for (const scope of module.apiScopes ?? []) {
     if (!isValidApiScope(scope)) {
       errors.push(
@@ -719,53 +692,45 @@ export function validateModule(module: PlatformModule): ModuleValidationResult {
       );
     }
   }
-  if (!module.id || !ID_RE.test(module.id)) {
+  if (!module.id || !ID_RE.test(module.id))
     errors.push(`Module id "${module.id}" must be lowercase kebab-case`);
-  }
-  if (!module.title.trim()) {
-    errors.push(`Module "${module.id}" missing title`);
-  }
-  if (!CATEGORY_SET.has(module.category)) {
+  if (!module.title.trim()) errors.push(`Module "${module.id}" missing title`);
+  if (!CATEGORY_SET.has(module.category))
     errors.push(`Module "${module.id}" declares unknown category "${String(module.category)}"`);
-  }
-  const suite = module.suite ?? 'kernel';
-  if (!SUITE_SET.has(suite)) {
-    errors.push(`Module "${module.id}" declares unknown suite "${String(suite)}"`);
-  }
+  if (!SUITE_SET.has(module.suite ?? 'kernel'))
+    errors.push(
+      `Module "${module.id}" declares unknown suite "${String(module.suite ?? 'kernel')}"`,
+    );
   const pages = module.pages ?? [];
   const entities = module.entities ?? [];
-  const hasContributions =
-    pages.length > 0 ||
-    entities.length > 0 ||
-    (module.recordExtensions?.length ?? 0) > 0 ||
-    (module.commands?.length ?? 0) > 0 ||
-    (module.searchProviders?.length ?? 0) > 0 ||
-    (module.studioActions?.length ?? 0) > 0 ||
-    (module.shortcuts?.length ?? 0) > 0 ||
-    (module.panels?.length ?? 0) > 0 ||
-    (module.settingsTabs?.length ?? 0) > 0 ||
-    (module.adminModules?.length ?? 0) > 0 ||
-    (module.hooks?.length ?? 0) > 0 ||
-    (module.languages?.length ?? 0) > 0;
-  if (!hasContributions) {
+  const contributions = [
+    pages,
+    entities,
+    module.recordExtensions,
+    module.commands,
+    module.searchProviders,
+    module.studioActions,
+    module.shortcuts,
+    module.panels,
+    module.settingsTabs,
+    module.adminModules,
+    module.hooks,
+    module.languages,
+  ];
+  if (!contributions.some((list) => (list?.length ?? 0) > 0)) {
     errors.push(`Module "${module.id}" declares no pages, entities, or platform contributions`);
   }
   const seenPaths = new Set<string>();
+  const claimPath = (path: string) => {
+    if (seenPaths.has(path)) errors.push(`Module "${module.id}" repeats path "${path}"`);
+    seenPaths.add(path);
+  };
   for (const page of pages) {
-    if (!page.href && !page.load) {
+    if (!page.href && !page.load)
       errors.push(`Module "${module.id}" page "${page.path}" must declare either load or href`);
-    }
-    if (seenPaths.has(page.path)) {
-      errors.push(`Module "${module.id}" repeats path "${page.path}"`);
-    }
-    seenPaths.add(page.path);
+    claimPath(page.path);
   }
-  for (const surface of entities) {
-    if (seenPaths.has(surface.id)) {
-      errors.push(`Module "${module.id}" repeats path "${surface.id}"`);
-    }
-    seenPaths.add(surface.id);
-  }
+  for (const surface of entities) claimPath(surface.id);
   errors.push(...recordExtensionErrors(module));
   return { ok: errors.length === 0, errors };
 }
