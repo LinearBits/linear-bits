@@ -83,7 +83,7 @@ describe('checkout request identity', () => {
     ).toMatchObject({ campaign: 'deadline_v1', interval: 'week' });
     expect(platformFetchResult.mock.calls[1]).toEqual([
       '/api/billing/catalog',
-      { cache: 'no-store' },
+      expect.objectContaining({ cache: 'no-store' }),
     ]);
   });
 

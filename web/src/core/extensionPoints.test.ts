@@ -86,6 +86,7 @@ vi.mock('@/lib/extensions/installedPacks', async () => {
   });
   return {
     inTreePlatformModules: [tools],
+    installedPlatformModule: (id: string) => (id === tools.id ? tools : undefined),
     isInstalledPackActive: (id: string, isOn: (key: string) => boolean) =>
       id === 'zig-tools' || isRegisteredPackActive(id, isOn),
   };
