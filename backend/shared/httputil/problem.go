@@ -137,7 +137,9 @@ func NewProblem(r *http.Request, status int, code, detail string) Problem {
 	return p
 }
 
-// WriteProblem writes a Problem envelope using application/problem+json.
+// WriteProblem writes a Problem envelope using application/problem+json. The
+// envelope always carries the request id: from r when the caller has it, else
+// from the X-Request-ID header the request-id middleware set on w.
 func WriteProblem(w http.ResponseWriter, r *http.Request, p Problem) {
 	if p.Status <= 0 {
 		p.Status = http.StatusInternalServerError
@@ -164,12 +166,19 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, p Problem) {
 				p.RequestID = logging.SanitizeRequestID(r.Header.Get(logging.RequestIDHeader))
 			}
 		}
-		if len(p.RequestID) > 128 {
-			p.RequestID = p.RequestID[:128]
-		}
 		if p.TraceID == "" {
 			p.TraceID = logging.TraceIDFromContext(r.Context())
 		}
+	}
+	// A bare WriteErr(w, ...) has no request to read the id from, but the
+	// request-id middleware has already put it on the response, so every one of
+	// the handlers that never passed a request still answers with the id the
+	// caller can quote to support and that the logs carry.
+	if p.RequestID == "" {
+		p.RequestID = logging.SanitizeRequestID(w.Header().Get(logging.RequestIDHeader))
+	}
+	if len(p.RequestID) > 128 {
+		p.RequestID = p.RequestID[:128]
 	}
 	w.Header().Set("Content-Type", ContentTypeProblemJSON)
 	w.WriteHeader(p.Status)

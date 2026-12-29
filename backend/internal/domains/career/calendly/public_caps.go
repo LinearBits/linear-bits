@@ -38,7 +38,7 @@ var (
 
 // writePublicCapRefusal answers a write a public cap refused, with a stable
 // reason the client can branch on. It reports false for any other error.
-func writePublicCapRefusal(w http.ResponseWriter, err error) bool {
+func writePublicCapRefusal(w http.ResponseWriter, r *http.Request, err error) bool {
 	var status int
 	var reason, msg string
 	switch {
@@ -54,7 +54,9 @@ func writePublicCapRefusal(w http.ResponseWriter, err error) bool {
 	default:
 		return false
 	}
-	httputil.WriteJSON(w, status, map[string]string{"error": msg, "reason": reason})
+	problem := httputil.NewProblem(r, status, "", msg)
+	problem.Reason = reason
+	httputil.WriteProblem(w, r, problem)
 	return true
 }
 

@@ -166,3 +166,43 @@ func TestTimeoutErrBodyFollowsConfiguredTypeBaseURL(t *testing.T) {
 		t.Fatalf("type = %q, want %q", p.Type, want)
 	}
 }
+
+func TestWriteErrCarriesTheRequestIDTheMiddlewareSetOnTheResponse(t *testing.T) {
+	rec := httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "req-from-middleware")
+	WriteErr(rec, http.StatusForbidden, "nope")
+
+	var p Problem
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "req-from-middleware" || p.Status != http.StatusForbidden || p.Error != "nope" {
+		t.Fatalf("problem = %+v", p)
+	}
+
+	// An id that is not a safe token is dropped rather than echoed.
+	rec = httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "bad id\nwith newline")
+	WriteErr(rec, http.StatusBadRequest, "bad")
+	p = Problem{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "" {
+		t.Fatalf("unsafe request id echoed: %q", p.RequestID)
+	}
+
+	// The request's own id wins over the response header.
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	req = req.WithContext(logging.WithRequestID(req.Context(), "req-ctx"))
+	rec = httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "req-header")
+	WriteErrForRequest(rec, req, http.StatusNotFound, "", "missing")
+	p = Problem{}
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "req-ctx" {
+		t.Fatalf("request id = %q, want req-ctx", p.RequestID)
+	}
+}

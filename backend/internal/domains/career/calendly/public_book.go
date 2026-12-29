@@ -254,7 +254,7 @@ func (h *Handler) handlePublicReserve(w http.ResponseWriter, r *http.Request) {
 		httputil.WriteErr(w, http.StatusConflict, "The host has no live boards available. Check with the host before booking.")
 		return
 	}
-	if writePublicCapRefusal(w, err) {
+	if writePublicCapRefusal(w, r, err) {
 		return
 	}
 	if err != nil {
@@ -495,7 +495,7 @@ func (h *Handler) handleManageReschedule(w http.ResponseWriter, r *http.Request)
 		httputil.WriteErr(w, http.StatusConflict, "slot no longer available")
 		return
 	}
-	if writePublicCapRefusal(w, err) {
+	if writePublicCapRefusal(w, r, err) {
 		return
 	}
 	if err != nil {

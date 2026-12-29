@@ -36,9 +36,11 @@ func isEncodeFault(err error) bool {
 	return errors.As(err, &unsupportedType) || errors.As(err, &unsupportedValue) || errors.As(err, &marshaler)
 }
 
-// WriteErr sends a unified RFC 7807 superset error envelope.
-// Callers with access to *http.Request should prefer WriteErrForRequest so
-// request_id and trace_id are populated automatically.
+// WriteErr sends a unified RFC 7807 superset error envelope. request_id comes
+// from the X-Request-ID response header the request-id middleware sets, so a
+// bare WriteErr is correlated like any other response. Callers with access to
+// *http.Request should still prefer WriteErrForRequest, which also fills
+// trace_id.
 func WriteErr(w http.ResponseWriter, status int, msg string) {
 	WriteProblem(w, nil, NewProblem(nil, status, DefaultCodeForStatus(status), msg))
 }
