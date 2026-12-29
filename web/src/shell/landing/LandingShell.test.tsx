@@ -161,9 +161,11 @@ describe('LandingShell session & 3-level behavior', () => {
     expect(screen.getByRole('link', { name: 'Animation Hub' }).getAttribute('href')).toBe(
       '/learn/studio?item=prep-arrays-two-sum&mode=visualize&focus=problem',
     );
-    expect(screen.getByRole('link', { name: 'Problem Library' }).getAttribute('href')).toBe(
+    const footer = within(screen.getByRole('contentinfo'));
+    expect(footer.getByRole('link', { name: 'Code Studio' }).getAttribute('href')).toBe(
       '/learn/studio',
     );
+    expect(footer.queryByRole('link', { name: 'Problem Library' })).toBeNull();
   });
 
   it('uses /erp/pricing in the ERP footer and avoids self-linking Explore modules on /erp/product', () => {

@@ -27,7 +27,7 @@ import { readWelcomeDockState, writeWelcomeDockState, welcomeDockWanted } from '
 
 /** Reactive like the real navigation: leaving the page has to re-render the host. */
 const navListeners = new Set<() => void>();
-const actions = { enterBrowse: vi.fn(), enterLearn: vi.fn() };
+const actions = { enterCourseMap: vi.fn(), navigateToAppUrl: vi.fn() };
 const TWO_SUM = {
   route: 'workspace',
   hubPage: 'problem',
@@ -146,8 +146,8 @@ beforeEach(() => {
   resetAuthDialogForTests();
   resetLearnTourReplayForTests();
   currentNav = { ...TWO_SUM, ...actions };
-  actions.enterBrowse.mockReset();
-  actions.enterLearn.mockReset();
+  actions.enterCourseMap.mockReset();
+  actions.navigateToAppUrl.mockReset();
   track.mockReset();
   pingActivity.mockClear();
   saveLearnProfile.mockReset();
@@ -508,7 +508,22 @@ describe('WelcomeDockHost: closing and finishing', () => {
     expect(saveLearnProfile).not.toHaveBeenCalled();
   });
 
-  it('finishes for a guest with sign-in and the library, and dismisses the welcome card', () => {
+  it('continues a landing answer after reload and opens the map with the room result', () => {
+    requestWelcomeDock(runtime, 'wrong');
+    const surface = renderDock(<WelcomeDockHost />);
+    expect(readWelcomeDockState(runtime)?.step).toBe('recall');
+    surface.unmount();
+    renderDock(<WelcomeDockHost />);
+    expect(screen.getByText(/Check the matching number/)).toBeTruthy();
+    click('Its index');
+    click('Open learning map');
+    expect(actions.navigateToAppUrl).toHaveBeenCalledWith(
+      '/learn/map?recall=prep-arrays-two-sum&recallResult=correct',
+    );
+    expect(readWelcomeDockState(runtime)?.status).toBe('finished');
+  });
+
+  it('finishes for a guest with sign-in and the map, and dismisses the welcome card', () => {
     requestWelcomeDock(runtime);
     renderDock(<WelcomeDockHost />);
     advanceTo('Keep what you just did');
@@ -518,8 +533,8 @@ describe('WelcomeDockHost: closing and finishing', () => {
     expect(authDialogRequest()).toMatchObject({ tab: 'signup', source: 'welcome-dock' });
     expect(dock()).not.toBeNull();
 
-    click('Browse the library');
-    expect(actions.enterBrowse).toHaveBeenCalledTimes(1);
+    click('Open learning map');
+    expect(actions.enterCourseMap).toHaveBeenCalledTimes(1);
     expect(dock()).toBeNull();
     expect(readWelcomeDockState(runtime)?.status).toBe('finished');
     expect(track).not.toHaveBeenCalledWith('onboarding_skip', expect.anything());
@@ -544,15 +559,15 @@ describe('WelcomeDockHost: closing and finishing', () => {
     expect(sessionStorage.getItem(STORAGE_KEYS.LEARN_ONBOARDING)).toBeNull();
   });
 
-  it('finishes a signed-in learner into My Learning', () => {
+  it('opens the map for signed-in learners', () => {
     authState.isAnonymous = false;
     authState.profile = { id: 'u1' };
     requestWelcomeDock(runtime);
     renderDock(<WelcomeDockHost />);
     advanceTo('You’re set');
     expect(screen.queryByRole('button', { name: 'Sign in free' })).toBeNull();
-    click('Go to My Learning');
-    expect(actions.enterLearn).toHaveBeenCalledTimes(1);
+    click('Open learning map');
+    expect(actions.enterCourseMap).toHaveBeenCalledTimes(1);
     expect(readWelcomeDockState(runtime)?.status).toBe('finished');
   });
 
@@ -562,7 +577,7 @@ describe('WelcomeDockHost: closing and finishing', () => {
     renderDock(<WelcomeDockHost />);
     advanceTo('That’s the tour');
     expect(screen.queryByRole('button', { name: 'Sign in free' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Browse the library' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open learning map' })).toBeTruthy();
   });
 
   it('treats the X on the last step as finishing, not skipping', () => {

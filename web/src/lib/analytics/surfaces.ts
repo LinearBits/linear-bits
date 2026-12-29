@@ -43,6 +43,7 @@ export const ANALYTICS_SURFACES = [
   'pro_features',
   'profile',
   'published_page',
+  'question_sets',
   'reset_password',
   'rooms_studio',
   'account_activation',

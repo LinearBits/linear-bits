@@ -1,9 +1,10 @@
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
 import { planPayloadUnread } from '@linearbits/shared/billing/helpers';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlarmClockIcon, LogInIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { track } from '@/lib/analytics/track';
 import { useCatalog } from '@/content/catalogLive';
 import { cn } from '@/lib/utils/cn';
 import { chromeText } from '@/shell/chromeUi';
@@ -17,7 +18,6 @@ import {
   authorizePremiumLearningOperation,
   premiumOperationRefusalMessage,
 } from '@/platform/api/learningApi';
-import { usePremiumActionIntentHandler } from '@/surfaces/commerce/billing/checkout/premiumActionResume';
 import {
   TIMED_ASSESSMENTS,
   usePremiumFeature,
@@ -133,6 +133,7 @@ export function MockAssessmentStartButton({
   const poolError = entitled && briefsQuery.isError;
 
   const gradable = (candidates ?? []).filter((candidate) => candidate.runnerCaseCount > 0).length;
+  const mockSize = countLabel(Math.min(gradable, MOCK_PROBLEM_COUNT), 'problem');
   const problemCount = useMemo(
     () => itemIds.filter((id) => catalog.getItem(id)?.kind === 'problem').length,
     [catalog, itemIds],
@@ -200,7 +201,7 @@ export function MockAssessmentStartButton({
     setAuthorizing(false);
   }, [audience, planRequestKey, session, entitled]);
 
-  const onStart = useCallback(async () => {
+  const onStart = async () => {
     const requestedAudience = audience;
     if (
       !mountedRef.current ||
@@ -213,6 +214,8 @@ export function MockAssessmentStartButton({
     ) {
       return;
     }
+    const analytics = { signed_in: assessmentOffer.signedIn ? 'yes' : 'no' } as const;
+    track('mock_assessment_clicked', analytics, runtime);
     const generation = ++requestGenerationRef.current;
     const requestedPlanKey = planRequestKey;
     authorizingRef.current = true;
@@ -251,6 +254,7 @@ export function MockAssessmentStartButton({
         title: `${planTitle} assessment`,
         candidates: currentCandidates,
       });
+      if (started) track('mock_assessment_created', analytics, runtime);
       if (requestIsCurrent()) setError(started ? null : NOTHING_GRADABLE);
     } catch {
       if (requestIsCurrent()) {
@@ -262,35 +266,13 @@ export function MockAssessmentStartButton({
         setAuthorizing(false);
       }
     }
-  }, [audience, candidates, entitled, gradable, planId, planRequestKey, planTitle, session]);
-
-  usePremiumActionIntentHandler(
-    useCallback(
-      (intent) => {
-        if (
-          intent.kind !== 'start-timed-assessment' ||
-          intent.planId !== planId ||
-          !entitled ||
-          authorizing ||
-          candidates === null ||
-          gradable === 0 ||
-          audience === null ||
-          session !== null
-        ) {
-          return false;
-        }
-        void onStart();
-        return true;
-      },
-      [audience, authorizing, candidates, entitled, gradable, onStart, planId, session],
-    ),
-  );
+  };
 
   const assessmentStatusText =
     candidates === null
       ? null
       : gradable > 0
-        ? `${countLabel(Math.min(gradable, MOCK_PROBLEM_COUNT), 'problem')}, ${MOCK_DURATION_MINUTES} minutes, one clock. Review only after you submit.${
+        ? `${mockSize}, ${MOCK_DURATION_MINUTES} minutes, one clock. Review only after you submit.${
             withheld > 0
               ? ` ${countLabel(withheld, 'problem')} in this plan ${withheld === 1 ? 'is' : 'are'} not open to you and will not be drawn.`
               : ''
@@ -338,7 +320,7 @@ export function MockAssessmentStartButton({
     }
     if (assessmentOffer.ask === 'sign-in') {
       // Sign-in comes first: the account may already hold Pro.
-      const mockLede = `A four-problem, ${MOCK_DURATION_MINUTES}-minute mock with one clock. It comes with Pro.`;
+      const mockLede = `A ${MOCK_DURATION_MINUTES}-minute mock with up to ${MOCK_PROBLEM_COUNT} problems. It comes with Pro.`;
       return (
         <div
           className={cn('flex flex-col items-start', compact ? 'gap-0' : 'gap-1.5', className)}
@@ -374,14 +356,13 @@ export function MockAssessmentStartButton({
         compact={compact}
         feature={TIMED_ASSESSMENTS}
         title="Timed assessment"
-        lede="Run a four-problem, 70-minute mock with one clock — review only after you submit."
+        lede={`Practice up to ${MOCK_PROBLEM_COUNT} problems in ${MOCK_DURATION_MINUTES} minutes. Your clock starts when you choose Start mock.`}
         token={{
           action: TOKEN_ACTION_TIMED_ASSESSMENT,
           targetKind: TOKEN_TARGET_ASSESSMENT,
           targetId: planId,
         }}
         tokenLabel="this assessment"
-        intent={{ kind: 'start-timed-assessment', planId }}
         {...(className != null ? { className } : {})}
       />
     );
@@ -392,7 +373,9 @@ export function MockAssessmentStartButton({
       ? 'In progress'
       : 'Assessment in progress'
     : compact
-      ? 'Start mock'
+      ? gradable > 0
+        ? `Start mock · ${mockSize}`
+        : 'Start mock'
       : 'Start timed assessment';
 
   return (
@@ -402,7 +385,11 @@ export function MockAssessmentStartButton({
         type="button"
         onClick={() => void onStart()}
         disabled={authorizing || gradable === 0 || audience === null || session !== null}
-        aria-label={compact && !session ? 'Start timed assessment' : undefined}
+        aria-label={
+          compact && !session
+            ? `Start timed assessment · ${mockSize} · ${MOCK_DURATION_MINUTES} minutes`
+            : undefined
+        }
         className={cn(
           'inline-flex items-center gap-1.5 rounded-lg border border-edge font-medium text-ink3 transition hover:border-accent/50 hover:bg-panel2 hover:text-ink disabled:opacity-40',
           compact ? 'px-2 py-1 text-[length:var(--fs-xs)]' : 'px-3 py-1.5 text-sm',

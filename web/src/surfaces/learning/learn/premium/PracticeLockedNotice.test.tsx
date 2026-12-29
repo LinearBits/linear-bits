@@ -64,7 +64,7 @@ vi.mock('@/platform/session/authContext', () => ({
 vi.mock('@/platform/config/siteConfigContext', () => ({
   useSiteConfig: () => ({ config: {} }),
 }));
-vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', () => ({
+vi.mock('@/hooks/sessionIntegrity', () => ({
   useSessionIntegrity: () => ({ sessionExpired: false }),
 }));
 // Without a provider, the real hook fetches /api/billing/catalog for a signed-in

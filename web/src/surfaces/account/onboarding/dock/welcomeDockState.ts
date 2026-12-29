@@ -13,7 +13,7 @@ import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTyp
 import { onAccountDeparture } from '@/lib/session/accountDeparture';
 import { readStorageJson, readStorageText, writeStorageJson } from '@/store/persistence/storage';
 import { STORAGE_KEYS } from '@/store/storageKeys';
-import { FREE_ROOM_ITEM_ID, hasWelcomeDockRequest } from '../freeRoom';
+import { FREE_ROOM_ITEM_ID, hasWelcomeDockRequest, type LandingRecall } from '../freeRoom';
 
 export const WELCOME_DOCK_STEPS = [
   'welcome',
@@ -40,6 +40,7 @@ export interface WelcomeDockState {
   status: WelcomeDockStatus;
   /** Option picked on the recall check, or null before an answer. */
   recall: number | null;
+  landingRecall?: LandingRecall;
   /**
    * Funnel screens this run already reported. Kept with the run so a reload, a
    * return to Two Sum or a step Back does not count the same screen twice.
@@ -92,6 +93,9 @@ function normalizeWelcomeDockState(value: unknown): WelcomeDockState | null {
     step: raw.step,
     status: raw.status as WelcomeDockStatus,
     recall,
+    ...(raw.landingRecall === 'correct' || raw.landingRecall === 'wrong'
+      ? { landingRecall: raw.landingRecall }
+      : {}),
     ...(reported.length > 0 ? { reported } : {}),
   };
 }

@@ -18,6 +18,7 @@ import {
 import { RecallCard } from './prep/RecallCard';
 import type { TopicReviewCards } from './prep/topicReviewCards';
 import { flattenInterviewQuestions } from './techInterviewQuestions';
+import { AddToInterviewSet } from './InterviewerSet';
 import { TechTimedDrill } from './TechTimedDrill';
 import type { ResumeSkillMatch } from './useResumeSkillOverlay';
 import type { TechPrepController } from './useTechPrepController';
@@ -148,7 +149,10 @@ export function TechInterviewTab({
                   focused={focusQuestionId === question.id}
                   action={
                     question.source === 'guide' ? null : (
-                      <PackButton question={question} controller={controller} />
+                      <div className="flex flex-wrap gap-1">
+                        <AddToInterviewSet skillId={skill.id} question={question} />
+                        <PackButton question={question} controller={controller} />
+                      </div>
                     )
                   }
                 />
@@ -173,6 +177,7 @@ export function TechInterviewTab({
               <h4 className="topic-recall__question">
                 <InlineText text={question.question} />
               </h4>
+              <AddToInterviewSet skillId={skill.id} question={question} />
               <p className="topic-story__label">Have one real story ready that covers</p>
               <ul className="topic-story">
                 {question.keyPoints.map((point) => (

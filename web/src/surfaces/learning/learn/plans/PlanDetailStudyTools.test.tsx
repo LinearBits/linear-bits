@@ -51,7 +51,7 @@ describe('PlanDetailStudyTools', () => {
     expect(screen.getByRole('heading', { name: 'Study tools', level: 2 })).toBeTruthy();
     expect(screen.queryByText('Paper kit')).toBeNull();
     expect(screen.getByText('Timed mock')).toBeTruthy();
-    expect(screen.getByText('4 problems · 70 minutes')).toBeTruthy();
+    expect(screen.getByText('70 minutes · Start when ready')).toBeTruthy();
     expect(screen.getByTestId('mock-assessment-start').getAttribute('data-compact')).toBe('true');
   });
 

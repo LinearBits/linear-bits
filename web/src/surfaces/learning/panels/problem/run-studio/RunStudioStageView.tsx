@@ -36,6 +36,7 @@ import type { useRunStudioDerivedState } from './useRunStudioDerivedState';
 import type { useRunStudioAccess } from './useRunStudioAccess';
 import { useRunWorkbench } from './useRunWorkbench';
 import type { PublicActivationFollowup, TrustedVerificationState } from './useRunStudioController';
+import { useMockAssessment } from '@/store/interview/mockAssessmentStore';
 
 export function RunStudioStageView({
   header,
@@ -198,6 +199,8 @@ export function RunStudioStageView({
     runAttestationEnabled,
     trustedPairSupported,
   } = access;
+  const { session } = useMockAssessment(access.mockAssessmentAudience);
+  const assessmentLive = Boolean(session && session.submittedAt === null);
   const {
     actualOutput,
     outputMatches,
@@ -346,6 +349,10 @@ export function RunStudioStageView({
               language={lang}
               accepted={suiteIsAccepted(suiteReport)}
               verified={verificationState.status === 'verified'}
+              freshSolve={
+                verificationState.status === 'verified' && verificationState.freshSolve === true
+              }
+              assessmentLive={assessmentLive}
               suiteSource={suiteSource}
               readDraft={hostedLab.readDraft}
               exampleInput={largestVisibleInput(suiteReport) ?? selectedCase?.input}

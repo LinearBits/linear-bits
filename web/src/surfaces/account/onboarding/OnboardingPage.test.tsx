@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
-import { FREE_ROOM_HREF, hasWelcomeDockRequest } from './freeRoom';
+import { FREE_ROOM_HREF, hasWelcomeDockRequest, takeWelcomeDockRequest } from './freeRoom';
 
 const nav = {
   navigateToAppUrl: vi.fn(),
@@ -46,6 +46,22 @@ describe('OnboardingPage (/start)', () => {
       expect(document.body.textContent).toBe('');
     },
   );
+
+  it.each([
+    ['/start?pattern=two-sum&recallResult=correct', 'correct'],
+    ['/start?pattern=two-sum&recallResult=wrong', 'wrong'],
+    ['/start?pattern=bfs&recallResult=wrong', 'direct'],
+    ['/start?pattern=two-sum&recallResult=invalid', 'direct'],
+  ])('restores the welcome dock from %s', (url, expected) => {
+    history.replaceState(null, '', url);
+    render(
+      <RuntimeProvider runtime={runtime}>
+        <OnboardingPage />
+      </RuntimeProvider>,
+    );
+    expect(takeWelcomeDockRequest(runtime)).toBe(expected);
+    expect(takeWelcomeDockRequest(runtime)).toBeNull();
+  });
 
   it('forwards deep links the same way under StrictMode', () => {
     history.replaceState(null, '', '/start#room');

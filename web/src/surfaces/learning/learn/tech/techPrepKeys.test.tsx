@@ -122,12 +122,14 @@ describe('Timed drill', () => {
 });
 
 describe('Question bank', () => {
-  const renderBank = (controller = controllerStub()) =>
+  const renderBank = (controller = controllerStub(), onGrade = vi.fn()) =>
     render(
       <TechInterviewBank
         skills={TECH_SKILLS.slice(0, 4)}
         controller={controller}
         resumeMatches={new Map()}
+        cards={{}}
+        onGrade={onGrade}
         onSelectSkill={vi.fn()}
       />,
     );
@@ -142,6 +144,28 @@ describe('Question bank', () => {
     expect(selected()).toBe(0);
     fireEvent.keyDown(window, { key: 'j' });
     expect(selected()).toBe(1);
+  });
+
+  it('keeps a draft and reveal private to one viewer and schedules only once', () => {
+    const grade = vi.fn();
+    const first = controllerStub({ viewerScope: 'practice-a' });
+    const view = renderBank(first, grade);
+    expect(screen.queryByRole('group', { name: 'Rate your recall' })).toBeNull();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your practice answer' }), {
+      target: { value: 'Private draft' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal answer' }));
+    view.unmount();
+    const resumed = renderBank(first, grade);
+    expect(screen.getByDisplayValue('Private draft')).toBeTruthy();
+    const good = screen.getByRole('button', { name: /Good/ });
+    fireEvent.click(good);
+    fireEvent.click(good);
+    expect(grade).toHaveBeenCalledTimes(1);
+    resumed.unmount();
+    renderBank(controllerStub({ viewerScope: 'practice-b' }), grade);
+    expect(screen.queryByDisplayValue('Private draft')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Rate your recall' })).toBeNull();
   });
 
   it('gives Space to the answer while the selected row holds focus', () => {

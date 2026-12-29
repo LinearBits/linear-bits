@@ -11,6 +11,12 @@ const mocks = vi.hoisted(() => ({
   runPassed: false,
   aiAvailable: false,
   runCode: vi.fn(),
+  questions: false,
+}));
+
+vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/config/useSiteConfigFeatures')>()),
+  useFeatureGate: () => () => mocks.questions,
 }));
 
 vi.mock('@/content/followUps', () => ({
@@ -136,7 +142,27 @@ describe('PostSolveTools', () => {
     mocks.followUps = [countPairs];
     mocks.runPassed = false;
     mocks.aiAvailable = false;
+    mocks.questions = false;
     mocks.runCode.mockReset();
+  });
+
+  it('offers questions on demand and suggests just one after a fresh solve', async () => {
+    mocks.questions = true;
+    const tools = renderTools({ accepted: false, suiteSource: null });
+    const bar = within(await screen.findByTestId('post-solve-bar'));
+    expect(await bar.findByRole('button', { name: /Interview Questions/ })).toBeTruthy();
+    expect(bar.queryByText(/hidden O/)).toBeNull();
+    tools.rerender({ verified: true, freshSolve: true });
+    expect(bar.getByRole('button', { name: /hidden O/ })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(bar.getByRole('button', { name: /Interview Questions/ }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Go further' }));
+    expect(await sheet.findByText(countPairs.question)).toBeTruthy();
+    expect(sheet.getByRole('button', { name: /Reveal answer/ })).toBeTruthy();
+    tools.rerender({ verified: true, freshSolve: false });
+    expect(bar.queryByText(/hidden O/)).toBeNull();
+    tools.rerender({ verified: true, freshSolve: true, assessmentLive: true });
+    expect(bar.queryByText(/hidden O/)).toBeNull();
   });
 
   it('renders nothing before anything is solved', async () => {

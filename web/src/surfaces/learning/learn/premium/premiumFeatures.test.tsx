@@ -79,7 +79,7 @@ vi.mock('@/platform/session/authContext', () => ({
   useAuthOptional: () => authScenario,
 }));
 
-vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', () => ({
+vi.mock('@/hooks/sessionIntegrity', () => ({
   useSessionIntegrity: () => ({
     ...integrityScenario,
     freshness: integrityScenario.trusted ? 'fresh' : 'expired',

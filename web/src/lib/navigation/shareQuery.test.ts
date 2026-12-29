@@ -122,9 +122,21 @@ describe('shareQuery', () => {
   });
 
   it('keeps the Practice selection on plans and clears it on entry to the studio', () => {
-    const search = '?practiceSet=company-meta&practiceView=sessions';
+    const search = '?practiceSet=company-meta&practiceView=sessions&mock=1';
     expect(searchForAppPage(search, 'plans', 'plans')).toBe(search);
     expect(searchForAppPage(search, 'workspace', 'plans')).toBe('');
+  });
+
+  it('keeps recall and map state on their own routes, including reloads', () => {
+    const tour = '?pattern=two-sum&recallResult=correct';
+    const map = '?recall=prep-arrays-two-sum&recallResult=correct';
+    expect(searchForAppPage(tour, 'onboarding', 'onboarding')).toBe(tour);
+    expect(searchForAppPage(map, 'course', 'course')).toBe(map);
+    expect(searchForAppPage(map, 'plans', 'course')).toBe('');
+    expect(searchForAppPage('?topic=python&graph=1', 'course', 'course')).toBe(
+      '?topic=python&graph=1',
+    );
+    expect(searchForAppPage('?view=roadmap', 'course', 'course')).toBe('?view=roadmap');
   });
 
   it('keeps company loop params on /plans and skill tab on /tech without leaking off-page', () => {

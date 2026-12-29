@@ -23,6 +23,9 @@ import { FollowUpList, useProblemFollowUps } from './InterviewFollowUps';
 import { PerformanceLab } from './PerformanceLab';
 import { RunStudioSheet } from './RunStudioSheet';
 import { cn, CTRL_BTN, nodeText } from './runStudioStyles';
+import { useRelatedQuestion } from '@/hooks/techPrep/useInterviewQuestions';
+import { QuestionPractice } from '@/hooks/techPrep/QuestionPractice';
+import { useQuestionHandoff } from '@/hooks/techPrep/useQuestionHandoff';
 
 type ToolId = 'follow-ups' | 'performance' | 'review';
 
@@ -101,6 +104,8 @@ function useLatchedSolve({
 
 interface PostSolveApi {
   tools: readonly Pick<Tool, 'id' | 'label' | 'icon' | 'badge'>[];
+  suggestion: string | undefined;
+  hasInterviewQuestion: boolean;
   show: (id: ToolId) => void;
 }
 
@@ -119,6 +124,8 @@ export function PostSolveProvider({
   language,
   accepted,
   verified,
+  freshSolve = false,
+  assessmentLive = false,
   suiteSource,
   readDraft,
   exampleInput,
@@ -132,6 +139,8 @@ export function PostSolveProvider({
   accepted: boolean;
   /** A trusted Submit verified the current draft. */
   verified: boolean;
+  freshSolve?: boolean;
+  assessmentLive?: boolean;
   /** The exact source the current suite graded. */
   suiteSource: string | null | undefined;
   readDraft: () => string;
@@ -153,26 +162,46 @@ export function PostSolveProvider({
     exampleInput,
   });
   const followUps = useProblemFollowUps(item.id, solve !== null);
+  const question = useRelatedQuestion(assessmentLive ? '' : item.id);
+  const { returning, openBank } = useQuestionHandoff(item.id, question);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<ToolId>('follow-ups');
+  useEffect(() => {
+    if (returning) {
+      setActive('follow-ups');
+      setOpen(true);
+    }
+  }, [returning]);
   const baseId = useId();
   const solvedSource = solve?.source ?? null;
   const solvedExample = solve?.exampleInput;
 
   const tools = useMemo<Tool[]>(() => {
     const list: Tool[] = [];
-    if (followUps.length > 0) {
+    if (question || followUps.length > 0) {
       list.push({
         id: 'follow-ups',
-        label: 'Interviewer follow-ups',
+        label: question ? 'Interview Questions' : 'Interviewer follow-ups',
         icon: <MessageSquareQuoteIcon className="h-3 w-3" aria-hidden />,
-        badge: String(followUps.length),
+        badge: String(followUps.length + Number(Boolean(question))),
         content: (
           <>
-            <p className="m-0 mb-2 text-ink3">
-              What would the interviewer ask next? Think first, then open a nudge or the answer.
-            </p>
-            <FollowUpList itemId={item.id} followUps={followUps} />
+            {question && (
+              <QuestionPractice
+                key={question.id}
+                skillId={question.skill.id}
+                question={question}
+                onOpenBank={openBank}
+              />
+            )}
+            {followUps.length > 0 && (
+              <>
+                <p className="m-0 mb-2 text-ink3">
+                  What would the interviewer ask next? Think first, then open a nudge or the answer.
+                </p>
+                <FollowUpList itemId={item.id} followUps={followUps} />
+              </>
+            )}
           </>
         ),
       });
@@ -218,6 +247,8 @@ export function PostSolveProvider({
     item,
     lab,
     language,
+    openBank,
+    question,
     referenceTime,
     solutionReview,
     solvedExample,
@@ -226,6 +257,8 @@ export function PostSolveProvider({
 
   const api = useMemo<PostSolveApi>(
     () => ({
+      suggestion: freshSolve ? question?.question : undefined,
+      hasInterviewQuestion: Boolean(question),
       tools: tools.map(({ id, label, icon, badge }) => ({
         id,
         label,
@@ -237,7 +270,7 @@ export function PostSolveProvider({
         setOpen(true);
       },
     }),
-    [tools],
+    [tools, freshSolve, question],
   );
 
   const current = tools.find((tool) => tool.id === active) ?? tools[0];
@@ -314,7 +347,24 @@ export function PostSolveProvider({
   );
 }
 
-/** The compact "Go further" row at the top of the results; renders nothing until a solve. */
+export function InterviewQuestionsButton() {
+  const api = useContext(PostSolveContext);
+  if (!api?.hasInterviewQuestion) return null;
+  return (
+    <button
+      type="button"
+      aria-label="Interview Questions"
+      title="Interview Questions"
+      className={cn(CTRL_BTN, 'text-accent')}
+      aria-haspopup="dialog"
+      onClick={() => api.show('follow-ups')}
+    >
+      <MessageSquareQuoteIcon className="h-4 w-4" aria-hidden />
+    </button>
+  );
+}
+
+/** The compact "Go further" row at the top of the results. */
 export function PostSolveBar() {
   const api = useContext(PostSolveContext);
   if (!api || api.tools.length === 0) return null;
@@ -342,6 +392,16 @@ export function PostSolveBar() {
           ) : null}
         </button>
       ))}
+      {api.suggestion && (
+        <button
+          type="button"
+          className="w-full text-left text-xs text-ink2 hover:text-accent"
+          aria-haspopup="dialog"
+          onClick={() => api.show('follow-ups')}
+        >
+          {api.suggestion}
+        </button>
+      )}
     </div>
   );
 }

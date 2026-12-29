@@ -43,7 +43,7 @@ vi.mock('@/platform/api/platformClient', () => ({
   platformFetchResult: (path: string) => platformFetchResult(path),
 }));
 
-vi.mock('@/shell/auth/authBroadcast', () => ({
+vi.mock('@/store/auth/authBroadcast', () => ({
   publishAuthChanged: () => publishAuthChanged(),
 }));
 

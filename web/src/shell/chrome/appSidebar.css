@@ -505,15 +505,6 @@
   background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
-.app-sidebar__continue-dot {
-  display: inline-block;
-  width: 0.3125rem;
-  height: 0.3125rem;
-  border-radius: 999px;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
-}
-
 /* ── jump back in ─────────────────────────────────────────────────────────── */
 
 /* Continue, due reviews and My Scratch: the cluster a returning learner hits first. */

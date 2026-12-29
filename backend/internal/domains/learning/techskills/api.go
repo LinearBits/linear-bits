@@ -93,8 +93,8 @@ func NewHandler(repo Store, auth identitykit.Authenticator, opts ...Option) *Han
 func (h *Handler) Register(mux httproute.Router) {
 	// The catalog, skill and lookup reads treat the session as optional: a
 	// signed-in caller with incident access sees the unredacted playbooks.
-	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
-	open := httproute.With(mux, httproute.Access(httproute.Public))
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
+	open := httproute.With(mux, httproute.Access(httproute.Public), httproute.Free())
 	delegated.HandleFunc("GET /api/tech-skills", h.publicFeature(h.handleCatalog))
 	// The guard words its refusal the way viewerProfile does.
 	admin := httproute.With(mux, httproute.Access(httproute.Staff),
@@ -104,12 +104,13 @@ func (h *Handler) Register(mux httproute.Router) {
 	delegated.HandleFunc("POST /api/tech-skills/lookup", h.publicFeature(h.handleLookup))
 	open.HandleFunc("POST /api/tech-skills/skill-prep", h.publicFeature(h.handleSkillPrep))
 	open.HandleFunc("POST /api/tech-skills/skill-prep/evaluate", h.publicFeature(h.handleEvaluateSkillAnswer))
+	h.registerQuestionSets(mux)
 
 	// Admin CRUD (content-editor gated; the two deletes additionally require
 	// content delete). Registered before the {id} read route so the more
 	// specific method+path patterns win where they overlap.
 	// The handler's own check (CanEditContent) decides the module grant.
-	editor := httproute.With(mux, httproute.Access(httproute.User))
+	editor := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	editor.HandleFunc("POST /api/tech-skills", h.invalidatesCatalog(h.handleCreateSkill))
 	editor.HandleFunc("PUT /api/tech-skills/{id}", h.invalidatesCatalog(h.handleUpdateSkill))
 	editor.HandleFunc("DELETE /api/tech-skills/{id}", h.invalidatesCatalog(h.handleDeleteSkill))

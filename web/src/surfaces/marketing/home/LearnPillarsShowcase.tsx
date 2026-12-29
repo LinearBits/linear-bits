@@ -56,8 +56,8 @@ export function LearnPillarsShowcase({ viewer }: { readonly viewer: LandingViewe
         <LandingSectionHeader
           titleId="learn-pillars-title"
           eyebrow="Inside LinearBits Learn"
-          title="Four ways to lock concepts in for good"
-          subtitle="Picture patterns with Memory Language, watch them run in Animation Hub, test edge cases in interactive labs, and write code from memory."
+          title="Practice a pattern until you can recall it"
+          subtitle="Explore a Memory Room, trace a solution, test edge cases and write the code from memory."
         />
 
         <div className="grid gap-4 lg:grid-cols-2">

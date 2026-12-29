@@ -46,7 +46,7 @@ vi.mock('@/hooks/useTokens', () => ({
 
 vi.mock('@/platform/session/authDialogStore', () => ({ openAuthDialog: vi.fn() }));
 vi.mock('@/platform/config/siteConfigContext', () => ({ useSiteConfig: () => ({ config: {} }) }));
-vi.mock('@/surfaces/commerce/billing/checkout/sessionIntegrity', () => ({
+vi.mock('@/hooks/sessionIntegrity', () => ({
   useSessionIntegrity: () => ({ sessionExpired: false }),
 }));
 vi.mock('@/hooks/useEntitlements', () => ({

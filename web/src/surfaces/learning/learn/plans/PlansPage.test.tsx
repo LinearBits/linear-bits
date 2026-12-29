@@ -151,7 +151,7 @@ vi.mock('./PlansHub', () => ({
     onDeletePlan: (id: string) => void;
     onArchivePlan?: (id: string, archived: boolean) => void;
     onSessionStartRun: (plan: { id: string }) => void;
-    onUseTemplate: (template: typeof curatedTemplate) => void;
+    onUseTemplate: (template: typeof curatedTemplate, stage?: 'overview') => void;
   }) => (
     <div data-testid="plans-hub">
       {studyTools}
@@ -180,6 +180,9 @@ vi.mock('./PlansHub', () => ({
       </button>
       <button tabIndex={0} type="button" onClick={() => onUseTemplate(curatedTemplate)}>
         Use curated set
+      </button>
+      <button tabIndex={0} type="button" onClick={() => onUseTemplate(freeTemplate, 'overview')}>
+        Open free mock
       </button>
     </div>
   ),
@@ -757,6 +760,18 @@ describe('PlansSurface', () => {
     await waitFor(() =>
       expect(navApi.openProblem).toHaveBeenCalledWith('two-sum-sorted', { stage: 'overview' }),
     );
+  });
+
+  it('opens the free practice detail for a mock without launching a run', async () => {
+    plansAccess.locked = true;
+    planApi.repo.create.mockResolvedValue({ id: 'mock-plan' });
+    planApi.loadPlan.mockResolvedValue({ id: 'mock-plan', sourceTemplateId: 'free-practice' });
+    await renderSurface();
+    fireEvent.click(screen.getByRole('button', { name: 'Open free mock' }));
+    await waitFor(() => expect(location.hash).toBe('#plan/mock-plan'));
+    expect(planApi.loadPlan).toHaveBeenCalledWith('mock-plan');
+    expect(planApi.resumeRun).not.toHaveBeenCalled();
+    expect(navApi.openProblem).not.toHaveBeenCalled();
   });
 
   it('resumes the existing free practice plan instead of minting a second copy', async () => {

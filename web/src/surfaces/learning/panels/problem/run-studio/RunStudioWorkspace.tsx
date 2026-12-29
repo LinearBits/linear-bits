@@ -54,6 +54,7 @@ import type { SolutionViewGate } from './useSolutionViewGate';
 import { useRunInspectorPanes } from './useRunInspectorPanes';
 import { RunIoSection, type RunConsoleTab, type RunConsoleTone } from './RunIoSection';
 import { RunProblemInfo } from './RunProblemInfo';
+import { InterviewQuestionsButton } from './PostSolveTools';
 import { RunPuzzleStage } from './RunPuzzleStage';
 import { RunResultsPane } from './RunResultsPane';
 import type { RunPuzzleDrill } from './runPuzzleDrills';
@@ -401,6 +402,7 @@ export function RunStudioWorkspace({
             onOpenChange={setProblemOpen}
             actions={
               <>
+                {(!consoleVisible || !ioOpen || stackedLayout) && <InterviewQuestionsButton />}
                 <ProblemTagsButton itemId={item.id} />
                 <ProblemSaveButton itemId={item.id} />
               </>

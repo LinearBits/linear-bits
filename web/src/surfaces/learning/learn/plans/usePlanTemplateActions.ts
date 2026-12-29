@@ -46,7 +46,7 @@ export function usePlanTemplateActions({
   const [creatingTemplate, setCreatingTemplate] = useState<string | null>(null);
 
   const handleUseTemplate = useCallback(
-    async (template: PlanTemplateView) => {
+    async (template: PlanTemplateView, stage?: 'overview') => {
       if (loading || creatingTemplate) return;
       if (plansLocked && !isFreePracticeTemplate(template)) return promptPlansUpgrade();
       setCreatingTemplate(template.id);
@@ -83,7 +83,8 @@ export function usePlanTemplateActions({
                 if (!refreshed) throw new Error('Free Practice refresh failed');
               }
             }
-            await handleStart(existingId);
+            if (stage === 'overview') await handleView(existingId);
+            else await handleStart(existingId);
           } else await handleView(existingId);
           return;
         }
@@ -98,7 +99,7 @@ export function usePlanTemplateActions({
           origin: 'template',
           sourceTemplateId: template.id,
         });
-        if (isFreePracticeTemplate(template)) await handleStart(created.id);
+        if (isFreePracticeTemplate(template) && stage !== 'overview') await handleStart(created.id);
         else await handleView(created.id);
       } catch {
         push(

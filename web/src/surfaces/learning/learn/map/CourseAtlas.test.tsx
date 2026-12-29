@@ -8,6 +8,38 @@ import { buildCatalog } from '@/content/catalog';
 import { setLiveCatalog } from '@/content/catalogStore';
 import type { Course, Item } from '@/content/types';
 import type { GraphInputs } from '@/domain/learn/mapTypes';
+import { recallMapPath } from '@/lib/navigation/learnMapRoute';
+import { publishPlanScope, resetPlanRunningForTests } from '@/store/study/planRunSignal';
+
+const viewer = vi.hoisted(() => ({ signedIn: false }));
+const due = vi.hoisted(() => ({
+  ids: [] as string[],
+  questions: {} as Record<string, { questionId: string; skillId: string; due: number }>,
+}));
+vi.mock('@/hooks/techPrep/useTopicReviews', () => ({
+  useTopicReviews: () => ({ cards: due.questions, settled: true, saveStatus: 'device' }),
+}));
+vi.mock('@/store/persistence/srs', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/persistence/srs')>()),
+  useSrsData: () => ({ cards: { 'two-sum': { problemId: 'two-sum', due: 100 } } }),
+}));
+vi.mock('@/store/study', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/store/study')>()),
+  useReviewQueue: () => due.ids,
+}));
+vi.mock('@/hooks/useEntitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useEntitlements')>()),
+  useEntitlements: () => ({ can: () => false }),
+}));
+vi.mock('@/platform/session/authContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/session/authContext')>()),
+  useAuthOptional: () => (viewer.signedIn ? { userId: 'learner', isAnonymous: false } : null),
+}));
+
+vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/config/useSiteConfigFeatures')>()),
+  useFeatureGate: () => () => true,
+}));
 
 vi.mock('@/content/taxonomy', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/content/taxonomy')>();
@@ -181,6 +213,7 @@ function makeInputs(doneIds: readonly string[] = []): GraphInputs {
 }
 
 beforeEach(() => {
+  window.history.replaceState(null, '', '/learn/map');
   setLiveCatalog(
     buildCatalog([
       {
@@ -210,15 +243,49 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   activity.stats = {};
+  viewer.signedIn = false;
+  due.ids = [];
+  due.questions = {};
+  resetPlanRunningForTests();
 });
 
 describe('CourseAtlas', () => {
-  it('defaults to the unified DSA Skill Map for new learners and displays CS & Math Foundations expanded', () => {
+  it.each([
+    [true, '/learn/plans#plan/free-plan'],
+    [false, '/learn/plans?practiceView=sets&mock=1'],
+  ] as const)(
+    'routes a signed-in Free learner with a free plan (%s) to the mock',
+    (isFreePractice, url) => {
+      viewer.signedIn = true;
+      publishPlanScope({
+        planId: 'free-plan',
+        isFreePractice,
+        title: 'Practice',
+        itemIds: ['two-sum'],
+        completed: new Set(),
+        running: false,
+        runnerIndex: 0,
+      });
+      render(
+        <CourseAtlas
+          courses={COURSES}
+          inputs={makeInputs()}
+          onOpenCourse={vi.fn()}
+          onOpenItem={vi.fn()}
+          onOpenProblem={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Mock interview/ }));
+      expect(location.pathname + location.search + location.hash).toBe(url);
+    },
+  );
+
+  it('shows the full map after recall without marking a problem solved', () => {
+    window.history.replaceState(null, '', recallMapPath('two-sum', 'correct'));
     render(
       <CourseAtlas
         courses={COURSES}
         inputs={makeInputs()}
-        initialView="courses"
         onOpenCourse={vi.fn()}
         onOpenItem={vi.fn()}
         onOpenProblem={vi.fn()}
@@ -226,7 +293,11 @@ describe('CourseAtlas', () => {
     );
 
     expect(screen.getByTestId('course-atlas')).toBeTruthy();
-    expect(screen.getByTestId('skill-roadmap-view')).toBeTruthy();
+    expect(screen.getByText('Recall correct')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Solve Two Sum/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Mock interview.*4 problems.*70 min/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Encyclopedia' })).toBeTruthy();
+    expect(screen.getByTestId('atlas-rail-dsa-roadmap')).toBeTruthy();
     // No progress filter pills when the learner hasn't started anything yet.
     expect(screen.queryByRole('group', { name: 'Filter by progress' })).toBeNull();
     // CS & Math Foundations is visible directly without an accordion.
@@ -236,7 +307,83 @@ describe('CourseAtlas', () => {
     expect(screen.getByTestId('atlas-rail-pattern-flowchart')).toBeTruthy();
   });
 
-  it('auto-selects the active course for returning learners and opens a chapter inspector drawer', () => {
+  it('orders mixed reviews by due time and opens the exact interview prompt', async () => {
+    due.ids = ['two-sum'];
+    const questionId = 'big-o-amortized-analysis-core';
+    due.questions = { [questionId]: { questionId, skillId: 'big-o', due: 50 } };
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={makeInputs()}
+        onOpenCourse={vi.fn()}
+        onOpenItem={vi.fn()}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const reviews = within(screen.getByRole('region', { name: 'Due for review' }));
+    const question = await reviews.findByRole('button', { name: /amortized.*Interview question/i });
+    expect(reviews.getAllByRole('button')[0]).toBe(question);
+    expect(reviews.getByRole('heading').textContent).toContain('2');
+    fireEvent.click(question);
+    expect(location.pathname + location.search).toBe(
+      '/learn/tech?mode=questions&skills=big-o&question=big-o-amortized-analysis-core&review=1',
+    );
+  });
+
+  it('offers a recent course and keeps due problems separate from new study', () => {
+    viewer.signedIn = true;
+    due.ids = ['two-sum'];
+    activity.stats = { 'go-1': { lastAttemptAt: 500 } };
+    const onOpenItem = vi.fn();
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={makeInputs(['go-1'])}
+        onOpenCourse={vi.fn()}
+        onOpenItem={onOpenItem}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const study = within(screen.getByRole('region', { name: 'Study next' }));
+    const reviews = within(screen.getByRole('region', { name: 'Due for review' }));
+    const resume = study.getAllByRole('button')[0]!;
+    expect(resume.textContent).toContain('go-2 title');
+    expect(resume.textContent).toContain('Resume');
+    fireEvent.click(resume);
+    expect(onOpenItem).toHaveBeenCalledWith('go-2', 'golang-tiny');
+    fireEvent.click(reviews.getByRole('button', { name: /Two Sum.*Review/ }));
+    expect(onOpenItem).toHaveBeenLastCalledWith('two-sum', 'arrays', 'run');
+    fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
+    expect(screen.queryByRole('region', { name: 'Study next' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Due for review' })).toBeNull();
+  });
+
+  it('shows the required topic steps and prevents opening a step with an unmet prerequisite', () => {
+    window.history.replaceState(null, '', '/learn/map?topic=arrays');
+    const onOpenItem = vi.fn();
+    render(
+      <CourseAtlas
+        courses={COURSES}
+        inputs={{
+          ...makeInputs(),
+          unlocked: (id) => id !== 'arrays-2',
+          unmetPrereqs: () => ['arrays-1'],
+        }}
+        onOpenCourse={vi.fn()}
+        onOpenItem={onOpenItem}
+        onOpenProblem={vi.fn()}
+      />,
+    );
+    const preview = within(screen.getByRole('region', { name: 'Course preview' }));
+    const locked = preview.getByRole('button', { name: /arrays-2 title/ });
+    expect(locked.textContent).toContain('After arrays-1 title');
+    fireEvent.click(locked);
+    expect(onOpenItem).not.toHaveBeenCalled();
+    fireEvent.click(preview.getByRole('button', { name: /arrays-1 title.*Up next/ }));
+    expect(onOpenItem).toHaveBeenCalledWith('arrays-1', 'arrays');
+  });
+
+  it('previews a course with progress before opening its chapter inspector drawer', () => {
     activity.stats = { 'go-1': { lastAttemptAt: 500 } };
     const onOpenItem = vi.fn();
     const onOpenCourse = vi.fn();
@@ -245,7 +392,6 @@ describe('CourseAtlas', () => {
       <CourseAtlas
         courses={COURSES}
         inputs={makeInputs(['go-1'])}
-        initialView="courses"
         onOpenCourse={onOpenCourse}
         onOpenItem={onOpenItem}
         onOpenProblem={vi.fn()}
@@ -254,13 +400,17 @@ describe('CourseAtlas', () => {
 
     // Progress filter pills appear once progress exists.
     expect(screen.getByRole('group', { name: 'Filter by progress' })).toBeTruthy();
-    // Auto-selected Go Foundations renders its interactive Chapter Map immediately.
-    expect(screen.getByTestId('course-chapter-map')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
+    expect(screen.getByRole('region', { name: 'Course preview' })).toBeTruthy();
+    expect(screen.queryByTestId('course-chapter-map')).toBeNull();
+    expect(onOpenItem).not.toHaveBeenCalled();
 
     // Primary Resume CTA launches the next step directly.
-    fireEvent.click(screen.getByRole('button', { name: /Resume:.*go-2 title/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Resume.*go-2 title/i }));
     expect(onOpenItem).toHaveBeenCalledWith('go-2', 'golang-tiny');
 
+    fireEvent.click(screen.getByRole('button', { name: 'Explore path' }));
+    expect(screen.getByTestId('course-chapter-map')).toBeTruthy();
     // Clicking a chapter node opens the slide-over chapter drawer.
     fireEvent.click(screen.getByTestId('chapter-node-go-values'));
     const drawer = screen.getByTestId('course-chapter-drawer');
@@ -272,14 +422,12 @@ describe('CourseAtlas', () => {
   });
 
   it('switches to Pattern Flowchart via rail or initialView and jumps back to the DSA Skill Map', () => {
-    const onViewChange = vi.fn();
+    window.history.replaceState(null, '', '/learn/map?view=flowchart');
 
     render(
       <CourseAtlas
         courses={COURSES}
         inputs={makeInputs()}
-        initialView="flowchart"
-        onViewChange={onViewChange}
         onOpenCourse={vi.fn()}
         onOpenItem={vi.fn()}
         onOpenProblem={vi.fn()}
@@ -289,12 +437,12 @@ describe('CourseAtlas', () => {
     expect(screen.getByTestId('pattern-flowchart-view')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
-    expect(screen.getByTestId('course-chapter-map')).toBeTruthy();
-    expect(onViewChange).toHaveBeenCalledWith('courses');
+    expect(screen.getByRole('region', { name: 'Course preview' })).toBeTruthy();
+    expect(location.search).toBe('?topic=golang-tiny');
 
     fireEvent.click(screen.getByTestId('atlas-rail-dsa-roadmap'));
     expect(screen.getByTestId('skill-roadmap-view')).toBeTruthy();
-    expect(onViewChange).toHaveBeenCalledWith('roadmap');
+    expect(location.search).toBe('?view=roadmap');
   });
 
   it('focuses the DSA Skill Map when a DSA track like Data Structures is selected', () => {
@@ -302,7 +450,6 @@ describe('CourseAtlas', () => {
       <CourseAtlas
         courses={COURSES}
         inputs={makeInputs()}
-        initialView="courses"
         onOpenCourse={vi.fn()}
         onOpenItem={vi.fn()}
         onOpenProblem={vi.fn()}
@@ -310,6 +457,7 @@ describe('CourseAtlas', () => {
     );
 
     fireEvent.click(screen.getByTestId('atlas-rail-course-data-structures'));
+    fireEvent.click(screen.getByRole('button', { name: 'Explore path' }));
     expect(screen.getByTestId('skill-roadmap-view')).toBeTruthy();
     const scopeGroup = screen.getByRole('group', { name: 'Map scope' });
     expect(within(scopeGroup).getByRole('button', { name: 'Data Structures' })).toBeTruthy();
@@ -321,7 +469,6 @@ describe('CourseAtlas', () => {
       <CourseAtlas
         courses={COURSES}
         inputs={makeInputs()}
-        initialView="courses"
         onOpenCourse={vi.fn()}
         onOpenItem={vi.fn()}
         onOpenProblem={vi.fn()}
@@ -344,7 +491,6 @@ describe('CourseAtlas', () => {
         <CourseAtlas
           courses={COURSES}
           inputs={makeInputs()}
-          initialView="courses"
           onOpenCourse={vi.fn()}
           onOpenItem={vi.fn()}
           onOpenProblem={vi.fn()}
@@ -353,6 +499,7 @@ describe('CourseAtlas', () => {
     );
 
     fireEvent.click(screen.getByTestId('atlas-rail-course-golang-tiny'));
+    fireEvent.click(screen.getByRole('button', { name: 'Explore path' }));
     fireEvent.click(screen.getByTestId('chapter-node-go-values'));
     const drawer = screen.getByTestId('course-chapter-drawer') as HTMLDialogElement;
     expect(drawer.hasAttribute('open')).toBe(true);

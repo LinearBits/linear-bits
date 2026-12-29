@@ -91,6 +91,9 @@ const ProPage = preloadableLazy(() =>
 const ProfilePage = preloadableLazy(() =>
   import('@/surfaces/account/profile/ProfilePage').then((m) => m.ProfilePage),
 );
+const SharedQuestionsPage = preloadableLazy(() =>
+  import('@/surfaces/learning/learn/tech/SharedQuestionsPage').then((m) => m.default),
+);
 const RedeemGiftPage = preloadableLazy(() =>
   import('@/shell/auth/RedeemGiftPage').then((m) => m.RedeemGiftPage),
 );
@@ -175,6 +178,11 @@ export const GENERATED_ROUTES = {
   privacy: { Component: PrivacyPage, label: 'Privacy Policy' },
   pro: { Component: ProPage, label: 'Pro features' },
   profile: { Component: ProfilePage, label: 'Your profile', sync: true },
+  'question-sets': {
+    Component: SharedQuestionsPage,
+    label: 'Interview questions',
+    disabledRedirect: 'library',
+  },
   redeem: { Component: RedeemGiftPage, label: 'Claim your free access', chrome: 'none' },
   'reset-password': { Component: ResetPasswordPage, label: 'Reset your password', chrome: 'none' },
   scratch: {
