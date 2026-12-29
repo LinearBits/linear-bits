@@ -1312,10 +1312,9 @@
 .article-landing__index-head,
 .article-landing__row {
   display: grid;
-  grid-template-columns: 60px 36px minmax(0, 2.2fr) minmax(115px, 0.9fr) minmax(
-      120px,
-      0.9fr
-    ) 54px 52px 76px 52px;
+  grid-template-columns:
+    60px 36px minmax(0, 2.2fr) minmax(115px, 0.9fr) minmax(120px, 0.9fr)
+    54px 52px 76px 52px;
   align-items: center;
   gap: 12px;
   padding: 8px 12px;

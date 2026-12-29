@@ -90,10 +90,9 @@ export function LearningPractice() {
           navigation, lists, and authentication are implemented in the separate{' '}
           <InlineCode>linear-mobile</InlineCode> repository (standalone{' '}
           <InlineCode>apps/linear-learn</InlineCode> and <InlineCode>apps/linear-erp</InlineCode>{' '}
-          mobile apps). The Chrome
-          capture extension is a separate build artifact: it can receive a user-selected Studio
-          script through a same-origin handoff and keeps local copies for its overlay and
-          teleprompter. The extension does not receive the Studio session cookie.
+          mobile apps). The Chrome capture extension is a separate build artifact: it can receive a
+          user-selected Studio script through a same-origin handoff and keeps local copies for its
+          overlay and teleprompter. The extension does not receive the Studio session cookie.
         </Paragraph>
       </DocSection>
     </>

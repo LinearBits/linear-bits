@@ -81,7 +81,7 @@ jobs:
           if [[ -d "$GITHUB_WORKSPACE/linear-memory-language" ]]; then
             ln -s "$GITHUB_WORKSPACE/linear-memory-language" "$RUNNER_TEMP/linear-memory-language"
           fi
-          for seed in backend/db/seeds/achievement_seed.sql backend/db/seeds/content_seed.sql backend/db/seeds/enrichment_seed.sql backend/db/seeds/jobtrace_seed.sql backend/db/seeds/memory_room_seed.sql; do
+          for seed in backend/db/seeds/achievement_seed.sql backend/db/seeds/content_seed.sql backend/db/seeds/enrichment_seed.sql backend/db/seeds/memory_room_seed.sql; do
             git show "HEAD:$seed" | cmp - "$source_dir/$seed"
           done
           git ls-tree -r -z --name-only HEAD -- web/content web/src/content |

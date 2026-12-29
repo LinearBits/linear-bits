@@ -35,6 +35,7 @@ function PreviewStep({
             : null;
   return (
     <button
+      tabIndex={blocked ? -1 : 0}
       type="button"
       className="atlas-preview-step"
       data-kind={card.kind}
@@ -128,6 +129,7 @@ export function AtlasPreviewSteps({
       </div>
       {total > PREVIEW_LIMIT && (
         <button
+          tabIndex={0}
           type="button"
           className="atlas-btn"
           aria-expanded={expanded}

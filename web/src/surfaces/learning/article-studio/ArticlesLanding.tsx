@@ -272,6 +272,7 @@ export function ArticlesLanding() {
 
           <div className="article-landing__actions">
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__btn"
               onClick={() => setStackOpen(true)}
@@ -359,7 +360,7 @@ export function ArticlesLanding() {
                 : 'No articles match these filters'}
             </h3>
             <p>Broaden your search or clear active topic, series, or tag filters.</p>
-            <button type="button" onClick={clearFilters}>
+            <button tabIndex={0} type="button" onClick={clearFilters}>
               Clear filters
             </button>
           </div>
@@ -372,6 +373,7 @@ export function ArticlesLanding() {
               <span>Topic</span>
               <span>Series</span>
               <button
+                tabIndex={0}
                 type="button"
                 className="article-landing__col-num"
                 aria-pressed={sort === 'rooms'}
@@ -381,6 +383,7 @@ export function ArticlesLanding() {
                 {sort === 'rooms' ? <ArrowDownIcon size={11} aria-hidden="true" /> : null}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 className="article-landing__col-num"
                 aria-pressed={sort === 'shortest'}
@@ -390,6 +393,7 @@ export function ArticlesLanding() {
                 {sort === 'shortest' ? <ArrowDownIcon size={11} aria-hidden="true" /> : null}
               </button>
               <button
+                tabIndex={0}
                 type="button"
                 aria-pressed={sort === 'newest'}
                 onClick={() => toggleIndexSort('newest')}
@@ -474,7 +478,7 @@ export function ArticlesLanding() {
         </p>
         <div className="article-landing__footer-links">
           <a href={libraryHref()}>Full library</a>
-          <button type="button" onClick={() => setStackOpen(true)}>
+          <button tabIndex={0} type="button" onClick={() => setStackOpen(true)}>
             Simulators ({formatCount(SIMULATOR_STACK.length)})
           </button>
           <a href="/articles/feed.xml">

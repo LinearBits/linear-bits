@@ -105,6 +105,7 @@ export function ArticlesLandingToolbar({
           />
           {queryText ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__search-clear"
               aria-label="Clear search"
@@ -132,6 +133,7 @@ export function ArticlesLandingToolbar({
                 ] as const
               ).map(([value, label]) => (
                 <button
+                  tabIndex={0}
                   key={value}
                   type="button"
                   aria-pressed={statusFilter === value}
@@ -156,6 +158,7 @@ export function ArticlesLandingToolbar({
 
           <div className="article-landing__segment" role="group" aria-label="Layout">
             <button
+              tabIndex={0}
               type="button"
               aria-label="Series view"
               title="Series shelves"
@@ -165,6 +168,7 @@ export function ArticlesLandingToolbar({
               <Rows3Icon size={15} aria-hidden="true" />
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Grid view"
               title="Compact grid"
@@ -174,6 +178,7 @@ export function ArticlesLandingToolbar({
               <LayoutGridIcon size={15} aria-hidden="true" />
             </button>
             <button
+              tabIndex={0}
               type="button"
               aria-label="Index view"
               title="Index table"
@@ -189,6 +194,7 @@ export function ArticlesLandingToolbar({
       <div className="article-landing__toolbar-bottom">
         <div className="article-landing__topics" role="group" aria-label="Filter by topic">
           <button
+            tabIndex={0}
             type="button"
             className="article-landing__topic-pill"
             aria-pressed={!category}
@@ -202,6 +208,7 @@ export function ArticlesLandingToolbar({
             const active = category === item.id;
             return (
               <button
+                tabIndex={count === 0 && !active ? -1 : 0}
                 key={item.id}
                 type="button"
                 className="article-landing__topic-pill"
@@ -221,6 +228,7 @@ export function ArticlesLandingToolbar({
         <div className="article-landing__toolbar-end">
           {tags.length > 0 ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__tags-toggle"
               aria-expanded={tagsOpen}
@@ -242,6 +250,7 @@ export function ArticlesLandingToolbar({
             const active = tag === item;
             return (
               <button
+                tabIndex={0}
                 key={item}
                 type="button"
                 className="article-landing__tag-pill"
@@ -259,13 +268,19 @@ export function ArticlesLandingToolbar({
       {hasFilters ? (
         <div className="article-landing__active-bar" role="group" aria-label="Active filters">
           {seriesId ? (
-            <button type="button" className="article-landing__active-chip" onClick={onClearSeries}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="article-landing__active-chip"
+              onClick={onClearSeries}
+            >
               Series: {seriesFor(seriesId)?.title ?? seriesId}
               <XIcon size={12} aria-hidden="true" />
             </button>
           ) : null}
           {category ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__active-chip"
               onClick={() => onCategoryChange(undefined)}
@@ -276,6 +291,7 @@ export function ArticlesLandingToolbar({
           ) : null}
           {tag ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__active-chip"
               onClick={() => onTagChange(undefined)}
@@ -286,6 +302,7 @@ export function ArticlesLandingToolbar({
           ) : null}
           {statusFilter !== 'all' ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__active-chip"
               onClick={() => onStatusChange('all')}
@@ -296,6 +313,7 @@ export function ArticlesLandingToolbar({
           ) : null}
           {trimmedQuery ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__active-chip"
               onClick={() => onQueryChange('')}
@@ -304,7 +322,12 @@ export function ArticlesLandingToolbar({
               <XIcon size={12} aria-hidden="true" />
             </button>
           ) : null}
-          <button type="button" className="article-landing__clear-btn" onClick={onClearFilters}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="article-landing__clear-btn"
+            onClick={onClearFilters}
+          >
             Clear filters
           </button>
           <a className="article-landing__open-lib" href={libraryCarryHref}>

@@ -43,7 +43,7 @@ import {
   resetLearningStoragePrefsForTests,
   setLearningStorageMode,
 } from '@/store/user-prefs/learningStoragePrefs';
-import { readTechPrepCopy, techPrepCopyKey } from './techPrepDeviceCopy';
+import { readTechPrepCopy, techPrepCopyKey } from '@/hooks/techPrep/techPrepDeviceCopy';
 import { useTechPrepController } from './useTechPrepController';
 
 function skill(skillId: string, patch: Partial<TechPrepSkillState> = {}): TechPrepSkillState {

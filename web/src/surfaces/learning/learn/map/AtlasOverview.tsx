@@ -55,7 +55,7 @@ function MockInterviewButton() {
   }
 
   return (
-    <button type="button" className="atlas-btn atlas-mock" onClick={handleClick}>
+    <button tabIndex={0} type="button" className="atlas-btn atlas-mock" onClick={handleClick}>
       <ClockIcon size={15} aria-hidden="true" />
       <span>Mock interview{!hasAccess && ' · Pro'}</span>
       <span>
@@ -85,7 +85,12 @@ export function AtlasOverview({
       <div className="atlas-stage__identity">
         {recalled ? (
           <div className="atlas-stage__title-row">
-            <button type="button" className="atlas-btn" onClick={() => onOpenProblem(recalled.id)}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="atlas-btn"
+              onClick={() => onOpenProblem(recalled.id)}
+            >
               {inputs.isComplete(recalled.id) ? 'Revisit' : 'Solve'} {recalled.title}
               <ArrowRightIcon size={13} aria-hidden="true" />
             </button>
@@ -98,6 +103,7 @@ export function AtlasOverview({
       <div className="atlas-stage__actions">
         {gate(['tech']) && (
           <button
+            tabIndex={0}
             type="button"
             className="atlas-btn"
             onClick={() => {
@@ -155,6 +161,7 @@ export function AtlasPreview({
             <nav className="flex flex-wrap gap-1" aria-label="Course topics">
               {course.topics.map((topic) => (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="atlas-btn"
                   key={topic.id}
@@ -170,6 +177,7 @@ export function AtlasPreview({
         <div className="atlas-stage__actions">
           {step && (
             <button
+              tabIndex={0}
               type="button"
               className="atlas-btn atlas-btn--primary"
               onClick={() => onOpenItem(step.id, step.courseId)}
@@ -179,10 +187,15 @@ export function AtlasPreview({
               <span className="atlas-btn__step">{step.title}</span>
             </button>
           )}
-          <button type="button" className="atlas-btn" onClick={onOpenGraph}>
+          <button tabIndex={0} type="button" className="atlas-btn" onClick={onOpenGraph}>
             Explore path
           </button>
-          <button type="button" className="atlas-btn" onClick={() => onOpenCourse(course.openId)}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="atlas-btn"
+            onClick={() => onOpenCourse(course.openId)}
+          >
             Full syllabus
             <ArrowRightIcon size={13} aria-hidden="true" />
           </button>
@@ -215,6 +228,7 @@ function RelatedReferences({ lessonId }: { lessonId: string }) {
     <nav className="flex flex-wrap gap-1" aria-label="Related encyclopedia entries">
       {entries.map((entry) => (
         <button
+          tabIndex={0}
           type="button"
           key={entry.id}
           className="atlas-btn"

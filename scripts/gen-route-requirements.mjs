@@ -22,11 +22,14 @@ export function parseRouteInventory(stdout) {
     if (!line) continue;
     const parts = line.split(/\s+/);
     if (parts.length < 4) continue;
-    const [method, routePath, _module, options] = parts;
+    const [method, routePath, _module, ...fields] = parts;
+    const options = fields.join(' ');
     if (!/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)$/.test(method)) continue;
     const access = options.includes('access=staff')
       ? 'staff'
-      : options.includes('entitlement=') && !options.includes('entitlement=none')
+      : options.includes('access=user') ||
+          options.includes('access=guest') ||
+          (options.includes('entitlement=') && !options.includes('entitlement=none'))
         ? 'authenticated'
         : 'public';
     const entMatch = /entitlement=([a-z0-9_.-]+)/i.exec(options);
@@ -65,9 +68,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (checkMode) {
     const existing = fs.existsSync(outPath) ? fs.readFileSync(outPath, 'utf8') : '';
     if (existing !== source) {
-      console.error(
-        'routeRequirements.ts is out of date. Run: npm run gen:route-requirements',
-      );
+      console.error('routeRequirements.ts is out of date. Run: npm run gen:route-requirements');
       process.exit(1);
     }
     console.log('routeRequirements.ts is up to date.');
@@ -75,5 +76,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, source, 'utf8');
-  console.log(`Wrote ${parseRouteInventory(raw).length} routes to ${path.relative(rootDir, outPath)}`);
+  console.log(
+    `Wrote ${parseRouteInventory(raw).length} routes to ${path.relative(rootDir, outPath)}`,
+  );
 }

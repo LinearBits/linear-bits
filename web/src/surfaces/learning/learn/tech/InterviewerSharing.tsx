@@ -3,6 +3,7 @@ import { publicAppUrl } from '@linearbits/shared/api/config';
 import { currentAccountSession } from '@/lib/session/accountSession';
 import { requestConfirm } from '@/lib/chrome/confirmDialogStore';
 import { downloadText } from '@/lib/utils/downloadBlob';
+import { countLabel } from '@/lib/utils/plural';
 import {
   authorizeQuestionSharing,
   createQuestionSet,
@@ -58,6 +59,7 @@ function Playback({ setId, questionId }: { setId: string; questionId: string }) 
         <audio controls src={url} aria-label="Recorded answer" />
       ) : (
         <button
+          tabIndex={loading ? -1 : 0}
           type="button"
           className="tech-chip-btn"
           disabled={loading}
@@ -156,6 +158,7 @@ function SharedLinks() {
       <div className="interviewer-actions">
         <h3>Shared links</h3>
         <button
+          tabIndex={pending ? -1 : 0}
           type="button"
           className="tech-chip-btn"
           disabled={pending}
@@ -176,7 +179,7 @@ function SharedLinks() {
             <h4>{set.title}</h4>
             <p>
               {set.mode === 'practice' ? 'Practice' : `Take-home · ${set.candidateEmail}`} ·{' '}
-              {set.questions.length} questions
+              {countLabel(set.questions.length, 'question')}
             </p>
             <div className="interviewer-actions">
               <span>
@@ -188,6 +191,7 @@ function SharedLinks() {
               </span>
               {!closed && (
                 <button
+                  tabIndex={pending ? -1 : 0}
                   type="button"
                   className="tech-chip-btn"
                   disabled={pending}
@@ -200,6 +204,7 @@ function SharedLinks() {
                 !closed &&
                 (set.submittedAt ? (
                   <button
+                    tabIndex={pending ? -1 : 0}
                     type="button"
                     className="tech-chip-btn"
                     disabled={pending}
@@ -349,6 +354,7 @@ function ShareActions({ questions }: { questions: readonly FlattenedInterviewQue
           onFocus={(event) => event.currentTarget.select()}
         />
         <button
+          tabIndex={0}
           type="button"
           className="tech-primary-btn"
           onClick={() =>
@@ -426,6 +432,7 @@ function ShareActions({ questions }: { questions: readonly FlattenedInterviewQue
           <div>
             <p>Open a live interview board as host to share the set.</p>
             <button
+              tabIndex={0}
               type="button"
               className="tech-chip-btn"
               onClick={() => useCollabBridgeStore.getState().openHub('boards')}
@@ -439,7 +446,12 @@ function ShareActions({ questions }: { questions: readonly FlattenedInterviewQue
           The set exceeds the 4,000-character board limit. Shorten it or choose another method.
         </p>
       )}
-      <button type="submit" className="tech-primary-btn" disabled={busy || boardBlocked}>
+      <button
+        tabIndex={busy || boardBlocked ? -1 : 0}
+        type="submit"
+        className="tech-primary-btn"
+        disabled={busy || boardBlocked}
+      >
         {busy
           ? 'Checking access…'
           : isLink

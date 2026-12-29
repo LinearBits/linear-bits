@@ -130,6 +130,7 @@ export function PracticePanel({
       />
       <div className="flex flex-wrap items-center gap-2">
         <button
+          tabIndex={0}
           ref={revealRef}
           type="button"
           className="rounded-md border border-accent/50 bg-accent-bg px-3 py-2 font-semibold text-accent hover:border-accent"
@@ -140,6 +141,7 @@ export function PracticePanel({
         </button>
         {onOpenBank && (
           <button
+            tabIndex={0}
             type="button"
             className="px-2 py-1 text-accent hover:underline"
             onClick={onOpenBank}
@@ -149,6 +151,7 @@ export function PracticePanel({
         )}
         {rated && (
           <button
+            tabIndex={0}
             type="button"
             className="text-accent hover:underline"
             onClick={() => update(empty)}
@@ -201,6 +204,7 @@ export function PracticePanel({
               >
                 {TOPIC_RATINGS.map(({ rating, label }) => (
                   <button
+                    tabIndex={0}
                     key={rating}
                     type="button"
                     onClick={() => rate(rating, label)}

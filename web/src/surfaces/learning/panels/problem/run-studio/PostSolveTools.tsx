@@ -352,6 +352,7 @@ export function InterviewQuestionsButton() {
   if (!api?.hasInterviewQuestion) return null;
   return (
     <button
+      tabIndex={0}
       type="button"
       aria-label="Interview Questions"
       title="Interview Questions"
@@ -394,6 +395,7 @@ export function PostSolveBar() {
       ))}
       {api.suggestion && (
         <button
+          tabIndex={0}
           type="button"
           className="w-full text-left text-xs text-ink2 hover:text-accent"
           aria-haspopup="dialog"

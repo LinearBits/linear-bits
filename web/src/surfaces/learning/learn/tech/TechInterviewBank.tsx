@@ -168,6 +168,7 @@ export function TechInterviewBank({
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Interview mode">
         <button
+          tabIndex={0}
           type="button"
           className={`tech-chip-btn ${interviewer ? '' : 'is-active'}`}
           aria-pressed={!interviewer}
@@ -176,6 +177,7 @@ export function TechInterviewBank({
           Practice
         </button>
         <button
+          tabIndex={0}
           type="button"
           className={`tech-chip-btn ${interviewer ? 'is-active' : ''}`}
           aria-pressed={interviewer}
@@ -185,6 +187,7 @@ export function TechInterviewBank({
         </button>
         {initialQuestionId && history.length > 1 && (
           <button
+            tabIndex={0}
             type="button"
             className="ml-auto text-xs text-accent hover:underline"
             onClick={() => history.back()}
@@ -198,6 +201,7 @@ export function TechInterviewBank({
       ) : (
         <>
           <button
+            tabIndex={0}
             type="button"
             className="tech-chip-btn md:!hidden"
             aria-expanded={showFilters}

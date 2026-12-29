@@ -1,1 +1,5 @@
-export * from '@/content/techInterviewQuestions';
+export {
+  KIND_LABELS,
+  type FlattenedInterviewQuestion,
+  flattenInterviewQuestions,
+} from '@/content/techInterviewQuestions';

@@ -48,7 +48,7 @@ import {
   readTopicReviewCopy,
   topicReviewCopyKey,
   writeTopicReviewCopy,
-} from './topicReviewDeviceCopy';
+} from '@/hooks/techPrep/topicReviewDeviceCopy';
 import { useTopicReviews } from './useTopicReviews';
 
 const render = { id: 'react-guide-render', skillId: 'react' };
