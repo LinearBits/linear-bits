@@ -119,18 +119,33 @@ export function CandidateRecording({
       <div className="flex flex-wrap items-center gap-2">
         {status === 'idle' ? (
           <>
-            <button type="button" className="tech-chip-btn" onClick={() => void start()}>
+            <button
+              tabIndex={0}
+              type="button"
+              className="tech-chip-btn"
+              onClick={() => void start()}
+            >
               {audio ? 'Record again' : 'Record answer'}
             </button>
             {audio && (
-              <button type="button" className="tech-chip-btn" onClick={() => onChange(undefined)}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="tech-chip-btn"
+                onClick={() => onChange(undefined)}
+              >
                 Delete recording
               </button>
             )}
             <span className="text-xs text-ink3">Up to 2 minutes · 10 MB</span>
           </>
         ) : status === 'recording' ? (
-          <button type="button" className="tech-chip-btn text-bad" onClick={() => stop.current?.()}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="tech-chip-btn text-bad"
+            onClick={() => stop.current?.()}
+          >
             Stop recording · {fmtRecClock(elapsed)}
           </button>
         ) : (

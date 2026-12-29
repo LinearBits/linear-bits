@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { countLabel } from '@/lib/utils/plural';
 import {
   ArrowRightIcon,
   CircleCheckIcon,
@@ -75,6 +76,7 @@ function useAtlasReviews(inputs: GraphInputs) {
 function QuestionReview({ title, skill, href }: { title: string; skill: string; href: string }) {
   return (
     <button
+      tabIndex={0}
       type="button"
       className="atlas-preview-step"
       data-kind="question"
@@ -110,7 +112,13 @@ function StudyItem({
 }) {
   const Icon = action === 'Review' ? RotateCcwIcon : kindIcon(item.kind);
   return (
-    <button type="button" className="atlas-preview-step" data-kind={item.kind} onClick={onOpen}>
+    <button
+      tabIndex={0}
+      type="button"
+      className="atlas-preview-step"
+      data-kind={item.kind}
+      onClick={onOpen}
+    >
       <span className="atlas-preview-step__icon">
         <Icon size={18} aria-hidden="true" />
       </span>
@@ -225,12 +233,13 @@ export function AtlasStudy({
         })}
         {reviews.length > VISIBLE_REVIEWS && (
           <button
+            tabIndex={0}
             type="button"
             className="atlas-btn"
             aria-expanded={expanded}
             onClick={() => setExpanded((value) => !value)}
           >
-            {expanded ? 'Show fewer reviews' : `Show all ${reviews.length} reviews`}
+            {expanded ? 'Show fewer reviews' : `Show all ${countLabel(reviews.length, 'review')}`}
           </button>
         )}
         {loading && (
@@ -249,6 +258,7 @@ export function AtlasStudy({
               <>
                 <span>Review problems and interview questions when they’re due.</span>
                 <button
+                  tabIndex={0}
                   type="button"
                   className="atlas-btn"
                   onClick={() => openAuthDialog({ source: 'learning-map' })}

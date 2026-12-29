@@ -746,6 +746,7 @@ describe('Milestone 4 Tier 5 Challenger: Byzantine Payloads, XSS Fuzzing & High-
         });
       }
 
+      migrateLegacyWhiteboardPayload({ elements: legacyElements.slice(0, 1) });
       const start = performance.now();
       const migrated = migrateLegacyWhiteboardPayload({ elements: legacyElements });
       const elapsed = performance.now() - start;

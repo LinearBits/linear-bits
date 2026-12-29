@@ -26,6 +26,7 @@ describe('ErrorBoundary', () => {
           <div>
             <span>caught: {error.message}</span>
             <button
+              tabIndex={0}
               type="button"
               onClick={() => {
                 explode = false;
@@ -52,7 +53,7 @@ describe('ErrorBoundary', () => {
         fallback={({ error, reset }) => (
           <div>
             <span>caught: {error.message}</span>
-            <button type="button" onClick={reset}>
+            <button tabIndex={0} type="button" onClick={reset}>
               Retry
             </button>
           </div>

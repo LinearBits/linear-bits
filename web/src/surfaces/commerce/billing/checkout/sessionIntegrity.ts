@@ -1,1 +1,6 @@
-export * from '@/hooks/sessionIntegrity';
+export {
+  markEntitlementsChecked,
+  type SessionIntegrity,
+  useSessionIntegrity,
+  resetSessionIntegrityForTests,
+} from '@/hooks/sessionIntegrity';

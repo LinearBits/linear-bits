@@ -418,6 +418,7 @@ export function HomeHero({
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-2.5 text-xs">
               {stageStep !== 'recall' ? (
                 <button
+                  tabIndex={0}
                   type="button"
                   className="lb-btn lb-btn--primary lb-btn--sm"
                   onClick={() => showStep(stageStep === 'anchor' ? 'trace' : 'recall')}

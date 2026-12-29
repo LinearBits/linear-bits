@@ -1,1 +1,1 @@
-export * from '@/hooks/techPrep/useTopicReviews';
+export { type TopicReviews, useTopicReviews } from '@/hooks/techPrep/useTopicReviews';

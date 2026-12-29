@@ -1,1 +1,4 @@
-export * from '@/hooks/techPrep/useTechPrepController';
+export {
+  type TechPrepController,
+  useTechPrepController,
+} from '@/hooks/techPrep/useTechPrepController';

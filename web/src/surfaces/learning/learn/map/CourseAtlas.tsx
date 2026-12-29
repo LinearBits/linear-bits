@@ -335,6 +335,7 @@ export function CourseAtlas({
         ) : (
           <section className="atlas-stage" aria-label="Curriculum map">
             <button
+              tabIndex={0}
               type="button"
               className="atlas-btn atlas-back"
               onClick={() => selectMapRootView('courses', selectedCourse?.id)}

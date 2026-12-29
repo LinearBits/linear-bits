@@ -285,6 +285,7 @@ function Workspace({
           </span>
         </h2>
         <button
+          tabIndex={!draft.length || !account.canAdopt ? -1 : 0}
           type="button"
           className="tech-chip-btn"
           disabled={!draft.length || !account.canAdopt}
@@ -293,6 +294,7 @@ function Workspace({
           Start empty
         </button>
         <button
+          tabIndex={!account.sessionReady ? -1 : 0}
           type="button"
           className="tech-chip-btn"
           aria-pressed={links}
@@ -305,6 +307,7 @@ function Workspace({
           Shared links
         </button>
         <button
+          tabIndex={!previewReady || !account.canAdopt ? -1 : 0}
           type="button"
           className="tech-primary-btn"
           disabled={!previewReady || !account.canAdopt}
@@ -320,6 +323,7 @@ function Workspace({
         <div className="interviewer-actions">
           <span>Continue the guest draft from this tab?</span>
           <button
+            tabIndex={0}
             type="button"
             className="tech-chip-btn"
             onClick={() => {
@@ -331,6 +335,7 @@ function Workspace({
             Restore draft
           </button>
           <button
+            tabIndex={0}
             type="button"
             className="tech-chip-btn"
             onClick={() => {
@@ -363,6 +368,7 @@ function Workspace({
                 return (
                   <li key={key} className={item === current ? 'is-current' : ''}>
                     <button
+                      tabIndex={!question ? -1 : 0}
                       type="button"
                       className="interviewer-prompt"
                       disabled={!question}
@@ -376,6 +382,7 @@ function Workspace({
                     </button>
                     <div className="interviewer-actions">
                       <button
+                        tabIndex={!index ? -1 : 0}
                         type="button"
                         aria-label={`Move question ${index + 1} up`}
                         disabled={!index}
@@ -384,6 +391,7 @@ function Workspace({
                         <ArrowUpIcon size={15} />
                       </button>
                       <button
+                        tabIndex={index === draft.length - 1 ? -1 : 0}
                         type="button"
                         aria-label={`Move question ${index + 1} down`}
                         disabled={index === draft.length - 1}
@@ -392,6 +400,7 @@ function Workspace({
                         <ArrowDownIcon size={15} />
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-pressed={replacement === key}
                         onClick={() => setReplacement(replacement === key ? null : key)}
@@ -399,6 +408,7 @@ function Workspace({
                         Replace
                       </button>
                       <button
+                        tabIndex={0}
                         type="button"
                         aria-label={`Remove question ${index + 1}`}
                         onClick={() => void remove(item)}
@@ -449,6 +459,7 @@ function Workspace({
             />
             {!!scope.length && (
               <button
+                tabIndex={!suggestions.length || !!replacement ? -1 : 0}
                 type="button"
                 className="tech-chip-btn"
                 disabled={!suggestions.length || !!replacement}
@@ -471,6 +482,7 @@ function Workspace({
             {!filtered.length && <p>No matching questions. Try another skill.</p>}
             {filtered.slice(0, limit).map((question) => (
               <button
+                tabIndex={0}
                 type="button"
                 key={itemKey(itemFor(question))}
                 className="interviewer-prompt"
@@ -485,7 +497,12 @@ function Workspace({
               </button>
             ))}
             {filtered.length > limit && (
-              <button type="button" className="tech-chip-btn" onClick={() => setLimit(limit + 12)}>
+              <button
+                tabIndex={0}
+                type="button"
+                className="tech-chip-btn"
+                onClick={() => setLimit(limit + 12)}
+              >
                 Show more
               </button>
             )}
@@ -500,6 +517,7 @@ function Workspace({
                 <p className="interviewer-question">{active.question}</p>
                 {!current ? (
                   <button
+                    tabIndex={draft.length >= SET_LIMIT && !replacement ? -1 : 0}
                     type="button"
                     className="tech-primary-btn"
                     disabled={draft.length >= SET_LIMIT && !replacement}

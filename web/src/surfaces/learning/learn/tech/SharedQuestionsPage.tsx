@@ -1,5 +1,6 @@
 import { useId, useState, useSyncExternalStore } from 'react';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
+import { countLabel } from '@/lib/utils/plural';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -58,6 +59,7 @@ function SharedSet({ token }: { token: string }) {
           <p role="alert">{error}</p>
           {auth?.isAnonymous !== false && (
             <button
+              tabIndex={0}
               type="button"
               className="tech-primary-btn"
               onClick={() => openAuthDialog({ tab: 'login', source: 'question-sets' })}
@@ -65,7 +67,12 @@ function SharedSet({ token }: { token: string }) {
               Sign in with invited email
             </button>
           )}
-          <button type="button" className="tech-chip-btn" onClick={() => void refetch()}>
+          <button
+            tabIndex={0}
+            type="button"
+            className="tech-chip-btn"
+            onClick={() => void refetch()}
+          >
             Retry
           </button>
         </div>
@@ -74,7 +81,7 @@ function SharedSet({ token }: { token: string }) {
       ) : (
         <>
           <p className="text-sm text-ink3">
-            {set.questions.length} questions · Link expires{' '}
+            {countLabel(set.questions.length, 'question')} · Link expires{' '}
             {new Date(set.expiresAt).toLocaleString()}
           </p>
           {set.mode === 'practice' ? (
@@ -159,7 +166,7 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
           Type or record each answer. Only {interviewer} can review your submission. Your draft
           stays in this tab until you submit or leave the page.
         </p>
-        <button type="button" className="tech-primary-btn" onClick={() => setIndex(0)}>
+        <button tabIndex={0} type="button" className="tech-primary-btn" onClick={() => setIndex(0)}>
           Start
         </button>
       </div>
@@ -182,6 +189,7 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
                 <p className="text-sm text-warn">Answer required</p>
               )}
               <button
+                tabIndex={submitting ? -1 : 0}
                 type="button"
                 className="tech-chip-btn"
                 disabled={submitting}
@@ -201,6 +209,7 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
           </p>
         )}
         <button
+          tabIndex={submitting || !complete || tooLarge ? -1 : 0}
           type="button"
           className="tech-primary-btn disabled:opacity-50"
           disabled={submitting || !complete || tooLarge}
@@ -236,6 +245,7 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
       />
       <div className="flex flex-wrap items-center gap-2 border-t border-edge pt-3">
         <button
+          tabIndex={busy || index === 0 ? -1 : 0}
           type="button"
           className="tech-chip-btn"
           disabled={busy || index === 0}
@@ -244,6 +254,7 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
           Previous
         </button>
         <button
+          tabIndex={busy ? -1 : 0}
           type="button"
           className="tech-primary-btn"
           disabled={busy}
@@ -253,6 +264,7 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
         </button>
         {index + 1 < answers.length && (
           <button
+            tabIndex={busy ? -1 : 0}
             type="button"
             className="tech-chip-btn"
             disabled={busy}

@@ -366,7 +366,7 @@ export function WelcomeDock({
                 </button>
               )}
               {step === 'recall' && (recall !== null || landingRecall) && (
-                <button type="button" className="wdock__btn" onClick={onOpenMap}>
+                <button tabIndex={0} type="button" className="wdock__btn" onClick={onOpenMap}>
                   Open learning map
                 </button>
               )}

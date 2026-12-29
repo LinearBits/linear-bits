@@ -50,6 +50,7 @@ export function FeaturedSpotlight({
           <span className="article-studio__cat">{article.category}</span>
           {series ? (
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__series-link"
               onClick={() => onSelectSeries(series.id)}
@@ -79,6 +80,7 @@ export function FeaturedSpotlight({
               <span>{article.cover.probe}</span>
             </span>
             <button
+              tabIndex={0}
               type="button"
               className="article-landing__probe-btn"
               aria-expanded={revealed}
@@ -152,6 +154,7 @@ export function SeriesIndexPanel({
           return (
             <li key={series.id}>
               <button
+                tabIndex={disabled ? -1 : 0}
                 type="button"
                 className="article-landing__series-row"
                 data-accent={series.accent}
@@ -407,6 +410,7 @@ export function SeriesShelfHeader({
         </span>
         <div className="article-landing__shelf-actions">
           <button
+            tabIndex={0}
             type="button"
             className="article-landing__shelf-btn"
             aria-pressed={isFocused}

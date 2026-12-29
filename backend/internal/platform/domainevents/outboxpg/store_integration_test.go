@@ -28,6 +28,19 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
+	// Other integration packages enqueue events in the same database. Hold
+	// their pending rows so Lease's SKIP LOCKED sees only this test's events.
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = tx.Rollback(ctx) })
+	if _, err := tx.Exec(ctx, `
+SELECT id FROM platform.event_outbox
+WHERE delivered_at IS NULL AND dead_lettered_at IS NULL AND attempts < 2
+FOR UPDATE`); err != nil {
+		t.Fatal(err)
+	}
 	return pool
 }
 
