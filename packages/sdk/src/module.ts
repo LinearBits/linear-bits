@@ -526,7 +526,6 @@ export interface PlatformEventMap {
 }
 
 export type PlatformEventName = keyof PlatformEventMap;
-
 export type PlatformEventHandlers = {
   readonly [K in PlatformEventName]?:
     | ((payload: PlatformEventMap[K], host: PlatformHost) => void | Promise<void>)
