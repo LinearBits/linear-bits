@@ -156,6 +156,13 @@ const eventType: AdminEventType = {
   updatedAt: '2026-08-02T00:00:00Z',
 };
 
+async function renderBookingEditor() {
+  // Selecting the first row resets the draft in an effect after the editor appears.
+  await act(async () => {
+    render(<SchedulingAdminPanel />);
+  });
+}
+
 describe('SchedulingAdminPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -194,7 +201,7 @@ describe('SchedulingAdminPanel', () => {
   });
 
   it('requires a reason and confirms a booking cancellation', async () => {
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     expect((await screen.findAllByText('System design interview')).length).toBeGreaterThan(0);
     const cancelAction = screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement;
     await waitFor(() => expect(cancelAction.disabled).toBe(false));
@@ -233,7 +240,7 @@ describe('SchedulingAdminPanel', () => {
       status: 409,
       error: 'booking is already canceled',
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     expect((await screen.findAllByText('System design interview')).length).toBeGreaterThan(0);
     const cancelAction = screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement;
     await waitFor(() => expect(cancelAction.disabled).toBe(false));
@@ -268,7 +275,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Move customer interview' },
@@ -317,7 +324,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     const reschedule = screen.getByRole('button', { name: 'Reschedule' }) as HTMLButtonElement;
     await waitFor(() => expect(reschedule.disabled).toBe(false));
@@ -384,7 +391,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     const reschedule = screen.getByRole('button', { name: 'Reschedule' }) as HTMLButtonElement;
     await waitFor(() => expect(reschedule.disabled).toBe(false));
@@ -473,7 +480,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     const reschedule = screen.getByRole('button', { name: 'Reschedule' }) as HTMLButtonElement;
     await waitFor(() => expect(reschedule.disabled).toBe(false));
@@ -543,7 +550,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     fireEvent.change(screen.getByPlaceholderText('Search bookings'), {
       target: { value: 'external-provider-alias' },
@@ -621,7 +628,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     fireEvent.change(screen.getByPlaceholderText('Search bookings'), {
       target: { value: 'renamed joined event' },
@@ -713,7 +720,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: savedBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     await waitFor(() =>
       expect(
@@ -798,7 +805,7 @@ describe('SchedulingAdminPanel', () => {
     vi.mocked(runAdminBookingAction)
       .mockResolvedValueOnce({ ok: true, status: 200, data: { booking: savedFirst } })
       .mockResolvedValueOnce({ ok: true, status: 200, data: { booking: savedSecond } });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /Architecture review/ });
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Move the first interview' },
@@ -871,7 +878,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: canceledBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Cancel duplicate interview' },
@@ -909,9 +916,11 @@ describe('SchedulingAdminPanel', () => {
       canceled = true;
       return { ok: true, status: 200, data: { booking: { ...booking, status: 'canceled' } } };
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /Architecture review/ });
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    });
     await screen.findByRole('button', { name: /System design interview/ });
     await waitFor(() =>
       expect((screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement).disabled).toBe(
@@ -945,7 +954,7 @@ describe('SchedulingAdminPanel', () => {
       status: 200,
       data: { booking: canceledBooking },
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Cancel stale duplicate interview' },
@@ -1154,7 +1163,7 @@ describe('SchedulingAdminPanel', () => {
       rows: [booking, secondBooking],
       total: 2,
     });
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /Architecture review/ });
 
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(false));
@@ -1178,7 +1187,7 @@ describe('SchedulingAdminPanel', () => {
   });
 
   it('treats explicitly clearing the synchronized start time as a dirty draft', async () => {
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     const startsAt = screen.getByLabelText('New start time') as HTMLInputElement;
     await waitFor(() => expect(startsAt.value).not.toBe(''));
@@ -1213,7 +1222,7 @@ describe('SchedulingAdminPanel', () => {
   });
 
   it('confirms before a dirty scheduling tab is unmounted', async () => {
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     await screen.findByRole('button', { name: /System design interview/ });
     fireEvent.change(screen.getByPlaceholderText('Why is this change needed?'), {
       target: { value: 'Needs a lifecycle update' },
@@ -1237,9 +1246,14 @@ describe('SchedulingAdminPanel', () => {
   });
 
   it('guards booking refresh and status reloads while an action draft is dirty', async () => {
-    render(<SchedulingAdminPanel />);
-    await screen.findByRole('button', { name: /System design interview/ });
+    const page = { rows: [booking], total: 1 };
+    const refresh = deferred<typeof page>();
+    vi.mocked(listAdminBookings).mockResolvedValueOnce(page).mockReturnValueOnce(refresh.promise);
+
+    await renderBookingEditor();
+    expect(screen.getByRole('button', { name: /System design interview/ })).toBeTruthy();
     const reason = screen.getByPlaceholderText('Why is this change needed?') as HTMLTextAreaElement;
+    expect(reason.disabled).toBe(false);
     fireEvent.change(reason, { target: { value: 'Keep this reason' } });
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
     const callsBeforeRefresh = vi.mocked(listAdminBookings).mock.calls.length;
@@ -1256,7 +1270,14 @@ describe('SchedulingAdminPanel', () => {
     await waitFor(() =>
       expect(vi.mocked(listAdminBookings).mock.calls.length).toBeGreaterThan(callsBeforeRefresh),
     );
-    await waitFor(() => expect(reason.value).toBe(''));
+    expect(reason.disabled).toBe(true);
+    await act(async () => {
+      refresh.resolve(page);
+      await refresh.promise;
+    });
+    expect(reason.disabled).toBe(false);
+    expect(reason.value).toBe('');
+    expect(hasAdminUnsavedChanges(testRuntime)).toBe(false);
 
     fireEvent.change(reason, { target: { value: 'Do not lose this filter draft' } });
     await waitFor(() => expect(hasAdminUnsavedChanges(testRuntime)).toBe(true));
@@ -1671,7 +1692,7 @@ describe('SchedulingAdminPanel', () => {
   });
 
   it('does not reschedule a booking onto the slot it already holds', async () => {
-    render(<SchedulingAdminPanel />);
+    await renderBookingEditor();
     const reschedule = (await screen.findByRole('button', {
       name: 'Reschedule',
     })) as HTMLButtonElement;
