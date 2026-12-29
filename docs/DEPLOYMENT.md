@@ -125,8 +125,9 @@ these settings on an established database requires a separate owner transfer.
 
 Metrics are off the public port. Set `OPS_ADDR` (for example `127.0.0.1:9090`, or `[::]:9090` on a private
 network) to start a second listener that serves only `/metrics` in the Prometheus text format: per-route
-`http_requests_total` and `http_request_duration_seconds`, and `egress_requests_total` and
-`egress_request_duration_seconds` for outbound calls built with `shared/egress`. Any address that is not a
+`http_requests_total` and `http_request_duration_seconds`, `egress_requests_total` and
+`egress_request_duration_seconds` for outbound calls built with `shared/egress`, and `db_queries_total`
+and `db_query_duration_seconds` for Postgres queries executed through pgx pools. Any address that is not a
 loopback address needs `OPS_METRICS_TOKEN`, which the scraper sends as `Authorization: Bearer <token>`; the
 API refuses to boot otherwise. Do not publish the ops port through a public domain.
 

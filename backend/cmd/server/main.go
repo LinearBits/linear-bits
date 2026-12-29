@@ -192,7 +192,8 @@ func run() error {
 	// listener below, never by this handler.
 	handler := observability.NewHTTPMetrics(metrics.Default()).Middleware(
 		httptransport.HandlerWithMedia(wsHub, api, cfg, outerWrap, mediaCfg, mediaStore))
-	startOpsListener(rootCtx, stopCtx, cfg.Ops, metrics.Default())
+	waitOps := startOpsListener(rootCtx, stopCtx, cfg.Ops, metrics.Default())
+	defer waitOps()
 	srv := newHTTPServer(*addr, handler)
 
 	err = serve(rootCtx, stopCtx, srv, srv.ListenAndServe)

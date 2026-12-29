@@ -279,3 +279,64 @@ func TestNilOutboxIsInert(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestRelayReleasesAndRetriesWhenSubscriberPanics(t *testing.T) {
+	store := newMemStore()
+	bus := New(Options{})
+	defer bus.Close(time.Second)
+	outbox := NewOutbox(store, OutboxOptions{})
+	DurableTopics(outbox)
+	outbox.Attach(bus)
+
+	var attempts int
+	Subscribe(bus, AccountCreated, "flaky", func(_ context.Context, _ Event[AccountCreatedPayload]) {
+		attempts++
+		if attempts == 1 {
+			panic("boom")
+		}
+	})
+	if err := PublishDurable(context.Background(), bus, AccountCreated, "p1", AccountCreatedPayload{Method: "password"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := outbox.RunOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	bus.Wait()
+	delivered, dead, reason := store.state(1)
+	if delivered || dead || reason == "" {
+		t.Fatalf("panicking subscriber must release for retry, not ack: delivered=%v dead=%v reason=%q", delivered, dead, reason)
+	}
+
+	// Next relay attempt succeeds and acknowledges.
+	if _, err := outbox.RunOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	bus.Wait()
+	if delivered, _, _ = store.state(1); !delivered {
+		t.Fatal("record was not acknowledged after retry succeeded")
+	}
+}
+
+func TestRelayReleasesWhenSubscriberTimesOut(t *testing.T) {
+	store := newMemStore()
+	bus := New(Options{HandlerTimeout: 30 * time.Millisecond})
+	defer bus.Close(time.Second)
+	outbox := NewOutbox(store, OutboxOptions{})
+	DurableTopics(outbox)
+	outbox.Attach(bus)
+
+	Subscribe(bus, TicketReplied, "slow", func(ctx context.Context, _ Event[TicketRepliedPayload]) {
+		<-ctx.Done()
+	})
+	if err := PublishDurable(context.Background(), bus, TicketReplied, "p1", TicketRepliedPayload{TicketID: "t1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := outbox.RunOnce(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	bus.Wait()
+	delivered, dead, reason := store.state(1)
+	if delivered || dead || reason == "" {
+		t.Fatalf("timed-out subscriber must release for retry, not ack: delivered=%v dead=%v reason=%q", delivered, dead, reason)
+	}
+}

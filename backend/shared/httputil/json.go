@@ -66,9 +66,23 @@ func TimeoutErrBody() string {
 }
 
 // LogAndWriteErr logs the internal error structuredly and returns a safe public message.
-// Prefer LogAndWriteErrForRequest whenever *http.Request is available.
+// It carries any X-Request-ID the middleware placed on w so logs stay correlated
+// with the response body. Prefer LogAndWriteErrForRequest whenever *http.Request
+// is available (which also records method, route pattern, and trace_id).
 func LogAndWriteErr(w http.ResponseWriter, err error, status int, publicMsg string, args ...any) {
-	slog.Error("http handler error", append([]any{"error", err, "status", status}, args...)...)
+	ctx := context.Background()
+	reqID := ""
+	if w != nil {
+		reqID = logging.SanitizeRequestID(w.Header().Get(logging.RequestIDHeader))
+		if reqID != "" {
+			ctx = logging.WithRequestID(ctx, reqID)
+		}
+	}
+	base := []any{"error", err, "status", status}
+	if reqID != "" {
+		base = append(base, "request_id", reqID)
+	}
+	slog.ErrorContext(ctx, "http handler error", append(base, args...)...)
 	WriteErr(w, status, publicMsg)
 }
 

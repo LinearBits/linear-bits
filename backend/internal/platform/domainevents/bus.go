@@ -93,10 +93,12 @@ type envelope struct {
 	profileID  string
 	occurredAt time.Time
 	payload    any
-	// ack, when set, runs after every subscriber has been called for the
-	// event. A durable event is acknowledged there; an event discarded by Close
-	// is not, so the outbox delivers it again.
-	ack func()
+	// ack, when set, runs after every subscriber finishes cleanly for the event.
+	// nack, when set, runs when a subscriber panics or exceeds HandlerTimeout,
+	// so the outbox releases the row for backoff retry instead of falsely
+	// marking it delivered. An event discarded by Close calls neither.
+	ack  func()
+	nack func(reason string)
 }
 
 // Bus fans published events out to subscribers on a bounded worker pool.
@@ -339,12 +341,13 @@ func (b *Bus) run() {
 		}
 	}()
 	for env := range b.queue {
-		delivered := b.dispatch(env)
+		delivered, reason := b.dispatch(env)
 		if b.ctx.Err() != nil {
 			b.timedOut.Store(true)
-		}
-		if delivered && env.ack != nil {
+		} else if delivered && env.ack != nil {
 			env.ack()
+		} else if !delivered && reason != "" && env.nack != nil {
+			env.nack(reason)
 		}
 		if n := b.dropped.Swap(0); n > 0 {
 			b.log.Warn("domainevents: queue full, event dropped", "count", n)
@@ -353,11 +356,11 @@ func (b *Bus) run() {
 	}
 }
 
-// dispatch calls every subscriber for env and reports whether it ran them all
-// before the Bus was cancelled.
-func (b *Bus) dispatch(env envelope) bool {
+// dispatch calls every subscriber for env and reports whether every one
+// completed without panicking, timing out, or seeing the Bus cancelled.
+func (b *Bus) dispatch(env envelope) (bool, string) {
 	if b.ctx.Err() != nil {
-		return false
+		return false, ""
 	}
 	b.mu.RLock()
 	exact := b.subs[env.topic]
@@ -366,22 +369,39 @@ func (b *Bus) dispatch(env envelope) bool {
 	subs = append(subs, exact...)
 	subs = append(subs, wild...)
 	b.mu.RUnlock()
+	var firstFailure string
 	for _, sub := range subs {
 		if b.ctx.Err() != nil {
-			return false
+			return false, ""
 		}
-		b.deliver(sub, env)
+		if ok, reason := b.deliver(sub, env); !ok && firstFailure == "" {
+			firstFailure = reason
+		}
 	}
-	return b.ctx.Err() == nil
+	if b.ctx.Err() != nil {
+		return false, ""
+	}
+	if firstFailure != "" {
+		return false, firstFailure
+	}
+	return true, ""
 }
 
-func (b *Bus) deliver(sub subscription, env envelope) {
+func (b *Bus) deliver(sub subscription, env envelope) (ok bool, reason string) {
 	ctx, cancel := context.WithTimeout(b.ctx, b.timeout)
 	defer cancel()
+	ok = true
 	defer func() {
 		if v := recover(); v != nil {
 			b.log.Error("domainevents: subscriber panic", "topic", env.topic, "subscriber", sub.subscriber, "panic", v)
+			ok = false
+			reason = fmt.Sprintf("subscriber %s panicked: %v", sub.subscriber, v)
 		}
 	}()
 	sub.deliver(ctx, env)
+	if ctx.Err() != nil && b.ctx.Err() == nil {
+		b.log.Warn("domainevents: subscriber timed out", "topic", env.topic, "subscriber", sub.subscriber, "timeout", b.timeout)
+		return false, fmt.Sprintf("subscriber %s timed out after %s", sub.subscriber, b.timeout)
+	}
+	return true, ""
 }

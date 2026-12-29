@@ -318,11 +318,29 @@ func (o *Outbox) relay(ctx context.Context, bus *Bus, rec Record) {
 		defer cancel()
 		o.logStoreErr(ctx, "ack", rec, o.store.Ack(sctx, rec.ID))
 	}
+	env.nack = func(reason string) {
+		sctx, cancel := detached()
+		defer cancel()
+		o.logStoreErr(ctx, "release", rec, o.store.Release(sctx, rec.ID, retryBackoff(rec.Attempts), reason))
+	}
 	if !bus.enqueueAcked(env) {
 		sctx, cancel := detached()
 		defer cancel()
 		o.logStoreErr(ctx, "release", rec, o.store.Release(sctx, rec.ID, time.Second, "bus queue full or closed"))
 	}
+}
+
+func retryBackoff(attempts int) time.Duration {
+	shift := max(attempts-1, 0)
+	if shift > 6 {
+		shift = 6
+	}
+	delay := 5 * time.Second << shift
+	const maxBackoff = 5 * time.Minute
+	if delay > maxBackoff {
+		return maxBackoff
+	}
+	return delay
 }
 
 func (o *Outbox) logStoreErr(ctx context.Context, op string, rec Record, err error) {

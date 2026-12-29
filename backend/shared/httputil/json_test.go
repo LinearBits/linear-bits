@@ -206,3 +206,17 @@ func TestWriteErrCarriesTheRequestIDTheMiddlewareSetOnTheResponse(t *testing.T) 
 		t.Fatalf("request id = %q, want req-ctx", p.RequestID)
 	}
 }
+
+func TestLogAndWriteErrCarriesMiddlewareRequestID(t *testing.T) {
+	rec := httptest.NewRecorder()
+	rec.Header().Set(logging.RequestIDHeader, "req-log-42")
+	LogAndWriteErr(rec, errors.New("boom"), http.StatusInternalServerError, "something failed")
+
+	var p Problem
+	if err := json.Unmarshal(rec.Body.Bytes(), &p); err != nil {
+		t.Fatal(err)
+	}
+	if p.RequestID != "req-log-42" || p.Status != http.StatusInternalServerError || p.Error != "something failed" {
+		t.Fatalf("problem = %+v", p)
+	}
+}

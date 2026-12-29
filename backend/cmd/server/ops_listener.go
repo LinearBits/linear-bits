@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/httputil"
@@ -39,16 +40,19 @@ func bearerMatches(header, token string) bool {
 	return subtle.ConstantTimeCompare([]byte(strings.TrimSpace(header[len(prefix):])), []byte(token)) == 1
 }
 
-// startOpsListener serves /metrics on cfg.Addr until ctx ends. A failure to
+// startOpsListener serves /metrics on cfg.Addr until ctx ends and returns a
+// wait function that blocks until its graceful shutdown finishes. A failure to
 // bind is logged, not fatal: losing metrics must not take the API down.
-func startOpsListener(ctx context.Context, stopCtx func() context.Context, ops config.Ops, registry *metrics.Registry) {
+func startOpsListener(ctx context.Context, stopCtx func() context.Context, ops config.Ops, registry *metrics.Registry) func() {
 	if !ops.Enabled() {
-		return
+		return func() {}
 	}
 	srv := newHTTPServer(ops.Addr, opsHandler(registry, ops.MetricsToken))
-	safe.Go(ctx, "ops-listener", func(ctx context.Context) {
+	var wg sync.WaitGroup
+	safe.GoWG(ctx, &wg, "ops-listener", func(ctx context.Context) {
 		if err := serve(ctx, stopCtx, srv, srv.ListenAndServe); err != nil {
 			slog.ErrorContext(ctx, "ops listener stopped", "addr", ops.Addr, "error", err)
 		}
 	})
+	return wg.Wait
 }
