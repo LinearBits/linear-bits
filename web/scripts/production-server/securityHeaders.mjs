@@ -5,7 +5,8 @@
  * script-src has to keep 'unsafe-inline' — index.html boots the persisted theme
  * and Google Tag Manager from inline scripts, and this server cannot mint a
  * nonce without rewriting the HTML it proxies — and 'unsafe-eval' for the
- * in-browser JS runner and mermaid. The load-bearing directives here are
+ * in-browser JS worker runner (can tighten to 'wasm-unsafe-eval' once
+ * `quickJsRunner.ts` replaces `AsyncFunction`). The load-bearing directives here are
  * therefore frame-ancestors, base-uri, form-action and object-src.
  *
  * connect-src falls back to `https:` rather than a host list when
