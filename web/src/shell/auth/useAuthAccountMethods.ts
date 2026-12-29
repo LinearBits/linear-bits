@@ -15,7 +15,12 @@ import {
 } from '@/hooks/accountCleanupGate';
 import { clearAccountEntryContinuations } from './accountEntry';
 import { publishAuthChanged } from './authBroadcast';
-import { isAccountSuspended, type AuthSession, type Me } from './authSessionHelpers';
+import {
+  isAccountSuspended,
+  meResponseSchema,
+  type AuthSession,
+  type Me,
+} from './authSessionHelpers';
 
 interface IdentityRefValue {
   id: string | null;
@@ -143,7 +148,7 @@ export function useAuthAccountMethods({
   const ensureSignedInAccount = useCallback(async (): Promise<string | null> => {
     if (!configured) return null;
     const version = identityVersionRef.current;
-    const meResult = await platformFetchResult<Me>('/api/auth/me');
+    const meResult = await platformFetchResult<Me>('/api/auth/me', { schema: meResponseSchema });
     if (version !== identityVersionRef.current) return null;
     if (meResult.ok && meResult.data) {
       applyMe(meResult.data);

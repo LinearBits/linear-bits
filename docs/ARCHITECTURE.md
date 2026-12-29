@@ -84,6 +84,20 @@ the account identity, `publishAccountSession` empties the client before any subs
 effects that guard their own request. The rules are in
 [the query layer README](../web/src/platform/api/query/README.md).
 
+#### HTTP client and response validation
+
+`platformFetchResult` (`web/src/platform/api/platformClient.ts`) and the shared client
+(`packages/shared/src/api/client.ts`) take an optional `schema`: anything with `parse(input): T`, which a
+Zod schema already is. A 2xx body that fails it returns a typed failure (`code: 'invalid-response'`,
+`error: INVALID_RESPONSE_ERROR_MESSAGE`) and is reported with the failing paths and issue codes, never the
+values. `createRestEntityApi(fetch, entity, basePath, { schema })` does the same for module entity
+backends and rejects with `EntityResponseError`. Boundary schemas live in
+`packages/shared/src/api/responseSchemas.ts` for `/api/auth/me` and sign-in, `/api/billing/me` and
+`/api/billing/catalog`, and the `/api/progress` and `/api/reviews/due` sync reads. They are key checks, not
+copies of the wire type: list the keys a screen dereferences unguarded, keep unknown keys (`z.looseObject`),
+and the caller receives the original body. `platformAuthRequest` without a schema returns `data: null` for a
+204 instead of inventing `{}`.
+
 #### Product surfaces (`src/surfaces`)
 
 A product vertical large enough to own its sub-layers lives under `web/src/surfaces/<domain>/<slice>/`:

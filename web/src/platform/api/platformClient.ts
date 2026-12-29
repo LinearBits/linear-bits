@@ -1,12 +1,16 @@
 import {
   EMPTY_RESPONSE_ERROR_MESSAGE,
+  INVALID_RESPONSE_CODE,
+  INVALID_RESPONSE_ERROR_MESSAGE,
   NETWORK_ERROR_MESSAGE,
   SERVER_ERROR_MESSAGE,
   apiUrl,
+  checkResponse,
   isServerFailureStatus,
   parseJsonText,
   readJson,
   requestAbortScope,
+  type ResponseSchema,
 } from '@linearbits/shared/api';
 import { publishSessionUnauthorized } from '@/lib/session/sessionSignal';
 import { reportCrash } from '@/lib/telemetry/crashReporter';
@@ -426,11 +430,52 @@ async function performPlatformFetchResultInner<T>(
   return { ok: false, status: 0, error: NETWORK_ERROR_MESSAGE };
 }
 
+/**
+ * Fails a successful result whose body does not satisfy `schema`. The failure is
+ * a normal typed result (never a throw) and is reported so a drifting endpoint
+ * shows up in telemetry instead of as an `undefined` dereference in a screen.
+ */
+function applyResponseSchema<T>(
+  result: PlatformResult<unknown>,
+  schema: ResponseSchema<T>,
+  path: string,
+  method: string,
+): PlatformResult<T> {
+  if (!result.ok) return result;
+  // A 204 carries no body to validate; callers already handle `data: null`.
+  if (result.data === null) return { ok: true, status: result.status, data: null };
+  const checked = checkResponse(schema, result.data);
+  if (checked.ok) return { ok: true, status: result.status, data: checked.data };
+  const safePath = path.split(/[?#]/)[0] ?? path;
+  reportCrash(new Error(`Platform response failed schema: ${method} ${safePath}`), {
+    where: 'platform-fetch',
+    extra: { path: safePath, method, status: result.status, issues: checked.issues },
+  });
+  return {
+    ok: false,
+    status: result.status,
+    error: INVALID_RESPONSE_ERROR_MESSAGE,
+    code: INVALID_RESPONSE_CODE,
+  };
+}
+
 /** Coalesce identical boot reads so providers share one parsed response. */
 export function platformFetchResult<T>(
   path: string,
-  init: PlatformFetchInit = {},
+  init: PlatformFetchInit<T> = {},
   runtime: AppRuntime = currentAppRuntime(),
+): Promise<PlatformResult<T>> {
+  const { schema, ...requestInit } = init;
+  const pending = platformFetchRaw<T>(path, requestInit, runtime);
+  if (!schema) return pending;
+  const method = (init.method ?? 'GET').toUpperCase();
+  return pending.then((result) => applyResponseSchema(result, schema, path, method));
+}
+
+function platformFetchRaw<T>(
+  path: string,
+  init: PlatformFetchInit,
+  runtime: AppRuntime,
 ): Promise<PlatformResult<T>> {
   const state = clientStateFor(runtime);
   const key = buildGetDedupeKey(path, init, getPlatformFetchAudienceKey());
@@ -449,7 +494,7 @@ export function platformFetchResult<T>(
 
 export async function platformFetch<T>(
   path: string,
-  init: PlatformFetchInit = {},
+  init: PlatformFetchInit<T> = {},
 ): Promise<T | null> {
   const result = await platformFetchResult<T>(path, init);
   if (!result.ok) {
@@ -472,17 +517,40 @@ export const {
   platformFetchResult,
 });
 
+type PlatformAuthFailure = { ok: false; error: string; code?: string };
+
+/**
+ * Auth-style request that always sends a JSON content type. With a `schema`,
+ * `data` is a validated `T` (a bodiless 204 is then a failed response, since the
+ * caller named a shape it needs). Without one, `data` is `null` for a 204 and an
+ * unchecked `T` otherwise, so callers must handle the empty case.
+ */
+export function platformAuthRequest<T>(
+  path: string,
+  init: PlatformFetchInit<T> & { schema: ResponseSchema<T> },
+): Promise<{ ok: true; data: T } | PlatformAuthFailure>;
+export function platformAuthRequest<T>(
+  path: string,
+  init: PlatformFetchInit<T>,
+): Promise<{ ok: true; data: T | null } | PlatformAuthFailure>;
 export async function platformAuthRequest<T>(
   path: string,
-  init: PlatformFetchInit,
-): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+  init: PlatformFetchInit<T>,
+): Promise<{ ok: true; data: T | null } | PlatformAuthFailure> {
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   const result = await platformFetchResult<T>(path, { ...init, headers });
   if (!result.ok) {
-    return { ok: false, error: result.status === 0 ? NETWORK_ERROR_MESSAGE : result.error };
+    return {
+      ok: false,
+      error: result.status === 0 ? NETWORK_ERROR_MESSAGE : result.error,
+      ...(result.code ? { code: result.code } : {}),
+    };
   }
-  return { ok: true, data: (result.data ?? ({} as T)) as T };
+  if (init.schema && result.data === null) {
+    return { ok: false, error: INVALID_RESPONSE_ERROR_MESSAGE, code: INVALID_RESPONSE_CODE };
+  }
+  return { ok: true, data: result.data };
 }

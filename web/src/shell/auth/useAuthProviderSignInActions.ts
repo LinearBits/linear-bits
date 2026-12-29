@@ -7,7 +7,12 @@ import { rememberOAuthMethod, trackAccountEntry } from './accountEntry';
 import { publishAuthChanged } from './authBroadcast';
 import { requestForgotPassword, submitResetPassword } from './authPasswordReset';
 import { oauthStartUrl } from './authProviderOptions';
-import type { AuthSession, OtpChallenge } from './authSessionHelpers';
+import {
+  authSessionSchema,
+  otpChallengeSchema,
+  type AuthSession,
+  type OtpChallenge,
+} from './authSessionHelpers';
 
 interface UseAuthSignInActionsArgs {
   runtime: AppRuntime;
@@ -61,6 +66,7 @@ export function useAuthSignInActions({
         return { error: 'phone sign-in unavailable' };
       }
       const res = await platformAuthRequest<OtpChallenge>('/api/auth/otp/start', {
+        schema: otpChallengeSchema,
         method: 'POST',
         body: JSON.stringify({ phone, channel }),
       });
@@ -75,6 +81,7 @@ export function useAuthSignInActions({
       if (!configured) return { error: 'not-configured' };
       cancelPendingGuest();
       const res = await platformAuthRequest<AuthSession>('/api/auth/otp/verify', {
+        schema: authSessionSchema,
         method: 'POST',
         body: JSON.stringify({ challenge_id: challengeId, code }),
       });
@@ -105,6 +112,7 @@ export function useAuthSignInActions({
       if (!configured) return { error: 'not-configured' };
       cancelPendingGuest();
       const res = await platformAuthRequest<AuthSession>(path, {
+        schema: authSessionSchema,
         method: 'POST',
         body: JSON.stringify(body),
       });

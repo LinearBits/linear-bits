@@ -326,6 +326,7 @@ describe('AuthProvider multi-provider auth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'password login' }));
     await waitFor(() =>
       expect(platform.authRequest).toHaveBeenCalledWith('/api/auth/login', {
+        schema: expect.anything(),
         method: 'POST',
         body: JSON.stringify({ identifier: 'sam', password: 'secret' }),
       }),
@@ -335,6 +336,7 @@ describe('AuthProvider multi-provider auth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'start phone' }));
     await waitFor(() =>
       expect(platform.authRequest).toHaveBeenCalledWith('/api/auth/otp/start', {
+        schema: expect.anything(),
         method: 'POST',
         body: JSON.stringify({ phone: '+15551234567', channel: 'whatsapp' }),
       }),
@@ -343,6 +345,7 @@ describe('AuthProvider multi-provider auth', () => {
     fireEvent.click(screen.getByRole('button', { name: 'verify phone' }));
     await waitFor(() =>
       expect(platform.authRequest).toHaveBeenCalledWith('/api/auth/otp/verify', {
+        schema: expect.anything(),
         method: 'POST',
         body: JSON.stringify({ challenge_id: 'challenge-1', code: '123456' }),
       }),
@@ -397,7 +400,7 @@ describe('AuthProvider multi-provider auth', () => {
     expect(screen.getByTestId('display-name').textContent).toBe('Sam');
     expect(screen.getByTestId('identity-epoch').textContent).toBe(identityEpoch);
     expect(resetAccountData).not.toHaveBeenCalled();
-    expect(platform.fetch).toHaveBeenCalledWith('/api/auth/me', undefined);
+    expect(platform.fetch).toHaveBeenCalledWith('/api/auth/me', { schema: expect.anything() });
   });
 
   it('keeps account identity unverified when reset succeeds during a session check outage', async () => {
@@ -978,7 +981,9 @@ describe('AuthProvider multi-provider auth', () => {
       </AuthProvider>,
     );
     await waitFor(() => expect(screen.getByTestId('identity-epoch').textContent).not.toBe(''));
-    await waitFor(() => expect(platform.fetch).toHaveBeenCalledWith('/api/auth/me', undefined));
+    await waitFor(() =>
+      expect(platform.fetch).toHaveBeenCalledWith('/api/auth/me', { schema: expect.anything() }),
+    );
     const meReads = () =>
       platform.fetch.mock.calls.filter(([path]) => path === '/api/auth/me').length;
     const before = meReads();

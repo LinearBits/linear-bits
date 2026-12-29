@@ -1,5 +1,6 @@
 import { platformFetchStatus, requireDocument, type FetchResult } from '../api/client';
 import { EMPTY_RESPONSE_ERROR_MESSAGE } from '../api/request';
+import { billingCatalogResponseSchema, billingMeResponseSchema } from '../api/responseSchemas';
 import { randomId } from '../randomId';
 import {
   BILLING_ME_HIDDEN,
@@ -30,6 +31,7 @@ export function checkoutAttemptKeyForRequest(key?: string): string {
 export async function fetchBillingCatalog(signal?: AbortSignal): Promise<BillingCatalog | null> {
   const res = await platformFetchStatus<BillingCatalog>('/api/billing/catalog', {
     cache: 'no-store',
+    schema: billingCatalogResponseSchema<BillingCatalog>(),
     ...(signal ? { signal } : {}),
   });
   return res.ok && res.data?.plans ? res.data : null;
@@ -37,7 +39,9 @@ export async function fetchBillingCatalog(signal?: AbortSignal): Promise<Billing
 
 /** Resolves `null` on any failure; `BILLING_ME_HIDDEN` when the plan is withheld on purpose. */
 export async function fetchBillingMe(): Promise<BillingMe | BillingMeHidden | null> {
-  const res = await platformFetchStatus<BillingMe>('/api/billing/me');
+  const res = await platformFetchStatus<BillingMe>('/api/billing/me', {
+    schema: billingMeResponseSchema<BillingMe>(),
+  });
   if (res.ok) return res.data;
   if (res.status === 403 && res.error.trim().toLowerCase() === BILLING_ME_HIDDEN_ERROR) {
     return BILLING_ME_HIDDEN;

@@ -1,4 +1,4 @@
-import { REQUEST_TIMEOUT_MS } from '@linearbits/shared/api';
+import { REQUEST_TIMEOUT_MS, type ResponseSchema } from '@linearbits/shared/api';
 import { parseRetryAfterMs } from '@linearbits/shared/errors';
 
 /** One replay is enough; feature providers must not stack their own retry loops on top. */
@@ -88,8 +88,15 @@ export function requestTerminationReason(
   return null;
 }
 
-export type PlatformFetchInit = RequestInit & {
+export type PlatformFetchInit<T = unknown> = RequestInit & {
   auth?: boolean | undefined;
+  /**
+   * Validates a 2xx body at the boundary. A body that fails it returns
+   * `{ ok: false, code: 'invalid-response' }` and is reported, instead of
+   * reaching the caller typed as `T`. Never sent to `fetch` and not part of the
+   * GET dedupe key: the shared request is parsed once, then checked per caller.
+   */
+  schema?: ResponseSchema<T> | undefined;
   /**
    * Overrides the shared request deadline for this call. Routes the API gives a
    * longer budget than REQUEST_TIMEOUT_MS (guest import, account export and

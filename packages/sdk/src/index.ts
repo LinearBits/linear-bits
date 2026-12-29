@@ -132,6 +132,12 @@ export {
   type StateEntityApiOptions,
 } from './entityClient';
 
+export {
+  EntityResponseError,
+  type EntityResponseSchema,
+  type RestEntityApiOptions,
+} from './entityClient';
+
 export { hueForCategory, hueForName, initialsOf, MODULE_HUES, type ModuleHue } from './hues';
 
 export {

@@ -34,6 +34,7 @@ import {
   sameProfile,
   stripProfileAdminPrivileges,
   type AuthSession,
+  meResponseSchema,
   type Me,
 } from './authSessionHelpers';
 import { startAuthBootstrapController } from './authBootstrapController';
@@ -209,7 +210,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (session: AuthSession): Promise<boolean> => {
       cancelPendingGuest();
       const version = identityVersionRef.current;
-      const meResult = await platformFetchResult<Me>('/api/auth/me');
+      const meResult = await platformFetchResult<Me>('/api/auth/me', { schema: meResponseSchema });
       if (version !== identityVersionRef.current) {
         return identityRef.current.id === session.profile_id && !identityRef.current.anonymous;
       }
@@ -333,7 +334,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!identityRef.current.id) return;
     if (clearCoalescerRef.current!.isClearing(identityVersionRef.current)) return;
     const version = identityVersionRef.current;
-    const meResult = await platformFetchResult<Me>('/api/auth/me');
+    const meResult = await platformFetchResult<Me>('/api/auth/me', { schema: meResponseSchema });
     if (version !== identityVersionRef.current) return;
     if (meResult.ok && meResult.data) applyMe(meResult.data);
     else if (isAccountSuspended(meResult)) clearSuspendedSession();
@@ -358,7 +359,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         do {
           reverifyPending.current = false;
           const version = identityVersionRef.current;
-          const meResult = await platformFetchResult<Me>('/api/auth/me');
+          const meResult = await platformFetchResult<Me>('/api/auth/me', {
+            schema: meResponseSchema,
+          });
           if (version !== identityVersionRef.current) {
             reverifyPending.current = true;
             continue;
@@ -396,7 +399,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [configured, reverifyIdentity]);
 
   const revalidateMeRef = useRef<((version: number) => Promise<PlatformResult<Me>>) | null>(null);
-  revalidateMeRef.current ??= createMeRevalidator(() => platformFetchResult<Me>('/api/auth/me'));
+  revalidateMeRef.current ??= createMeRevalidator(() =>
+    platformFetchResult<Me>('/api/auth/me', { schema: meResponseSchema }),
+  );
 
   const {
     ensureSignedIn,

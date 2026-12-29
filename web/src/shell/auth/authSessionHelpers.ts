@@ -3,6 +3,11 @@ import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { sameJsonValue } from '@/lib/utils/sameJsonValue';
 import { platformFetchResult, type PlatformResult } from '@/platform/api/platformClient';
 import type { AuthProviderCapabilities } from '@/platform/session/authContext';
+import {
+  authSessionResponseSchema,
+  otpChallengeResponseSchema,
+  profileResponseSchema,
+} from '@linearbits/shared/api';
 import type { Profile } from '@linearbits/shared/api/types';
 import { readSignedInHint, readSignedInOwner, writeSignedInHint } from '@/store/auth/signedInHint';
 import { requestAccountCleanup } from '@/hooks/accountCleanupGate';
@@ -34,6 +39,11 @@ export type OtpChallenge = {
 
 /** /api/auth/me may carry impersonation flags alongside the profile fields. */
 export type Me = Profile & { impersonating?: boolean; impersonator_email?: string };
+
+/** Boundary checks for the session endpoints: a malformed body fails typed instead of reaching a screen. */
+export const meResponseSchema = profileResponseSchema<Me>();
+export const authSessionSchema = authSessionResponseSchema<AuthSession>();
+export const otpChallengeSchema = otpChallengeResponseSchema<OtpChallenge>();
 
 /** Structural comparison avoids serializing the full profile payload on every re-read. */
 export const sameProfile = (a: Me, b: Me): boolean => sameJsonValue(a, b);
@@ -96,7 +106,7 @@ export async function runAuthBootstrapAttempt(deps: AuthBootstrapDeps): Promise<
     // Start both boot reads together, but identity owns `loading` while
     // sign-in capabilities own `providersLoading`. A slow capabilities
     // endpoint must not hold public/premium-aware pages behind its deadline.
-    const mePending = platformFetchResult<Me>('/api/auth/me');
+    const mePending = platformFetchResult<Me>('/api/auth/me', { schema: meResponseSchema });
     const meSettled = mePending.then(
       () => {},
       () => {},

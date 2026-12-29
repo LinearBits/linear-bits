@@ -394,6 +394,50 @@ async function readApiError(res: Response): Promise<string> {
 }
 
 /**
+ * Smallest contract a Zod schema satisfies (`parse` throws on mismatch). Kept
+ * structural so the SDK needs no zod dependency.
+ */
+export interface EntityResponseSchema<T> {
+  parse(input: unknown): T;
+}
+
+export interface RestEntityApiOptions<R extends EntityRecord = EntityRecord> {
+  /**
+   * Validates every record the server returns (single records and each item of a
+   * list). A body that fails rejects with an `EntityResponseError` instead of
+   * reaching the table typed as `R` but shaped like anything. Write it loose so
+   * unknown keys survive: the parsed record replaces the raw one.
+   */
+  readonly schema?: EntityResponseSchema<R> | undefined;
+}
+
+/** A 2xx body that did not match the entity's schema. Carries paths, never values. */
+export class EntityResponseError extends Error {
+  readonly code = 'invalid-response';
+  readonly issues: string;
+
+  constructor(entity: string, issues: string) {
+    super(`${entity}: the server sent an unexpected response`);
+    this.name = 'EntityResponseError';
+    this.issues = issues;
+  }
+}
+
+function describeSchemaIssues(error: unknown): string {
+  const issues = (error as { issues?: unknown } | null)?.issues;
+  if (Array.isArray(issues) && issues.length > 0) {
+    return issues
+      .slice(0, 5)
+      .map((issue: { path?: unknown; code?: unknown }) => {
+        const path = Array.isArray(issue.path) ? issue.path.map(String).join('.') : '';
+        return `${path || '(root)'}:${typeof issue.code === 'string' ? issue.code : 'invalid'}`;
+      })
+      .join(', ');
+  }
+  return error instanceof Error ? error.name : 'invalid';
+}
+
+/**
  * REST `EntityApi` client speaking standard `GET/POST/PUT/DELETE` against a module
  * backend route (e.g. `createRestEntityApi(host.fetch, 'Note', '/api/ext/study-journal/notes')`).
  */
@@ -401,7 +445,28 @@ export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
   fetchFn: PlatformHost['fetch'],
   entity: string,
   basePath: string,
+): EntityApi<R>;
+export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
+  fetchFn: PlatformHost['fetch'],
+  entity: string,
+  basePath: string,
+  options: RestEntityApiOptions<R>,
+): EntityApi<R>;
+export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
+  fetchFn: PlatformHost['fetch'],
+  entity: string,
+  basePath: string,
+  options: RestEntityApiOptions<R> = {},
 ): EntityApi<R> {
+  const schema = options.schema;
+  const checked = (value: unknown): R => {
+    if (!schema) return value as R;
+    try {
+      return schema.parse(value);
+    } catch (error) {
+      throw new EntityResponseError(entity, describeSchemaIssues(error));
+    }
+  };
   const normalizedBase = basePath.replace(/\/+$/g, '');
 
   const jsonFetch = async <T>(path: string, init?: RequestInit): Promise<T> => {
@@ -438,21 +503,31 @@ export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
         params.signal ? { signal: params.signal } : undefined,
       );
       if (Array.isArray(data)) {
-        return queryEntityRecords(data, params);
+        return queryEntityRecords(data.map(checked), params);
+      }
+      if (schema) {
+        if (!data || typeof data !== 'object' || !Array.isArray(data.items)) {
+          throw new EntityResponseError(entity, 'items:invalid_type');
+        }
+        return { ...data, items: data.items.map(checked) };
       }
       return data;
     },
     async get(id: string, signal?: AbortSignal): Promise<R> {
-      return jsonFetch<R>(
-        `${normalizedBase}/${encodeURIComponent(id)}`,
-        signal ? { signal } : undefined,
+      return checked(
+        await jsonFetch<unknown>(
+          `${normalizedBase}/${encodeURIComponent(id)}`,
+          signal ? { signal } : undefined,
+        ),
       );
     },
     async create(values: Readonly<Record<string, unknown>>): Promise<R> {
-      return jsonFetch<R>(normalizedBase, {
-        method: 'POST',
-        body: JSON.stringify(values),
-      });
+      return checked(
+        await jsonFetch<unknown>(normalizedBase, {
+          method: 'POST',
+          body: JSON.stringify(values),
+        }),
+      );
     },
     async update(
       id: string,
@@ -460,11 +535,13 @@ export function createRestEntityApi<R extends EntityRecord = EntityRecord>(
       expectedUpdatedAt?: string | undefined,
     ): Promise<R> {
       const payload = expectedUpdatedAt ? { ...values, expectedUpdatedAt } : values;
-      return jsonFetch<R>(`${normalizedBase}/${encodeURIComponent(id)}`, {
-        method: 'PUT',
-        ...(expectedUpdatedAt ? { headers: { 'If-Match': expectedUpdatedAt } } : {}),
-        body: JSON.stringify(payload),
-      });
+      return checked(
+        await jsonFetch<unknown>(`${normalizedBase}/${encodeURIComponent(id)}`, {
+          method: 'PUT',
+          ...(expectedUpdatedAt ? { headers: { 'If-Match': expectedUpdatedAt } } : {}),
+          body: JSON.stringify(payload),
+        }),
+      );
     },
     async remove(id: string): Promise<void> {
       await jsonFetch<void>(`${normalizedBase}/${encodeURIComponent(id)}`, {

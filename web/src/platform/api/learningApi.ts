@@ -1,4 +1,5 @@
 import type { LearningRecommendation, SkillMastery } from '@linearbits/shared';
+import { progressPageResponseSchema, reviewsDueResponseSchema } from '@linearbits/shared/api';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { syncFailure, type SyncResult } from '@/lib/network/syncResult';
@@ -18,6 +19,7 @@ import {
   noteTombstoneRows,
   pullCursorPagedRows,
   pullPagedRows,
+  type PagedBody,
   type AttemptRow,
   type CodeDraftRow,
   type EnrollmentRow,
@@ -147,6 +149,7 @@ function learningFlightsFor(runtime: AppRuntime): LearningApiFlightsState {
 function requestProgressPages(): Promise<PlatformResult<ProblemProgressRow[]>> {
   return pullPagedRows<ProblemProgressRow>({
     path: '/api/progress',
+    schema: progressPageResponseSchema<PagedBody>(),
     pick: (body) => body.problems as ProblemProgressRow[] | undefined,
     cursorOf: (row) => row.updatedAt,
     keyOf: (row) => row.problemId,
@@ -279,6 +282,7 @@ export async function pullDueReviews(
   if (at) q.set('at', at.toISOString());
   const res = await platformFetchResult<{ cards: ReviewCardRow[] }>(
     `/api/reviews/due?${q.toString()}`,
+    { schema: reviewsDueResponseSchema<{ cards: ReviewCardRow[] }>() },
   );
   return listPullResult(res, (body) => body.cards);
 }
