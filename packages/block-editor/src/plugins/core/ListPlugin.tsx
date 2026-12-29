@@ -1,5 +1,4 @@
-// @ts-nocheck
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { ListIcon, ListOrderedIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';
@@ -14,7 +13,7 @@ function getNumberedListCounters(blocks: BlockType[]): number[] {
   const counters = new Array<number>(blocks.length).fill(0);
   let count = 0;
   for (let i = 0; i < blocks.length; i++) {
-    if (blocks[i].type === BLOCK_TYPES.NUMBERED_LIST) {
+    if (blocks[i]?.type === BLOCK_TYPES.NUMBERED_LIST) {
       count++;
       counters[i] = count;
     } else {

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Block Editor Utility Functions
  */

@@ -1,10 +1,9 @@
-// @ts-nocheck
 /**
  * Layout Block Components
  * Columns, Tabs, Accordion blocks for structural layouts
  */
 
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { ChevronDownIcon, ChevronRightIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import type { BlockComponentProps } from '../types';
 
@@ -101,7 +100,9 @@ export const TabsBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const updateTab = (index: number, field: string, value: string) => {
     const newTabs = [...tabs];
-    newTabs[index] = { ...newTabs[index], [field]: value };
+    const current = newTabs[index];
+    if (!current) return;
+    newTabs[index] = { ...current, [field]: value };
     onUpdate({ props: { ...block.props, tabs: newTabs } });
   };
 
@@ -201,7 +202,9 @@ export const AccordionBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const updateItem = (index: number, field: string, value: string) => {
     const newItems = [...items];
-    newItems[index] = { ...newItems[index], [field]: value };
+    const current = newItems[index];
+    if (!current) return;
+    newItems[index] = { ...current, [field]: value };
     onUpdate({ props: { ...block.props, items: newItems } });
   };
 

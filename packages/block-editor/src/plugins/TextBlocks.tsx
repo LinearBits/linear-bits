@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Text Block Components
  * Code, Callout, Toggle blocks with rich formatting
@@ -47,7 +46,9 @@ function codePointAt(root: Node, offset: number): [Node, number] {
   let rest = offset;
   for (const { node, text } of codeSegments(root)) {
     if (node.nodeType === Node.TEXT_NODE && rest <= text.length) return [node, rest];
-    if (rest === 0) return [node.parentNode!, [...node.parentNode!.childNodes].indexOf(node)];
+    if (rest === 0) {
+      return [node.parentNode!, Array.prototype.indexOf.call(node.parentNode!.childNodes, node)];
+    }
     rest -= text.length;
   }
   return [root, root.childNodes.length];
@@ -93,7 +94,10 @@ export const CodeBlock = ({
   onKeyDown,
   onInput,
 }: BlockComponentProps) => {
-  const language = block.props?.language || 'javascript';
+  const language =
+    typeof block.props?.language === 'string' && block.props.language
+      ? block.props.language
+      : 'javascript';
   const showLineNumbers = block.props?.lineNumbers !== false;
   const fileName = block.props?.fileName || '';
   const [copied, setCopied] = useState(false);
@@ -112,7 +116,7 @@ export const CodeBlock = ({
     preRef.current?.querySelector('code')?.setAttribute('aria-describedby', keysHintId);
   }, [keysHintId]);
 
-  const selectedLang = CODE_LANGUAGES.find((l) => l.id === language) || CODE_LANGUAGES[0];
+  const selectedLang = CODE_LANGUAGES.find((l) => l.id === language) ?? CODE_LANGUAGES[0]!;
   // A pasted snippet in another language gets a Switch/Dismiss offer; a host
   // without a detector (guests, plain harnesses) never asks.
   const detectLanguage = useCodeLanguageDetectorContext();
@@ -324,7 +328,7 @@ export const CalloutBlock = ({
   onInput,
 }: BlockComponentProps) => {
   const calloutType = block.props?.type || 'info';
-  const callout = CALLOUT_TYPES.find((c) => c.id === calloutType) || CALLOUT_TYPES[0];
+  const callout = CALLOUT_TYPES.find((c) => c.id === calloutType) ?? CALLOUT_TYPES[0]!;
   const Icon = callout.icon;
   const customIcon =
     (typeof block.calloutIcon === 'string' && block.calloutIcon.trim()) ||
@@ -455,7 +459,7 @@ function escapeHtml(text: string) {
     '"': '&quot;',
     "'": '&#x27;',
   };
-  return text.replace(/[&<>"']/g, (char) => map[char]);
+  return text.replace(/[&<>"']/g, (char) => map[char] ?? char);
 }
 
 function renderMath(expr: string) {

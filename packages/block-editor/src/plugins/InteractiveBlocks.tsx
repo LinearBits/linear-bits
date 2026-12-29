@@ -1,10 +1,8 @@
-// @ts-nocheck
 /**
  * Interactive Block Components
  * Buttons, Ratings, Steps, Timeline, Toggle, Progress, Math
  */
 
-import React from 'react';
 import { StarIcon, CheckCircleIcon, ClockIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import type { BlockComponentProps } from '../types';
 import { toLinkUrl } from '../local';
@@ -143,7 +141,9 @@ export const StepsBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const updateStep = (index: number, field: string, value: string) => {
     const newSteps = [...steps];
-    newSteps[index] = { ...newSteps[index], [field]: value };
+    const current = newSteps[index];
+    if (!current) return;
+    newSteps[index] = { ...current, [field]: value };
     onUpdate({ props: { ...block.props, steps: newSteps } });
   };
 
@@ -255,7 +255,9 @@ export const TimelineBlock = ({ block, onUpdate }: BlockComponentProps) => {
 
   const updateItem = (index: number, field: string, value: string) => {
     const newItems = [...items];
-    newItems[index] = { ...newItems[index], [field]: value };
+    const current = newItems[index];
+    if (!current) return;
+    newItems[index] = { ...current, [field]: value };
     onUpdate({ props: { ...block.props, items: newItems } });
   };
 

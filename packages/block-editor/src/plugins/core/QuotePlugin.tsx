@@ -1,5 +1,3 @@
-// @ts-nocheck
-import React from 'react';
 import { QuoteIcon } from 'lucide-react';
 import type { BlockPlugin } from '../../blockRegistry';
 import { BLOCK_TYPES } from '../../constants';

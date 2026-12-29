@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Content Block Components
  * Banner, Card, Highlight, Testimonial, Gallery, Comparison
@@ -35,17 +34,18 @@ export const BannerBlock = ({
   onInput,
 }: BlockComponentProps) => {
   const type = (block.props?.type as string) || 'info';
+  const infoType = {
+    icon: InfoIcon,
+    bg: 'bg-blue-50 dark:bg-blue-900/20',
+    border: 'border-blue-200/50 dark:border-blue-800/50',
+    text: 'text-blue-700 dark:text-blue-300',
+    iconColor: 'text-blue-500',
+  };
   const types: Record<
     string,
     { icon: React.ElementType; bg: string; border: string; text: string; iconColor: string }
   > = {
-    info: {
-      icon: InfoIcon,
-      bg: 'bg-blue-50 dark:bg-blue-900/20',
-      border: 'border-blue-200/50 dark:border-blue-800/50',
-      text: 'text-blue-700 dark:text-blue-300',
-      iconColor: 'text-blue-500',
-    },
+    info: infoType,
     warning: {
       icon: AlertTriangleIcon,
       bg: 'bg-yellow-50 dark:bg-yellow-900/20',
@@ -70,7 +70,7 @@ export const BannerBlock = ({
   };
 
   // A peer's or a callout's `tip`/`note` shares this prop; draw it as info rather than crash.
-  const config = types[type] ?? types.info;
+  const config = types[type] ?? infoType;
   const Icon = config.icon;
 
   return (
@@ -402,11 +402,13 @@ export const ComparisonBlock = ({ block, onUpdate }: BlockComponentProps) => {
     const newItems = items.map((item, idx) =>
       idx === itemIndex ? { ...item, features: [...(item.features || [])] } : { ...item },
     );
-    const currentFeatures = newItems[itemIndex].features;
+    const target = newItems[itemIndex];
+    if (!target) return;
+    const currentFeatures = target.features;
     if (currentFeatures.includes(featureIndex)) {
-      newItems[itemIndex].features = currentFeatures.filter((f: number) => f !== featureIndex);
+      target.features = currentFeatures.filter((f: number) => f !== featureIndex);
     } else {
-      newItems[itemIndex].features = [...currentFeatures, featureIndex];
+      target.features = [...currentFeatures, featureIndex];
     }
     onUpdate({ props: { ...block.props, items: newItems } });
   };

@@ -1,5 +1,4 @@
-// @ts-nocheck
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { FileTextIcon, HashIcon, AlignLeftIcon, ClockIcon } from 'lucide-react';
 import type { Block } from './types';
 import { stripHtml } from './serialize';

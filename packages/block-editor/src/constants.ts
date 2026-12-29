@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * Block Editor Constants
  * Centralized configuration for block types, languages, and styling

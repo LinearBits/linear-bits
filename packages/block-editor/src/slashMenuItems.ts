@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { blockRegistry, type BlockPlugin } from './blockRegistry';
 
 export type SlashMenuItem = {
@@ -8,11 +7,11 @@ export type SlashMenuItem = {
   icon: any;
   category: string;
   props?: any;
-  isCommand?: boolean;
-  run?: (ctx: any) => void;
+  isCommand?: boolean | undefined;
+  run?: ((ctx: any) => void) | undefined;
   /** Carried from the plugin so insertion can seed default data. */
-  createInitialData?: () => Record<string, any>;
-  kind?: BlockPlugin['kind'];
+  createInitialData?: (() => Record<string, any>) | undefined;
+  kind?: BlockPlugin['kind'] | undefined;
 };
 
 export const getMenuCategories = (

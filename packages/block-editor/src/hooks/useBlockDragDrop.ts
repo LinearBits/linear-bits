@@ -1,4 +1,3 @@
-// @ts-nocheck
 import { useCallback } from 'react';
 import type { DropResult } from '@hello-pangea/dnd';
 import type { Block as BlockType } from '../types';
@@ -15,6 +14,7 @@ export function useBlockDragDrop(setBlocks: React.Dispatch<React.SetStateAction<
         if (from < 0) return prev;
         const items = Array.from(prev);
         const [reorderedItem] = items.splice(from, 1);
+        if (!reorderedItem) return prev;
         items.splice(Math.min(result.destination!.index, items.length), 0, reorderedItem);
         return items;
       });
