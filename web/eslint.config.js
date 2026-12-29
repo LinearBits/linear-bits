@@ -479,7 +479,7 @@ export default tseslint.config(
     languageOptions: {
       parserOptions: {
         projectService: true,
-        // Not `import.meta.dirname`: CI pins node 20, and that only exists from 20.11.
+        // Derived from `import.meta.url` to stay compatible across Node ESM configs (CI pins `.nvmrc`).
         tsconfigRootDir: fileURLToPath(new URL('.', import.meta.url)),
       },
     },
