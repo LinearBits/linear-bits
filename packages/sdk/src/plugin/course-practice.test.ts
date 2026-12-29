@@ -327,7 +327,8 @@ describe('withCourseLessonStudy', () => {
       { language: 'java', useQuestionCountAsMinutes: true },
     );
     const cp = withLang.courses[0]?.topics[0]?.checkpoints?.[0] as
-      (Record<string, unknown> & { estimatedMinutes?: number; skillIds?: string[] }) | undefined;
+      | (Record<string, unknown> & { estimatedMinutes?: number; skillIds?: string[] })
+      | undefined;
     expect(cp?.estimatedMinutes).toBe(2);
     expect(cp?.skillIds).toEqual(['demo-topic', 'demo-course', 'java', 'chapter-checkpoint']);
   });
