@@ -32,6 +32,7 @@ API (`backend/`), which these docs also call the Pad API.
 | 8092 | Pad Python helpers | `make dev-ml` |
 | 8091 | Résumé parser API | `make resume-parser-dev` |
 | 4390 | Local catalog files for authoring | `npm run assets:serve` (`ASSETS_CDN_PORT`) |
+| 4410 | Linear Video Studio (sibling `../linear-video`, Node 20) | `make workspace-tui` (disabled by default) or `npm --prefix ../linear-video start` |
 | 2000 | Optional Piston sandbox | `make piston-up` |
 | 8080 | Production-shaped image | [Self-hosted Compose stack](DEPLOYMENT.md#one-machine-with-docker) (`APP_PORT`) |
 
