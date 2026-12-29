@@ -214,11 +214,15 @@ if [[ ! -d "$SEEDS_DIR" ]]; then
 fi
 
 missing_seeds=()
-for seed in achievement_seed.sql content_seed.sql enrichment_seed.sql jobtrace_seed.sql memory_room_seed.sql; do
+for seed in achievement_seed.sql content_seed.sql enrichment_seed.sql memory_room_seed.sql; do
   if [[ ! -s "$SEEDS_DIR/$seed" ]]; then
     missing_seeds+=("$seed")
   fi
 done
+jobs_backend="$BACKEND_ROOT/../../linear-job/backend"
+if [[ -f "$jobs_backend/go.mod" && ! -s "$jobs_backend/db/seeds/jobtrace_seed.sql" ]]; then
+  missing_seeds+=("$jobs_backend/db/seeds/jobtrace_seed.sql")
+fi
 if (( ${#missing_seeds[@]} > 0 )); then
   echo "Missing or empty embedded backend seed file(s) in $SEEDS_DIR: ${missing_seeds[*]}" >&2
   exit 1

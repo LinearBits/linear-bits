@@ -50,7 +50,6 @@ function runGuard(migrations, { full = false, omitSeed = null } = {}) {
       'achievement_seed.sql',
       'content_seed.sql',
       'enrichment_seed.sql',
-      'jobtrace_seed.sql',
       'memory_room_seed.sql',
     ]) {
       if (seed === omitSeed) continue;

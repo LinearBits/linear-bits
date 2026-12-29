@@ -352,7 +352,7 @@ func firstSeedProbes(probes []SeedProbes) SeedProbes {
 // no probe is registered (e.g. -tags no_jobs), the seed is skipped cleanly.
 func SeedJobtraceCompaniesWithResult(ctx context.Context, pool *pgxpool.Pool, probes ...SeedProbes) (SeedResult, error) {
 	p := firstSeedProbes(probes)
-	if p.CountJobtraceCompanies == nil {
+	if p.CountJobtraceCompanies == nil || len(db.JobtraceSeedSQL) == 0 {
 		return SeedResult{
 			Name:     SeedJobtraceName,
 			Status:   "skipped",

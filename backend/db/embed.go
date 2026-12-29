@@ -20,6 +20,3 @@ var MemoryRoomSeedSQL []byte
 
 //go:embed seeds/achievement_seed.sql
 var AchievementSeedSQL []byte
-
-//go:embed seeds/jobtrace_seed.sql
-var JobtraceSeedSQL []byte

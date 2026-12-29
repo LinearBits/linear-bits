@@ -6,4 +6,25 @@ package app
 // embedded runtime provider with shared/jobcontract via init().
 // Default builds omit `jobs_embedded` so open-source Pad builds require no
 // linear-job checkout; build with `-tags jobs_embedded` to embed Jobs.
-import _ "github.com/LinearBits/linear-job"
+import (
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
+	_ "github.com/LinearBits/linear-job"
+	"github.com/LinearBits/linear-job/access"
+)
+
+func init() {
+	for _, feature := range access.FeatureSurfaces() {
+		entitlementkit.RegisterFeatureSurface(feature.Key, entitlementkit.FeatureSurface{
+			Module: "career", Order: feature.Order, Enforcement: "api+app", OffMeans: "closed",
+			Meters: feature.Meters, Surface: feature.Description,
+		})
+	}
+	for _, meter := range access.UsageSurfaces() {
+		entitlementkit.RegisterUsageLimitSurface(meter.Key, entitlementkit.UsageLimitSurface{
+			Surface: meter.Description, Enforced: meter.Enforced, Countable: meter.Countable,
+		})
+	}
+	for _, plan := range []string{"free", "starter", "pro"} {
+		entitlementkit.RegisterMeterDefaults(plan, access.PlanLimits(plan))
+	}
+}

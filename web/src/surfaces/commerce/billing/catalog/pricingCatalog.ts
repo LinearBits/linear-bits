@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { jobsUsageKeys, jobsServiceIds, jobsApplyDescription } from '@jobs/lib/billingCatalog';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -106,6 +107,7 @@ export interface PricingPlan {
   runs?: PlanAllowance | null;
   traces?: PlanAllowance | null;
   jobApplies?: PlanAllowance | null;
+  resumeSlots?: PlanAllowance | null;
   /** AI Coach allowance (`ai_requests`); same null/absent rules as `runs`. */
   aiRequests?: PlanAllowance | null;
   /** False only for bundled emergency copy; money must not be quoted as live. */
@@ -202,14 +204,7 @@ const FEATURE_ORDER: string[] = [
  */
 const LEARN_HIDDEN_PLAN_IDS = new Set(['starter']);
 const LEARN_EXCLUDED_FEATURES = new Set([
-  'resumes',
-  'jobtrace',
-  'ai_resume',
-  'job_applies',
-  'resume_slots',
-  'resume_exports',
-  'semantic_matches',
-  'saved_searches',
+  ...jobsUsageKeys,
   // Metered AI Coach ships, but the retired unlimited entitlement is not sold.
   'unlimited_ai',
   // Retired entitlement: suppress stale backend catalogs so it cannot resurface.
@@ -227,7 +222,7 @@ const LEARN_EXCLUDED_FEATURES = new Set([
   'scheduling',
   'video_creatives',
 ]);
-const LEARN_EXCLUDED_SERVICES = new Set(['jobs', 'resumes', 'autoapply']);
+const LEARN_EXCLUDED_SERVICES = new Set(jobsServiceIds);
 
 /**
  * Learn benefits that have no flag of their own, derived per plan so they
@@ -346,11 +341,7 @@ function learnPlanCopy(
 const FALLBACK_GROUP_ID = 'included';
 const FALLBACK_GROUP_NAME = 'Also included';
 
-/** Job/resume catalog rows — shared billing still carries them for linear-job. */
-export function isJobOffer(offer: BillingOffer): boolean {
-  const haystack = `${offer.id} ${offer.title ?? ''} ${offer.description ?? ''}`.toLowerCase();
-  return offer.grant_key === 'job_applies' || /job|apply|resume|cover.?letter/.test(haystack);
-}
+export { isJobOffer } from '@jobs/lib/billingCatalog';
 
 /** True when a meter/flag belongs on Learn billing & usage (not Jobs/resume). */
 export function isLearnUsageMeter(key: string, serviceId?: string): boolean {
@@ -401,7 +392,7 @@ const LEARN_FEATURE_DESCRIPTIONS: Record<string, string> = {
   depth_rooms:
     'The deep interactive half of Memory House with layered code overlays, facts, causal probes, and standalone comparison solutions. Regular Memory Rooms stay free.',
   video_creatives: 'Script, rehearse, and prepare video creatives on the collaboration board.',
-  auto_apply: 'Use the managed Jobs matching and application tools. The manual Apply Kit is free.',
+  auto_apply: jobsApplyDescription,
   personalization:
     'Progress, notes, drafts, plans, review history, Mistake Journal, mastery calibration, and ML insights sync to every device (or stay on one if you prefer). On Free they save in this browser.',
   premium_content:
@@ -1015,6 +1006,7 @@ export function buildPricingModel(
       runs: resolvePlanAllowance(allowancePlans, id, 'sandbox_runs'),
       traces: resolvePlanAllowance(allowancePlans, id, 'debug_traces'),
       jobApplies: resolvePlanAllowance(allowancePlans, id, 'job_applies'),
+      resumeSlots: resolvePlanAllowance(allowancePlans, id, 'resume_slots'),
       aiRequests: resolvePlanAllowance(allowancePlans, id, 'ai_requests'),
       priceConfirmed: source === 'catalog',
     };

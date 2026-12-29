@@ -527,6 +527,9 @@ describe('PricingPage', () => {
     expect(within(table).getByText('Learning')).toBeTruthy();
     expect(within(table).getByText('Managed AI Apply')).toBeTruthy();
     expect(within(table).getByText('Job search and application tracking')).toBeTruthy();
+    expect(table.textContent).toContain('Free includes 4 active résumés and Pro includes 20.');
+    expect(table.textContent).toContain('five AI Apply browser submissions once per account');
+    expect(table.textContent).toContain('Pro includes 200 monthly credits');
     // Everything authored is free: no paid split of the library, languages or count.
     expect(table.textContent).not.toMatch(
       /\d+ free problems|free problems with|premium (problems|content)|sign in free to save/i,

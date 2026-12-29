@@ -14,20 +14,12 @@ import { ProPerksCard } from '@/surfaces/commerce/billing/usage/ProPerksCard';
 import { ProPerksShowcase } from '@/surfaces/commerce/billing/usage/ProPerksShowcase';
 import { QuotaWarningBanner } from '@/surfaces/commerce/billing/usage/QuotaWarningBanner';
 import { StandingLimitsPanel } from '@/surfaces/commerce/billing/usage/StandingLimitsPanel';
-import { isLearnUsageMeter } from '../catalog/pricingCatalog';
+import { isJobOffer, isLearnUsageMeter } from '../catalog/pricingCatalog';
 import { BillingValueRoiCard } from '../cards/BillingValueRoiCard';
 
 type Props = {
   onBack?: () => void;
 };
-
-function isJobOffer(offer: BillingOffer): boolean {
-  return (
-    offer.grant_key === 'job_applies' ||
-    offer.id.includes('applies') ||
-    offer.id.startsWith('pack_')
-  );
-}
 
 function includeLearnMeter(key: string, def?: EntitlementDef): boolean {
   return isLearnUsageMeter(key, def?.service_id);
