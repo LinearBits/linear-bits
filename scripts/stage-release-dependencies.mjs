@@ -66,7 +66,6 @@ const creatorInputs = {
     'scripts',
     'extensions/tsconfig.base.json',
     'extensions/creators',
-    'extensions/job-companion/package.json',
     'extensions/leetcode/package.json',
   ],
   required: [
@@ -188,12 +187,12 @@ const layouts = {
   ],
   worker: [
     {
-      name: 'linear-browser-extension',
-      paths: ['extensions/job-companion'],
+      name: 'linear-job',
+      paths: ['browser/extensions/job-companion'],
       required: [
-        'extensions/job-companion/ai-apply.js',
-        'extensions/job-companion/ai-apply-page.js',
-        'extensions/job-companion/fill.js',
+        'browser/extensions/job-companion/ai-apply.js',
+        'browser/extensions/job-companion/ai-apply-page.js',
+        'browser/extensions/job-companion/fill.js',
       ],
     },
   ],

@@ -117,7 +117,6 @@ FROM node:24.19.0-bookworm-slim AS creators-build
 WORKDIR /linear-browser-extension
 COPY .release-deps/linear-browser-extension/package.json .release-deps/linear-browser-extension/package-lock.json ./
 COPY .release-deps/linear-browser-extension/extensions/creators/package.json extensions/creators/
-COPY .release-deps/linear-browser-extension/extensions/job-companion/package.json extensions/job-companion/
 COPY .release-deps/linear-browser-extension/extensions/leetcode/package.json extensions/leetcode/
 ARG TARGETARCH
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
