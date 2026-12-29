@@ -20,6 +20,7 @@ import {
   WELCOME_DOCK_SCENE,
 } from './welcomeDockSteps';
 import { WELCOME_DOCK_STEPS, type WelcomeDockStep } from './welcomeDockState';
+import type { LandingRecall } from '../freeRoom';
 import './welcome-dock.css';
 
 /** The problem page has painted by the time a learner reaches a pointing step. */
@@ -154,6 +155,7 @@ function PaceChoices({ value, onChoose }: { value: WhenId | ''; onChoose: (id: W
 export interface WelcomeDockProps {
   step: WelcomeDockStep;
   recall: number | null;
+  landingRecall: LandingRecall | undefined;
   pace: WhenId | '';
   /**
    * Who the finish step talks to: a signed-in `member`, a `guest` who can sign
@@ -169,13 +171,13 @@ export interface WelcomeDockProps {
   onAnswer: (index: number) => void;
   onChoosePace: (id: WhenId) => void;
   onSignIn: () => void;
-  onBrowse: () => void;
-  onMyLearning: () => void;
+  onOpenMap: () => void;
 }
 
 export function WelcomeDock({
   step,
   recall,
+  landingRecall,
   pace,
   account,
   onNext,
@@ -185,8 +187,7 @@ export function WelcomeDock({
   onAnswer,
   onChoosePace,
   onSignIn,
-  onBrowse,
-  onMyLearning,
+  onOpenMap,
 }: WelcomeDockProps) {
   const titleId = useId();
   const bodyId = useId();
@@ -286,6 +287,14 @@ export function WelcomeDock({
                 decoding="async"
               />
             ) : null}
+            {step === 'recall' && landingRecall && (
+              <p className="wdock__body">
+                {landingRecall === 'correct'
+                  ? 'You got the lookup order right.'
+                  : 'Check the matching number before storing the current one.'}{' '}
+                Now picture the cabinet again.
+              </p>
+            )}
             {finishCopy.body.map((line) => (
               <p key={line} className="wdock__body">
                 {line}
@@ -297,26 +306,18 @@ export function WelcomeDock({
           {step === 'pace' ? <PaceChoices value={pace} onChoose={onChoosePace} /> : null}
           {step === 'finish' ? (
             <div className="wdock__actions">
-              {account === 'member' ? (
-                <button tabIndex={0} type="button" className="wdock__btn" onClick={onMyLearning}>
-                  Go to My Learning
+              <button tabIndex={0} type="button" className="wdock__btn" onClick={onOpenMap}>
+                Open learning map
+              </button>
+              {account === 'guest' && (
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className="wdock__btn wdock__btn--ghost"
+                  onClick={onSignIn}
+                >
+                  Sign in free
                 </button>
-              ) : (
-                <>
-                  {account === 'guest' ? (
-                    <button tabIndex={0} type="button" className="wdock__btn" onClick={onSignIn}>
-                      Sign in free
-                    </button>
-                  ) : null}
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className="wdock__btn wdock__btn--ghost"
-                    onClick={onBrowse}
-                  >
-                    Browse the library
-                  </button>
-                </>
               )}
             </div>
           ) : null}
@@ -347,8 +348,26 @@ export function WelcomeDock({
                 Back
               </button>
               {step === 'finish' ? null : (
-                <button tabIndex={0} type="button" className="wdock__btn" onClick={onNext}>
-                  {step === 'pace' && pace === '' ? 'Skip' : 'Next'}
+                <button
+                  tabIndex={0}
+                  type="button"
+                  className={
+                    step === 'recall' && (recall !== null || landingRecall)
+                      ? 'wdock__btn wdock__btn--ghost'
+                      : 'wdock__btn'
+                  }
+                  onClick={onNext}
+                >
+                  {step === 'recall' && (recall !== null || landingRecall)
+                    ? 'Set study pace'
+                    : step === 'pace' && pace === ''
+                      ? 'Skip'
+                      : 'Next'}
+                </button>
+              )}
+              {step === 'recall' && (recall !== null || landingRecall) && (
+                <button type="button" className="wdock__btn" onClick={onOpenMap}>
+                  Open learning map
                 </button>
               )}
             </>

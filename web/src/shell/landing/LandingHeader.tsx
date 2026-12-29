@@ -79,7 +79,7 @@ function primaryGuestAction(
     }
     return { label: 'Explore modules', href: '/erp/product' };
   }
-  return { label: 'Start learning free', href: '/learn/studio?item=two-sum-sorted' };
+  return { label: 'Start learning free', href: '/home#recall' };
 }
 
 function suiteEntriesFor(pillar: LandingPillar): readonly HeaderNavEntry[] {
@@ -182,7 +182,7 @@ function navEntriesFor(
     },
     {
       id: 'tech',
-      label: 'Tech Prep',
+      label: 'Encyclopedia',
       href: '/learn/tech',
       icon: CpuIcon,
       visible: viewer.canOpenTech,

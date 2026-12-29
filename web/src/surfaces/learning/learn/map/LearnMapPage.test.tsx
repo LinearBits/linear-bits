@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { pushAppUrl, replaceAppUrl } from '@/lib/navigation/appRoute';
+import { readMapRootView } from '@/lib/navigation/learnMapRoute';
+import { useAppSearch } from '@/lib/navigation/useAppLocation';
 
 const experimentsAccess = vi.hoisted(() => ({ enabled: true }));
 const billingHold = vi.hoisted(() => ({ signedIn: false, unread: false }));
@@ -31,9 +33,7 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', async () => {
   };
 });
 const requestDataStructureTopicIntro = vi.hoisted(() => vi.fn());
-const atlasProps = vi.hoisted(() =>
-  vi.fn((_props: { labs?: unknown; initialView?: string }) => undefined),
-);
+const atlasProps = vi.hoisted(() => vi.fn((_props: { labs?: unknown }) => undefined));
 
 const catalogCourses = vi.hoisted(() => ({ withGreedy: false, withPatterns: false }));
 vi.mock('@/content/catalogLive', () => ({
@@ -73,15 +73,12 @@ vi.mock('@/store/workspace', () => {
   };
 });
 vi.mock('./CourseAtlas', () => ({
-  CourseAtlas: (props: {
-    labs?: unknown;
-    initialView?: string;
-    onOpenCourse: (id: string) => void;
-  }) => {
+  CourseAtlas: (props: { labs?: unknown; onOpenCourse: (id: string) => void }) => {
+    useAppSearch();
     atlasProps(props);
     return (
       <>
-        <div data-testid="map-scope">{`atlas:${props.initialView ?? 'courses'}`}</div>
+        <div data-testid="map-scope">{`atlas:${readMapRootView()}`}</div>
         <button
           tabIndex={0}
           type="button"

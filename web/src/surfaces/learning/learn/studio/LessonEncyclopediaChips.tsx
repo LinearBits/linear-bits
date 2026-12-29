@@ -1,13 +1,10 @@
 import { useMemo } from 'react';
 import { LibraryIcon } from 'lucide-react';
-import type { EncyclopediaEntryName } from '@/content/encyclopediaLessonLinks';
+import { useLessonEncyclopediaEntries } from '@/hooks/useLessonEncyclopediaEntries';
 import { useLiveTechSkills } from '@/content/techSkillsLive';
 import { navigateToAppUrl, pagePath } from '@/lib/navigation/appRoute';
 import { cn } from '@/lib/utils/cn';
-import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { TechSkillHoverTrigger } from '@/components/shared/TechSkillHoverCard';
-
-const NO_ENTRIES: readonly EncyclopediaEntryName[] = [];
 
 /**
  * The Tech Encyclopedia entries that link to this lesson. The link table and
@@ -27,21 +24,7 @@ export function LessonEncyclopediaChips({
     () => new Map(liveSkills.map((skill) => [skill.id, skill])),
     [liveSkills],
   );
-  const entriesQuery = useMemo(
-    () =>
-      accountQuery<readonly EncyclopediaEntryName[]>(
-        ['learning', 'lesson-encyclopedia-chips', lessonId],
-        () =>
-          import('@/content/encyclopediaLessonLinks')
-            .then(({ encyclopediaEntriesForLesson }) => encyclopediaEntriesForLesson(lessonId))
-            // An optional row: when the encyclopedia cannot load, the lesson simply omits it.
-            .catch(() => NO_ENTRIES),
-        { staleTime: Infinity },
-      ),
-    [lessonId],
-  );
-  const entriesResult = useAccountQuery(entriesQuery);
-  const entries = entriesResult.data ?? NO_ENTRIES;
+  const entries = useLessonEncyclopediaEntries(lessonId);
   if (!entries.length) return null;
   return (
     <nav

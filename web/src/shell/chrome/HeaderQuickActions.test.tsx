@@ -102,6 +102,7 @@ describe('HeaderQuickActions', () => {
     expect(screen.queryByRole('button', { name: /Surprise me/ })).toBeNull();
 
     await openStartMenu();
+    expect(screen.queryByRole('menuitem', { name: /Review/ })).toBeNull();
     fireEvent.click(screen.getByRole('menuitem', { name: /Swipe/ }));
     expect(openSwipe).toHaveBeenCalledOnce();
     expect(screen.queryByRole('menu')).toBeNull();

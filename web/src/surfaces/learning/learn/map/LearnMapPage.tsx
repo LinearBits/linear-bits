@@ -26,12 +26,7 @@ import { IssueTrackCredentialButton } from './IssueTrackCredentialButton';
 import { AddToBoardButton } from '@/components/shared/surfaceSlots';
 import { OrbitButton } from '@/surfaces/learning/learn/orbit/OrbitButton';
 import type { MapCardData, MapCardFlowNode, MapGraph } from '@/domain/learn/mapTypes';
-import {
-  readMapChapterId,
-  readMapCourseId,
-  readMapRootView,
-  type MapRootView,
-} from '@/lib/navigation/learnMapRoute';
+import { readMapChapterId, readMapCourseId } from '@/lib/navigation/learnMapRoute';
 import { isExperimentsEnabled } from '@/lib/featureFlags/experimentsAccess';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { ensureLearnStudioCssLoaded } from '@/styles/ensureWorkspaceCss';
@@ -151,7 +146,6 @@ export function LearnMapPage() {
         : courseMapAccessLine(priceSheet);
   const [courseId, setCourseId] = useState<string | null | undefined>(readMapCourseId);
   const [chapterId, setChapterId] = useState(readMapChapterId);
-  const [rootView, setRootView] = useState<MapRootView>(readMapRootView);
   const tracks = useContentTracks();
   const { categories } = useLiveTaxonomy();
   const labs = useDevAtlasLabs(courseId === null && isExperimentsEnabled(runtime));
@@ -262,7 +256,6 @@ export function LearnMapPage() {
       returningToAtlas.current = false;
       setCourseId(readMapCourseId());
       setChapterId(readMapChapterId());
-      setRootView(readMapRootView());
     };
     window.addEventListener('popstate', sync);
     const unsubscribe = subscribeAppUrl(sync);
@@ -278,6 +271,10 @@ export function LearnMapPage() {
       const params = new URLSearchParams(location.search);
       params.delete('chapter');
       params.delete('view');
+      params.delete('topic');
+      params.delete('graph');
+      params.delete('recall');
+      params.delete('recallResult');
       if (targetChapter) params.set('chapter', targetChapter);
       const search = params.size ? `?${params}` : '';
       const depth: unknown = history.state?.[ATLAS_DEPTH];
@@ -445,14 +442,6 @@ export function LearnMapPage() {
     </span>
   ) : null;
 
-  const selectRootView = useCallback((next: MapRootView) => {
-    setRootView(next);
-    const url = new URL(location.href);
-    if (next === 'courses') url.searchParams.delete('view');
-    else url.searchParams.set('view', next);
-    replaceAppUrl(`${url.pathname}${url.search}${url.hash}`);
-  }, []);
-
   if (missingCourse) {
     return <NotFoundPanel message="This course map does not exist." />;
   }
@@ -511,9 +500,7 @@ export function LearnMapPage() {
           <CourseAtlas
             courses={catalog.courses}
             inputs={inputs}
-            initialView={rootView}
             labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
-            onViewChange={selectRootView}
             onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
             onOpenItem={onOpenItem}
             onOpenProblem={(itemId) => openProblem(itemId, { returnToLibrary: false })}

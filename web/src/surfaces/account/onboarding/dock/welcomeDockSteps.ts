@@ -67,9 +67,7 @@ export const WELCOME_DOCK_COPY: Readonly<Record<WelcomeDockStep, WelcomeDockCopy
   finish: {
     kicker: 'That’s the room',
     title: 'Keep what you just did',
-    body: [
-      'Sign in free and what you did here as a guest moves into your account. Or keep exploring: the library has the rest.',
-    ],
+    body: ['Explore the learning map as a guest or sign in free to keep your bookmarks and tags.'],
     anchor: null,
   },
 };
@@ -77,13 +75,13 @@ export const WELCOME_DOCK_COPY: Readonly<Record<WelcomeDockStep, WelcomeDockCopy
 /** Finish copy for a learner who is already signed in. */
 export const WELCOME_DOCK_FINISH_MEMBER: Pick<WelcomeDockCopy, 'title' | 'body'> = {
   title: 'You’re set',
-  body: ['My Learning picks up from here: what to work on today and what is due for review.'],
+  body: ['Choose a topic on the learning map or revisit a pattern due for review.'],
 };
 
 /** Finish copy while accounts are settling or unreachable: no sign-in to offer. */
 export const WELCOME_DOCK_FINISH_NO_ACCOUNT: Pick<WelcomeDockCopy, 'title' | 'body'> = {
   title: 'That’s the tour',
-  body: ['Keep exploring: the library has the rest.'],
+  body: ['Choose your next topic on the learning map.'],
 };
 
 /** The scene the remember step shows beside its copy. */

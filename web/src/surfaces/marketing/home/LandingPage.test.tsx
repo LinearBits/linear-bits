@@ -4,6 +4,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
+import { takeWelcomeDockRequest } from '@/surfaces/account/onboarding/freeRoom';
+import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { HOME_HREFS } from './homeContent';
 
 const navMocks = vi.hoisted(() => ({
@@ -123,6 +125,22 @@ describe('Level 2 Learn LandingPage (/home)', () => {
     // Retired essay guide links are gone
     expect(screen.queryByRole('link', { name: /Why you forget/i })).toBeNull();
     expect(screen.queryByRole('link', { name: /Anki vs/i })).toBeNull();
+  });
+
+  it('hands off only the Two Sum answer and offers a timed mock to guests', () => {
+    const runtime = { current: null as ReturnType<typeof useAppRuntime> | null };
+    function Landing() {
+      runtime.current = useAppRuntime();
+      return <LandingPage />;
+    }
+    render(<Landing />);
+    expect(screen.getByText(/up to 4 problems .* 70 minutes/i)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Trace the solution' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Test your recall' }));
+    fireEvent.click(screen.getByRole('button', { name: /Store seen/ }));
+    fireEvent.click(screen.getByRole('link', { name: /Try the next question/ }));
+    expect(takeWelcomeDockRequest(runtime.current!)).toBe('wrong');
+    expect(takeWelcomeDockRequest(runtime.current!)).toBeNull();
   });
 
   it('hides guest copy, FAQ, and pricing sales pitch for signed-in Pro learners', () => {

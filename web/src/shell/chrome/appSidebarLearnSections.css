@@ -64,7 +64,7 @@
 }
 
 .app-sidebar--embedded .app-sidebar__group {
-  margin-block-start: 0.5rem;
+  margin-block-start: 0.25rem;
 }
 
 .app-sidebar--embedded :is(.app-sidebar__group-head, .app-sidebar__group-btn) {
@@ -100,18 +100,39 @@
 
 .app-sidebar--embedded .app-sidebar__continue {
   min-block-size: var(--sb-row-h);
-  border-color: var(--border);
+  padding-block: 0;
+  margin-bottom: 0.125rem;
+  border-color: var(--tint-emerald-line);
   border-radius: var(--sb-radius);
-  background: var(--surface);
+  background: var(--tint-emerald-bg);
+  font-size: var(--studio-nav-font);
   box-shadow: none;
 }
 
 .app-sidebar--embedded .app-sidebar__continue:hover {
-  background: var(--sb-hover);
+  background: var(--tint-emerald-line);
 }
 
-.app-sidebar--embedded .app-sidebar__continue-dot {
-  box-shadow: none;
+.app-sidebar--embedded .app-sidebar__continue-icon-wrap {
+  width: var(--sb-icon);
+  height: var(--sb-icon);
+  background: transparent;
+  border: 0;
+  color: var(--tint-emerald);
+}
+
+.app-sidebar--embedded .app-sidebar__reviews [data-due='true'] {
+  color: var(--tint-violet);
+  background: var(--tint-violet-bg);
+}
+
+.app-sidebar--embedded .app-sidebar__reviews [data-due='true']:hover {
+  background: var(--tint-violet-line);
+}
+
+.app-sidebar--embedded .app-sidebar__reviews [data-due='true'] .app-sidebar__badge {
+  color: var(--surface);
+  background: var(--tint-violet);
 }
 
 @media (max-width: 767px), (pointer: coarse) {

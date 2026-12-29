@@ -33,6 +33,7 @@ export function HeaderQuickButton({ action }: { action: HeaderQuickAction }) {
   );
   const shared = {
     className: 'app-header-quick__btn',
+    'data-action': action.id,
     'data-rank': rank,
     'aria-label': name,
     title: name,

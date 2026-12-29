@@ -16,6 +16,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { track, type AnalyticsParams } from '@/lib/analytics/track';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
+import { recallMapPath } from '@/lib/navigation/learnMapRoute';
 import type { AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { pingActivity } from '@/platform/api/learningActivityApi';
@@ -95,12 +96,17 @@ function handFocusBack(): void {
 }
 
 function samePosition(a: WelcomeDockState, b: WelcomeDockState): boolean {
-  return a.status === b.status && a.step === b.step && a.recall === b.recall;
+  return (
+    a.status === b.status &&
+    a.step === b.step &&
+    a.recall === b.recall &&
+    a.landingRecall === b.landingRecall
+  );
 }
 
 export function WelcomeDockHost() {
   const runtime = useAppRuntime();
-  const { route, hubPage, problemFocused, activeItemId, enterBrowse, enterLearn } =
+  const { route, hubPage, problemFocused, activeItemId, navigateToAppUrl, enterCourseMap } =
     useWorkspaceNavigation();
   const onFreeRoom =
     tourSurfaceOf({ route, hubPage, problemFocused }) === 'problem' &&
@@ -115,9 +121,14 @@ export function WelcomeDockHost() {
 
   useEffect(() => {
     if (!onFreeRoom) return;
-    if (takeWelcomeDockRequest(runtime)) {
-      writeWelcomeDockState(runtime, FRESH_WELCOME_DOCK);
-      setRun((current) => ({ id: (current?.id ?? 0) + 1, state: FRESH_WELCOME_DOCK }));
+    const request = takeWelcomeDockRequest(runtime);
+    if (request) {
+      const state: WelcomeDockState =
+        request === 'direct'
+          ? FRESH_WELCOME_DOCK
+          : { ...FRESH_WELCOME_DOCK, step: 'recall', landingRecall: request };
+      writeWelcomeDockState(runtime, state);
+      setRun((current) => ({ id: (current?.id ?? 0) + 1, state }));
       return;
     }
     const saved = readWelcomeDockState(runtime);
@@ -194,12 +205,13 @@ export function WelcomeDockHost() {
 
   /* ── the finish, like `/start#done` ───────────────────────────────── */
   useEffect(() => {
-    if (!visible || step !== 'finish') return;
+    if (!onFreeRoom || (!visible && run?.state.status !== 'finished')) return;
+    if (step !== 'finish' && run?.state.status !== 'finished') return;
     writeStorageText(STORAGE_KEYS.LEARN_WELCOME_DISMISSED, '1');
     if (!isOnboardingCompleted({ durableOnly: canSavePersonalization })) {
       markOnboardingCompleted(canSavePersonalization);
     }
-  }, [visible, step, canSavePersonalization]);
+  }, [onFreeRoom, visible, step, canSavePersonalization, run?.state.status]);
 
   const goTo = useCallback(
     (delta: 1 | -1) => {
@@ -213,7 +225,7 @@ export function WelcomeDockHost() {
   const end = useCallback(
     (status: 'closed' | 'finished') => {
       const current = runRef.current?.state;
-      if (!current || !update({ status })) return;
+      if (!current || !update({ status })) return false;
       if (status === 'closed') {
         track('onboarding_skip', {
           step: WELCOME_DOCK_ANALYTICS_STEP[current.step],
@@ -221,6 +233,7 @@ export function WelcomeDockHost() {
         });
       }
       handFocusBack();
+      return true;
     },
     [update],
   );
@@ -275,15 +288,18 @@ export function WelcomeDockHost() {
     });
   }, [auth]);
 
-  const browse = useCallback(() => {
-    end('finished');
-    enterBrowse();
-  }, [end, enterBrowse]);
-
-  const myLearning = useCallback(() => {
-    end('finished');
-    enterLearn();
-  }, [end, enterLearn]);
+  const openMap = useCallback(() => {
+    const current = runRef.current?.state;
+    if (!current || !end('finished')) return;
+    const result =
+      current.recall === null
+        ? current.landingRecall
+        : current.recall === WELCOME_DOCK_RECALL.answer
+          ? 'correct'
+          : 'wrong';
+    if (result) navigateToAppUrl(recallMapPath(FREE_ROOM_ITEM_ID, result));
+    else enterCourseMap();
+  }, [end, enterCourseMap, navigateToAppUrl]);
 
   if (!visible || !run) return null;
 
@@ -292,6 +308,7 @@ export function WelcomeDockHost() {
       key={run.id}
       step={step}
       recall={recall}
+      landingRecall={run.state.landingRecall}
       pace={pace}
       account={account}
       onNext={() => goTo(1)}
@@ -301,8 +318,7 @@ export function WelcomeDockHost() {
       onAnswer={answer}
       onChoosePace={choosePace}
       onSignIn={signIn}
-      onBrowse={browse}
-      onMyLearning={myLearning}
+      onOpenMap={openMap}
     />
   );
 }

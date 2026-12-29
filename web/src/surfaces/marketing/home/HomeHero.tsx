@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import {
   ArrowRightIcon,
   BrainIcon,
@@ -11,189 +11,21 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
-import { FREE_ROOM_HREF } from '@/surfaces/account/onboarding/freeRoom';
+import { track } from '@/lib/analytics/track';
+import { FREE_ROOM_HREF, type LandingRecall } from '@/surfaces/account/onboarding/freeRoom';
 import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
 import { LandingFeedbackBadge, LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
 import { HERO_COPY, type HeroVariant } from './heroCopy';
 import { HOME_HREFS } from './homeContent';
+import { DEMO_PATTERNS } from './homeHeroPatterns';
 
 type StageStep = 'anchor' | 'trace' | 'recall';
-
-interface DemoStepFrame {
-  label: string;
-  cells: readonly string[];
-  activeIdx: number;
-  stateSummary: string;
-}
-
-interface HeroPatternDemo {
-  id: 'two-sum' | 'bfs' | 'two-ptr';
-  tabLabel: string;
-  patternTag: string;
-  roomTitle: string;
-  image: string;
-  imageAlt: string;
-  constraintQuestion: string;
-  invariantRule: string;
-  traceFrames: readonly DemoStepFrame[];
-  codeLines: readonly string[];
-  invariantLineIndex: number;
-  recallOptions: readonly { label: string; correct: boolean; feedback: string }[];
-  roomHref: string;
-}
-
-const DEMO_PATTERNS: readonly HeroPatternDemo[] = [
-  {
-    id: 'two-sum',
-    tabLabel: 'Two Sum',
-    patternTag: 'Hash map',
-    roomTitle: 'The Shared Cabinet',
-    image: '/assets/landing/two-sum-cabinet-720.webp',
-    imageAlt: 'A cabinet with labeled drawers for numbers you have already seen',
-    constraintQuestion: 'How can you find a pair in one pass without reusing an index?',
-    invariantRule:
-      'Think of the cabinet as a hash map. For each x, look up target − x before storing x and its index.',
-    traceFrames: [
-      {
-        label: 'Index 0 · Store 2',
-        cells: ['[2]', '7', '11', '15'],
-        activeIdx: 0,
-        stateSummary: '9 − 2 = 7. Not in the cabinet yet, so file 2 at index 0.',
-      },
-      {
-        label: 'Index 1 · Check 7',
-        cells: ['2', '[7]', '11', '15'],
-        activeIdx: 1,
-        stateSummary: '9 − 7 = 2. Found index 0 in the cabinet! Return [0, 1].',
-      },
-    ],
-    codeLines: [
-      'def two_sum(nums: list[int], target: int) -> list[int]:',
-      '    seen: dict[int, int] = {}',
-      '    for i, x in enumerate(nums):',
-      '        need = target - x',
-      '        if need in seen:',
-      '            return [seen[need], i]',
-      '        seen[x] = i',
-    ],
-    invariantLineIndex: 3,
-    recallOptions: [
-      {
-        label: 'Check (target - x) in seen first',
-        correct: true,
-        feedback: 'Correct — looking up before filing guarantees distinct indices.',
-      },
-      {
-        label: 'Store seen[x] = i first',
-        correct: false,
-        feedback: 'Try again — storing first could match x with itself when 2x = target.',
-      },
-    ],
-    roomHref: HOME_HREFS.roomForFreeProblem,
-  },
-  {
-    id: 'bfs',
-    tabLabel: 'Level order',
-    patternTag: 'BFS',
-    roomTitle: 'Gigabyte’s Ripples',
-    image: '/assets/landing/hero-bfs-gigabyte.jpg',
-    imageAlt: 'Ripples spread outward, one ring for each level of the tree',
-    constraintQuestion: 'How do you visit exactly one level of a tree at a time?',
-    invariantRule:
-      'Snapshot len(q) at the start of each level and pop only that many nodes so children wait for the next ring.',
-    traceFrames: [
-      {
-        label: 'Level 0 · Root 3',
-        cells: ['[3]', '9', '20', '15'],
-        activeIdx: 0,
-        stateSummary: 'Queue size 1 → visit 3 and enqueue children 9 and 20.',
-      },
-      {
-        label: 'Level 1 · Ring [9, 20]',
-        cells: ['3', '[9]', '[20]', '15'],
-        activeIdx: 2,
-        stateSummary: 'Queue size 2 → process both, leaving 15 for level 2.',
-      },
-    ],
-    codeLines: [
-      'def level_order(root):',
-      '    q, levels = deque([root]), []',
-      '    while q:',
-      '        size = len(q)',
-      '        level = [pop_and_enqueue(q) for _ in range(size)]',
-      '        levels.append(level)',
-      '    return levels',
-    ],
-    invariantLineIndex: 3,
-    recallOptions: [
-      {
-        label: 'Snapshot size = len(q) before looping',
-        correct: true,
-        feedback: 'Correct — fixing size keeps newly enqueued children in the next level.',
-      },
-      {
-        label: 'Loop while q without capturing size',
-        correct: false,
-        feedback: 'Try again — without a level boundary, children mix into the current level.',
-      },
-    ],
-    roomHref: HOME_HREFS.rooms,
-  },
-  {
-    id: 'two-ptr',
-    tabLabel: 'Two Sum II',
-    patternTag: 'Two pointers',
-    roomTitle: 'The Caliper Bench',
-    image: '/assets/landing/two-sum-sorted-room-800.webp',
-    imageAlt: 'Two calipers move inward from opposite ends of a sorted row',
-    constraintQuestion: 'Which pointer should move when the current sum is too high?',
-    invariantRule:
-      'Because the array is sorted, move right inward to lower the sum or left inward to raise it.',
-    traceFrames: [
-      {
-        label: 'L=0, R=3 · 2 + 15 = 17',
-        cells: ['L:2', '7', '11', 'R:15'],
-        activeIdx: 3,
-        stateSummary: '17 > 9 → slide the right caliper left.',
-      },
-      {
-        label: 'L=0, R=1 · 2 + 7 = 9',
-        cells: ['L:2', 'R:7', '11', '15'],
-        activeIdx: 1,
-        stateSummary: 'Exact match! Return 1-indexed [1, 2].',
-      },
-    ],
-    codeLines: [
-      'def two_sum_sorted(nums: list[int], target: int) -> list[int]:',
-      '    left, right = 0, len(nums) - 1',
-      '    while left < right:',
-      '        total = nums[left] + nums[right]',
-      '        if total == target: return [left + 1, right + 1]',
-      '        if total < target: left += 1',
-      '        else: right -= 1',
-    ],
-    invariantLineIndex: 5,
-    recallOptions: [
-      {
-        label: 'Decrement right when total > target',
-        correct: true,
-        feedback: 'Correct — moving right inward decreases the sum deterministically.',
-      },
-      {
-        label: 'Increment left when total > target',
-        correct: false,
-        feedback: 'Try again — moving left right on a sorted array makes the sum even larger.',
-      },
-    ],
-    roomHref: HOME_HREFS.rooms,
-  },
-];
 
 export interface HomeHeroProps {
   readonly variant: HeroVariant;
   readonly viewer: LandingViewerState;
-  readonly onStartFreeRoom: () => void;
+  readonly onStartFreeRoom: (result?: LandingRecall) => void;
   readonly onContinue: () => void;
   readonly onBrowse: () => void;
   readonly onExploreCity?: () => void;
@@ -215,14 +47,43 @@ export function HomeHero({
   const [traceIdx, setTraceIdx] = useState(0);
   const [recallMasked, setRecallMasked] = useState(true);
   const [recallPick, setRecallPick] = useState<number | null>(null);
+  const demoStarted = useRef(false);
+  const verdictReported = useRef(false);
 
   const activePattern = DEMO_PATTERNS[patternIdx] ?? DEMO_PATTERNS[0]!;
   const activeFrame = activePattern.traceFrames[traceIdx] ?? activePattern.traceFrames[0]!;
   const pickedOption = recallPick !== null ? activePattern.recallOptions[recallPick] : null;
+  const result =
+    activePattern.id === 'two-sum' && pickedOption
+      ? pickedOption.correct
+        ? 'correct'
+        : 'wrong'
+      : undefined;
+
+  const showStep = (step: StageStep) => {
+    if (!demoStarted.current && step !== 'anchor') {
+      demoStarted.current = true;
+      track('hero_demo_start', { surface: 'landing', variant });
+    }
+    setStageStep(step);
+  };
+
+  const answer = (index: number) => {
+    setRecallPick(index);
+    if (verdictReported.current) return;
+    verdictReported.current = true;
+    track('hero_demo_verdict', {
+      surface: 'landing',
+      variant,
+      outcome: activePattern.recallOptions[index]?.correct ? 'correct' : 'wrong',
+    });
+  };
 
   const selectPattern = (index: number) => {
     setPatternIdx(index);
     setTraceIdx(0);
+    setStageStep('anchor');
+    setRecallMasked(true);
     setRecallPick(null);
   };
 
@@ -276,16 +137,13 @@ export function HomeHero({
                 <LandingLink href="/learn/map" className="lb-btn lb-btn--ghost">
                   Browse Courses
                 </LandingLink>
-                <LandingLink href={viewer.animationHref} className="lb-btn lb-btn--subtle">
-                  Animation Hub →
-                </LandingLink>
               </>
             ) : (
               <>
                 <LandingLink
                   href={FREE_ROOM_HREF}
-                  onClick={onStartFreeRoom}
-                  className="lb-btn lb-btn--primary"
+                  onClick={() => onStartFreeRoom(result)}
+                  className="lb-btn lb-btn--ghost"
                 >
                   <span>{PRIMARY_CTA}</span>
                   <ArrowRightIcon className="size-4" aria-hidden="true" />
@@ -294,7 +152,7 @@ export function HomeHero({
                   <LandingLink
                     href={HOME_HREFS.city}
                     onClick={onExploreCity}
-                    className="lb-btn lb-btn--ghost"
+                    className="lb-btn lb-btn--subtle"
                   >
                     <SparklesIcon className="size-4" aria-hidden="true" />
                     <span>Explore BigO City</span>
@@ -319,7 +177,7 @@ export function HomeHero({
         </div>
 
         {/* Interactive Memorize -> Animate -> Recall stage with live feedback */}
-        <div className="lb-stage" aria-label="Try a coding pattern">
+        <div id="recall" tabIndex={-1} className="lb-stage" aria-label="Try a coding pattern">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-muted bg-surface-75 px-3.5 py-2.5">
             <div
               className="flex flex-wrap gap-1"
@@ -367,7 +225,7 @@ export function HomeHero({
                     key={step.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setStageStep(step.id)}
+                    onClick={() => showStep(step.id)}
                     className={cn(
                       'inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
                       active
@@ -416,10 +274,10 @@ export function HomeHero({
                   >
                     {activePattern.patternTag}
                   </p>
-                  <p className="text-xs font-semibold text-foreground">
+                  <p className="text-sm font-semibold text-foreground">
                     {activePattern.constraintQuestion}
                   </p>
-                  <p className="text-xs leading-relaxed text-foreground-light">
+                  <p className="text-sm leading-relaxed text-foreground-light">
                     {activePattern.invariantRule}
                   </p>
                 </div>
@@ -459,9 +317,9 @@ export function HomeHero({
                       key={`${cell}-${idx}`}
                       role="listitem"
                       className={cn(
-                        'flex-1 rounded-md border py-2 text-center font-mono text-xs font-semibold',
+                        'flex-1 rounded-md border py-2 text-center font-mono text-sm font-semibold motion-safe:transition-colors',
                         idx === activeFrame.activeIdx
-                          ? 'border-border-brand bg-surface-100 text-foreground'
+                          ? 'border-border-brand bg-[var(--lp-accent-soft)] text-accent'
                           : 'border-border-muted bg-studio text-foreground-light',
                       )}
                     >
@@ -469,12 +327,17 @@ export function HomeHero({
                     </span>
                   ))}
                 </div>
-                <p className="text-xs text-foreground-light">{activeFrame.stateSummary}</p>
+                <p className="text-sm text-foreground-light" role="status">
+                  {activeFrame.stateSummary}
+                </p>
               </div>
             )}
 
             {stageStep === 'recall' && (
               <div className="space-y-2.5">
+                <p className="text-sm font-semibold text-foreground">
+                  {activePattern.recallQuestion}
+                </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {activePattern.recallOptions.map((opt, idx) => (
                     <button
@@ -482,7 +345,7 @@ export function HomeHero({
                       key={opt.label}
                       type="button"
                       aria-pressed={recallPick === idx}
-                      onClick={() => setRecallPick(idx)}
+                      onClick={() => answer(idx)}
                       className={cn(
                         'rounded-lg border px-3 py-2 text-left text-xs font-medium transition-colors',
                         recallPick === idx
@@ -551,16 +414,34 @@ export function HomeHero({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-muted pt-2.5 text-xs">
-              <span className="text-foreground-lighter">
-                Try Room → Trace → Recall for immediate feedback
-              </span>
-              <LandingLink
-                href={activePattern.roomHref}
-                className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
-              >
-                {activePattern.id === 'two-sum' ? 'Open the Two Sum room' : 'Browse Memory Rooms'}
-                <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-              </LandingLink>
+              {stageStep !== 'recall' ? (
+                <button
+                  type="button"
+                  className="lb-btn lb-btn--primary lb-btn--sm"
+                  onClick={() => showStep(stageStep === 'anchor' ? 'trace' : 'recall')}
+                >
+                  {stageStep === 'anchor' ? 'Trace the solution' : 'Test your recall'}
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </button>
+              ) : result ? (
+                <LandingLink
+                  href={FREE_ROOM_HREF}
+                  onClick={() => onStartFreeRoom(result)}
+                  className="lb-btn lb-btn--primary lb-btn--sm"
+                >
+                  Try the next question
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </LandingLink>
+              ) : null}
+              {viewer.canOpenMemoryRooms && (
+                <LandingLink
+                  href={activePattern.roomHref}
+                  className="inline-flex items-center gap-1 font-semibold text-accent hover:underline"
+                >
+                  {activePattern.id === 'two-sum' ? 'Open the Two Sum room' : 'Browse Memory Rooms'}
+                  <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+                </LandingLink>
+              )}
             </div>
           </div>
         </div>

@@ -969,7 +969,7 @@
     background: var(--surface-100, var(--surface));
   }
 
-  .course-atlas__layout[data-mobile-pane='map'] .atlas-rail {
+  .course-atlas__layout[data-mobile-pane='map']:not([data-overview='true']) .atlas-rail {
     display: none;
   }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ArrowRightIcon,
   ChevronDownIcon,
@@ -16,7 +16,9 @@ import type { AtlasLabDef } from '@/domain/learn/courseGraphModel';
 import type { GraphInputs } from '@/domain/learn/mapTypes';
 import { ROADMAP_NODE_SPECS } from '@/domain/learn/skillRoadmap';
 import { packTrackSections } from '@/lib/extensions/packTrackSections';
-import type { MapRootView } from '@/lib/navigation/learnMapRoute';
+import { readMapRootView, selectMapRootView } from '@/lib/navigation/learnMapRoute';
+import { useAppSearch } from '@/lib/navigation/useAppLocation';
+import { track } from '@/lib/analytics/track';
 import { countLabel } from '@/lib/utils/plural';
 import { useLearningStateResolver } from '@/store/study';
 import {
@@ -30,12 +32,12 @@ import {
   summarizeCourse,
   type CourseQuery,
   type CourseStateFilter,
-  type CourseSummary,
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { useCourseSearch } from '@/surfaces/learning/learn/courses/CourseSearch';
 import { StatePill } from '@/surfaces/learning/learn/courses/courseVisuals';
 import { useLastActivity } from '@/surfaces/learning/learn/courses/useLastActivity';
 import { CourseAtlasRail, DSA_ROADMAP_ID, PATTERN_FLOWCHART_ID } from './CourseAtlasRail';
+import { AtlasOverview, AtlasPreview, stepActionLabel } from './AtlasOverview';
 import { CourseChapterMap } from './CourseChapterMap';
 import { PatternFlowchartView } from './PatternFlowchartView';
 import { SkillRoadmapView } from './SkillRoadmapView';
@@ -67,40 +69,24 @@ function matchesTerms(terms: readonly string[], query: string): boolean {
   return terms.some((term) => term.includes(clean));
 }
 
-function stepActionLabel(course: CourseSummary, isReview: boolean): string {
-  if (isReview) return 'Review';
-  if (course.state === 'not-started') return 'Start';
-  if (course.state === 'completed') return 'Revisit';
-  return 'Resume';
-}
-
 export interface CourseAtlasProps {
   courses: readonly Course[];
   inputs: GraphInputs;
   /** Optional plan/access note when rendered without an outer WorkspacePageHeader. */
   accessLine?: string;
-  initialView: MapRootView;
   labs?: readonly AtlasLabDef[];
-  onViewChange?: (next: MapRootView) => void;
   onOpenCourse: (courseId: string, chapterId?: string) => void;
   onOpenItem: (itemId: string, courseId: string) => void;
   onOpenProblem: (itemId: string) => void;
   onOpenLab?: (labId: string) => void;
 }
 
-/**
- * Unified Master-Detail Course Atlas:
- * - Left rail: calm, scannable catalog of every course plus DSA Skill Map & Pattern Flowchart.
- * - Right stage: slim contextual Resume/Start bar + interactive map (prerequisite DAG for DSA
- *   tracks, connected chapter progression map for structured courses, or Pattern Flowchart).
- */
+/** The same catalog expands into a grid for browsing and a rail for exploring a path. */
 export function CourseAtlas({
   courses,
   inputs,
   accessLine = '',
-  initialView,
   labs = [],
-  onViewChange,
   onOpenCourse,
   onOpenItem,
   onOpenProblem,
@@ -114,18 +100,12 @@ export function CourseAtlas({
   const searchControls = useCourseSearch();
 
   const [query, setQuery] = useState<CourseQuery>({ text: '', state: 'all', format: 'all' });
-  const [manualSelection, setManualSelection] = useState<string | null>(() => {
-    if (initialView === 'flowchart') return PATTERN_FLOWCHART_ID;
-    if (initialView === 'roadmap') return DSA_ROADMAP_ID;
-    return null;
-  });
+  const search = useAppSearch();
+  const initialView = readMapRootView();
+  const params = new URLSearchParams(search);
+  const topic = params.get('topic');
   const [mobilePane, setMobilePane] = useState<'map' | 'catalog'>('map');
   const [roadmapTargetNodeId, setRoadmapTargetNodeId] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (initialView === 'flowchart') setManualSelection(PATTERN_FLOWCHART_ID);
-    else if (initialView === 'roadmap') setManualSelection(DSA_ROADMAP_ID);
-  }, [initialView]);
 
   const coursesById = useMemo(() => new Map(courses.map((c) => [c.id, c])), [courses]);
 
@@ -139,7 +119,13 @@ export function CourseAtlas({
     [topicSummaries, tracks, categories, courses],
   );
   const summaries = useMemo(() => shelves.flatMap((section) => section.courses), [shelves]);
-  const summaryById = useMemo(() => new Map(summaries.map((c) => [c.id, c])), [summaries]);
+  const summaryById = useMemo(() => {
+    const result = new Map(summaries.map((course) => [course.id, course]));
+    for (const summary of topicSummaries) {
+      if (!result.has(summary.id)) result.set(summary.id, summary);
+    }
+    return result;
+  }, [summaries, topicSummaries]);
   const visibleShelves = useMemo(() => filterShelves(shelves, query, 'path'), [shelves, query]);
   const overview = useMemo(() => coursesOverview(summaries), [summaries]);
 
@@ -155,23 +141,15 @@ export function CourseAtlas({
     [hasProgress, summaries, inputs.nextUpItemId, courses],
   );
 
-  // Auto-select the learner's active course when they have progress, else the unified DSA Skill Map.
-  const selectedId = useMemo(() => {
-    if (
-      manualSelection === DSA_ROADMAP_ID ||
-      manualSelection === PATTERN_FLOWCHART_ID ||
-      (manualSelection && summaryById.has(manualSelection))
-    ) {
-      return manualSelection;
-    }
-    if (activeContinue) return activeContinue.id;
-    return DSA_ROADMAP_ID;
-  }, [manualSelection, summaryById, activeContinue]);
-
-  const selectedCourse =
-    selectedId !== DSA_ROADMAP_ID && selectedId !== PATTERN_FLOWCHART_ID
-      ? (summaryById.get(selectedId) ?? null)
-      : null;
+  const selectedCourse = initialView === 'courses' && topic ? summaryById.get(topic) : undefined;
+  const selectedId =
+    initialView === 'roadmap'
+      ? DSA_ROADMAP_ID
+      : initialView === 'flowchart'
+        ? PATTERN_FLOWCHART_ID
+        : (selectedCourse?.id ?? '');
+  const showOverview =
+    initialView === 'courses' && (!selectedCourse || params.get('graph') !== '1');
 
   // Overall DSA roadmap stats for the left rail and DSA stage header.
   const dsaStats = useMemo(() => {
@@ -222,27 +200,26 @@ export function CourseAtlas({
 
   const clearFilters = useCallback(() => setQuery({ text: '', state: 'all', format: 'all' }), []);
 
-  const handleSelect = useCallback(
-    (id: string) => {
-      setManualSelection(id);
-      setRoadmapTargetNodeId(null);
-      setMobilePane('map');
-      if (id === PATTERN_FLOWCHART_ID) onViewChange?.('flowchart');
-      else if (id === DSA_ROADMAP_ID) onViewChange?.('roadmap');
-      else onViewChange?.('courses');
-    },
-    [onViewChange],
-  );
+  const handleSelect = useCallback((id: string) => {
+    setRoadmapTargetNodeId(null);
+    setMobilePane('map');
+    if (id === PATTERN_FLOWCHART_ID) {
+      track('learning_map_clicked', { action: 'flowchart' });
+      selectMapRootView('flowchart');
+    } else if (id === DSA_ROADMAP_ID) {
+      track('learning_map_clicked', { action: 'roadmap' });
+      selectMapRootView('roadmap');
+    } else {
+      track('learning_map_clicked', { action: 'topic' });
+      selectMapRootView('courses', id);
+    }
+  }, []);
 
-  const handleJumpToRoadmapTopic = useCallback(
-    (categoryId: string) => {
-      setManualSelection(DSA_ROADMAP_ID);
-      setRoadmapTargetNodeId(categoryId);
-      setMobilePane('map');
-      onViewChange?.('roadmap');
-    },
-    [onViewChange],
-  );
+  const handleJumpToRoadmapTopic = useCallback((categoryId: string) => {
+    setRoadmapTargetNodeId(categoryId);
+    setMobilePane('map');
+    selectMapRootView('roadmap');
+  }, []);
 
   // Determine whether the selected course maps onto the DSA prerequisite graph.
   const selectedTrackFocus = useMemo(() => {
@@ -270,41 +247,57 @@ export function CourseAtlas({
 
   return (
     <div className="course-atlas" data-testid="course-atlas">
-      <div className="course-atlas__layout" data-mobile-pane={mobilePane}>
-        <div className="atlas-mobile-bar">
-          {mobilePane === 'catalog' ? (
-            <button
-              tabIndex={0}
-              type="button"
-              className="atlas-mobile-trigger"
-              onClick={() => setMobilePane('map')}
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <ChevronLeftIcon size={15} aria-hidden="true" />
-                Back to {mobileTitle}
-              </span>
-            </button>
-          ) : (
-            <button
-              tabIndex={0}
-              type="button"
-              className="atlas-mobile-trigger"
-              onClick={() => setMobilePane('catalog')}
-            >
-              <span className="truncate">{mobileTitle}</span>
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-ink3">
-                All courses
-                <ChevronDownIcon size={14} aria-hidden="true" />
-              </span>
-            </button>
-          )}
-        </div>
+      <div
+        className="course-atlas__layout"
+        data-mobile-pane={mobilePane}
+        data-overview={showOverview}
+      >
+        {showOverview ? (
+          <AtlasOverview
+            params={params}
+            inputs={inputs}
+            reviewDue={overview.reviewDue}
+            onOpenProblem={onOpenProblem}
+          />
+        ) : (
+          <div className="atlas-mobile-bar">
+            {mobilePane === 'catalog' ? (
+              <button
+                tabIndex={0}
+                type="button"
+                className="atlas-mobile-trigger"
+                onClick={() => setMobilePane('map')}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <ChevronLeftIcon size={15} aria-hidden="true" />
+                  Back to {mobileTitle}
+                </span>
+              </button>
+            ) : (
+              <button
+                tabIndex={0}
+                type="button"
+                className="atlas-mobile-trigger"
+                onClick={() => setMobilePane('catalog')}
+              >
+                <span className="truncate">{mobileTitle}</span>
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-ink3">
+                  All courses
+                  <ChevronDownIcon size={14} aria-hidden="true" />
+                </span>
+              </button>
+            )}
+          </div>
+        )}
 
         <CourseAtlasRail
           shelves={visibleShelves}
           overview={overview}
           accessLine={accessLine}
-          selectedId={selectedId}
+          selectedId={
+            summaries.find((course) => course.topics?.some((entry) => entry.id === selectedId))
+              ?.id ?? selectedId
+          }
           searchText={query.text}
           statusFilter={query.state}
           hasProgress={hasProgress}
@@ -324,200 +317,219 @@ export function CourseAtlas({
           {...(onOpenLab ? { onOpenLab } : {})}
         />
 
-        <section className="atlas-stage" aria-label="Curriculum map">
-          <header className="atlas-stage__bar">
-            {selectedId === DSA_ROADMAP_ID ? (
-              <>
-                <div className="atlas-stage__identity">
-                  <div className="atlas-stage__title-row">
-                    <h2 className="atlas-stage__title">DSA Skill Map</h2>
-                    <span className="atlas-stage__facts">
-                      <span>
-                        {countLabel(dsaStats.topicCount || ROADMAP_NODE_SPECS.length, 'topic')}
-                      </span>
-                      {dsaStats.total > 0 ? (
+        {showOverview ? (
+          <AtlasPreview
+            course={selectedCourse}
+            step={courseStep}
+            onOpenItem={onOpenItem}
+            onOpenCourse={onOpenCourse}
+            onPreviewTopic={handleSelect}
+            onOpenGraph={() => selectMapRootView('courses', selectedCourse?.id, true)}
+          />
+        ) : (
+          <section className="atlas-stage" aria-label="Curriculum map">
+            <button
+              type="button"
+              className="atlas-btn atlas-back"
+              onClick={() => selectMapRootView('courses', selectedCourse?.id)}
+            >
+              <ChevronLeftIcon size={14} aria-hidden="true" />
+              All courses
+            </button>
+            <header className="atlas-stage__bar">
+              {selectedId === DSA_ROADMAP_ID ? (
+                <>
+                  <div className="atlas-stage__identity">
+                    <div className="atlas-stage__title-row">
+                      <h2 className="atlas-stage__title">DSA Skill Map</h2>
+                      <span className="atlas-stage__facts">
                         <span>
-                          · {dsaStats.solved}/{dsaStats.total} solved ({dsaPct}%)
+                          {countLabel(dsaStats.topicCount || ROADMAP_NODE_SPECS.length, 'topic')}
                         </span>
-                      ) : null}
-                    </span>
-                  </div>
-                  <p className="atlas-stage__summary">
-                    Trace prerequisites from Arrays through Trees, Graphs, Dynamic Programming, and
-                    System Design.
-                  </p>
-                </div>
-                <div className="atlas-stage__actions">
-                  {dsaFallbackStep ? (
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      className="atlas-btn atlas-btn--primary"
-                      onClick={() => onOpenItem(dsaFallbackStep.id, dsaFallbackStep.courseId)}
-                    >
-                      <PlayIcon size={13} aria-hidden="true" />
-                      <span>Resume:</span>
-                      <span className="atlas-btn__step">{dsaFallbackStep.title}</span>
-                    </button>
-                  ) : dsaStats.firstUnsolved ? (
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      className="atlas-btn atlas-btn--primary"
-                      onClick={() => onOpenProblem(dsaStats.firstUnsolved!.itemId)}
-                    >
-                      <PlayIcon size={13} aria-hidden="true" />
-                      <span>Start:</span>
-                      <span className="atlas-btn__step">{dsaStats.firstUnsolved.title}</span>
-                    </button>
-                  ) : null}
-                </div>
-              </>
-            ) : selectedId === PATTERN_FLOWCHART_ID ? (
-              <>
-                <div className="atlas-stage__identity">
-                  <div className="atlas-stage__title-row">
-                    <h2 className="atlas-stage__title">Pattern Flowchart</h2>
-                  </div>
-                  <p className="atlas-stage__summary">
-                    Identify the right algorithmic pattern from input shape, constraints, and target
-                    complexity.
-                  </p>
-                </div>
-                <div className="atlas-stage__actions">
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className="atlas-btn"
-                    onClick={() => handleSelect(DSA_ROADMAP_ID)}
-                  >
-                    <CompassIcon size={13} aria-hidden="true" />
-                    <span>DSA Skill Map</span>
-                  </button>
-                </div>
-              </>
-            ) : selectedCourse ? (
-              <>
-                <div className="atlas-stage__identity">
-                  <div className="atlas-stage__title-row">
-                    <h2 className="atlas-stage__title">{selectedCourse.title}</h2>
-                    {selectedCourse.state !== 'not-started' ? (
-                      <StatePill state={selectedCourse.state} />
-                    ) : null}
-                    <span className="atlas-stage__facts">
-                      <span>
-                        {countLabel(
-                          selectedCourse.sections,
-                          selectedCourse.topics && selectedCourse.topics.length > 1
-                            ? 'topic'
-                            : 'chapter',
-                        )}
+                        {dsaStats.total > 0 ? (
+                          <span>
+                            · {dsaStats.solved}/{dsaStats.total} solved ({dsaPct}%)
+                          </span>
+                        ) : null}
                       </span>
-                      {selectedCourse.requiredTotal > 0 ? (
-                        <span>
-                          · {selectedCourse.requiredDone}/{selectedCourse.requiredTotal} steps
-                        </span>
-                      ) : null}
-                      {selectedCourse.minutesLeft > 0 && selectedCourse.state !== 'completed' ? (
-                        <span>
-                          · {formatMinutes(selectedCourse.minutesLeft)}
-                          {selectedCourse.requiredDone > 0 ? ' left' : ''}
-                        </span>
-                      ) : null}
-                    </span>
+                    </div>
+                    <p className="atlas-stage__summary">
+                      Trace prerequisites from Arrays through Trees, Graphs, Dynamic Programming,
+                      and System Design.
+                    </p>
                   </div>
-                  {selectedCourse.summary ? (
-                    <p className="atlas-stage__summary">{selectedCourse.summary}</p>
-                  ) : null}
-                </div>
-                <div className="atlas-stage__actions">
-                  {courseStep ? (
-                    <button
-                      tabIndex={0}
-                      type="button"
-                      className="atlas-btn atlas-btn--primary"
-                      onClick={() => onOpenItem(courseStep.id, courseStep.courseId)}
-                    >
-                      {courseStep === selectedCourse.review ? (
-                        <RotateCcwIcon size={13} aria-hidden="true" />
-                      ) : (
-                        <PlayIcon size={13} aria-hidden="true" />
-                      )}
-                      <span>
-                        {stepActionLabel(selectedCourse, courseStep === selectedCourse.review)}:
-                      </span>
-                      <span className="atlas-btn__step">{courseStep.title}</span>
-                    </button>
-                  ) : null}
-                  <button
-                    tabIndex={0}
-                    type="button"
-                    className="atlas-btn"
-                    onClick={() => onOpenCourse(selectedCourse.openId)}
-                  >
-                    <span>Full syllabus</span>
-                    <ArrowRightIcon size={13} aria-hidden="true" />
-                  </button>
-                </div>
-              </>
-            ) : null}
-          </header>
-
-          <div className="atlas-stage__body">
-            {selectedId === DSA_ROADMAP_ID ? (
-              <SkillRoadmapView
-                embedded
-                initialSelectedNodeId={roadmapTargetNodeId}
-                onSelectedNodeChange={setRoadmapTargetNodeId}
-                onOpenProblem={onOpenProblem}
-                onOpenCourse={(id) => onOpenCourse(id)}
-              />
-            ) : selectedId === PATTERN_FLOWCHART_ID ? (
-              <PatternFlowchartView
-                embedded
-                onOpenProblem={onOpenProblem}
-                onJumpToRoadmapTopic={handleJumpToRoadmapTopic}
-              />
-            ) : selectedCourse && selectedTrackFocus ? (
-              <>
-                {selectedTrackFocus.companions.length > 0 ? (
-                  <div className="atlas-companions" aria-label="Guided courses in this track">
-                    <span className="atlas-companions__label">Guided courses</span>
-                    {selectedTrackFocus.companions.map((topic) => (
+                  <div className="atlas-stage__actions">
+                    {dsaFallbackStep ? (
                       <button
                         tabIndex={0}
-                        key={topic.id}
                         type="button"
-                        className="atlas-companion-chip"
-                        onClick={() => onOpenCourse(topic.openId)}
+                        className="atlas-btn atlas-btn--primary"
+                        onClick={() => onOpenItem(dsaFallbackStep.id, dsaFallbackStep.courseId)}
                       >
-                        <span>{topic.title}</span>
-                        <ArrowRightIcon size={12} aria-hidden="true" className="text-ink3" />
+                        <PlayIcon size={13} aria-hidden="true" />
+                        <span>Resume:</span>
+                        <span className="atlas-btn__step">{dsaFallbackStep.title}</span>
                       </button>
-                    ))}
+                    ) : dsaStats.firstUnsolved ? (
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        className="atlas-btn atlas-btn--primary"
+                        onClick={() => onOpenProblem(dsaStats.firstUnsolved!.itemId)}
+                      >
+                        <PlayIcon size={13} aria-hidden="true" />
+                        <span>Start:</span>
+                        <span className="atlas-btn__step">{dsaStats.firstUnsolved.title}</span>
+                      </button>
+                    ) : null}
                   </div>
-                ) : null}
+                </>
+              ) : selectedId === PATTERN_FLOWCHART_ID ? (
+                <>
+                  <div className="atlas-stage__identity">
+                    <div className="atlas-stage__title-row">
+                      <h2 className="atlas-stage__title">Pattern Flowchart</h2>
+                    </div>
+                    <p className="atlas-stage__summary">
+                      Identify the right algorithmic pattern from input shape, constraints, and
+                      target complexity.
+                    </p>
+                  </div>
+                  <div className="atlas-stage__actions">
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      className="atlas-btn"
+                      onClick={() => handleSelect(DSA_ROADMAP_ID)}
+                    >
+                      <CompassIcon size={13} aria-hidden="true" />
+                      <span>DSA Skill Map</span>
+                    </button>
+                  </div>
+                </>
+              ) : selectedCourse ? (
+                <>
+                  <div className="atlas-stage__identity">
+                    <div className="atlas-stage__title-row">
+                      <h2 className="atlas-stage__title">{selectedCourse.title}</h2>
+                      {selectedCourse.state !== 'not-started' ? (
+                        <StatePill state={selectedCourse.state} />
+                      ) : null}
+                      <span className="atlas-stage__facts">
+                        <span>
+                          {countLabel(
+                            selectedCourse.sections,
+                            selectedCourse.topics && selectedCourse.topics.length > 1
+                              ? 'topic'
+                              : 'chapter',
+                          )}
+                        </span>
+                        {selectedCourse.requiredTotal > 0 ? (
+                          <span>
+                            · {selectedCourse.requiredDone}/{selectedCourse.requiredTotal} steps
+                          </span>
+                        ) : null}
+                        {selectedCourse.minutesLeft > 0 && selectedCourse.state !== 'completed' ? (
+                          <span>
+                            · {formatMinutes(selectedCourse.minutesLeft)}
+                            {selectedCourse.requiredDone > 0 ? ' left' : ''}
+                          </span>
+                        ) : null}
+                      </span>
+                    </div>
+                    {selectedCourse.summary ? (
+                      <p className="atlas-stage__summary">{selectedCourse.summary}</p>
+                    ) : null}
+                  </div>
+                  <div className="atlas-stage__actions">
+                    {courseStep ? (
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        className="atlas-btn atlas-btn--primary"
+                        onClick={() => onOpenItem(courseStep.id, courseStep.courseId)}
+                      >
+                        {courseStep === selectedCourse.review ? (
+                          <RotateCcwIcon size={13} aria-hidden="true" />
+                        ) : (
+                          <PlayIcon size={13} aria-hidden="true" />
+                        )}
+                        <span>
+                          {stepActionLabel(selectedCourse, courseStep === selectedCourse.review)}:
+                        </span>
+                        <span className="atlas-btn__step">{courseStep.title}</span>
+                      </button>
+                    ) : null}
+                    <button
+                      tabIndex={0}
+                      type="button"
+                      className="atlas-btn"
+                      onClick={() => onOpenCourse(selectedCourse.openId)}
+                    >
+                      <span>Full syllabus</span>
+                      <ArrowRightIcon size={13} aria-hidden="true" />
+                    </button>
+                  </div>
+                </>
+              ) : null}
+            </header>
+
+            <div className="atlas-stage__body">
+              {selectedId === DSA_ROADMAP_ID ? (
                 <SkillRoadmapView
-                  key={selectedCourse.id}
                   embedded
-                  focusNodeIds={selectedTrackFocus.nodeIds}
-                  focusLabel={selectedCourse.title}
+                  initialSelectedNodeId={roadmapTargetNodeId}
+                  onSelectedNodeChange={setRoadmapTargetNodeId}
                   onOpenProblem={onOpenProblem}
                   onOpenCourse={(id) => onOpenCourse(id)}
                 />
-              </>
-            ) : selectedCourse ? (
-              <CourseChapterMap
-                key={selectedCourse.id}
-                summary={selectedCourse}
-                coursesById={coursesById}
-                inputs={inputs}
-                onOpenItem={onOpenItem}
-                onOpenSyllabus={onOpenCourse}
-              />
-            ) : null}
-          </div>
-        </section>
+              ) : selectedId === PATTERN_FLOWCHART_ID ? (
+                <PatternFlowchartView
+                  embedded
+                  onOpenProblem={onOpenProblem}
+                  onJumpToRoadmapTopic={handleJumpToRoadmapTopic}
+                />
+              ) : selectedCourse && selectedTrackFocus ? (
+                <>
+                  {selectedTrackFocus.companions.length > 0 ? (
+                    <div className="atlas-companions" aria-label="Guided courses in this track">
+                      <span className="atlas-companions__label">Guided courses</span>
+                      {selectedTrackFocus.companions.map((topic) => (
+                        <button
+                          tabIndex={0}
+                          key={topic.id}
+                          type="button"
+                          className="atlas-companion-chip"
+                          onClick={() => onOpenCourse(topic.openId)}
+                        >
+                          <span>{topic.title}</span>
+                          <ArrowRightIcon size={12} aria-hidden="true" className="text-ink3" />
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  <SkillRoadmapView
+                    key={selectedCourse.id}
+                    embedded
+                    focusNodeIds={selectedTrackFocus.nodeIds}
+                    focusLabel={selectedCourse.title}
+                    onOpenProblem={onOpenProblem}
+                    onOpenCourse={(id) => onOpenCourse(id)}
+                  />
+                </>
+              ) : selectedCourse ? (
+                <CourseChapterMap
+                  key={selectedCourse.id}
+                  summary={selectedCourse}
+                  coursesById={coursesById}
+                  inputs={inputs}
+                  onOpenItem={onOpenItem}
+                  onOpenSyllabus={onOpenCourse}
+                />
+              ) : null}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

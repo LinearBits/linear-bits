@@ -504,7 +504,17 @@
   display: none;
 }
 
+@media (min-width: 1180px) {
+  .lb-header__drawer {
+    display: none;
+  }
+}
+
 @media (min-width: 640px) {
+  .lb-header__drawer-actions {
+    display: none;
+  }
+
   .lb-btn.lb-header__desktop-cta {
     display: inline-flex;
   }
@@ -548,6 +558,14 @@
   .lb-band {
     padding-block: 3.5rem;
   }
+}
+
+.lb-landing[data-pillar='learn'] .lb-band {
+  padding-block: clamp(1.25rem, 2.5vw, 2.25rem);
+}
+
+.lb-landing[data-pillar='learn'] .lb-band--tight {
+  padding-block: 1rem;
 }
 
 .lb-band--tight {
