@@ -148,25 +148,63 @@ describe('Article authoring belongs to the admin studio', () => {
 });
 
 describe('Articles front page', () => {
-  it('leads with a featured story, the method, the newest work, every series and the topics', () => {
+  it('renders a compact browsing dashboard with spotlight, series index, live filters, and all articles', () => {
     render(<ArticleStudio />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: /^Ideas built to be\s*remembered\s*\.$/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Articles' })).toBeTruthy();
     // Featured: the newest article when none is marked featured in the studio.
     expect(screen.getByRole('heading', { level: 2, name: LATEST_ARTICLE!.title })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Look, read, then walk it back.' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Latest articles' })).toBeTruthy();
-    expect(cards()).toHaveLength(3);
+    // All articles are immediately browsable right on the landing dashboard.
+    expect(cards()).toHaveLength(ALL_ARTICLES.length);
     for (const series of ARTICLE_SERIES) {
       expect(screen.getByRole('heading', { level: 3, name: series.title })).toBeTruthy();
     }
-    expect(screen.getByRole('link', { name: /Browse the library/ }).getAttribute('href')).toBe(
+    expect(screen.getAllByRole('link', { name: 'Full library' })[0]?.getAttribute('href')).toBe(
       '/learn/articles/library',
     );
-    expect(screen.getByRole('link', { name: new RegExp(`^${TOPIC}`) }).getAttribute('href')).toBe(
+    // Featured inference prompt toggles the big idea inline without hiding the cover art.
+    expect(screen.queryByText(LATEST_ARTICLE!.bigIdea)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal idea' }));
+    expect(screen.getByText(LATEST_ARTICLE!.bigIdea)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Hide idea' }));
+    expect(screen.queryByText(LATEST_ARTICLE!.bigIdea)).toBeNull();
+  });
+
+  it('filters live by search, topic, series, and tag, and carries active filters to the full library', () => {
+    render(<ArticleStudio />);
+    const topicGroup = screen.getByRole('group', { name: 'Filter by topic' });
+    fireEvent.click(within(topicGroup).getByRole('button', { name: new RegExp(`^${TOPIC}`) }));
+    expect(cards()).toHaveLength(ALL_ARTICLES.filter((a) => a.category === TOPIC).length);
+    expect(screen.getByRole('link', { name: 'Open in full library' }).getAttribute('href')).toBe(
       `/learn/articles/library?topic=${encodeURIComponent(TOPIC).replace(/%20/g, '+')}`,
     );
+
+    const search = screen.getByRole('searchbox', { name: 'Search articles' });
+    fireEvent.change(search, { target: { value: 'zzqx-no-match' } });
+    expect(cards()).toHaveLength(0);
+    expect(screen.getByRole('heading', { name: 'No matches for “zzqx-no-match”' })).toBeTruthy();
+    fireEvent.click(
+      within(screen.getByRole('region', { name: 'Browse articles' })).getByRole('button', {
+        name: 'Clear filters',
+      }),
+    );
+    expect(cards()).toHaveLength(ALL_ARTICLES.length);
+    expect(document.activeElement).toBe(search);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Tags' }));
+    const tagsGroup = screen.getByRole('group', { name: 'Popular tags' });
+    fireEvent.click(within(tagsGroup).getByRole('button', { name: /^#sleep/ }));
+    expect(cards()).toHaveLength(ALL_ARTICLES.filter((a) => a.tags.includes('sleep')).length);
+  });
+
+  it('switches between series shelves, compact grid, and index rows and remembers the choice', () => {
+    render(<ArticleStudio />);
+    fireEvent.click(screen.getByRole('button', { name: 'Index view' }));
+    expect(document.querySelectorAll('.article-landing__row')).toHaveLength(ALL_ARTICLES.length);
+    expect(window.localStorage.getItem('article-studio:landing-view')).toBe('index');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Grid view' }));
+    expect(document.querySelectorAll('.article-landing__card')).toHaveLength(ALL_ARTICLES.length);
+    expect(window.localStorage.getItem('article-studio:landing-view')).toBe('grid');
   });
 
   it('offers to pick up an article this browser has started', () => {
@@ -430,9 +468,7 @@ describe('Articles Studio memory route', () => {
 
   it('transitions between front page, library and article on browser popstate', async () => {
     render(<ArticleStudio />);
-    expect(
-      screen.getByRole('heading', { level: 1, name: /^Ideas built to be\s*remembered\s*\.$/ }),
-    ).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Articles' })).toBeTruthy();
 
     window.history.pushState(null, '', '/learn/articles/library');
     fireEvent(window, new PopStateEvent('popstate'));
