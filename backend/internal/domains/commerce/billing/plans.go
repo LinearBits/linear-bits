@@ -4,6 +4,7 @@ package billing
 import (
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 )
 
@@ -77,7 +78,7 @@ type Plan struct {
 //
 // Jobs actions still resolve live entitlements from the registry at the API.
 func defaultCatalog() []Plan {
-	return []Plan{
+	plans := []Plan{
 		{
 			ID:          PlanFree,
 			Name:        "Free",
@@ -91,8 +92,6 @@ func defaultCatalog() []Plan {
 				FeatureScheduling,
 				FeatureMemorization,
 				FeatureProblemScenes,
-				FeatureResumes,
-				FeatureJobs,
 			},
 		},
 		{
@@ -109,8 +108,6 @@ func defaultCatalog() []Plan {
 				FeatureMemorization,
 				FeaturePersonalization,
 				FeatureProblemScenes,
-				FeatureResumes,
-				FeatureJobs,
 				FeatureCodeExecution,
 			},
 		},
@@ -126,10 +123,7 @@ func defaultCatalog() []Plan {
 				FeatureLearn,
 				FeatureGames,
 				FeaturePlans,
-				FeatureResumes,
 				FeatureScheduling,
-				FeatureJobs,
-				FeatureAutoApply,
 				FeaturePrioritySupport,
 				FeatureNewFeatures,
 				FeaturePremiumContent,
@@ -147,6 +141,10 @@ func defaultCatalog() []Plan {
 			Highlight: true,
 		},
 	}
+	for i := range plans {
+		plans[i].Features = append(plans[i].Features, entitlementkit.PlanFeatures(plans[i].ID)...)
+	}
+	return plans
 }
 
 const retiredCreditPackID = "pack_50"

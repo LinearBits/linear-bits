@@ -44,19 +44,6 @@ values ($1, $2, $3, $4, $5, $6) on conflict (id) do nothing`,
 	return nil
 }
 
-func learnCatalogFeatures(features []string) []string {
-	out := make([]string, 0, len(features))
-	for _, feature := range features {
-		switch feature {
-		case "jobtrace", "auto_apply":
-			continue
-		default:
-			out = append(out, feature)
-		}
-	}
-	return out
-}
-
 // StartCatalogRefresh ensures billing.plan_catalog is seeded, retrying in the
 // background until the table is populated or ctx is canceled.
 func StartCatalogRefresh(ctx context.Context, db *database.DB) {

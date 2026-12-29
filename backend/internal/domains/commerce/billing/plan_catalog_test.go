@@ -1,13 +1,14 @@
 package billing
 
 import (
-	"slices"
 	"testing"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
-func TestLearnCatalogFeaturesRejectsJobsOnlyCapabilities(t *testing.T) {
-	got := learnCatalogFeatures([]string{"learn", "jobtrace", "plans", "auto_apply"})
-	if want := []string{"learn", "plans"}; !slices.Equal(got, want) {
-		t.Fatalf("learn catalog features = %v, want %v", got, want)
+func TestFallbackCatalogIncludesRegisteredProductFeatures(t *testing.T) {
+	entitlementkit.RegisterPlanFeatures(PlanPro, []string{"product_feature"})
+	if !defaultCatalogHas(PlanPro, "active", "product_feature") || defaultCatalogHas(PlanFree, "none", "product_feature") {
+		t.Fatal("product features must be scoped to the registered plan")
 	}
 }

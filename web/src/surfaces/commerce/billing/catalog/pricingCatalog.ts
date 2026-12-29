@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { jobsUsageKeys, jobsServiceIds, jobsApplyDescription } from '@jobs/lib/billingCatalog';
+import { jobsUsageKeys, jobsServiceIds, jobsPricing } from '@jobs/lib/billingCatalog';
 import { useQuery } from '@tanstack/react-query';
 import { fetchBillingCatalog } from '@linearbits/shared/billing/api';
 import { useOptionalEntitlements } from '@linearbits/shared/billing/EntitlementsProvider';
@@ -182,7 +182,7 @@ const FEATURE_ORDER: string[] = [
   'post_solve_tools',
   'company_loops',
   'depth_rooms',
-  'auto_apply',
+  ...jobsPricing.orderedFeatures,
   'video_creatives',
   'extra_solutions',
   'problem_scenes',
@@ -255,7 +255,7 @@ const LEARN_FEATURE_LABELS: Record<string, string> = {
   post_solve_tools: 'Go further: twists, Performance Lab & AI review',
   company_loops: 'Mid & Senior company loops & drills',
   depth_rooms: 'Depth Rooms',
-  auto_apply: 'Managed AI Apply',
+  ...jobsPricing.labels,
   video_creatives: 'Video Creatives',
   personalization: 'Progress, notes & plans saved to your account',
   memorization: 'Spaced review practice',
@@ -292,7 +292,7 @@ const LEARN_CARD_FEATURES: Record<string, string[]> = {
     'extra_solutions',
     'games',
     'plans',
-    'auto_apply',
+    ...jobsPricing.paidCards,
   ],
 };
 
@@ -314,7 +314,7 @@ const LEGACY_PAID_GRANTS = [
   'code_execution',
   'company_loops',
   'depth_rooms',
-  'auto_apply',
+  ...jobsPricing.legacyPaidGrants,
 ];
 
 function legacyGrantsFor(planId: string): string[] {
@@ -392,7 +392,7 @@ const LEARN_FEATURE_DESCRIPTIONS: Record<string, string> = {
   depth_rooms:
     'The deep interactive half of Memory House with layered code overlays, facts, causal probes, and standalone comparison solutions. Regular Memory Rooms stay free.',
   video_creatives: 'Script, rehearse, and prepare video creatives on the collaboration board.',
-  auto_apply: jobsApplyDescription,
+  ...jobsPricing.descriptions,
   personalization:
     'Progress, notes, drafts, plans, review history, Mistake Journal, mastery calibration, and ML insights sync to every device (or stay on one if you prefer). On Free they save in this browser.',
   premium_content:
@@ -885,7 +885,11 @@ export function buildPricingModel(
   for (const def of resolved.entitlements ?? []) {
     if (def.active === false || !sold.has(def.key)) continue;
     if (LEARN_EXCLUDED_FEATURES.has(def.key)) continue;
-    if (def.key !== 'auto_apply' && def.service_id && LEARN_EXCLUDED_SERVICES.has(def.service_id))
+    if (
+      !jobsPricing.visibleFeatures.includes(def.key) &&
+      def.service_id &&
+      LEARN_EXCLUDED_SERVICES.has(def.service_id)
+    )
       continue;
     defs.set(def.key, {
       key: def.key,
@@ -1005,8 +1009,8 @@ export function buildPricingModel(
       grants: (key: string) => owned.has(key),
       runs: resolvePlanAllowance(allowancePlans, id, 'sandbox_runs'),
       traces: resolvePlanAllowance(allowancePlans, id, 'debug_traces'),
-      jobApplies: resolvePlanAllowance(allowancePlans, id, 'job_applies'),
-      resumeSlots: resolvePlanAllowance(allowancePlans, id, 'resume_slots'),
+      jobApplies: resolvePlanAllowance(allowancePlans, id, jobsPricing.appliesMeter),
+      resumeSlots: resolvePlanAllowance(allowancePlans, id, jobsPricing.resumesMeter),
       aiRequests: resolvePlanAllowance(allowancePlans, id, 'ai_requests'),
       priceConfirmed: source === 'catalog',
     };

@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROLE_CATEGORIES as CONSOLE_ROLE_CATEGORIES } from '@/lib/jobsPlatform/roleVocabulary';
 import { ROLE_CATEGORIES as JOBS_ROLE_CATEGORIES } from '@jobs/shell/jobs/data/roleTaxonomy';
-import { DEFAULT_CHROME_EXTENSION_STORE_URL } from './integrations/extensionStores';
 import {
-  DEFAULT_JOBS_SITE_CONFIG,
   DEFAULT_LIBRARY_PINS,
   DEFAULT_SITE_ANNOUNCEMENT,
   DEFAULT_SITE_CONFIG,
@@ -147,94 +145,17 @@ describe('library pins', () => {
   });
 });
 
-describe('jobs', () => {
-  const EDGE = 'https://microsoftedge.microsoft.com/addons/detail/linear-job-companion/abc';
-
-  it('defaults to list view, freshest first, every role and no marketplace listings on a fork', () => {
-    const expected = {
-      extensionStores: {
-        chrome: '',
-        edge: '',
-        firefox: '',
-        safari: '',
-      },
-      defaultView: 'list',
-      defaultSort: 'fresh',
-    };
-    expect(DEFAULT_JOBS_SITE_CONFIG).toEqual(expected);
-    expect(DEFAULT_SITE_CONFIG.jobs).toEqual(expected);
-    expect(mergeSiteConfig({}).jobs).toEqual(expected);
+describe('Jobs site configuration', () => {
+  it('uses the installed module’s defaults and normalizes saved settings', () => {
+    expect(mergeSiteConfig({}).jobs).toEqual(normalizeJobsSiteConfig(undefined));
     expect(mergeSiteConfig({ featureFlags: {} }).jobs).toBe(DEFAULT_SITE_CONFIG.jobs);
-    expect(mergeSiteConfig(null).jobs).toEqual(expected);
-    for (const raw of [undefined, null, 'jobs', [], 7]) {
-      expect(normalizeJobsSiteConfig(raw)).toEqual(expected);
-    }
+    expect(mergeSiteConfig(null).jobs).toEqual(normalizeJobsSiteConfig(undefined));
+    const jobs = { defaultSort: 'salary' as const, defaultView: 'grid' as const };
+    expect(mergeSiteConfig({ jobs }).jobs).toEqual(normalizeJobsSiteConfig(jobs));
   });
 
-  it('hands every caller its own copy of the defaults', () => {
-    const first = normalizeJobsSiteConfig(undefined);
-    first.extensionStores.chrome = DEFAULT_CHROME_EXTENSION_STORE_URL;
-    expect(DEFAULT_JOBS_SITE_CONFIG.extensionStores.chrome).toBe('');
-  });
-
-  it('falls back to the reference listing on LinearBits and honors an explicit opt out', () => {
-    const origin = 'https://linearbits.com';
-    expect(normalizeJobsSiteConfig(undefined, origin).extensionStores.chrome).toBe(
-      DEFAULT_CHROME_EXTENSION_STORE_URL,
-    );
-    expect(
-      normalizeJobsSiteConfig({ extensionStores: { chrome: ' ' } }, origin).extensionStores.chrome,
-    ).toBe('');
-  });
-
-  it('keeps the operator values the client can use', () => {
-    expect(
-      mergeSiteConfig({
-        jobs: {
-          extensionStores: { edge: ` ${EDGE} ` },
-          defaultView: 'grid',
-          defaultSort: 'salary',
-        },
-      }).jobs,
-    ).toEqual({
-      extensionStores: {
-        chrome: '',
-        edge: EDGE,
-        firefox: '',
-        safari: '',
-      },
-      defaultView: 'grid',
-      defaultSort: 'salary',
-    });
-  });
-
-  it('falls back field by field when a value is unusable', () => {
-    expect(
-      normalizeJobsSiteConfig({
-        extensionStores: {
-          // Not https, the wrong store's host, an unknown store, not a string.
-          chrome: 'http://chromewebstore.google.com/detail/x',
-          edge: DEFAULT_CHROME_EXTENSION_STORE_URL,
-          opera: 'https://addons.opera.com/x',
-          safari: 42,
-        },
-        defaultView: 'table',
-        defaultSort: 'distance',
-      }),
-    ).toEqual({
-      extensionStores: {
-        chrome: '',
-        edge: '',
-        firefox: '',
-        safari: '',
-      },
-      defaultView: 'list',
-      defaultSort: 'fresh',
-    });
-  });
-
-  it('names the same 13 role categories as the Jobs module and the console', () => {
-    expect([...JOBS_ROLE_CATEGORY_IDS]).toEqual([...JOBS_ROLE_CATEGORIES]);
-    expect([...JOBS_ROLE_CATEGORY_IDS]).toEqual([...CONSOLE_ROLE_CATEGORIES]);
+  it('exposes the same role categories to site config and the console', () => {
+    expect(JOBS_ROLE_CATEGORY_IDS).toBe(JOBS_ROLE_CATEGORIES);
+    expect(JOBS_ROLE_CATEGORY_IDS).toBe(CONSOLE_ROLE_CATEGORIES);
   });
 });

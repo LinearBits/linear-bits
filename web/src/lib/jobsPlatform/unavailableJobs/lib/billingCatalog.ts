@@ -13,10 +13,21 @@ export const jobsUsageKeys = [
   'tracked_jobs',
 ];
 export const jobsServiceIds = ['jobs', 'resumes', 'autoapply'];
-export const jobsApplyDescription = '';
+const jobsApplyDescription = '';
 export function isJobOffer(offer: BillingOffer) {
   return offer.grant_key === 'job_applies';
 }
+export const jobsPricing = {
+  orderedFeatures: ['auto_apply'],
+  paidCards: ['auto_apply'],
+  legacyPaidGrants: ['auto_apply'],
+  labels: { auto_apply: 'Managed AI Apply' },
+  descriptions: { auto_apply: jobsApplyDescription },
+  visibleFeatures: ['auto_apply'],
+  appliesMeter: 'job_applies',
+  resumesMeter: 'resume_slots',
+};
+
 export function jobsComparisonHint(
   _free: number | null,
   _paid: number | null,

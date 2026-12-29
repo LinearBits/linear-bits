@@ -1,18 +1,9 @@
-import { isRecord } from '@/lib/utils/isRecord';
-import { hostsLearnPadOnThisOrigin, publicAppUrl } from '@linearbits/shared/api/config';
+import { normalizeJobsSiteConfig } from '@jobs/lib/siteConfig';
 import type {
-  JobsBoardSort,
-  JobsBoardView,
   SiteAnnouncement,
   SiteAnnouncementTone,
   SiteConfig,
 } from '@linearbits/shared/api/usersApi';
-import {
-  DEFAULT_CHROME_EXTENSION_STORE_URL,
-  EXTENSION_STORE_KEYS,
-  trustedStoreHref,
-  type ExtensionStoreKey,
-} from './integrations/extensionStores';
 import { FREE_PRACTICE_ITEM_IDS } from './freePracticeContract';
 import {
   DEFAULT_FEATURE_FLAGS,
@@ -103,106 +94,13 @@ export function normalizeLibraryPins(raw: unknown): string[] {
   return out;
 }
 
-const JOBS_BOARD_VIEWS: readonly JobsBoardView[] = ['list', 'grid'];
-
-export const JOBS_BOARD_SORTS: readonly JobsBoardSort[] = [
-  'fresh',
-  'relevance',
-  'posted',
-  'salary',
-  'ghost',
-  'company',
-];
-
-/**
- * The 13 role categories the Jobs board files postings under. `src/lib` may not
- * import the sealed Jobs module, so the ids are named here in the order
- * `../linear-job/web/apps/jobs/shell/jobs/data/roleTaxonomy.ts` and
- * `lib/jobsPlatform/roleVocabulary.ts` use; `siteConfig.test.ts` pins them together, and
- * the server validates against the categories linear-job registers through
- * `shared/jobcontract` (`../linear-job/backend/internal/roles`).
- */
-export const JOBS_ROLE_CATEGORY_IDS = [
-  'software',
-  'frontend',
-  'backend',
-  'fullstack',
-  'mobile',
-  'data',
-  'ai',
-  'devops',
-  'security',
-  'qa',
-  'it_ops',
-  'architect',
-  'leadership',
-] as const;
-
-/** The Jobs block with every field present. */
-export type ResolvedJobsSiteConfig = {
-  /** A trusted listing URL per store, or `''` when that store has none. */
-  extensionStores: Record<ExtensionStoreKey, string>;
-  defaultView: JobsBoardView;
-  defaultSort: JobsBoardSort;
-};
-
-/**
- * What Jobs runs on until an operator saves the section. Read-only by
- * convention: `normalizeJobsSiteConfig` hands every caller its own copy.
- */
-export const DEFAULT_JOBS_SITE_CONFIG: Readonly<ResolvedJobsSiteConfig> = {
-  extensionStores: {
-    chrome: '',
-    edge: '',
-    firefox: '',
-    safari: '',
-  },
-  defaultView: 'list',
-  defaultSort: 'fresh',
-};
-
-function publicOriginHostname(publicOrigin: string): string {
-  try {
-    return new URL(publicOrigin).hostname;
-  } catch {
-    return '';
-  }
-}
-
-/**
- * The Jobs block with every field present. Anything the client cannot use — a
- * listing off its store's marketplace host or not https, an unknown view or
- * sort, an unknown or repeated role id — falls back to its default, so a bad
- * stored value can never put a broken link or an empty board in front of a
- * viewer.
- */
-export function normalizeJobsSiteConfig(
-  raw: unknown,
-  publicOrigin = publicAppUrl(),
-): ResolvedJobsSiteConfig {
-  const jobs = isRecord(raw) ? raw : {};
-  const stores = isRecord(jobs.extensionStores) ? jobs.extensionStores : {};
-  const extensionStores = {} as Record<ExtensionStoreKey, string>;
-  const defaultChromeListing = hostsLearnPadOnThisOrigin(publicOriginHostname(publicOrigin))
-    ? DEFAULT_CHROME_EXTENSION_STORE_URL
-    : '';
-  for (const key of EXTENSION_STORE_KEYS) {
-    const href = stores[key];
-    extensionStores[key] =
-      typeof href === 'string' && !href.trim()
-        ? ''
-        : (trustedStoreHref(key, href) ?? (key === 'chrome' ? defaultChromeListing : ''));
-  }
-  return {
-    extensionStores,
-    defaultView: JOBS_BOARD_VIEWS.includes(jobs.defaultView as JobsBoardView)
-      ? (jobs.defaultView as JobsBoardView)
-      : DEFAULT_JOBS_SITE_CONFIG.defaultView,
-    defaultSort: JOBS_BOARD_SORTS.includes(jobs.defaultSort as JobsBoardSort)
-      ? (jobs.defaultSort as JobsBoardSort)
-      : DEFAULT_JOBS_SITE_CONFIG.defaultSort,
-  };
-}
+export {
+  DEFAULT_JOBS_SITE_CONFIG,
+  JOBS_BOARD_SORTS,
+  normalizeJobsSiteConfig,
+  type ResolvedJobsSiteConfig,
+} from '@jobs/lib/siteConfig';
+export { ROLE_CATEGORIES as JOBS_ROLE_CATEGORY_IDS } from './jobsPlatform/roleVocabulary';
 
 /** Defaults when the site config API is unavailable. */
 export const DEFAULT_SITE_CONFIG: SiteConfig = {

@@ -88,11 +88,10 @@ func sanitizePublicSiteConfig(cfg map[string]any) map[string]any {
 	if _, ok := cfg[libraryPinsKey]; ok {
 		out[libraryPinsKey] = LibraryPinsOf(cfg)
 	}
-	// The Jobs block configures public pages (the extension's store links,
-	// the board's opening view). Absent stays absent so the client keeps its
-	// defaults; anything unusable inside it is dropped field by field.
-	if jobs, ok := cfg[jobsSiteConfigKey].(map[string]any); ok {
-		out[jobsSiteConfigKey] = publicJobsConfig(jobs)
+	for key, block := range siteConfigBlocks {
+		if settings, ok := cfg[key].(map[string]any); ok {
+			out[key] = block.public(settings)
+		}
 	}
 	// Optional public branding overrides (contactEmail, authorName). Absent
 	// stays absent so clients keep their build/env operator defaults.
@@ -434,10 +433,6 @@ func validateSiteConfigPatch(patch map[string]any) error {
 			if err := validateLibraryPinsPatch(value); err != nil {
 				return err
 			}
-		case jobsSiteConfigKey:
-			if err := validateJobsSiteConfigPatch(value); err != nil {
-				return err
-			}
 		case runtimeconfig.BrandKey:
 			if err := runtimeconfig.ValidateBrandPatch(value); err != nil {
 				return err
@@ -449,7 +444,13 @@ func validateSiteConfigPatch(patch map[string]any) error {
 		case "featureFlags":
 			return fmt.Errorf("featureFlags must be changed through the feature flag API")
 		default:
-			return fmt.Errorf("unknown site config field %q", key)
+			block, ok := siteConfigBlocks[key]
+			if !ok {
+				return fmt.Errorf("unknown site config field %q", key)
+			}
+			if err := block.validate(value); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

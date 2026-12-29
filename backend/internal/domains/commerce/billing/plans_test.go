@@ -83,17 +83,8 @@ func TestDefaultCatalogFeatures(t *testing.T) {
 	if defaultCatalogHas(PlanFree, "none", FeatureAutoApply) {
 		t.Fatal("free should not have managed AI Apply")
 	}
-	if !defaultCatalogHas(PlanFree, "none", FeatureJobs) {
-		t.Fatal("free should have job tracking")
-	}
-	if !defaultCatalogHas(PlanFree, "none", FeatureResumes) {
-		t.Fatal("free should have resumes (Learn's own résumé tooling)")
-	}
 	if defaultCatalogHas(PlanStarter, "active", FeaturePlans) {
 		t.Fatal("starter must NOT have plans (Pro-only)")
-	}
-	if !defaultCatalogHas(PlanStarter, "active", FeatureJobs) || !defaultCatalogHas(PlanPro, "active", FeatureAutoApply) {
-		t.Fatal("starter should have job tracking and Pro should have managed AI Apply")
 	}
 	if !defaultCatalogHas(PlanPro, "active", FeatureNewFeatures) {
 		t.Fatal("pro should have new_features")
