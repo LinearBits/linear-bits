@@ -124,6 +124,10 @@ type Handler struct {
 	profileAuth ProfileAuthPort
 	// notifications tracks mail sent after the response.
 	notifications sync.WaitGroup
+	// origins and platformAdminEmail are read from the environment once, at
+	// construction, never per request.
+	origins            config.Origins
+	platformAdminEmail string
 }
 
 // CompanySeatClaim seats profileID when their verified address was invited by a
@@ -138,6 +142,19 @@ type Option func(*Handler)
 // Pro through their company needs no step of theirs.
 func WithCompanySeatClaim(claim CompanySeatClaim) Option {
 	return func(s *Handler) { s.claimCompanySeat = claim }
+}
+
+// WithOrigins sets the origin configuration the handler was booted with, so
+// request paths never re-read the environment. Without it NewHandler loads it
+// once itself.
+func WithOrigins(origins config.Origins) Option {
+	return func(s *Handler) { s.origins = origins }
+}
+
+// WithPlatformAdminEmail sets the configured platform admin address that
+// signups must not claim. Without it NewHandler loads it once itself.
+func WithPlatformAdminEmail(email string) Option {
+	return func(s *Handler) { s.platformAdminEmail = email }
 }
 
 // notifyInBackground runs fn after the response, past the request's own cancellation.
@@ -175,14 +192,17 @@ func NewHandler(profiles Store, databaseURL string, mailSvc *mail.Service, optio
 		nativeStartLimit:    newKeyedLimiter(PerReplicaLimit(30), 15*time.Minute),
 		nativeExchangeLimit: newKeyedLimiter(PerReplicaLimit(60), 15*time.Minute),
 		oauthStartLimit:     newKeyedLimiter(PerReplicaLimit(oauthStartBudget), 15*time.Minute),
+		origins:             config.LoadOrigins(),
+		platformAdminEmail:  config.LoadPlatformAdmin().Email,
 	}
 	for _, option := range options {
 		option(svc)
 	}
+	warnIgnoredCrossSiteCookies(svc.origins)
 	if strings.TrimSpace(databaseURL) == "" {
 		return svc, nil
 	}
-	sm, db, err := newSessionManager(databaseURL)
+	sm, db, err := newSessionManager(databaseURL, svc.origins)
 	if err != nil {
 		return svc, err
 	}
@@ -234,24 +254,26 @@ func (s *Handler) Register(mux httproute.Router) {
 		s.ensureNativeAuthLimiters()
 		s.ensureOAuthStartLimiter()
 	}
-	mux.HandleFunc("GET /api/auth/providers", s.handleProviders)
-	mux.HandleFunc("POST /api/auth/native/exchange", s.handleNativeOAuthExchange)
-	mux.HandleFunc("GET /api/auth/google/start", s.handleGoogleStart)
-	mux.HandleFunc("GET /api/auth/google/callback", s.handleGoogleCallback)
-	mux.HandleFunc("GET /api/auth/github/start", s.handleGitHubStart)
-	mux.HandleFunc("GET /api/auth/github/callback", s.handleGitHubCallback)
-	mux.HandleFunc("POST /api/auth/otp/start", s.handleOTPStart)
-	mux.HandleFunc("POST /api/auth/otp/verify", s.handleOTPVerify)
-	mux.HandleFunc("POST /api/auth/wallet/nonce", s.handleWalletNonce)
-	mux.HandleFunc("POST /api/auth/wallet/verify", s.handleWalletVerify)
-	mux.HandleFunc("POST /api/auth/signup", s.handleSignup)
-	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
-	mux.HandleFunc("POST /api/auth/guest", s.handleGuest)
-	mux.HandleFunc("POST /api/auth/logout", s.handleLogout)
-	mux.HandleFunc("GET /api/auth/me", s.handleMe)
-	mux.HandleFunc("POST /api/auth/stop-impersonation", s.handleStopImpersonation)
-	mux.HandleFunc("POST /api/auth/forgot-password", s.handleForgotPassword)
-	mux.HandleFunc("POST /api/auth/reset-password", s.handleResetPassword)
+	open := httproute.With(mux, httproute.Access(httproute.Public))
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	open.HandleFunc("GET /api/auth/providers", s.handleProviders)
+	delegated.HandleFunc("POST /api/auth/native/exchange", s.handleNativeOAuthExchange)
+	open.HandleFunc("GET /api/auth/google/start", s.handleGoogleStart)
+	delegated.HandleFunc("GET /api/auth/google/callback", s.handleGoogleCallback)
+	open.HandleFunc("GET /api/auth/github/start", s.handleGitHubStart)
+	delegated.HandleFunc("GET /api/auth/github/callback", s.handleGitHubCallback)
+	open.HandleFunc("POST /api/auth/otp/start", s.handleOTPStart)
+	open.HandleFunc("POST /api/auth/otp/verify", s.handleOTPVerify)
+	open.HandleFunc("POST /api/auth/wallet/nonce", s.handleWalletNonce)
+	open.HandleFunc("POST /api/auth/wallet/verify", s.handleWalletVerify)
+	open.HandleFunc("POST /api/auth/signup", s.handleSignup)
+	open.HandleFunc("POST /api/auth/login", s.handleLogin)
+	open.HandleFunc("POST /api/auth/guest", s.handleGuest)
+	open.HandleFunc("POST /api/auth/logout", s.handleLogout)
+	delegated.HandleFunc("GET /api/auth/me", s.handleMe)
+	delegated.HandleFunc("POST /api/auth/stop-impersonation", s.handleStopImpersonation)
+	open.HandleFunc("POST /api/auth/forgot-password", s.handleForgotPassword)
+	open.HandleFunc("POST /api/auth/reset-password", s.handleResetPassword)
 	s.registerActivationRoutes(mux)
 }
 
@@ -385,8 +407,8 @@ func NormalizeUsername(username string) (string, bool) {
 
 // isPlatformAdminEmail reports whether an address is the configured platform
 // admin, keyed on email so it works before any profile row exists.
-func isPlatformAdminEmail(email string) bool {
-	adminEmail := config.LoadPlatformAdmin().Email
+func (s *Handler) isPlatformAdminEmail(email string) bool {
+	adminEmail := s.platformAdminEmail
 	if adminEmail == "" || adminEmail != identitykit.ConfiguredPlatformAdminEmail() {
 		return false
 	}
@@ -409,7 +431,7 @@ func isPlatformAdminEmail(email string) bool {
 // anyone can register it.
 func (s *Handler) maybePromotePlatformAdmin(ctx context.Context, email string) {
 	email = strings.TrimSpace(strings.ToLower(email))
-	if !isPlatformAdminEmail(email) {
+	if !s.isPlatformAdminEmail(email) {
 		return
 	}
 	if _, err := s.profiles.PromoteAdmin(ctx, email); err != nil {

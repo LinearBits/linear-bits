@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"github.com/coreos/go-oidc/v3/oidc"
@@ -592,7 +593,7 @@ func TestSafeReturnToRejectsExternalTargets(t *testing.T) {
 // linking a second provider to their account — must never carry the marker.
 func TestOAuthRedirectMarksOnlyNewAccounts(t *testing.T) {
 	t.Setenv("APP_URL", "https://app.example")
-	handler := &Handler{}
+	handler := &Handler{origins: config.LoadOrigins()}
 
 	for _, tc := range []struct {
 		name    string
@@ -626,7 +627,7 @@ func TestOAuthRedirectMarksOnlyNewAccounts(t *testing.T) {
 // a counted conversion.
 func TestOAuthRedirectStripsInboundAuthMarkers(t *testing.T) {
 	t.Setenv("APP_URL", "https://app.example")
-	handler := &Handler{}
+	handler := &Handler{origins: config.LoadOrigins()}
 	rec := httptest.NewRecorder()
 	handler.redirectAuthSuccess(rec, httptest.NewRequest(http.MethodGet, "/callback", nil), "", "/learn?auth_new=1&auth_error=denied", false)
 	target, err := url.Parse(rec.Header().Get("Location"))
@@ -773,7 +774,7 @@ func TestOAuthCallbackCookielessPrefetchDoesNotConsumeState(t *testing.T) {
 		ReturnOrigin:       "https://learn.example.test",
 		ReturnTo:           "/",
 	}
-	handler := &Handler{profiles: store, sessions: manager, oauthCipher: cipher}
+	handler := &Handler{profiles: store, sessions: manager, oauthCipher: cipher, origins: config.LoadOrigins()}
 	target := "/api/auth/google/callback?state=" + url.QueryEscape(stateVal) + "&code=auth-code"
 
 	// 1. Cookieless link scanner / wrong browser hits callback first.

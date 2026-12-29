@@ -32,7 +32,7 @@ func TestPasswordLoginNeverPromotesPlatformAdmin(t *testing.T) {
 
 	manager := scs.New()
 	manager.Cookie.Name = "linear_pad_session"
-	handler := &Handler{profiles: store, sessions: manager}
+	handler := &Handler{profiles: store, sessions: manager, platformAdminEmail: "admin@linearbits.com"}
 	mux := http.NewServeMux()
 	handler.Register(mux)
 	wrapped := handler.SessionMiddleware(mux)
@@ -56,7 +56,7 @@ func TestPasswordLoginNeverPromotesPlatformAdmin(t *testing.T) {
 func TestMaybePromotePlatformAdminStillPromotesMatchingEmail(t *testing.T) {
 	t.Setenv("PLATFORM_ADMIN_EMAIL", "admin@linearbits.com")
 	store := newMockAuthStore()
-	handler := &Handler{profiles: store}
+	handler := &Handler{profiles: store, platformAdminEmail: "admin@linearbits.com"}
 
 	handler.maybePromotePlatformAdmin(context.Background(), "Admin@LinearBits.com")
 	if len(store.adminSet) != 1 || store.adminSet[0] != "admin@linearbits.com" {

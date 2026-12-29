@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
@@ -378,7 +379,7 @@ func (s *Handler) SessionContextMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error) {
+func newSessionManager(databaseURL string, origins config.Origins) (*scs.SessionManager, *sql.DB, error) {
 	db, err := openSessionDB(databaseURL)
 	if err != nil {
 		return nil, nil, err
@@ -390,7 +391,7 @@ func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error)
 	sm.IdleTimeout = 0
 	sm.Cookie.Name = SessionCookieName
 	sm.Cookie.HttpOnly = true
-	if crossSiteCookiesEnabled() {
+	if crossSiteCookiesEnabled(origins) {
 		sm.Cookie.SameSite = http.SameSiteNoneMode
 		sm.Cookie.Secure = true
 		// CHIPS: without Partitioned, Chrome/Safari drop the cookie on
@@ -399,7 +400,7 @@ func newSessionManager(databaseURL string) (*scs.SessionManager, *sql.DB, error)
 		sm.Cookie.Partitioned = true
 	} else {
 		sm.Cookie.SameSite = http.SameSiteLaxMode
-		sm.Cookie.Secure = sessionCookieSecure()
+		sm.Cookie.Secure = sessionCookieSecure(origins)
 	}
 	return sm, db, nil
 }

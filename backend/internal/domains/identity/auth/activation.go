@@ -22,8 +22,10 @@ const (
 )
 
 func (s *Handler) registerActivationRoutes(mux httproute.Router) {
-	mux.HandleFunc("POST /api/auth/activate", s.handleActivateAccount)
-	mux.HandleFunc("POST /api/auth/resend-activation", s.handleResendActivation)
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	guest := httproute.With(mux, httproute.Access(httproute.Guest))
+	delegated.HandleFunc("POST /api/auth/activate", s.handleActivateAccount)
+	guest.HandleFunc("POST /api/auth/resend-activation", s.handleResendActivation)
 }
 
 // activationRedeemsPerHour is the per-address budget for redeeming links. It

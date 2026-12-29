@@ -73,6 +73,8 @@ func openIdentityAndBilling(
 		databaseURL,
 		mailSvc,
 		auth.WithHandlerProfileAuthPort(ProfileAuthAdapter{}),
+		auth.WithOrigins(cfg.Origins),
+		auth.WithPlatformAdminEmail(cfg.PlatformAdmin.Email),
 		auth.WithCompanySeatClaim(func(ctx context.Context, profileID, verifiedEmail string) (bool, error) {
 			if companyPlans == nil {
 				return false, nil
