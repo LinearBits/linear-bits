@@ -52,6 +52,7 @@ func TestERPPathsPreserveHijackAndSessionContext(t *testing.T) {
 		"/docs",
 		"/workerz",
 		"/startupz",
+		"/metrics",
 	} {
 		if !isERPOwnedPath(path) {
 			t.Fatalf("isERPOwnedPath(%q) = false, want true", path)

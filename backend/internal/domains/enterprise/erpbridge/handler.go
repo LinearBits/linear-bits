@@ -77,7 +77,7 @@ type RuntimePort interface {
 // Feature-flag release policy (pinned by release_flags_test.go):
 //
 // When featureflags.Erp is OFF (fail-closed -> 503 + Retry-After: 60):
-//   - closed: outer ERP routes (/api/v1/*, /api/platform/*, /openapi.json, /docs, /docs/, /workerz, /startupz)
+//   - closed: outer ERP routes (/api/v1/*, /api/platform/*, /openapi.json, /docs, /docs/, /workerz, /startupz, /metrics)
 //   - closed: GET /api/erp/workspaces, POST /api/erp/workspaces,
 //     POST /api/erp/workspaces/restore,
 //     POST /api/erp/invitations/accept,
@@ -298,7 +298,7 @@ func (h *Handler) ExportWorkspacesForProfile(ctx context.Context, profileID, ver
 }
 
 // MountERPHTTP mounts the native ERP chi router (/api/v1/*, /api/platform/*,
-// /openapi.json, /docs, /workerz, /startupz) directly on the outer HTTP mux so
+// /openapi.json, /docs, /workerz, /startupz, /metrics) directly on the outer HTTP mux so
 // ERP keeps its own CORS, JWT/cookie auth, middleware stack, and raw WebSocket
 // hijacking on /api/v1/ws without passing through Pad's scs ResponseWriter wrapper.
 // Without a runtime, the ERP API prefixes answer 503 erp_not_mounted instead
@@ -334,6 +334,7 @@ func (h *Handler) MountERPHTTP(outer *http.ServeMux) {
 		"/docs/",
 		"/workerz",
 		"/startupz",
+		"/metrics",
 	} {
 		outer.Handle(pattern, gated)
 	}
