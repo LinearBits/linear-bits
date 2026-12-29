@@ -1,6 +1,7 @@
 package feedback
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -141,5 +142,35 @@ func TestNewReferenceIsReadableAndUnambiguous(t *testing.T) {
 		if !strings.ContainsRune(referenceAlphabet, r) {
 			t.Fatalf("reference=%q contains an ambiguous character %q", ref, r)
 		}
+	}
+}
+
+func TestImageDimensionsWebP(t *testing.T) {
+	mustB64 := func(s string) []byte {
+		b, err := base64.StdEncoding.DecodeString(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return b
+	}
+	cases := []struct {
+		name   string
+		data   []byte
+		width  int
+		height int
+		ok     bool
+	}{
+		{"vp8 lossy", mustB64("UklGRmoAAABXRUJQVlA4IF4AAABQBQCdASp4AFAAPtFosFMoJiSioMgBABoJaQDTjoAACWRdTfRtQ5xlAPdTfxL1CDSqLgAA+47/1qZGPoxf8UApHDR6LFBI5Pmd1khZhl0iXko0vFibZMQI+k8AAAAA"), 120, 80, true},
+		{"vp8l lossless", mustB64("UklGRiQAAABXRUJQVlA4TBcAAAAvX8ARAAdQvCIXpf8BICH8v69E9D/1AgA="), 96, 72, true},
+		{"vp8x extended", mustB64("UklGRpoAAABXRUJQVlA4WAoAAAAQAAAAgQAARQAAQUxQSBEAAAABB1DAiAgDkBD+75ci+p+SAgBWUDggYgAAANAFAJ0BKoIARgA+0WiwUygmJKKgyAEAGglpChbH0RAAAlkXU30bUOcchF5YB7qjs1OLtY5xcAAA/qCv/G83mta3/tswfQW/+UBQKbPDmZ7NuZbDWfRGbabxLwLIMY6oAAAA"), 130, 70, true},
+		{"invalid", []byte("not-a-webp"), 0, 0, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w, h, ok := imageDimensions("image/webp", tc.data)
+			if ok != tc.ok || w != tc.width || h != tc.height {
+				t.Fatalf("got (%d, %d, %v), want (%d, %d, %v)", w, h, ok, tc.width, tc.height, tc.ok)
+			}
+		})
 	}
 }

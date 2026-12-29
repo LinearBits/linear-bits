@@ -13,6 +13,12 @@ describe('matchScore', () => {
     expect(matchScore(code, code)).toBe(100);
   });
 
+  it('never reads 100 until every line matches', () => {
+    const ref = Array.from({ length: 200 }, (_, i) => `line${i}`).join('\n');
+    const draft = ref.replace('line199', 'oops');
+    expect(matchScore(ref, draft)).toBe(99);
+  });
+
   it('scores partial matches below 100', () => {
     const ref = 'one\ntwo\nthree';
     const draft = 'one\nTWO\nthree';

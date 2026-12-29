@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	_ "golang.org/x/image/webp" // registers the WebP header decoder for image.DecodeConfig
 	"image"
 	_ "image/jpeg" // registers the JPEG header decoder for image.DecodeConfig
 	_ "image/png"  // registers the PNG header decoder for image.DecodeConfig
@@ -175,18 +176,20 @@ func inspectMemorySceneImage(mimeType string, data []byte) (width int, height in
 	if sniffed := http.DetectContentType(data); sniffed != mimeType {
 		return 0, 0, fmt.Errorf("the file is not a valid %s image", memorySceneImageExtByMime[mimeType])
 	}
-	switch mimeType {
-	case "image/webp":
-		width, height, err = webpDimensions(data)
-	default:
-		var cfg image.Config
-		var format string
-		cfg, format, err = image.DecodeConfig(bytes.NewReader(data))
-		if err == nil && "image/"+format != mimeType {
-			err = fmt.Errorf("image header is %s, not %s", format, mimeType)
+	if mimeType == "image/webp" {
+		// DecodeConfig streams from io.Reader and does not verify the RIFF
+		// payload length against the full upload buffer.
+		if len(data) < 12 || uint64(binary.LittleEndian.Uint32(data[4:8]))+8 > uint64(len(data)) {
+			return 0, 0, errors.New("the image could not be read: truncated WebP file")
 		}
-		width, height = cfg.Width, cfg.Height
 	}
+	var cfg image.Config
+	var format string
+	cfg, format, err = image.DecodeConfig(bytes.NewReader(data))
+	if err == nil && "image/"+format != mimeType {
+		err = fmt.Errorf("image header is %s, not %s", format, mimeType)
+	}
+	width, height = cfg.Width, cfg.Height
 	if err != nil {
 		return 0, 0, fmt.Errorf("the image could not be read: %w", err)
 	}
@@ -198,55 +201,6 @@ func inspectMemorySceneImage(mimeType string, data []byte) (width int, height in
 		)
 	}
 	return width, height, nil
-}
-
-// webpDimensions reads the canvas size of a RIFF/WebP file from whichever of
-// the three bitstream headers it opens with: VP8X (extended), VP8 (lossy) or
-// VP8L (lossless). The standard library has no WebP decoder.
-func webpDimensions(data []byte) (int, int, error) {
-	if len(data) < 30 || string(data[0:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
-		return 0, 0, errors.New("missing RIFF/WEBP header")
-	}
-	riffSize := binary.LittleEndian.Uint32(data[4:8])
-	riffEnd := uint64(riffSize) + 8
-	if riffSize < 17 || riffEnd > uint64(len(data)) {
-		return 0, 0, errors.New("truncated WebP file")
-	}
-	chunkSize := binary.LittleEndian.Uint32(data[16:20])
-	chunkEnd := uint64(20) + uint64(chunkSize)
-	if chunkEnd > riffEnd || chunkEnd > uint64(len(data)) {
-		return 0, 0, errors.New("truncated WebP chunk")
-	}
-	switch string(data[12:16]) {
-	case "VP8X":
-		if chunkSize < 10 {
-			return 0, 0, errors.New("truncated VP8X chunk")
-		}
-		width := 1 + (int(data[24]) | int(data[25])<<8 | int(data[26])<<16)
-		height := 1 + (int(data[27]) | int(data[28])<<8 | int(data[29])<<16)
-		return width, height, nil
-	case "VP8 ":
-		if chunkSize < 10 {
-			return 0, 0, errors.New("truncated VP8 chunk")
-		}
-		// Bit 0 of the 3-byte frame tag is 0 for key frames and 1 for interframes.
-		if data[20]&0x01 != 0 || data[23] != 0x9d || data[24] != 0x01 || data[25] != 0x2a {
-			return 0, 0, errors.New("missing VP8 key frame")
-		}
-		width := int(binary.LittleEndian.Uint16(data[26:28]) & 0x3fff)
-		height := int(binary.LittleEndian.Uint16(data[28:30]) & 0x3fff)
-		return width, height, nil
-	case "VP8L":
-		if chunkSize < 5 {
-			return 0, 0, errors.New("truncated VP8L chunk")
-		}
-		if data[20] != 0x2f {
-			return 0, 0, errors.New("missing VP8L signature")
-		}
-		bits := binary.LittleEndian.Uint32(data[21:25])
-		return int(bits&0x3fff) + 1, int((bits>>14)&0x3fff) + 1, nil
-	}
-	return 0, 0, errors.New("unknown WebP bitstream")
 }
 
 // sanitizeMemorySceneImageName keeps the uploaded file name as a picker label:
