@@ -111,8 +111,8 @@ type MemoryRoomChoiceDTO struct {
 // a release one. Both are pinned by TestMemoryRoomsSurviveASceneBookTakedown
 // and TestMemoryRoomSurfaceStaysIndependentOfTheScenesFlag.
 func (h *Handler) registerMemoryRoomChoiceRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
 	free.HandleFunc("GET /api/learn/memory-rooms/{itemId}", h.learnGated(h.handleGetMemoryRoom))
 	saved.HandleFunc("GET /api/memory-room-choices", h.learnGated(h.handleGetMemoryRoomChoices))
 	saved.HandleFunc("PUT /api/memory-room-choices", h.learnGated(h.handlePutMemoryRoomChoices))

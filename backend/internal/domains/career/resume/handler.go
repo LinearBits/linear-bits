@@ -90,13 +90,14 @@ func NewHandler(authH Authenticator, pyClient *PythonParserClient, aiClient *ope
 //	POST /api/resume/questions    admin tier               1 MiB JSON cap, AI coach -> deterministic rubric fallback
 //	POST /api/resume/evaluate     admin tier               512 KiB JSON cap, STAR rubric evaluation
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/resume/health", h.handleHealth)
-	mux.HandleFunc("GET /api/resume/parsers", h.handleParsers)
-	mux.HandleFunc("GET /api/resume/formats", h.handleFormats)
-	httproute.With(mux, httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody(maxResumeFileSize+maxResumeFormOverhead)).
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	httproute.With(mux, httproute.Access(httproute.Public)).HandleFunc("GET /api/resume/health", h.handleHealth)
+	user.HandleFunc("GET /api/resume/parsers", h.handleParsers)
+	user.HandleFunc("GET /api/resume/formats", h.handleFormats)
+	httproute.With(mux, httproute.Access(httproute.User), httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody(maxResumeFileSize+maxResumeFormOverhead)).
 		HandleFunc("POST /api/resume/parse", h.handleParse)
-	mux.HandleFunc("POST /api/resume/questions", h.handleQuestions)
-	mux.HandleFunc("POST /api/resume/evaluate", h.handleEvaluate)
+	user.HandleFunc("POST /api/resume/questions", h.handleQuestions)
+	user.HandleFunc("POST /api/resume/evaluate", h.handleEvaluate)
 }
 
 func (h *Handler) isAuthNil() bool {

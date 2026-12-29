@@ -18,12 +18,15 @@ import (
 )
 
 func (h *Handler) registerEngineRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/billing/catalog", h.handleEngineCatalog)
-	mux.HandleFunc("GET /api/billing/me", h.handleBillingMe)
-	mux.HandleFunc("GET /api/billing/usage", h.handleBillingUsage)
-	mux.HandleFunc("GET /api/billing/purchases", h.handleBillingPurchases)
-	mux.HandleFunc("POST /api/billing/addons", h.handleAddAddon)
-	mux.HandleFunc("DELETE /api/billing/addons/{offer_id}", h.handleRemoveAddon)
+	// The catalog reads no session: anyone may see plans and prices.
+	open := httproute.With(mux, httproute.Access(httproute.Public))
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	open.HandleFunc("GET /api/billing/catalog", h.handleEngineCatalog)
+	user.HandleFunc("GET /api/billing/me", h.handleBillingMe)
+	user.HandleFunc("GET /api/billing/usage", h.handleBillingUsage)
+	user.HandleFunc("GET /api/billing/purchases", h.handleBillingPurchases)
+	user.HandleFunc("POST /api/billing/addons", h.handleAddAddon)
+	user.HandleFunc("DELETE /api/billing/addons/{offer_id}", h.handleRemoveAddon)
 }
 
 func (h *Handler) handleEngineCatalog(w http.ResponseWriter, r *http.Request) {

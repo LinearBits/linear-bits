@@ -57,7 +57,7 @@ type problemVerificationStore interface {
 }
 
 func (h *Handler) registerProblemVerificationRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.Public), httproute.Free())
 	// Public, unauthenticated, proxy-cacheable: one id and date per verified
 	// problem, read by every problem page and library row that draws a badge.
 	free.HandleFunc("GET /api/problem-verifications", h.learnGated(h.handleListProblemVerifications))

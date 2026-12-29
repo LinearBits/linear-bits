@@ -261,9 +261,25 @@ func registeredInterviewRoutes(t *testing.T) []string {
 		}
 		found = true
 		muxName := routerParamName(t, fn)
+		// Access-level routers: `user := httproute.With(mux, ...)` registers on
+		// the same mux, so routes registered on them are read like mux's own.
+		routers := map[string]bool{muxName: true}
 		ast.Inspect(fn.Body, func(n ast.Node) bool {
+			if assign, ok := n.(*ast.AssignStmt); ok && len(assign.Lhs) == 1 && len(assign.Rhs) == 1 {
+				if with, ok := assign.Rhs[0].(*ast.CallExpr); ok && exprString(with.Fun) == "httproute.With" &&
+					len(with.Args) > 0 {
+					if base, ok := with.Args[0].(*ast.Ident); ok && routers[base.Name] {
+						if name, ok := assign.Lhs[0].(*ast.Ident); ok {
+							routers[name.Name] = true
+						}
+					}
+				}
+			}
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
+				return true
+			}
+			if exprString(call.Fun) == "httproute.With" {
 				return true
 			}
 			// The mux must never escape into another call: a helper such as
@@ -281,15 +297,15 @@ func registeredInterviewRoutes(t *testing.T) []string {
 				return true
 			}
 			receiver, ok := sel.X.(*ast.Ident)
-			if !ok || receiver.Name != muxName {
+			if !ok || !routers[receiver.Name] {
 				return true
 			}
 			if sel.Sel.Name != "HandleFunc" && sel.Sel.Name != "Handle" {
 				t.Fatalf("Register calls %s.%s, a registration shape this table does not read",
-					muxName, sel.Sel.Name)
+					receiver.Name, sel.Sel.Name)
 			}
 			if len(call.Args) == 0 {
-				t.Fatalf("%s.%s called with no pattern", muxName, sel.Sel.Name)
+				t.Fatalf("%s.%s called with no pattern", receiver.Name, sel.Sel.Name)
 			}
 			lit, ok := call.Args[0].(*ast.BasicLit)
 			if !ok || lit.Kind != token.STRING {

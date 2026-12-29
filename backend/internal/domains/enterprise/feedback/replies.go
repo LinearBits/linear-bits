@@ -238,7 +238,7 @@ type SupportReplyMail struct {
 
 func (h *Handler) registerReplyRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
-	mux.HandleFunc("POST /api/feedback/{id}/reply", h.handleReporterReply)
+	httproute.With(mux, httproute.Access(httproute.User)).HandleFunc("POST /api/feedback/{id}/reply", h.handleReporterReply)
 	admin.HandleFunc("POST /api/admin/feedback/{id}/reply", h.handleOperatorReply)
 }
 

@@ -110,8 +110,8 @@ type ProblemMemoryCardDTO struct {
 }
 
 func (h *Handler) registerProblemMemoryCardRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.User), httproute.Free())
 	saved.HandleFunc("GET /api/problem-memory-cards", h.learnGated(h.handleGetProblemMemoryCards))
 	saved.HandleFunc("PUT /api/problem-memory-cards", h.learnGated(h.handlePutProblemMemoryCards))
 	free.HandleFunc("DELETE /api/problem-memory-cards/{problemId}", h.learnGated(h.handleClearProblemMemoryCardSection))

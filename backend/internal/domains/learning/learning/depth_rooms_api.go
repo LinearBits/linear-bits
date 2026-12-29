@@ -70,7 +70,7 @@ func (c *depthRoomBookCache) load() (*depthRoomBook, error) {
 // guard enforces only personalization: the billing check is depthRoomDenial,
 // in the handler.
 func (h *Handler) registerDepthRoomRoutes(free httproute.Router) {
-	free.HandleFunc("GET /api/learn/depth-rooms/{itemId}", h.learnGated(h.handleGetDepthRooms))
+	httproute.With(free, httproute.Access(httproute.Delegated)).HandleFunc("GET /api/learn/depth-rooms/{itemId}", h.learnGated(h.handleGetDepthRooms))
 }
 
 func (h *Handler) handleGetDepthRooms(w http.ResponseWriter, r *http.Request) {

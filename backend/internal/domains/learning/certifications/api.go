@@ -109,13 +109,12 @@ func (h *Handler) ConfigureClaim(auth identitykit.Authenticator, evidence Eviden
 
 // Register mounts the public read + claim routes.
 func (h *Handler) Register(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
-	free.HandleFunc("GET /api/certifications/rules", h.handleRules)
-	free.HandleFunc("GET /api/certifications/standing", h.handleStanding)
+	httproute.With(mux, httproute.Free(), httproute.Access(httproute.Public)).HandleFunc("GET /api/certifications/rules", h.handleRules)
+	httproute.With(mux, httproute.Free(), httproute.Access(httproute.User)).HandleFunc("GET /api/certifications/standing", h.handleStanding)
 	// A claim mints a verified credential, which is the paid plan's; a Free
 	// allowance of certificate claims an operator sets admits it instead, and
 	// handleClaim meters it.
-	httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization),
+	httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization),
 		httproute.PaidOperation("verified credential issuance requires Pro"),
 		httproute.Allowance(entitlementkit.MeterCertificateClaims),
 	).HandleFunc("POST /api/certifications/{id}/claim", h.handleClaim)

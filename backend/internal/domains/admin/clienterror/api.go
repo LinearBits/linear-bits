@@ -35,7 +35,8 @@ func NewHandler(repo Store, auth Authenticator) *Handler {
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("POST /api/client-errors", h.handleReport)
+	// A crash beacon is accepted from anyone; the session only attributes it (reporter).
+	httproute.With(mux, httproute.Access(httproute.Delegated)).HandleFunc("POST /api/client-errors", h.handleReport)
 }
 
 // reporter resolves the signed-in profile without requiring one. An expired or

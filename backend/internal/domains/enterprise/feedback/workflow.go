@@ -85,7 +85,7 @@ func (h *Handler) registerWorkflowRoutes(mux httproute.Router) {
 	admin.HandleFunc("PATCH /api/admin/feedback/saved-replies/{id}", h.handleSavedReplySave)
 	admin.HandleFunc("DELETE /api/admin/feedback/saved-replies/{id}", h.handleSavedReplyDelete)
 	admin.HandleFunc("POST /api/admin/feedback/saved-replies/{id}/use", h.handleSavedReplyUse)
-	mux.HandleFunc("POST /api/feedback/{id}/rating", h.handleReporterRating)
+	httproute.With(mux, httproute.Access(httproute.User)).HandleFunc("POST /api/feedback/{id}/rating", h.handleReporterRating)
 }
 
 func (h *Handler) workflow(w http.ResponseWriter) (workflowStore, bool) {

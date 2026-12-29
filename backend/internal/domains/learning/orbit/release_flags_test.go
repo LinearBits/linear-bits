@@ -64,7 +64,7 @@ func TestOrbitRouteListMatchesRegister(t *testing.T) {
 			t.Fatalf("%s %s is not mounted (status %d)", route.method, route.path, rec.Code)
 		}
 	}
-	if got := strings.Count(registerSource(t), "mux.HandleFunc("); got != len(orbitRoutes) {
+	if got := strings.Count(registerSource(t), ".HandleFunc("); got != len(orbitRoutes) {
 		t.Fatalf("Register mounts %d routes but the release list names %d — decide the new one", got, len(orbitRoutes))
 	}
 }

@@ -290,6 +290,7 @@ func writeStudioSaveError(w http.ResponseWriter, noun string, err error) {
 
 func (h *Handler) registerYouTubeStudioDBRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
+	user := httproute.With(mux, httproute.Access(httproute.User))
 	admin.HandleFunc("GET /api/admin/youtube/resources", h.handleYouTubeStudioListResources)
 	admin.HandleFunc("POST /api/admin/youtube/resources/seed", h.handleYouTubeStudioSeedResources)
 	admin.HandleFunc("POST /api/admin/youtube/resources", h.handleYouTubeStudioCreateResource)
@@ -309,7 +310,7 @@ func (h *Handler) registerYouTubeStudioDBRoutes(mux httproute.Router) {
 	admin.HandleFunc("PUT /api/admin/youtube/articles/{slug}", h.handleYouTubeStudioUpsertArticle)
 	admin.HandleFunc("PATCH /api/admin/youtube/articles/{slug}/status", h.handleYouTubeStudioPatchArticleStatus)
 	admin.HandleFunc("DELETE /api/admin/youtube/articles/{slug}", h.handleYouTubeStudioDeleteArticle)
-	mux.HandleFunc("GET /api/articles/published", h.handlePublicStudioArticles)
+	user.HandleFunc("GET /api/articles/published", h.handlePublicStudioArticles)
 	admin.HandleFunc("GET /api/admin/youtube/ai/status", h.handleYouTubeStudioAIStatus)
 	admin.HandleFunc("POST /api/admin/youtube/ai/config", h.handleYouTubeStudioAIConfig)
 	admin.HandleFunc("POST /api/admin/youtube/ai/generate", h.handleYouTubeStudioAIGenerate)

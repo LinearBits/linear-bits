@@ -141,7 +141,8 @@ func (h *Handler) handleMemberCreativeDocument(w http.ResponseWriter, r *http.Re
 }
 
 func (h *Handler) registerMemberCreativeDocumentRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/studio/youtube/documents/{kind}", h.handleMemberCreativeDocuments)
-	mux.HandleFunc("PUT /api/studio/youtube/documents/{kind}/{id}", h.handleMemberCreativeDocument)
-	mux.HandleFunc("DELETE /api/studio/youtube/documents/{kind}/{id}", h.handleMemberCreativeDocument)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/studio/youtube/documents/{kind}", h.handleMemberCreativeDocuments)
+	user.HandleFunc("PUT /api/studio/youtube/documents/{kind}/{id}", h.handleMemberCreativeDocument)
+	user.HandleFunc("DELETE /api/studio/youtube/documents/{kind}/{id}", h.handleMemberCreativeDocument)
 }

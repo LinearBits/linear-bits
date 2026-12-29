@@ -75,8 +75,9 @@ type checkoutStartStore interface {
 }
 
 func (h *Handler) registerCancelIntentRoutes(mux httproute.Router) {
-	mux.HandleFunc("POST /api/billing/cancel-intent", h.handleCancelIntent)
-	mux.HandleFunc("GET /api/billing/cancel-offers", h.handleCancelOffers)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("POST /api/billing/cancel-intent", h.handleCancelIntent)
+	user.HandleFunc("GET /api/billing/cancel-offers", h.handleCancelOffers)
 }
 
 // handleCancelOffers tells the dialog which save offers apply to this

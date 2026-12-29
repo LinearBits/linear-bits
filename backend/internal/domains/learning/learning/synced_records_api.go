@@ -38,7 +38,7 @@ type syncedRecordStore interface {
 
 // Literal patterns: the release-flag tests read route registrations from source.
 func (h *Handler) registerSyncedRecordRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
 	saved.HandleFunc("GET /api/learning/scratch-pads", h.learnGated(h.handleGetSyncedRecords(SyncedCollectionScratchPads)))
 	saved.HandleFunc("PUT /api/learning/scratch-pads", h.learnGated(h.handlePutSyncedRecords(SyncedCollectionScratchPads)))
 	saved.HandleFunc("GET /api/learning/run-history", h.learnGated(h.handleGetSyncedRecords(SyncedCollectionRunHistory)))

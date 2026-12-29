@@ -203,7 +203,7 @@ func (h *Handler) Register(mux httproute.Router) {
 	if h == nil || mux == nil {
 		return
 	}
-	mux.HandleFunc("GET /api/people/me", h.handleMe)
+	httproute.With(mux, httproute.Access(httproute.User)).HandleFunc("GET /api/people/me", h.handleMe)
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
 	admin.HandleFunc("GET /api/admin/people", h.handleList)
 	admin.HandleFunc("GET /api/admin/people/{profileId}", h.handleDetail)

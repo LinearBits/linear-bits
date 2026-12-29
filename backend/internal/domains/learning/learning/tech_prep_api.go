@@ -131,7 +131,7 @@ type TechPrepStore interface {
 }
 
 func (h *Handler) registerTechPrepRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
 	saved.HandleFunc("GET /api/learning/tech-prep/state", h.learnGated(h.handleGetTechPrepState))
 	saved.HandleFunc("PUT /api/learning/tech-prep/profile", h.learnGated(h.handlePutTechPrepProfile))
 	saved.HandleFunc("PUT /api/learning/tech-prep/skills/{skillId}", h.learnGated(h.handlePutTechPrepSkillState))

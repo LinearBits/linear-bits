@@ -92,10 +92,11 @@ func NewHandler(store Store, auth identitykit.Authenticator) *Handler {
 
 // Register mounts the routes.
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/extension-storage/{extension}", h.handleKeys)
-	mux.HandleFunc("GET /api/extension-storage/{extension}/{key}", h.handleGet)
-	mux.HandleFunc("PUT /api/extension-storage/{extension}/{key}", h.handlePut)
-	mux.HandleFunc("DELETE /api/extension-storage/{extension}/{key}", h.handleDelete)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/extension-storage/{extension}", h.handleKeys)
+	user.HandleFunc("GET /api/extension-storage/{extension}/{key}", h.handleGet)
+	user.HandleFunc("PUT /api/extension-storage/{extension}/{key}", h.handlePut)
+	user.HandleFunc("DELETE /api/extension-storage/{extension}/{key}", h.handleDelete)
 }
 
 // ValidExtensionID reports whether id is a pack ID the API accepts.

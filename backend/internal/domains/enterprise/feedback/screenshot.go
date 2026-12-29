@@ -27,7 +27,7 @@ import (
 
 func (h *Handler) registerScreenshotRoutes(mux httproute.Router) {
 	admin := httproute.With(mux, httproute.Access(httproute.Staff))
-	mux.HandleFunc("GET /api/feedback/{id}/screenshot", h.handleReporterScreenshot)
+	httproute.With(mux, httproute.Access(httproute.User)).HandleFunc("GET /api/feedback/{id}/screenshot", h.handleReporterScreenshot)
 	admin.HandleFunc("GET /api/admin/feedback/{id}/screenshot", h.handleAdminScreenshot)
 }
 

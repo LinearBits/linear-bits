@@ -24,8 +24,8 @@ func WithTermsRecorder(t TermsRecorder) HandlerOption {
 }
 
 func (h *Handler) registerTermsRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
-	free.HandleFunc("POST /api/profile/terms-acceptance", h.handleTermsAcceptance)
+	user := httproute.With(mux, httproute.Free(), httproute.Access(httproute.User))
+	user.HandleFunc("POST /api/profile/terms-acceptance", h.handleTermsAcceptance)
 }
 
 // handleTermsAcceptance records that the signed-in member accepted the

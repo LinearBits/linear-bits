@@ -29,8 +29,8 @@ var premiumOperationEntitlements = map[string]string{
 }
 
 func (h *Handler) registerPremiumOperationRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization), httproute.Access(httproute.User))
+	free := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Delegated))
 	free.HandleFunc(
 		"POST /api/learning/premium-operations/{operation}/authorize",
 		h.learnGated(h.handleAuthorizePremiumOperation),

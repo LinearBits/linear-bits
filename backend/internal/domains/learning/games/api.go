@@ -135,37 +135,40 @@ func (h *Handler) effectiveMatchLimits(ctx context.Context) (int, int) {
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
-	saved.HandleFunc("GET /api/stats/me", h.handleStatsMe)
-	saved.HandleFunc("GET /api/matches/me", h.handleMatchesMe)
+	savedGuest := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization), httproute.Access(httproute.Guest))
+	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization), httproute.Access(httproute.User))
+	user := httproute.With(mux, httproute.Free(), httproute.Access(httproute.User))
+	open := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Public))
+	delegated := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Delegated))
+	savedGuest.HandleFunc("GET /api/stats/me", h.handleStatsMe)
+	savedGuest.HandleFunc("GET /api/matches/me", h.handleMatchesMe)
 	saved.HandleFunc("POST /api/matches", h.handleSubmitMatch)
 
-	free.HandleFunc("GET /api/leaderboard/game/{game}", h.handleLeaderboardGame)
-	free.HandleFunc("GET /api/leaderboard/global", h.handleLeaderboardGlobal)
-	free.HandleFunc("GET /api/leaderboard/recent", h.handleLeaderboardRecent)
+	open.HandleFunc("GET /api/leaderboard/game/{game}", h.handleLeaderboardGame)
+	open.HandleFunc("GET /api/leaderboard/global", h.handleLeaderboardGlobal)
+	open.HandleFunc("GET /api/leaderboard/recent", h.handleLeaderboardRecent)
 
-	free.HandleFunc("GET /api/achievements", h.handleAchievements)
-	free.HandleFunc("POST /api/achievements/evaluate", h.handleAchievementAction)
-	free.HandleFunc("POST /api/achievements/{achID}", h.handleAchievementAction)
+	delegated.HandleFunc("GET /api/achievements", h.handleAchievements)
+	user.HandleFunc("POST /api/achievements/evaluate", h.handleAchievementAction)
+	user.HandleFunc("POST /api/achievements/{achID}", h.handleAchievementAction)
 
-	free.HandleFunc("GET /api/rooms/public", h.handleRoomsPublic)
-	free.HandleFunc("GET /api/rooms/{code}", h.handleGetRoom)
-	free.HandleFunc("PUT /api/rooms/{code}", h.handleUpsertRoom)
-	free.HandleFunc("POST /api/rooms/{code}/touch", h.handleRoomTouch)
+	open.HandleFunc("GET /api/rooms/public", h.handleRoomsPublic)
+	delegated.HandleFunc("GET /api/rooms/{code}", h.handleGetRoom)
+	user.HandleFunc("PUT /api/rooms/{code}", h.handleUpsertRoom)
+	user.HandleFunc("POST /api/rooms/{code}/touch", h.handleRoomTouch)
 
-	free.HandleFunc("GET /api/friends", h.handleGetFriends)
-	free.HandleFunc("POST /api/friends", h.handleAddFriend)
-	free.HandleFunc("POST /api/friends/{requesterID}/accept", h.handleAcceptFriend)
-	free.HandleFunc("POST /api/friends/{requesterID}/decline", h.handleDeclineFriend)
+	user.HandleFunc("GET /api/friends", h.handleGetFriends)
+	user.HandleFunc("POST /api/friends", h.handleAddFriend)
+	user.HandleFunc("POST /api/friends/{requesterID}/accept", h.handleAcceptFriend)
+	user.HandleFunc("POST /api/friends/{requesterID}/decline", h.handleDeclineFriend)
 
-	free.HandleFunc("GET /api/daily-challenge", h.handleDailyChallenge)
-	free.HandleFunc("POST /api/daily-challenge/score", h.handleDailyScore)
+	delegated.HandleFunc("GET /api/daily-challenge", h.handleDailyChallenge)
+	user.HandleFunc("POST /api/daily-challenge/score", h.handleDailyScore)
 
-	free.HandleFunc("GET /api/games", h.handleListGames)
-	free.HandleFunc("GET /api/games/{id}", h.handleGetGame)
+	open.HandleFunc("GET /api/games", h.handleListGames)
+	open.HandleFunc("GET /api/games/{id}", h.handleGetGame)
 
-	free.HandleFunc("DELETE /api/dojo/progress", h.handleResetDojoProgress)
+	user.HandleFunc("DELETE /api/dojo/progress", h.handleResetDojoProgress)
 }
 
 func (h *Handler) handleLeaderboardGame(w http.ResponseWriter, r *http.Request) {

@@ -67,12 +67,15 @@ func NewReminderHandler(repo ReminderStore, auth Authenticator, opts ...Reminder
 }
 
 func (h *ReminderHandler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/learning-reminders/preferences", h.handleGet)
-	mux.HandleFunc("PUT /api/learning-reminders/preferences", h.handleSave)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	// The unsubscribe link authenticates by its signed token, not a session.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	user.HandleFunc("GET /api/learning-reminders/preferences", h.handleGet)
+	user.HandleFunc("PUT /api/learning-reminders/preferences", h.handleSave)
 	// GET only renders a confirmation form. Mail clients and link scanners
 	// prefetch GET, and a prefetch must not silently unsubscribe anybody.
-	mux.HandleFunc("GET /api/learning-reminders/unsubscribe", h.handleUnsubscribePage)
-	mux.HandleFunc("POST /api/learning-reminders/unsubscribe", h.handleUnsubscribe)
+	delegated.HandleFunc("GET /api/learning-reminders/unsubscribe", h.handleUnsubscribePage)
+	delegated.HandleFunc("POST /api/learning-reminders/unsubscribe", h.handleUnsubscribe)
 }
 
 // UnsubscribeURL builds the link embedded in every digest. It is exported so
@@ -294,11 +297,13 @@ func NewDripUnsubscribeHandler(store DripOptOutStore) *DripUnsubscribeHandler {
 }
 
 func (h *DripUnsubscribeHandler) Register(mux httproute.Router) {
+	// The unsubscribe link authenticates by its token, not a session.
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
 	// GET only renders a confirmation form: link scanners prefetch GET.
-	mux.HandleFunc("GET "+DripUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
+	delegated.HandleFunc("GET "+DripUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
 		serveUnsubscribePage(w, r, dripUnsubscribeCopy)
 	})
-	mux.HandleFunc("POST "+DripUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
+	delegated.HandleFunc("POST "+DripUnsubscribePath, func(w http.ResponseWriter, r *http.Request) {
 		var optOut func(context.Context, string) (bool, error)
 		if h != nil && h.store != nil {
 			optOut = h.store.OptOutByToken

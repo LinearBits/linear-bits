@@ -32,7 +32,7 @@ import (
 // on the CLOSED side: it is room content. Read that table before adding a route
 // here.
 func (h *Handler) registerMemoryRoomAdminRoutes(mux httproute.Router) {
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Free(), httproute.Access(httproute.Public))
 	h.registerMemoryRoomConsoleRoutes(httproute.With(mux, httproute.Access(httproute.Staff), httproute.Denied("forbidden")))
 	// Public, unauthenticated: small, cacheable, non-sensitive display metadata
 	// fetched at every learner app boot. Mirrors GET /api/billing/catalog, not

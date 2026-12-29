@@ -217,10 +217,11 @@ func (h *Handler) handleMemberYouTubeScript(w http.ResponseWriter, r *http.Reque
 }
 
 func (h *Handler) registerMemberYouTubeStudioRoutes(mux httproute.Router) {
-	mux.HandleFunc("GET /api/studio/youtube/scripts", h.handleMemberYouTubeScripts)
-	mux.HandleFunc("PUT /api/studio/youtube/scripts/{id}", h.handleMemberYouTubeScript)
-	mux.HandleFunc("DELETE /api/studio/youtube/scripts/{id}", h.handleMemberYouTubeScript)
-	mux.HandleFunc("GET /api/studio/youtube/ai/status", h.handleYouTubeStudioAIStatus)
-	mux.HandleFunc("POST /api/studio/youtube/ai/config", h.handleYouTubeStudioAIConfig)
-	mux.HandleFunc("POST /api/studio/youtube/ai/generate", h.handleYouTubeStudioAIGenerate)
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	user.HandleFunc("GET /api/studio/youtube/scripts", h.handleMemberYouTubeScripts)
+	user.HandleFunc("PUT /api/studio/youtube/scripts/{id}", h.handleMemberYouTubeScript)
+	user.HandleFunc("DELETE /api/studio/youtube/scripts/{id}", h.handleMemberYouTubeScript)
+	user.HandleFunc("GET /api/studio/youtube/ai/status", h.handleYouTubeStudioAIStatus)
+	user.HandleFunc("POST /api/studio/youtube/ai/config", h.handleYouTubeStudioAIConfig)
+	user.HandleFunc("POST /api/studio/youtube/ai/generate", h.handleYouTubeStudioAIGenerate)
 }

@@ -74,8 +74,8 @@ type DailyChallengeStore interface {
 }
 
 func (h *Handler) registerDailyChallengeRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
-	free := httproute.With(mux, httproute.Free())
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
+	free := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
 	free.HandleFunc("GET /api/learning/daily", h.learnGated(h.handleGetDailyChallenge))
 	saved.HandleFunc("POST /api/learning/daily/complete", h.learnGated(h.handleCompleteDailyChallenge))
 }

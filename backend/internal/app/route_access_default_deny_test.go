@@ -1,9 +1,7 @@
 package app
 
 import (
-	"bufio"
 	"net/http"
-	"os"
 	"sort"
 	"strings"
 	"testing"
@@ -12,32 +10,8 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 )
 
-const undeclaredAPIRoutesFile = "testdata/undeclared_api_routes.txt"
-
 func isAPIRoute(route httproute.Route) bool {
 	return strings.HasPrefix(route.Path, "/api/")
-}
-
-func readRouteBaseline(t *testing.T, path string) map[string]bool {
-	t.Helper()
-	f, err := os.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	out := map[string]bool{}
-	sc := bufio.NewScanner(f)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
-		if line == "" || strings.HasPrefix(line, "#") {
-			continue
-		}
-		out[line] = true
-	}
-	if err := sc.Err(); err != nil {
-		t.Fatal(err)
-	}
-	return out
 }
 
 // undeclaredAPIRoutes are the /api routes that name no access level, so only
@@ -55,23 +29,58 @@ func undeclaredAPIRoutes(routes []httproute.Route) []string {
 	return out
 }
 
-// TestEveryAPIRouteDeclaresItsAccess is the default-deny rule for the API:
-// a new /api route that declares no access level fails here. The baseline of
-// routes that predate the rule can only shrink.
+// TestEveryAPIRouteDeclaresItsAccess is the default-deny rule for the API: an
+// /api route that declares no access level fails here, so a handler that
+// forgets its auth check cannot ship open by omission. Register the route on
+// httproute.With(mux, httproute.Access(level)):
+//
+//	User       a signed-in, non-anonymous account (guard refuses everyone else)
+//	Guest      any resolvable session, guests included (guard refuses the rest)
+//	Delegated  the handler authenticates by other means: a signed webhook, a
+//	           share token, a bearer key, an optional session
+//	Public     nobody needs a session
 func TestEveryAPIRouteDeclaresItsAccess(t *testing.T) {
-	baseline := readRouteBaseline(t, undeclaredAPIRoutesFile)
-	got := undeclaredAPIRoutes(RouteInventory())
-	seen := map[string]bool{}
-	for _, pattern := range got {
-		seen[pattern] = true
-		if !baseline[pattern] {
-			t.Errorf("%s declares no access level; register it on httproute.With(mux, httproute.Access(httproute.Guest|User|Staff|Delegated|Public))", pattern)
+	for _, pattern := range undeclaredAPIRoutes(RouteInventory()) {
+		t.Errorf("%s declares no access level; register it on httproute.With(mux, httproute.Access(httproute.User|Guest|Delegated|Public))", pattern)
+	}
+}
+
+// What a guarded route's own handler answers a caller the guard refuses. The
+// guard is the coarse tier in front of the handler, not a replacement for its
+// check, so a handler built on the authenticator must turn away the same
+// callers itself. A declaration the handler contradicts (it serves a caller the
+// guard would refuse) would break that caller the day the guard answers first,
+// so this walks every Guest and User route whose handler the harness builds.
+func TestGuardedHandlersRefuseWhatTheirGuardRefuses(t *testing.T) {
+	auth := &accessTestAuth{}
+	mux, routes := consoleHandlers(auth, everyFlag(true))
+	callersFor := map[httproute.AccessLevel][]accessCaller{
+		httproute.Guest: {refusedCallers[0], refusedCallers[3], refusedCallers[4]},
+		httproute.User:  {refusedCallers[0], refusedCallers[1], refusedCallers[3], refusedCallers[4]},
+	}
+	walked, skipped := 0, 0
+	for _, route := range routes {
+		callers, ok := callersFor[route.Options.Access]
+		if !ok || isAdminRoute(route) {
+			continue
+		}
+		for _, caller := range callers {
+			*auth = caller.auth
+			got, panicked := serve(mux, adminRequest(route))
+			if panicked != nil {
+				// A handler the harness builds without its stores may run into
+				// nil before the check; only an answer is evidence.
+				skipped++
+				continue
+			}
+			walked++
+			if got.status < 400 {
+				t.Errorf("%s declares %s but its handler answered %s with %s", route.Pattern, route.Options.Access, caller.name, got)
+			}
 		}
 	}
-	for pattern := range baseline {
-		if !seen[pattern] {
-			t.Errorf("%s now declares its access (or no longer exists); remove it from %s", pattern, undeclaredAPIRoutesFile)
-		}
+	if walked < 100 {
+		t.Fatalf("walked %d (route, caller) pairs; the harness no longer reaches the guarded handlers (skipped %d)", walked, skipped)
 	}
 }
 

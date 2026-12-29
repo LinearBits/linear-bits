@@ -67,19 +67,20 @@ func NewHandlerWithContext(
 }
 
 func (h *Handler) Register(mux httproute.Router) {
-	mux.HandleFunc("GET /api/voice/profiles", h.handleListProfiles)
+	guest := httproute.With(mux, httproute.Access(httproute.Guest))
+	guest.HandleFunc("GET /api/voice/profiles", h.handleListProfiles)
 	// A voice sample and a job source are multipart uploads far above the
 	// default body cap, read on the upload budget. The handlers apply the same
 	// ceilings themselves; the caps declared here only stay out of their way.
-	httproute.With(mux, httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody(maxSampleBytes+multipartHeadroom)).
+	httproute.With(mux, httproute.Access(httproute.User), httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody(maxSampleBytes+multipartHeadroom)).
 		HandleFunc("POST /api/voice/profiles", h.handleCreateProfile)
-	mux.HandleFunc("GET /api/voice/profiles/{id}/audio", h.handleProfileSample)
-	mux.HandleFunc("GET /api/voice/profiles/{id}", h.handleGetProfile)
-	mux.HandleFunc("DELETE /api/voice/profiles/{id}", h.handleDeleteProfile)
-	httproute.With(mux, httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody(maxSourceAudioBytes+multipartHeadroom)).
+	guest.HandleFunc("GET /api/voice/profiles/{id}/audio", h.handleProfileSample)
+	guest.HandleFunc("GET /api/voice/profiles/{id}", h.handleGetProfile)
+	guest.HandleFunc("DELETE /api/voice/profiles/{id}", h.handleDeleteProfile)
+	httproute.With(mux, httproute.Access(httproute.User), httproute.Timeout(httproute.UploadTimeout), httproute.MaxBody(maxSourceAudioBytes+multipartHeadroom)).
 		HandleFunc("POST /api/voice/jobs", h.handleCreateJob)
-	mux.HandleFunc("GET /api/voice/jobs/{id}/audio", h.handleJobAudio)
-	mux.HandleFunc("GET /api/voice/jobs/{id}", h.handleGetJob)
+	guest.HandleFunc("GET /api/voice/jobs/{id}/audio", h.handleJobAudio)
+	guest.HandleFunc("GET /api/voice/jobs/{id}", h.handleGetJob)
 }
 
 func (h *Handler) Close() {

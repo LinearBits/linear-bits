@@ -88,7 +88,7 @@ func (d *companyFrequencyData) load() (CompanyFrequencyResponse, error) {
 
 func (h *Handler) registerCompanyFrequencyRoutes(mux httproute.Router) {
 	// The handler owns the plan check; the route guard only knows saved learning.
-	free := httproute.With(mux, httproute.Free())
+	free := httproute.With(mux, httproute.Access(httproute.Delegated), httproute.Free())
 	free.HandleFunc("GET /api/learning/company-frequency", h.learnGated(h.handleGetCompanyFrequency))
 }
 

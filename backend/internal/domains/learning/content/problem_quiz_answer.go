@@ -83,9 +83,11 @@ const problemQuizChangedMessage = "This quiz changed. Reload the problem before 
 // registerAnswerRoutes registers the two practice-answer routes. The quiz
 // limiter lives with the route, so each registered handler starts clean.
 func (h *Handler) registerAnswerRoutes(mux httproute.Router) {
-	mux.HandleFunc("POST /api/content/checkpoints/{id}/answer", h.handleContentCheckpointAnswer)
+	delegated := httproute.With(mux, httproute.Access(httproute.Delegated))
+	user := httproute.With(mux, httproute.Access(httproute.User))
+	delegated.HandleFunc("POST /api/content/checkpoints/{id}/answer", h.handleContentCheckpointAnswer)
 	limiter := ratelimit.NewKeyed(problemQuizAnswersPerWindow, problemQuizAnswerWindow)
-	mux.HandleFunc("POST /api/content/problems/{id}/quiz/answer", func(w http.ResponseWriter, r *http.Request) {
+	user.HandleFunc("POST /api/content/problems/{id}/quiz/answer", func(w http.ResponseWriter, r *http.Request) {
 		h.handleProblemQuizAnswer(w, r, limiter)
 	})
 }

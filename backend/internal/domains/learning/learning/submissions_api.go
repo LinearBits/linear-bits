@@ -83,7 +83,7 @@ type SubmissionStore interface {
 }
 
 func (h *Handler) registerSubmissionRoutes(mux httproute.Router) {
-	saved := httproute.With(mux, httproute.Entitlement(entitlementkit.FlagPersonalization))
+	saved := httproute.With(mux, httproute.Access(httproute.User), httproute.Entitlement(entitlementkit.FlagPersonalization))
 	saved.HandleFunc("POST /api/learning/submissions", h.learnGated(h.handlePostSubmission))
 	saved.HandleFunc("GET /api/learning/submissions", h.learnGated(h.handleGetSubmissions))
 	saved.HandleFunc("GET /api/learning/submissions/{id}", h.learnGated(h.handleGetSubmission))
