@@ -51,6 +51,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
+	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/internal/platform/runtimeconfig"
@@ -65,6 +66,9 @@ import (
 // /api/ext/* extension modules.
 type Service struct {
 	allowCustomFreePractice bool
+
+	// statusCounter counts the 5xx answers the ops alert worker reads.
+	statusCounter *observability.StatusCounter
 
 	db              *database.DB
 	mediaStore      storage.Storage
@@ -447,6 +451,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		engagement:      engageBundle.engagementHandler,
 		youtubeStudio:   engageBundle.youtubeStudioHandler,
 		opsAlerts:       engageBundle.opsWorker,
+		statusCounter:   engageBundle.statusCounter,
 		opsNotifier:     identity.opsNotifier,
 		aiGuard:         identity.aiGuard,
 		backendErrors:   engageBundle.backendErrors,

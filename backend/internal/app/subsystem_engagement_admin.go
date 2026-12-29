@@ -34,6 +34,7 @@ import (
 )
 
 type engagementAdminBundle struct {
+	statusCounter           *observability.StatusCounter
 	platformHandler         *admin.Handler
 	engagementHandler       *engagement.Handler
 	youtubeStudioHandler    *youtubestudio.Handler
@@ -194,9 +195,13 @@ func openEngagementAndAdmin(deps engagementAdminDeps) *engagementAdminBundle {
 	if scanner := learning.NewMLAnomalyScanner(deps.learningRepo, deps.padClient); scanner != nil {
 		opsOpts = append(opsOpts, opsalert.WithAnomalySource(mlAnomalySource{scanner: scanner}))
 	}
-	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, observability.DefaultStatusCounter, deps.db.Pool(), opsOpts...)
+	// One counter per Service: the transport counts 5xx into it and the ops
+	// alert worker reads the window, so two Services in a process never mix.
+	statusCounter := &observability.StatusCounter{}
+	opsWorker := opsalert.NewWorkerFromEnv(deps.opsNotifier, statusCounter, deps.db.Pool(), opsOpts...)
 
 	return &engagementAdminBundle{
+		statusCounter:           statusCounter,
 		platformHandler:         platformHandler,
 		engagementHandler:       engagementHandler,
 		youtubeStudioHandler:    youtubeStudioHandler,

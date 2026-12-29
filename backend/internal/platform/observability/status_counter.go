@@ -16,10 +16,6 @@ type StatusCounter struct {
 	total  atomic.Int64
 }
 
-// DefaultStatusCounter is the process-wide counter the transport wraps and the
-// worker reads.
-var DefaultStatusCounter = &StatusCounter{}
-
 // Middleware records the status of every non-WebSocket response.
 func (c *StatusCounter) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
