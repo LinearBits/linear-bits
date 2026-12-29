@@ -234,7 +234,7 @@ func (h *Handler) handleClaim(w http.ResponseWriter, r *http.Request) {
 		}
 		if known && !allowed {
 			httputil.WriteJSON(w, http.StatusPaymentRequired,
-				entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagPersonalization))
+				entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, entitlementkit.FlagPersonalization))
 			return
 		}
 	}

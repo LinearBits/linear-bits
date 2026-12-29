@@ -307,7 +307,7 @@ func (h *Handler) handleTokenSpend(w http.ResponseWriter, r *http.Request) {
 			"cost":    result.Cost,
 			"balance": result.Balance,
 			"min_plan": minPlanFor(
-				h.engine, entitlementkit.FlagPremiumContent),
+				r.Context(), h.engine, entitlementkit.FlagPremiumContent),
 		}
 		if !result.PeriodEnd.IsZero() {
 			body["period_end"] = result.PeriodEnd

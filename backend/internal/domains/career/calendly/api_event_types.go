@@ -117,7 +117,7 @@ func (h *Handler) handleCreateEventType(w http.ResponseWriter, r *http.Request) 
 	}
 	et, err := h.createEventType(ctx, p.ID, in, limit)
 	if errors.Is(err, ErrBookingLinkLimit) {
-		h.writeBookingLinkLimit(w, allowance)
+		h.writeBookingLinkLimit(w, r, allowance)
 		return
 	}
 	if err != nil {
@@ -234,7 +234,7 @@ func (h *Handler) handleUpdateEventType(w http.ResponseWriter, r *http.Request) 
 	}
 	et, ok, err := h.updateEventType(ctx, r.PathValue("id"), p.ID, patch, limit)
 	if errors.Is(err, ErrBookingLinkLimit) {
-		h.writeBookingLinkLimit(w, allowance)
+		h.writeBookingLinkLimit(w, r, allowance)
 		return
 	}
 	if err != nil {

@@ -165,7 +165,7 @@ func (h *Handler) spendPremiumOperationAllowance(
 	}
 	if !allowed {
 		httputil.WriteJSON(w, http.StatusPaymentRequired,
-			entitlementkit.LimitReachedBody(h.engine, allowance, premiumOperationEntitlements[operation]))
+			entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, premiumOperationEntitlements[operation]))
 		return entitlementkit.Allowance{}, false, false
 	}
 	return allowance, !allowance.Unlimited, true

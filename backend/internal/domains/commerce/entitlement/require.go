@@ -83,13 +83,13 @@ func ContentAccess(ctx context.Context, e *Engine, opts entitlementkit.ResolveOp
 	}
 	if e == nil {
 		hint = lockedHint(pw)
-		hint.MinPlan = MinPlanFor(e, pw.RequiredEntitlement)
+		hint.MinPlan = MinPlanFor(ctx, e, pw.RequiredEntitlement)
 		return false, hint
 	}
 	res, err := e.Resolve(ctx, opts)
 	if err != nil || res == nil {
 		hint = lockedHint(pw)
-		hint.MinPlan = MinPlanFor(e, pw.RequiredEntitlement)
+		hint.MinPlan = MinPlanFor(ctx, e, pw.RequiredEntitlement)
 		return false, hint
 	}
 	return ContentAccessResolved(ctx, e, opts, res, pw, nil)
@@ -111,7 +111,7 @@ func ContentAccessResolved(
 		return true, entitlementkit.UnlockHint{}
 	}
 	if e == nil || res == nil {
-		hint.MinPlan = MinPlanFor(e, pw.RequiredEntitlement)
+		hint.MinPlan = MinPlanFor(ctx, e, pw.RequiredEntitlement)
 		return false, hint
 	}
 	if pw.RequiredEntitlement != "" && res.HasFlag(pw.RequiredEntitlement) {
@@ -124,7 +124,7 @@ func ContentAccessResolved(
 	if pw.RequiredOfferID != "" && hasOfferAccessCached(ctx, e, opts.ProfileID, pw.RequiredOfferID, offerCache) {
 		return true, entitlementkit.UnlockHint{}
 	}
-	hint.MinPlan = MinPlanFor(e, pw.RequiredEntitlement)
+	hint.MinPlan = MinPlanFor(ctx, e, pw.RequiredEntitlement)
 	return false, hint
 }
 
@@ -181,10 +181,10 @@ func (snap *catalogSnapshot) minPlanFor(entitlementKey string) string {
 
 // MinPlanFor returns the cheapest plan granting entitlementKey, or "" when the
 // catalog loaded and no plan grants it.
-func MinPlanFor(e *Engine, entitlementKey string) string {
+func MinPlanFor(ctx context.Context, e *Engine, entitlementKey string) string {
 	registryAvailable := false
 	if e != nil && e.Registry != nil {
-		snap, _ := e.Registry.Snapshot(context.Background())
+		snap, _ := e.Registry.Snapshot(ctx)
 		if snap != nil {
 			registryAvailable = true
 			if pid := snap.minPlanFor(entitlementKey); pid != "" {

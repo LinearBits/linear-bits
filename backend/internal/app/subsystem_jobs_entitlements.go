@@ -111,6 +111,15 @@ func (a jobsEntitlementAdapter) Refund(ctx context.Context, profileID, meterKey 
 	return a.engine.Refund(ctx, profileID, meterKey, amount, reason, refID)
 }
 
+// LimitReachedBody satisfies jobcontract.EntitlementEngine, whose seam is
+// shared with the jobs repository and carries no context. The internal API
+// calls LimitReachedBodyContext instead, so the request's context reaches the
+// catalog lookup.
 func (a jobsEntitlementAdapter) LimitReachedBody(al jobcontract.Allowance, feature string) map[string]any {
-	return entitlementkit.LimitReachedBody(a.engine, allowanceFromContract(al), feature)
+	return a.LimitReachedBodyContext(context.Background(), al, feature)
+}
+
+// LimitReachedBodyContext is LimitReachedBody for a caller that has a context.
+func (a jobsEntitlementAdapter) LimitReachedBodyContext(ctx context.Context, al jobcontract.Allowance, feature string) map[string]any {
+	return entitlementkit.LimitReachedBody(ctx, a.engine, allowanceFromContract(al), feature)
 }

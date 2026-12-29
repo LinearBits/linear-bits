@@ -166,7 +166,7 @@ func TestResolvePlanAndAddonSumming(t *testing.T) {
 		entitlementkit.MeterJobApplies: {Key: entitlementkit.MeterJobApplies, Kind: "meter"},
 	})
 	// Simulate addon via manual resolve path: apply both plan and offer rules.
-	res := PlanOnlyResolve(reg, planPro, "active")
+	res := PlanOnlyResolve(t.Context(), reg, planPro, "active")
 	applyRules(context.Background(), reg, res, RuleSourceOffer, "extra_applies_100")
 	if got := res.Limits[entitlementkit.MeterJobApplies]; got != 300 {
 		t.Fatalf("plan+addon => %d want 300", got)
@@ -179,7 +179,7 @@ func TestResolveUnlimited(t *testing.T) {
 	}, map[string]EntitlementDef{
 		entitlementkit.MeterSemanticMatches: {Key: entitlementkit.MeterSemanticMatches, Kind: "meter"},
 	})
-	res := PlanOnlyResolve(reg, planPro, "active")
+	res := PlanOnlyResolve(t.Context(), reg, planPro, "active")
 	if res.Limits[entitlementkit.MeterSemanticMatches] != entitlementkit.Unlimited {
 		t.Fatalf("want unlimited, got %d", res.Limits[entitlementkit.MeterSemanticMatches])
 	}
@@ -272,7 +272,7 @@ func TestProPremiumContentFlags(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			res := PlanOnlyResolve(reg, tc.planID, tc.status)
+			res := PlanOnlyResolve(t.Context(), reg, tc.planID, tc.status)
 			if res.HasFlag(entitlementkit.FlagPremiumContent) != tc.want {
 				t.Fatalf("premium_content=%v want %v", res.HasFlag(entitlementkit.FlagPremiumContent), tc.want)
 			}
@@ -282,7 +282,7 @@ func TestProPremiumContentFlags(t *testing.T) {
 		})
 	}
 	eng := &Engine{Registry: reg}
-	if got := MinPlanFor(eng, entitlementkit.FlagPremiumContent); got != planPro {
+	if got := MinPlanFor(t.Context(), eng, entitlementkit.FlagPremiumContent); got != planPro {
 		t.Fatalf("min plan for premium_content=%q want pro", got)
 	}
 }
@@ -296,17 +296,17 @@ func TestMinPlanFor(t *testing.T) {
 		entitlementkit.FlagAIResume: {Key: entitlementkit.FlagAIResume, Kind: "flag"},
 	})
 	eng := &Engine{Registry: reg}
-	if got := MinPlanFor(eng, entitlementkit.FlagPlans); got != planStarter {
+	if got := MinPlanFor(t.Context(), eng, entitlementkit.FlagPlans); got != planStarter {
 		t.Fatalf("plans => %s", got)
 	}
-	if got := MinPlanFor(eng, entitlementkit.FlagAIResume); got != planPro {
+	if got := MinPlanFor(t.Context(), eng, entitlementkit.FlagAIResume); got != planPro {
 		t.Fatalf("ai_resume => %s", got)
 	}
 	for _, flag := range []string{
 		entitlementkit.FlagMemorization, entitlementkit.FlagScheduling,
 		entitlementkit.FlagPremiumContent, entitlementkit.FlagProblemScenes,
 	} {
-		if got := MinPlanFor(nil, flag); got != planFree {
+		if got := MinPlanFor(t.Context(), nil, flag); got != planFree {
 			t.Fatalf("fallback %s => %s, want free", flag, got)
 		}
 	}
@@ -322,7 +322,7 @@ func TestMinPlanFor(t *testing.T) {
 		if flag == entitlementkit.FlagPlans {
 			e = nil
 		}
-		if got := MinPlanFor(e, flag); got != planPro {
+		if got := MinPlanFor(t.Context(), e, flag); got != planPro {
 			t.Fatalf("fallback with partial registry %s => %s, want pro", flag, got)
 		}
 	}
@@ -356,7 +356,7 @@ func TestPlanOnlyResolveAtExpiredComp(t *testing.T) {
 	})
 	now := time.Date(2026, 8, 8, 12, 0, 0, 0, time.UTC)
 	past := now.Add(-time.Hour)
-	res := PlanOnlyResolveAt(reg, planPro, "comp", &past, now)
+	res := PlanOnlyResolveAt(t.Context(), reg, planPro, "comp", &past, now)
 	if res.EffectivePlan != planFree {
 		t.Fatalf("effective=%s want free", res.EffectivePlan)
 	}
@@ -392,7 +392,7 @@ func TestPlanOnlyResolveWithContentRuleAndCatalogAwareGrants(t *testing.T) {
 		entitlementkit.FlagMemorization: {Key: entitlementkit.FlagMemorization, Kind: "flag", Active: true},
 		"custom_meter":                  {Key: "custom_meter", Kind: "meter", Active: true},
 	})
-	res := PlanOnlyResolve(reg, planPro, "active")
+	res := PlanOnlyResolve(t.Context(), reg, planPro, "active")
 	if !res.HasContent("course", "sys-design") {
 		t.Fatal("PlanOnlyResolve must populate Content map without panicking on content grant rules")
 	}

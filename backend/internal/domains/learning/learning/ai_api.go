@@ -320,7 +320,7 @@ func (h *Handler) handleLearningAI(w http.ResponseWriter, r *http.Request) {
 		creditless = credit == 0
 	}
 	if creditless {
-		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine,
+		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(r.Context(), h.engine,
 			entitlementkit.Allowance{Key: entitlementkit.MeterAIRequests, Period: h.engine.MeterAllowancePeriod(r.Context(), entitlementkit.MeterAIRequests)},
 			""))
 		return

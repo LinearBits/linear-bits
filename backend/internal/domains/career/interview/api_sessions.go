@@ -158,7 +158,7 @@ func (h *Handler) handleCreateInterview(w http.ResponseWriter, r *http.Request) 
 	}
 	session, err := h.createBoard(ctx, p, sanitizeInterviewTitle(body.Title), purpose, limit)
 	if errors.Is(err, ErrBoardLimitReached) {
-		h.writeLimitReached(w, allowance)
+		h.writeLimitReached(w, r, allowance)
 		return
 	}
 	if err != nil {
@@ -195,7 +195,7 @@ func (h *Handler) allowAnotherBoard(w http.ResponseWriter, r *http.Request, p *i
 		return -1, allowance, true
 	}
 	if !allowed {
-		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine, allowance, ""))
+		httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, ""))
 		return 0, allowance, false
 	}
 	return allowance.Limit, allowance, true
@@ -225,9 +225,9 @@ func (h *Handler) createBoard(ctx context.Context, p *identitykit.Profile, title
 	return h.repo.CreateInterviewSession(ctx, p.ID, title, purpose)
 }
 
-func (h *Handler) writeLimitReached(w http.ResponseWriter, allowance entitlementkit.Allowance) {
+func (h *Handler) writeLimitReached(w http.ResponseWriter, r *http.Request, allowance entitlementkit.Allowance) {
 	allowance.Remaining = 0
-	httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(h.engine, allowance, ""))
+	httputil.WriteJSON(w, http.StatusPaymentRequired, entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, ""))
 }
 
 // activeBoardCount is what the interview_boards standing limit counts: the

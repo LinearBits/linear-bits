@@ -91,7 +91,7 @@ func (e *Engine) MonthlyApplyCreditsForPlanAt(ctx context.Context, planID, subsc
 	if _, err := e.Registry.Load(ctx); err != nil {
 		return fallbackMonthlyAppliesAt(planID, subscriptionStatus, periodEnd)
 	}
-	res := PlanOnlyResolveAt(e.Registry, planID, subscriptionStatus, periodEnd, time.Now().UTC())
+	res := PlanOnlyResolveAt(ctx, e.Registry, planID, subscriptionStatus, periodEnd, time.Now().UTC())
 	if lim, ok := res.Limits[entitlementkit.MeterJobApplies]; ok {
 		if lim == entitlementkit.Unlimited {
 			return 999999

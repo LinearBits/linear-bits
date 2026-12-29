@@ -44,7 +44,7 @@ func (h *Handler) runOwnerActionFor(w http.ResponseWriter, r *http.Request, owne
 	session, ok, err := actionFunc(r.Context(), id, ownerID)
 	var limited limitReachedError
 	if errors.As(err, &limited) {
-		h.writeLimitReached(w, limited.allowance)
+		h.writeLimitReached(w, r, limited.allowance)
 		return
 	}
 	if err != nil {

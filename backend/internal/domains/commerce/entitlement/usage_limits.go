@@ -17,11 +17,11 @@ func UsageLimitSurfaceFor(meterKey string) UsageLimitSurface {
 // so it is never offered; Pro is the answer when the catalog cannot say, and ""
 // when it can and no sold plan lifts the limit (a Pro member at Pro's cap must
 // not be told to upgrade to Pro; the client shows the refill time instead).
-func (e *Engine) UpgradePlanFor(meterKey string, current int) string {
+func (e *Engine) UpgradePlanFor(ctx context.Context, meterKey string, current int) string {
 	if e == nil || e.Registry == nil {
 		return planPro
 	}
-	snap, _ := e.Registry.Snapshot(context.Background())
+	snap, _ := e.Registry.Snapshot(ctx)
 	if snap == nil {
 		return planPro
 	}

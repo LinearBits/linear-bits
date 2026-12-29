@@ -89,7 +89,7 @@ func (h *Handler) allowAnotherBookingLink(w http.ResponseWriter, r *http.Request
 		return 0, allowance, false
 	}
 	if !allowed {
-		h.writeBookingLinkLimit(w, allowance)
+		h.writeBookingLinkLimit(w, r, allowance)
 		return 0, allowance, false
 	}
 	if !known || allowance.Unlimited {
@@ -98,10 +98,10 @@ func (h *Handler) allowAnotherBookingLink(w http.ResponseWriter, r *http.Request
 	return allowance.Limit, allowance, true
 }
 
-func (h *Handler) writeBookingLinkLimit(w http.ResponseWriter, allowance entitlementkit.Allowance) {
+func (h *Handler) writeBookingLinkLimit(w http.ResponseWriter, r *http.Request, allowance entitlementkit.Allowance) {
 	allowance.Remaining = 0
 	httputil.WriteJSON(w, http.StatusPaymentRequired,
-		entitlementkit.LimitReachedBody(h.engine, allowance, entitlementkit.FlagScheduling))
+		entitlementkit.LimitReachedBody(r.Context(), h.engine, allowance, entitlementkit.FlagScheduling))
 }
 
 // bookingLinkCapper runs the booking_links count and the write it admits in

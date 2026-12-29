@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -279,6 +280,12 @@ func (h *internalAPIHandler) handleLimitReachedBody(w http.ResponseWriter, r *ht
 		Feature   string                `json:"feature"`
 	}
 	if !decodeInternalJSON(w, r, &req, 16<<10, "invalid limit reached request") {
+		return
+	}
+	if withContext, ok := h.deps.Entitlements.(interface {
+		LimitReachedBodyContext(ctx context.Context, a jobcontract.Allowance, feature string) map[string]any
+	}); ok {
+		httputil.WriteJSON(w, http.StatusOK, withContext.LimitReachedBodyContext(r.Context(), req.Allowance, req.Feature))
 		return
 	}
 	httputil.WriteJSON(w, http.StatusOK, h.deps.Entitlements.LimitReachedBody(req.Allowance, req.Feature))
