@@ -114,7 +114,7 @@ func TestERPFlagOffEnforcesPolicyOnAllBridgeAndOuterRoutes(t *testing.T) {
 
 	outer := http.NewServeMux()
 	h.MountERPHTTP(outer)
-	for _, path := range []string{"/api/v1/auth/me", "/api/platform/tenants", "/openapi.json", "/docs", "/docs/", "/workerz", "/startupz"} {
+	for _, path := range []string{"/api/v1/auth/me", "/api/platform/tenants", "/openapi.json", "/docs", "/docs/", "/workerz", "/startupz", "/metrics"} {
 		rec := httptest.NewRecorder()
 		outer.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
 		if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "60" {

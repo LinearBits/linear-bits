@@ -8,7 +8,7 @@ import (
 )
 
 // MountERPHTTP mounts the embedded Linear ERP chi router (/api/v1/*,
-// /api/platform/*, /openapi.json, /docs, /workerz, /startupz) directly on the
+// /api/platform/*, /openapi.json, /docs, /workerz, /startupz, /metrics) directly on the
 // outer HTTP mux so ERP WebSocket upgrades and CORS/auth stay native. Without
 // a runtime the ERP API prefixes answer 503 erp_not_mounted.
 func (s *Service) MountERPHTTP(outer *http.ServeMux) {

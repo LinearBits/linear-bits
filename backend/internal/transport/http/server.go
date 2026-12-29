@@ -109,7 +109,7 @@ func HandlerWithMedia(
 		// HS256 serviceauth JWT and per-route issuer allowlist.
 		api.MountInternalAPI(mux)
 		// Mount embedded Linear ERP routes (/api/v1/*, /api/platform/*, /openapi.json,
-		// /docs, /workerz, /startupz) directly on the outer mux wrapped with Pad's
+		// /docs, /workerz, /startupz, /metrics) directly on the outer mux wrapped with Pad's
 		// non-wrapping SessionContextMiddleware so ERP routes authenticate directly
 		// from the Linear Pad session cookie while preserving raw WebSocket hijacking
 		// on /api/v1/ws.
@@ -132,6 +132,7 @@ func HandlerWithMedia(
 			"/docs/",
 			"/workerz",
 			"/startupz",
+			"/metrics",
 		} {
 			mux.Handle(pattern, erpHandler)
 		}
@@ -398,5 +399,5 @@ func isERPOwnedPath(path string) bool {
 		path == "/api/platform" || strings.HasPrefix(path, "/api/platform/") ||
 		path == "/openapi.json" ||
 		path == "/docs" || strings.HasPrefix(path, "/docs/") ||
-		path == "/workerz" || path == "/startupz"
+		path == "/workerz" || path == "/startupz" || path == "/metrics"
 }
