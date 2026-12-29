@@ -11,6 +11,22 @@ describe('pad API WebSocket allowlist', () => {
     assert.equal(isPadApiUpgradePath('/api/v1/ws'), true);
   });
 
+  it('bridges only the interview canvas socket for a generated guest token', () => {
+    const room = '/api/v1/public/interview-canvas/' + 'a'.repeat(64);
+    assert.equal(isPadApiUpgradePath(room + '/ws'), true);
+    for (const path of [
+      room,
+      room + '/ws/',
+      room + '/ws/extra',
+      room + '/notes',
+      '/api/v1/public/interview-canvas/invalid/ws',
+      '/api/v1/public/interview-canvas/' + 'a'.repeat(63) + '/ws',
+      '/api/v1/public/interview-canvas/' + 'a'.repeat(65) + '/ws',
+    ]) {
+      assert.equal(isPadApiUpgradePath(path), false);
+    }
+  });
+
   it('keeps every other ERP and API path off the WebSocket bridge', () => {
     for (const path of [
       '/api/v1/ws/',
