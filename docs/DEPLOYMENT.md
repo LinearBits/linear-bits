@@ -761,7 +761,13 @@ preserving the exact app, backend, and asset SHAs.
 Cloudflare manages DNS for the apex and `www` hosts. Keep the apex DNS-only and
 proxy the `www` CNAME. Do not add a `*.linearbits.com` wildcard record. Each
 catalog Worker uses a separate proxied DNS record and a zone route scoped to
-`/catalog/*`. Keep Worker custom domains, `workers.dev` and preview URLs disabled.
+`/catalog/*`. Keep custom domains, `workers.dev` and preview URLs disabled for these catalog Workers.
+
+Courses, Encyclopedia and Runtime have separate static Workers. Preserve their
+existing custom domains (`courses.linearbits.com`, `encyclopedia.linearbits.com`
+and `runtime.linearbits.com`) when publishing. Set `workers_dev = false` and
+`preview_urls = false` in each Wrangler deployment configuration and verify the
+company URL after publishing.
 
 Catalog images are same-origin `/catalog/…` on `linearbits-app`. The server proxies
 that path to the `CATALOG_UPSTREAM` origin. Set this variable on the deployed

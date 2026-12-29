@@ -11,7 +11,7 @@ the address in `CATALOG_UPSTREAM`.
 
 | Folder | Worker | Purpose |
 | --- | --- | --- |
-| [`assets-cdn/`](assets-cdn/README.md) | `linear-pad-assets-cdn` | Serves the Learn hub from R2 at `catalog-origin.linearbits.com`, with video ranges and image resizing |
+| [`assets-cdn/`](assets-cdn/README.md) | `linear-pad-assets-cdn` | Serves catalog assets to the Learn hub from R2 at `catalog-origin.linearbits.com`, with video ranges and image resizing |
 | [`catalog-static/`](catalog-static) | `linearbits-catalog` | Mirrors published art at `catalog-static.linearbits.com` as static files |
 | [`catalog-edge/`](catalog-edge) | `linearbits-catalog-edge` and `linearbits-catalog-edge-production` | Serve R2 with a Learn fallback at `catalog-edge.linearbits.com` and `catalog-edge-production.linearbits.com` respectively |
 | [`www-linearbits-redirect/`](www-linearbits-redirect) | `www-linearbits-redirect` | Redirects `www.linearbits.com` to `linearbits.com` with status 308 |
