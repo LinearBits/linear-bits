@@ -47,6 +47,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/domainevents/outboxpg"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
@@ -131,6 +132,7 @@ type Service struct {
 	routes          *httproute.Registry
 	skippedModules  []skippedModule
 	events          *domainevents.Bus
+	eventOutbox     *domainevents.Outbox
 	extStorage      *extstorage.Handler
 	roomHub         *lateRoomHub
 	adminInspectors *lateAdminInspectors
@@ -211,6 +213,12 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 
 	events := domainevents.New(domainevents.Options{})
 	cleanup = append(cleanup, func() { events.Close(0) })
+	// Events a business process depends on are stored in platform.event_outbox
+	// and relayed from there (domainevents.PublishDurable), so a full queue or a
+	// crash delays them instead of losing them. The relay is started with the
+	// other background workers.
+	eventOutbox := outboxpg.NewOutbox(db.Pool(), domainevents.OutboxOptions{})
+	eventOutbox.Attach(events)
 
 	privacyPlan, err := newPrivacyRegistry()
 	if err != nil {
@@ -457,6 +465,7 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		backgroundCtx:   backgroundCtx,
 		callbacks:       callbacks,
 		events:          events,
+		eventOutbox:     eventOutbox,
 		catalogWG:       identity.catalogWG,
 		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
 		roomHub:         lateHub,

@@ -361,7 +361,7 @@ func (s *Handler) finishOAuthCallback(w http.ResponseWriter, r *http.Request, ca
 		s.redirectOAuthResult(w, r, state, "server_error")
 		return
 	}
-	s.announceCreatedAccount(p, created)
+	s.announceCreatedAccount(r.Context(), p, created)
 	if p.IsSuspended() {
 		s.redirectOAuthResult(w, r, state, "account_unavailable")
 		return

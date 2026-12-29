@@ -324,20 +324,22 @@ func WithEventBus(bus *domainevents.Bus) Option {
 	return func(s *Handler) { s.events = bus }
 }
 
-func (s *Handler) publishAccountCreated(profileID, method string) {
+func (s *Handler) publishAccountCreated(ctx context.Context, profileID, method string) {
 	if s == nil || strings.TrimSpace(profileID) == "" {
 		return
 	}
-	domainevents.Publish(s.events, domainevents.AccountCreated, profileID, domainevents.AccountCreatedPayload{Method: method})
+	// Durable: a sign-up whose welcome and ERP sync are lost to a full queue or a
+	// crash is never retried, because the account already exists.
+	_ = domainevents.PublishDurable(ctx, s.events, domainevents.AccountCreated, profileID, domainevents.AccountCreatedPayload{Method: method})
 }
 
 // announceCreatedAccount publishes AccountCreated for a provider, phone, or
 // wallet sign-in that created the account. It runs as soon as the account is
 // committed, before the session is issued: a failed session write followed by
 // a retry signs in to the existing account, which would never announce it.
-func (s *Handler) announceCreatedAccount(p *identitykit.Profile, created bool) {
+func (s *Handler) announceCreatedAccount(ctx context.Context, p *identitykit.Profile, created bool) {
 	if created && p != nil {
-		s.publishAccountCreated(p.ID, "provider")
+		s.publishAccountCreated(ctx, p.ID, "provider")
 	}
 }
 

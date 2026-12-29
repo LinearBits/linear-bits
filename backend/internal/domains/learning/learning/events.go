@@ -1,6 +1,7 @@
 package learning
 
 import (
+	"context"
 	"strings"
 
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
@@ -36,7 +37,7 @@ func (h *Handler) publishProblemVerified(profileID, problemID, language, content
 // publishLessonsCompleted announces the reads a push inserted, once each, with
 // the reading's course so per-course subscribers (the ERP training sync) can
 // act on it; a retired course id is announced as the course that replaced it.
-func (h *Handler) publishLessonsCompleted(profileID string, reads []insertedLessonRead) {
+func (h *Handler) publishLessonsCompleted(ctx context.Context, profileID string, reads []insertedLessonRead) {
 	if h.events == nil || profileID == "" || len(reads) == 0 {
 		return
 	}
@@ -53,17 +54,17 @@ func (h *Handler) publishLessonsCompleted(profileID string, reads []insertedLess
 		if courseID != "" {
 			courseID = itemalias.CanonicalCourse(courseID)
 		}
-		domainevents.Publish(h.events, domainevents.LessonCompleted, profileID, domainevents.LessonCompletedPayload{
+		_ = domainevents.PublishDurable(ctx, h.events, domainevents.LessonCompleted, profileID, domainevents.LessonCompletedPayload{
 			LessonID: r.ItemID, CourseID: courseID,
 		})
 	}
 }
 
-func (h *Handler) publishCourseCompleted(profileID, courseID string) {
+func (h *Handler) publishCourseCompleted(ctx context.Context, profileID, courseID string) {
 	if h.events == nil || profileID == "" || courseID == "" {
 		return
 	}
-	domainevents.Publish(h.events, domainevents.CourseCompleted, profileID, domainevents.CourseCompletedPayload{
+	_ = domainevents.PublishDurable(ctx, h.events, domainevents.CourseCompleted, profileID, domainevents.CourseCompletedPayload{
 		CourseID: courseID,
 	})
 }

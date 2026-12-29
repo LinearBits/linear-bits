@@ -231,7 +231,7 @@ func (s *Handler) handleWalletVerify(w http.ResponseWriter, r *http.Request) {
 		httputil.LogAndWriteErrForRequest(w, r, err, http.StatusInternalServerError, "could not complete sign-in")
 		return
 	}
-	s.announceCreatedAccount(p, created)
+	s.announceCreatedAccount(r.Context(), p, created)
 	if p.IsSuspended() {
 		httputil.WriteErr(w, http.StatusUnauthorized, "could not sign in")
 		return

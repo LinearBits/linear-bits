@@ -136,7 +136,7 @@ func (h *Handler) handlePutReads(w http.ResponseWriter, r *http.Request) {
 	}
 	// Only reads this push stored for the first time are news: the client
 	// mirrors its whole read set on every sync.
-	h.publishLessonsCompleted(owner, inserted)
+	h.publishLessonsCompleted(r.Context(), owner, inserted)
 	if len(inserted) > 0 {
 		h.recordActivityDay(r.Context(), owner, ActivityLessonRead)
 	}

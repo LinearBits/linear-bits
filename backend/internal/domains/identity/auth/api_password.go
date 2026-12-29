@@ -144,7 +144,7 @@ func (s *Handler) handleSignup(w http.ResponseWriter, r *http.Request) {
 	sess.AccountCreated = !mergedExisting
 	if !mergedExisting {
 		// Before the session is issued, for the reason on announceCreatedAccount.
-		s.publishAccountCreated(sess.ProfileID, "password")
+		s.publishAccountCreated(r.Context(), sess.ProfileID, "password")
 	}
 	// Recorded before the session is issued, so an account never exists
 	// without its acceptance row. A merged sign-in re-accepts too: the person

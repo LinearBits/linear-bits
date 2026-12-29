@@ -336,7 +336,7 @@ func (h *Handler) handleOperatorReply(w http.ResponseWriter, r *http.Request) {
 
 	stored = h.deliverOperatorReply(r.Context(), *item, stored)
 	if h.events != nil && item.ProfileID != nil && *item.ProfileID != "" && !item.IsInternal {
-		domainevents.Publish(h.events, domainevents.TicketReplied, *item.ProfileID, domainevents.TicketRepliedPayload{
+		_ = domainevents.PublishDurable(r.Context(), h.events, domainevents.TicketReplied, *item.ProfileID, domainevents.TicketRepliedPayload{
 			TicketID:   item.ID,
 			CommentID:  stored.ID,
 			AuthorRole: "operator",

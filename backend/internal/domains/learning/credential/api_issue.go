@@ -203,7 +203,7 @@ func (h *Handler) issue(ctx context.Context, req issueRequest) (*Credential, int
 		return nil, http.StatusInternalServerError, "issue failed"
 	}
 	if h.events != nil && cred != nil {
-		domainevents.Publish(h.events, domainevents.CredentialIssued, req.holderProfileID, domainevents.CredentialIssuedPayload{
+		_ = domainevents.PublishDurable(ctx, h.events, domainevents.CredentialIssued, req.holderProfileID, domainevents.CredentialIssuedPayload{
 			CredentialID: cred.ID,
 			SubjectKind:  cred.SubjectKind,
 			SubjectID:    cred.SubjectID,
@@ -281,7 +281,7 @@ func (h *Handler) handleRevoke(w http.ResponseWriter, r *http.Request) {
 	}
 	if h.events != nil && revoked != nil {
 		// The holder, not the caller: an attester may revoke what they attested.
-		domainevents.Publish(h.events, domainevents.CredentialIssued, revoked.HolderProfileID, domainevents.CredentialIssuedPayload{
+		_ = domainevents.PublishDurable(r.Context(), h.events, domainevents.CredentialIssued, revoked.HolderProfileID, domainevents.CredentialIssuedPayload{
 			CredentialID: revoked.ID,
 			SubjectKind:  revoked.SubjectKind,
 			SubjectID:    revoked.SubjectID,

@@ -624,6 +624,25 @@ publish, and call `bus.Wait()` before asserting.
 Adding a topic or a payload field is compatible. Renaming or removing one is
 breaking and needs a deprecation period documented in this guide.
 
+#### Durable topics
+
+`account.created`, `credential.issued`, `ticket.replied`, `lesson.completed`
+and `course.completed` are published with `domainevents.PublishDurable`: the
+event is written to `platform.event_outbox` first, and a relay worker
+(`event-outbox`, leased so every replica can run it) hands it to the same
+subscribers. A full queue or a crash therefore delays these events instead of
+losing them. The cost is **at-least-once delivery**: after a crash between a
+subscriber running and the relay acknowledging, the event arrives again, so a
+subscriber of a durable topic must be idempotent (key on `CredentialID`,
+`CommentID`, `CourseID`, or the profile and lesson). An event that fails ten
+leases, names an unknown topic, or no longer decodes is dead-lettered
+(`dead_lettered_at`, `last_error`) for an operator; delivered rows are pruned
+after seven days, and account erasure deletes the rows for the profile. Mark a new core topic durable in
+`DurableTopics` (`topics.go`) and publish it with `PublishDurable`; a topic
+that is not registered there still publishes best-effort. To make an event
+commit or roll back with your own transaction, build the record with
+`domainevents.EncodeRecord` and write it with `outboxpg.EnqueueTx(ctx, tx, rec)`.
+
 ### Conflict-free database migration
 
 New migrations use a UTC timestamp prefix (`YYYYMMDDHHMMSS_<lower_snake_case>.sql`)

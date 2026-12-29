@@ -7,6 +7,11 @@
 // event, and a full queue drops the event (with a log line) instead of blocking.
 // Subscribers needing exactly-once processing must reconcile from the database.
 //
+// An event a business process depends on is published with PublishDurable
+// instead: it is stored first and relayed by an Outbox, so a full queue or a
+// crash delays it rather than losing it (see outbox.go). Delivery is then
+// at-least-once and the subscriber must be idempotent.
+//
 // The package depends only on the standard library so any core package can
 // publish without import cycles.
 package domainevents
@@ -88,6 +93,10 @@ type envelope struct {
 	profileID  string
 	occurredAt time.Time
 	payload    any
+	// ack, when set, runs after every subscriber has been called for the
+	// event. A durable event is acknowledged there; an event discarded by Close
+	// is not, so the outbox delivers it again.
+	ack func()
 }
 
 // Bus fans published events out to subscribers on a bounded worker pool.
@@ -109,6 +118,10 @@ type Bus struct {
 	grace    time.Duration
 	timedOut atomic.Bool
 	dropped  atomic.Int64
+
+	// outbox, when attached, makes PublishDurable store events before they are
+	// relayed (see outbox.go).
+	outbox *Outbox
 }
 
 // New starts a Bus with its worker pool. Call Close to stop it.
@@ -219,6 +232,32 @@ func Publish[T any](b *Bus, topic Topic[T], profileID string, payload T) {
 	}
 }
 
+// enqueueAcked queues env for the relay and reports whether it was accepted.
+// A full or closed queue refuses it, and the caller releases the record to be
+// leased again. With no subscriber there is nothing to run, so env is
+// acknowledged at once.
+func (b *Bus) enqueueAcked(env envelope) bool {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	if b.closed {
+		return false
+	}
+	if len(b.subs[env.topic]) == 0 && len(b.subs[wildcardTopic]) == 0 {
+		if env.ack != nil {
+			env.ack()
+		}
+		return true
+	}
+	b.inflight.Add(1)
+	select {
+	case b.queue <- env:
+		return true
+	default:
+		b.inflight.Done()
+		return false
+	}
+}
+
 // Wait blocks until every queued event has been delivered. Intended for tests:
 // call it after the publishes it waits for, not concurrently with them.
 func (b *Bus) Wait() {
@@ -300,9 +339,12 @@ func (b *Bus) run() {
 		}
 	}()
 	for env := range b.queue {
-		b.dispatch(env)
+		delivered := b.dispatch(env)
 		if b.ctx.Err() != nil {
 			b.timedOut.Store(true)
+		}
+		if delivered && env.ack != nil {
+			env.ack()
 		}
 		if n := b.dropped.Swap(0); n > 0 {
 			b.log.Warn("domainevents: queue full, event dropped", "count", n)
@@ -311,9 +353,11 @@ func (b *Bus) run() {
 	}
 }
 
-func (b *Bus) dispatch(env envelope) {
+// dispatch calls every subscriber for env and reports whether it ran them all
+// before the Bus was cancelled.
+func (b *Bus) dispatch(env envelope) bool {
 	if b.ctx.Err() != nil {
-		return
+		return false
 	}
 	b.mu.RLock()
 	exact := b.subs[env.topic]
@@ -324,10 +368,11 @@ func (b *Bus) dispatch(env envelope) {
 	b.mu.RUnlock()
 	for _, sub := range subs {
 		if b.ctx.Err() != nil {
-			return
+			return false
 		}
 		b.deliver(sub, env)
 	}
+	return b.ctx.Err() == nil
 }
 
 func (b *Bus) deliver(sub subscription, env envelope) {
