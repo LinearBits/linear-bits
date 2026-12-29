@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 	"time"
@@ -349,5 +350,29 @@ func TestEntitlementQualifiersNeedAnEntitlement(t *testing.T) {
 				With(NewRegistry(http.NewServeMux()).Module("things"), opts...).HandleFunc("POST /api/things", ok)
 			}()
 		}
+	}
+}
+
+func TestOnlyGuardedLevelsAreAskedOfTheGuard(t *testing.T) {
+	for level, want := range map[AccessLevel]bool{
+		AccessUndeclared: false, Public: false, Delegated: false, Guest: true, User: true, Staff: true,
+	} {
+		if got := level.Guarded(); got != want {
+			t.Errorf("%q.Guarded() = %v, want %v", level.String(), got, want)
+		}
+	}
+	registry := NewRegistry(http.NewServeMux())
+	var asked []string
+	registry.SetAccessGuard(func(route Route) func(http.Handler) http.Handler {
+		asked = append(asked, route.Pattern)
+		return refuse
+	})
+	mod := registry.Module("things")
+	for name, level := range map[string]AccessLevel{"public": Public, "delegated": Delegated, "guest": Guest, "user": User} {
+		With(mod, Access(level)).HandleFunc("GET /api/"+name, ok)
+	}
+	sort.Strings(asked)
+	if want := []string{"GET /api/guest", "GET /api/user"}; !reflect.DeepEqual(asked, want) {
+		t.Fatalf("the guard was asked about %q, want %q", asked, want)
 	}
 }

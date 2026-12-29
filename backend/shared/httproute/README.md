@@ -26,6 +26,27 @@ named in `guardAnswersFirst`. `internal/app/route_access_test.go` fails for an `
 that declares nothing or is mounted without the guard, for a guard refusal that differs from the
 handler's on any other route, and for a `guardAnswersFirst` entry that no longer differs.
 
+### Access levels and default-deny
+
+An `/api` route declares one of five levels where it is registered, with
+`httproute.With(mux, httproute.Access(level))`:
+
+| Level       | Enforced before the handler                         | Use it for                                                         |
+| ----------- | --------------------------------------------------- | ------------------------------------------------------------------ |
+| `Public`    | nothing                                             | a route anyone may call                                            |
+| `Delegated` | nothing                                             | a handler that authenticates itself: signed webhook, share token, optional session |
+| `Guest`     | a resolvable session, an anonymous guest's included | learner state a guest may keep                                     |
+| `User`      | a signed-in, non-anonymous account                  | account data                                                       |
+| `Staff`     | a console role                                      | every `/api/admin/` route                                          |
+
+`Guest` and `User` refuse in `sessionGuard` (`internal/app/route_access.go`) with the authenticator's
+own verdict, or `sign in required` for a guest on a `User` route, so a route that moves behind the guard
+answers a refused caller as its handler did. The handler keeps its check: the guard is the coarse tier, and
+the handler still owns a module grant or a resource owner. `TestEveryAPIRouteDeclaresItsAccess` fails for
+an `/api` route that declares nothing, with a shrink-only baseline in
+`internal/app/testdata/undeclared_api_routes.txt`, so a handler that forgets its check no longer
+ships open by omission.
+
 ## Entitlements on the route
 
 What the caller's plan must grant is declared on the route too, and denied by default. A route that
