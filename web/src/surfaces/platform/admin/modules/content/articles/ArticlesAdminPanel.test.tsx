@@ -264,7 +264,10 @@ describe('ArticlesAdminPanel', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText(/18 articles · 0 custom drafts/)).toBeTruthy();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const articleLoads = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/api/admin/youtube/articles'),
+    );
+    expect(articleLoads).toHaveLength(2);
   });
 
   it('shows a designed empty state with a Clear filters action when search matches nothing', async () => {

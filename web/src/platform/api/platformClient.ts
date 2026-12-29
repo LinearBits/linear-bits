@@ -323,7 +323,7 @@ async function performPlatformFetchResultInner<T>(
   audienceSignal: AbortSignal | null,
   state?: PlatformClientRuntimeState,
 ): Promise<PlatformResult<T>> {
-  const { auth, timeoutMs, ...requestInit } = init;
+  const { auth, retry, timeoutMs, ...requestInit } = init;
   const deadlineMs = requestDeadlineMs(timeoutMs);
   const headers = new Headers(requestInit.headers);
   if (!headers.has('Content-Type') && init.body && !isSelfDescribingBody(init.body)) {
@@ -331,7 +331,7 @@ async function performPlatformFetchResultInner<T>(
   }
   const credentials = requestInit.credentials ?? (auth === false ? 'omit' : 'include');
   const method = (requestInit.method ?? 'GET').toUpperCase();
-  const maxAttempts = method === 'GET' ? MAX_GET_RETRIES + 1 : 1;
+  const maxAttempts = method === 'GET' && retry !== false ? MAX_GET_RETRIES + 1 : 1;
   const audienceKey = method === 'GET' ? getPlatformFetchAudienceKey : getPlatformWriteAudienceKey;
   const requestAudience = credentials !== 'omit' ? audienceKey() : null;
   const audienceChanged = () => requestAudience !== null && audienceKey() !== requestAudience;

@@ -3,29 +3,28 @@
  * published articles, and the documents a member keeps in their private studio.
  * The studio reads the rows; the wire shapes here are only what the server sends.
  */
-import { apiUrl, readProblemMessage } from '@linearbits/shared/api/request';
 import { isRecord } from '@/lib/utils/isRecord';
+import { platformFetchResult, platformRefusalWords } from '../platformClient';
 import { accountQuery, PlatformQueryError, type AccountQuery } from '../query/accountQuery';
 
 async function readJson(path: string, init: RequestInit): Promise<unknown> {
-  const response = await window.fetch(apiUrl(path), { credentials: 'include', ...init });
-  if (!response.ok) {
-    if (response.status >= 500 && response.status !== 501 && response.status !== 503) {
+  const result = await platformFetchResult<unknown>(path, { ...init, retry: false });
+  if (!result.ok) {
+    if (result.status >= 500 && result.status !== 501 && result.status !== 503) {
       throw new PlatformQueryError({
         ok: false,
-        status: response.status,
-        error: `Server error (${response.status}). Please try again.`,
+        status: result.status,
+        error: `Server error (${result.status}). Please try again.`,
       });
     }
-    const body = await response.json().catch(() => null);
-    const message = readProblemMessage(body);
+    const message = platformRefusalWords(result);
     throw new PlatformQueryError({
       ok: false,
-      status: response.status,
-      error: message ?? `Workspace request failed (${response.status}).`,
+      status: result.status,
+      error: message ?? `Workspace request failed (${result.status}).`,
     });
   }
-  return response.json();
+  return result.data;
 }
 
 export interface PublishedArticles {

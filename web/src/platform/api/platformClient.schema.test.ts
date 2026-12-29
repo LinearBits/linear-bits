@@ -90,6 +90,19 @@ describe('platformFetchResult response schema', () => {
     expect(empty).toEqual({ ok: true, status: 204, data: null });
     expect(parse).not.toHaveBeenCalled();
   });
+
+  it('skips automatic GET replay when retry is false and strips retry from fetch init', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ error: 'down' }, 503));
+    vi.stubGlobal('fetch', fetchMock);
+    const result = await platformFetchResult('/api/articles/published', { retry: false });
+    expect(result).toMatchObject({ ok: false, status: 503 });
+    const apiCalls = fetchMock.mock.calls.filter(([url]) =>
+      String(url).includes('/api/articles/published'),
+    );
+    expect(apiCalls).toHaveLength(1);
+    const [, init] = apiCalls[0] as [string, Record<string, unknown>];
+    expect('retry' in init).toBe(false);
+  });
 });
 
 describe('platformAuthRequest', () => {

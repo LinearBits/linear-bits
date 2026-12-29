@@ -12,15 +12,11 @@
   "platform/api/platformClient.ts": 2,
   "platform/api/profileIntegrationsApi.ts": 1,
   "platform/api/progression.ts": 1,
-  "platform/api/queries/articleStudioQueries.ts": 1,
   "platform/api/queries/githubStarsQueries.ts": 1,
   "platform/api/trustedRunApi.ts": 2,
   "surfaces/collaboration/collab/state/sessionStateHelpers.ts": 1,
   "surfaces/learning/article-studio/ArticleCoverUpload.tsx": 1,
-  "surfaces/learning/article-studio/articleStudioAiApi.ts": 1,
   "surfaces/learning/learn/memory-alphabet/pegSvgExport.ts": 1,
   "surfaces/platform/admin/modules/community/communityApi.ts": 1,
-  "surfaces/platform/admin/modules/content/articles/AdminArticlesPage.tsx": 1,
-  "surfaces/platform/admin/modules/content/articles/ArticlesAdminPanel.tsx": 1,
   "surfaces/platform/admin/modules/content/memory/ProblemMemoryRoomsBookDownload.tsx": 1
 }
