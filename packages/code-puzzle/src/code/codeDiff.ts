@@ -38,5 +38,8 @@ export function matchScore(reference: string, draft: string, ignoreWhitespace = 
   for (const change of changes) {
     if (!change.added && !change.removed) match += change.value.length;
   }
-  return Math.round((match / max) * 100);
+  // Floor so 199 of 200 lines never reads as a "100% match".
+  if (match <= 0) return 0;
+  if (match >= max) return 100;
+  return Math.min(99, Math.floor((match / max) * 100));
 }

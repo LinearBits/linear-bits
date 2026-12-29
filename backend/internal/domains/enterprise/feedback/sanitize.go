@@ -1,6 +1,7 @@
 package feedback
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/base64"
 	"encoding/json"
@@ -10,6 +11,8 @@ import (
 	"net/mail"
 	"strings"
 	"unicode/utf8"
+
+	"golang.org/x/image/webp"
 
 	"github.com/LinearBits/linear-bits/shared/clientip"
 )
@@ -290,7 +293,11 @@ func imageDimensions(mime string, data []byte) (int, int, bool) {
 	case "image/jpeg":
 		return jpegDimensions(data)
 	case "image/webp":
-		return webpDimensions(data)
+		cfg, err := webp.DecodeConfig(bytes.NewReader(data))
+		if err != nil {
+			return 0, 0, false
+		}
+		return cfg.Width, cfg.Height, true
 	}
 	return 0, 0, false
 }
@@ -298,8 +305,6 @@ func imageDimensions(mime string, data []byte) (int, int, bool) {
 func be32(b []byte) uint32 {
 	return uint32(b[0])<<24 | uint32(b[1])<<16 | uint32(b[2])<<8 | uint32(b[3])
 }
-
-func le16(b []byte) int { return int(b[0]) | int(b[1])<<8 }
 
 // jpegDimensions walks the segment chain to the frame header. The size lives in
 // whichever SOFn segment comes first, and which SOFn it is depends on the
@@ -337,40 +342,6 @@ func jpegDimensions(data []byte) (int, int, bool) {
 			return 0, 0, false
 		}
 		i += 2 + length
-	}
-	return 0, 0, false
-}
-
-// webpDimensions handles the three chunk layouts a RIFF/WEBP file can carry:
-// VP8 (lossy), VP8L (lossless) and VP8X (extended, which states the canvas size
-// up front). Offsets are from the WebP container spec.
-func webpDimensions(data []byte) (int, int, bool) {
-	if len(data) < 20 {
-		return 0, 0, false
-	}
-	switch string(data[12:16]) {
-	case "VP8 ":
-		// 3-byte frame tag, 3-byte sync code, then 14-bit width and height.
-		if len(data) < 30 || data[23] != 0x9D || data[24] != 0x01 || data[25] != 0x2A {
-			return 0, 0, false
-		}
-		return le16(data[26:28]) & 0x3FFF, le16(data[28:30]) & 0x3FFF, true
-	case "VP8L":
-		// 1-byte signature, then 14 bits of (width-1) and 14 of (height-1)
-		// packed little-endian across the next four bytes.
-		if len(data) < 25 || data[20] != 0x2F {
-			return 0, 0, false
-		}
-		bits := uint32(data[21]) | uint32(data[22])<<8 | uint32(data[23])<<16 | uint32(data[24])<<24
-		return int(bits&0x3FFF) + 1, int((bits>>14)&0x3FFF) + 1, true
-	case "VP8X":
-		// 4 bytes of flags, then 24-bit little-endian (canvas width-1, height-1).
-		if len(data) < 30 {
-			return 0, 0, false
-		}
-		width := int(data[24]) | int(data[25])<<8 | int(data[26])<<16
-		height := int(data[27]) | int(data[28])<<8 | int(data[29])<<16
-		return width + 1, height + 1, true
 	}
 	return 0, 0, false
 }

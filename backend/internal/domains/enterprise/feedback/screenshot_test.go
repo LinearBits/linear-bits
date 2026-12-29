@@ -39,7 +39,8 @@ func webpBytesSized(size, width, height int) []byte {
 	binary.LittleEndian.PutUint32(b[4:8], uint32(size-8))
 	copy(b[8:12], "WEBP")
 	copy(b[12:16], "VP8X")
-	binary.LittleEndian.PutUint32(b[16:20], uint32(size-20))
+	// Per the WebP container spec, the VP8X chunk payload is always 10 bytes.
+	binary.LittleEndian.PutUint32(b[16:20], 10)
 	// 4 flag bytes, then canvas width-1 and height-1 as 24-bit little-endian.
 	put24(b[24:27], width-1)
 	put24(b[27:30], height-1)
