@@ -90,6 +90,7 @@ export function requestTerminationReason(
 }
 
 export type PlatformFetchInit<T = unknown> = RequestInit & {
+  readBody?: (response: Response) => Promise<unknown>;
   auth?: boolean | undefined;
   /**
    * Validates a 2xx body at the boundary. A body that fails it returns

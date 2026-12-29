@@ -68,6 +68,7 @@ describe('appRoute', () => {
     'interviews',
     'experiments',
     'tech',
+    'question-sets',
     'certifications',
     'verify',
   ] as const)('round-trips the canonical %s page path', (page) => {
@@ -115,6 +116,7 @@ describe('appRoute', () => {
     ['/experiments/memorize-dp', 'experiments'],
     ['/learn/memory/recall/graphs', 'learn-memory'],
     ['/learn/tech/kubernetes', 'tech'],
+    ['/learn/questions', 'question-sets'],
     ['/learn/memory/rooms/two-sum-sorted', 'learn-memory'],
     ['/learn/memory/grammar/search-and-order', 'learn-memory'],
     ['/learn/memory/worlds/big-o-city', 'learn-memory'],

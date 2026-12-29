@@ -1466,6 +1466,10 @@
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
+.tech-encyclopedia-reader__body--bank {
+  max-inline-size: 89rem;
+}
+
 .tech-iq-workbench {
   display: grid;
   grid-template-columns: minmax(260px, 38%) minmax(0, 1fr);
@@ -1487,6 +1491,12 @@
   border: 1px solid var(--edge);
   border-radius: 0.5rem;
   background: var(--panel);
+}
+
+@media (max-width: 960px) {
+  .tech-iq-list {
+    max-height: 24vh;
+  }
 }
 
 .tech-iq-row {

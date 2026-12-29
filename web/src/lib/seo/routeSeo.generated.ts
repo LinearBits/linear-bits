@@ -272,6 +272,7 @@ export const ROUTE_DISALLOWED_PREFIXES = [
   { path: '/learn/animation-hub', reason: 'admin-only animation editor; 404s for learners' },
   { path: '/learn/articles', reason: 'Articles — admin preview' },
   { path: '/learn/mobile', reason: 'mobile drill deck — session workspace' },
+  { path: '/learn/questions', reason: 'Shared interview questions and private responses' },
   { path: '/learn/scratch', reason: 'My Scratch pad — per-account bookmarks, tags, and notes' },
   { path: '/manage', reason: 'booking management — per-invitee links' },
   { path: '/mobile', reason: 'legacy alias of the disallowed drill deck' },

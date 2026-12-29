@@ -48,6 +48,10 @@ const PAGE_SCOPED_QUERY_KEYS: Readonly<Record<string, readonly string[]>> = {
  * rewrites (a reload reopens the same canvas) and drops on a hop elsewhere.
  */
 const PAGE_STATE_KEYS: Readonly<Record<string, string>> = {
+  skills: 'tech',
+  question: 'tech',
+  interviewer: 'tech',
+  review: 'tech',
   canvas: 'interview',
   company: 'plans',
   practiceSet: 'plans',

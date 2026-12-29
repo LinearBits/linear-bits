@@ -323,7 +323,7 @@ async function performPlatformFetchResultInner<T>(
   audienceSignal: AbortSignal | null,
   state?: PlatformClientRuntimeState,
 ): Promise<PlatformResult<T>> {
-  const { auth, retry, timeoutMs, ...requestInit } = init;
+  const { auth, retry, timeoutMs, readBody, ...requestInit } = init;
   const deadlineMs = requestDeadlineMs(timeoutMs);
   const headers = new Headers(requestInit.headers);
   if (!headers.has('Content-Type') && init.body && !isSelfDescribingBody(init.body)) {
@@ -418,6 +418,11 @@ async function performPlatformFetchResultInner<T>(
           ...(fields ? { fields } : {}),
           ...(keepBodyMessage ? { bodyMessage: keepBodyMessage } : {}),
         };
+      }
+      if (readBody) {
+        const data = (await readBody(res)) as T;
+        if (audienceChanged()) return audienceChangedResult();
+        return { ok: true, status: res.status, data };
       }
       const text = await res.text();
       if (audienceChanged()) return audienceChangedResult();
