@@ -12,6 +12,8 @@ import (
 var jobsOwnedPrefixes = []string{
 	"/api/resumes", "/api/extension/v1/", "/api/mail/inbound/",
 	"/api/telegram/", "/api/jobs/private-workspace/",
+	"/api/jobs/admin/", "/api/jobs/companies/", "/api/jobs/openings",
+	"/api/employer/", "/api/public/resumes/", "/api/public/offer-shares/",
 }
 
 func jobsRouteUnlinked(path string) bool {

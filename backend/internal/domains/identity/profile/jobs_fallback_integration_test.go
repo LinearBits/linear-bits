@@ -214,6 +214,9 @@ func TestJobsPlanDepartsFromTheSchemaOnlyWhereItSaysWhy(t *testing.T) {
 		{"jobs.employer_job_posting_versions", "changed_by_profile_id"}:   {privacy.ErasureScrub, privacy.ErasureRetain},
 		{"jobs.employer_memberships", "invited_by_profile_id"}:            {privacy.ErasureScrub, privacy.ErasureRetain},
 		{"jobs.employer_messages", "sender_profile_id"}:                   {privacy.ErasureScrub, privacy.ErasureRetain},
+		// Interview scorecards belong to the employer's hiring record for the
+		// candidate, not the interviewer, and are deleted when the candidate is erased.
+		{"jobs.employer_interview_scorecards", "interviewer_profile_id"}: {privacy.ErasureRetain, privacy.ErasureDelete},
 	}
 	// Columns outside the SchemaFallback `%_profile_id` heuristic whose FK to
 	// identity.users was retired in v2 (e.g. singleton operator audit stamps).

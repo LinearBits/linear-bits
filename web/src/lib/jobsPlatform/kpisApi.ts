@@ -31,6 +31,14 @@ export type JobsKpis = {
     forwardStuck: number;
     emailApplyNeedsReview: number;
   };
+  aiApply?: {
+    queued: number;
+    running: number;
+    needsUser: number;
+    failed24h: number;
+    submitted24h: number;
+    activeCooldowns: number;
+  };
 };
 
 const INVALID = 'The Jobs API returned an unexpected response.';

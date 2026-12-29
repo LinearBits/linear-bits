@@ -160,7 +160,6 @@ describe('jobs', () => {
       },
       defaultView: 'list',
       defaultSort: 'fresh',
-      featuredRoles: [],
     };
     expect(DEFAULT_JOBS_SITE_CONFIG).toEqual(expected);
     expect(DEFAULT_SITE_CONFIG.jobs).toEqual(expected);
@@ -174,9 +173,7 @@ describe('jobs', () => {
 
   it('hands every caller its own copy of the defaults', () => {
     const first = normalizeJobsSiteConfig(undefined);
-    first.featuredRoles.push('backend');
     first.extensionStores.chrome = DEFAULT_CHROME_EXTENSION_STORE_URL;
-    expect(normalizeJobsSiteConfig(undefined).featuredRoles).toEqual([]);
     expect(DEFAULT_JOBS_SITE_CONFIG.extensionStores.chrome).toBe('');
   });
 
@@ -197,7 +194,6 @@ describe('jobs', () => {
           extensionStores: { edge: ` ${EDGE} ` },
           defaultView: 'grid',
           defaultSort: 'salary',
-          featuredRoles: ['ai', ' backend', 'ai', 'qa'],
         },
       }).jobs,
     ).toEqual({
@@ -209,7 +205,6 @@ describe('jobs', () => {
       },
       defaultView: 'grid',
       defaultSort: 'salary',
-      featuredRoles: ['ai', 'backend', 'qa'],
     });
   });
 
@@ -225,7 +220,6 @@ describe('jobs', () => {
         },
         defaultView: 'table',
         defaultSort: 'distance',
-        featuredRoles: ['other', 'Backend', 3, 'devops'],
       }),
     ).toEqual({
       extensionStores: {
@@ -236,7 +230,6 @@ describe('jobs', () => {
       },
       defaultView: 'list',
       defaultSort: 'fresh',
-      featuredRoles: ['devops'],
     });
   });
 

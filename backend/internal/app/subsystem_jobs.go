@@ -369,7 +369,7 @@ func newJobsProfileStoreAdapter(repo *profile.Repository) jobcontract.ProfileSto
 
 func (a jobsProfileStoreAdapter) ProfileByID(ctx context.Context, id string) (*jobcontract.Profile, error) {
 	// A bearer grant has no browser session. Resolve current email verification
-	// on each lookup so a changed address cannot retain ERP access.
+	// on each lookup so a changed address cannot retain Jobs access.
 	p, fields, err := a.repo.ProfileWithAuthFields(ctx, id)
 	if p != nil {
 		p.EmailVerifiedAt = fields.EmailVerifiedAt
