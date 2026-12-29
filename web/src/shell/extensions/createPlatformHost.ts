@@ -1,6 +1,7 @@
 import {
   createStateEntityApi,
   DEFAULT_PLATFORM_CONTEXT,
+  moduleApiPrefixes,
   type EntityApi,
   type EntityRecord,
   type NotifyTone,
@@ -8,11 +9,12 @@ import {
   type PlatformEventMap,
   type PlatformEventName,
   type PlatformHost,
+  type PlatformModule,
 } from '@linearbits/sdk';
 import { apiUrl } from '@linearbits/shared/api/request';
 import { reportExtensionError, subscribePlatformEvent } from '@/lib/extensions/events';
 import { courseStudyApi } from '@/lib/extensions/courseStudyApi';
-import { isInstalledPackActive } from '@/lib/extensions/installedPacks';
+import { installedPlatformModule, isInstalledPackActive } from '@/lib/extensions/installedPacks';
 import { createModuleStateStore } from '@/lib/persistence/moduleState';
 import { currentAccountSession, type AccountSession } from '@/lib/session/accountSession';
 import { accountScopedFetch } from './accountScopedFetch';
@@ -68,6 +70,16 @@ function platformApiPath(path: string): string | null {
   return trimmed;
 }
 
+/**
+ * `host.fetch` is not a general `/api/` proxy: a module reaches its own
+ * `/api/ext/<backendApiModule>/` backend and whatever `apiScopes` its manifest
+ * declares, because the request carries the viewer's session cookie.
+ */
+function pathIsInScope(safePath: string, prefixes: readonly string[]): boolean {
+  const pathname = safePath.split(/[?#]/)[0] ?? '';
+  return prefixes.some((prefix) => pathname.startsWith(prefix) || pathname === prefix.slice(0, -1));
+}
+
 function normalizeTone(tone: NotifyTone | undefined): 'info' | 'success' | 'error' {
   if (tone === 'good' || tone === 'success') return 'success';
   if (tone === 'bad' || tone === 'error') return 'error';
@@ -97,7 +109,17 @@ export function createPlatformHost(
   services: ExtensionHostServices,
   moduleId: string,
   accountSession: AccountSession = currentAccountSession(),
+  /** Overrides the installed manifest's API reach; hosts for non-registry owners and tests pass it. */
+  manifest:
+    Pick<PlatformModule, 'backendApiModule' | 'apiScopes'> | undefined = installedPlatformModule(
+    moduleId,
+  ),
 ): PlatformHost {
+  const apiPrefixes = moduleApiPrefixes({
+    id: moduleId,
+    backendApiModule: manifest?.backendApiModule,
+    apiScopes: manifest?.apiScopes,
+  });
   let cachedRawContext: ExtensionHostServices['context'] | undefined;
   let cachedContext: PlatformContext | null = null;
   const resolveContext = (): PlatformContext => {
@@ -159,6 +181,13 @@ export function createPlatformHost(
       const safe = platformApiPath(path);
       if (!safe) {
         return Promise.reject(new Error(`host.fetch only reaches /api/… paths, got "${path}"`));
+      }
+      if (!pathIsInScope(safe, apiPrefixes)) {
+        return Promise.reject(
+          new Error(
+            `host.fetch for module "${moduleId}" only reaches ${apiPrefixes.join(', ')} — got "${path}". Declare apiScopes on the module manifest to reach another /api/ area.`,
+          ),
+        );
       }
       return accountScopedFetch(accountSession, services.fetchImpl ?? fetch, apiUrl(safe), init);
     },

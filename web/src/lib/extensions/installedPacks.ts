@@ -11,6 +11,11 @@ const platformModulesById = new Map<string, PlatformModule>(
 );
 const hostModuleFlags = new Map(CORE_HOST_MODULES.map(({ id, flag }) => [id, flag]));
 
+/** The in-tree platform module manifest for `id`, if one is installed. */
+export function installedPlatformModule(id: string): PlatformModule | undefined {
+  return platformModulesById.get(id);
+}
+
 /**
  * True when a core host module, installed npm course pack, or in-tree
  * `@linearbits/sdk` platform module is active (its own feature flag and

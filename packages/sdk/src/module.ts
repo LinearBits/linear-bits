@@ -570,8 +570,7 @@ export type PlatformEventName = keyof PlatformEventMap;
 
 export type PlatformEventHandlers = {
   readonly [K in PlatformEventName]?:
-    | ((payload: PlatformEventMap[K], host: PlatformHost) => void | Promise<void>)
-    | undefined;
+    ((payload: PlatformEventMap[K], host: PlatformHost) => void | Promise<void>) | undefined;
 };
 
 /** Headless event listener hook. */
@@ -629,6 +628,14 @@ export interface PlatformModule {
   readonly backendModules?: readonly string[] | undefined;
   /** Paired Pad/Go backend module name (`/api/ext/<name>/`) when applicable. */
   readonly backendApiModule?: string | undefined;
+  /**
+   * Extra `/api/…/` path prefixes `host.fetch` may reach besides the module's own
+   * `/api/ext/<backendApiModule>/`. Each is lowercase, starts with `/api/`, and ends
+   * with `/` (for example `/api/learning/`); `/api/` alone and a bare `/api/ext/`
+   * are rejected by `validateModule`. Omit for a module that only talks to its own
+   * backend: `host.fetch` refuses every other path.
+   */
+  readonly apiScopes?: readonly string[] | undefined;
   /** Other platform module IDs this module builds on; turning a dependency off turns this off. */
   readonly requires?: readonly string[] | undefined;
   /** Global site-config feature flag switch gating this module. */
@@ -683,8 +690,35 @@ function recordExtensionErrors(module: PlatformModule): readonly string[] {
 }
 
 /** Returns every manifest validation error (empty when valid). */
+const API_SCOPE_RE = /^\/api\/[a-z0-9][a-z0-9_-]*(?:\/[a-z0-9][a-z0-9_-]*)*\/$/;
+
+/** True for a well-formed `apiScopes` entry: `/api/<area>/…/`, and `/api/ext/<name>/` at least. */
+export function isValidApiScope(scope: string): boolean {
+  if (!API_SCOPE_RE.test(scope)) return false;
+  return !scope.startsWith('/api/ext/') || scope.split('/').length >= 5;
+}
+
+/**
+ * Every `/api/…/` prefix `host.fetch` may reach for a module: its own
+ * `/api/ext/<backendApiModule ?? id>/` plus each valid `apiScopes` entry.
+ */
+export function moduleApiPrefixes(
+  module: Pick<PlatformModule, 'id' | 'backendApiModule' | 'apiScopes'>,
+): readonly string[] {
+  const own = `/api/ext/${module.backendApiModule ?? module.id}/`;
+  const extra = (module.apiScopes ?? []).filter(isValidApiScope);
+  return [...new Set([own, ...extra])];
+}
+
 export function validateModule(module: PlatformModule): ModuleValidationResult {
   const errors: string[] = [];
+  for (const scope of module.apiScopes ?? []) {
+    if (!isValidApiScope(scope)) {
+      errors.push(
+        `Module "${module.id}" apiScopes entry "${scope}" must look like "/api/<area>/" (lowercase, trailing slash, never bare "/api/" or "/api/ext/")`,
+      );
+    }
+  }
   if (!module.id || !ID_RE.test(module.id)) {
     errors.push(`Module id "${module.id}" must be lowercase kebab-case`);
   }

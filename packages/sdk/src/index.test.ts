@@ -22,6 +22,8 @@ import {
   RBAC_ACTION_ALIASES,
   RBAC_RESOURCE_ALIASES,
   registerRbacAliases,
+  isValidApiScope,
+  moduleApiPrefixes,
   validateModule,
 } from './index';
 import { assertValidModule, createTestPlatformHost } from './testing';
@@ -390,5 +392,48 @@ describe('@linearbits/sdk unified module contract', () => {
     const third = await api.list();
     expect(third.total).toBe(1);
     expect(calls).toBe(2);
+  });
+});
+
+describe('module apiScopes', () => {
+  it('accepts /api/<area>/ prefixes and rejects the dangerously broad or malformed', () => {
+    for (const ok of ['/api/learning/', '/api/ext/study-journal/', '/api/billing/portal/']) {
+      expect(isValidApiScope(ok)).toBe(true);
+    }
+    for (const bad of [
+      '/api/',
+      '/api/ext/',
+      '/api',
+      'api/learning/',
+      '/api/learning',
+      '/api/../x/',
+      '/API/x/',
+      '/api//x/',
+    ]) {
+      expect(isValidApiScope(bad)).toBe(false);
+    }
+  });
+
+  it('derives the reachable prefixes from the manifest', () => {
+    expect(moduleApiPrefixes({ id: 'crm' })).toEqual(['/api/ext/crm/']);
+    expect(
+      moduleApiPrefixes({
+        id: 'crm',
+        backendApiModule: 'contacts',
+        apiScopes: ['/api/learning/', '/api/', '/api/learning/'],
+      }),
+    ).toEqual(['/api/ext/contacts/', '/api/learning/']);
+  });
+
+  it('fails validateModule on a malformed scope', () => {
+    const result = validateModule({
+      id: 'crm',
+      title: 'CRM',
+      category: 'Sales',
+      pages: [{ path: 'home', title: 'Home', load: async () => ({ default: () => null }) }],
+      apiScopes: ['/api/'],
+    } as never);
+    expect(result.ok).toBe(false);
+    expect(result.errors.join('\n')).toContain('apiScopes entry "/api/"');
   });
 });

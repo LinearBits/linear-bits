@@ -96,6 +96,7 @@ Four fields on `PlatformModule` make modules composable without touching core:
 | `requires` | Modules this one builds on: module IDs or [core module](#core-modules) IDs. A module turns off whenever any module it requires is off. |
 | `category` | One of the canonical `PLATFORM_CATEGORIES` (`Overview`, `Learning`, `Career`, `Sales`, `Customers`, `Finance`, `People`, `Operations`, `Automation`, `Workspace`) used by `PlatformSidebar` and `Admin → Platform → Modules`. |
 | `backendApiModule` | The paired Go module name, served at `/api/ext/<backendApiModule>/`. The admin workbench flags a module whose backend is not mounted. (`backendModules` lists ERP tenant module codes for workspace-scoped ERP modules.) |
+| `apiScopes` | Extra `/api/<area>/` prefixes (lowercase, trailing slash, e.g. `/api/learning/`) that `host.fetch` may reach besides `/api/ext/<backendApiModule>/`. Never bare `/api/` or `/api/ext/`; `validateModule` rejects them. Omit unless the module genuinely calls another API area: `host.fetch` carries the viewer's session, so every other path is refused with an error naming the module. |
 
 Scaffold a full-stack module in one command:
 
@@ -556,7 +557,9 @@ Patterns outside that prefix are never reached, so a module cannot shadow or
 collide with a core route. A panic in a module handler returns HTTP 500 and is
 logged with the module name. The registered name must match `Name()` and use
 lowercase letters, digits, `-`, or `_`. Frontend extensions call these routes
-with `host.fetch('/api/ext/<name>/...')`.
+with `host.fetch('/api/ext/<name>/...')`. `host.fetch` reaches only the module's own
+`/api/ext/<backendApiModule>/` (the module `id` when `backendApiModule` is omitted) and any
+manifest `apiScopes`; any other path rejects before a request is made.
 
 ```bash
 npm run new-backend-module -- study_streaks --privacy --flag --category Learning --requires learning

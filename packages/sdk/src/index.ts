@@ -132,6 +132,8 @@ export {
   type StateEntityApiOptions,
 } from './entityClient';
 
+export { isValidApiScope, moduleApiPrefixes } from './module';
+
 export {
   EntityResponseError,
   type EntityResponseSchema,

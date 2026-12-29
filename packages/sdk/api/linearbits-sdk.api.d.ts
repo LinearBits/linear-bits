@@ -2178,6 +2178,7 @@ export { DEFAULT_PLATFORM_CONTEXT, PlatformContextProvider, PlatformHostProvider
 export type { CourseStudyApi, CourseStudyCalculator, CourseStudyCalculatorInput, CourseStudyCalculatorPreset, CourseStudyCheatsheet, CourseStudyCheatsheetSection, CourseStudyComparisonMatrix, CourseStudyComparisonRow, CourseStudyDecisionNode, CourseStudyDecisionOption, CourseStudyDecisionTree, CourseStudyEncyclopediaCard, CourseStudyEncyclopediaEntry, CourseStudyFlashcard, CourseStudyGlossaryTerm, CourseStudyIdiomPair, CourseStudyIdiomTranslator, CourseStudyKitInfo, CourseStudyMemoryInspector, CourseStudyMemoryScenario, CourseStudyMemoryStep, CourseStudyPart, CourseStudyParts, CourseStudyRealWorldScenario, CourseStudyReferenceCard, CourseStudyReferenceDeck, CourseStudyRefactorClinic, CourseStudyRefactorDrill, CourseStudyToolkit, } from './courseStudy';
 export { defineRoute, validateRoute, type RouteChangeFrequency, type RouteChrome, type RouteCommand, type RouteDefinition, type RouteFlagGate, type RouteNav, type RoutePlan, type RoutePrefetch, type RouteRedirect, type RouteSeo, type RouteSeoDisallow, type RouteSeoRow, type RouteTarget, } from './route';
 export { createRestEntityApi, createStateEntityApi, queryEntityRecords, type StateEntityApiOptions, } from './entityClient';
+export { isValidApiScope, moduleApiPrefixes } from './module';
 export { EntityResponseError, type EntityResponseSchema, type RestEntityApiOptions, } from './entityClient';
 export { hueForCategory, hueForName, initialsOf, MODULE_HUES, type ModuleHue } from './hues';
 export { canAccessPermission, RBAC_ACTION_ALIASES, RBAC_RESOURCE_ALIASES, type PermissionMap, } from './rbac';
@@ -2654,6 +2655,14 @@ export interface PlatformModule {
     readonly backendModules?: readonly string[] | undefined;
     /** Paired Pad/Go backend module name (`/api/ext/<name>/`) when applicable. */
     readonly backendApiModule?: string | undefined;
+    /**
+     * Extra `/api/…/` path prefixes `host.fetch` may reach besides the module's own
+     * `/api/ext/<backendApiModule>/`. Each is lowercase, starts with `/api/`, and ends
+     * with `/` (for example `/api/learning/`); `/api/` alone and a bare `/api/ext/`
+     * are rejected by `validateModule`. Omit for a module that only talks to its own
+     * backend: `host.fetch` refuses every other path.
+     */
+    readonly apiScopes?: readonly string[] | undefined;
     /** Other platform module IDs this module builds on; turning a dependency off turns this off. */
     readonly requires?: readonly string[] | undefined;
     /** Global site-config feature flag switch gating this module. */
@@ -2680,7 +2689,13 @@ export interface ModuleValidationResult {
     readonly ok: boolean;
     readonly errors: readonly string[];
 }
-/** Returns every manifest validation error (empty when valid). */
+/** True for a well-formed `apiScopes` entry: `/api/<area>/…/`, and `/api/ext/<name>/` at least. */
+export declare function isValidApiScope(scope: string): boolean;
+/**
+ * Every `/api/…/` prefix `host.fetch` may reach for a module: its own
+ * `/api/ext/<backendApiModule ?? id>/` plus each valid `apiScopes` entry.
+ */
+export declare function moduleApiPrefixes(module: Pick<PlatformModule, 'id' | 'backendApiModule' | 'apiScopes'>): readonly string[];
 export declare function validateModule(module: PlatformModule): ModuleValidationResult;
 /** Validates and returns a unified `PlatformModule` manifest (throws on invalid config). */
 export declare function defineModule(module: PlatformModule): PlatformModule;
