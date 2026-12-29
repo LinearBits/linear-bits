@@ -192,6 +192,10 @@ and Jobs (`/jobs`) run inside Learn under `make start`; `make resume-parser-dev`
 (`:8091`) for the `/jobs/resume-parser` screen, and `make smoke-split` probes `/games`, `/company` and
 `/jobs/resume-parser` on Learn.
 
+For local Job Companion pairing, build the extension with `JOB_COMPANION_WORKSPACE_ORIGIN` set to
+the web origin. When `VITE_API_SERVER_URL` points to a loopback API on a separate port, Vite
+proxies the extension endpoints and site configuration through the same web origin.
+
 ### Local ML
 
 ```bash

@@ -243,6 +243,11 @@ export default defineConfig(({ command, mode }): UserConfig => {
   );
   const configuredApiServerUrl = env.VITE_API_SERVER_URL?.trim()?.replace(/\/+$/, '');
   const useSameOriginApi = env.VITE_API_SERVER_URL?.trim() === '/';
+  const companionApi =
+    configuredApiServerUrl &&
+    /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/.test(configuredApiServerUrl)
+      ? configuredApiServerUrl
+      : undefined;
   const operator = siteOperator(publicAppUrl, env.VITE_PUBLIC_OPERATOR);
   const analyze = isEnabled(env.ANALYZE);
   const runnerEnabled = !codeRunnerDisabled(env);
@@ -1201,6 +1206,14 @@ export default defineConfig(({ command, mode }): UserConfig => {
       // Local OAuth clients allow this origin, not the API port.
       // The browser returns here, and the configured API completes the callback.
       proxy: {
+        // A local Job Companion build can be pinned to the app origin even when
+        // the app uses a separate API port. Keep its pairing and feature reads there.
+        ...(companionApi
+          ? {
+              '/api/extension/v1/': { target: companionApi, changeOrigin: false },
+              '/api/config/site': { target: companionApi, changeOrigin: false },
+            }
+          : {}),
         '/api/auth/google/callback': {
           target: env.PAD_API_DEV_UPSTREAM?.trim() || 'http://127.0.0.1:8070',
           changeOrigin: false,

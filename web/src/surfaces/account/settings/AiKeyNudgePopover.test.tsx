@@ -57,7 +57,9 @@ describe('AiKeyNudgePopover', () => {
     expect(resolveAiKeyNudgeSurface('/jobs/resumes', '?view=library')?.id).toBe('resumes');
     expect(resolveAiKeyNudgeSurface('/jobs/apply/profile')?.id).toBe('apply');
     expect(resolveAiKeyNudgeSurface('/jobs/apply/ai')).toBeNull();
-    expect(resolveAiKeyNudgeSurface('/jobs/pipeline')?.id).toBe('jobs');
+    expect(resolveAiKeyNudgeSurface('/jobs/pipeline')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/pipeline', '?history=1')).toBeNull();
+    expect(resolveAiKeyNudgeSurface('/jobs/pipeline/inbox')?.id).toBe('jobs');
     expect(resolveAiKeyNudgeSurface('/jobs')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/search')).toBeNull();
     expect(resolveAiKeyNudgeSurface('/jobs/r/ada-king-abc123def456')).toBeNull();
