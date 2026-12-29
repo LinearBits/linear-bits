@@ -192,13 +192,14 @@ export function draftRawToTiptapDoc(input: string): JSONContent {
   }
 
   if (!parsed) {
-    const paragraphs = input
+    const paragraphs: JSONContent[] = input
       .replace(/\r\n/g, '\n')
       .split('\n')
-      .map((line) => ({
-        type: 'paragraph',
-        content: line ? [{ type: 'text', text: line }] : undefined,
-      }));
+      .map((line) =>
+        line
+          ? { type: 'paragraph', content: [{ type: 'text', text: line }] }
+          : { type: 'paragraph' },
+      );
     return { type: 'doc', content: paragraphs.length > 0 ? paragraphs : [{ type: 'paragraph' }] };
   }
 
@@ -234,14 +235,14 @@ export function draftRawToTiptapDoc(input: string): JSONContent {
         content.push({
           type: 'heading',
           attrs: { level: 1 },
-          content: inline.length > 0 ? inline : undefined,
+          ...(inline.length > 0 ? { content: inline } : {}),
         });
         break;
       case 'header-two':
         content.push({
           type: 'heading',
           attrs: { level: 2 },
-          content: inline.length > 0 ? inline : undefined,
+          ...(inline.length > 0 ? { content: inline } : {}),
         });
         break;
       case 'header-three':
@@ -251,7 +252,7 @@ export function draftRawToTiptapDoc(input: string): JSONContent {
         content.push({
           type: 'heading',
           attrs: { level: 3 },
-          content: inline.length > 0 ? inline : undefined,
+          ...(inline.length > 0 ? { content: inline } : {}),
         });
         break;
       case 'blockquote':
@@ -260,7 +261,7 @@ export function draftRawToTiptapDoc(input: string): JSONContent {
       case 'code-block':
         content.push({
           type: 'codeBlock',
-          content: block.text ? [{ type: 'text', text: block.text }] : undefined,
+          ...(block.text ? { content: [{ type: 'text', text: block.text }] } : {}),
         });
         break;
       default:

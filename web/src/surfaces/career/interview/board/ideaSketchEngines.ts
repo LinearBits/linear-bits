@@ -148,7 +148,7 @@ function drawableToPaths(drawable: ReturnType<typeof roughGen.rectangle>): Rough
     d: info.d,
     stroke: info.stroke,
     strokeWidth: info.strokeWidth,
-    fill: info.fill,
+    fill: info.fill ?? 'none',
   }));
 }
 
