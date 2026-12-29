@@ -2,7 +2,7 @@
 
 `auth/` signs accounts in and out and `people/` reads one person across Learn, Jobs and the ERP
 (see [its README](people/README.md)). This file records the
-account rules every client (the web app and the native app in `linear-mobile`) relies on.
+account rules every client (the web app and the native apps in `linear-mobile/apps/`) relies on.
 
 ## Package layout
 

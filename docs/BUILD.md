@@ -421,19 +421,19 @@ gzip -n -9 -c output/pdf/problem-memory-rooms-ahmed-abdelmaaboud.pdf > ../linear
 
 ## Native learning app
 
-The unified mobile project lives at the root of the sibling `linear-mobile` repository. Its Expo config
-declares both iOS and Android identifiers and reuses the website's brand icon; change identifiers
+The standalone mobile apps live under `apps/` in the sibling `linear-mobile` repository (`apps/linear-learn`, `apps/linear-erp`, and `apps/drive-companion`). Each app's Expo config
+declares its own iOS and Android identifiers and brand icons; change identifiers
 before registering store apps if the developer accounts already reserve different ones.
 
 ```bash
 npm --prefix ../linear-mobile run export
 ```
 
-This exports platform JavaScript/Hermes bundles into ignored `../linear-mobile/dist/`; it is not an
-installable APK, AAB, or IPA. The build profiles in `../linear-mobile/eas.json` define a
+This exports platform JavaScript/Hermes bundles into each app's ignored `dist/` folder (`../linear-mobile/apps/<id>/dist/`); it is not an
+installable APK, AAB, or IPA. The build profiles in each app's `eas.json` define a
 development client, internal preview APK, and production builds. Set the matching Expo environment's
-`EXPO_PUBLIC_API_URL` and any [native app overrides](DEVELOPMENT.md#native-ios-and-android-app).
-After connecting the intended Expo project and developer signing accounts, run from `../linear-mobile/`.
+`EXPO_PUBLIC_API_URL` (for `linear-learn`) or `EXPO_PUBLIC_ERP_API_URL` (for `linear-erp`) and any [native app overrides](DEVELOPMENT.md#native-ios-and-android-app).
+After connecting the intended Expo project and developer signing accounts, run from `../linear-mobile/apps/linear-learn/` or `../linear-mobile/apps/linear-erp/`.
 
 ```bash
 npx eas-cli@latest build --profile preview --platform android
@@ -471,8 +471,8 @@ access, the independent Dojo grant, server grading, and saved stages against tha
 real-account acceptance.
 
 The generators that write native data (`export-recall-dojos`, `export-native-image-quizzes`,
-`export-tech-skills`) write into `../linear-mobile` only when that checkout sits beside this
-one. From a worktree or any other location, set `LINEARBITS_MOBILE_LEARN_ROOT` to its root folder;
+`export-tech-skills`) write into `../linear-mobile/apps/linear-learn` only when that checkout sits beside this
+one. From a worktree or any other location, set `LINEARBITS_MOBILE_LEARN_ROOT` to `linear-mobile` or `linear-mobile/apps/linear-learn`;
 a value that does not point at the app is an error. Without a checkout the native file is skipped, the
 command says so, and the check covers only the outputs in this repository.
 `make -C ../linear-mobile check-generated` runs the same checks from the app's side.
@@ -485,7 +485,7 @@ npm --prefix web run check-recall-dojos
 ```
 
 Commit the server-only [`recall_dojos.json`](../backend/internal/domains/learning/learning/recall_dojos.json) with its
-sources here, and commit the regenerated `../linear-mobile/src/data/recallDojoPluginIds.ts`
+sources here, and commit the regenerated `../linear-mobile/apps/linear-learn/src/data/recallDojoPluginIds.ts`
 in the `linear-mobile` repository.
 The native output contains only eligibility IDs; never copy the server definition/answer payload
 into the app. The deterministic check is also registered in `check:generated`. This feature adds no
@@ -499,7 +499,7 @@ npm --prefix web run export-native-image-quizzes
 npm --prefix web run check-native-image-quizzes
 ```
 
-Commit the regenerated `../linear-mobile/src/data/dataStructureImageQuizzes.ts` in the
+Commit the regenerated `../linear-mobile/apps/linear-learn/src/data/dataStructureImageQuizzes.ts` in the
 `linear-mobile` repository alongside the source change here. These public recognition questions
 include their local feedback and use hashed catalog artwork paths. The native client resolves them
 against its public web origin.
