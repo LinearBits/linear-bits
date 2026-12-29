@@ -38,11 +38,17 @@ test('skips the native targets when no checkout sits beside linear-bits', (t) =>
 test('follows overrides to either apps/linear-learn or linear-mobile root and rejects missing paths', (t) => {
   const { parent, repo, learn } = workspace(t, { sibling: true });
   const elsewhere = join(parent, 'worktree', 'linear-bits');
-  assert.equal(nativeLearnAppRoot(elsewhere, { LINEARBITS_MOBILE_LEARN_ROOT: `  ${learn}  ` }), learn);
+  assert.equal(
+    nativeLearnAppRoot(elsewhere, { LINEARBITS_MOBILE_LEARN_ROOT: `  ${learn}  ` }),
+    learn,
+  );
   assert.equal(nativeLearnAppRoot(elsewhere, { LINEARBITS_MOBILE_LEARN_ROOT: repo }), learn);
-  assert.deepEqual(nativeLearnAppTargets(elsewhere, [['src/data/a.ts', 'x']], { LINEARBITS_MOBILE_LEARN_ROOT: learn }), [
-    [join(learn, 'src/data/a.ts'), 'x'],
-  ]);
+  assert.deepEqual(
+    nativeLearnAppTargets(elsewhere, [['src/data/a.ts', 'x']], {
+      LINEARBITS_MOBILE_LEARN_ROOT: learn,
+    }),
+    [[join(learn, 'src/data/a.ts'), 'x']],
+  );
 
   const missing = { LINEARBITS_MOBILE_LEARN_ROOT: join(parent, 'missing') };
   assert.throws(() => nativeLearnAppRoot(elsewhere, missing), /LINEARBITS_MOBILE_LEARN_ROOT/);
