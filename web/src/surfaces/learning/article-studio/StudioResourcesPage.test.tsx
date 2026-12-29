@@ -496,8 +496,7 @@ describe('Studio resource library', () => {
     let signalA: AbortSignal | undefined;
     let resolveA!: (response: Response) => void;
     const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
-      const headers = (init?.headers ?? {}) as Record<string, string>;
-      const acct = headers['X-LinearBits-Studio-Account'];
+      const acct = new Headers(init?.headers).get('X-LinearBits-Studio-Account');
       if (acct === 'acct-a') {
         signalA = init?.signal ?? undefined;
         return new Promise<Response>((resolve) => {
