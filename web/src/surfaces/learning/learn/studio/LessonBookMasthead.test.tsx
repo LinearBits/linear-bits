@@ -217,7 +217,7 @@ describe('LessonBookMasthead', () => {
   it('opens the Binary Search Tree Cabin scene and omits ProblemMemoryRoomButton on trees-recursion-subtree', async () => {
     registerSurfaceSlots({
       ProblemMemoryRoomButton: ({ itemId }) => (
-        <button type="button" data-testid="memory-room-slot">
+        <button type="button" tabIndex={0} data-testid="memory-room-slot">
           {itemId}
         </button>
       ),

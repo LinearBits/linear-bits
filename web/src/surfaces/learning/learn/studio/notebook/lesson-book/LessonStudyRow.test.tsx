@@ -206,7 +206,7 @@ describe('LessonStudyRow', () => {
   it('mounts ProblemMemoryRoomButton only when the lesson id has an authored Memory Room spec', () => {
     registerSurfaceSlots({
       ProblemMemoryRoomButton: ({ itemId, label }) => (
-        <button type="button" data-testid="memory-room-slot">
+        <button type="button" tabIndex={0} data-testid="memory-room-slot">
           {itemId}:{label}
         </button>
       ),
