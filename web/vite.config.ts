@@ -1775,6 +1775,13 @@ export default defineConfig(({ command, mode }): UserConfig => {
                 priority: 70,
               },
               {
+                name: 'learn-navigation',
+                test: /src[\\/](?:content[\\/](?:interviewCompanies|techInterviewQuestions)|hooks[\\/](?:useAppLink|useDocumentTitle)|lib[\\/](?:extensions[\\/]packTrackSections|hooks[\\/]useTimedKey|navigation[\\/](?:interviewQuestionRoute|learnMapRoute))|shell[\\/]chrome[\\/]sidebarSections)\.ts$/,
+                priority: 69,
+                minSize: 0,
+                includeDependenciesRecursively: false,
+              },
+              {
                 name: 'learn-shared-leaves',
                 // Co-locate dependency-free / boot-leaf helpers shared by LearnDashboardContent
                 // and AnalyticsPage below `app-initial` so Rolldown does not emit a separate
