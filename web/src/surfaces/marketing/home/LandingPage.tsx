@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { useWorkspaceNavigation } from '@/store/workspace';
 import { useJobsAccess } from '@/hooks/useJobsAccess';
 import { useSiteConfig } from '@/platform/config/siteConfigContext';
@@ -9,7 +8,6 @@ import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import { FREE_TIER_FAQ_QUESTION, HOME_FAQ } from '@/lib/seo/faq';
 import { learnLandingNodes } from '@/lib/seo/learnLanding';
-import { requestWelcomeDock, type LandingRecall } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingShell } from '@/shell/landing/LandingShell';
 import { revealLandingSectionElement } from '@/shell/landing/landingNav';
 import { useLandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -57,8 +55,7 @@ export function LandingPage() {
     };
   }, []);
 
-  const runtime = useAppRuntime();
-  const { enterBrowse, enterProblemInMode, enterMemory } = useWorkspaceNavigation();
+  const { enterBrowse, enterLearn, enterProblemInMode, enterMemory } = useWorkspaceNavigation();
   const freeTierText = useFreeTierCopy();
   const { settled = true } = useSiteConfig();
   const readFlag = useFeatureFlagReader();
@@ -87,18 +84,16 @@ export function LandingPage() {
   );
 
   const billingEnabled = settled && routeOpenWith(readFlag, 'pricing');
-  const openLearn = useCallback(() => enterBrowse(), [enterBrowse]);
   const openBigOCity = useCallback(() => enterMemory(), [enterMemory]);
   const onStartFreeRoom = useCallback(
-    (placement: StartPlacement, result?: LandingRecall) => {
+    (placement: StartPlacement) => {
       track('hero_cta_click', {
         surface: 'landing',
         placement,
         variant: heroVariant,
       });
-      requestWelcomeDock(runtime, result);
     },
-    [heroVariant, runtime],
+    [heroVariant],
   );
 
   return (
@@ -126,10 +121,10 @@ export function LandingPage() {
             heroVariant={heroVariant}
             onContinue={() => {
               if (viewer.continueItem) enterProblemInMode(viewer.continueItem.id, 'learn');
-              else openLearn();
+              else enterLearn();
             }}
             onStartFreeRoom={onStartFreeRoom}
-            onBrowse={openLearn}
+            onBrowse={enterBrowse}
             onEnterCity={openBigOCity}
             faq={landingFaq}
           />

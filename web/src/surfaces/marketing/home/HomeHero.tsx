@@ -12,11 +12,11 @@ import {
 import { cn } from '@/lib/utils/cn';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
 import { track } from '@/lib/analytics/track';
-import { FREE_ROOM_HREF, type LandingRecall } from '@/surfaces/account/onboarding/freeRoom';
+import { FREE_ROOM_TOUR_HREF, recallTourHref } from '@/surfaces/account/onboarding/freeRoom';
 import { HighlightedCodeLine } from '@/shell/landing/LandingCode';
 import { LandingFeedbackBadge, LandingLink } from '@/shell/landing/LandingPrimitives';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
-import { HERO_COPY, type HeroVariant } from './heroCopy';
+import { HERO_COPY, type HeroVariant, type StartPlacement } from './heroCopy';
 import { HOME_HREFS } from './homeContent';
 import { DEMO_PATTERNS } from './homeHeroPatterns';
 
@@ -25,7 +25,7 @@ type StageStep = 'anchor' | 'trace' | 'recall';
 export interface HomeHeroProps {
   readonly variant: HeroVariant;
   readonly viewer: LandingViewerState;
-  readonly onStartFreeRoom: (result?: LandingRecall) => void;
+  readonly onStartFreeRoom: (placement: StartPlacement) => void;
   readonly onContinue: () => void;
   readonly onBrowse: () => void;
   readonly onExploreCity?: () => void;
@@ -140,14 +140,16 @@ export function HomeHero({
               </>
             ) : (
               <>
-                <LandingLink
-                  href={FREE_ROOM_HREF}
-                  onClick={() => onStartFreeRoom(result)}
-                  className="lb-btn lb-btn--ghost"
-                >
-                  <span>{PRIMARY_CTA}</span>
-                  <ArrowRightIcon className="size-4" aria-hidden="true" />
-                </LandingLink>
+                {!result && (
+                  <LandingLink
+                    href={FREE_ROOM_TOUR_HREF}
+                    onClick={() => onStartFreeRoom('hero')}
+                    className="lb-btn lb-btn--ghost"
+                  >
+                    <span>{PRIMARY_CTA}</span>
+                    <ArrowRightIcon className="size-4" aria-hidden="true" />
+                  </LandingLink>
+                )}
                 {viewer.canOpenMemoryLanguage && onExploreCity ? (
                   <LandingLink
                     href={HOME_HREFS.city}
@@ -425,8 +427,8 @@ export function HomeHero({
                 </button>
               ) : result ? (
                 <LandingLink
-                  href={FREE_ROOM_HREF}
-                  onClick={() => onStartFreeRoom(result)}
+                  href={recallTourHref(result)}
+                  onClick={() => onStartFreeRoom('demo')}
                   className="lb-btn lb-btn--primary lb-btn--sm"
                 >
                   Try the next question

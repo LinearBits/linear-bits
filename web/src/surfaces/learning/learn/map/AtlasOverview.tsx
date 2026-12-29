@@ -22,18 +22,20 @@ import { StatePill } from '../courses/courseVisuals';
 function MockInterviewButton() {
   const gate = useFeatureGate();
   const auth = useAuthOptional();
-  const planId = usePlanScopeSelector((scope) => scope.planId);
   const { can } = useEntitlements();
   const hasAccess = can('timed_assessments');
+  const planId = usePlanScopeSelector((scope) =>
+    hasAccess || scope.isFreePractice ? scope.planId : null,
+  );
   const signedIn = Boolean(auth?.userId && !auth.isAnonymous);
   if (!gate(['plans']) || (!hasAccess && !gate(['billing']))) return null;
 
   function openPractice() {
-    if (planId && hasAccess) {
+    if (planId) {
       armKeepPlansHash();
       navigateToAppUrl(buildAppUrl('plans', plansHashBody(planId)));
     } else {
-      navigateToAppUrl(pagePath('plans'));
+      navigateToAppUrl(buildAppUrl('plans', '', 'practiceView=sets&mock=1'));
     }
   }
 
@@ -46,7 +48,7 @@ function MockInterviewButton() {
     openAuthDialog({
       source: 'feature:timed_assessments',
       onClose: ({ signedIn }) => {
-        if (signedIn) navigateToAppUrl(pagePath('plans'));
+        if (signedIn) navigateToAppUrl(buildAppUrl('plans', '', 'practiceView=sets&mock=1'));
       },
     });
   }

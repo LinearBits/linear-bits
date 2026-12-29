@@ -84,7 +84,6 @@ export function LandingFooter({ pillar, viewer, onNavigate }: LandingFooterProps
     { label: 'Full-Stack Tech Prep', href: '/learn/tech', visible: viewer.canOpenTech },
     { label: 'Practice Plans & Loops', href: '/learn/plans', visible: viewer.canOpenPlans },
     { label: 'Recall Dojos', href: '/learn/dojo', visible: viewer.canOpenDojo },
-    { label: 'Problem Library', href: '/learn/studio', visible: viewer.canOpenLearn },
     { label: 'Verified Credentials', href: '/learn/certifications', visible: viewer.canOpenCerts },
   ].filter((item) => item.visible !== false);
 

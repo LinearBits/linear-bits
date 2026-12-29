@@ -174,6 +174,17 @@ describe('PlansHub', () => {
     useCatalogItemVerdict.mockClear();
   });
 
+  it('opens the free plan overview for a mock without starting a practice run', () => {
+    window.history.replaceState(null, '', '/learn/plans?practiceView=sets&mock=1');
+    const props = renderHub();
+    fireEvent.click(screen.getByRole('button', { name: 'Use this set for a mock interview' }));
+    expect(props.onUseTemplate).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'free-practice' }),
+      'overview',
+    );
+    expect(props.onStartPlan).not.toHaveBeenCalled();
+  });
+
   it('opens on company problems and exposes only the selected view', () => {
     const props = renderHub();
 

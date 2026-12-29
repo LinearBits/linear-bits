@@ -1,7 +1,7 @@
 import { ArrowRightIcon, ChevronDownIcon, ClapperboardIcon, FlaskConicalIcon } from 'lucide-react';
 import type { FaqEntry } from '@/lib/seo/structuredData';
 import { PRIMARY_CTA } from '@/lib/chrome/landingCta';
-import { FREE_ROOM_HREF, type LandingRecall } from '@/surfaces/account/onboarding/freeRoom';
+import { FREE_ROOM_TOUR_HREF } from '@/surfaces/account/onboarding/freeRoom';
 import { LandingLink } from '@/shell/landing/LandingPrimitives';
 import { CurriculumCommandTable } from '@/shell/landing/CurriculumCommandTable';
 import type { LandingViewerState } from '@/shell/landing/useLandingViewerState';
@@ -112,7 +112,11 @@ function FinalSection({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
-            <LandingLink href={FREE_ROOM_HREF} onClick={onStart} className="lb-btn lb-btn--primary">
+            <LandingLink
+              href={FREE_ROOM_TOUR_HREF}
+              onClick={onStart}
+              className="lb-btn lb-btn--primary"
+            >
               <span>{PRIMARY_CTA}</span>
               <ArrowRightIcon className="size-4" aria-hidden="true" />
             </LandingLink>
@@ -132,7 +136,7 @@ export interface LandingExperienceProps {
   readonly billingEnabled?: boolean;
   readonly heroVariant?: HeroVariant;
   readonly onContinue: () => void;
-  readonly onStartFreeRoom: (placement: StartPlacement, result?: LandingRecall) => void;
+  readonly onStartFreeRoom: (placement: StartPlacement) => void;
   readonly onBrowse: () => void;
   readonly onEnterCity: () => void;
   readonly faq: readonly FaqEntry[];
@@ -154,7 +158,7 @@ export function LandingExperience({
       <HomeHero
         variant={heroVariant}
         viewer={viewer}
-        onStartFreeRoom={(result) => onStartFreeRoom(result ? 'demo' : 'hero', result)}
+        onStartFreeRoom={onStartFreeRoom}
         onContinue={onContinue}
         onBrowse={onBrowse}
         onExploreCity={onEnterCity}

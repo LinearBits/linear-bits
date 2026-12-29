@@ -18,6 +18,11 @@ export const FREE_ROOM_ITEM_ID = 'prep-arrays-two-sum';
 
 /** Plain link target for anchors and crawlers; clicks go through {@link startFreeRoom}. */
 export const FREE_ROOM_HREF = `${pagePath('workspace')}?item=${encodeURIComponent(FREE_ROOM_ITEM_ID)}`;
+export const FREE_ROOM_TOUR_HREF = `${pagePath('onboarding')}#room`;
+
+export function recallTourHref(result: LandingRecall): string {
+  return `${pagePath('onboarding')}?pattern=two-sum&recallResult=${result}`;
+}
 
 export type LandingRecall = 'correct' | 'wrong';
 type DockRequest = 'direct' | LandingRecall;

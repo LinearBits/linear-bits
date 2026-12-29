@@ -14,6 +14,7 @@ import { createMemoryStore, type SyncStore } from '@/store/createSyncStore';
  */
 export interface PlanScopeSignal {
   planId: string | null;
+  isFreePractice?: boolean;
   title: string;
   /**
    * Catalog ids, the ones `openProblem` lands on. A plan may store a legacy

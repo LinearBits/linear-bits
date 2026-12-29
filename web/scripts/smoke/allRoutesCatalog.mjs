@@ -384,9 +384,9 @@ export function buildAllSmokeRoutes({
       kind: 'local-redirect',
       expectedPath: 'learn/memory/recall/graphs',
     },
-    {
-      ...semanticRoute('jobs-home', 'jobs', 'jobs', 'Jobs'),
-    },
+    jobsOpen && !authenticated
+      ? selectorRoute('jobs-home', 'jobs', '[data-testid="jobs-overview-page"] #jobs-hero-title')
+      : semanticRoute('jobs-home', 'jobs', 'jobs', 'Jobs'),
     // The `erp` flag ships off, so the page is either the ERP app or its gate.
     featureGatedRoute('erp-home', 'erp', 'main[data-route="erp"][aria-label="Linear ERP"]', false),
     ...[

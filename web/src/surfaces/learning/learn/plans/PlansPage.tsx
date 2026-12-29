@@ -382,7 +382,8 @@ export function PlansSurface() {
 
   const hubHandlers = useMemo(
     () => ({
-      onUseTemplate: (template: PlanTemplateView) => void handleUseTemplate(template),
+      onUseTemplate: (template: PlanTemplateView, stage?: 'overview') =>
+        void handleUseTemplate(template, stage),
       onOpenPlan: (planId: string) => void handleView(planId),
       onStartPlan: (planId: string) => void handleStart(planId),
       onDeletePlan: requestDelete,

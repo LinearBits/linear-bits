@@ -9,6 +9,17 @@ import { setLiveCatalog } from '@/content/catalogStore';
 import type { Course, Item } from '@/content/types';
 import type { GraphInputs } from '@/domain/learn/mapTypes';
 import { recallMapPath } from '@/lib/navigation/learnMapRoute';
+import { publishPlanScope, resetPlanRunningForTests } from '@/store/study/planRunSignal';
+
+const viewer = vi.hoisted(() => ({ signedIn: false }));
+vi.mock('@/hooks/useEntitlements', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/useEntitlements')>()),
+  useEntitlements: () => ({ can: () => false }),
+}));
+vi.mock('@/platform/session/authContext', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/platform/session/authContext')>()),
+  useAuthOptional: () => (viewer.signedIn ? { userId: 'learner', isAnonymous: false } : null),
+}));
 
 vi.mock('@/platform/config/useSiteConfigFeatures', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/platform/config/useSiteConfigFeatures')>()),
@@ -217,9 +228,41 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   activity.stats = {};
+  viewer.signedIn = false;
+  resetPlanRunningForTests();
 });
 
 describe('CourseAtlas', () => {
+  it.each([
+    [true, '/learn/plans#plan/free-plan'],
+    [false, '/learn/plans?practiceView=sets&mock=1'],
+  ] as const)(
+    'routes a signed-in Free learner with a free plan (%s) to the mock',
+    (isFreePractice, url) => {
+      viewer.signedIn = true;
+      publishPlanScope({
+        planId: 'free-plan',
+        isFreePractice,
+        title: 'Practice',
+        itemIds: ['two-sum'],
+        completed: new Set(),
+        running: false,
+        runnerIndex: 0,
+      });
+      render(
+        <CourseAtlas
+          courses={COURSES}
+          inputs={makeInputs()}
+          onOpenCourse={vi.fn()}
+          onOpenItem={vi.fn()}
+          onOpenProblem={vi.fn()}
+        />,
+      );
+      fireEvent.click(screen.getByRole('button', { name: /Mock interview/ }));
+      expect(location.pathname + location.search + location.hash).toBe(url);
+    },
+  );
+
   it('shows the full map after recall without marking a problem solved', () => {
     window.history.replaceState(null, '', recallMapPath('two-sum', 'correct'));
     render(

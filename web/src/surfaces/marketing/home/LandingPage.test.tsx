@@ -4,12 +4,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BIGO_CITY_CAST_IDS } from '@/lib/memory/bigOCityCastSummary';
-import { takeWelcomeDockRequest } from '@/surfaces/account/onboarding/freeRoom';
-import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { HOME_HREFS } from './homeContent';
 
 const navMocks = vi.hoisted(() => ({
   enterBrowse: vi.fn(),
+  enterLearn: vi.fn(),
   enterProblemInMode: vi.fn(),
   enterProfile: vi.fn(),
   enterPricing: vi.fn(),
@@ -128,19 +127,18 @@ describe('Level 2 Learn LandingPage (/home)', () => {
   });
 
   it('hands off only the Two Sum answer and offers a timed mock to guests', () => {
-    const runtime = { current: null as ReturnType<typeof useAppRuntime> | null };
-    function Landing() {
-      runtime.current = useAppRuntime();
-      return <LandingPage />;
-    }
-    render(<Landing />);
+    render(<LandingPage />);
     expect(screen.getByText(/up to 4 problems .* 70 minutes/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Trace the solution' }));
     fireEvent.click(screen.getByRole('button', { name: 'Test your recall' }));
     fireEvent.click(screen.getByRole('button', { name: /Store seen/ }));
-    fireEvent.click(screen.getByRole('link', { name: /Try the next question/ }));
-    expect(takeWelcomeDockRequest(runtime.current!)).toBe('wrong');
-    expect(takeWelcomeDockRequest(runtime.current!)).toBeNull();
+    expect(screen.getByRole('link', { name: /Try the next question/ }).getAttribute('href')).toBe(
+      '/start?pattern=two-sum&recallResult=wrong',
+    );
+    expect(screen.getAllByRole('link', { name: /Try a free room/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Try a free room/ }).getAttribute('href')).toBe(
+      '/start#room',
+    );
   });
 
   it('hides guest copy, FAQ, and pricing sales pitch for signed-in Pro learners', () => {

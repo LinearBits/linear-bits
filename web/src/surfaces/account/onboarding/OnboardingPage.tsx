@@ -29,15 +29,16 @@ export function OnboardingPage() {
   const [goal, setGoal] = useState<GoalChoice>('interview');
   const [timeline, setTimeline] = useState<TimelineChoice>('1m');
 
+  const params = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search);
   const hasSpecificTarget =
-    typeof window !== 'undefined' &&
-    (Boolean(window.location.hash) || new URLSearchParams(window.location.search).has('pattern'));
+    typeof window !== 'undefined' && (Boolean(window.location.hash) || params.has('pattern'));
+  const recall = params.get('pattern') === 'two-sum' ? params.get('recallResult') : null;
 
   useEffect(() => {
     if (!hasSpecificTarget) return;
-    requestWelcomeDock(runtime);
+    requestWelcomeDock(runtime, recall === 'correct' || recall === 'wrong' ? recall : 'direct');
     navigateToAppUrl(FREE_ROOM_HREF, { replace: true });
-  }, [hasSpecificTarget, navigateToAppUrl, runtime]);
+  }, [hasSpecificTarget, navigateToAppUrl, recall, runtime]);
 
   if (hasSpecificTarget) return null;
 
