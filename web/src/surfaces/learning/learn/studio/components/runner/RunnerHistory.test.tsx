@@ -21,20 +21,42 @@ function entry(overrides: Partial<RunHistoryEntry> = {}): RunHistoryEntry {
 }
 
 function renderList(history: RunHistoryEntry[], hasExpectation: boolean) {
+  const onReplay = vi.fn();
   render(
     <RunHistoryList
       history={history}
       replayId={undefined}
       hasExpectation={hasExpectation}
-      onReplay={vi.fn()}
+      onReplay={onReplay}
       onClear={vi.fn()}
     />,
   );
   fireEvent.click(screen.getByRole('button', { name: /Recent runs/ }));
+  return onReplay;
 }
 
 describe('RunHistoryList', () => {
   afterEach(cleanup);
+
+  it('filters by outcome and output, then replays the original run in duration order', () => {
+    const slow = entry({ id: 'slow', outcome: 'fail', timeMs: 90, stderr: 'difference' });
+    const fast = entry({ id: 'fast', outcome: 'crash', timeMs: 2, error: 'Difference' });
+    const history = [slow, entry(), fast];
+    const replay = renderList(history, false);
+    fireEvent.change(screen.getByLabelText('Run outcome'), { target: { value: 'bad' } });
+    fireEvent.change(screen.getByLabelText('Search recent runs'), {
+      target: { value: 'difference' },
+    });
+    fireEvent.change(screen.getByLabelText('Sort runs'), { target: { value: 'fastest' } });
+    const rows = screen.getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    fireEvent.click(rows[0]!.querySelector('button')!);
+    expect(replay).toHaveBeenCalledWith(fast);
+    expect(history[0]).toBe(slow);
+    fireEvent.change(screen.getByLabelText('Search recent runs'), { target: { value: 'missing' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Show all' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(3);
+  });
 
   // Rows took their label from the case selected now, so a run checked against
   // another case's output read "Run completed" while its replay showed a pass.

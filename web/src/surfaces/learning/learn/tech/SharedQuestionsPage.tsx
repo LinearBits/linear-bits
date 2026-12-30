@@ -1,4 +1,4 @@
-import { useId, useState, useSyncExternalStore } from 'react';
+import { useId, useRef, useState, useSyncExternalStore } from 'react';
 import { subscribeAppLocation } from '@/lib/navigation/useAppLocation';
 import { countLabel } from '@/lib/utils/plural';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
@@ -85,35 +85,92 @@ function SharedSet({ token }: { token: string }) {
             {new Date(set.expiresAt).toLocaleString()}
           </p>
           {set.mode === 'practice' ? (
-            <div className="space-y-3">
-              <p className="text-sm text-ink2">
-                Answer aloud or write here. Your answers stay in this tab.
-              </p>
-              <ol className="space-y-3">
-                {set.questions.map(({ questionId, prompt }, index) => (
-                  <li
-                    key={questionId}
-                    className="space-y-2 rounded-xl border border-edge bg-panel p-4"
-                  >
-                    <h2 className="font-semibold">
-                      {index + 1}. <InlineText text={prompt} />
-                    </h2>
-                    <textarea
-                      aria-label={'Practice answer ' + (index + 1)}
-                      className="w-full rounded-md border border-edge bg-panel2 p-3 text-sm"
-                      rows={3}
-                      placeholder="Write your answer"
-                    />
-                  </li>
-                ))}
-              </ol>
-            </div>
+            <PracticeQuestions set={set} />
           ) : (
             <TakeHome set={set} token={token} />
           )}
         </>
       )}
     </section>
+  );
+}
+
+function AnswerProgress({ answered, total }: { answered: number; total: number }) {
+  return (
+    <p role="status" className="text-sm font-medium tabular-nums text-ink2">
+      {answered} of {total} answered
+    </p>
+  );
+}
+
+function PracticeQuestions({ set }: { set: QuestionSet }) {
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [hideAnswered, setHideAnswered] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const fields = useRef(new Map<string, HTMLTextAreaElement>());
+  const unanswered = set.questions.filter(({ questionId }) => !answers[questionId]?.trim());
+  const firstUnanswered = unanswered[0];
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-ink2">
+        Answer aloud or write here. Your answers stay in this tab.
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <AnswerProgress
+          answered={set.questions.length - unanswered.length}
+          total={set.questions.length}
+        />
+        <button
+          tabIndex={0}
+          type="button"
+          className="tech-chip-btn"
+          aria-pressed={hideAnswered}
+          onClick={() => setHideAnswered((current) => !current)}
+        >
+          Unanswered only
+        </button>
+        {firstUnanswered && (
+          <button
+            tabIndex={0}
+            type="button"
+            className="tech-chip-btn"
+            onClick={() => fields.current.get(firstUnanswered.questionId)?.focus()}
+          >
+            First unanswered
+          </button>
+        )}
+      </div>
+      <ol className="space-y-3">
+        {set.questions.map(({ questionId, prompt }, index) => {
+          if (hideAnswered && questionId !== editing && answers[questionId]?.trim()) return null;
+          const number = index + 1;
+          return (
+            <li key={questionId} className="space-y-2 rounded-lg border border-edge bg-panel p-4">
+              <h2 className="font-semibold">
+                {number}. <InlineText text={prompt} />
+              </h2>
+              <textarea
+                ref={(field) => {
+                  if (field) fields.current.set(questionId, field);
+                  else fields.current.delete(questionId);
+                }}
+                aria-label={'Practice answer ' + number}
+                className="w-full rounded-md border border-edge bg-panel2 p-3 text-sm"
+                rows={3}
+                value={answers[questionId] ?? ''}
+                onFocus={() => setEditing(questionId)}
+                onBlur={() => setEditing(null)}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setAnswers((current) => ({ ...current, [questionId]: value }));
+                }}
+                placeholder="Write your answer"
+              />
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }
 
@@ -128,7 +185,13 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
   const [error, setError] = useState('');
   const interviewer = set.interviewerName || 'your interviewer';
   const answer = answers[index];
-  const complete = answers.every(({ text, audio }) => text?.trim() || audio);
+  const unanswered = answers.flatMap(({ text, audio }, i) => (text?.trim() || audio ? [] : [i]));
+  const complete = unanswered.length === 0;
+  const firstUnanswered = unanswered[0];
+  const nextUnanswered = unanswered.find((i) => i > index) ?? unanswered.find((i) => i < index);
+  const progress = (
+    <AnswerProgress answered={answers.length - unanswered.length} total={answers.length} />
+  );
   const tooLarge =
     answers.reduce((sum, item) => sum + (item.audio?.size ?? 0), 0) > 40 * 1024 * 1024;
   function change(patch: Partial<CandidateAnswer>) {
@@ -175,6 +238,17 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
     return (
       <div className="space-y-3">
         <h2 className="font-semibold">Review your answers</h2>
+        {progress}
+        {firstUnanswered !== undefined && (
+          <button
+            tabIndex={0}
+            type="button"
+            className="tech-chip-btn"
+            onClick={() => setIndex(firstUnanswered)}
+          >
+            First unanswered
+          </button>
+        )}
         <ol className="space-y-3">
           {set.questions.map(({ questionId, prompt }, i) => (
             <li key={questionId} className="space-y-2 rounded-xl border border-edge bg-panel p-4">
@@ -222,9 +296,12 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
 
   return (
     <div className="space-y-3 rounded-xl border border-edge bg-panel p-4">
-      <p className="text-sm font-medium text-accent">
-        Question {index + 1} of {answers.length}
-      </p>
+      <div className="flex flex-wrap justify-between gap-2">
+        <p className="text-sm font-medium text-accent">
+          Question {index + 1} of {answers.length}
+        </p>
+        {progress}
+      </div>
       <h2 className="font-semibold">
         <InlineText text={set.questions[index]?.prompt ?? ''} />
       </h2>
@@ -237,6 +314,9 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
         onChange={(event) => change({ text: event.target.value })}
         placeholder="Write your answer or record it below."
       />
+      <p className="text-end text-xs tabular-nums text-ink2">
+        {answer.text?.length ?? 0} / 12,000 characters
+      </p>
       <CandidateRecording
         key={answer.questionId}
         audio={answer.audio}
@@ -271,6 +351,17 @@ function TakeHome({ set, token }: { set: QuestionSet; token: string }) {
             onClick={() => setIndex(answers.length)}
           >
             Review answers
+          </button>
+        )}
+        {nextUnanswered !== undefined && nextUnanswered !== index + 1 && (
+          <button
+            tabIndex={busy ? -1 : 0}
+            type="button"
+            className="tech-chip-btn"
+            disabled={busy}
+            onClick={() => setIndex(nextUnanswered)}
+          >
+            Next unanswered
           </button>
         )}
       </div>

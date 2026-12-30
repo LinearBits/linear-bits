@@ -1,5 +1,8 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { ArrowLeftIcon, ArrowRightIcon, BrainIcon, ChevronDownIcon, EyeIcon } from 'lucide-react';
+import { TextInput } from '@linearbits/design/ui/formControls';
+import { copyText } from '@/platform/clipboard';
+import { useFlash } from './viewerHooks';
 import type { ArticleSceneBlock, DocOutlineEntry } from './articleDocFormat';
 import { countOf, formatPercent } from './format';
 import { ShareButton } from './ReaderTools';
@@ -184,7 +187,23 @@ export function ReaderRail({
   const rounded = Math.round(progress * 100);
   const finished = rounded >= 98;
   const [expanded, setExpanded] = useState(true);
+  const [query, setQuery] = useState('');
+  const [copied, flashCopied] = useFlash(1800);
+  const [copyFailed, setCopyFailed] = useState(false);
   const outlineId = useId();
+  const currentIndex = outline.findIndex((item) => item.id === activeId);
+  const current = outline[currentIndex];
+  const previous = outline[currentIndex - 1];
+  const next = outline[currentIndex + 1];
+  const needle = query.trim().toLowerCase();
+  const copySection = async () => {
+    if (!current) return;
+    const url = new URL(articleHref(summary.slug), window.location.origin);
+    url.hash = current.id;
+    const ok = await copyText(url.href);
+    setCopyFailed(!ok);
+    if (ok) flashCopied();
+  };
   return (
     <aside className="article-reader__rail">
       {outline.length ? (
@@ -214,17 +233,56 @@ export function ReaderRail({
             />
           </div>
           <div id={outlineId} hidden={!expanded}>
-            {outline.map((item, index) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                aria-current={activeId === item.id ? 'location' : undefined}
-                data-kind={item.kind}
-              >
-                <span>{item.kind === 'summary' ? '★' : String(index + 1).padStart(2, '0')}</span>
-                {item.text}
-              </a>
-            ))}
+            <TextInput
+              type="search"
+              aria-label="Search article sections"
+              placeholder="Find a section"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <div className="article-reader__section-tools">
+              {previous && (
+                <a href={`#${previous.id}`} aria-label="Previous section" title={previous.text}>
+                  <ArrowLeftIcon size={14} aria-hidden />
+                </a>
+              )}
+              {current && (
+                <button
+                  type="button"
+                  tabIndex={0}
+                  className="article-reader__tool"
+                  onClick={() => void copySection()}
+                  aria-label="Copy current section link"
+                >
+                  {copied ? 'Copied' : 'Copy link'}
+                </button>
+              )}
+              {next && (
+                <a href={`#${next.id}`} aria-label="Next section" title={next.text}>
+                  <ArrowRightIcon size={14} aria-hidden />
+                </a>
+              )}
+            </div>
+            {copyFailed && <p role="alert">Could not copy the link. Try again.</p>}
+            {needle && !outline.some((item) => item.text.toLowerCase().includes(needle)) && (
+              <p role="status">No matching sections.</p>
+            )}
+            {outline.map(
+              (item, index) =>
+                item.text.toLowerCase().includes(needle) && (
+                  <a
+                    key={item.id}
+                    href={`#${item.id}`}
+                    aria-current={activeId === item.id ? 'location' : undefined}
+                    data-kind={item.kind}
+                  >
+                    <span>
+                      {item.kind === 'summary' ? '★' : String(index + 1).padStart(2, '0')}
+                    </span>
+                    {item.text}
+                  </a>
+                ),
+            )}
           </div>
           {loaded ? (
             <p className="article-reader__rail-progress">

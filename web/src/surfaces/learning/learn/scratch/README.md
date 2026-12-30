@@ -52,6 +52,9 @@ In Problem notes, search across titles and bodies, then sort by newest, oldest o
 downloads the displayed notes as a text file in that order. Open Archived to search or export
 archived notes separately. Finish the current edit before exporting.
 
+In a code pad, open **Recent runs** to search code, input, output or errors. Filter by outcome and
+order the runs by time or duration. Selecting a run replays its saved result without executing code.
+
 ## Pad templates
 
 The six templates in [scratchTemplates](../../../../store/persistence/scratchTemplates.ts) load with

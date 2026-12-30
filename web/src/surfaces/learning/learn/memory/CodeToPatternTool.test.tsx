@@ -1,10 +1,37 @@
 /** @vitest-environment happy-dom */
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
+import { copyText } from '@/platform/clipboard';
 import { CodeToPatternTool } from './CodeToPatternTool';
 
+vi.mock('@/platform/clipboard', () => ({ copyText: vi.fn() }));
+
 describe('CodeToPatternTool', () => {
+  it('compares the last pattern with a new sample and dismisses the comparison', () => {
+    render(<CodeToPatternTool />);
+    const first = screen.getByRole('heading', { level: 2 }).textContent;
+    fireEvent.click(screen.getByRole('button', { name: 'Compare with next snippet' }));
+    fireEvent.click(screen.getByRole('button', { name: /monotonic/i }));
+    expect(screen.getByRole('group', { name: 'Pattern comparison' }).textContent).toContain(first);
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Monotonic Stack Pattern');
+    fireEvent.click(screen.getByRole('button', { name: 'End comparison' }));
+    expect(screen.queryByRole('group', { name: 'Pattern comparison' })).toBeNull();
+  });
+
+  it('moves to analysis from the editor and copies the explanation without the source', async () => {
+    vi.mocked(copyText).mockResolvedValueOnce(true);
+    render(<CodeToPatternTool />);
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'const privateSnippet = 123;' } });
+    fireEvent.keyDown(input, { key: 'Enter', ctrlKey: true });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Copy analysis' }));
+    await screen.findByRole('button', { name: 'Copied' });
+    expect(copyText).toHaveBeenCalledWith(expect.stringContaining('Estimated complexity:'));
+    expect(vi.mocked(copyText).mock.calls.at(-1)?.[0]).not.toContain('privateSnippet');
+  });
+
   it('analyzes code input and displays corresponding BigO City room', () => {
     render(<CodeToPatternTool />);
 

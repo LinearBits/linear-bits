@@ -32,14 +32,19 @@ export function countStudioArticles(
   return out;
 }
 
-function matchesQuery(article: StudioArticleSummaryRecord, q: string): boolean {
-  return (
-    article.title.toLowerCase().includes(q) ||
-    article.subtitle.toLowerCase().includes(q) ||
-    article.category.toLowerCase().includes(q) ||
-    (article.stagedNote ?? '').toLowerCase().includes(q) ||
-    article.tags.some((tag) => tag.toLowerCase().includes(q))
-  );
+function matchesQuery(article: StudioArticleSummaryRecord, terms: string[]): boolean {
+  const text = [
+    article.title,
+    article.subtitle,
+    article.category,
+    article.stagedNote,
+    article.pattern,
+    article.invariant,
+    ...article.tags,
+  ]
+    .join(' ')
+    .toLowerCase();
+  return terms.every((term) => text.includes(term));
 }
 
 /** The catalog list for one filter and search, Current-story articles first. */
@@ -48,7 +53,7 @@ export function filterStudioArticles(
   filter: StudioCatalogFilter,
   query: string,
 ): StudioArticleSummaryRecord[] {
-  const q = query.trim().toLowerCase();
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const list = articles.filter((article) => {
     // Archived articles leave the working list and stay readable under Archived.
     if (Boolean(article.isArchived) !== (filter === 'archived')) return false;
@@ -57,7 +62,7 @@ export function filterStudioArticles(
     } else if (filter !== 'all' && filter !== 'archived' && article.status !== filter) {
       return false;
     }
-    return !q || matchesQuery(article, q);
+    return !terms.length || matchesQuery(article, terms);
   });
   return list.sort((a, b) =>
     Boolean(a.isStaged) === Boolean(b.isStaged) ? 0 : a.isStaged ? -1 : 1,

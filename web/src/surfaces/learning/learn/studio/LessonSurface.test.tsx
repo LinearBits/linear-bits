@@ -378,6 +378,23 @@ describe('LessonSurface', () => {
     expect(screen.queryByRole('navigation', { name: 'Lesson pagination' })).toBeNull();
   });
 
+  it('jumps to a heading and returns to the start without marking a lesson read', () => {
+    withNotebookSkinOff();
+    const { container } = render(<LessonSurface item={item} />);
+    const scroll = container.querySelector<HTMLElement>('.lesson-surface__scroll')!;
+    fireEvent.change(screen.getByRole('combobox', { name: 'Jump to section' }), {
+      target: { value: 'lesson-core-idea-1' },
+    });
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Core idea' }));
+    scroll.scrollTop = 200;
+    fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+    expect(scroll.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { name: 'Sorting by invariant' }),
+    );
+    expect(mocks.markRead).not.toHaveBeenCalled();
+  });
+
   it('says a read lesson still needs its type-along pass until the resolver counts it complete', () => {
     withNotebookSkinOff();
     mocks.auth.profile = { id: 'pro-learner', plan_id: 'pro', subscription_status: 'active' };
@@ -742,6 +759,12 @@ describe('LessonSurface', () => {
     );
 
     expect(leftKinds).toEqual(['lesson-block--prose', 'lesson-block--steps', 'lesson-block--code']);
+    fireEvent.click(screen.getByRole('button', { name: 'Code lab' }));
+    expect(document.activeElement).toBe(container.querySelector('.lesson-block--code'));
+    const rightPage = container.querySelector<HTMLElement>('.lesson-page--right')!;
+    rightPage.scrollTop = 100;
+    fireEvent.click(screen.getByRole('button', { name: 'Top' }));
+    expect(rightPage.scrollTop).toBe(0);
     expect(container.querySelector('.lesson-page--left .lesson-block--lead')).toBeTruthy();
     expect(rightKinds).toEqual([
       'lesson-block--callout',

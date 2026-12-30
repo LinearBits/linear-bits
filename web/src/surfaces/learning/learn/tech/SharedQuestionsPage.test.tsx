@@ -49,6 +49,44 @@ it('opens practice links with prompts alone', async () => {
   expect(screen.queryByText(/Jamie/)).toBeNull();
 });
 
+it('filters practice answers without losing text or hiding a focused editor', async () => {
+  vi.mocked(openQuestionSet).mockResolvedValue({ ...set, mode: 'practice' });
+  render(<SharedQuestionsPage />);
+  const first = await screen.findByRole<HTMLTextAreaElement>('textbox', {
+    name: 'Practice answer 1',
+  });
+  fireEvent.change(first, { target: { value: 'Amortized cost' } });
+  press('Unanswered only');
+  expect(screen.queryByRole('textbox', { name: 'Practice answer 1' })).toBeNull();
+  press('First unanswered');
+  const second = screen.getByRole('textbox', { name: 'Practice answer 2' });
+  expect(document.activeElement).toBe(second);
+  fireEvent.change(second, { target: { value: 'A resize' } });
+  expect(screen.getByText('2 of 2 answered')).toBeTruthy();
+  expect(screen.getByRole('textbox', { name: 'Practice answer 2' })).toBe(second);
+  press('Unanswered only');
+  expect(
+    screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Practice answer 1' }).value,
+  ).toBe('Amortized cost');
+  expect(submitQuestionSet).not.toHaveBeenCalled();
+});
+
+it('identifies unanswered take-home questions and skips back without submitting', async () => {
+  render(<SharedQuestionsPage />);
+  await screen.findByText('Interview with Jamie');
+  press('Start');
+  press('Next question');
+  write('When the array resizes');
+  expect(screen.getByText('1 of 2 answered')).toBeTruthy();
+  press('Next unanswered');
+  expect(screen.getByText('Question 1 of 2')).toBeTruthy();
+  press('Review answers');
+  press('First unanswered');
+  write('Amortized cost');
+  expect(screen.getByText('2 of 2 answered')).toBeTruthy();
+  expect(submitQuestionSet).not.toHaveBeenCalled();
+});
+
 it('keeps the ordered draft through failed submission and requires explicit review', async () => {
   vi.mocked(submitQuestionSet)
     .mockRejectedValueOnce(new Error('Connection interrupted'))

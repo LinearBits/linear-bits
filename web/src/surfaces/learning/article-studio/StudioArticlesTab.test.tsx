@@ -70,6 +70,20 @@ describe('Studio articles tab', () => {
     expect(await screen.findByTestId('yt-articles-composer')).toBeTruthy();
   });
 
+  it('sorts catalog cards and supports keyboard browsing from the search field', () => {
+    render(<StudioArticlesTab initialSelectedSlug="why-you-remember-the-road" />);
+    const sort = screen.getByRole('combobox', { name: 'Sort studio articles' });
+    fireEvent.change(sort, { target: { value: 'title' } });
+    const cards = screen.getAllByRole('button', { name: /^Open article:/ });
+    const titles = cards.map((card) => card.getAttribute('aria-label') ?? '');
+    expect(titles).toEqual([...titles].sort((a, b) => a.localeCompare(b)));
+    const search = screen.getByRole('searchbox', { name: 'Search studio articles' });
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cards[0]);
+    fireEvent.keyDown(cards[0]!, { key: 'End' });
+    expect(document.activeElement).toBe(cards.at(-1));
+  });
+
   it('keeps the status filter, search and selected article in the address', () => {
     window.history.replaceState(null, '', '/?status=review&q=memory');
     const view = render(<StudioArticlesTab initialSelectedSlug="why-you-remember-the-road" />);

@@ -22,6 +22,13 @@ or reading time in either direction. Filtered results show the total reading tim
 
 Article Markdown and public art live under `web/content/articles/` and `web/public/articles/`.
 
+The studio catalog searches across titles, topics, tags, patterns, invariants and Current story notes.
+Choose a sort order for this browser. Press Down in search to focus the first result, then use Up,
+Down, Home or End to move between cards. Enter opens the selected card or the sole search match.
+
+The side outline searches section headings while leaving the article visible. Use the arrows to
+move between sections or copy the current section's link.
+
 ## Article templates
 
 `articleStarterTemplates.ts` lists the structures a new article can start from, and

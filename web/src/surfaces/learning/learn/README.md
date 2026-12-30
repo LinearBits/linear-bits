@@ -62,6 +62,25 @@ practice while filters are active. Search shows the number of swipe-ready items 
 topic. Use **Swipe ready** to restrict results to accessible deck items and **Show more results**
 to see the next 20. A topic with no playable items opens its first problem page.
 
+## Course map and lesson shortcuts
+
+Search course steps by title or topic and filter by completion or review status. **Jump to next
+step** clears the filters and reveals the next available step. In a lesson, use **Jump to section**
+to navigate the outline, **Code lab** to cycle through examples and **Top** to return to the start.
+
+## Shared interview questions
+
+Practice links at `/learn/questions` show written progress and let you jump to the first unanswered
+prompt. Use **Unanswered only** to hide completed answers while keeping the draft in this tab.
+Take-home links count written or recorded answers, show the character limit and let you return to
+missed questions before submission. Only the final Submit action sends answers to the interviewer.
+
+## Code to Pattern
+
+Press Ctrl+Enter or Cmd+Enter in the editor to focus the analysis. **Compare with next snippet**
+keeps the pattern, complexity estimates and room from the current result visible when you change
+the code. **Copy analysis** copies the explanation and recommendation without the source snippet.
+
 ## Tech Encyclopedia
 
 `tech/` is the encyclopedia at `/learn/tech` and `/learn/tech/:skillId`: study guides, interview
