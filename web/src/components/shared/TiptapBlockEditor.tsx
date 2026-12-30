@@ -313,14 +313,14 @@ export function TiptapBlockEditor({
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => handleSelectCommand(cmd.id)}
               className={cn(
-                'flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-xs transition-colors',
+                'flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[12px] transition-colors',
                 idx === activeIndex
                   ? 'bg-panel font-medium text-ink shadow-sm'
                   : 'text-muted-foreground hover:bg-panel/60 hover:text-ink',
               )}
             >
               <span>{cmd.label}</span>
-              <span className="text-[11px] text-muted-foreground">{cmd.description}</span>
+              <span className="text-[12px] text-muted-foreground">{cmd.description}</span>
             </button>
           ))}
         </div>
