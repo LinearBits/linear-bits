@@ -3,7 +3,7 @@
 The room scenes the studio draws live in
 [`packages/rooms-3d`](../../../../../packages/rooms-3d/README.md).
 
-Outside Quest, the index can limit the search to the selected floor and choose a random matching room. Home and End focus the first or last matching room. Press / to open the search field.
+Outside Quest, the index can limit the search to the selected floor and choose a random matching room. Previous match and Next match step through the filtered index. Clear filters restores the whole index and focuses search. Home and End focus the first or last matching room. Press / to open the search field.
 
 Learn also owns the 3D Rooms Studio in `web/src/surfaces/learning/rooms-studio/` while Animation Hub
 lives in `extensions/animation-hub/` (`/learn/animation-hub`, development builds only, and only for

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STORAGE_KEYS } from '@/store/storageKeys';
 
@@ -16,6 +16,9 @@ const { gate, tools, calls, insights } = vi.hoisted(() => ({
     request: vi.fn(() => false),
   },
 }));
+
+const copyText = vi.hoisted(() => vi.fn(async (_text: string) => true));
+vi.mock('@/platform/clipboard', () => ({ copyText }));
 
 vi.mock('@/hooks/useMlInsight', () => ({
   useMlGate: () => ({ gate: gate.current, owner: gate.current === 'open' ? 'u1' : null }),
@@ -123,6 +126,40 @@ describe('CodeInsightPopover', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /f\(\)\s*L1/ }));
     expect(onJump).toHaveBeenCalledWith(1);
+  });
+
+  it('expands the outline and copies an analysis without source text', async () => {
+    const off = { status: 'unavailable', data: null, reason: 'pad_unconfigured' };
+    tools.current = { approach: off, complexity: off, codelang: off };
+    const code = Array.from(
+      { length: 7 },
+      (_, i) => `def task${i}():\n  return sorted([41, 52])`,
+    ).join('\n');
+    openPanel(code, 'python');
+    expect(screen.queryByText('task6()')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show 1 more functions' }));
+    expect(screen.getByText('task6()')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Show fewer functions' }));
+    expect(screen.queryByText('task6()')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy analysis' }));
+    await waitFor(() => expect(screen.getByText('Copied analysis')).toBeTruthy());
+    expect(copyText.mock.calls.at(-1)?.[0]).toContain('task6');
+    expect(copyText.mock.calls.at(-1)?.[0]).not.toContain('41, 52');
+  });
+
+  it('keeps analysis on the requested snapshot until explicitly refreshed', () => {
+    const off = { status: 'unavailable', data: null, reason: 'pad_unconfigured' };
+    tools.current = { approach: off, complexity: off, codelang: off };
+    const view = render(<CodeInsightPopover code="def old(): pass" lang="python" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze code' }));
+    const code = 'def fresh(): pass';
+    view.rerender(<CodeInsightPopover code={code} lang="python" />);
+    expect(screen.getByText('old()')).toBeTruthy();
+    expect(calls).not.toContainEqual(['codelang', { code }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze current code' }));
+    expect(calls).toContainEqual(['codelang', { code }]);
+    expect(screen.getByText('fresh()')).toBeTruthy();
+    expect(screen.queryByText('old()')).toBeNull();
   });
 
   it('falls back to static method and complexity analysis when ML tools are unavailable', () => {

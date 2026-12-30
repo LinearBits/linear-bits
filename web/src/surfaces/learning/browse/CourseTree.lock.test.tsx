@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Item } from '@/content/types';
+import { writeStorageJson } from '@/store/persistence';
 import { CourseTree } from './CourseTree';
 
 const items = vi.hoisted(() => {
@@ -104,6 +105,33 @@ describe('CourseTree lock indicator', () => {
     expect(screen.getByRole('status').textContent).toContain('No lessons or problems');
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(screen.getByText('Three Sum')).toBeTruthy();
+  });
+
+  it('searches by keyboard and preserves hidden branches through filtered expansion and collapse', () => {
+    render(
+      <CourseTree
+        showBulkToggle
+        storageKey="course-tree-test"
+        initialOpen={{ trackId: 'other-track', categoryId: 'other-category' }}
+        onProblem={vi.fn()}
+      />,
+    );
+    const expand = screen.getByRole('button', { name: 'Expand all' });
+    fireEvent.keyDown(expand, { key: '/' });
+    const search = screen.getByRole('searchbox', { name: 'Search courses' });
+    expect(document.activeElement).toBe(search);
+    fireEvent.change(search, { target: { value: 'two sum' } });
+    expect(screen.getByRole('status').textContent).toContain('1 matching item');
+    fireEvent.click(expand);
+    expect(screen.getByText('Two Sum')).toBeTruthy();
+    expect(screen.queryByText('Three Sum')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }));
+    expect(writeStorageJson).toHaveBeenLastCalledWith('course-tree-test', {
+      tracks: ['other-track'],
+      cats: ['other-category'],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect((search as HTMLInputElement).value).toBe('');
   });
 
   it('marks anonymous problem restrictions as sign-in requirements', () => {

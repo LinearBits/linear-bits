@@ -109,6 +109,29 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     expect(screen.getByText(/Answer · Space to flip/)).toBeTruthy();
   });
 
+  it('filters flashcards and revisits only those graded Again', () => {
+    window.history.replaceState(null, '', '/learn/tech/react');
+    render(<TechEncyclopediaPage />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Practice' }));
+    fireEvent.click(screen.getByRole('tab', { name: /Flashcards \(/ }));
+    const filter = screen.getByRole('combobox', { name: 'Flashcard type' }) as HTMLSelectElement;
+    const type = filter.options[1]!.value;
+    fireEvent.change(filter, { target: { value: type } });
+    expect(screen.getByText(type, { selector: '.tech-facet' })).toBeTruthy();
+    const prompt = screen.getByRole('button', { name: /Prompt ·/ }).textContent;
+    fireEvent.keyDown(window, { key: '1' });
+    expect(screen.getByRole('button', { name: 'Review missed (0)' })).toBeTruthy();
+    fireEvent.keyDown(window, { code: 'Space' });
+    fireEvent.keyDown(window, { key: '1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Review missed (1)' }));
+    expect(screen.getByRole('button', { name: /Prompt ·/ }).textContent).toBe(prompt);
+    fireEvent.keyDown(window, { code: 'Space' });
+    fireEvent.keyDown(window, { key: '2' });
+    expect(screen.getByText('All missed cards reviewed.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Return to deck' }));
+    expect(filter.value).toBe(type);
+  });
+
   it('opens the Practice tab and launches a runnable snippet in Quick Scratch', () => {
     window.history.replaceState(null, '', '/learn/tech/typescript');
     render(<TechEncyclopediaPage />);
@@ -165,6 +188,25 @@ describe('Wave 1 Full-Stack Tri-Modal Tech Hub', () => {
     expect(screen.queryByRole('dialog', { name: 'Study Pack cart' })).toBeNull();
     expect(screen.getByRole('button', { name: /Study Pack \(0\)/ })).toBeTruthy();
     expect(screen.queryAllByRole('button', { name: 'Unstar TypeScript' })).toHaveLength(0);
+  });
+
+  it('combines interview question search terms, resets filters, and moves between list boundaries', () => {
+    window.history.replaceState(null, '', '/learn/tech');
+    render(<TechEncyclopediaPage />);
+    fireEvent.click(screen.getByRole('tab', { name: /^Interview Bank/ }));
+    const list = within(screen.getByRole('listbox', { name: 'Interview questions' }));
+    const search = screen.getByRole('searchbox', { name: 'Filter questions' });
+    fireEvent.change(search, { target: { value: 'react state' } });
+    const matches = list.getAllByRole('option');
+    expect(matches.length).toBeGreaterThan(1);
+    matches[0]!.focus();
+    fireEvent.keyDown(matches[0]!, { key: 'End' });
+    expect(document.activeElement).toBe(matches.at(-1));
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' });
+    expect(document.activeElement).toBe(matches[0]);
+    fireEvent.change(search, { target: { value: 'no-such-question' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(list.getAllByRole('option').length).toBeGreaterThan(matches.length);
   });
 
   it('opens the Interview Bank, Reference tab, Dense Table view, and Command Palette', async () => {

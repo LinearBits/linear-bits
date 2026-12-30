@@ -39,20 +39,26 @@ const ATOM_FALLBACK = 300;
  * - "See who reacted" swaps the thread for the atom: every reactor's face on
  *   the shell they chose, with a plain list under it for screen readers.
  */
-export function OrbitPanel({
-  entityType,
-  entityId,
-  nucleusGlyph,
-  variant = 'popover',
-  className,
-}: {
+export function OrbitPanel(props: OrbitPanelProps) {
+  return <OrbitThread key={`${props.entityType}:${props.entityId}`} {...props} />;
+}
+
+interface OrbitPanelProps {
   readonly entityType: OrbitEntityType;
   readonly entityId: string;
   readonly nucleusGlyph?: OrbitNucleusGlyph | undefined;
   /** `inline` grows with the page (an article's closing section); `popover` scrolls inside. */
   readonly variant?: 'popover' | 'inline';
   readonly className?: string;
-}) {
+}
+
+function OrbitThread({
+  entityType,
+  entityId,
+  nucleusGlyph,
+  variant = 'popover',
+  className,
+}: OrbitPanelProps) {
   const orbit = useOrbit(entityType, entityId);
   const auth = useAuthOptional();
   const [view, setView] = useState<'comments' | 'people'>('comments');

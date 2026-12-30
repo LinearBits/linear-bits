@@ -7,7 +7,15 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { ArrowUpRightIcon, BookOpenIcon, LayoutGridIcon, LibraryIcon, ListIcon, RotateCcwIcon, SearchXIcon } from 'lucide-react';
+import {
+  ArrowUpRightIcon,
+  BookOpenIcon,
+  LayoutGridIcon,
+  LibraryIcon,
+  ListIcon,
+  RotateCcwIcon,
+  SearchXIcon,
+} from 'lucide-react';
 import {
   usePlatformHost,
   type CourseStudyEncyclopediaEntry,
@@ -17,14 +25,7 @@ import { Badge, Button, cn, EmptyState, focusRing, useModuleScreen } from '@line
 import { FilterChips, PrefSwitch, SearchField, ViewToggle, type ViewOption } from './controls';
 import { countOf, formatNumber, formatTermTitle } from './format';
 import { filterTerms, groupByTopic, indexEntries, normalizeName } from './glossaryTerms';
-import {
-  CardGrid,
-  ITEM_GAP,
-  SECTION_GAP,
-  Toolbar,
-  useHeadingLevel,
-  usePref,
-} from './layout';
+import { CardGrid, ITEM_GAP, SECTION_GAP, Toolbar, useHeadingLevel, usePref } from './layout';
 import { NotReady, StudyText } from './studyUi';
 import { useLoad } from './useLoad';
 
@@ -48,14 +49,17 @@ function TermItem({
   entry,
   grouped,
   layout,
+  recall,
 }: {
   readonly term: CourseStudyGlossaryTerm;
   readonly entry: CourseStudyEncyclopediaEntry | undefined;
   /** Under a topic heading: no topic badge, one heading level down. */
   readonly grouped: boolean;
   readonly layout: TermLayout;
+  readonly recall: boolean;
 }) {
   const host = usePlatformHost();
+  const [revealed, setRevealed] = useState(false);
   const Heading = `h${useHeadingLevel(grouped ? 5 : 4)}` as const;
   const displayTerm = formatTermTitle(term.term);
 
@@ -76,7 +80,8 @@ function TermItem({
         layout === 'list' && 'flex-row flex-wrap pt-0.5',
       )}
     >
-      <button tabIndex={0}
+      <button
+        tabIndex={0}
         type="button"
         onClick={() => host.navigate(host.courseStudy.itemPath(term.lessonId))}
         className={cn(
@@ -88,7 +93,8 @@ function TermItem({
         <span className="min-w-0 break-words">Lesson: {term.lessonTitle}</span>
       </button>
       {entry ? (
-        <button tabIndex={0}
+        <button
+          tabIndex={0}
           type="button"
           onClick={() => host.navigate(entry.path)}
           className={cn(
@@ -104,7 +110,7 @@ function TermItem({
     </div>
   );
 
-  const body = (
+  const definition = (
     <>
       <p className="max-w-[68ch] text-[12.5px] leading-relaxed text-ink2">
         <StudyText text={term.summary} />
@@ -123,6 +129,24 @@ function TermItem({
           ))}
         </div>
       ) : null}
+    </>
+  );
+
+  const body = (
+    <>
+      {recall ? (
+        <Button
+          size="sm"
+          variant="quiet"
+          className="self-start text-accent"
+          aria-expanded={revealed}
+          aria-label={`${revealed ? 'Hide' : 'Reveal'} definition of ${displayTerm}`}
+          onClick={() => setRevealed(!revealed)}
+        >
+          {revealed ? 'Hide definition' : 'Reveal definition'}
+        </Button>
+      ) : null}
+      {!recall || revealed ? definition : null}
       {linkRow}
     </>
   );
@@ -153,6 +177,9 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
   const [entries, retryEntries] = useLoad(loadEntries);
   const [query, setQuery] = useState('');
   const [topicFilter, setTopicFilter] = useState(ALL);
+  const [recall, setRecall] = useState(false);
+  const [linkedOnly, setLinkedOnly] = useState(false);
+  const [alphabetical, setAlphabetical] = usePref('pref.glossary-az', false);
   const searchedFor = useDeferredValue(query);
   const searchRef = useRef<HTMLInputElement>(null);
   const [byTopic, setByTopic] = usePref(GROUP_BY_TOPIC_KEY, false);
@@ -175,16 +202,24 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
       if (existing) existing.count += 1;
       else counts.set(key, { label: term.topicTitle, count: 1 });
     }
-    return [...counts.entries()].map(([value, meta]) => ({ value, label: meta.label, count: meta.count }));
+    return [...counts.entries()].map(([value, meta]) => ({
+      value,
+      label: meta.label,
+      count: meta.count,
+    }));
   }, [glossary]);
 
   const terms = useMemo(() => {
     if (glossary.status !== 'ready') return [];
-    const filtered = filterTerms(glossary.data, searchedFor);
-    return topicFilter === ALL
-      ? filtered
-      : filtered.filter((term) => normalizeName(term.topicTitle) === topicFilter);
-  }, [glossary, searchedFor, topicFilter]);
+    const filtered = filterTerms(glossary.data, searchedFor).filter(
+      (term) =>
+        (topicFilter === ALL || normalizeName(term.topicTitle) === topicFilter) &&
+        (!linkedOnly || entries.status !== 'ready' || entryByName.has(normalizeName(term.term))),
+    );
+    return alphabetical
+      ? filtered.sort((a, b) => a.term.localeCompare(b.term, undefined, { sensitivity: 'base' }))
+      : filtered;
+  }, [glossary, searchedFor, topicFilter, linkedOnly, entries.status, entryByName, alphabetical]);
 
   const topics = useMemo(() => (byTopic ? groupByTopic(terms) : null), [byTopic, terms]);
 
@@ -208,7 +243,9 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
           Course terms with their lessons. A term that names a Tech Encyclopedia entry links to it.
         </p>
       </div>
-      {total !== undefined ? <Badge className="tabular-nums">{countOf(total, 'term')}</Badge> : null}
+      {total !== undefined ? (
+        <Badge className="tabular-nums">{countOf(total, 'term')}</Badge>
+      ) : null}
     </header>
   );
 
@@ -242,8 +279,9 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
   const termList = (list: readonly CourseStudyGlossaryTerm[], grouped: boolean): ReactNode => {
     const items = list.map((term) => (
       <TermItem
-        key={term.id}
+        key={`${term.id}-${recall}`}
         term={term}
+        recall={recall}
         entry={entryByName.get(normalizeName(term.term))}
         grouped={grouped}
         layout={layout}
@@ -284,6 +322,15 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
                 {`${formatNumber(terms.length)} of ${countOf(total, 'term')}`}
               </p>
               <div data-print="hide" className="contents">
+                <PrefSwitch label="Recall practice" checked={recall} onChange={setRecall} />
+                <PrefSwitch label="A to Z" checked={alphabetical} onChange={setAlphabetical} />
+                {entries.status === 'ready' && entryByName.size > 0 ? (
+                  <PrefSwitch
+                    label="Encyclopedia links only"
+                    checked={linkedOnly}
+                    onChange={setLinkedOnly}
+                  />
+                ) : null}
                 <PrefSwitch label="Group by topic" checked={byTopic} onChange={setByTopic} />
                 <ViewToggle
                   label="Glossary layout"
@@ -332,7 +379,7 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
             hint={
               searchedFor.trim()
                 ? `Nothing matches “${searchedFor.trim()}”. Try a shorter search.`
-                : 'No terms match the selected topic filter.'
+                : 'No terms match the selected filters.'
             }
             action={
               <Button
@@ -340,10 +387,11 @@ export function GlossaryView({ kitId }: { readonly kitId: string }) {
                 onClick={() => {
                   setQuery('');
                   setTopicFilter(ALL);
+                  setLinkedOnly(false);
                   searchRef.current?.focus();
                 }}
               >
-                {topicFilter === ALL ? 'Clear search' : 'Clear filters'}
+                {topicFilter === ALL && !linkedOnly ? 'Clear search' : 'Clear filters'}
               </Button>
             }
           />

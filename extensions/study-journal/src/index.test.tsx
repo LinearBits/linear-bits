@@ -166,6 +166,44 @@ describe('study-journal full-stack platform module', () => {
     expect(screen.getByLabelText('Key takeaway')).toBeTruthy();
   });
 
+  it('groups notes by local day and opens the oldest missing invariant through the draft guard', async () => {
+    const now = new Date();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59);
+    const rows = [
+      { itemId: 'today', updatedAt: now.toISOString() },
+      { itemId: 'yesterday', updatedAt: yesterday.toISOString() },
+      { itemId: 'older', updatedAt: new Date(2020, 0, 1).toISOString() },
+    ].map((row) => ({
+      ...row,
+      language: 'go',
+      takeaway: row.itemId,
+      invariantNote: '',
+      verifiedSolves: 0,
+      createdAt: row.updatedAt,
+    }));
+    const { host } = createTestPlatformHost({
+      moduleId: 'study-journal',
+      viewer: { signedIn: false },
+      initialState: { entries: rows },
+    });
+    render(<HomePage />, { wrapper: createPlatformTestWrapper(host) });
+    await screen.findByText('2 active days · 2 notes updated');
+    const days = within(screen.getByRole('group', { name: 'Filter by update day' }));
+    const day = days.getAllByRole('button')[5]!;
+    fireEvent.click(day);
+    expect(day.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Edit today' })).toBeNull();
+    const review = screen.getByRole('button', { name: 'Review oldest missing invariant' });
+    expect(review.title).toBe('Edit yesterday');
+    fireEvent.click(day);
+    expect(review.title).toBe('Edit older');
+    fireEvent.change(screen.getByLabelText('Key takeaway'), { target: { value: 'Unsaved note' } });
+    fireEvent.click(review);
+    expect(screen.getByRole('alertdialog', { name: 'Replace your unsaved note?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Replace note' }));
+    expect((screen.getByLabelText('Key takeaway') as HTMLTextAreaElement).value).toBe('older');
+  });
+
   it('keeps the solve reminder as an accessible switch', () => {
     const { host } = createTestPlatformHost({ moduleId: 'study-journal' });
     render(<SettingsTab />, { wrapper: createPlatformTestWrapper(host) });

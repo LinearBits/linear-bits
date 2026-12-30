@@ -56,6 +56,7 @@ vi.mock('@/shell/ProfileCharacterAvatar', () => ({
 
 import { resetOrbitStoreForTests } from './orbitStore';
 import { OrbitButton } from './OrbitButton';
+import { OrbitDiscussion } from './OrbitDiscussion';
 import { OrbitReactionBar } from './OrbitReactionBar';
 
 const levels = (overTheTop: number, clicks = 0): OrbitSnapshot['levels'] => [
@@ -139,6 +140,38 @@ async function openPanel(props: Partial<Parameters<typeof OrbitButton>[0]> = {})
 }
 
 describe('OrbitButton', () => {
+  it('keeps drafts scoped to the current discussion when switching entities', async () => {
+    signIn();
+    const { rerender } = render(<OrbitDiscussion entityType="item" entityId="two-sum-sorted" />);
+    const input = await screen.findByRole('textbox', { name: 'Add a comment' });
+    fireEvent.change(input, { target: { value: 'A note just for this problem' } });
+    rerender(<OrbitDiscussion entityType="item" entityId="two-sum" />);
+    expect(
+      (await screen.findByRole<HTMLTextAreaElement>('textbox', { name: 'Add a comment' })).value,
+    ).toBe('');
+    expect(mocks.postOrbitComment).not.toHaveBeenCalled();
+  });
+
+  it('searches loaded comments, filters by author and reverses their order', async () => {
+    signIn();
+    const mine = { ...snapshot.comments[0]!, id: 'c-ada', mine: true, body: 'My example' };
+    mocks.fetchOrbit.mockResolvedValue({
+      ok: true,
+      status: 200,
+      data: { ...snapshot, comments: [mine, ...snapshot.comments], commentCount: 2 },
+    });
+    await openPanel();
+    const search = screen.getByRole('searchbox', { name: 'Search loaded comments' });
+    fireEvent.change(search, { target: { value: 'Store' } });
+    expect(screen.queryByText('My example')).toBeNull();
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Oldest first' }));
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Store what you need');
+  });
+
   it('renders nothing and reads nothing while the orbit flag is off', () => {
     mocks.flag.enabled = false;
     const { container } = render(<OrbitButton entityType="item" entityId="two-sum-sorted" />);

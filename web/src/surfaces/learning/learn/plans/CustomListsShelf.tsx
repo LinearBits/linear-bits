@@ -43,6 +43,9 @@ export function CustomListsShelf({ plans = [] }: { plans?: readonly CustomListSo
   };
 
   const [importing, setImporting] = useState(false);
+  const [query, setQuery] = useState('');
+  const [unfinishedOnly, setUnfinishedOnly] = useState(false);
+  const [sort, setSort] = useState('default');
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
@@ -57,6 +60,22 @@ export function CustomListsShelf({ plans = [] }: { plans?: readonly CustomListSo
     const state = learningStateFor(item);
     return state.completed || state.mastered;
   };
+
+  const needle = query.trim().toLowerCase();
+  const visible = lists
+    .filter(
+      (list) =>
+        list.title.toLowerCase().includes(needle) ||
+        list.description.toLowerCase().includes(needle),
+    )
+    .map((list) => {
+      const solvedCount = list.itemIds.filter(isSolved).length;
+      const progress = solvedCount / Math.max(1, list.itemIds.length);
+      return { list, solvedCount, progress };
+    })
+    .filter(({ list, solvedCount }) => !unfinishedOnly || solvedCount < list.itemIds.length);
+  if (sort === 'progress') visible.sort((a, b) => b.progress - a.progress);
+  if (sort === 'least') visible.sort((a, b) => a.progress - b.progress);
 
   const handleImport = async (e: FormEvent) => {
     e.preventDefault();
@@ -202,18 +221,60 @@ export function CustomListsShelf({ plans = [] }: { plans?: readonly CustomListSo
           </p>
         ) : null}
 
+        {lists.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <input
+              type="search"
+              aria-label="Search custom lists"
+              placeholder="Search lists"
+              className="min-w-0 flex-1 rounded-md border border-edge bg-panel px-2 py-1.5 text-ink"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <select
+              aria-label="Sort custom lists"
+              className="rounded-md border border-edge bg-panel px-2 py-1.5 text-ink"
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+            >
+              <option value="default">List order</option>
+              <option value="progress">Most progress</option>
+              <option value="least">Least progress</option>
+            </select>
+            <button
+              type="button"
+              aria-pressed={unfinishedOnly}
+              onClick={() => setUnfinishedOnly(!unfinishedOnly)}
+              className="rounded-md border border-edge px-2 py-1.5 text-ink2 aria-pressed:bg-accent/12 aria-pressed:text-accent"
+            >
+              Unfinished only
+            </button>
+          </div>
+        ) : null}
         {lists.length === 0 ? (
           <p className="m-0 rounded-lg border border-dashed border-edge p-3 text-xs text-ink3">
             No custom lists yet. Create one above or click the <strong>+ List</strong> button on any
             problem in the Library or Skill Roadmap.
           </p>
+        ) : visible.length === 0 ? (
+          <div role="status" className="flex items-center gap-2 text-xs text-ink3">
+            No matching lists.
+            <button
+              type="button"
+              className="text-accent"
+              onClick={() => {
+                setQuery('');
+                setUnfinishedOnly(false);
+              }}
+            >
+              Clear filters
+            </button>
+          </div>
         ) : (
           <ul className="space-y-2">
-            {lists.map((list) => {
+            {visible.map(({ list, solvedCount, progress }) => {
               const dot = STUDY_LIST_COLORS.find((c) => c.id === list.color)?.dot ?? '#3b82f6';
-              const solvedCount = list.itemIds.filter(isSolved).length;
-              const pct =
-                list.itemIds.length > 0 ? Math.round((solvedCount / list.itemIds.length) * 100) : 0;
+              const pct = Math.round(progress * 100);
 
               return (
                 <li

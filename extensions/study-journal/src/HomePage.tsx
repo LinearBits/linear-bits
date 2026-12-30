@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { BookMarkedIcon, NotebookPenIcon } from 'lucide-react';
 import { usePlatformContext, usePlatformHost } from '@linearbits/sdk';
-import { Badge, Button, cn, ConfirmDialog, MiniBarHistogramSvg } from '@linearbits/sdk/ui';
+import { Badge, Button, cn, ConfirmDialog } from '@linearbits/sdk/ui';
 import { usePageKeys } from './controls';
 import { useDiscardGuard } from './discardGuard';
 import { EntriesPanel } from './EntriesPanel';
@@ -183,20 +183,6 @@ export default function HomePage() {
     }
   };
 
-  const recentCadence = (() => {
-    const now = Date.now();
-    const buckets = [0, 0, 0, 0, 0, 0, 0];
-    for (const entry of entries) {
-      const ts = Date.parse(entry.updatedAt || '');
-      if (!Number.isFinite(ts)) continue;
-      const daysAgo = Math.floor((now - ts) / 86_400_000);
-      if (daysAgo >= 0 && daysAgo < 7) {
-        buckets[6 - daysAgo] = (buckets[6 - daysAgo] ?? 0) + 1;
-      }
-    }
-    return buckets;
-  })();
-
   return (
     <section className={cn('mx-auto flex w-full max-w-6xl flex-col', PAGE_PAD, SECTION_GAP)}>
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -215,13 +201,7 @@ export default function HomePage() {
                 : 'Device draft'}
           </Badge>
           {entries.length > 0 ? (
-            <span
-              title={`${countOf(entries.length, 'note')}. The bars show notes updated in the past 7 days.`}
-              className="hidden items-center gap-1.5 rounded-full border border-edge/70 bg-panel2/50 px-2 py-0.5 text-[11px] font-medium tabular-nums text-ink3 sm:inline-flex"
-            >
-              <MiniBarHistogramSvg values={recentCadence} width={38} height={12} tone="accent" />
-              <span>{entries.length}</span>
-            </span>
+            <Badge className="tabular-nums">{countOf(entries.length, 'note')}</Badge>
           ) : null}
         </div>
         <div

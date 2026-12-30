@@ -71,6 +71,7 @@ export function ContentReactionBar({
   const sceneTarget = entityType === 'scene' ? parseSceneContentReactionEntityId(entityId) : null;
   const localReaction = useSceneReaction(sceneTarget?.problemId ?? '', sceneTarget?.sceneId ?? '');
   const requestId = useRef(0);
+  const [failed, setFailed] = useState<{ target: string; reaction: SceneReactionId } | null>(null);
   const [optimistic, setPending] = useState<{
     id: number;
     target: string;
@@ -101,8 +102,10 @@ export function ContentReactionBar({
   const mine = pending ? pending.mine : snapshot ? snapshot.mine : (localReaction ?? null);
 
   const onSelect = (reaction: SceneReactionId) => {
+    if (pending) return;
     const id = requestId.current + 1;
     requestId.current = id;
+    setFailed(null);
     const previous = localReaction;
     const nextMine = mine === reaction ? null : reaction;
     setPending({ id, target, counts: adjustCounts(counts, mine, nextMine), mine: nextMine });
@@ -116,6 +119,8 @@ export function ContentReactionBar({
       }
       if (result.status === 401) {
         openAuthDialog({ tab: 'signup', source: 'content-reaction' });
+      } else {
+        setFailed({ target, reaction });
       }
     });
   };
@@ -128,6 +133,7 @@ export function ContentReactionBar({
       variant={variant}
       label={label}
       busy={pending !== null}
+      retry={failed?.target === target ? () => onSelect(failed.reaction) : undefined}
       className={className}
     />
   );

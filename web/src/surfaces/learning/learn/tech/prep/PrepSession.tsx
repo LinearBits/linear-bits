@@ -35,15 +35,21 @@ function typingTarget(target: EventTarget | null): boolean {
 function QuestionStep({
   question,
   card,
+  initialDraft,
+  paused,
+  onDefer,
   onGrade,
   onOpenConcept,
 }: {
   question: PrepQuestion;
   card: TopicReviewCards[string] | undefined;
+  initialDraft: string;
+  paused: boolean;
+  onDefer: ((draft: string) => void) | undefined;
   onGrade: (rating: TechPrepRating) => void;
   onOpenConcept: (skillId: string, conceptId: string) => void;
 }) {
-  const [draft, setDraft] = useState('');
+  const [draft, setDraft] = useState(initialDraft);
   const [revealed, setRevealed] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
   const answer = useRef<HTMLDivElement>(null);
@@ -51,16 +57,20 @@ function QuestionStep({
   grade.current = onGrade;
 
   useEffect(() => {
+    if (paused) return;
+    if (revealed) {
+      answer.current?.focus({ preventScroll: true });
+      return;
+    }
     heading.current?.focus({ preventScroll: true });
     heading.current?.scrollIntoView?.({ block: 'nearest' });
-  }, []);
-  useEffect(() => {
-    if (revealed) answer.current?.focus({ preventScroll: true });
-  }, [revealed]);
+  }, [paused, revealed]);
 
   useEffect(() => {
+    if (paused) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat)
+        return;
       const ticking = event.target instanceof HTMLInputElement && event.target.type === 'checkbox';
       if (typingTarget(event.target) && !(ticking && event.key !== ' ')) return;
       if (!revealed && event.key === ' ') {
@@ -73,7 +83,7 @@ function QuestionStep({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [revealed]);
+  }, [paused, revealed]);
 
   return (
     <div className="prep-step">
@@ -135,6 +145,11 @@ function QuestionStep({
             >
               Show answer
             </Button>
+            {onDefer ? (
+              <Button variant="outline" size="md" onClick={() => onDefer(draft)}>
+                Answer later
+              </Button>
+            ) : null}
             <span className="prep-keys">
               <kbd>Space</kbd> shows the answer, then <kbd>1</kbd> to <kbd>4</kbd> grade it
             </span>
@@ -150,6 +165,7 @@ function SessionSummary({
   questions,
   cards,
   onAgain,
+  onReview,
   onExit,
   onOpenConcept,
 }: {
@@ -157,6 +173,7 @@ function SessionSummary({
   questions: readonly PrepQuestion[];
   cards: TopicReviewCards;
   onAgain: () => void;
+  onReview: (questions: readonly PrepQuestion[]) => void;
   onExit: () => void;
   onOpenConcept: (skillId: string, conceptId: string) => void;
 }) {
@@ -210,6 +227,11 @@ function SessionSummary({
         <Button variant="primary" size="md" onClick={onAgain}>
           Practice more
         </Button>
+        {shaky.length > 0 ? (
+          <Button variant="outline" size="md" onClick={() => onReview(shaky)}>
+            Practice missed questions
+          </Button>
+        ) : null}
         <Button variant="outline" size="md" onClick={onExit}>
           Done
         </Button>
@@ -302,11 +324,24 @@ function SessionQuestions({
       : buildPracticeQueue(pool.practice, cards, run.length, run.level),
   );
   const [session, setSession] = useState<PrepSessionState>(() => startPrepSession(questions));
+  const [paused, setPaused] = useState(false);
+  const [drafts, setDrafts] = useState<Map<string, string>>(() => new Map());
   const question = session.queue[0];
-  const step = session.total - new Set(session.queue.map((item) => item.id)).size;
+  const step = session.firstGrades.size;
+
+  const defer = (draft: string) => {
+    if (!question || session.queue.length < 2) return;
+    setDrafts((prev) => new Map(prev).set(question.id, draft));
+    setSession({ ...session, queue: [...session.queue.slice(1), question] });
+  };
 
   const grade = (rating: TechPrepRating) => {
     if (!question) return;
+    if (drafts.has(question.id)) {
+      const remainingDrafts = new Map(drafts);
+      remainingDrafts.delete(question.id);
+      setDrafts(remainingDrafts);
+    }
     onGrade(question, rating);
     setSession((state) => answerPrepQuestion(state, rating));
   };
@@ -338,6 +373,9 @@ function SessionQuestions({
             <span className="prep-session__count">
               {Math.min(step + 1, session.total)} of {session.total}
             </span>
+            <Button variant="outline" size="sm" onClick={() => setPaused(!paused)}>
+              {paused ? 'Resume' : 'Pause'}
+            </Button>
             <Button variant="outline" size="sm" onClick={onExit}>
               End
             </Button>
@@ -347,15 +385,21 @@ function SessionQuestions({
         )}
       </header>
       {question ? (
-        <QuestionStep
-          key={`${question.id}:${session.firstGrades.has(question.id)}`}
-          question={question}
-          card={cards[question.id]}
-          onGrade={grade}
-          onOpenConcept={onOpenConcept}
-        />
+        <div hidden={paused}>
+          <QuestionStep
+            key={`${question.id}:${session.firstGrades.has(question.id)}`}
+            question={question}
+            card={cards[question.id]}
+            paused={paused}
+            initialDraft={drafts.get(question.id) ?? ''}
+            onDefer={session.queue.length > 1 ? defer : undefined}
+            onGrade={grade}
+            onOpenConcept={onOpenConcept}
+          />
+        </div>
       ) : (
         <SessionSummary
+          onReview={(missed) => setSession(startPrepSession(missed))}
           session={session}
           questions={questions}
           cards={cards}

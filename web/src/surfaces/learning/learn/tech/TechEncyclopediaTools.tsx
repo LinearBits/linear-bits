@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { CheckIcon, CopyIcon, GraduationCapIcon } from 'lucide-react';
-import { TECH_COMPARISONS, type TechComparison } from '@linearbits/encyclopedia/comparisons';
-import { REFERENCE_STACKS, type ReferenceStack } from '@linearbits/encyclopedia/stacks';
+import { TECH_COMPARISONS } from '@linearbits/encyclopedia/comparisons';
+import { REFERENCE_STACKS } from '@linearbits/encyclopedia/stacks';
 import { CAREER_ROADMAPS, type CareerRoadmap } from '@linearbits/encyclopedia/roadmaps';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { getLiveCatalogSource, useLiveCatalog } from '@/content/catalogStore';
@@ -11,7 +11,8 @@ import type { Item } from '@/content/types';
 import { buildAppUrl, pushAppUrl } from '@/lib/navigation/appRoute';
 import { accountQuery, useAccountQuery } from '@/platform/api/query/accountQuery';
 import { prefetchCatalogProvider } from '@/shell/prefetchRoomChunks';
-import { TechSkillIcon } from './TechSkillIcon';
+import { TechComparisonPanel } from './TechComparisonPanel';
+import { TechStackPanel } from './TechStackPanel';
 export {
   TechSkillCourseBridges,
   TechSkillIncidentsSection,
@@ -135,282 +136,34 @@ export function TechHubToolPanel({
   const [adrRejectedId, setAdrRejectedId] = useState(skills[1]?.id ?? 'mongodb');
 
   if (mode === 'compare') {
-    const activeMatchup: TechComparison | undefined =
-      TECH_COMPARISONS.find((c) => c.id === comparisonId) ?? TECH_COMPARISONS[0];
-    const leftSkill = skillById.get(customLeft);
-    const rightSkill = skillById.get(customRight);
-
     return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-semibold text-ink">
-              Head-to-Head Architecture Comparator
-            </h2>
-            <p className="text-xs text-ink3">
-              Inspect curated production matchups or compare any two encyclopedia skills side by
-              side.
-            </p>
-          </div>
-          <button
-            tabIndex={0}
-            type="button"
-            onClick={() => setUseCustomPair((v) => !v)}
-            className="rounded border border-line bg-panel2 px-2.5 py-1 text-xs font-medium text-ink2 hover:text-ink"
-          >
-            {useCustomPair ? 'View curated matchups' : 'Compare custom pair'}
-          </button>
-        </div>
-
-        {!useCustomPair && activeMatchup ? (
-          <div className="space-y-3">
-            <label className="block text-xs font-medium text-ink2">
-              Matchup
-              <select
-                value={activeMatchup.id}
-                onChange={(e) => setComparisonId(e.target.value)}
-                className="mt-1 block w-full max-w-md rounded border border-line bg-panel px-2.5 py-1.5 text-xs text-ink"
-              >
-                {TECH_COMPARISONS.map((comp) => (
-                  <option key={comp.id} value={comp.id}>
-                    {comp.title} ({comp.domain})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p className="text-xs text-ink2">{activeMatchup.summary}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {activeMatchup.skillIds.map((id) => {
-                const target = skillById.get(id);
-                if (!target) return null;
-                return (
-                  <button
-                    tabIndex={0}
-                    key={id}
-                    type="button"
-                    onClick={() => onSelectSkill(id)}
-                    className="tech-related-chip"
-                  >
-                    <TechSkillIcon skillId={id} lucideName={target.icon} size="xs" />
-                    {target.name}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="overflow-x-auto rounded-lg border border-line bg-panel">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-line bg-panel2">
-                    <th className="p-2.5 font-semibold text-ink">Dimension</th>
-                    {activeMatchup.skillIds.map((id) => (
-                      <th key={id} className="p-2.5 font-semibold text-ink">
-                        {skillById.get(id)?.name ?? id}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeMatchup.dimensions.map((dim) => (
-                    <tr key={dim.dimension} className="border-b border-line/60">
-                      <td className="p-2.5 font-medium text-ink">{dim.dimension}</td>
-                      {activeMatchup.skillIds.map((id) => (
-                        <td key={id} className="p-2.5 text-ink2">
-                          {dim.breakdown[id] ?? '—'}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="grid gap-2 md:grid-cols-2">
-              {activeMatchup.winnersByConstraint.map((w) => (
-                <div
-                  key={w.constraint}
-                  className="rounded-lg border border-line bg-panel p-3 text-xs"
-                >
-                  <p className="font-semibold text-ink">When {w.constraint}:</p>
-                  <p className="mt-1 text-accent">
-                    Choose {skillById.get(w.winnerId)?.name ?? w.winnerId}
-                  </p>
-                  <p className="mt-0.5 text-ink3">{w.rationale}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block text-xs font-medium text-ink2">
-                First technology
-                <select
-                  value={customLeft}
-                  onChange={(e) => setCustomLeft(e.target.value)}
-                  className="mt-1 block w-full rounded border border-line bg-panel px-2.5 py-1.5 text-xs text-ink"
-                >
-                  {skills.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-xs font-medium text-ink2">
-                Second technology
-                <select
-                  value={customRight}
-                  onChange={(e) => setCustomRight(e.target.value)}
-                  className="mt-1 block w-full rounded border border-line bg-panel px-2.5 py-1.5 text-xs text-ink"
-                >
-                  {skills.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <div className="grid gap-3 md:grid-cols-2">
-              {[leftSkill, rightSkill].map((item, idx) =>
-                item ? (
-                  <div
-                    key={`${item.id}-${idx}`}
-                    className="rounded-lg border border-line bg-panel p-3.5 text-xs"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <button
-                        tabIndex={0}
-                        type="button"
-                        onClick={() => onSelectSkill(item.id)}
-                        className="font-semibold text-ink hover:text-accent"
-                      >
-                        {item.name} →
-                      </button>
-                      <span className="rounded bg-panel2 px-1.5 py-0.5 text-2xs text-ink3">
-                        {item.kind}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-ink3">{item.summary}</p>
-                    <p className="mt-2 font-semibold text-ink">When to use</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-ink2">
-                      {(item.whenToUse ?? []).slice(0, 3).map((u) => (
-                        <li key={u}>{u}</li>
-                      ))}
-                    </ul>
-                    <p className="mt-2 font-semibold text-ink">When to avoid</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4 text-ink3">
-                      {(item.whenNot ?? []).slice(0, 3).map((n) => (
-                        <li key={n}>{n}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null,
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      <TechComparisonPanel
+        skills={skills}
+        skillById={skillById}
+        onSelectSkill={onSelectSkill}
+        comparisonId={comparisonId}
+        setComparisonId={setComparisonId}
+        customLeft={customLeft}
+        setCustomLeft={setCustomLeft}
+        customRight={customRight}
+        setCustomRight={setCustomRight}
+        useCustomPair={useCustomPair}
+        setUseCustomPair={setUseCustomPair}
+        onCopyText={onCopyText}
+        copied={copied}
+      />
     );
   }
-
   if (mode === 'stacks') {
-    const stack: ReferenceStack | undefined =
-      REFERENCE_STACKS.find((s) => s.id === stackId) ?? REFERENCE_STACKS[0];
-    if (!stack) return null;
-    const mergedChecks = stack.skillIds.flatMap((id) => {
-      const sk = skillById.get(id);
-      return (sk?.productionChecklist ?? []).slice(0, 2).map((item) => ({
-        key: `${id}:${item}`,
-        skillName: sk?.name ?? id,
-        item,
-      }));
-    });
-    const completedCount = mergedChecks.filter((c) => checkedItems[c.key]).length;
-
     return (
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-base font-semibold text-ink">
-            Reference Production Architecture Stacks
-          </h2>
-          <p className="text-xs text-ink3">
-            Battle-tested multi-layer stacks with target SLOs, failure drills, and unified launch
-            checklists.
-          </p>
-        </div>
-        <label className="block text-xs font-medium text-ink2">
-          Architecture blueprint
-          <select
-            value={stack.id}
-            onChange={(e) => setStackId(e.target.value)}
-            className="mt-1 block w-full max-w-md rounded border border-line bg-panel px-2.5 py-1.5 text-xs text-ink"
-          >
-            {REFERENCE_STACKS.map((st) => (
-              <option key={st.id} value={st.id}>
-                {st.title} — {st.targetSlo}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="rounded-lg border border-line bg-panel p-3.5 text-xs">
-          <p className="font-semibold text-ink">{stack.tagline}</p>
-          <p className="mt-1 text-ink3">
-            Target SLO: <span className="text-ink2">{stack.targetSlo}</span> · Workload:{' '}
-            <span className="text-ink2">{stack.workloadProfile}</span>
-          </p>
-          <div className="mt-3 space-y-2">
-            {stack.layers.map((layer) => (
-              <div key={layer.layer} className="rounded border border-line/70 bg-panel2 p-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-semibold text-ink">{layer.layer}</span>
-                  <div className="flex flex-wrap gap-1">
-                    {layer.skillIds.map((id) => {
-                      const sk = skillById.get(id);
-                      return sk ? (
-                        <button
-                          tabIndex={0}
-                          key={id}
-                          type="button"
-                          onClick={() => onSelectSkill(id)}
-                          className="tech-related-chip"
-                        >
-                          {sk.name}
-                        </button>
-                      ) : null;
-                    })}
-                  </div>
-                </div>
-                <p className="mt-1 text-ink2">{layer.responsibility}</p>
-                <p className="mt-0.5 text-ink3">{layer.notes}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-        {mergedChecks.length > 0 ? (
-          <div className="rounded-lg border border-line bg-panel p-3.5 text-xs">
-            <p className="font-semibold text-ink">
-              Pre-Launch Stack Readiness Audit ({completedCount}/{mergedChecks.length} verified)
-            </p>
-            <div className="mt-2 space-y-1.5">
-              {mergedChecks.map((check) => (
-                <label key={check.key} className="flex items-start gap-2 text-ink2">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(checkedItems[check.key])}
-                    onChange={() =>
-                      setCheckedItems((prev) => ({ ...prev, [check.key]: !prev[check.key] }))
-                    }
-                    className="mt-0.5"
-                  />
-                  <span>
-                    <strong className="text-ink">[{check.skillName}]</strong> {check.item}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        ) : null}
-      </div>
+      <TechStackPanel
+        skillById={skillById}
+        onSelectSkill={onSelectSkill}
+        stackId={stackId}
+        setStackId={setStackId}
+        checkedItems={checkedItems}
+        setCheckedItems={setCheckedItems}
+      />
     );
   }
 

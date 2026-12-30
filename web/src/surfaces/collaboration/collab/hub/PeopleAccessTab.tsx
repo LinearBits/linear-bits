@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   CompassIcon,
   EyeIcon,
@@ -80,7 +80,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
   const hostFrameFollow = Boolean(runtime?.hostFrameFollow);
   const boardShare: BoardShareSettings = {
     ...DEFAULT_SHARE,
-    ...(runtime?.boardShare ?? {}),
+    ...runtime?.boardShare,
     hiddenTools: runtime?.boardShare?.hiddenTools ?? [],
   };
   const interview = collab.session.interview ?? { hideHints: true, hideSolutions: true };
@@ -90,7 +90,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
       ...prev,
       boardShare: {
         ...DEFAULT_SHARE,
-        ...(prev.boardShare ?? {}),
+        ...prev.boardShare,
         ...patch,
       },
     }));
@@ -106,12 +106,30 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
   const selfId = collab.self?.id;
   const [lockError, setLockError] = useState<string | null>(null);
   const [lockBusy, setLockBusy] = useState(false);
+  const [query, setQuery] = useState('');
+  const [elsewhereOnly, setElsewhereOnly] = useState(false);
+  useEffect(() => {
+    setQuery('');
+    setElsewhereOnly(false);
+  }, [collab.room, selfId]);
   const others = summaryPeers.filter((p) => !p.isSelf);
   const selfSummoning =
     Boolean(selfId && peers.find((p) => p.id === selfId)?.summoning) || hostFollow;
   const currentUrl =
     surface?.url ??
     (typeof window !== 'undefined' ? `${window.location.pathname}${window.location.search}` : '/');
+  const search = query.trim().toLowerCase();
+  const visiblePeers = summaryPeers.filter((peer) => {
+    if (elsewhereOnly && (!peer.location || peer.location.url === currentUrl)) return false;
+    return (
+      !search ||
+      [peer.name, peer.role, peer.location?.title].some((field) =>
+        field?.toLowerCase().includes(search),
+      )
+    );
+  });
+  const followed = others.find((peer) => peer.id === followId);
+  const forcedFollow = Boolean(summonedBy && !collab.isHost);
 
   const toggleLock = async () => {
     const next = !locked;
@@ -154,21 +172,33 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
               tabIndex={0}
               type="button"
               className="collab-hub__btn-ghost"
-              data-active={hostFollow || selfSummoning}
-              aria-pressed={hostFollow || selfSummoning}
-              disabled={others.length === 0 && !hostFollow}
+              data-active={selfSummoning}
+              aria-pressed={selfSummoning}
+              disabled={others.length === 0 && !selfSummoning}
               onClick={() => {
-                const next = !hostFollow;
+                const next = !selfSummoning;
                 collab.setHostFollow(next);
                 collab.broadcastSummon?.(next);
               }}
             >
               <UsersIcon size={13} aria-hidden />
-              {hostFollow ? 'Release follow me' : 'Pull everyone to me'}
+              {selfSummoning ? 'Release follow me' : 'Pull everyone to me'}
             </button>
           ) : null}
         </div>
 
+        {followed && !forcedFollow ? (
+          <div className="collab-hub__section-head">
+            <span className="min-w-0 truncate text-xs text-ink">Following {followed.name}</span>
+            <button
+              type="button"
+              className="collab-hub__btn-ghost"
+              onClick={() => setFollowId(null)}
+            >
+              Stop following
+            </button>
+          </div>
+        ) : null}
         {summaryPeers.length === 0 ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-dashed border-edge bg-surface-75 px-3 py-3 text-xs text-ink3">
             <span>
@@ -189,7 +219,33 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
           </div>
         ) : (
           <div className="flex flex-col gap-1.5">
-            {summaryPeers.map((peer) => {
+            {summaryPeers.length > 1 ? (
+              <div className="collab-hub__row">
+                <input
+                  type="search"
+                  aria-label="Search participants"
+                  placeholder="Name, role or page"
+                  className="collab-hub__input flex-1"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                />
+                <button
+                  type="button"
+                  aria-pressed={elsewhereOnly}
+                  data-active={elsewhereOnly}
+                  className="collab-hub__btn-ghost"
+                  onClick={() => setElsewhereOnly(!elsewhereOnly)}
+                >
+                  Other pages
+                </button>
+              </div>
+            ) : null}
+            {visiblePeers.length === 0 ? (
+              <p role="status" className="m-0 py-2 text-xs text-ink3">
+                No matching participants.
+              </p>
+            ) : null}
+            {visiblePeers.map((peer) => {
               const isFollowing = followId === peer.id;
               const isElsewhere = Boolean(peer.location && peer.location.url !== currentUrl);
               return (
@@ -240,7 +296,7 @@ export function PeopleAccessTab({ onCloseHub }: { onCloseHub: () => void }) {
                         className="collab-hub__btn-ghost"
                         data-active={isFollowing}
                         aria-pressed={isFollowing}
-                        disabled={Boolean(summonedBy && !collab.isHost)}
+                        disabled={forcedFollow}
                         onClick={() => setFollowId(isFollowing ? null : peer.id)}
                       >
                         {isFollowing ? 'Following' : 'Follow'}

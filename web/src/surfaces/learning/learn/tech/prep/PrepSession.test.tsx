@@ -75,6 +75,29 @@ describe('PrepSession', () => {
     expect(screen.getByText('2 of 5')).toBeTruthy();
   });
 
+  it('pauses grading and restores deferred drafts without recording a grade', async () => {
+    const onGrade = vi.fn();
+    render(<Session run={reactSet} onGrade={onGrade} />);
+    const first = (await screen.findByRole('heading', { level: 3 })).textContent;
+    const draft = screen.getByRole('textbox', { name: 'Your answer (optional)' });
+    fireEvent.change(draft, { target: { value: 'My draft' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    fireEvent.keyDown(document.body, { key: ' ' });
+    fireEvent.keyDown(document.body, { key: '3' });
+    expect(onGrade).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Answer later' }));
+    expect(onGrade).not.toHaveBeenCalled();
+    expect(screen.getByText('1 of 5')).toBeTruthy();
+    for (let i = 0; i < 4; i++) {
+      fireEvent.keyDown(document.body, { key: ' ' });
+      fireEvent.keyDown(document.body, { key: '3' });
+    }
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(first);
+    expect(screen.getByDisplayValue('My draft')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Answer later' })).toBeNull();
+  });
+
   it('suggests a grade from the points ticked', async () => {
     render(<Session run={reactSet} />);
     await screen.findByRole('heading', { level: 3 });
@@ -109,6 +132,12 @@ describe('PrepSession', () => {
     expect(again.getByText(missed)).toBeTruthy();
     fireEvent.click(again.getByRole('button', { name: /^React: / }));
     expect(onOpenConcept).toHaveBeenCalledWith('react', expect.any(String));
+    fireEvent.click(screen.getByRole('button', { name: 'Practice missed questions' }));
+    expect(screen.getByRole('heading', { level: 3 }).textContent).toBe(missed);
+    expect(screen.getByText('1 of 1')).toBeTruthy();
+    fireEvent.keyDown(document.body, { key: ' ' });
+    fireEvent.keyDown(document.body, { key: '3' });
+    expect(screen.getByRole('heading', { name: 'You knew 1 of 1' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(onExit).toHaveBeenCalled();
   });

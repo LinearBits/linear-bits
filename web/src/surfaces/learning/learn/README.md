@@ -49,6 +49,17 @@ Use **List** on a problem to search your study lists by name or description. **I
 only the lists containing the current problem. The picker waits for each change to finish before
 accepting another.
 
+In Practice, search custom lists by name or description, sort by progress and show unfinished
+lists only. These filters apply to the shelf and leave each list's problem order intact.
+
+## Interview setup and code insights
+
+Use the arrow keys to choose daily practice minutes. The date field shows the countdown and flags
+invalid dates before saving. If a reminder fails to save, retry or continue without reminders.
+
+In **Analyze code**, expand the function or method list to see the full outline. Refresh after
+editing the code and use **Copy analysis** to copy the report without the source.
+
 ## Solution review
 
 After a passing run, compare the estimated time complexity with the published target and
@@ -96,6 +107,12 @@ practice and reference data for each topic.
   rest of the entry. `?concept=<id>` opens a guide at one concept.
 - **Interview prep** (`?mode=prep`) builds a session for a role, a resume or chosen topics, or runs
   the questions that are due. `?run=` holds the running session, so a reload keeps it.
+  Pause a session, use **Answer later** to move a draft to the end, or practice missed questions
+  from the results. In the question bank, combine search terms and move through results with the
+  arrow keys, Home and End. **Clear filters** restores the full list.
+- **Flashcards** support type filters, numeric grading shortcuts and a review of missed cards.
+  **Comparisons** let you filter dimensions, copy the visible rows and swap the two technologies.
+  **Stacks** track each checklist independently. Show remaining checks or reset the current stack.
 
 Every graded question is scheduled with FSRS, like problem reviews. `prep/useTopicReviews.ts` grades
 on the device first. For accounts that save, it then sends the grade to

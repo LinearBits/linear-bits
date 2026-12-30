@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
+import { formatJsonDisplay } from '@/lib/utils/formatJsonDisplay';
 import type { SampleInput } from '@/core/types';
 import { problemContentIdForItem } from '@/content/catalog';
 import { loadProblemBrief } from '@/content/loadProblemBrief';
@@ -41,6 +42,16 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
     (access.state === 'locked' && access.read === true);
   const practiceAllowed = access.state === 'open';
   const briefInputs = practiceAllowed ? inputs : EMPTY_BRIEF_INPUTS;
+  const sampleKey = useMemo(
+    () =>
+      briefInputs.map(({ id, label, hint, value }, index) => [
+        id,
+        label,
+        hint,
+        index < 2 ? formatJsonDisplay(value) : null,
+      ]),
+    [briefInputs],
+  );
   const cacheEpoch = useSyncExternalStore(
     (listener) => subscribeContentBodyCacheEpoch(listener, runtime),
     () => getContentBodyCacheEpoch(runtime),
@@ -54,7 +65,7 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
     () =>
       canQuery
         ? accountQuery<ProblemBrief | null>(
-            ['learning', 'problem-brief', item.id, practiceAllowed, cacheEpoch, briefInputs.length],
+            ['learning', 'problem-brief', item.id, practiceAllowed, cacheEpoch, sampleKey],
             () =>
               loadProblemBrief(
                 item,
@@ -66,7 +77,7 @@ export function useProblemBrief(item: Item, inputs: readonly SampleInput[], enab
             { staleTime: Infinity },
           )
         : null,
-    [briefInputs, cacheEpoch, canQuery, item, practiceAllowed, runtime],
+    [briefInputs, cacheEpoch, canQuery, item, practiceAllowed, runtime, sampleKey],
   );
   const { data } = useAccountQuery(query);
   const lastLoadedRef = useRef<{

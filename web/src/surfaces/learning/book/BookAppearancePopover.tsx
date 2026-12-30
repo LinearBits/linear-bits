@@ -6,9 +6,11 @@ import {
   BOOK_THEMES,
   BOOK_TYPE_MAX,
   BOOK_TYPE_MIN,
+  DEFAULT_BOOK_APPEARANCE,
   type BookTheme,
   useBookAppearancePrefs,
 } from '@/store/user-prefs/bookAppearancePrefs';
+import { BOOK_TYPE_SCALE } from './BookSpreadShell';
 
 const THEME_META: Record<BookTheme, { label: string; swatch: string; ink: string; ring: string }> =
   {
@@ -58,6 +60,8 @@ export function BookAppearancePopover({ className }: { className?: string }) {
 
   const atMin = prefs.typeSize <= BOOK_TYPE_MIN;
   const atMax = prefs.typeSize >= BOOK_TYPE_MAX;
+  const sample = THEME_META[prefs.theme];
+  const scale = BOOK_TYPE_SCALE[prefs.typeSize] ?? 1;
 
   useEffect(() => {
     if (!open) {
@@ -196,21 +200,16 @@ export function BookAppearancePopover({ className }: { className?: string }) {
                   A
                 </span>
               </button>
-              <div
-                className="problem-book-appearance-popover__type-track relative h-1.5 min-w-0 flex-1 rounded-full bg-edge"
-                role="meter"
+              <input
+                type="range"
+                className="min-w-0 flex-1 accent-accent"
                 aria-label="Text size"
-                aria-valuemin={BOOK_TYPE_MIN}
-                aria-valuemax={BOOK_TYPE_MAX}
-                aria-valuenow={prefs.typeSize}
-              >
-                <span
-                  className="absolute inset-y-0 left-0 rounded-full bg-accent"
-                  style={{
-                    width: `${(prefs.typeSize / BOOK_TYPE_MAX) * 100}%`,
-                  }}
-                />
-              </div>
+                aria-valuetext={`${Math.round(scale * 100)}%`}
+                min={BOOK_TYPE_MIN}
+                max={BOOK_TYPE_MAX}
+                value={prefs.typeSize}
+                onChange={(event) => setPrefs({ typeSize: event.target.valueAsNumber })}
+              />
               <button
                 tabIndex={atMax ? -1 : 0}
                 type="button"
@@ -228,6 +227,31 @@ export function BookAppearancePopover({ className }: { className?: string }) {
                 </span>
               </button>
             </div>
+            <p
+              className="mt-3 rounded-md p-2 text-center"
+              style={{
+                color: sample.ink,
+                background: sample.swatch,
+                fontSize: `${0.875 * scale}rem`,
+              }}
+            >
+              Reading preview
+            </p>
+            <button
+              type="button"
+              tabIndex={0}
+              className="mt-2 w-full rounded-md p-2 text-sm text-ink2 hover:bg-panel2 disabled:opacity-50"
+              disabled={
+                prefs.theme === DEFAULT_BOOK_APPEARANCE.theme &&
+                prefs.typeSize === DEFAULT_BOOK_APPEARANCE.typeSize
+              }
+              onClick={() => {
+                setPrefs(DEFAULT_BOOK_APPEARANCE);
+                themeButtonsRef.current[DEFAULT_BOOK_APPEARANCE.theme]?.focus();
+              }}
+            >
+              Reset appearance
+            </button>
           </div>,
           document.body,
         )}

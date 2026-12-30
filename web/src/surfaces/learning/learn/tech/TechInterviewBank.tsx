@@ -91,7 +91,7 @@ export function TechInterviewBank({
   const skillSet = useMemo(() => new Set(skillFilter), [skillFilter]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
     return allQuestions.filter((item) => {
       if (skillSet.size > 0 && !skillSet.has(item.skill.id)) return false;
       if (difficulty !== 'all' && item.difficulty !== difficulty) return false;
@@ -101,14 +101,30 @@ export function TechInterviewBank({
       if (status === 'practiced' && !practiced) return false;
       if (status === 'unpracticed' && practiced) return false;
       if (status === 'resume' && !resumeMatches.has(item.skill.id)) return false;
-      if (q) {
+      if (terms.length) {
         const hay =
           `${item.skill.name} ${item.skill.id} ${item.question} ${item.conciseAnswer} ${item.kind}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+        if (!terms.every((term) => hay.includes(term))) return false;
       }
       return true;
     });
   }, [allQuestions, skillSet, difficulty, kind, source, status, query, controller, resumeMatches]);
+
+  const resetFilters = () => {
+    setQuery('');
+    setDifficulty('all');
+    setKind('all');
+    setSource('all');
+    setStatus('all');
+    setSkillFilter([]);
+  };
+  const hasFilters =
+    query ||
+    difficulty !== 'all' ||
+    kind !== 'all' ||
+    source !== 'all' ||
+    status !== 'all' ||
+    skillFilter.length > 0;
 
   const active = filtered.find((f) => f.id === selectedKey) ?? filtered[0] ?? null;
   const activeIndex = active ? filtered.indexOf(active) : 0;
@@ -116,9 +132,9 @@ export function TechInterviewBank({
   const listRef = useRef<HTMLDivElement>(null);
   const revealRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    listRef.current
-      ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView?.({ block: 'nearest' });
+    const row = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (listRef.current?.contains(document.activeElement)) row?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: 'nearest' });
   }, [active?.id]);
 
   useEffect(() => {
@@ -129,7 +145,23 @@ export function TechInterviewBank({
       if (document.querySelector('[aria-modal="true"]')) return;
       if (!active || filtered.length === 0) return;
       const idx = filtered.findIndex((x) => x.id === active.id);
-      if (event.key === 'j' || event.key === 'J') {
+      if (
+        event.target instanceof HTMLElement &&
+        listRef.current?.contains(event.target) &&
+        ['Home', 'End', 'ArrowDown', 'ArrowUp'].includes(event.key)
+      ) {
+        event.preventDefault();
+        const index =
+          event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? filtered.length - 1
+              : Math.max(
+                  0,
+                  Math.min(filtered.length - 1, idx + (event.key === 'ArrowDown' ? 1 : -1)),
+                );
+        setSelectedKey(filtered[index]!.id);
+      } else if (event.key === 'j' || event.key === 'J') {
         event.preventDefault();
         const next = filtered[Math.min(filtered.length - 1, idx + 1)];
         if (next) setSelectedKey(next.id);
@@ -325,6 +357,11 @@ export function TechInterviewBank({
                 <XIcon className="h-3 w-3" aria-hidden />
               </button>
             ) : null}
+            {hasFilters ? (
+              <button type="button" className="tech-chip-btn" onClick={resetFilters}>
+                Clear filters
+              </button>
+            ) : null}
           </div>
 
           <div className="tech-iq-workbench">
@@ -345,7 +382,7 @@ export function TechInterviewBank({
                   const onResume = resumeMatches.has(item.skill.id);
                   return (
                     <button
-                      tabIndex={0}
+                      tabIndex={selected ? 0 : -1}
                       key={item.id}
                       type="button"
                       role="option"

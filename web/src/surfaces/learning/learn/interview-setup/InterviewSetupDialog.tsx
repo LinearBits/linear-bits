@@ -4,6 +4,7 @@ import { INTERVIEW_COMPANIES } from '@/content/interviewCompanies';
 import { track } from '@/lib/analytics/track';
 import { useBodyScrollLock } from '@/lib/utils/useBodyScrollLock';
 import { useFocusTrap } from '@/lib/utils/useFocusTrap';
+import { rovingKeyDown } from '@/lib/utils/rovingFocus';
 import {
   getLearningReminderPreferences,
   putLearningReminderPreferences,
@@ -18,12 +19,14 @@ import {
   type WhenId,
 } from '@/surfaces/account/onboarding/onboardingState';
 import {
+  daysUntilInterview,
   learningProfileWithEdit,
   normalizeLearningProfile,
   type LearningProfile,
 } from '@/surfaces/learning/learn/dashboard/learningInsights';
 import { saveLearnProfile, useDeviceLearnProfile } from '@/store/persistence/learnProfile';
-import { markInterviewSetupSkipped } from './interviewSetup';
+import { interviewCountdown } from '../dashboard/interviewCountdown';
+import { formatInterviewDay, markInterviewSetupSkipped } from './interviewSetup';
 import type { InterviewSetupRequest } from './interviewSetupStore';
 import './interview-setup-dialog.css';
 
@@ -58,12 +61,17 @@ export function InterviewSetupDialog({
   const [whenEdit, setWhen] = useState<WhenId | null>(null);
   const companyId = companyEdit ?? profile.targetCompanyId;
   const interviewDate = dateEdit ?? profile.interviewDate;
+  const validDate = !interviewDate || formatInterviewDay(interviewDate) !== null;
+  const countdown = validDate
+    ? interviewCountdown(daysUntilInterview(interviewDate), 'sentence')
+    : 'Choose a valid date';
   const when: WhenId | '' = whenEdit ?? whenForMinutes(profile.dailyMinutes);
   const [remind, setRemind] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const skip = () => {
+    if (busy) return;
     markInterviewSetupSkipped(userId);
     onClose(true);
   };
@@ -83,7 +91,8 @@ export function InterviewSetupDialog({
     };
   }, []);
 
-  const save = async () => {
+  const save = async (enableReminders = remind) => {
+    if (busy || !validDate) return;
     setBusy(true);
     setError(null);
     const load = whenEdit ? WHEN_OPTIONS.find((option) => option.id === whenEdit) : undefined;
@@ -99,18 +108,24 @@ export function InterviewSetupDialog({
       edit.prepWindow = load.id;
     }
     saveLearnProfile(learningProfileWithEdit(stored.profile, edit));
-    if (remind && remindersAvailable) {
+    if (enableReminders && remindersAvailable) {
       let timezone = 'UTC';
       try {
         timezone = Intl.DateTimeFormat().resolvedOptions().timeZone?.trim() || 'UTC';
       } catch {
         // Fall back to UTC when the runtime cannot say.
       }
-      const current = await getLearningReminderPreferences();
-      const res = current.ok
-        ? await putLearningReminderPreferences(reminderOptInPreferences(current.data, timezone))
-        : current;
-      if (!res.ok) {
+      try {
+        const current = await getLearningReminderPreferences();
+        const res = current.ok
+          ? await putLearningReminderPreferences(reminderOptInPreferences(current.data, timezone))
+          : current;
+        if (!res.ok) {
+          setError('Could not turn on review reminders.');
+          setBusy(false);
+          return;
+        }
+      } catch {
         setError('Could not turn on review reminders.');
         setBusy(false);
         return;
@@ -128,6 +143,7 @@ export function InterviewSetupDialog({
         tabIndex={0}
         type="button"
         className="interview-setup-dialog__backdrop"
+        disabled={busy}
         aria-label="Skip interview setup"
         onClick={skip}
       />
@@ -136,6 +152,7 @@ export function InterviewSetupDialog({
         className="interview-setup-dialog__panel"
         role="dialog"
         aria-modal="true"
+        aria-busy={busy}
         aria-labelledby={titleId}
       >
         <header className="interview-setup-dialog__header">
@@ -152,6 +169,7 @@ export function InterviewSetupDialog({
             tabIndex={0}
             type="button"
             className="interview-setup-dialog__close"
+            disabled={busy}
             aria-label="Close"
             onClick={skip}
           >
@@ -162,7 +180,11 @@ export function InterviewSetupDialog({
         <div className="interview-setup-dialog__body">
           <label>
             Target company
-            <select value={companyId} onChange={(event) => setCompanyId(event.target.value)}>
+            <select
+              disabled={busy}
+              value={companyId}
+              onChange={(event) => setCompanyId(event.target.value)}
+            >
               <option value="">Not sure yet</option>
               {INTERVIEW_COMPANIES.map((company) => (
                 <option key={company.id} value={company.id}>
@@ -175,22 +197,31 @@ export function InterviewSetupDialog({
             Interview date
             <input
               type="date"
+              disabled={busy}
+              aria-invalid={!validDate}
               value={interviewDate}
               onChange={(event) => setInterviewDate(event.target.value)}
             />
           </label>
+          {interviewDate ? (
+            <p className="text-xs text-ink3" role="status">
+              {countdown}
+            </p>
+          ) : null}
           <fieldset className="interview-setup-dialog__minutes">
             <legend>Daily minutes</legend>
             <div
               className="interview-setup-dialog__chips"
               role="radiogroup"
               aria-label="Daily minutes"
+              onKeyDown={(event) => rovingKeyDown(event, '[role="radio"]')}
             >
               {WHEN_OPTIONS.map((option) => {
                 const selected = when === option.id;
                 return (
                   <button
-                    tabIndex={0}
+                    tabIndex={selected || (!when && option === WHEN_OPTIONS[0]) ? 0 : -1}
+                    disabled={busy}
                     key={option.id}
                     type="button"
                     role="radio"
@@ -210,6 +241,7 @@ export function InterviewSetupDialog({
             <label className="interview-setup-dialog__remind">
               <input
                 type="checkbox"
+                disabled={busy}
                 checked={remind}
                 onChange={(event) => setRemind(event.target.checked)}
               />
@@ -222,9 +254,19 @@ export function InterviewSetupDialog({
             <p className="interview-setup-dialog__sync">Saved on this device.</p>
           )}
           {error ? (
-            <p className="interview-setup-dialog__error" role="alert">
-              {error}
-            </p>
+            <div>
+              <p className="interview-setup-dialog__error" role="alert">
+                {error}
+              </p>
+              <button
+                type="button"
+                className="text-xs text-accent"
+                disabled={busy}
+                onClick={() => void save(false)}
+              >
+                Continue without reminders
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -233,15 +275,16 @@ export function InterviewSetupDialog({
             tabIndex={0}
             type="button"
             className="interview-setup-dialog__skip"
+            disabled={busy}
             onClick={skip}
           >
             Skip for now
           </button>
           <button
-            tabIndex={busy ? -1 : 0}
+            tabIndex={busy || !validDate ? -1 : 0}
             type="button"
             className="interview-setup-dialog__save"
-            disabled={busy}
+            disabled={busy || !validDate}
             onClick={() => void save()}
           >
             <Building2Icon aria-hidden />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronRightIcon, ListChecksIcon, TerminalIcon } from 'lucide-react';
+import { CopyButton } from '@linearbits/sdk/ui';
 import { useHub } from '../model/HubProvider';
 import { useHubPref } from '../model/useHubPref';
 import { countOf, formatClock, formatCount, formatStamp } from '../model/format';
@@ -35,8 +36,18 @@ export function ConsolePanel() {
   const logRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
   const [filter, setFilter] = useHubPref<ActivityFilter>('console.filter', 'all', FILTERS);
+  const [follow, setFollow] = useHubPref('console.follow', true);
+  const [query, setQuery] = useState('');
   const issues = useMemo(() => activity.filter(isIssue), [activity]);
-  const shown = filter === 'issues' ? issues : activity;
+  const events = filter === 'issues' ? issues : activity;
+  const needle = query.trim().toLowerCase();
+  const shown = needle
+    ? events.filter((entry) =>
+        [entry.msg, entry.detail, entry.level].some((field) =>
+          field?.toLowerCase().includes(needle),
+        ),
+      )
+    : events;
 
   // Key on the newest entry id, not length — the log is capped at 50 so length
   // stops changing while events keep arriving. Scroll the log itself:
@@ -44,8 +55,8 @@ export function ConsolePanel() {
   const lastId = shown[shown.length - 1]?.id;
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
-  }, [lastId]);
+    if (log && follow) log.scrollTop = log.scrollHeight;
+  }, [lastId, follow]);
 
   if (!activity.length) {
     return (
@@ -71,7 +82,8 @@ export function ConsolePanel() {
       <PanelToolbar
         label="Activity controls"
         start={
-          <span className="text-[11px] tabular-nums text-ink3">
+          <span className="text-[11px] tabular-nums text-ink3" aria-live="polite">
+            {needle ? `${shown.length} of ` : null}
             {countOf(activity.length, 'event')}
           </span>
         }
@@ -84,13 +96,61 @@ export function ConsolePanel() {
           />
         }
       />
+      <PanelToolbar
+        label="Search and follow activity"
+        start={
+          <input
+            type="search"
+            className={cn(
+              FOCUS_RING,
+              'h-8 w-full min-w-0 rounded-lg border border-edge bg-panel px-2 text-xs text-ink',
+            )}
+            aria-label="Search activity"
+            placeholder="Search activity…"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        }
+        end={
+          <>
+            <Button size="xs" aria-pressed={follow} onClick={() => setFollow(!follow)}>
+              Follow latest
+            </Button>
+            {shown.length > 0 ? (
+              <CopyButton
+                iconOnly
+                copyLabel="Copy visible activity"
+                text={shown
+                  .map((entry) =>
+                    [`${formatStamp(entry.time)} [${entry.level}] ${entry.msg}`, entry.detail]
+                      .filter(Boolean)
+                      .join('\n'),
+                  )
+                  .join('\n\n')}
+              />
+            ) : null}
+          </>
+        }
+      />
       {shown.length === 0 ? (
         <EmptyState
           icon={ListChecksIcon}
-          title="No warnings or failures"
-          hint="Every save and rebuild so far went through."
+          title={needle ? 'No matching events' : 'No warnings or failures'}
+          hint={
+            needle
+              ? 'Try another search or show all events.'
+              : 'Every save and rebuild so far went through.'
+          }
         >
-          <Button size="sm" variant="outline" onClick={() => setFilter('all')} className="mt-1">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              setQuery('');
+              setFilter('all');
+            }}
+            className="mt-1"
+          >
             Show all events
           </Button>
         </EmptyState>
@@ -101,7 +161,8 @@ export function ConsolePanel() {
         >
           {shown.map((e) => (
             <div key={e.id}>
-              <button tabIndex={!e.detail ? -1 : 0}
+              <button
+                tabIndex={!e.detail ? -1 : 0}
                 type="button"
                 disabled={!e.detail}
                 aria-expanded={e.detail ? expanded === e.id : undefined}

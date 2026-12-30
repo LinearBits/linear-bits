@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { StreakBadgePage } from './StreakBadgePage';
 
 describe('StreakBadgePage', () => {
@@ -56,6 +56,53 @@ describe('StreakBadgePage', () => {
     expect(revokeObjectURL).not.toHaveBeenCalled();
     click.mockRestore();
     vi.useRealTimers();
+  });
+
+  it('ignores a delayed clipboard result after a badge edit', async () => {
+    let finish: () => void = () => {};
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockImplementationOnce(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    try {
+      render(<StreakBadgePage />);
+      fireEvent.click(screen.getByRole('button', { name: /copy markdown badge/i }));
+      fireEvent.change(screen.getByLabelText(/github handle/i), { target: { value: 'ada' } });
+      await act(async () => finish());
+      expect(screen.queryByText('Copied')).toBeNull();
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it('copies HTML, clears stale feedback after an edit and permits a manual copy on failure', async () => {
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValueOnce(undefined);
+    try {
+      render(<StreakBadgePage />);
+      fireEvent.click(screen.getByRole('button', { name: 'HTML' }));
+      const snippet = screen.getByRole('textbox', {
+        name: 'Badge embed code',
+      }) as HTMLTextAreaElement;
+      expect(snippet.value).toContain('<img src="./linearbits-streak.svg"');
+      expect(snippet.value).toContain('not verified by LinearBits');
+      const copy = screen.getByRole('button', { name: 'Copy html badge' });
+      fireEvent.click(copy);
+      expect(await screen.findByText('Copied')).toBeTruthy();
+      expect(writeText).toHaveBeenCalledWith(snippet.value);
+      fireEvent.change(screen.getByLabelText(/github handle/i), { target: { value: 'ada' } });
+      expect(screen.queryByText('Copied')).toBeNull();
+      writeText.mockRejectedValueOnce(new Error('Clipboard denied'));
+      fireEvent.click(copy);
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(snippet.selectionEnd).toBe(snippet.value.length);
+      fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
+      expect(snippet.value).toContain('[![');
+      expect(screen.queryByRole('alert')).toBeNull();
+    } finally {
+      writeText.mockRestore();
+    }
   });
 
   it('copies markdown snippet to clipboard', async () => {

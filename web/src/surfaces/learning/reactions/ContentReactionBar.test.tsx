@@ -167,6 +167,38 @@ describe('ContentReactionBar', () => {
     expect(solid().querySelector('.content-reaction-bar__count')?.textContent).toBe('1');
   });
 
+  it('blocks overlapping votes, restores the previous count on failure and retries the original vote', async () => {
+    reactionGate.signedIn = true;
+    reactionGate.setContentReaction
+      .mockResolvedValueOnce({ ok: false, status: 503 })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        data: {
+          counts: { 'locks-in': 1, 'over-the-top': 0, 'hard-to-picture': 0 },
+          mine: 'locks-in',
+        },
+      });
+    render(<ContentReactionBar entityType="game" entityId="retry-game" label="React" />);
+    const vote = screen.getByRole('button', { name: /Clicks & Solid/i });
+    fireEvent.click(vote);
+    expect(vote.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Saving reaction…')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Over the Top/i }));
+    await screen.findByRole('alert');
+    expect(reactionGate.setContentReaction).toHaveBeenCalledTimes(1);
+    expect(vote.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await act(async () => {});
+    expect(reactionGate.setContentReaction).toHaveBeenLastCalledWith(
+      'game',
+      'retry-game',
+      'locks-in',
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(vote.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('does not carry an in-flight reaction onto the next entity the bar shows', () => {
     reactionGate.signedIn = true;
     reactionGate.setContentReaction.mockReturnValue(new Promise(() => {}));

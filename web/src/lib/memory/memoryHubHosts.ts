@@ -64,6 +64,7 @@ interface PalaceWorldStageProps {
 }
 
 type BibleModule = { default: ComponentType<MemoryLanguageBiblePageProps> };
+type PatternVerseModule = { default: ComponentType };
 type GrammarDrawerModule = { default: ComponentType<GrammarSpecDrawerProps> };
 type RoomsModule = { default: ComponentType<MemoryRoomsContentProps> };
 type CityStageModule = {
@@ -78,12 +79,14 @@ type PalaceStageModule = {
 
 const hostLoaders: {
   bible: (() => Promise<BibleModule>) | null;
+  patternVerse: (() => Promise<PatternVerseModule>) | null;
   grammarDrawer: (() => Promise<GrammarDrawerModule>) | null;
   rooms: (() => Promise<RoomsModule>) | null;
   cityStage: (() => Promise<CityStageModule>) | null;
   palaceStage: (() => Promise<PalaceStageModule>) | null;
 } = {
   bible: null,
+  patternVerse: null,
   grammarDrawer: null,
   rooms: null,
   cityStage: null,
@@ -92,12 +95,14 @@ const hostLoaders: {
 
 export function registerMemoryHubHosts(hosts: {
   bible: () => Promise<BibleModule>;
+  patternVerse: () => Promise<PatternVerseModule>;
   grammarDrawer: () => Promise<GrammarDrawerModule>;
   rooms: () => Promise<RoomsModule>;
   cityStage: () => Promise<CityStageModule>;
   palaceStage: () => Promise<PalaceStageModule>;
 }): void {
   hostLoaders.bible = hosts.bible;
+  hostLoaders.patternVerse = hosts.patternVerse;
   hostLoaders.grammarDrawer = hosts.grammarDrawer;
   hostLoaders.rooms = hosts.rooms;
   hostLoaders.cityStage = hosts.cityStage;
@@ -109,6 +114,13 @@ export function loadMemoryHubBible(): Promise<BibleModule> {
     return Promise.reject(new Error('Memory Language bible host is not registered'));
   }
   return hostLoaders.bible();
+}
+
+export function loadMemoryHubPatternVerse(): Promise<PatternVerseModule> {
+  if (!hostLoaders.patternVerse) {
+    return Promise.reject(new Error('Pattern Verse host is not registered'));
+  }
+  return hostLoaders.patternVerse();
 }
 
 export function loadMemoryHubGrammarDrawer(): Promise<GrammarDrawerModule> {

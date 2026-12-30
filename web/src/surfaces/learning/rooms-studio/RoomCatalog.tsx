@@ -46,6 +46,13 @@ export function RoomCatalog({
   const filtered = onlyFloor && !isQuest;
   const visible = filtered ? rooms.filter((entry) => entry.floorId === floorId) : rooms;
   const choices = visible.filter((entry) => entry.id !== room.id);
+  const matchIndex = visible.findIndex((entry) => entry.id === room.id);
+  const stepMatch = (direction: -1 | 1) => {
+    const index =
+      matchIndex < 0 ? (direction === 1 ? 0 : visible.length - 1) : matchIndex + direction;
+    const target = visible[index];
+    if (target) onMapSelect(target);
+  };
   const roomListRef = useRef<HTMLDivElement>(null);
   useAlignOnResize(() => {
     const list = roomListRef.current;
@@ -131,6 +138,7 @@ export function RoomCatalog({
             >
               {visible.length} of {palace.rooms.length}
               <span className="rooms-studio__sr"> {plural(palace.rooms.length, 'room')}</span>
+              {matchIndex >= 0 ? ` · Match ${matchIndex + 1} of ${visible.length}` : null}
             </span>
           ) : null}
           <div className="flex w-full flex-wrap gap-1">
@@ -148,6 +156,23 @@ export function RoomCatalog({
               Random room
             </Btn>
           </div>
+          {(query.trim() || filtered) && visible.length > 0 ? (
+            <div className="flex w-full flex-wrap gap-1">
+              <Btn variant="ghost" disabled={matchIndex === 0} onClick={() => stepMatch(-1)}>
+                Previous match
+              </Btn>
+              <Btn
+                variant="ghost"
+                disabled={matchIndex === visible.length - 1}
+                onClick={() => stepMatch(1)}
+              >
+                Next match
+              </Btn>
+              <Btn variant="ghost" onClick={clearSearch}>
+                Clear filters
+              </Btn>
+            </div>
+          ) : null}
         </div>
       ) : null}
       {visible.length ? (

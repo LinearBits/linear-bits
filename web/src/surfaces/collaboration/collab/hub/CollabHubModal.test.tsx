@@ -3,6 +3,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { defaultInterviewRuntime } from '@/lib/session';
 import { IDLE_COLLAB_SUMMARY, useCollabBridgeStore } from '@/store/collab';
 import {
   CanvasCollabContext,
@@ -112,6 +113,27 @@ function makeCollab(overrides: Partial<CanvasCollabApi> = {}): CanvasCollabApi {
   };
 }
 
+function renderHub(collab: CanvasCollabApi, overrides: Partial<CanvasPresenceApi> = {}) {
+  const presence: CanvasPresenceApi = {
+    peers: [],
+    pings: [],
+    followId: null,
+    setFollowId: vi.fn(),
+    broadcastPing: vi.fn(),
+    ...overrides,
+  };
+  render(
+    <CanvasCollabContext.Provider value={collab}>
+      <CanvasPresenceContext.Provider value={presence}>
+        <CanvasHostActivityContext.Provider value={{ hostCandidateActivity: [] }}>
+          <CollabHubModal />
+        </CanvasHostActivityContext.Provider>
+      </CanvasPresenceContext.Provider>
+    </CanvasCollabContext.Provider>,
+  );
+  return presence;
+}
+
 describe('CollabHubModal', () => {
   beforeEach(() => {
     useCollabBridgeStore.setState({
@@ -163,23 +185,7 @@ describe('CollabHubModal', () => {
         selfAuthorKey: 'p1',
       },
     });
-    const presence: CanvasPresenceApi = {
-      peers: [],
-      pings: [],
-      followId: null,
-      setFollowId: vi.fn(),
-      broadcastPing: vi.fn(),
-    };
-
-    render(
-      <CanvasCollabContext.Provider value={collab}>
-        <CanvasPresenceContext.Provider value={presence}>
-          <CanvasHostActivityContext.Provider value={{ hostCandidateActivity: [] }}>
-            <CollabHubModal />
-          </CanvasHostActivityContext.Provider>
-        </CanvasPresenceContext.Provider>
-      </CanvasCollabContext.Provider>,
-    );
+    renderHub(collab);
 
     expect(screen.getByText('Collaboration')).toBeTruthy();
 
@@ -210,5 +216,107 @@ describe('CollabHubModal', () => {
 
     fireEvent.click(screen.getByRole('tab', { name: /Toolkit & saved/ }));
     expect(screen.getByTestId('saved-canvases-stub')).toBeTruthy();
+  });
+
+  it('filters chat by author or message and clears search after sending', () => {
+    const collab = makeCollab();
+    const comms = collab.comms!;
+    comms.messages = [
+      { id: 'a', name: 'Ada', text: 'Hello', authorKey: 'p2', fromId: 'p2', at: 1000 },
+      { id: 'b', name: 'Host', text: 'Welcome', authorKey: 'p1', fromId: 'p1', at: 2000 },
+    ];
+    renderHub(collab);
+    fireEvent.click(screen.getByRole('tab', { name: /Chat & feed/ }));
+    const search = screen.getByLabelText('Search room chat');
+    fireEvent.change(search, { target: { value: 'ADA' } });
+    expect(screen.queryByText('Welcome')).toBeNull();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'welcome' } });
+    expect(screen.queryByText('Hello')).toBeNull();
+    const draft = screen.getByLabelText('Message room');
+    fireEvent.change(draft, { target: { value: 'Hi' } });
+    expect(screen.getByText('2 / 240 characters')).toBeTruthy();
+    fireEvent.keyDown(draft, { key: 'Enter' });
+    expect(comms.sendChat).toHaveBeenCalledWith('Hi');
+    expect(screen.getByText('Hello')).toBeTruthy();
+  });
+
+  it('finds reply authors and orders threads by the most recent reply', () => {
+    const collab = makeCollab();
+    collab.comments.push({
+      ...collab.comments[0]!,
+      id: 'c2',
+      text: 'Second thread',
+      authorId: 'p2',
+      authorName: 'Ada',
+      at: 2,
+      replies: [{ id: 'r1', text: 'Yes', authorId: 'p1', authorName: 'Host', at: 3 }],
+    });
+    renderHub(collab);
+    fireEvent.click(screen.getByRole('tab', { name: /Comments/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'My threads' }));
+    fireEvent.change(screen.getByLabelText('Search comments and replies'), {
+      target: { value: 'host' },
+    });
+    expect(screen.getByText('2 threads')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Sort threads'), { target: { value: 'recent' } });
+    expect(
+      screen.getAllByLabelText('Reply to comment')[0]?.closest('.collab-hub__card')?.textContent,
+    ).toContain('Second thread');
+  });
+
+  it('filters participants by page and lets a follower stop even when the peer is filtered out', () => {
+    const { summary } = useCollabBridgeStore.getState();
+    const peers = summary.peers.map((peer) =>
+      peer.isSelf
+        ? peer
+        : {
+            ...peer,
+            location: { url: '/learn/dojo', title: 'Dojo', surface: 'dojo', at: 1 },
+          },
+    );
+    useCollabBridgeStore.setState({ summary: { ...summary, peers } });
+    const presence = renderHub(makeCollab(), { followId: 'p2' });
+    fireEvent.click(screen.getByRole('tab', { name: /People & access/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Other pages' }));
+    expect(screen.queryByText('Host (you)')).toBeNull();
+    expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Search participants'), { target: { value: 'host' } });
+    expect(screen.queryByText('Ada Lovelace')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop following' }));
+    expect(presence.setFollowId).toHaveBeenCalledWith(null);
+  });
+
+  it('extracts the room code from an invite but refuses to discard interview credentials', () => {
+    const collab = makeCollab({ isCollaborating: false, room: null });
+    renderHub(collab);
+    const input = screen.getByLabelText('Room code');
+    const join = screen.getByRole('button', { name: 'Join room' });
+    fireEvent.change(input, { target: { value: '/learn?room=ABCD#guestToken=sample' } });
+    fireEvent.click(join);
+    expect(collab.joinSession).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '/learn?room=ABCD' } });
+    fireEvent.click(join);
+    expect(collab.joinSession).toHaveBeenCalledWith('ABCD');
+  });
+
+  it('shows the last minute and starts a validated custom session timer', () => {
+    const collab = makeCollab();
+    collab.session.interviewRuntime = {
+      ...defaultInterviewRuntime(),
+      timer: { durationMs: 300000, remainingMs: 300000, running: true, endsAt: Date.now() + 30000 },
+    };
+    renderHub(collab);
+    fireEvent.click(screen.getByRole('tab', { name: /Toolkit & saved/ }));
+    expect(screen.getByText('Last minute')).toBeTruthy();
+    expect(screen.getByRole('progressbar', { name: 'Time remaining' })).toBeTruthy();
+    const input = screen.getByLabelText('Custom timer in minutes');
+    const start = screen.getByRole('button', { name: 'Start custom timer' });
+    fireEvent.change(input, { target: { value: '181' } });
+    fireEvent.click(start);
+    expect(collab.startTimer).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '12' } });
+    fireEvent.click(start);
+    expect(collab.startTimer).toHaveBeenCalledWith(720000);
   });
 });

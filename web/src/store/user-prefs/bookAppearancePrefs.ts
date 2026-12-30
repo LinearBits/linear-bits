@@ -19,7 +19,7 @@ export interface BookAppearancePrefs {
 }
 
 const KEY = STORAGE_KEYS.BOOK_APPEARANCE;
-const DEFAULTS: BookAppearancePrefs = {
+export const DEFAULT_BOOK_APPEARANCE: Readonly<BookAppearancePrefs> = {
   theme: 'gray',
   typeSize: BOOK_TYPE_DEFAULT,
 };
@@ -35,8 +35,11 @@ function clampTypeSize(n: number): number {
 
 function clampPrefs(data: Partial<BookAppearancePrefs>): BookAppearancePrefs {
   return {
-    theme: isBookTheme(data.theme) ? data.theme : DEFAULTS.theme,
-    typeSize: typeof data.typeSize === 'number' ? clampTypeSize(data.typeSize) : DEFAULTS.typeSize,
+    theme: isBookTheme(data.theme) ? data.theme : DEFAULT_BOOK_APPEARANCE.theme,
+    typeSize:
+      typeof data.typeSize === 'number'
+        ? clampTypeSize(data.typeSize)
+        : DEFAULT_BOOK_APPEARANCE.typeSize,
   };
 }
 
@@ -46,11 +49,11 @@ function load(): BookAppearancePrefs {
     null as Partial<BookAppearancePrefs> | null,
     (value): value is Partial<BookAppearancePrefs> => value !== null && typeof value === 'object',
   );
-  return data ? clampPrefs(data) : DEFAULTS;
+  return data ? clampPrefs(data) : DEFAULT_BOOK_APPEARANCE;
 }
 
 const store = createSyncStore<BookAppearancePrefs>(KEY, load);
-const temporary = createMemoryStore<BookAppearancePrefs>(DEFAULTS);
+const temporary = createMemoryStore<BookAppearancePrefs>(DEFAULT_BOOK_APPEARANCE);
 
 export function useBookAppearancePrefs(): [
   BookAppearancePrefs,
@@ -68,5 +71,5 @@ export function useBookAppearancePrefs(): [
 
 /** Reset after localStorage.clear() in tests. */
 export function resetBookAppearancePrefsForTests(): void {
-  store.set(DEFAULTS);
+  store.set(DEFAULT_BOOK_APPEARANCE);
 }

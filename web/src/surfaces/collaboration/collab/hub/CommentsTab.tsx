@@ -22,11 +22,17 @@ export function CommentsTab() {
   const collab = useCanvasCollab();
   const [filter, setFilter] = useState<CommentFilter>('open');
   const [query, setQuery] = useState('');
+  const [mineOnly, setMineOnly] = useState(false);
+  const [recentFirst, setRecentFirst] = useState(false);
   const [newText, setNewText] = useState('');
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   useEffect(() => {
+    setFilter('open');
+    setQuery('');
+    setMineOnly(false);
+    setRecentFirst(false);
     setNewText('');
     setReplyDrafts({});
     setConfirmDeleteId(null);
@@ -49,23 +55,38 @@ export function CommentsTab() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return collab.comments.filter((c) => {
+    const matches = collab.comments.filter((c) => {
       if (filter === 'open' && c.resolved) return false;
       if (filter === 'resolved' && !c.resolved) return false;
+      if (
+        mineOnly &&
+        !isCommentAuthor(collab.self, c.authorId) &&
+        !c.replies?.some((reply) => isCommentAuthor(collab.self, reply.authorId))
+      )
+        return false;
       if (!q) return true;
-      return (
-        c.text.toLowerCase().includes(q) ||
-        c.authorName.toLowerCase().includes(q) ||
-        (c.replies ?? []).some((r) => r.text.toLowerCase().includes(q))
-      );
+      const contains = (entry: { text: string; authorName: string }) =>
+        entry.text.toLowerCase().includes(q) || entry.authorName.toLowerCase().includes(q);
+      return contains(c) || c.replies?.some(contains);
     });
-  }, [collab.comments, filter, query]);
+    if (!recentFirst) return matches;
+    const latest = (thread: (typeof matches)[number]) =>
+      (thread.replies ?? []).reduce((at, reply) => Math.max(at, reply.at), thread.at);
+    return matches.sort((a, b) => latest(b) - latest(a));
+  }, [collab.comments, collab.self, filter, query, mineOnly, recentFirst]);
 
   const submitNew = () => {
     const clean = newText.trim();
-    if (!clean || !canWrite) return;
+    if (!clean || !canWrite || newText.length > MAX_COMMENT_CHARS) return;
     collab.addComment(120, 120, clean);
     setNewText('');
+  };
+
+  const submitReply = (id: string) => {
+    const clean = replyDrafts[id]?.trim();
+    if (!clean || !canWrite) return;
+    collab.replyComment(id, clean);
+    setReplyDrafts((prev) => ({ ...prev, [id]: '' }));
   };
 
   return (
@@ -101,12 +122,38 @@ export function CommentsTab() {
             />
             <input
               type="search"
+              aria-label="Search comments and replies"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter comments…"
               className="collab-hub__input collab-hub__input--search w-44"
             />
           </label>
+        </div>
+        <div className="collab-hub__row">
+          {collab.self ? (
+            <button
+              type="button"
+              className="collab-hub__btn-ghost"
+              aria-pressed={mineOnly}
+              data-active={mineOnly}
+              onClick={() => setMineOnly(!mineOnly)}
+            >
+              My threads
+            </button>
+          ) : null}
+          <select
+            className="collab-hub__input"
+            aria-label="Sort threads"
+            value={recentFirst ? 'recent' : 'default'}
+            onChange={(event) => setRecentFirst(event.target.value === 'recent')}
+          >
+            <option value="default">Thread order</option>
+            <option value="recent">Latest activity</option>
+          </select>
+          <span role="status" className="ml-auto text-xs text-ink3">
+            {filtered.length} {filtered.length === 1 ? 'thread' : 'threads'}
+          </span>
         </div>
 
         {canWrite ? (
@@ -152,7 +199,7 @@ export function CommentsTab() {
                 tabIndex={0}
                 type="button"
                 className="collab-hub__btn-primary"
-                disabled={!newText.trim()}
+                disabled={!newText.trim() || newText.length > MAX_COMMENT_CHARS}
                 onClick={submitNew}
               >
                 <MessageSquarePlusIcon size={13} aria-hidden />
@@ -170,9 +217,11 @@ export function CommentsTab() {
       {filtered.length === 0 ? (
         <div className="collab-hub__card items-center py-6 text-center">
           <p className="m-0 text-xs text-ink3">
-            {query.trim()
-              ? `No ${filter === 'all' ? '' : `${filter} `}comments match “${query.trim()}”.`
-              : `No ${filter === 'all' ? '' : `${filter} `}comments yet.`}
+            {mineOnly
+              ? 'No matching threads with your comments or replies.'
+              : query.trim()
+                ? `No ${filter === 'all' ? '' : `${filter} `}comments match “${query.trim()}”.`
+                : `No ${filter === 'all' ? '' : `${filter} `}comments yet.`}
           </p>
         </div>
       ) : (
@@ -183,9 +232,9 @@ export function CommentsTab() {
           return (
             <div key={c.id} className="collab-hub__card">
               <div className="collab-hub__section-head">
-                <div className="flex items-center gap-2 text-xs">
+                <div className="flex min-w-0 items-center gap-2 text-xs">
                   <ProfileImage name={c.authorName} className="size-6" />
-                  <strong className="text-ink">{c.authorName}</strong>
+                  <strong className="truncate text-ink">{c.authorName}</strong>
                   <span className="collab-hub__tag">{c.resolved ? 'Resolved' : 'Open'}</span>
                 </div>
                 {canWrite ? (
@@ -273,8 +322,7 @@ export function CommentsTab() {
                       if (e.nativeEvent.isComposing) return;
                       if (e.key === 'Enter' && reply.trim()) {
                         e.preventDefault();
-                        collab.replyComment(c.id, reply.trim());
-                        setReplyDrafts((prev) => ({ ...prev, [c.id]: '' }));
+                        submitReply(c.id);
                       }
                     }}
                     maxLength={MAX_COMMENT_CHARS}
@@ -287,11 +335,7 @@ export function CommentsTab() {
                     type="button"
                     className="collab-hub__btn-ghost"
                     disabled={!reply.trim()}
-                    onClick={() => {
-                      if (!reply.trim()) return;
-                      collab.replyComment(c.id, reply.trim());
-                      setReplyDrafts((prev) => ({ ...prev, [c.id]: '' }));
-                    }}
+                    onClick={() => submitReply(c.id)}
                   >
                     Reply
                   </button>

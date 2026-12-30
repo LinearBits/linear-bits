@@ -75,6 +75,45 @@ describe('InterviewSetupDialog', () => {
     saved.profile = { ...DEFAULT_LEARNING_PROFILE };
   });
 
+  it('updates the calendar countdown and supports keyboard selection of daily minutes', () => {
+    render(<InterviewSetupDialog request={{ source: 'chip' }} onClose={vi.fn()} />);
+    const today = new Date();
+    const date = [today.getFullYear(), today.getMonth() + 1, today.getDate()]
+      .map((value) => String(value).padStart(2, '0'))
+      .join('-');
+    const field = screen.getByLabelText('Interview date');
+    fireEvent.change(field, { target: { value: date } });
+    expect(screen.getByText('Interview day')).toBeTruthy();
+    fireEvent.change(field, { target: { value: '' } });
+    expect(screen.queryByText('Interview day')).toBeNull();
+    const radios = screen.getAllByRole('radio');
+    const current = radios.find((radio) => radio.tabIndex === 0)!;
+    current.focus();
+    fireEvent.keyDown(current, { key: 'End' });
+    expect(document.activeElement).toBe(radios.at(-1));
+    expect(radios.at(-1)?.getAttribute('aria-checked')).toBe('true');
+    fireEvent.keyDown(radios.at(-1)!, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(radios[0]);
+    expect(radios[0]?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('protects pending changes and lets learners continue after reminder errors', async () => {
+    reminders.get.mockRejectedValue(new Error('offline'));
+    const onClose = vi.fn();
+    render(<InterviewSetupDialog request={{ source: 'chip' }} onClose={onClose} />);
+    fireEvent.change(screen.getByLabelText('Target company'), { target: { value: 'google' } });
+    fireEvent.click(screen.getByLabelText('Email me when a review is due'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save interview' }));
+    expect(screen.getByLabelText('Interview date').hasAttribute('disabled')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }));
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue without reminders' }));
+    expect(onClose).toHaveBeenCalledWith(false);
+    expect(saved.profile).toMatchObject({ targetCompanyId: 'google' });
+    expect(reminders.get).toHaveBeenCalledTimes(1);
+  });
+
   it('saves the company, date, and daily minutes then closes', async () => {
     const onClose = vi.fn();
     render(<InterviewSetupDialog request={{ source: 'auto' }} onClose={onClose} />);

@@ -21,9 +21,7 @@ describe('BookAppearancePopover', () => {
     const night = screen.getByRole('radio', { name: 'Night' });
     expect(gray.tabIndex).toBe(0);
     expect(night.tabIndex).toBe(-1);
-    expect(screen.getByRole('meter', { name: 'Text size' }).getAttribute('aria-valuenow')).toBe(
-      '3',
-    );
+    expect(screen.getByRole<HTMLInputElement>('slider', { name: 'Text size' }).value).toBe('3');
     expect(
       screen.getByRole('button', { name: 'Increase text size' }).hasAttribute('disabled'),
     ).toBe(false);
@@ -39,5 +37,23 @@ describe('BookAppearancePopover', () => {
       expect(screen.queryByRole('dialog', { name: 'Book appearance' })).toBeNull(),
     );
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('previews theme and scale changes and restores both defaults together', async () => {
+    render(<BookAppearancePopover />);
+    fireEvent.click(screen.getByRole('button', { name: /^Book appearance/ }));
+    const slider = await screen.findByRole<HTMLInputElement>('slider', { name: 'Text size' });
+    const preview = screen.getByText('Reading preview');
+    const initialStyle = preview.style.cssText;
+    const reset = screen.getByRole<HTMLButtonElement>('button', { name: 'Reset appearance' });
+    expect(reset.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: 'Night' }));
+    fireEvent.change(slider, { target: { value: '1' } });
+    expect(slider.getAttribute('aria-valuetext')).toBe('88%');
+    expect(preview.style.cssText).not.toBe(initialStyle);
+    fireEvent.click(reset);
+    expect(slider.value).toBe('3');
+    expect(preview.style.cssText).toBe(initialStyle);
+    expect(screen.getByRole('radio', { name: 'Gray' }).getAttribute('aria-checked')).toBe('true');
   });
 });

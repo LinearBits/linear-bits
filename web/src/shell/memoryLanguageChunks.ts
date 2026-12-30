@@ -6,6 +6,9 @@
  */
 import { memoizedImport } from './memoizedImport';
 
+export const loadPatternVerseGallery = memoizedImport(
+  () => import('@/surfaces/learning/learn/pattern-verse/PatternVerseGallery'),
+);
 export const loadMemoryLanguageBiblePage = memoizedImport(
   () => import('@memory/reader/MemoryLanguageBiblePage'),
 );

@@ -19,6 +19,8 @@ It is the reference example of a full-stack module: a React front end built on
 
 Search by words in any order across IDs, takeaways and invariants. Filter entries by language or
 missing invariants and sort by verified solves to revisit frequently practiced problems.
+Select a day in the seven-day activity strip to see its entries. Open the oldest visible entry
+missing an invariant to continue reviewing. The editor checks for unsaved changes before switching.
 
 **Use a template** in the editor adds one of the starter shapes from `src/entryTemplates.ts` under what is
 already written. `{{item}}` takes the entry's ID and each `[[blank]]` is there to type over.

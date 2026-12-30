@@ -29,6 +29,8 @@ describe('interview setup helpers', () => {
     expect(formatInterviewDay('2026-03-12', 'en-US')).toBe('Mar 12');
     expect(formatInterviewDay('2026-03-12', 'en-GB')).toBe('12 Mar');
     expect(formatInterviewDay('not-a-date')).toBeNull();
+    expect(formatInterviewDay('2026-02-29')).toBeNull();
+    expect(formatInterviewDay('2028-02-29', 'en-US')).toBe('Feb 29');
   });
 
   it('names the saved interview in the Pro upgrade lede', () => {

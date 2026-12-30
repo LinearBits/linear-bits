@@ -514,6 +514,29 @@ describe('course-workbench platform module', () => {
     expect(harness.navigations.at(-1)).toBe('/learn/studio?item=go-tiny-strings-builder');
   });
 
+  it('sorts glossary terms, reveals a single definition and restricts results to linked terms', async () => {
+    const harness = renderWorkbench({ initialState: { 'last-tab': 'glossary' } });
+    await screen.findByRole('button', { name: 'Tech Encyclopedia: Builder' });
+    fireEvent.click(screen.getByRole('switch', { name: 'A to Z' }));
+    const headings = within(screen.getByRole('list')).getAllByRole('heading');
+    expect(headings.map((heading) => heading.textContent)).toEqual(['Builder', 'Goroutine']);
+    expect(harness.host.state.getLocal('pref.glossary-az', false)).toBe(true);
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Recall practice' }));
+    expect(screen.queryByText('go work()')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal definition of Goroutine' }));
+    expect(screen.getByText('go work()')).toBeTruthy();
+    expect(screen.queryByText('Grows one byte buffer.')).toBeNull();
+    fireEvent.click(screen.getByRole('switch', { name: 'Encyclopedia links only' }));
+    expect(screen.getByText('1 of 2 terms')).toBeTruthy();
+    expect(screen.queryByText('Goroutine')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Search the glossary'), {
+      target: { value: 'goroutine' },
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('2 of 2 terms')).toBeTruthy();
+  });
+
   it('keeps glossary terms available and retries the optional encyclopedia links', async () => {
     const harness = renderWorkbench();
     const loadEntries = vi
@@ -544,6 +567,33 @@ describe('course-workbench platform module', () => {
     choose('Show', 'deck:reference');
     expect(screen.queryByText('Use a Builder in loops.')).toBeNull();
     expect(screen.getByText('Never copy a Builder.')).toBeTruthy();
+  });
+
+  it('searches cheatsheet content and copies only visible rules from the chosen topic', async () => {
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    try {
+      renderWorkbench({ initialState: { 'last-tab': 'cheatsheet' } });
+      await screen.findByText('Go (Micro) cheatsheet');
+      const search = screen.getByLabelText('Search cheatsheet');
+      fireEvent.change(search, { target: { value: 'COPY A BUILDER' } });
+      expect(await screen.findByText('Never copy a Builder.')).toBeTruthy();
+      await screen.findByText('0 topics · 1 reference deck');
+      expect(screen.queryByText('Use a Builder in loops.')).toBeNull();
+      choose('Show', 'rules');
+      expect(screen.getByText('No matching cheatsheet items')).toBeTruthy();
+      fireEvent.change(search, { target: { value: 'evaluated' } });
+      fireEvent.click(await screen.findByRole('button', { name: 'Copy Defer topic' }));
+      expect(writeText).toHaveBeenCalledWith(
+        'Defer\nRun cleanup last.\nDefer\n• Defer arguments are evaluated immediately.',
+      );
+      expect(screen.queryByText('Goroutine')).toBeNull();
+      choose('Show', 'definitions');
+      fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+      expect(await screen.findByText('Goroutine')).toBeTruthy();
+      expect(document.activeElement).toBe(search);
+    } finally {
+      writeText.mockRestore();
+    }
   });
 
   it('remembers the open tab and ignores a stored tab it does not know', async () => {

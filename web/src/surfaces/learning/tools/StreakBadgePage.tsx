@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { CheckIcon, CopyIcon, DownloadIcon } from 'lucide-react';
 import { useSeoRoute } from '@/hooks/useSeoRoute';
 import {
@@ -7,6 +7,7 @@ import {
   type StreakBadgeOptions,
 } from '@/lib/badges/profileStreakBadge';
 import { appOrigin } from '@/lib/env';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { copyText } from '@/platform/clipboard';
 import { downloadBlob } from '@/lib/utils/downloadBlob';
 import './streakBadge.css';
@@ -19,14 +20,11 @@ export function StreakBadgePage() {
   const [roomsUnlocked, setRoomsUnlocked] = useState(18);
   const [streakDays, setStreakDays] = useState(9);
   const [theme, setTheme] = useState<StreakBadgeOptions['theme']>('dark');
-  const [copied, setCopied] = useState(false);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-    },
-    [],
-  );
+  const [format, setFormat] = useState<'markdown' | 'html'>('markdown');
+  const { copied, markCopied, reset } = useCopyFeedback();
+  const [failed, setFailed] = useState(false);
+  const snippetRef = useRef<HTMLTextAreaElement>(null);
+  const request = useRef(0);
 
   const cleanUsername = username.trim() || 'developer';
   const svgContent = generateProfileStreakSvg({
@@ -40,18 +38,32 @@ export function StreakBadgePage() {
   // No server renders badges, so the card is a file the learner commits next to
   // their README; the link opens this tool, the one page that exists for it.
   const origin = appOrigin();
-  const markdownSnippet = `[![Self-reported recall streak (not verified by LinearBits)](./${BADGE_FILE_NAME})](${origin}/streak-badge)`;
+  const alt = 'Self-reported recall streak (not verified by LinearBits)';
+  const snippet =
+    format === 'markdown'
+      ? `[![${alt}](./${BADGE_FILE_NAME})](${origin}/streak-badge)`
+      : `<a href="${origin}/streak-badge"><img src="./${BADGE_FILE_NAME}" alt="${alt}"></a>`;
 
   const handleDownload = () =>
     downloadBlob(BADGE_FILE_NAME, new Blob([svgContent], { type: 'image/svg+xml' }));
 
-  const handleCopy = () => {
-    void copyText(markdownSnippet).then((ok) => {
-      if (!ok) return;
-      setCopied(true);
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopied(false), 2500);
-    });
+  const clearFeedback = () => {
+    request.current += 1;
+    reset();
+    setFailed(false);
+  };
+
+  const handleCopy = async () => {
+    clearFeedback();
+    const id = request.current;
+    const ok = await copyText(snippet);
+    if (id !== request.current) return;
+    if (ok) {
+      markCopied();
+      return;
+    }
+    setFailed(true);
+    snippetRef.current?.select();
   };
 
   return (
@@ -75,7 +87,12 @@ export function StreakBadgePage() {
             dangerouslySetInnerHTML={{ __html: svgContent }}
           />
 
-          <div className="lb-badge-controls-grid" role="group" aria-label="Badge settings">
+          <div
+            className="lb-badge-controls-grid"
+            role="group"
+            aria-label="Badge settings"
+            onChange={clearFeedback}
+          >
             <div className="lb-badge-field">
               <label htmlFor="badge-username" className="lb-badge-label">
                 GitHub Handle
@@ -150,9 +167,38 @@ export function StreakBadgePage() {
               Download the card, add {BADGE_FILE_NAME} to your profile repository, then paste this
               into its README.md:
             </div>
-            <div className="lb-badge-code-box" data-testid="markdown-code-box">
-              {markdownSnippet}
+            <div className="lb-badge-actions" role="group" aria-label="Embed format">
+              {(['markdown', 'html'] as const).map((choice) => (
+                <button
+                  tabIndex={0}
+                  key={choice}
+                  type="button"
+                  aria-pressed={format === choice}
+                  className="lb-badge-btn-secondary"
+                  onClick={() => {
+                    clearFeedback();
+                    setFormat(choice);
+                  }}
+                >
+                  {choice === 'markdown' ? 'Markdown' : 'HTML'}
+                </button>
+              ))}
             </div>
+            <textarea
+              ref={snippetRef}
+              className="lb-badge-code-box"
+              aria-label="Badge embed code"
+              data-testid="markdown-code-box"
+              readOnly
+              rows={3}
+              value={snippet}
+              onFocus={(event) => event.currentTarget.select()}
+            />
+            {failed ? (
+              <p role="alert" className="lb-badge-label">
+                Clipboard unavailable. Copy the selected code manually.
+              </p>
+            ) : null}
             <div className="lb-badge-actions" role="group" aria-label="Badge actions">
               <button
                 tabIndex={0}
@@ -166,9 +212,9 @@ export function StreakBadgePage() {
               <button
                 tabIndex={0}
                 type="button"
-                onClick={handleCopy}
+                onClick={() => void handleCopy()}
                 className="lb-badge-btn-secondary"
-                aria-label="Copy markdown badge"
+                aria-label={`Copy ${format} badge`}
                 aria-live="polite"
               >
                 {copied ? (
@@ -176,12 +222,14 @@ export function StreakBadgePage() {
                 ) : (
                   <CopyIcon className="size-4 shrink-0" aria-hidden />
                 )}
-                {copied ? 'Copied' : 'Copy README Markdown'}
+                {copied ? 'Copied' : format === 'markdown' ? 'Copy README Markdown' : 'Copy HTML'}
               </button>
               <button
                 tabIndex={0}
                 type="button"
                 onClick={() => {
+                  clearFeedback();
+                  setFormat('markdown');
                   setUsername('developer');
                   setRoomsUnlocked(18);
                   setStreakDays(9);

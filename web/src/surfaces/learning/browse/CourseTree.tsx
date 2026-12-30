@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useDeferredValue, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as Accordion from '@radix-ui/react-accordion';
 import { ChevronRightIcon, ChevronsDownUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { getBrowseItemsForCategory } from '@/content/browse';
@@ -10,6 +10,7 @@ import { useLearningStateResolver } from '@/store/study';
 import { Meter } from '@linearbits/design/components';
 import { cn } from '@/lib/utils/cn';
 import { toggleSetMember } from '@/lib/utils/setUtils';
+import { matchesSearchFields } from '@/lib/search/score';
 import { microCodingLogo } from '@/content/microCodingLogos';
 import { courseIcon } from '@/surfaces/learning/sync/courseIcon';
 import { chromeText } from '@/shell/chromeUi';
@@ -45,6 +46,15 @@ interface OpenState {
 }
 
 const EMPTY: OpenState = { tracks: [], cats: [] };
+
+function updateVisible(current: readonly string[], visible: readonly string[], expand: boolean) {
+  const next = new Set(current);
+  for (const id of visible) {
+    if (expand) next.add(id);
+    else next.delete(id);
+  }
+  return [...next];
+}
 
 function isOpenState(v: unknown): v is OpenState {
   return (
@@ -133,19 +143,28 @@ export function CourseTree({
   }, [tracks, catalog]);
   const [progress, setProgress] = useState('all');
   const [difficulty, setDifficulty] = useState('all');
-  const filtering = progress !== 'all' || difficulty !== 'all';
+  const [query, setQuery] = useState('');
+  const search = useDeferredValue(query.trim());
+  const searchRef = useRef<HTMLInputElement>(null);
+  const filtering = progress !== 'all' || difficulty !== 'all' || !!search;
   const itemsByCategory = useMemo(() => {
     if (!filtering) return allItemsByCategory;
     const matches = new Map<string, Item[]>();
     for (const [categoryId, items] of allItemsByCategory) {
       const filtered = items.filter((item) => {
         if (difficulty !== 'all' && item.difficulty !== difficulty) return false;
+        if (
+          search &&
+          !matchesSearchFields(search, item.title, item.id, item.summary, ...item.tags)
+        ) {
+          return false;
+        }
         return progress === 'all' || learningStateFor(item).completed === (progress === 'done');
       });
       if (filtered.length > 0) matches.set(categoryId, filtered);
     }
     return matches;
-  }, [allItemsByCategory, difficulty, filtering, learningStateFor, progress]);
+  }, [allItemsByCategory, difficulty, filtering, learningStateFor, progress, search]);
 
   const visibleTracks = useMemo(
     () =>
@@ -193,21 +212,46 @@ export function CourseTree({
     visibleTracks.every((t) => open.tracks.includes(t.id)) &&
     allCatIds.every((id) => open.cats.includes(id)) &&
     allGroupKeys.every((key) => expandedGroups.has(key));
+  const visibleCount = trackEntries.reduce((total, entry) => total + entry.trackItems.length, 0);
 
   const toggleAll = useCallback(() => {
-    if (allOpen) {
-      persist(EMPTY);
-      setExpandedGroups(new Set());
-    } else {
-      persist({ tracks: visibleTracks.map((t) => t.id), cats: allCatIds });
-      setExpandedGroups(new Set(allGroupKeys));
+    const trackIds = visibleTracks.map((track) => track.id);
+    if (!filtering) {
+      persist(allOpen ? EMPTY : { tracks: trackIds, cats: allCatIds });
+      setExpandedGroups(new Set(allOpen ? [] : allGroupKeys));
+      return;
     }
-  }, [allOpen, persist, visibleTracks, allCatIds, allGroupKeys]);
+    persist({
+      tracks: updateVisible(open.tracks, trackIds, !allOpen),
+      cats: updateVisible(open.cats, allCatIds, !allOpen),
+    });
+    setExpandedGroups((current) => new Set(updateVisible([...current], allGroupKeys, !allOpen)));
+  }, [allOpen, filtering, open, persist, visibleTracks, allCatIds, allGroupKeys]);
 
   return (
-    <div className={cn('course-tree flex flex-col gap-2', className)}>
+    <div
+      className={cn('course-tree flex flex-col gap-2', className)}
+      onKeyDown={(event) => {
+        if (!showBulkToggle || event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey)
+          return;
+        if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement)
+          return;
+        event.preventDefault();
+        searchRef.current?.focus();
+      }}
+    >
       {showBulkToggle && (
         <div className="course-tree__toolbar flex flex-wrap items-center justify-end gap-2">
+          <input
+            ref={searchRef}
+            type="search"
+            aria-label="Search courses"
+            aria-keyshortcuts="/"
+            placeholder="Search lessons and problems"
+            className="min-h-11 min-w-0 flex-1 rounded-lg border border-edge bg-panel px-3 text-xs text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           <select
             aria-label="Course progress"
             className="min-h-11 rounded-lg border border-edge bg-panel px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-accent"
@@ -237,6 +281,8 @@ export function CourseTree({
               onClick={() => {
                 setProgress('all');
                 setDifficulty('all');
+                setQuery('');
+                searchRef.current?.focus();
               }}
             >
               Clear filters
@@ -246,6 +292,7 @@ export function CourseTree({
             tabIndex={0}
             type="button"
             onClick={toggleAll}
+            disabled={visibleTracks.length === 0}
             className={cn(
               'course-tree__bulk-toggle inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-edge bg-panel px-2 py-1 text-ink2 transition-colors hover:bg-panel2 hover:text-ink',
               chromeText.xs,
@@ -261,9 +308,11 @@ export function CourseTree({
         </div>
       )}
 
-      {filtering && visibleTracks.length === 0 ? (
+      {filtering ? (
         <p role="status" className="py-4 text-center text-sm text-ink2">
-          No lessons or problems match these filters.
+          {visibleCount === 0
+            ? 'No lessons or problems match these filters.'
+            : `${visibleCount} matching ${visibleCount === 1 ? 'item' : 'items'}`}
         </p>
       ) : null}
       <Accordion.Root

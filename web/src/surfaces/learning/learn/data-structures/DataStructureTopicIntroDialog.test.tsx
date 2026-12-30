@@ -396,6 +396,27 @@ describe('DataStructureTopicIntroDialog', () => {
     );
   });
 
+  it('resumes a paused preview, supports slower playback and restarts without autoplaying the still', () => {
+    render(<DataStructureTopicIntroDialog courseId="arrays" label="Arrays" now={() => NOW} />);
+    const label = 'Link Lincoln in the Arrays memory room';
+    fireEvent.click(screen.getByRole('button', { name: `Play ${label}` }));
+    const video = screen.getByRole('dialog').querySelector('video')!;
+    Object.defineProperty(video, 'duration', { value: 12 });
+    fireEvent.loadedMetadata(video);
+    video.currentTime = 4;
+    fireEvent.timeUpdate(video);
+    fireEvent.click(screen.getByRole('button', { name: `Pause ${label}` }));
+    expect(video.style.display).toBe('none');
+    expect(video.paused).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: `Play ${label}` }));
+    expect(screen.getByRole('dialog').querySelector('video')).toBe(video);
+    expect(video.currentTime).toBe(4);
+    fireEvent.click(screen.getByRole('button', { name: '0.75×' }));
+    expect(video.playbackRate).toBe(0.75);
+    fireEvent.click(screen.getByRole('button', { name: 'Restart' }));
+    expect(screen.getByRole('dialog').querySelector('video')?.currentTime).toBe(0);
+  });
+
   it('swaps a failed video for the still, then the character-name fallback', () => {
     render(<DataStructureTopicIntroDialog courseId="arrays" label="Arrays" now={() => NOW} />);
 

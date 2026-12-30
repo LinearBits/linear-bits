@@ -12,6 +12,9 @@ It is a front-end module built only on [`@linearbits/sdk`](../../packages/sdk/RE
 - **Flashcards:** spaced repetition, so harder cards come back sooner
 - **Glossary and cheatsheet:** from each course pack
 
+Sort the glossary alphabetically, limit it to encyclopedia-linked terms or hide definitions to
+practice recall. Search the cheatsheet, filter by content type and copy the visible material.
+
 Use **Review later** to move a card to the end of the session without grading it. On the module
 page, press **H** to reveal a hint. After finishing, **Review missed** starts a session containing
 only the cards marked Again.

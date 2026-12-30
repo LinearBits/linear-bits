@@ -5,6 +5,7 @@ import { Tooltip } from '@linearbits/design/components';
 import { MlBadge } from '@linearbits/design/components/MlBadge';
 import { PRO_LOCK_SR_SUFFIX, ProLockGlyph } from '@linearbits/design/components/ProLockBadge';
 import { useMlGate } from '@/hooks/useMlInsight';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import { analyzeCodeDetails } from '@/lib/codeanalysis';
 import { useAnchoredPopover } from '@linearbits/shared/ui/useAnchoredPopover';
 import { cn } from '@/lib/utils/cn';
@@ -64,7 +65,38 @@ interface CodeInsightPanelProps {
  * every keystroke typed behind the panel.
  */
 function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsightPanelProps) {
-  const [snapshot] = useState(() => code.trim());
+  const [snapshot, setSnapshot] = useState(() => ({ code: code.trim(), lang, lastRunMs }));
+  const stale = snapshot.code !== code.trim() || snapshot.lang !== lang;
+  return (
+    <>
+      {stale ? (
+        <div className="flex flex-wrap items-center gap-2 px-2.5 py-2 text-xs text-ink3">
+          <span role="status">Code changed since analysis.</span>
+          <button
+            type="button"
+            className="font-medium text-accent"
+            onClick={() => setSnapshot({ code: code.trim(), lang, lastRunMs })}
+          >
+            Analyze current code
+          </button>
+        </div>
+      ) : null}
+      <CodeInsightDetails {...snapshot} onJump={stale ? undefined : onJump} onClose={onClose} />
+    </>
+  );
+}
+
+function CodeInsightDetails({
+  code: snapshot,
+  lang,
+  lastRunMs,
+  onJump,
+  onClose,
+}: CodeInsightPanelProps) {
+  const [showFunctions, setShowFunctions] = useState(false);
+  const [showMethods, setShowMethods] = useState(false);
+  const { copied, copy } = useCopyFeedback();
+  const [copyFailed, setCopyFailed] = useState(false);
   const editorLang = canonicalLang(lang);
   const { gate: mlGate } = useMlGate('tools');
   const mlEnabled = mlGate === 'open';
@@ -117,12 +149,14 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
   const driverChips = staticDetails?.drivers.chips ?? [];
 
   const declaredFunctions = staticDetails?.declaredFunctions ?? [];
-  const visibleFunctions = declaredFunctions.slice(0, MAX_DISPLAY_FUNCTIONS);
-  const extraFunctions = Math.max(0, declaredFunctions.length - visibleFunctions.length);
+  const visibleFunctions = showFunctions
+    ? declaredFunctions
+    : declaredFunctions.slice(0, MAX_DISPLAY_FUNCTIONS);
+  const extraFunctions = declaredFunctions.length - MAX_DISPLAY_FUNCTIONS;
 
   const calledMethods = staticDetails?.calledMethods ?? [];
-  const visibleMethods = calledMethods.slice(0, MAX_DISPLAY_METHODS);
-  const extraMethods = Math.max(0, calledMethods.length - visibleMethods.length);
+  const visibleMethods = showMethods ? calledMethods : calledMethods.slice(0, MAX_DISPLAY_METHODS);
+  const extraMethods = calledMethods.length - MAX_DISPLAY_METHODS;
 
   const structures = staticDetails?.structures ?? [];
 
@@ -144,6 +178,24 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
       : staticDetails && staticDetails.approach.kind !== 'unclassified'
         ? { label: staticDetails.approach.label, conf: null }
         : null;
+
+  const copyReport = async () => {
+    const report = [
+      `Language: ${detectedLang ? (LANG_LABELS[detectedLang] ?? detectedLang) : (LANG_LABELS[editorLang] ?? lang)}`,
+      resolvedApproach && `Approach: ${resolvedApproach.label}`,
+      resolvedTime && `Estimated time: ${resolvedTime.label}`,
+      resolvedSpace && `Estimated space: ${resolvedSpace}`,
+      hasMeasuredRun && `Last run: ${formatRunMs(lastRunMs!)}`,
+      driverChips.length && `Runtime drivers: ${driverChips.join(', ')}`,
+      declaredFunctions.length &&
+        `Functions: ${declaredFunctions.map((fn) => `${fn.name} (L${fn.line})`).join(', ')}`,
+      calledMethods.length && `Methods: ${calledMethods.map((method) => method.label).join(', ')}`,
+      structures.length && `Structures: ${structures.join(', ')}`,
+    ]
+      .filter(Boolean)
+      .join('\n');
+    setCopyFailed(!(await copy(report)));
+  };
 
   return (
     <div className="tal-run__code-insight">
@@ -246,7 +298,14 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
                 );
               })}
               {extraFunctions > 0 ? (
-                <span className="text-[0.65rem] text-ink3">+{extraFunctions} more</span>
+                <button
+                  type="button"
+                  className="text-xs text-accent"
+                  aria-expanded={showFunctions}
+                  onClick={() => setShowFunctions(!showFunctions)}
+                >
+                  {showFunctions ? 'Show fewer functions' : `Show ${extraFunctions} more functions`}
+                </button>
               ) : null}
             </dd>
           </>
@@ -269,7 +328,14 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
                 </code>
               ))}
               {extraMethods > 0 ? (
-                <span className="text-[0.65rem] text-ink3">+{extraMethods} more</span>
+                <button
+                  type="button"
+                  className="text-xs text-accent"
+                  aria-expanded={showMethods}
+                  onClick={() => setShowMethods(!showMethods)}
+                >
+                  {showMethods ? 'Show fewer methods' : `Show ${extraMethods} more methods`}
+                </button>
               ) : null}
             </dd>
           </>
@@ -299,6 +365,16 @@ function CodeInsightPanel({ code, lang, lastRunMs, onJump, onClose }: CodeInsigh
       {signals.length > 0 ? (
         <p className="tal-run__outline-empty">Signals: {signals.join(' · ')}</p>
       ) : null}
+      <div className="flex flex-wrap items-center gap-2 px-2.5 py-1 text-xs">
+        <button type="button" className="font-medium text-accent" onClick={() => void copyReport()}>
+          {copied ? 'Copied analysis' : 'Copy analysis'}
+        </button>
+        {copyFailed ? (
+          <span role="alert" className="text-bad">
+            Could not copy analysis.
+          </span>
+        ) : null}
+      </div>
       <p className="tal-run__outline-empty flex items-center gap-1.5">
         {/* Only a model answer wears the mark; the static read alone is not ML. */}
         {approachData || complexityData || langData ? <MlBadge /> : null}
