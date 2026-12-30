@@ -55,6 +55,7 @@ explicit language and direction attributes; Heart retains its four translated na
 scene uses unique SVG references; export localizes those references and preserves gradient,
 clipping, and filter properties. Isolated object exports omit the scene and interaction effects.
 
+The search field shows the match count. Enter opens the first match and Escape clears filters.
 The gallery searches all catalog options and personal hooks, filters connection types, resizes
 artwork, and can conceal picture names for recall. The picker offers a large SVG viewer with an
 object-only view, standalone SVG download, and clipboard export. `PegRoomComposer` combines room,

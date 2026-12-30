@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { HistoryIcon, NotebookPenIcon, PinIcon, Trash2Icon } from 'lucide-react';
+import { CopyIcon, HistoryIcon, NotebookPenIcon, PinIcon, Trash2Icon } from 'lucide-react';
+import { useKeyedCopyFeedback } from '@/hooks/useCopyFeedback';
+import { countLabel } from '@/lib/utils/plural';
 import type { Item } from '@/content/types';
 import { addToIdeaBoard } from '@/lib/navigation/ideaBoardInbox';
 import type { LearningAIHistoryEntry } from '@linearbits/shared/api/learningContracts';
@@ -27,6 +29,12 @@ import {
 import { actionLabel, readableAuditTime, safeCitationHref } from './aiCoachPresentation';
 import { useCoachScratchSave } from './useCoachScratchSave';
 
+function guidanceTitle(entry: LearningAIHistoryEntry): string {
+  return entry.mode === 'socratic_hint' && entry.hintLevel
+    ? `Hint ${entry.hintLevel}`
+    : actionLabel(entry.mode as LearnerAiMode);
+}
+
 export function SavedGuidance({
   accountId,
   item,
@@ -40,6 +48,9 @@ export function SavedGuidance({
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  const [search, setSearch] = useState('');
+  const [oldestFirst, setOldestFirst] = useState(false);
+  const { copiedKey, copy, reset } = useKeyedCopyFeedback<string>();
   const scratchSave = useCoachScratchSave();
   const scope = `${accountId}\u0000${item.id}\u0000${item.contentVersion}`;
   const currentScope = useRef(scope);
@@ -55,7 +66,20 @@ export function SavedGuidance({
   );
   const historyResult = useAccountQuery(historyQuery, { enabled: open });
   const loading = open && historyResult.isPending;
-  const visibleEntries = open && !historyResult.isError ? (historyResult.data ?? []) : [];
+  const entries = open && !historyResult.isError ? (historyResult.data ?? []) : [];
+  const query = search.trim().toLowerCase();
+  const visibleEntries = entries.filter(
+    (entry) =>
+      !query ||
+      [entry.text, guidanceTitle(entry), ...entry.citations.map((source) => source.title)].some(
+        (value) => value.toLowerCase().includes(query),
+      ),
+  );
+  visibleEntries.sort((a, b) =>
+    oldestFirst
+      ? Date.parse(a.createdAt) - Date.parse(b.createdAt)
+      : Date.parse(b.createdAt) - Date.parse(a.createdAt),
+  );
   const loadError =
     open && historyResult.isError ? 'Saved guidance could not load. Try again.' : '';
   const shownError = error || loadError;
@@ -64,7 +88,10 @@ export function SavedGuidance({
     setBusyId(null);
     setConfirmClear(false);
     setError('');
-  }, [scope]);
+    setSearch('');
+    setOldestFirst(false);
+    reset();
+  }, [scope, reset]);
 
   useEffect(() => {
     if (!open || !historyResult.data) return;
@@ -160,11 +187,36 @@ export function SavedGuidance({
           <p>This saved list is private to your account. Reading it makes no AI request.</p>
           {loading ? <p role="status">Loading saved guidance…</p> : null}
           {shownError ? <p role="alert">{shownError}</p> : null}
-          {!loading && !shownError && visibleEntries.length === 0 ? (
+          {loadError ? (
+            <button type="button" tabIndex={0} onClick={() => void historyResult.refetch()}>
+              Retry loading guidance
+            </button>
+          ) : null}
+          {!loading && !shownError && entries.length === 0 ? (
             <p>
               No current saved answers for this item. You can still clear saved answers from every
               problem below.
             </p>
+          ) : null}
+          {entries.length > 1 || query ? (
+            <div className="ai-coach__history-controls">
+              <input
+                type="search"
+                aria-label="Search saved guidance"
+                placeholder="Search answers and sources"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              <select
+                aria-label="Sort saved guidance"
+                value={oldestFirst ? 'oldest' : 'newest'}
+                onChange={(event) => setOldestFirst(event.target.value === 'oldest')}
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+              <span role="status">{countLabel(visibleEntries.length, 'answer')} found</span>
+            </div>
           ) : null}
           {visibleEntries.length > 0 ? (
             <ul className="ai-coach__history-list">
@@ -172,10 +224,7 @@ export function SavedGuidance({
                 <li key={entry.id}>
                   <details>
                     <summary>
-                      {entry.mode === 'socratic_hint' && entry.hintLevel
-                        ? `Hint ${entry.hintLevel}`
-                        : actionLabel(entry.mode as LearnerAiMode)}{' '}
-                      · {readableAuditTime(entry.createdAt)}
+                      {guidanceTitle(entry)} · {readableAuditTime(entry.createdAt)}
                     </summary>
                     <p>{entry.text}</p>
                     {entry.citations.length > 0 ? (
@@ -197,6 +246,19 @@ export function SavedGuidance({
                       </ul>
                     ) : null}
                     <div className="ai-coach__answer-tools">
+                      <button
+                        tabIndex={0}
+                        type="button"
+                        onClick={() =>
+                          void copy(entry.id, entry.text).then((ok) => {
+                            if (!ok && currentScope.current === scope)
+                              setError('Copy failed. Try again.');
+                          })
+                        }
+                      >
+                        <CopyIcon aria-hidden="true" />
+                        {copiedKey === entry.id ? 'Copied' : 'Copy answer'}
+                      </button>
                       <button
                         tabIndex={0}
                         type="button"
@@ -253,6 +315,16 @@ export function SavedGuidance({
               ? 'Confirm: delete saved Coach answers for every problem'
               : 'Delete saved Coach answers for every problem'}
           </button>
+          {confirmClear ? (
+            <button
+              type="button"
+              tabIndex={0}
+              disabled={busyId !== null}
+              onClick={() => setConfirmClear(false)}
+            >
+              Cancel deletion
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

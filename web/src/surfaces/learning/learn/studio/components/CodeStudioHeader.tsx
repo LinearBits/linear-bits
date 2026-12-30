@@ -1,6 +1,13 @@
 import { chordHint } from '@/lib/utils/keyboard';
 import { Fragment } from 'react';
-import { KeyboardIcon, RotateCcwIcon, SkipForwardIcon, WrapTextIcon } from 'lucide-react';
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  KeyboardIcon,
+  RotateCcwIcon,
+  SkipForwardIcon,
+  WrapTextIcon,
+} from 'lucide-react';
 import { nodeIconGlyph, PanelHeaderAction, PanelHeaderMenu } from '@/surfaces/collaboration/canvas';
 import type { CodeStudioPhase } from '@/store/user-prefs';
 import { cn } from '@/lib/utils/cn';
@@ -34,6 +41,8 @@ function PhaseStepper({
   const curIdx = seq.indexOf(phase);
   return (
     <div
+      role="group"
+      aria-label="Study phases"
       className={cn(
         'code-studio-phase-stepper nodrag flex h-7 shrink-0 items-center gap-0.5 rounded-[var(--radius)] border border-border-default bg-surface-75 px-0.5 font-medium',
         chromeText.sm,
@@ -54,6 +63,25 @@ function PhaseStepper({
               type="button"
               aria-label={`Go to ${PHASE_LABEL[p]}`}
               aria-current={active ? 'step' : undefined}
+              onKeyDown={(event) => {
+                const key = event.key;
+                if (event.altKey || event.metaKey || event.ctrlKey || event.nativeEvent.isComposing)
+                  return;
+                const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+                const delta = key === 'ArrowRight' ? 1 : key === 'ArrowLeft' ? -1 : 0;
+                const target =
+                  key === 'Home'
+                    ? 0
+                    : key === 'End'
+                      ? seq.length - 1
+                      : delta
+                        ? (idx + (rtl ? -delta : delta) + seq.length) % seq.length
+                        : null;
+                if (target === null) return;
+                event.preventDefault();
+                event.stopPropagation();
+                event.currentTarget.parentElement?.querySelectorAll('button')[target]?.focus();
+              }}
               onClick={(e) => {
                 e.stopPropagation();
                 onJump(p);
@@ -161,16 +189,34 @@ export function CodeStudioToolbar() {
         proSolutionLanguages={proSolutionLanguages ?? []}
       />
       {methodCount > 1 ? (
-        <span
-          data-testid="code-studio-method-count"
-          title={`${methodCount} solution variants available`}
-          className={cn(
-            'hidden shrink-0 rounded bg-panel2 px-1.5 py-0.5 font-mono text-ink3 sm:inline-flex',
-            chromeText.xs,
-          )}
+        <div
+          className="hidden shrink-0 items-center gap-0.5 sm:inline-flex"
+          role="group"
+          aria-label="Solution variants"
         >
-          {active + 1}/{methodCount}
-        </span>
+          <PanelHeaderAction
+            variant="ghost"
+            title="Previous solution variant"
+            onClick={() => setActive((active + methodCount - 1) % methodCount)}
+          >
+            <ChevronLeftIcon className={cn(nodeIconGlyph, 'rtl:rotate-180')} aria-hidden />
+          </PanelHeaderAction>
+          <span
+            data-testid="code-studio-method-count"
+            role="status"
+            aria-label={`Solution variant ${active + 1} of ${methodCount}`}
+            className={cn('rounded bg-panel2 px-1.5 py-0.5 font-mono text-ink3', chromeText.xs)}
+          >
+            {active + 1}/{methodCount}
+          </span>
+          <PanelHeaderAction
+            variant="ghost"
+            title="Next solution variant"
+            onClick={() => setActive((active + 1) % methodCount)}
+          >
+            <ChevronRightIcon className={cn(nodeIconGlyph, 'rtl:rotate-180')} aria-hidden />
+          </PanelHeaderAction>
+        </div>
       ) : null}
       {dojoTools}
       {phase !== 'recall' && (

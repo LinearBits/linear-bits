@@ -1,13 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ExternalLinkIcon, EyeIcon, LightbulbIcon, RotateCcwIcon } from 'lucide-react';
 import { usePlatformHost } from '@linearbits/sdk';
-import {
-  Badge,
-  Button,
-  EmptyState,
-  Meter,
-  SuccessCheck,
-} from '@linearbits/sdk/ui';
+import { Badge, Button, EmptyState, Meter, SuccessCheck } from '@linearbits/sdk/ui';
 import { usePageKeys } from './controls';
 import { countOf, formatNumber } from './format';
 import {
@@ -40,16 +34,24 @@ const KBD =
   'inline-grid min-w-[1.25rem] place-items-center rounded border border-b-2 border-edge bg-panel2 px-1 py-px font-mono text-[10px] font-medium leading-tight text-ink2';
 
 /** The review keys, beside the buttons they press (the buttons carry them as aria-keyshortcuts). */
-function KeyHint({ revealed }: { readonly revealed: boolean }) {
+function KeyHint({ revealed, canHint }: { readonly revealed: boolean; readonly canHint: boolean }) {
   const keys: readonly (readonly [string, string])[] = revealed
     ? [
         ['1', 'Again'],
         ['2', 'Good'],
         ['3', 'Easy'],
       ]
-    : [['Space', 'Show answer']];
+    : canHint
+      ? [
+          ['Space', 'Show answer'],
+          ['H', 'Hint'],
+        ]
+      : [['Space', 'Show answer']];
   return (
-    <p aria-hidden="true" className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink3">
+    <p
+      aria-hidden="true"
+      className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-ink3"
+    >
       {keys.map(([key, action]) => (
         <span key={key} className="inline-flex items-center gap-1.5">
           <kbd className={KBD}>{key}</kbd>
@@ -82,6 +84,7 @@ export function ReviewSession({
   );
   const [queue, setQueue] = useState<readonly string[]>(() => buildQueue(ids, log, day));
   const [reviewed, setReviewed] = useState(0);
+  const [missed, setMissed] = useState<ReadonlySet<string>>(() => new Set());
   const [revealed, setRevealed] = useState(false);
   const [hinted, setHinted] = useState(false);
   const answerId = useId();
@@ -147,6 +150,27 @@ export function ReviewSession({
     setRevealed(true);
   };
 
+  const showHint = () => {
+    keepFocus('show');
+    setHinted(true);
+  };
+
+  const deferCard = () => {
+    if (!current || queue.length < 2) return;
+    keepFocus('show');
+    started.current = true;
+    setQueue([...queue.slice(1), current.id]);
+    setHinted(false);
+  };
+
+  const startSession = (next: readonly string[]) => {
+    keepFocus('show');
+    started.current = true;
+    setQueue(next);
+    setReviewed(0);
+    setMissed(new Set());
+  };
+
   const grade = (result: Grade) => {
     if (!current) return;
     const today = dayNumber();
@@ -162,7 +186,8 @@ export function ReviewSession({
     state.setLocal(storageKey, stored);
     state.scheduleWrite(storageKey, stored);
     setQueue(result === 'again' ? [...queue.slice(1), current.id] : queue.slice(1));
-    if (result !== 'again') setReviewed(reviewed + 1);
+    if (result === 'again') setMissed((previous) => new Set(previous).add(current.id));
+    else setReviewed(reviewed + 1);
     setRevealed(false);
     setHinted(false);
   };
@@ -170,6 +195,7 @@ export function ReviewSession({
   usePageKeys(
     {
       ' ': () => (current && !revealed ? reveal() : false),
+      h: () => (current?.hint && !revealed && !hinted ? showHint() : false),
       '1': () => (current && revealed ? grade('again') : false),
       '2': () => (current && revealed ? grade('good') : false),
       '3': () => (current && revealed ? grade('easy') : false),
@@ -206,11 +232,7 @@ export function ReviewSession({
               {progressPct}%
             </span>
           </div>
-          <Meter
-            value={reviewed}
-            max={sessionTotal}
-            label="Session progress"
-          />
+          <Meter value={reviewed} max={sessionTotal} label="Session progress" />
           {ids.length > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] text-ink3">
               <div className="flex flex-wrap items-center gap-2.5 tabular-nums">
@@ -311,7 +333,10 @@ export function ReviewSession({
 
               {hinted && current.hint ? (
                 <div className="flex items-start gap-2 rounded-xl border border-warn/35 bg-[var(--tint-amber-bg,var(--warnbg))] px-3.5 py-2.5 text-xs leading-relaxed text-ink">
-                  <LightbulbIcon className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
+                  <LightbulbIcon
+                    className="mt-0.5 size-3.5 shrink-0 text-warn"
+                    aria-hidden="true"
+                  />
                   <p className="min-w-0">
                     <span className="font-semibold text-warn">Hint: </span>
                     <StudyText text={current.hint} />
@@ -378,13 +403,16 @@ export function ReviewSession({
                         <Button
                           key="hint"
                           variant="ghost"
-                          onClick={() => {
-                            keepFocus('show');
-                            setHinted(true);
-                          }}
+                          aria-keyshortcuts={keys ? 'h' : undefined}
+                          onClick={showHint}
                         >
                           <LightbulbIcon className="size-3.5 text-warn" aria-hidden="true" />
                           Hint
+                        </Button>
+                      ) : null}
+                      {queue.length > 1 ? (
+                        <Button key="defer" variant="quiet" onClick={deferCard}>
+                          Review later
                         </Button>
                       ) : null}
                     </>
@@ -399,7 +427,9 @@ export function ReviewSession({
                 ) : null}
               </div>
 
-              {keys ? <KeyHint revealed={revealed} /> : null}
+              {keys ? (
+                <KeyHint revealed={revealed} canHint={Boolean(current.hint && !hinted)} />
+              ) : null}
             </footer>
           </article>
         </div>
@@ -420,30 +450,23 @@ export function ReviewSession({
                 : 'No cards studied yet.'
             }
             action={
-              unseen > 0 || due > 0 ? (
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    keepFocus('show');
-                    setQueue(buildQueue(ids, log, day));
-                    setReviewed(0);
-                  }}
-                >
-                  {due > 0 ? 'Review due cards' : 'Study new cards'}
-                </Button>
-              ) : ids.length > 0 ? (
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    keepFocus('show');
-                    setQueue([...ids]);
-                    setReviewed(0);
-                  }}
-                >
-                  <RotateCcwIcon className="size-3.5" aria-hidden="true" />
-                  Practice all cards anyway
-                </Button>
-              ) : undefined
+              <div className="flex flex-wrap justify-center gap-2">
+                {missed.size > 0 ? (
+                  <Button onClick={() => startSession([...missed])}>
+                    Review missed ({missed.size})
+                  </Button>
+                ) : null}
+                {unseen > 0 || due > 0 ? (
+                  <Button variant="primary" onClick={() => startSession(buildQueue(ids, log, day))}>
+                    {due > 0 ? 'Review due cards' : 'Study new cards'}
+                  </Button>
+                ) : ids.length > 0 ? (
+                  <Button variant="ghost" onClick={() => startSession([...ids])}>
+                    <RotateCcwIcon className="size-3.5" aria-hidden="true" />
+                    Practice all cards anyway
+                  </Button>
+                ) : null}
+              </div>
             }
           />
         </div>

@@ -638,6 +638,37 @@ describe('SubmissionHistoryPopover', () => {
     expect(screen.getByText('Wrong answer')).toBeTruthy();
   });
 
+  it('sorts attempts by runtime and filters language and ungraded runs without reading source', async () => {
+    api.list.mockResolvedValue(null);
+    const ungraded: RunHistoryEntry = {
+      ...localSuiteRun,
+      lang: 'python',
+      status: 'ran',
+      verdict: 'accepted',
+      ms: 100,
+      at: localSuiteRun.at - 1000,
+    };
+    render(
+      <SubmissionHistoryPopover
+        itemId="two-sum"
+        entries={[localSuiteRun, ungraded]}
+        shapeOnlyCases
+        onRestore={vi.fn()}
+      />,
+    );
+    await click(screen.getByRole('button', { name: 'Submissions' }));
+    const sort = await screen.findByLabelText('Sort submissions');
+    fireEvent.change(sort, { target: { value: 'fastest' } });
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain('Ungraded run');
+    fireEvent.change(screen.getByLabelText('Submission language'), { target: { value: 'go' } });
+    expect(screen.queryByText('Ungraded run')).toBeNull();
+    await click(screen.getByRole('button', { name: 'Ungraded' }));
+    expect(screen.getByText('No matching submissions found.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Submission language'), { target: { value: '' } });
+    expect(screen.getByText('Ungraded run')).toBeTruthy();
+    expect(api.detail).not.toHaveBeenCalled();
+  });
+
   it('keeps an unknown verdict out of the Failed filter', async () => {
     api.list.mockResolvedValue([
       {

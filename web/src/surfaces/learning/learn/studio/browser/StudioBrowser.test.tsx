@@ -1303,4 +1303,18 @@ describe('StudioGallery library features', () => {
     fireEvent.click(within(grouped).getByRole('button', { name: 'Save Valid palindrome' }));
     expect(bookmarksSnapshot().itemIds).toEqual(['valid-palindrome']);
   });
+
+  it('starts keyboard suggestions on the first hit and moves back to the last', () => {
+    render(<StudioGallery />);
+    const search = screen.getByRole('combobox', { name: 'Search lessons, problems, and topics' });
+    fireEvent.change(search, { target: { value: 'arrays' } });
+    const options = screen.getAllByRole('option');
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(search.getAttribute('aria-activedescendant')).toBe(options[0]?.id);
+    fireEvent.keyDown(search, { key: 'Escape' });
+    fireEvent.change(search, { target: { value: 'sum' } });
+    const matches = screen.getAllByRole('option');
+    fireEvent.keyDown(search, { key: 'ArrowUp' });
+    expect(search.getAttribute('aria-activedescendant')).toBe(matches.at(-1)?.id);
+  });
 });

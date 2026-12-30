@@ -37,6 +37,18 @@ Certifications search matches track titles, descriptions and requirements. Sort 
 or ladder order. The standalone page keeps the selected status in `?trackStatus=` so links
 open with that filter. Embedded views keep the selection local.
 
+## Checkpoints
+
+Use the question selector to jump to any question. **Flag and continue** keeps the current answer
+and marks the question for review. **Clear answer** removes the selection and returns focus to the
+question. Answer every question before submitting.
+
+## Study lists
+
+Use **List** on a problem to search your study lists by name or description. **In list** shows
+only the lists containing the current problem. The picker waits for each change to finish before
+accepting another.
+
 ## Solution review
 
 After a passing run, compare the estimated time complexity with the published target and

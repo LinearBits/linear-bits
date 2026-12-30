@@ -233,7 +233,7 @@ export function CheckpointQuestionForm({
   completedCount: number;
   flagged: boolean;
   onToggleFlag: () => void;
-  onPick: (choiceIndex: number) => void;
+  onPick: (choiceIndex: number | null) => void;
   onGoTo: (index: number) => void;
   onSubmit: () => void;
 }) {
@@ -312,6 +312,14 @@ export function CheckpointQuestionForm({
         total={total}
         answers={answers}
         completedCount={completedCount}
+        onClear={() => {
+          onPick(null);
+          questionRef.current?.focus();
+        }}
+        onFlagAndNext={() => {
+          if (!flagged) onToggleFlag();
+          onGoTo(index + 1);
+        }}
         goTo={onGoTo}
         submit={onSubmit}
       />

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Btn, SearchField } from '@linearbits/sdk/ui';
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -56,7 +57,19 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
     return MIND_MAP_ATLAS_TABS.filter((tab) => {
       if (groupFilter !== 'all' && tab.groupId !== groupFilter) return false;
       if (!q) return true;
-      return `${tab.title} ${tab.summary} ${tab.core}`.toLowerCase().includes(q);
+      return [
+        tab.title,
+        tab.summary,
+        tab.core,
+        tab.mnemonic,
+        ...tab.branches.flatMap((branch) => [
+          branch.title,
+          branch.hook,
+          branch.signal,
+          branch.move,
+          ...branch.examples,
+        ]),
+      ].some((text) => text.toLowerCase().includes(q));
     });
   }, [groupFilter, query]);
 
@@ -75,12 +88,10 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
   };
 
   if (activeTab && selectedId) {
-    const currentIndex = MIND_MAP_ATLAS_TABS.findIndex((t) => t.id === selectedId);
-    const prevTab =
-      MIND_MAP_ATLAS_TABS[
-        (currentIndex - 1 + MIND_MAP_ATLAS_TABS.length) % MIND_MAP_ATLAS_TABS.length
-      ]!;
-    const nextTab = MIND_MAP_ATLAS_TABS[(currentIndex + 1) % MIND_MAP_ATLAS_TABS.length]!;
+    const deck = filteredTabs.includes(activeTab) ? filteredTabs : MIND_MAP_ATLAS_TABS;
+    const currentIndex = deck.findIndex((tab) => tab.id === selectedId);
+    const prevTab = deck[(currentIndex - 1 + deck.length) % deck.length]!;
+    const nextTab = deck[(currentIndex + 1) % deck.length]!;
     const group = mindMapAtlasGroup(activeTab.groupId);
     const TopicIcon = courseIcon(activeTab.icon);
 
@@ -117,7 +128,14 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
               tabIndex={0}
               type="button"
               aria-pressed={recallMode}
-              onClick={() => setRecallMode((v) => !v)}
+              onClick={() => {
+                setRecallMode(!recallMode);
+                setRevealedState({
+                  tabId: selectedId,
+                  recallMode: !recallMode,
+                  ids: EMPTY_REVEALED,
+                });
+              }}
               className="inline-flex h-8 items-center gap-1.5 rounded-md border border-edge bg-studio px-2.5 text-xs font-medium text-ink hover:bg-panel-2 aria-pressed:border-accent aria-pressed:bg-accent/15 aria-pressed:text-accent"
             >
               {recallMode ? (
@@ -127,6 +145,28 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
               )}
               <span>Recall mode</span>
             </button>
+            {recallMode && (
+              <>
+                <span role="status" className="text-xs text-ink-2 tabular-nums">
+                  {revealedBranches.size} of {activeTab.branches.length} revealed
+                </span>
+                <Btn
+                  size="sm"
+                  onClick={() =>
+                    setRevealedState({
+                      tabId: selectedId,
+                      recallMode,
+                      ids:
+                        revealedBranches.size === activeTab.branches.length
+                          ? EMPTY_REVEALED
+                          : new Set(activeTab.branches.map((branch) => branch.id)),
+                    })
+                  }
+                >
+                  {revealedBranches.size === activeTab.branches.length ? 'Hide all' : 'Reveal all'}
+                </Btn>
+              </>
+            )}
             <button
               tabIndex={0}
               type="button"
@@ -140,6 +180,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
               tabIndex={0}
               type="button"
               onClick={() => onSelectMap(prevTab.id)}
+              disabled={deck.length < 2}
               aria-label={`Previous: ${prevTab.title}`}
               className="inline-flex h-8 items-center gap-1 rounded-md border border-edge bg-studio px-2 text-xs text-ink-2 hover:text-ink"
             >
@@ -149,6 +190,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
               tabIndex={0}
               type="button"
               onClick={() => onSelectMap(nextTab.id)}
+              disabled={deck.length < 2}
               aria-label={`Next: ${nextTab.title}`}
               className="inline-flex h-8 items-center gap-1 rounded-md border border-edge bg-studio px-2 text-xs text-ink-2 hover:text-ink"
             >
@@ -218,16 +260,17 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
         </div>
 
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <input
-            id="mind-map-atlas-search"
-            name="mind-map-atlas-search"
-            type="search"
+          <SearchField
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search maps…"
-            aria-label="Search mind maps"
-            className="h-8 min-w-0 flex-1 rounded-md border border-edge bg-studio px-2.5 text-xs text-ink placeholder:text-ink-3 sm:w-56 sm:flex-none"
+            onChange={setQuery}
+            onClear={() => setQuery('')}
+            placeholder="Search maps and examples"
+            label="Search mind maps"
+            className="min-w-0 flex-1 sm:w-60 sm:flex-none"
           />
+          <span role="status" className="text-xs text-ink-2">
+            {countLabel(filteredTabs.length, 'map')}
+          </span>
           <button
             tabIndex={0}
             type="button"
@@ -257,7 +300,7 @@ export function MindMapsAtlasView({ activeMapId, onSelectMap }: MindMapsAtlasVie
         </div>
       ) : (
         <ul
-          className="grid grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] gap-3.5"
+          className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,17rem),1fr))] gap-3.5"
           aria-label="Mind maps atlas"
         >
           {filteredTabs.map((tab) => {

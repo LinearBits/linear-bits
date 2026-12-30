@@ -9,7 +9,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import { HistoryIcon, SearchIcon as SearchIcon, XIcon } from 'lucide-react';
+import { HistoryIcon, SearchIcon, XIcon } from 'lucide-react';
 import { searchBrowse } from '@/content/browse';
 import { canonicalItemId } from '@/content/catalog';
 import { useLiveCatalog } from '@/content/catalogStore';
@@ -144,7 +144,15 @@ export function StudioGalleryChrome({
 
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (
+        event.key !== '/' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
       if (isEditableTarget(event.target)) return;
       if (event.target instanceof Element && event.target.closest('[role="dialog"]')) return;
       if (document.querySelector(LIBRARY_OVERLAY_SELECTOR)) return;
@@ -221,13 +229,13 @@ export function StudioGalleryChrome({
     if (event.key === 'ArrowDown' && typeaheadOpen) {
       event.preventDefault();
       setNavigated(true);
-      setActive((index) => Math.min(index + 1, hits.length - 1));
+      setActive((index) => (navigated ? Math.min(index + 1, hits.length - 1) : 0));
       return;
     }
     if (event.key === 'ArrowUp' && typeaheadOpen) {
       event.preventDefault();
       setNavigated(true);
-      setActive((index) => Math.max(index - 1, 0));
+      setActive((index) => (navigated ? Math.max(index - 1, 0) : hits.length - 1));
       return;
     }
     if (event.key === 'Enter' && typeaheadOpen && navigated && hits[active]) {
@@ -309,7 +317,7 @@ export function StudioGalleryChrome({
                     type="button"
                     role="option"
                     id={`${listId}-${index}`}
-                    aria-selected={index === active}
+                    aria-selected={navigated && index === active}
                     className="studio-gallery-typeahead__hit"
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => chooseHit(hit)}

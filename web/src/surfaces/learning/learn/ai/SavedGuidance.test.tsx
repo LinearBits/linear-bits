@@ -90,6 +90,28 @@ describe('SavedGuidance', () => {
     await waitFor(() => expect(screen.queryByText(saved.text)).toBeNull());
   });
 
+  it('filters guidance by source or text and sorts it without another request', async () => {
+    const earlier = {
+      ...saved,
+      id: 'saved-2',
+      text: 'Use an index.',
+      citations: [],
+      createdAt: '2026-10-01T12:00:00Z',
+    };
+    api.listLearningAiHistory.mockResolvedValue([saved, earlier]);
+    render(<SavedGuidance accountId="learner-a" item={item} refreshKey={0} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Saved guidance' }));
+    const search = await screen.findByRole('searchbox', { name: 'Search saved guidance' });
+    fireEvent.change(search, { target: { value: 'two sum' } });
+    expect(screen.queryByText(earlier.text)).toBeNull();
+    fireEvent.change(search, { target: { value: 'index' } });
+    expect(screen.queryByText(saved.text)).toBeNull();
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.change(screen.getByLabelText('Sort saved guidance'), { target: { value: 'oldest' } });
+    expect(screen.getAllByRole('listitem')[0]?.textContent).toContain(earlier.text);
+    expect(api.listLearningAiHistory).toHaveBeenCalledTimes(1);
+  });
+
   it('requires a second action before clearing all saved answers and highlights', async () => {
     render(<SavedGuidance accountId="learner-a" item={item} refreshKey={0} />);
     fireEvent.click(screen.getByRole('button', { name: 'Saved guidance' }));

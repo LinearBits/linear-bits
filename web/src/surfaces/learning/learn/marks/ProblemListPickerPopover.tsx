@@ -13,6 +13,7 @@ import {
 import { createPortal } from 'react-dom';
 import { CheckIcon, ListPlusIcon, PlusIcon, XIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
+import { TextInput } from '@linearbits/design/ui/formControls';
 import { useEnsureStudyListsSynced, useSyncedStudyLists } from '@/hooks/useStudyListsSync';
 import { canonicalItemId } from '@/lib/content/itemAliases';
 import { cn } from '@/lib/utils/cn';
@@ -42,6 +43,15 @@ function ProblemListPickerDialog({
   onClose: () => void;
 }) {
   const { lists } = useSyncedStudyLists();
+  const [query, setQuery] = useState('');
+  const [membersOnly, setMembersOnly] = useState(false);
+  const needle = query.trim().toLowerCase();
+  const visible = lists.filter(
+    (list) =>
+      (!membersOnly || memberListIds.has(list.id)) &&
+      (list.title.toLowerCase().includes(needle) ||
+        list.description.toLowerCase().includes(needle)),
+  );
   const [newTitle, setNewTitle] = useState('');
   const [newColor, setNewColor] = useState<StudyListColor>('blue');
   const [busy, setBusy] = useState(false);
@@ -61,7 +71,7 @@ function ProblemListPickerDialog({
     const preferBelow = anchor.bottom + 8 + panel.height <= window.innerHeight - 12;
     const top = preferBelow ? anchor.bottom + 6 : Math.max(12, anchor.top - panel.height - 6);
     setPosition({ left, top });
-  }, [lists.length, triggerRef]);
+  }, [lists.length, visible.length, error, triggerRef]);
 
   useEffect(() => {
     const onOutside = (event: PointerEvent) => {
@@ -102,16 +112,21 @@ function ProblemListPickerDialog({
         return;
       }
       setNewTitle('');
+      setQuery('');
     } finally {
       setBusy(false);
     }
   };
 
   const handleToggle = async (listId: string) => {
+    if (busy) return;
+    setBusy(true);
     setError(null);
-    const updated = await toggleStudyListItem(listId, canonical, 'toggle');
-    if (!updated) {
-      setError('Could not update study list. Please try again.');
+    try {
+      const updated = await toggleStudyListItem(listId, canonical, 'toggle');
+      if (!updated) setError('Could not update study list. Please try again.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -120,7 +135,7 @@ function ProblemListPickerDialog({
       ref={panelRef}
       role="dialog"
       aria-labelledby={titleId}
-      className="fixed z-50 w-72 rounded-xl border border-edge bg-panel p-3 text-ink shadow-xl"
+      className="fixed z-50 max-h-[calc(100dvh-24px)] w-72 max-w-[calc(100vw-24px)] overflow-y-auto rounded-lg border border-edge bg-panel p-3 text-ink shadow-xl"
       style={position}
       onClick={(event) => event.stopPropagation()}
     >
@@ -140,49 +155,74 @@ function ProblemListPickerDialog({
       </div>
 
       {lists.length > 0 ? (
-        <ul className="mb-2.5 max-h-48 space-y-1 overflow-y-auto pr-0.5">
-          {lists.map((list) => {
-            const checked = memberListIds.has(list.id);
-            const dot = STUDY_LIST_COLORS.find((c) => c.id === list.color)?.dot ?? '#3b82f6';
-            return (
-              <li key={list.id}>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={checked}
-                  onClick={() => void handleToggle(list.id)}
-                  className={cn(
-                    'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition',
-                    checked
-                      ? 'bg-accent/12 font-medium text-ink'
-                      : 'text-ink2 hover:bg-panel2 hover:text-ink',
-                  )}
-                >
-                  <span
+        <>
+          <div className="mb-2 flex items-center gap-2">
+            <TextInput
+              type="search"
+              placeholder="Find a list"
+              aria-label="Search study lists"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <button
+              type="button"
+              tabIndex={0}
+              aria-pressed={membersOnly}
+              onClick={() => setMembersOnly(!membersOnly)}
+              className="shrink-0 rounded-md border border-edge px-2 py-1.5 text-xs aria-pressed:bg-accent/12 aria-pressed:text-accent"
+            >
+              In list ({memberListIds.size})
+            </button>
+          </div>
+          {visible.length === 0 && (
+            <p role="status" className="mb-2 text-xs text-ink2">
+              {needle ? 'No matching lists.' : 'This problem is not in any lists.'}
+            </p>
+          )}
+          <ul className="mb-2.5 max-h-48 space-y-1 overflow-y-auto pr-0.5">
+            {visible.map((list) => {
+              const checked = memberListIds.has(list.id);
+              const dot = STUDY_LIST_COLORS.find((c) => c.id === list.color)?.dot ?? '#3b82f6';
+              return (
+                <li key={list.id}>
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    aria-pressed={checked}
+                    disabled={busy}
+                    onClick={() => void handleToggle(list.id)}
                     className={cn(
-                      'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                      'flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition',
                       checked
-                        ? 'border-accent bg-accent text-accent-contrast'
-                        : 'border-edge bg-studio',
+                        ? 'bg-accent/12 font-medium text-ink'
+                        : 'text-ink2 hover:bg-panel2 hover:text-ink',
                     )}
                   >
-                    {checked ? <CheckIcon className="h-3 w-3" aria-hidden="true" /> : null}
-                  </span>
-                  <span
-                    className="h-2 w-2 shrink-0 rounded-full"
-                    style={{ backgroundColor: dot }}
-                    aria-hidden="true"
-                  />
-                  <span className="min-w-0 flex-1 truncate">{list.title}</span>
-                  <span className="font-mono text-[11px] tabular-nums text-ink3">
-                    {list.itemIds.length}
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+                    <span
+                      className={cn(
+                        'flex h-4 w-4 shrink-0 items-center justify-center rounded border transition',
+                        checked
+                          ? 'border-accent bg-accent text-accent-contrast'
+                          : 'border-edge bg-studio',
+                      )}
+                    >
+                      {checked ? <CheckIcon className="h-3 w-3" aria-hidden="true" /> : null}
+                    </span>
+                    <span
+                      className="h-2 w-2 shrink-0 rounded-full"
+                      style={{ backgroundColor: dot }}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 flex-1 truncate">{list.title}</span>
+                    <span className="font-mono text-[11px] tabular-nums text-ink3">
+                      {list.itemIds.length}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
       ) : (
         <p className="mb-2.5 rounded-lg border border-dashed border-edge px-2.5 py-2 text-xs text-ink3">
           No custom lists yet. Create one below to organize problems for revision or target loops.

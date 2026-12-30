@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
+import { Btn } from '@linearbits/sdk/ui';
 import {
   BrainIcon,
   CheckIcon,
@@ -51,6 +52,61 @@ const LazyMotifChips = lazy(() =>
     ),
   })),
 );
+
+function RecallNotes({ problem }: { problem: SceneBookEntry['problem'] }) {
+  const [practice, setPractice] = useState(false);
+  const [revealed, setRevealed] = useState(0);
+  const steps = practice ? problem.steps.slice(0, revealed) : problem.steps;
+  const complete = steps.length === problem.steps.length;
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2">
+        <Btn
+          size="sm"
+          aria-pressed={practice}
+          onClick={() => {
+            setPractice(!practice);
+            setRevealed(0);
+          }}
+        >
+          Practice recall
+        </Btn>
+        {practice && (
+          <>
+            <span role="status" className="text-xs text-ink2">
+              {revealed} / {problem.steps.length}
+            </span>
+            <Btn size="sm" onClick={() => setRevealed(complete ? 0 : revealed + 1)}>
+              {complete ? 'Hide steps' : 'Reveal next step'}
+            </Btn>
+          </>
+        )}
+      </div>
+      {complete && (
+        <p className="msr-dialog__mnemonic">
+          <strong>{problem.mnemonic}</strong>
+          <span>
+            {problem.timeComplexity} time · {problem.spaceComplexity} space
+          </span>
+        </p>
+      )}
+      <ol className="msr-dialog__steps">
+        {steps.map((step, index) => (
+          <li key={`${index}:${step}`}>{step}</li>
+        ))}
+      </ol>
+      {complete && (
+        <p className="msr-dialog__trap">
+          <strong className="msr-dialog__chrome-icon" title="Trap">
+            <TriangleAlertIcon aria-hidden="true" />
+            <span className="sr-only">Trap</span>
+          </strong>{' '}
+          {problem.pitfall}
+        </p>
+      )}
+    </>
+  );
+}
 
 export function RecallDialog({
   entry,
@@ -168,24 +224,7 @@ export function RecallDialog({
       ) : !sample ? (
         <div className="msr-dialog__body msr-dialog__body--notes">
           <div className="msr-dialog__copy">
-            <p className="msr-dialog__mnemonic">
-              <strong>{entry.problem.mnemonic}</strong>
-              <span>
-                {entry.problem.timeComplexity} time · {entry.problem.spaceComplexity} space
-              </span>
-            </p>
-            <ol className="msr-dialog__steps">
-              {entry.problem.steps.map((step, index) => (
-                <li key={`${index}:${step}`}>{step}</li>
-              ))}
-            </ol>
-            <p className="msr-dialog__trap">
-              <strong className="msr-dialog__chrome-icon" title="Trap">
-                <TriangleAlertIcon aria-hidden="true" />
-                <span className="sr-only">Trap</span>
-              </strong>{' '}
-              {entry.problem.pitfall}
-            </p>
+            <RecallNotes key={entry.problem.id} problem={entry.problem} />
           </div>
         </div>
       ) : (
@@ -264,26 +303,7 @@ export function RecallDialog({
           <div className="msr-dialog__copy">
             <p className="msr-dialog__story">{sample.story}</p>
 
-            <p className="msr-dialog__mnemonic">
-              <strong>{entry.problem.mnemonic}</strong>
-              <span>
-                {entry.problem.timeComplexity} time · {entry.problem.spaceComplexity} space
-              </span>
-            </p>
-
-            <ol className="msr-dialog__steps">
-              {entry.problem.steps.map((step, index) => (
-                <li key={`${index}:${step}`}>{step}</li>
-              ))}
-            </ol>
-
-            <p className="msr-dialog__trap">
-              <strong className="msr-dialog__chrome-icon" title="Trap">
-                <TriangleAlertIcon aria-hidden="true" />
-                <span className="sr-only">Trap</span>
-              </strong>{' '}
-              {entry.problem.pitfall}
-            </p>
+            <RecallNotes key={sample.id} problem={entry.problem} />
 
             <div className="msr-dialog__motifs" aria-label="Reusable scene code">
               <Suspense fallback={null}>

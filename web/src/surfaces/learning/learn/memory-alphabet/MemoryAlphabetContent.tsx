@@ -234,6 +234,12 @@ export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetConten
     const next = nextEmptyPeg(selectedId, choices);
     if (next) select(next.id, true);
   };
+  const clearSearch = () => {
+    setQuery('');
+    setFilter('all');
+    setConnection('all');
+    document.getElementById('alphabet-search')?.focus();
+  };
   const prepareDrafts = () => {
     if (storySavePreparation.current && !storySavePreparation.current()) {
       setPickerMode(null);
@@ -442,6 +448,11 @@ export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetConten
                     onBoardModeChange={setBoardMode}
                     query={query}
                     onQueryChange={setQuery}
+                    matches={shown.length}
+                    onFirstMatch={() => {
+                      if (shown[0]) select(shown[0].id, true);
+                    }}
+                    onClearSearch={clearSearch}
                     filter={filter}
                     onFilterChange={setFilter}
                     connection={connection}
@@ -476,11 +487,7 @@ export function MemoryAlphabetContent({ embedded = false }: MemoryAlphabetConten
                   <MemoryAlphabetContentLibraryFooter
                     t={t}
                     empty={shown.length === 0}
-                    onClearSearch={() => {
-                      setQuery('');
-                      setFilter('all');
-                      setConnection('all');
-                    }}
+                    onClearSearch={clearSearch}
                     onNextEmpty={nextEmpty}
                     nextDisabled={total === ALL_PEGS.length || editingDisabled}
                     resetDisabled={total === 0 && Object.keys(hooks).length === 0}

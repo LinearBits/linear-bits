@@ -462,6 +462,21 @@ describe('course-workbench platform module', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Easy · 3 days' }));
     expect(screen.getByText('Session complete')).toBeTruthy();
     expect(screen.getByText('Next review in 1 day.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Review missed (1)' }));
+    expect(screen.getByText('How do you build a string in a loop?')).toBeTruthy();
+    expect(screen.getByText('1 left in this session')).toBeTruthy();
+  });
+
+  it('moves a card to the end without saving a grade or carrying the hint over', async () => {
+    const harness = renderWorkbench({ initialState: { 'last-tab': 'flashcards' } });
+    await screen.findByText('When are defer arguments evaluated?');
+    fireEvent.click(screen.getByRole('button', { name: 'Hint' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Review later' }));
+    expect(screen.getByText('How do you build a string in a loop?')).toBeTruthy();
+    expect(screen.queryByText('Not at return.')).toBeNull();
+    expect(harness.host.state.getLocal('srs.kit.golang-tiny', null)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Review later' }));
+    expect(screen.getByRole('button', { name: 'Hint' })).toBeTruthy();
   });
 
   it('skips cards that are not due and studies the Tech Encyclopedia deck', async () => {
@@ -864,6 +879,8 @@ describe('course-workbench platform module', () => {
     await screen.findByText('When are defer arguments evaluated?');
     const show = screen.getByRole('button', { name: 'Show answer' });
     expect(show.getAttribute('aria-keyshortcuts')).toBe('Space');
+    fireEvent.keyDown(document.body, { key: 'h' });
+    expect(screen.getByText('Not at return.')).toBeTruthy();
 
     fireEvent.keyDown(document.body, { key: '2' });
     expect(harness.host.state.getLocal('srs.kit.golang-tiny', null)).toBeNull();

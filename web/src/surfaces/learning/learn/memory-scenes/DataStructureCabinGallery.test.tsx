@@ -86,6 +86,23 @@ describe('DataStructureCabinGalleryButton', () => {
     expect(preview?.textContent).toContain('One Twine, Fixed Order');
   });
 
+  it('hides recall across rooms and returns to the starting scene', () => {
+    render(<DataStructureCabinGalleryButton courseId="strings" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open Data Structures Cabin scenes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Hide recall line' }));
+    const directory = screen.getByRole('group', { name: 'Data Structures Cabin rooms' });
+    const rooms = within(directory).getAllByRole('button');
+    fireEvent.keyDown(rooms[0]!, { key: 'End' });
+    expect(document.activeElement).toBe(rooms.at(-1));
+    fireEvent.click(rooms[0]!);
+    expect(screen.queryByText(DATA_STRUCTURE_CABIN_SCENES[0]!.recall)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Return to / }));
+    expect(screen.getByRole('dialog', { name: 'One Twine, Fixed Order' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reveal recall line' }));
+    const start = DATA_STRUCTURE_CABIN_SCENES.find((entry) => entry.id === 'string')!;
+    expect(screen.getByText(start.recall)).toBeTruthy();
+  });
+
   it('goes back to the hub room after browsing, for the preview and the next opening', () => {
     vi.useFakeTimers();
     render(<DataStructureCabinGalleryButton courseId="strings" />);

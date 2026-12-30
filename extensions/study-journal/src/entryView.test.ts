@@ -34,6 +34,16 @@ describe('visibleEntries', () => {
     ]);
   });
 
+  it('combines language, missing invariants and unordered search with solve counts', () => {
+    const rows = [
+      ...entries,
+      entry('heap', '2026-01-01', { language: 'python', verifiedSolves: 3 }),
+    ];
+    expect(visibleEntries(rows, '', 'verified')[0]?.itemId).toBe('heap');
+    expect(visibleEntries(rows, 'takeaway two', 'verified', 'go', true)).toEqual([entries[0]]);
+    expect(visibleEntries(rows, '', 'az', 'python', true)).toEqual([rows[3]]);
+  });
+
   it('matches IDs, takeaways and invariants without touching the input', () => {
     expect(visibleEntries(entries, '  LO, HI ', 'recent').map((row) => row.itemId)).toEqual([
       'binary-search',

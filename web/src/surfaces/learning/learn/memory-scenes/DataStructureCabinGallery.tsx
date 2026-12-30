@@ -10,6 +10,7 @@ import {
   PlayIcon,
 } from 'lucide-react';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Btn } from '@linearbits/sdk/ui';
 
 import type { DataStructureMemoryHubCourseId } from '@/content/dataStructureMemoryHubSpecs';
 import {
@@ -71,6 +72,7 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
   );
   const [failedImages, setFailedImages] = useState<Set<DataStructureTopicSceneId>>(() => new Set());
   const [showVideo, setShowVideo] = useState(false);
+  const [hideRecall, setHideRecall] = useState(false);
   const [failedVideos, setFailedVideos] = useState<Set<DataStructureTopicSceneId>>(() => new Set());
   const titleId = useId();
   const descriptionId = useId();
@@ -85,6 +87,7 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
     // must not be the first thing the next opening mounts.
     if (!lessonVariant) setSceneIndex(sceneIndexFor(defaultSceneId));
     setShowVideo(false);
+    setHideRecall(false);
   }, [defaultSceneId, lessonVariant, suppressNextFocus]);
 
   useEffect(() => {
@@ -115,6 +118,10 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
         (current + offset + DATA_STRUCTURE_CABIN_SCENES.length) %
         DATA_STRUCTURE_CABIN_SCENES.length,
     );
+  };
+  const selectRoom = (index: number) => {
+    setSceneIndex(index);
+    setShowVideo(false);
   };
   return (
     <>
@@ -311,17 +318,42 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
               </div>
               <figcaption id={descriptionId} className="pattern-memory-scene__recall">
                 <span>Recall line</span>
-                <strong>{scene.recall}</strong>
+                <Btn size="sm" onClick={() => setHideRecall(!hideRecall)}>
+                  {hideRecall ? 'Reveal recall line' : 'Hide recall line'}
+                </Btn>
+                {!hideRecall && <strong>{scene.recall}</strong>}
               </figcaption>
             </figure>
 
             {!lessonVariant ? (
               <aside className="data-memory-cabin-dialog__directory">
                 <p>Cabin directory</p>
+                {scene.id !== defaultSceneId && (
+                  <Btn size="sm" onClick={() => selectRoom(sceneIndexFor(defaultSceneId))}>
+                    Return to {cabinSceneForId(defaultSceneId).title}
+                  </Btn>
+                )}
                 <div
                   className="data-memory-cabin-dialog__tabs"
                   role="group"
                   aria-label="Data Structures Cabin rooms"
+                  onKeyDown={(event) => {
+                    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+                    const buttons = event.currentTarget.querySelectorAll('button');
+                    const index = Array.from(buttons).findIndex(
+                      (button) => button === event.target,
+                    );
+                    if (index < 0) return;
+                    let next: number;
+                    if (event.key === 'Home') next = 0;
+                    else if (event.key === 'End') next = buttons.length - 1;
+                    else if (event.key === 'ArrowDown') next = (index + 1) % buttons.length;
+                    else if (event.key === 'ArrowUp')
+                      next = (index + buttons.length - 1) % buttons.length;
+                    else return;
+                    event.preventDefault();
+                    buttons[next]?.focus();
+                  }}
                 >
                   {DATA_STRUCTURE_CABIN_SCENES.map((entry, index) => (
                     <button
@@ -329,10 +361,8 @@ export function DataStructureCabinGalleryButton(props: DataStructureCabinGallery
                       key={entry.id}
                       type="button"
                       aria-pressed={index === sceneIndex}
-                      onClick={() => {
-                        setSceneIndex(index);
-                        setShowVideo(false);
-                      }}
+                      aria-keyshortcuts="Home End ArrowUp ArrowDown"
+                      onClick={() => selectRoom(index)}
                     >
                       <span>{String(entry.ordinal).padStart(2, '0')}</span>
                       <strong>{entry.title}</strong>

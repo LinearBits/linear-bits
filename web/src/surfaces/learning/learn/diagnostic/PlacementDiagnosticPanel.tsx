@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
 import { ArrowRightIcon, CheckIcon, CompassIcon, XIcon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
 import { fnv1a32 } from '@/lib/utils/fnv1a';
@@ -39,6 +47,69 @@ export interface PlacementDiagnosticPanelProps {
   onOpenProblem: (itemId: string) => void;
 }
 
+function moveChoiceFocus(event: KeyboardEvent<HTMLUListElement>) {
+  if (
+    event.altKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.shiftKey ||
+    event.nativeEvent.isComposing
+  )
+    return;
+  const choices = Array.from(event.currentTarget.querySelectorAll('button'));
+  const index = choices.findIndex((choice) => choice === event.target);
+  if (index < 0) return;
+  let next: number;
+  if (event.key === 'ArrowDown') next = (index + 1) % choices.length;
+  else if (event.key === 'ArrowUp') next = (index + choices.length - 1) % choices.length;
+  else if (event.key === 'Home') next = 0;
+  else if (event.key === 'End') next = choices.length - 1;
+  else return;
+  event.preventDefault();
+  choices[next]?.focus();
+}
+
+function AnswerReview({ progress }: { readonly progress: DiagnosticProgress }) {
+  const [missedOnly, setMissedOnly] = useState(false);
+  const questions = progress.asked
+    .map(diagnosticQuestionById)
+    .filter(
+      (question) => question && (!missedOnly || progress.answers[question.id] !== question.answer),
+    );
+  return (
+    <details className="rounded-md border border-edge px-3 py-2 text-sm">
+      <summary className="cursor-pointer font-medium">Review answers</summary>
+      <label className="my-2 flex items-center gap-2 text-xs">
+        <input
+          type="checkbox"
+          checked={missedOnly}
+          onChange={(event) => setMissedOnly(event.target.checked)}
+        />
+        Missed only
+      </label>
+      {questions.length === 0 && <p>No missed questions.</p>}
+      {questions.map((question) => {
+        if (!question) return null;
+        const choice = progress.answers[question.id];
+        const correct = choice === question.answer;
+        return (
+          <details key={question.id} className="border-t border-edge py-2">
+            <summary className="cursor-pointer">
+              {question.trackLabel} · {correct ? 'Correct' : 'Missed'}
+            </summary>
+            <div className="mt-2 grid gap-1 text-xs">
+              <p className="font-medium">{question.prompt}</p>
+              <p>You picked: {choice === undefined ? 'No answer' : question.choices[choice]}</p>
+              {!correct && <p>Correct answer: {question.choices[question.answer]}</p>}
+              <p>{question.why}</p>
+            </div>
+          </details>
+        );
+      })}
+    </details>
+  );
+}
+
 /**
  * Cold-start placement diagnostic.
  *
@@ -55,18 +126,23 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
   // The question just answered, held so its explanation stays on screen until
   // the learner moves on — including after a reload, and after the final answer,
   // which would otherwise flip straight to the result.
-  const [pending, setPending] = useState<{ questionId: string; choice: number } | null>(
-    () => loadDiagnostic().pending ?? null,
-  );
+  const pending = record.pending ?? null;
   const [showBreakdown, setShowBreakdown] = useState(false);
   const feedbackRef = useRef<HTMLDivElement | null>(null);
+  const promptRef = useRef<HTMLParagraphElement>(null);
+  const resultRef = useRef<HTMLHeadingElement>(null);
+  const moveFocus = useRef(false);
 
   // Answering unmounts the choice button that was clicked, which drops focus to
   // the document body. Moving it onto the explanation keeps the keyboard user
   // in place *and* is what makes a screen reader read the feedback at all.
   useEffect(() => {
     if (pending) feedbackRef.current?.focus();
-  }, [pending]);
+    else if (moveFocus.current) {
+      (promptRef.current ?? resultRef.current)?.focus();
+    }
+    moveFocus.current = false;
+  }, [pending, record.status]);
 
   const attempted = useMemo(() => {
     let count = 0;
@@ -103,13 +179,12 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
           seed: record.seed ?? newDiagnosticSeed(),
         }),
       );
-      setPending(feedback);
     },
     [question, record.progress, record.seed],
   );
 
   const start = useCallback(() => {
-    setPending(null);
+    moveFocus.current = true;
     setRecord(
       saveDiagnostic({
         status: 'in-progress',
@@ -135,7 +210,8 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
   // attempts behind them is filtered out of the invitation, so resetting to
   // `idle` made the panel — and the Retake they just pressed — vanish.
   const retake = useCallback(() => {
-    setPending(null);
+    moveFocus.current = true;
+    setShowBreakdown(false);
     setRecord(
       saveDiagnostic({
         status: 'in-progress',
@@ -231,7 +307,9 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
             />
           ))}
         </div>
-        <p className="placement__prompt">{question.prompt}</p>
+        <p className="placement__prompt" tabIndex={-1} ref={promptRef}>
+          {question.prompt}
+        </p>
         {answeredNow ? (
           <div
             className="placement__feedback"
@@ -249,13 +327,14 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
             <span>{question.why}</span>
           </div>
         ) : (
-          <ul className="placement__choices">
+          <ul className="placement__choices" onKeyDown={moveChoiceFocus}>
             {choiceOrder(question.id, question.choices.length, record.seed).map((index) => (
               <li key={question.choices[index]}>
                 <button
                   tabIndex={0}
                   type="button"
                   className="placement__choice"
+                  aria-keyshortcuts="ArrowUp ArrowDown Home End"
                   onClick={() => answer(index)}
                 >
                   {question.choices[index]}
@@ -271,7 +350,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
               type="button"
               className="placement__btn placement__btn--primary"
               onClick={() => {
-                setPending(null);
+                moveFocus.current = true;
                 setRecord((current) => {
                   const { pending: _pending, ...rest } = current;
                   return saveDiagnostic(rest);
@@ -301,7 +380,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
       data-analytics-sensitive="true"
     >
       <div className="placement__head">
-        <h2 id={titleId}>
+        <h2 id={titleId} ref={resultRef} tabIndex={-1}>
           <CheckIcon aria-hidden="true" />
           {DIAGNOSTIC_TITLE} · done
         </h2>
@@ -343,6 +422,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
           type="button"
           className="text-xs text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={() => setShowBreakdown((v) => !v)}
+          aria-expanded={showBreakdown}
         >
           {showBreakdown ? 'Hide skill breakdown' : 'Show skill breakdown'}
         </button>
@@ -375,6 +455,7 @@ export function PlacementDiagnosticPanel({ onOpenProblem }: PlacementDiagnosticP
         </div>
       )}
 
+      <AnswerReview progress={record.progress} />
       <p className="placement__caveat">{DIAGNOSTIC_CAVEAT}</p>
 
       <div className="placement__actions">

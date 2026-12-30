@@ -220,7 +220,7 @@ function CheckpointQuiz({
     attemptRef.current += 1;
   };
 
-  const pick = (choiceIdx: number) => {
+  const pick = (choiceIdx: number | null) => {
     setAnswers((current) =>
       current.map((answer, answerIndex) => (answerIndex === index ? choiceIdx : answer)),
     );

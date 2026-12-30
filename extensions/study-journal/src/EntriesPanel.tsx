@@ -16,6 +16,7 @@ const LAYOUT_KEY = 'pref.entry-layout';
 const SORT_OPTIONS: readonly { readonly value: EntrySort; readonly label: string }[] = [
   { value: 'recent', label: 'Recently updated' },
   { value: 'az', label: 'ID, A to Z' },
+  { value: 'verified', label: 'Most verified solves' },
 ];
 
 const LAYOUTS: readonly ViewOption<EntryLayout>[] = [
@@ -58,24 +59,37 @@ export function EntriesPanel({
   readonly onDelete: (entry: JournalEntry) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [language, setLanguage] = useState('');
+  const [missingOnly, setMissingOnly] = useState(false);
+  const languages = useMemo(
+    () => [...new Set(entries.map((entry) => entry.language).filter(Boolean))].sort(),
+    [entries],
+  );
+  const selectedLanguage = languages.includes(language) ? language : '';
   const searchedFor = useDeferredValue(query);
   const [sort, setSort] = usePref<EntrySort>(SORT_KEY, 'recent', ENTRY_SORTS);
   const [showInvariants, setShowInvariants] = usePref(SHOW_INVARIANTS_KEY, true);
   const [layout, setLayout] = usePref<EntryLayout>(LAYOUT_KEY, 'cards', LAYOUT_IDS);
   const searchRef = useRef<HTMLInputElement>(null);
   const shown = useMemo(
-    () => visibleEntries(entries, searchedFor, sort),
-    [entries, searchedFor, sort],
+    () => visibleEntries(entries, searchedFor, sort, selectedLanguage, missingOnly),
+    [entries, searchedFor, sort, selectedLanguage, missingOnly],
   );
   const noMatches = status === 'ready' && entries.length > 0 && shown.length === 0;
   const needle = searchedFor.trim();
+  const filtered = Boolean(selectedLanguage || missingOnly);
+  const noMatchHint = filtered
+    ? 'Try another language or include entries with invariants.'
+    : `Nothing matches “${needle}”. Try a shorter search.`;
 
   useEffect(() => {
-    if (noMatches) announce(`No entries match “${needle}”.`);
-  }, [noMatches, needle]);
+    if (noMatches) announce(filtered ? noMatchHint : `No entries match “${needle}”.`);
+  }, [noMatches, noMatchHint, filtered, needle]);
 
   const clearSearch = () => {
     setQuery('');
+    setLanguage('');
+    setMissingOnly(false);
     searchRef.current?.focus();
   };
 
@@ -131,6 +145,23 @@ export function EntriesPanel({
           }
           end={
             <>
+              {languages.length > 0 ? (
+                <Select
+                  aria-label="Filter entries by language"
+                  value={selectedLanguage}
+                  options={[
+                    { value: '', label: 'All languages' },
+                    ...languages.map((value) => ({ value, label: value })),
+                  ]}
+                  className="w-auto"
+                  onChange={(event) => setLanguage(event.target.value)}
+                />
+              ) : null}
+              <JournalSwitch
+                label="Missing invariant"
+                checked={missingOnly}
+                onChange={setMissingOnly}
+              />
               <Select
                 aria-label="Sort entries"
                 value={sort}
@@ -159,10 +190,10 @@ export function EntriesPanel({
           <EmptyState
             icon={<SearchXIcon />}
             title="No matching entries"
-            hint={`Nothing matches “${needle}”. Try a shorter search.`}
+            hint={noMatchHint}
             action={
               <Button size="sm" onClick={clearSearch}>
-                Clear search
+                {filtered ? 'Clear filters' : 'Clear search'}
               </Button>
             }
           />

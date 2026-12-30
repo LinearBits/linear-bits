@@ -124,11 +124,19 @@ describe('study-journal full-stack platform module', () => {
       },
     });
     render(<HomePage />, { wrapper: createPlatformTestWrapper(harness.host) });
-    const list = await screen.findByRole('list');
+    await screen.findByRole('list');
     const ids = () =>
-      within(list)
+      within(screen.getByRole('list'))
         .getAllByRole('heading')
         .map((heading) => heading.textContent);
+    expect(ids()).toEqual(['two-sum', 'binary-search']);
+    fireEvent.click(screen.getByRole('switch', { name: 'Missing invariant' }));
+    expect(screen.getByText('No matching entries')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(ids()).toEqual(['two-sum', 'binary-search']);
+    fireEvent.change(screen.getByLabelText('Filter entries by language'), {
+      target: { value: 'go' },
+    });
     expect(ids()).toEqual(['two-sum', 'binary-search']);
 
     fireEvent.change(screen.getByLabelText('Sort entries'), { target: { value: 'az' } });

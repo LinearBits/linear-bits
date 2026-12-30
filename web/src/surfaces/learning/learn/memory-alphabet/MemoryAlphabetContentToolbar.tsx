@@ -20,6 +20,9 @@ interface MemoryAlphabetContentToolbarProps {
   onBoardModeChange: (mode: BoardMode) => void;
   query: string;
   onQueryChange: (query: string) => void;
+  matches: number;
+  onFirstMatch: () => void;
+  onClearSearch: () => void;
   filter: PegFilter;
   onFilterChange: (filter: PegFilter) => void;
   connection: ConnectionFilter;
@@ -37,6 +40,9 @@ export function MemoryAlphabetContentToolbar({
   onBoardModeChange,
   query,
   onQueryChange,
+  matches,
+  onFirstMatch,
+  onClearSearch,
   filter,
   onFilterChange,
   connection,
@@ -100,9 +106,27 @@ export function MemoryAlphabetContentToolbar({
           placeholder={t.searchPlaceholder}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey)
+              return;
+            if (event.key === 'Enter' && matches > 0) {
+              event.preventDefault();
+              onFirstMatch();
+            } else if (
+              event.key === 'Escape' &&
+              (query || filter !== 'all' || connection !== 'all')
+            ) {
+              event.preventDefault();
+              event.stopPropagation();
+              onClearSearch();
+            }
+          }}
         />
+        <span role="status" className="shrink-0 text-xs tabular-nums text-ink-3">
+          {matches}/{ALL_PEGS.length}
+        </span>
       </label>
-      <div className="mas-filters" aria-label={t.library}>
+      <div className="mas-filters" role="group" aria-label={t.library}>
         {filters.map((item) => (
           <button
             tabIndex={0}
@@ -142,6 +166,7 @@ export function MemoryAlphabetContentToolbar({
             max="168"
             step="8"
             value={pictureSize}
+            aria-valuetext={`${pictureSize}px`}
             onChange={(event) => onPictureSizeChange(Number(event.target.value))}
           />
         </label>

@@ -1,6 +1,14 @@
 /** @vitest-environment happy-dom */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+
+const studio = vi.hoisted(() => ({
+  variants: [] as unknown[],
+  active: 0,
+  setActive: vi.fn(),
+  phaseSeq: ['recall'],
+  goToPhase: vi.fn(),
+}));
 
 vi.mock('@/surfaces/collaboration/canvas', () => ({
   nodeIconGlyph: 'icon',
@@ -13,8 +21,16 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
       tags: ['two-pointers'],
     },
   }),
-  PanelHeaderAction: ({ title, children }: { title: string; children: React.ReactNode }) => (
-    <button tabIndex={0} type="button" aria-label={title}>
+  PanelHeaderAction: ({
+    title,
+    children,
+    onClick,
+  }: {
+    title: string;
+    children: React.ReactNode;
+    onClick: () => void;
+  }) => (
+    <button tabIndex={0} type="button" aria-label={title} onClick={onClick}>
       {children}
     </button>
   ),
@@ -22,15 +38,15 @@ vi.mock('@/surfaces/collaboration/canvas', () => ({
 }));
 vi.mock('@/surfaces/learning/learn/problems/codeVariants', () => ({ HeaderLangTabs: () => null }));
 vi.mock('@/surfaces/learning/learn/studio/hooks/useCodeStudio', () => ({
-  useCodeStudioContent: () => ({ variants: [], active: 0, setActive: vi.fn() }),
+  useCodeStudioContent: () => studio,
   useCodeStudioEditor: () => ({
     editorPrefs: { vim: false, wrap: false },
     setEditorPrefs: vi.fn(),
   }),
   useCodeStudioPhase: () => ({
     phase: 'recall',
-    phaseSeq: ['recall'],
-    goToPhase: vi.fn(),
+    phaseSeq: studio.phaseSeq,
+    goToPhase: studio.goToPhase,
     advance: vi.fn(),
     nextLabel: 'Recall',
     hasReassemble: false,
@@ -56,9 +72,30 @@ vi.mock('@/surfaces/learning/learn/problems/ProblemRecallDojo', () => ({
 }));
 import { CodeStudioToolbar } from './CodeStudioHeader';
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  studio.variants = [];
+  studio.phaseSeq = ['recall'];
+  vi.clearAllMocks();
+});
 
 describe('CodeStudioToolbar problem Dojos', () => {
+  it('cycles variants and lets keyboard users move between phases before committing', () => {
+    studio.variants = [{}, {}, {}];
+    studio.phaseSeq = ['reassemble', 'recall'];
+    render(<CodeStudioToolbar />);
+    fireEvent.click(screen.getByRole('button', { name: 'Previous solution variant' }));
+    expect(studio.setActive).toHaveBeenCalledWith(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Next solution variant' }));
+    expect(studio.setActive).toHaveBeenCalledWith(1);
+    const recall = screen.getByRole('button', { name: 'Go to Recall' });
+    const structure = screen.getByRole('button', { name: 'Go to Structure' });
+    fireEvent.keyDown(recall, { key: 'Home' });
+    expect(document.activeElement).toBe(structure);
+    expect(studio.goToPhase).not.toHaveBeenCalled();
+    fireEvent.click(structure);
+    expect(studio.goToPhase).toHaveBeenCalledWith('reassemble');
+  });
   it('offers the hands-on Game Dojo without the retired quiz', () => {
     render(<CodeStudioToolbar />);
     expect(screen.getByRole('button', { name: 'Game Dojo' })).toBeTruthy();

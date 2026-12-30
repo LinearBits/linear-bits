@@ -11,7 +11,10 @@ import {
 } from 'lucide-react';
 import { EmptyStatePresentational } from '@linearbits/design';
 import { cn } from '@/lib/utils/cn';
-import { normalizeProgrammingLanguage } from '@/lib/programmingLanguage';
+import {
+  normalizeProgrammingLanguage,
+  PROGRAMMING_LANGUAGE_LABELS,
+} from '@/lib/programmingLanguage';
 import { usePersonalizationAccess } from '@/hooks/usePersonalizationAccess';
 import { useAuthOptional } from '@/platform/session/authContext';
 import { openAuthDialog } from '@/platform/session/authDialogStore';
@@ -52,14 +55,22 @@ function verdictTone(verdict: string): 'passed' | 'failed' | null {
   return hasOwn(RUN_VERDICT_LABELS, verdict) ? 'failed' : null;
 }
 
+function languageKey(value: string): string {
+  return normalizeProgrammingLanguage(value) ?? value.trim().toLowerCase();
+}
+
 /** True when the submission was written in a different language than the active buffer. */
 function languageMismatch(rowLanguage: string, activeLanguage: string | undefined): boolean {
   if (!rowLanguage || !activeLanguage) return false;
-  return (
-    (normalizeProgrammingLanguage(rowLanguage) ?? rowLanguage.toLowerCase()) !==
-    (normalizeProgrammingLanguage(activeLanguage) ?? activeLanguage.toLowerCase())
-  );
+  return languageKey(rowLanguage) !== languageKey(activeLanguage);
 }
+
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'passed', label: 'Passed' },
+  { id: 'failed', label: 'Failed' },
+  { id: 'unverified', label: 'Ungraded' },
+] as const;
 
 /**
  * Keys of the observed rows currently on screen in `list`. Only rows marked
@@ -139,23 +150,40 @@ function SubmissionHistoryPanel({
       reads.clear();
     };
   }, []);
-  const [filter, setFilter] = useState<'all' | 'passed' | 'failed'>('all');
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('all');
+  const [language, setLanguage] = useState('');
+  const [sort, setSort] = useState<'newest' | 'oldest' | 'fastest'>('newest');
   const { copiedKey, copy: copySubmission } = useKeyedCopyFeedback(2000);
 
-  const sortedRows = useMemo(() => {
-    return [...rows].sort((a, b) => (b.at || 0) - (a.at || 0));
+  const languages = useMemo(() => {
+    const options = new Map<string, string>();
+    for (const row of rows) {
+      const key = languageKey(row.language);
+      if (!key) continue;
+      const known = normalizeProgrammingLanguage(key);
+      options.set(key, known ? PROGRAMMING_LANGUAGE_LABELS[known] : row.language);
+    }
+    return options;
   }, [rows]);
 
+  const selectedLanguage = languages.has(language) ? language : '';
   const filteredRows = useMemo(() => {
-    if (filter === 'passed')
-      return sortedRows.filter((r) => displayedVerdict(r.verdict, shapeOnlyCases) === 'accepted');
-    // Same rule as the row mark: an empty or unknown verdict is not a failure.
-    if (filter === 'failed')
-      return sortedRows.filter(
-        (r) => verdictTone(displayedVerdict(r.verdict, shapeOnlyCases)) === 'failed',
-      );
-    return sortedRows;
-  }, [sortedRows, filter, shapeOnlyCases]);
+    const matches = rows.filter((row) => {
+      if (selectedLanguage && languageKey(row.language) !== selectedLanguage) return false;
+      if (filter === 'all') return true;
+      const verdict = displayedVerdict(row.verdict, shapeOnlyCases);
+      return filter === 'unverified' ? verdict === 'unverified' : verdictTone(verdict) === filter;
+    });
+    if (sort === 'oldest') return matches.sort((a, b) => (a.at || Infinity) - (b.at || Infinity));
+    if (sort === 'fastest')
+      return matches.sort((a, b) => (a.runtimeMs || Infinity) - (b.runtimeMs || Infinity));
+    return matches.sort((a, b) => b.at - a.at);
+  }, [rows, filter, selectedLanguage, sort, shapeOnlyCases]);
+
+  const resetSelection = () => {
+    setArmedKey(null);
+    setOpenKey(null);
+  };
 
   // Accepted rows get a lazy approach chip, asked for only while the row is on
   // screen or open — never one request per row when the list mounts.
@@ -227,42 +255,63 @@ function SubmissionHistoryPanel({
   return (
     <div className="tal-run__hist">
       <div className="tal-run__hist-head">
-        <span>{loading ? 'Loading submissions…' : `${countLabel(rows.length, 'submission')}`}</span>
+        <span role="status">
+          {loading ? 'Loading submissions…' : countLabel(rows.length, 'submission')}
+          {!loading && filteredRows.length < rows.length ? ` · ${filteredRows.length} shown` : ''}
+        </span>
         {loading ? <Loader2Icon className="h-3 w-3 animate-spin" aria-hidden /> : null}
       </div>
       {rows.length > 0 && !loading ? (
         <div
-          className="tal-run__hist-filters"
+          className="tal-run__hist-filters flex-wrap"
           role="group"
           aria-label="Filter submissions by status"
         >
-          <button
-            tabIndex={0}
-            type="button"
-            className={cn('tal-run__hist-filter-btn', filter === 'all' && 'is-active')}
-            onClick={() => setFilter('all')}
-            aria-pressed={filter === 'all'}
-          >
-            All
-          </button>
-          <button
-            tabIndex={0}
-            type="button"
-            className={cn('tal-run__hist-filter-btn', filter === 'passed' && 'is-active')}
-            onClick={() => setFilter('passed')}
-            aria-pressed={filter === 'passed'}
-          >
-            Passed
-          </button>
-          <button
-            tabIndex={0}
-            type="button"
-            className={cn('tal-run__hist-filter-btn', filter === 'failed' && 'is-active')}
-            onClick={() => setFilter('failed')}
-            aria-pressed={filter === 'failed'}
-          >
-            Failed
-          </button>
+          {FILTERS.map(({ id, label }) => (
+            <button
+              key={id}
+              tabIndex={0}
+              type="button"
+              className={cn('tal-run__hist-filter-btn', filter === id && 'is-active')}
+              onClick={() => {
+                resetSelection();
+                setFilter(id);
+              }}
+              aria-pressed={filter === id}
+            >
+              {label}
+            </button>
+          ))}
+          {languages.size > 1 ? (
+            <select
+              aria-label="Submission language"
+              value={selectedLanguage}
+              onChange={(event) => {
+                resetSelection();
+                setLanguage(event.target.value);
+              }}
+              className="max-w-full rounded border border-edge bg-panel px-2 py-1 text-xs text-ink"
+            >
+              <option value="">All languages</option>
+              {[...languages].map(([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {rows.length > 1 ? (
+            <select
+              aria-label="Sort submissions"
+              value={sort}
+              onChange={(event) => setSort(event.target.value as typeof sort)}
+              className="max-w-full rounded border border-edge bg-panel px-2 py-1 text-xs text-ink"
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="fastest">Fastest first</option>
+            </select>
+          ) : null}
         </div>
       ) : null}
       {rows.length === 0 ? (
@@ -274,7 +323,11 @@ function SubmissionHistoryPanel({
           className="tal-run__hist-empty my-2"
         />
       ) : filteredRows.length === 0 ? (
-        <p className="tal-run__hist-empty">No {filter} submissions found.</p>
+        <p className="tal-run__hist-empty">
+          {selectedLanguage
+            ? 'No matching submissions found.'
+            : `No ${filter === 'unverified' ? 'ungraded' : filter} submissions found.`}
+        </p>
       ) : (
         <ol className="tal-run__hist-list" ref={setListEl}>
           {filteredRows.map((row) => {
@@ -473,6 +526,7 @@ export function SubmissionHistoryPopover({
 }) {
   const auth = useAuthOptional();
   const audienceKey = JSON.stringify([
+    itemId,
     auth?.userId ?? null,
     auth?.identityEpoch ?? null,
     auth?.isAnonymous ?? null,

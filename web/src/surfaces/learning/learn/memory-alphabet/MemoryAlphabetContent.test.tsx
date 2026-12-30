@@ -440,6 +440,16 @@ describe('Memory Alphabet studio', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
     expect(within(board()).getByRole('button', { name: /^0:/ })).toBeTruthy();
   });
+  it('announces matches and opens the first search result from the keyboard', () => {
+    render(<MemoryAlphabetContent />);
+    const search = screen.getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'ZZZZ-nothing' } });
+    expect(screen.getByText('0/36')).toBeTruthy();
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(screen.getByText('36/36')).toBeTruthy();
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
   it('steps the picker to a peg the connection filter hides instead of closing it', () => {
     render(<MemoryAlphabetContent />);
     const connection = screen.getByRole('combobox', {
