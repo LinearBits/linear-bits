@@ -19,25 +19,35 @@ import { Hint, TextArea, useCanvasStatic } from '@/surfaces/collaboration/canvas
 import { useCanvasCollabOptional } from '@/surfaces/collaboration/collab/canvasCollabContext';
 import { useSubDocSyncContext } from '@/surfaces/collaboration/collab/sync/SubDocSyncProvider';
 import { parseNotesEnvelope, writeNotesEnvelope, type NotesEngine } from './notesEnvelope';
-import { blocksFromJson, plainTextFromBlocks } from '@linearbits/block-editor/serialize';
-import { draftRawPlainText, parseDraftRaw } from '@linearbits/draft-editor/raw';
+import {
+  blocksFromJson,
+  blocksJsonFromPlain,
+  plainTextFromBlocks,
+} from '@linearbits/block-editor/serialize';
+import {
+  draftRawFromPlainText,
+  draftRawPlainText,
+  parseDraftRaw,
+} from '@linearbits/draft-editor/raw';
 import { RichNoteDialogSlot } from '@/components/shared/surfaceSlots';
 
 const DraftNotesEditor = lazy(() =>
-  import('@linearbits/draft-editor').then((mod) => ({ default: mod.DraftNotesEditor })),
+  import('@/components/shared/TiptapRichNotesEditor').then((mod) => ({
+    default: mod.TiptapRichNotesEditor,
+  })),
 );
 
 async function convertNotes(from: NotesEngine, to: NotesEngine, body: string): Promise<string> {
   if (from === to) return body;
   let plain = body;
   if (from === 'draft') {
-    plain = (await import('@linearbits/draft-editor')).plainTextFromDraftRaw(body);
+    plain = draftRawPlainText(body);
   } else if (from === 'block') {
-    plain = (await import('@linearbits/block-editor')).plainTextFromBlocks(body);
+    plain = plainTextFromBlocks(body);
   }
   if (to === 'text') return plain;
-  if (to === 'draft') return (await import('@linearbits/draft-editor')).draftRawFromPlain(plain);
-  return (await import('@linearbits/block-editor')).blocksJsonFromPlain(plain);
+  if (to === 'draft') return draftRawFromPlainText(plain);
+  return blocksJsonFromPlain(plain);
 }
 
 /** Whether the note holds more than lines of text: a conversion keeps only the text. */

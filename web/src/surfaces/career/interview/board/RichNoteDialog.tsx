@@ -23,7 +23,9 @@ const BlockNotesEditor = lazy(() =>
   }),
 );
 const DraftNotesEditor = lazy(() =>
-  import('@linearbits/draft-editor').then((module) => ({ default: module.DraftNotesEditor })),
+  import('@/components/shared/TiptapRichNotesEditor').then((module) => ({
+    default: module.TiptapRichNotesEditor,
+  })),
 );
 
 interface RichNoteDialogBaseProps {

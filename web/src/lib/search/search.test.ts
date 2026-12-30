@@ -162,6 +162,21 @@ describe('searchClient', () => {
     expect(hits.some((h) => h.title.toLowerCase().includes('invariant'))).toBe(true);
   });
 
+  it('recovers near-miss typo queries via MiniSearch fuzzy fallback without displacing exact matches', () => {
+    resetClientSearchIndex(runtime);
+    const typoHits = searchClient('invriant', { runtime, kinds: ['glossary'], limit: 5 });
+    expect(typoHits.some((h) => h.title.toLowerCase().includes('invariant'))).toBe(true);
+
+    const exactFirst = searchClient('two sum', { runtime, kinds: ['problem'], limit: 5 });
+    expect(exactFirst[0]?.score).toBeGreaterThanOrEqual(1);
+
+    const extra: SearchDocument[] = [
+      { kind: 'action', id: 'act-dij', title: 'Dijkstra Shortest Path' },
+    ];
+    const extraTypo = searchClient('dijstra', { runtime, kinds: ['action'], extra, limit: 5 });
+    expect(extraTypo.map((h) => h.id)).toContain('act-dij');
+  });
+
   it('indexes tech skills the knowledge base hydrates after the index was built', () => {
     resetClientSearchIndex(runtime);
     const template = TECH_SKILLS[0]!;

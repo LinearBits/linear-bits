@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { EditorContent, useEditor, type Editor, type JSONContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import {
@@ -22,12 +23,18 @@ import {
 
 export interface TiptapBlockEditorProps {
   /** Tiptap JSONContent, Draft.js raw JSON, or plain text seed. */
-  initialContent?: JSONContent | string;
-  readOnly?: boolean;
-  placeholder?: string;
-  className?: string;
-  ariaLabel?: string;
-  onChange?: (doc: JSONContent, plainText: string) => void;
+  initialContent?: JSONContent | string | undefined;
+  /** External replacement document; ignored on initial mount unless object reference updates. */
+  externalDoc?: JSONContent | undefined;
+  variant?: 'full' | 'inline' | undefined;
+  autoFocus?: boolean | undefined;
+  readOnly?: boolean | undefined;
+  placeholder?: string | undefined;
+  className?: string | undefined;
+  ariaLabel?: string | undefined;
+  formatBarHost?: HTMLElement | null | undefined;
+  onExit?: (() => void) | undefined;
+  onChange?: ((doc: JSONContent, plainText: string) => void) | undefined;
 }
 
 interface SlashState {
@@ -91,17 +98,21 @@ function applyBlockCommand(editor: Editor, commandId: string, slash: SlashState 
  */
 export function TiptapBlockEditor({
   initialContent = '',
+  externalDoc,
+  variant = 'full',
+  autoFocus = false,
   readOnly = false,
   placeholder = 'Type "/" for blocks…',
   className,
   ariaLabel = 'Block editor',
+  formatBarHost,
+  onExit,
   onChange,
 }: TiptapBlockEditorProps) {
-  const resolvedInitial = useMemo<JSONContent>(
-    () =>
-      typeof initialContent === 'string' ? draftRawToTiptapDoc(initialContent) : initialContent,
-    [initialContent],
+  const [initialSeed] = useState<JSONContent>(() =>
+    typeof initialContent === 'string' ? draftRawToTiptapDoc(initialContent) : initialContent,
   );
+  const lastExternalRef = useRef<JSONContent | undefined>(undefined);
   const [slash, setSlash] = useState<SlashState | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -131,8 +142,9 @@ export function TiptapBlockEditor({
         },
       }),
     ],
-    content: resolvedInitial,
+    content: initialSeed,
     editable: !readOnly,
+    autofocus: autoFocus && !readOnly ? 'end' : false,
     editorProps: {
       attributes: {
         role: 'textbox',
@@ -140,7 +152,9 @@ export function TiptapBlockEditor({
         'aria-label': ariaLabel,
         'data-placeholder': placeholder,
         class:
-          'min-h-[160px] w-full px-3 py-2 text-sm leading-6 text-ink outline-none focus-visible:outline-none',
+          variant === 'inline'
+            ? 'w-full px-1 py-0.5 text-sm leading-6 text-ink outline-none focus-visible:outline-none'
+            : 'min-h-[160px] w-full px-3 py-2 text-sm leading-6 text-ink outline-none focus-visible:outline-none',
       },
     },
     onUpdate: ({ editor: instance }) => {
@@ -153,6 +167,12 @@ export function TiptapBlockEditor({
       setSlash(detectSlashQuery(instance));
     },
   });
+
+  useEffect(() => {
+    if (!editor || !externalDoc || externalDoc === lastExternalRef.current) return;
+    lastExternalRef.current = externalDoc;
+    editor.commands.setContent(externalDoc, { emitUpdate: false });
+  }, [editor, externalDoc]);
 
   useEffect(() => {
     if (editor && editor.isEditable !== !readOnly) {
@@ -172,23 +192,32 @@ export function TiptapBlockEditor({
 
   const handleKeyDownCapture = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (!slash || filteredCommands.length === 0) return;
-      if (event.key === 'ArrowDown') {
+      if (slash && filteredCommands.length > 0) {
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          setActiveIndex((prev) => (prev + 1) % filteredCommands.length);
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          setActiveIndex((prev) => (prev - 1 + filteredCommands.length) % filteredCommands.length);
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          const selected = filteredCommands[activeIndex] ?? filteredCommands[0];
+          if (selected) handleSelectCommand(selected.id);
+        } else if (event.key === 'Escape') {
+          event.preventDefault();
+          setSlash(null);
+        }
+        return;
+      }
+      if (
+        onExit &&
+        (event.key === 'Escape' || ((event.metaKey || event.ctrlKey) && event.key === 'Enter'))
+      ) {
         event.preventDefault();
-        setActiveIndex((prev) => (prev + 1) % filteredCommands.length);
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        setActiveIndex((prev) => (prev - 1 + filteredCommands.length) % filteredCommands.length);
-      } else if (event.key === 'Enter') {
-        event.preventDefault();
-        const selected = filteredCommands[activeIndex] ?? filteredCommands[0];
-        if (selected) handleSelectCommand(selected.id);
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        setSlash(null);
+        onExit();
       }
     },
-    [activeIndex, filteredCommands, handleSelectCommand, slash],
+    [activeIndex, filteredCommands, handleSelectCommand, onExit, slash],
   );
 
   if (!editor) return null;
@@ -259,41 +288,50 @@ export function TiptapBlockEditor({
     },
   ];
 
+  const toolbar = !readOnly ? (
+    <div
+      role="toolbar"
+      aria-label="Block formatting"
+      className={cn(
+        'flex flex-wrap items-center gap-0.5 px-1.5 py-1',
+        variant === 'inline' && formatBarHost
+          ? 'bg-transparent'
+          : 'border-b border-border/60 bg-panel2',
+      )}
+    >
+      {toolbarButtons.map((btn) => {
+        const Icon = btn.icon;
+        return (
+          <button
+            key={btn.id}
+            type="button"
+            tabIndex={0}
+            aria-label={btn.label}
+            aria-pressed={btn.active}
+            onClick={btn.run}
+            className={cn(
+              'rounded p-1.5 text-muted-foreground transition-colors hover:bg-panel hover:text-ink',
+              btn.active && 'bg-panel text-ink shadow-sm',
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
+
   return (
     <div
+      data-variant={variant}
       className={cn(
-        'relative flex flex-col overflow-hidden rounded-lg border border-border bg-panel',
+        'relative flex flex-col overflow-hidden',
+        variant === 'full' ? 'rounded-lg border border-border bg-panel' : 'bg-transparent',
         className,
       )}
       onKeyDownCapture={handleKeyDownCapture}
     >
-      {!readOnly ? (
-        <div
-          role="toolbar"
-          aria-label="Block formatting"
-          className="flex flex-wrap items-center gap-0.5 border-b border-border/60 bg-panel2 px-1.5 py-1"
-        >
-          {toolbarButtons.map((btn) => {
-            const Icon = btn.icon;
-            return (
-              <button
-                key={btn.id}
-                type="button"
-                tabIndex={0}
-                aria-label={btn.label}
-                aria-pressed={btn.active}
-                onClick={btn.run}
-                className={cn(
-                  'rounded p-1.5 text-muted-foreground transition-colors hover:bg-panel hover:text-ink',
-                  btn.active && 'bg-panel text-ink shadow-sm',
-                )}
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      {formatBarHost ? createPortal(toolbar, formatBarHost) : variant === 'full' ? toolbar : null}
 
       <EditorContent editor={editor} className="min-h-0 flex-1 overflow-auto" />
 
