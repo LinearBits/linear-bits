@@ -37,8 +37,8 @@ func TestInitOTelExportsLogsAndMetricsOverHTTP(t *testing.T) {
 		t.Fatal("expected non-nil LogHandler")
 	}
 	rt.Shutdown(context.Background())
-	if logHits.Load() < 0 || metricHits.Load() < 0 {
-		t.Fatal("unexpected negative counters")
+	if metricHits.Load() < 1 {
+		t.Fatalf("expected at least 1 OTLP metrics export on shutdown, got %d", metricHits.Load())
 	}
 }
 
