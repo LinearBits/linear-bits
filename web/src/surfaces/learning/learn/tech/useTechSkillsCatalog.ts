@@ -9,8 +9,7 @@ import {
   useLiveTechSkills,
   type TechSkillsPayload,
 } from '@/content/techSkillsLive';
-import type { ApiTechSkillCatalog } from '@/platform/api/contentApi';
-import { readTechSkillsCatalog } from '@/platform/api/queries/techSkillsQueries';
+import { pullTechSkills, type ApiTechSkillCatalog } from '@/platform/api/contentApi';
 
 function webDocsUrl(raw: string | undefined): string {
   if (!raw) return '';
@@ -68,14 +67,17 @@ async function loadTechSkills(
   isCurrent: () => boolean,
   runtime: AppRuntime,
 ): Promise<string | null> {
-  try {
-    const catalog = await readTechSkillsCatalog(fresh);
-    if (isCurrent()) setLiveTechSkills(apiToPayload(catalog), runtime);
-    return null;
-  } catch (error) {
-    if (!isCurrent()) return null;
-    return error instanceof Error ? error.message : 'Live knowledge base unavailable.';
+  const result = await pullTechSkills(fresh ? { fresh } : {});
+  if (!isCurrent()) return null;
+  const error = !result.ok
+    ? (result.error ?? 'Live knowledge base unavailable.')
+    : !result.data || !Array.isArray(result.data.skills) || !Array.isArray(result.data.categories)
+      ? 'The knowledge base returned an invalid catalog.'
+      : null;
+  if (error === null && result.ok && result.data) {
+    setLiveTechSkills(apiToPayload(result.data), runtime);
   }
+  return error;
 }
 
 /** Asks again for answers the viewer's plan includes. The page stays up if it fails. */

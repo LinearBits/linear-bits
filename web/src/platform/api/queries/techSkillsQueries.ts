@@ -1,14 +1,12 @@
 import { pullTechSkills, type ApiTechSkillCatalog } from '../contentApi';
+import { accountQuery, platformData, type AccountQuery } from '../query/accountQuery';
 
-export async function readTechSkillsCatalog(fresh: boolean): Promise<ApiTechSkillCatalog> {
-  const result = await pullTechSkills(fresh ? { fresh } : {});
-  if (!result.ok) throw new Error(result.error ?? 'Live knowledge base unavailable.');
-  if (
-    !result.data ||
-    !Array.isArray(result.data.skills) ||
-    !Array.isArray(result.data.categories)
-  ) {
-    throw new Error('The knowledge base returned an invalid catalog.');
-  }
-  return result.data;
-}
+export const techSkillsQuery: AccountQuery<ApiTechSkillCatalog> = accountQuery(
+  ['learning', 'tech-skills'],
+  async () => {
+    const data = await platformData(pullTechSkills());
+    if (!data || !Array.isArray(data.skills)) throw new Error('Empty tech skills response');
+    return data;
+  },
+  { staleTime: Infinity },
+);
