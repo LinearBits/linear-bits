@@ -6,8 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func TestSeededTestUserEmails(t *testing.T) {

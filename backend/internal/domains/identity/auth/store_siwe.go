@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // ReserveSIWEChallenge stores a single-use EIP-4361 nonce bound to a session and

@@ -8,9 +8,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // The enrichment seed rewrites pattern cards from the TypeScript content each

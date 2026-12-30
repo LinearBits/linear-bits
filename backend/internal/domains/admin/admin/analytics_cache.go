@@ -7,8 +7,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // analyticsMetricsTTL is how long the dashboard's acquisition and wallet cards

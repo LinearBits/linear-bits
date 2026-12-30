@@ -5,10 +5,11 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // ErrProfileStoreUnavailable is returned when a billing store is invoked

@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // optedInDigests answers like the learning reminders' opt-in for a learner

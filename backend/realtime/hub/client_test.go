@@ -11,8 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/realtime/ws"
 	"golang.org/x/time/rate"
+
+	"github.com/LinearBits/linear-bits/realtime/ws"
 )
 
 // upgradeTestConn performs a real RFC 6455 handshake against a throwaway

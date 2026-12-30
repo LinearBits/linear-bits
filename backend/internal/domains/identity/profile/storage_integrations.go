@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var errStorageIntegrationNotConfigured = errors.New("storage provider is not configured")

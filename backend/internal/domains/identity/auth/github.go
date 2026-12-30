@@ -11,8 +11,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"golang.org/x/oauth2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const (
@@ -44,6 +46,12 @@ type githubOAuthProvider struct {
 	httpClient  *http.Client
 }
 
+var githubHTTPClient = egress.NewClient(egress.Options{
+	Name:       "oauth_github",
+	Timeout:    12 * time.Second,
+	NoRedirect: true,
+})
+
 func newGitHubProviderFromEnv() GitHubProvider {
 	oauth := config.LoadOAuth()
 	clientID, clientSecret, explicitRedirect := oauth.GitHubClientID, oauth.GitHubClientSecret, oauth.GitHubRedirectURL
@@ -58,12 +66,7 @@ func newGitHubProviderFromEnv() GitHubProvider {
 	}
 	return &githubOAuthProvider{
 		clientID: clientID, redirectURL: redirectURL,
-		httpClient: &http.Client{
-			Timeout: 12 * time.Second,
-			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
+		httpClient: githubHTTPClient,
 		oauth: oauth2.Config{
 			ClientID: clientID, ClientSecret: clientSecret, RedirectURL: redirectURL,
 			//nolint:gosec // G101: public GitHub OAuth endpoints, not credentials.

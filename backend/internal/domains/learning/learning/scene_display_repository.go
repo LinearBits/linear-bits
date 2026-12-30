@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // ReorderMemorySceneDisplay rewrites sort_order = i*10 for every submitted

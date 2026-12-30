@@ -4,8 +4,9 @@ import (
 	"context"
 	"log/slog"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // Checkout trust decorations: tax and terms consent.

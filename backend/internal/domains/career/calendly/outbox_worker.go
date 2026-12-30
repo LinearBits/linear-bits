@@ -6,8 +6,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/google/uuid"
+
+	"github.com/LinearBits/linear-bits/shared/mail"
 )
 
 func (h *Handler) RunBookingEffectWorker(ctx context.Context) {

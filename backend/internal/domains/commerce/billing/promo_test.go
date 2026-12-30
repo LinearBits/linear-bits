@@ -10,8 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func TestNormalizePromoCode(t *testing.T) {

@@ -4,8 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 func TestProgressMappersPreserveVersionedRunEvidence(t *testing.T) {

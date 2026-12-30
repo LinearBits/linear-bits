@@ -6,11 +6,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // subscriptionEventMarkRetention bounds the per-subscription marks a billing

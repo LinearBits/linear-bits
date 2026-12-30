@@ -6,6 +6,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
@@ -17,7 +19,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func testOwnershipPorts(pool *pgxpool.Pool) OwnershipPorts {

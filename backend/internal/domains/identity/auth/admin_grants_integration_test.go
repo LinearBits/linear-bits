@@ -8,8 +8,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	_ "github.com/jackc/pgx/v5/stdlib"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 const grantProbeID = "7f000000-0000-4000-8000-0000000000a1"

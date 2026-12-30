@@ -11,10 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/erpcontract"
 )
 
 // Default pool sizing leaves headroom for the auth session sql.DB pool

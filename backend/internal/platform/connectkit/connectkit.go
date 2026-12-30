@@ -22,8 +22,10 @@ import (
 	"time"
 	"unicode"
 
-	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
 	"golang.org/x/oauth2"
+
+	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const (
@@ -279,13 +281,12 @@ func SafeReturnPath(raw, fallback string) string {
 var httpClient = func() *http.Client {
 	tr := http.DefaultTransport.(*http.Transport).Clone()
 	tr.MaxIdleConnsPerHost = 16
-	return &http.Client{
-		Timeout:   httpTimeout,
-		Transport: tr,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	return egress.NewClient(egress.Options{
+		Name:       "connectkit",
+		Timeout:    httpTimeout,
+		NoRedirect: true,
+		Transport:  tr,
+	})
 }()
 
 // HTTPClient is the pooled client for provider calls. It never follows a

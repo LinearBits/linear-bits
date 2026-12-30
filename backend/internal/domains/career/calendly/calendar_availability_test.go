@@ -12,8 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/connectkit"
 	"golang.org/x/oauth2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/connectkit"
 )
 
 func weekdayRules(start, end int, days ...int) []AvailabilityRule {

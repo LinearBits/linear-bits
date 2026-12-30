@@ -7,14 +7,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/aikit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // signupConflict maps a unique violation on the email or username index

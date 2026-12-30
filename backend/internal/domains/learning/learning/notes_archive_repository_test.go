@@ -8,8 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // The PUT /api/notes upsert is the sync path every device runs on each typing

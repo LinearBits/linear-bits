@@ -10,11 +10,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
-	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
 )
 
 func (r *Repository) GetActiveStorageIntegration(ctx context.Context, profileID string) (storedStorageIntegration, bool, error) {

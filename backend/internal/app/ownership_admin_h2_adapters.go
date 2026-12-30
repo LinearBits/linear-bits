@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/credential"
@@ -16,8 +19,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func newAdminH2Ports(db *database.DB) admin.H2Ports {

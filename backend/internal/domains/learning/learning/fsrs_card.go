@@ -5,10 +5,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"math"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 
 	"github.com/jackc/pgx/v5/pgtype"
 	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"

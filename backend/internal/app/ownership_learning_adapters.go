@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/career/interview"
@@ -18,7 +20,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/orbit"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5"
 )
 
 // --- learning/learning adapters ---

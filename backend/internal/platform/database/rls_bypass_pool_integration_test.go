@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // Only a BYPASSRLS role reads across tenants: the retired app.bypass_rls

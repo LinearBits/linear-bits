@@ -7,9 +7,10 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
 
 var errPlanFeatureNotFound = errors.New("unknown feature entitlement")

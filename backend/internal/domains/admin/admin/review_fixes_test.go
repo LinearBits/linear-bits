@@ -7,8 +7,9 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/platform/audit"
 )
 
 // A User-Agent or request id is client-chosen bytes. Cut mid-rune, or invalid

@@ -4,9 +4,10 @@ import (
 	"context"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/migrate"
 )
 
 // privilegedMaintenanceFunctions are SECURITY DEFINER owner functions that

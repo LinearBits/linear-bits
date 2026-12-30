@@ -6,8 +6,9 @@ import (
 	"slices"
 	"time"
 
-	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/jackc/pgx/v5"
+
+	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 )
 
 func toPromoCodeRow(r H1PromoCodeRow, createdByEmail *string, now time.Time) promoCodeRow {

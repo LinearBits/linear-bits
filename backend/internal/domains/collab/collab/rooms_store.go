@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // PgRoomStore stores rooms in the collaboration board catalog.

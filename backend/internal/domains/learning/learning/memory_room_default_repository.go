@@ -3,9 +3,10 @@ package learning
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // SaveDefaultMemoryRoom serializes default changes for one item and preserves

@@ -16,9 +16,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
+
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/alexedwards/scs/v2"
 )
 
 var signupsOff = featureflags.StaticGate{featureflags.Signups: false}

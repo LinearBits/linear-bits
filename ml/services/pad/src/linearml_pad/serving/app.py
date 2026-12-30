@@ -115,15 +115,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 
 def run() -> None:
-    import os
-
     import uvicorn
+    from pydantic_settings import BaseSettings, SettingsConfigDict
+
+    class _LogSettings(BaseSettings):
+        model_config = SettingsConfigDict(extra="ignore")
+        log_level: str = "info"
 
     settings = get_settings()
     uvicorn_kwargs: dict[str, Any] = {
         "host": settings.host,
         "port": settings.port,
-        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "log_level": _LogSettings().log_level.lower(),
         "timeout_graceful_shutdown": 20,
     }
     if is_production(settings.environment):

@@ -1,3 +1,1 @@
 # Shrink-only: see internal/archtest/hand_built_error_ratchet_test.go. <kind> <file> <count>
-error-map internal/domains/career/calendly/api_helpers.go 1
-error-map internal/platform/media/http/handlers.go 1

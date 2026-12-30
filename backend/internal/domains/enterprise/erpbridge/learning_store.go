@@ -6,9 +6,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
-	"github.com/google/uuid"
 )
 
 // LearnProgress is a member's enrolment in one Linear Learn course

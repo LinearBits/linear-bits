@@ -5,9 +5,10 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
 
 // Store is the persistence surface the handlers need. *Repository implements

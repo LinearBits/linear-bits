@@ -4,9 +4,10 @@ import (
 	"context"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // AdminReminderPrefView holds a learner's review-reminder preferences for admin inspection.

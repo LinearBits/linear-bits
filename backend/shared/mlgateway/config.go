@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
@@ -53,16 +54,12 @@ func NewHTTPClient(opts HTTPClientOptions) *http.Client {
 		IdleConnTimeout:       90 * time.Second,
 		MaxIdleConnsPerHost:   16,
 	}
-	client := &http.Client{
-		Timeout:   opts.Timeout,
-		Transport: transport,
-	}
-	if opts.DisableRedirects {
-		client.CheckRedirect = func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		}
-	}
-	return client
+	return egress.NewClient(egress.Options{
+		Name:       "mlgateway",
+		Timeout:    opts.Timeout,
+		NoRedirect: opts.DisableRedirects,
+		Transport:  transport,
+	})
 }
 
 // DrainAndClose drains up to 64 KiB of body so keep-alive connections reuse

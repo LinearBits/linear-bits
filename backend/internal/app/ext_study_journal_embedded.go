@@ -6,13 +6,14 @@ import (
 	"context"
 	"net/http"
 
+	extstudyjournal "github.com/LinearBits/linear-extensions/modules/study-journal/backend"
+	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
+
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/migrate"
-	extstudyjournal "github.com/LinearBits/linear-extensions/modules/study-journal/backend"
-	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
 )
 
 func init() {

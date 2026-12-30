@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/pgtext"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/pgtext"
 )
 
 // RevenuePosting is one row of billing.erp_revenue_postings: a Stripe money

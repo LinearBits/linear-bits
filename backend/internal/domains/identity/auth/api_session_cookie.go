@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/alexedwards/scs/v2"
 )
 
 func crossSiteCookiesEnabled(origins config.Origins) bool {

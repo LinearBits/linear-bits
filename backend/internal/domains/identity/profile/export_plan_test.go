@@ -8,8 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // Erasure and export answer the same question from opposite ends: which rows are

@@ -4,8 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // AdminAcquisitionRow captures activation and D1/D7/D30 retention flags per member.

@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"net/http"
 
-	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func (h *Handler) commitBillingCatalogMutation(

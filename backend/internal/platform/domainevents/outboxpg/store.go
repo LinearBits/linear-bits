@@ -10,11 +10,12 @@ import (
 	"slices"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // Execer is what Enqueue needs of a pool or a transaction.

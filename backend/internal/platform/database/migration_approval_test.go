@@ -10,8 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/migrate"
 )
 
 // The approval is decided before the first migration runs: a refused release

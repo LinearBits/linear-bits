@@ -5,10 +5,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/safe"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 func (r *Repository) ContentProblemByID(ctx context.Context, id string) (*ContentProblem, error) {

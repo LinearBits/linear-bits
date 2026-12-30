@@ -5,9 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 // statement_timestamp, not now(): now() is when this transaction began, which

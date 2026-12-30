@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/stripe/stripe-go/v82"
 )
 
 func TestLegacyInvoiceSubscriptionID(t *testing.T) {

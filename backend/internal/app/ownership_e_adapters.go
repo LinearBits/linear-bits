@@ -6,6 +6,9 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/admin/clienterror"
 	"github.com/LinearBits/linear-bits/internal/domains/admin/youtubestudio"
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly"
@@ -27,8 +30,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/opsalert"
 	erp "github.com/LinearBits/linear-bits/shared/erpcontract"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // --- opsalert ports ---

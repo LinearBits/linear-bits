@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // expiredMeterGrant is an admin meter grant past its expires_at whose credit

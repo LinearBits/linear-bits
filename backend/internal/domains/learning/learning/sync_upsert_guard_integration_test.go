@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // The client mirrors its whole progress / review / enrollment / assessment map

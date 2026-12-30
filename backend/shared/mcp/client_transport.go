@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/netguard"
 )
 
@@ -158,8 +159,10 @@ func NewSafeHTTPClient(allowLoopback bool, timeout time.Duration) *http.Client {
 			return nil
 		},
 	}
-	return &http.Client{
-		Timeout: timeout,
+	return egress.NewClient(egress.Options{
+		Name:       "mcp",
+		Timeout:    timeout,
+		NoRedirect: true,
 		Transport: &http.Transport{
 			DialContext:           dialer.DialContext,
 			TLSHandshakeTimeout:   8 * time.Second,
@@ -167,8 +170,5 @@ func NewSafeHTTPClient(allowLoopback bool, timeout time.Duration) *http.Client {
 			MaxIdleConns:          10,
 			IdleConnTimeout:       30 * time.Second,
 		},
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	})
 }

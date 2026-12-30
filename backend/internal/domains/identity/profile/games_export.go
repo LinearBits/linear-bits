@@ -3,8 +3,9 @@ package profile
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // LeaderboardProfile holds display fields for games leaderboards.

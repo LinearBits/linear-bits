@@ -3,8 +3,9 @@
 package main
 
 import (
-	"github.com/LinearBits/linear-bits/shared/migrate"
 	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
+
+	"github.com/LinearBits/linear-bits/shared/migrate"
 )
 
 func init() {

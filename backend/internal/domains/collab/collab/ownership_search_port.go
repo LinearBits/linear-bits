@@ -3,8 +3,9 @@ package collab
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // SearchHitRow is one collab board/room search hit returned to enterprise/search.

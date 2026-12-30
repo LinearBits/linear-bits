@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 var everyDayMeter = []string{

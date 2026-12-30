@@ -14,6 +14,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/aispend"
@@ -22,7 +24,6 @@ import (
 	openai "github.com/LinearBits/linear-bits/shared/llm"
 	"github.com/LinearBits/linear-bits/shared/resumekit"
 	"github.com/LinearBits/linear-bits/shared/resumeread"
-	"golang.org/x/sync/singleflight"
 )
 
 const (

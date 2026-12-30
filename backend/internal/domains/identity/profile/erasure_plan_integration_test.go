@@ -10,9 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/privacy"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // The recorder tests in erasure_plan_test.go prove which statements the plan

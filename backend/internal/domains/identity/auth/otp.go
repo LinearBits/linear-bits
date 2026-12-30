@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const twilioVerifyBaseURL = "https://verify.twilio.com/v2"
@@ -40,6 +41,12 @@ func (e *twilioVerifyHTTPError) Error() string {
 	return fmt.Sprintf("Twilio Verify returned status %d", e.status)
 }
 
+var twilioVerifyHTTPClient = egress.NewClient(egress.Options{
+	Name:       "twilio_verify",
+	Timeout:    12 * time.Second,
+	NoRedirect: true,
+})
+
 func newTwilioVerifyProviderFromEnv() OTPProvider {
 	tw := config.LoadTwilio()
 	provider := &twilioVerifyProvider{
@@ -47,12 +54,7 @@ func newTwilioVerifyProviderFromEnv() OTPProvider {
 		authToken:  tw.AuthToken,
 		serviceSID: tw.VerifyService,
 		baseURL:    twilioVerifyBaseURL,
-		client: &http.Client{
-			Timeout: 12 * time.Second,
-			CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-				return http.ErrUseLastResponse
-			},
-		},
+		client:     twilioVerifyHTTPClient,
 	}
 	if !provider.Enabled() {
 		configured := provider.accountSID != "" || provider.authToken != "" || provider.serviceSID != "" || config.Enabled("TWILIO_VERIFY_WHATSAPP_ENABLED")

@@ -5,8 +5,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 const aiPromoteProfileID = "30000000-0000-4000-8000-000000000366"

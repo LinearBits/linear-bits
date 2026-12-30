@@ -14,11 +14,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	embeddeddb "github.com/LinearBits/linear-bits/db"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/stripe/stripe-go/v82"
 )
 
 func regionalProPlan(accessIntervals ...string) entitlement.Plan {

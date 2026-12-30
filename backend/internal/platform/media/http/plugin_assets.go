@@ -10,9 +10,10 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/google/uuid"
 )
 
 func (h *Handler) PutPluginAsset(w http.ResponseWriter, r *http.Request) {

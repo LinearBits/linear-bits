@@ -9,11 +9,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // Support operations: the things a human answering a billing email needs to be

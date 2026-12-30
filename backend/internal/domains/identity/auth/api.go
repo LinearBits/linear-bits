@@ -12,6 +12,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -21,7 +23,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/LinearBits/linear-bits/shared/safe"
-	"github.com/alexedwards/scs/v2"
 )
 
 // ExpectedPadAPIReplicas is the Railway replica count the in-process limiters

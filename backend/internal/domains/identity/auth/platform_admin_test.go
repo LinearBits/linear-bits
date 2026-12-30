@@ -8,9 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // A password hash only proves the caller chose it at signup, and signup accepts

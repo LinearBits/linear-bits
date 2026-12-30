@@ -4,8 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // EndedSessionRef identifies an interview session transitioned to ended so

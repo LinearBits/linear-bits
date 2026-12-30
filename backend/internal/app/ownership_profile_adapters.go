@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
 	"github.com/LinearBits/linear-bits/internal/domains/career/company"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collab"
@@ -14,7 +16,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
-	"github.com/jackc/pgx/v5"
 )
 
 // profileRepositoryOptions wires cross-domain single-owner ports into

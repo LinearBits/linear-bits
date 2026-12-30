@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // EnsureUnsubscribeToken returns the profile's drip unsubscribe token

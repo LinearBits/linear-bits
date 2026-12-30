@@ -6,6 +6,8 @@ import (
 	"net"
 	"net/http"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 func newPadMLHTTPClient(timeout time.Duration) *http.Client {
@@ -22,13 +24,12 @@ func newPadMLHTTPClient(timeout time.Duration) *http.Client {
 	} else {
 		transport = http.DefaultTransport
 	}
-	return &http.Client{
-		Timeout:   timeout,
-		Transport: transport,
-		CheckRedirect: func(*http.Request, []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	return egress.NewClient(egress.Options{
+		Name:       "padml",
+		Timeout:    timeout,
+		NoRedirect: true,
+		Transport:  transport,
+	})
 }
 
 // predictBackoffWait is a smaller-scale relative of resumeopenai's

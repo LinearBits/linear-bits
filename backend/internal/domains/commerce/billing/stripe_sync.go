@@ -9,8 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 func (h *Handler) applyCheckoutSession(r *http.Request, sess *stripe.CheckoutSession) error {

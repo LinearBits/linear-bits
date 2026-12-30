@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // Ineligibility reasons. The learner preview and the checkout 422 answer with

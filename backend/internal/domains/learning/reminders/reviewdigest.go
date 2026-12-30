@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/LinearBits/linear-bits/shared/mail"
-	"github.com/jackc/pgx/v5"
 )
 
 // reviewDigestReason is why the digest fired. It is stored on the ledger row so

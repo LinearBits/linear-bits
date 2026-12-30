@@ -4,9 +4,10 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"net/http"
 	"strings"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 // catalogIndexView is the `view` query value for the slim learner catalog:

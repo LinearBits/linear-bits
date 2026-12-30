@@ -15,6 +15,8 @@ const args = process.argv.slice(2);
 const separator = args.indexOf('--');
 const options = separator === -1 ? args : args.slice(0, separator);
 const goFlags = separator === -1 ? [] : args.slice(separator + 1);
+const excludeArg = options.find((value) => value.startsWith('--exclude-pkg='))?.slice('--exclude-pkg='.length);
+const excludePatterns = excludeArg ? excludeArg.split(',').map((p) => p.trim()).filter(Boolean) : [];
 const mode = options.find((value) => value.startsWith('--mode='))?.slice('--mode='.length);
 const label = options.find((value) => value.startsWith('--label='))?.slice('--label='.length);
 if ((mode !== 'hermetic' && mode !== 'integration') || !label) {
@@ -33,10 +35,38 @@ function reportEvent(event) {
   return writeLine(process.stdout, `[skip:${state}] ${event.package} ${event.test} — ${reason}`);
 }
 
+async function resolvePackages(goFlags, excludePatterns) {
+  if (excludePatterns.length === 0) return ['./...'];
+  const listArgs = ['list', ...goFlags.filter((f) => f.startsWith('-tags=') || f.startsWith('--tags=')), './...'];
+  // Handle separated `-tags <val>` pairs.
+  for (let i = 0; i < goFlags.length - 1; i += 1) {
+    if (goFlags[i] === '-tags' || goFlags[i] === '--tags') {
+      listArgs.splice(1, 0, '-tags', goFlags[i + 1]);
+    }
+  }
+  const child = spawn('go', listArgs, { stdio: ['ignore', 'pipe', 'inherit'] });
+  const lines = createInterface({ input: child.stdout, crlfDelay: Infinity });
+  const pkgs = [];
+  for await (const line of lines) {
+    const pkg = line.trim();
+    if (!pkg) continue;
+    if (excludePatterns.some((pat) => pkg.includes(pat))) continue;
+    pkgs.push(pkg);
+  }
+  const [status] = await once(child, 'close');
+  if (status !== 0) throw new Error(`go list exited with ${status}`);
+  return pkgs;
+}
+
 async function runAudit() {
   const audit = new GoTestAudit(mode, { workspaceRoots });
+  const pkgs = await resolvePackages(goFlags, excludePatterns);
+  if (pkgs.length === 0) {
+    await writeLine(process.stdout, `[ok] ${label}: 0 packages selected after exclusions.`);
+    return 0;
+  }
   await writeLine(process.stdout, `[run] ${label}: starting Go tests.`);
-  const child = spawn('go', ['test', '-json', ...goFlags, './...'], {
+  const child = spawn('go', ['test', '-json', ...goFlags, ...pkgs], {
     stdio: ['ignore', 'pipe', 'inherit'],
   });
   const exit = new Promise((resolve) => {

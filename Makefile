@@ -428,37 +428,81 @@ check: _require-shipping-node _require-go _require-uv _require-deps ## Full loca
 test-gates: _require-node ## Unit tests for the gate runner and manifest (scripts/gates)
 	node --test scripts/gates/run.test.mjs
 
-backend-native: _require-go
+ZEN_SENTINEL := $(BACKEND_DIR)/bin/zen-go/.prepared.json
+ERP_ZEN_SENTINEL := $(if $(ERP_BACKEND_PRESENT),$(ERP_BACKEND_DIR)/bin/zen-go/.prepared.json,)
+
+$(BACKEND_DIR)/bin/zen-go/.prepared.json: $(BACKEND_DIR)/go.mod $(BACKEND_DIR)/scripts/prepare-zen-native.py
 	@python3 $(BACKEND_DIR)/scripts/prepare-zen-native.py
-	@if [ -n "$(ERP_BACKEND_PRESENT)" ]; then python3 $(BACKEND_DIR)/scripts/prepare-zen-native.py $(ERP_BACKEND_DIR); fi
+
+$(ERP_BACKEND_DIR)/bin/zen-go/.prepared.json: $(ERP_BACKEND_DIR)/go.mod $(BACKEND_DIR)/scripts/prepare-zen-native.py
+	@python3 $(BACKEND_DIR)/scripts/prepare-zen-native.py $(ERP_BACKEND_DIR)
+
+backend-native: _require-go $(ZEN_SENTINEL) $(ERP_ZEN_SENTINEL)
 
 backend-build: _require-go backend-native ## Compile unified server & migrate binaries → backend/bin/
-	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/server ./cmd/server
-	cd $(BACKEND_DIR) && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/migrate ./cmd/migrate
+	@set -e; \
+	cd $(BACKEND_DIR); \
+	GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/server ./cmd/server & p1=$$!; \
+	GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" -o bin/migrate ./cmd/migrate & p2=$$!; \
+	rc=0; wait $$p1 || rc=$$?; wait $$p2 || rc=$$?; exit $$rc
 
-backend-vet: _require-go backend-native ## Run go vet on all backend modules
-	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off $(GO) vet -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" ./...) || exit 1; done
+backend-vet: _require-go backend-native ## Run go vet on all backend modules in parallel
+	@set -e; logdir=$$(mktemp -d); trap 'rm -rf -- "$$logdir"' EXIT; \
+	cd $(BACKEND_DIR); pids=(); labels=(); idx=0; \
+	for m in $(BACKEND_MODULES); do \
+		log="$$logdir/$$idx.log"; labels+=("$$m"); idx=$$((idx+1)); \
+		(cd "$$m" && GOWORK=off $(GO) vet -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" ./...) >"$$log" 2>&1 & \
+		pids+=($$!); \
+	done; \
+	rc=0; for i in "$${!pids[@]}"; do \
+		if ! wait "$${pids[$$i]}"; then rc=1; echo "--- vet FAILED: $${labels[$$i]} ---" >&2; cat "$$logdir/$$i.log" >&2; \
+		elif [ -s "$$logdir/$$i.log" ]; then cat "$$logdir/$$i.log"; fi; \
+	done; exit $$rc
 
-backend-lint: _require-go backend-native ## Run golangci-lint on all backend modules
+backend-lint: _require-go backend-native ## Run golangci-lint on all backend modules (sequential; golangci-lint uses a global lock)
 	@if ! command -v golangci-lint >/dev/null 2>&1; then \
 		printf '$(YELLOW)golangci-lint not installed; run go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0$(RESET)\n' >&2; \
 		exit 1; \
 	fi
-	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do \
+	@set -e; cd $(BACKEND_DIR); rc=0; \
+	for m in $(BACKEND_MODULES); do \
 		cfg=".golangci.yml"; \
 		if [ ! -f "$$m/$$cfg" ]; then cfg="$(CURDIR)/$(BACKEND_DIR)/.golangci.yml"; fi; \
 		tags=""; \
 		if [ "$$m" = "." ]; then tags="--build-tags=$(ERP_BUILD_TAG),ext_study_journal,$(JOBS_BUILD_TAG)"; fi; \
-		(cd "$$m" && GOWORK=off golangci-lint run --config "$$cfg" $$tags ./...) || exit 1; \
-	done
+		echo "=== lint: $$m ==="; \
+		if ! (cd "$$m" && GOWORK=off golangci-lint run --config "$$cfg" $$tags ./...); then \
+			rc=1; echo "--- lint FAILED: $$m ---" >&2; \
+		fi; \
+	done; exit $$rc
 
-backend-test: _require-node _require-go backend-native ## Run Go tests on all backend modules with explicit skip auditing
-	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do \
-		(cd "$$m" && GOWORK=off node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=hermetic --label="$$m" -- -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)") || exit 1; \
-	done
+BACKEND_TEST_EXCLUDE ?=
 
-backend-check: backend-sqlc-diff backend-vet backend-test $(if $(ERP_BACKEND_PRESENT),erp-arch,) $(if $(JOBS_BACKEND_PRESENT),jobs-arch,) ## Vet, test, and build all backend modules, plus the ERP and Jobs architecture lanes
-	cd $(BACKEND_DIR) && for m in $(BACKEND_MODULES); do (cd "$$m" && GOWORK=off $(GO) build -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)" ./...) || exit 1; done
+backend-test: _require-node _require-go backend-native ## Run Go tests on all backend modules in parallel with explicit skip auditing
+	@set -e; logdir=$$(mktemp -d); trap 'rm -rf -- "$$logdir"' EXIT; \
+	cd $(BACKEND_DIR); pids=(); labels=(); idx=0; \
+	for m in $(BACKEND_MODULES); do \
+		extra=""; \
+		if [ -n "$(BACKEND_TEST_EXCLUDE)" ] && { [ "$$m" = "../../linear-erp/backend" ] || [ "$$m" = "../../linear-job/backend" ]; }; then \
+			extra="--exclude-pkg=$(BACKEND_TEST_EXCLUDE)"; \
+		fi; \
+		log="$$logdir/$$idx.log"; labels+=("$$m"); idx=$$((idx+1)); \
+		(cd "$$m" && GOWORK=off node "$(CURDIR)/scripts/qa/go-test-audit.mjs" --mode=hermetic --label="$$m" $$extra -- -tags "$(ERP_BUILD_TAG) ext_study_journal $(JOBS_BUILD_TAG)") >"$$log" 2>&1 & \
+		pids+=($$!); \
+	done; \
+	rc=0; for i in "$${!pids[@]}"; do \
+		if ! wait "$${pids[$$i]}"; then rc=1; fi; \
+		cat "$$logdir/$$i.log"; \
+	done; exit $$rc
+
+backend-check: backend-native ## Vet, test, build, and run sqlc-diff + ERP/Jobs arch checks without duplicating arch packages
+	@set -e; \
+	$(MAKE) --no-print-directory backend-sqlc-diff; \
+	$(MAKE) --no-print-directory backend-vet; \
+	$(MAKE) --no-print-directory backend-build; \
+	$(MAKE) --no-print-directory backend-test BACKEND_TEST_EXCLUDE="/internal/quality,/internal/suites,/internal/platform/pluginkit,/internal/platform/plugincaps,/internal/modules/allimports,/internal/archtest"; \
+	if [ -n "$(ERP_BACKEND_PRESENT)" ]; then $(MAKE) --no-print-directory erp-arch; fi; \
+	if [ -n "$(JOBS_BACKEND_PRESENT)" ]; then $(MAKE) --no-print-directory jobs-arch; fi
 
 erp-vet: _require-go backend-native ## Run go vet on the sibling ERP packages
 	GOWORK=off $(GO) -C $(BACKEND_DIR) vet $(ERP_GO_PACKAGE)/...

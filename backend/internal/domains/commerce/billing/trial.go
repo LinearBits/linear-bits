@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // ErrTrialEligibilityUnavailable means the new-customer trial check could not

@@ -5,8 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 type epochAuthStore struct {

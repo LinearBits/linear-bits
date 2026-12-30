@@ -171,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("pass --sample, or both --reference and --current")
         return 2
 
-    print(json.dumps(summary, indent=2))
+    sys.stdout.write(json.dumps(summary, indent=2) + "\n")
     return 0
 
 

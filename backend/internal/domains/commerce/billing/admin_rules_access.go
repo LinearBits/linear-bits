@@ -6,8 +6,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 // ContentPaywallRow is one row of billing.paywalls for content access management.

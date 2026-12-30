@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func TestPasswordLoginDoesNotRevealOAuthOnlyAccount(t *testing.T) {

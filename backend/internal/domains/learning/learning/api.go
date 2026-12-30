@@ -8,6 +8,8 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
@@ -15,7 +17,6 @@ import (
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
-	"golang.org/x/sync/singleflight"
 )
 
 // ErrNoValidAttempts is returned when every attempt in a batch had a bad id.

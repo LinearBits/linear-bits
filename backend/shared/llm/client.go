@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/shared/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const (
@@ -39,6 +40,7 @@ type Client struct {
 	structuredJSON bool
 	personal       bool
 	http           *http.Client
+	streamHTTP     *http.Client
 	meter          UsageMeter
 	guard          SpendGuard
 	spendSource    string
@@ -151,27 +153,49 @@ func IsCustomEndpointProvider(provider string) bool {
 // and server LLM clients instead of allocating a fresh client on every call.
 // initialDefaultTransport lets tests that replace http.DefaultTransport keep
 // intercepting requests.
+const streamClientTimeout = 90 * time.Second
+
 var (
-	noRedirect = func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}
 	initialDefaultTransport = http.DefaultTransport
-	sharedLLMHTTPClient     = func() *http.Client {
+	sharedLLMTransport      = func() *http.Transport {
 		tr := http.DefaultTransport.(*http.Transport).Clone()
 		tr.MaxIdleConnsPerHost = 32
-		return &http.Client{
-			Timeout:       clientTimeout,
-			Transport:     tr,
-			CheckRedirect: noRedirect,
-		}
+		return tr
 	}()
+	sharedLLMHTTPClient = egress.NewClient(egress.Options{
+		Name:       "llm",
+		Timeout:    clientTimeout,
+		NoRedirect: true,
+		Transport:  sharedLLMTransport,
+	})
+	sharedLLMStreamHTTPClient = egress.NewClient(egress.Options{
+		Name:       "llm_stream",
+		Timeout:    streamClientTimeout,
+		NoRedirect: true,
+		Transport:  sharedLLMTransport,
+	})
 )
 
 func llmHTTPClient() *http.Client {
 	if http.DefaultTransport != initialDefaultTransport {
-		return &http.Client{Timeout: clientTimeout, CheckRedirect: noRedirect}
+		return egress.NewClient(egress.Options{
+			Name:       "llm",
+			Timeout:    clientTimeout,
+			NoRedirect: true,
+		})
 	}
 	return sharedLLMHTTPClient
+}
+
+func llmStreamHTTPClient() *http.Client {
+	if http.DefaultTransport != initialDefaultTransport {
+		return egress.NewClient(egress.Options{
+			Name:       "llm_stream",
+			Timeout:    streamClientTimeout,
+			NoRedirect: true,
+		})
+	}
+	return sharedLLMStreamHTTPClient
 }
 
 // NewClient returns the server-configured OpenAI client (OPENAI_API_KEY).
@@ -204,6 +228,7 @@ func NewPlatformChatClients() []*Client {
 			provider:       "anthropic",
 			structuredJSON: ep.structuredJSON,
 			http:           llmHTTPClient(),
+			streamHTTP:     llmStreamHTTPClient(),
 		})
 	}
 	if gem := config.LoadGemini(); strings.TrimSpace(gem.APIKey) != "" {
@@ -224,6 +249,7 @@ func NewPlatformChatClients() []*Client {
 			provider:       "gemini",
 			structuredJSON: ep.structuredJSON,
 			http:           llmHTTPClient(),
+			streamHTTP:     llmStreamHTTPClient(),
 		})
 	}
 	return clients
@@ -259,6 +285,7 @@ func NewClientWithKey(apiKey string) *Client {
 		provider:       "openai",
 		structuredJSON: true,
 		http:           llmHTTPClient(),
+		streamHTTP:     llmStreamHTTPClient(),
 	}
 }
 
@@ -310,6 +337,7 @@ func NewClientForProviderWithConfig(cfg ProviderConfig) (*Client, error) {
 	baseURL := endpoint.baseURL
 	chatPath := endpoint.chatPath
 	httpClient := llmHTTPClient()
+	streamClient := llmStreamHTTPClient()
 
 	if IsCustomEndpointProvider(provider) {
 		rawBase := strings.TrimSpace(cfg.BaseURL)
@@ -328,6 +356,7 @@ func NewClientForProviderWithConfig(cfg ProviderConfig) (*Client, error) {
 		baseURL = validatedBase
 		chatPath = validatedChatPath
 		httpClient = customLLMHTTPClient(cfg.AllowLocal)
+		streamClient = customLLMStreamHTTPClient(cfg.AllowLocal)
 	}
 
 	return &Client{
@@ -340,6 +369,7 @@ func NewClientForProviderWithConfig(cfg ProviderConfig) (*Client, error) {
 		structuredJSON: endpoint.structuredJSON,
 		personal:       true,
 		http:           httpClient,
+		streamHTTP:     streamClient,
 	}, nil
 }
 

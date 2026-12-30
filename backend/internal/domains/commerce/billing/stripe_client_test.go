@@ -7,8 +7,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 func TestStripeClientsKeepConcurrentHandlerKeysSeparate(t *testing.T) {

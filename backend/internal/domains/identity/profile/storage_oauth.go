@@ -20,7 +20,14 @@ import (
 	"time"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
+
+var storageOAuthHTTPClient = egress.NewClient(egress.Options{
+	Name:       "storage_oauth",
+	Timeout:    storageHTTPTimeout,
+	NoRedirect: true,
+})
 
 var oneDriveTenantPattern = regexp.MustCompile(`^[A-Za-z0-9.-]+$`)
 
@@ -208,12 +215,7 @@ func requestStorageOAuthToken(ctx context.Context, endpoint string, values url.V
 		return oauthCredentialPayload{}, err
 	}
 	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	client := &http.Client{
-		Timeout: storageHTTPTimeout,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	client := storageOAuthHTTPClient
 	response, err := client.Do(request)
 	if err != nil {
 		if ctx.Err() != nil {
@@ -348,12 +350,7 @@ func postDropboxRevocation(ctx context.Context, revokeURL, accessToken string) (
 }
 
 func sendStorageRevocation(request *http.Request) (int, error) {
-	client := &http.Client{
-		Timeout: storageHTTPTimeout,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	client := storageOAuthHTTPClient
 	response, err := client.Do(request)
 	if err != nil {
 		return 0, errors.New("storage token revocation failed")

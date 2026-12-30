@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	sharedmail "github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5"
+
+	sharedmail "github.com/LinearBits/linear-bits/shared/mail"
 )
 
 type fakeDeliveryStore struct {

@@ -53,8 +53,22 @@ precommit: ## Install + run the hub-wide pre-commit hooks (ruff + hygiene) on al
 	$(UV) run pre-commit run --all-files
 
 .PHONY: test
-test: sync ## Test the supported Python APIs and deterministic helpers
-	$(UV) run --no-sync pytest packages/core/tests services/*/tests
+test: ## Test the supported Python APIs and deterministic helpers in parallel across packages
+	@if [ ! -f .venv/.sync-stamp ] || [ uv.lock -nt .venv/.sync-stamp ] || [ pyproject.toml -nt .venv/.sync-stamp ]; then \
+		$(UV) sync --locked --all-packages && touch .venv/.sync-stamp; \
+	fi
+	@set -euo pipefail; logdir=$$(mktemp -d); trap 'rm -rf -- "$$logdir"' EXIT; \
+	pids=(); names=(); \
+	for suite in packages/core/tests services/*/tests; do \
+		[ -d "$$suite" ] || continue; \
+		name=$$(echo "$$suite" | tr '/' '_'); names+=("$$name"); \
+		$(UV) run --no-sync pytest -q "$$suite" >"$$logdir/$$name.log" 2>&1 & \
+		pids+=($$!); \
+	done; \
+	rc=0; for i in "$${!pids[@]}"; do \
+		if ! wait "$${pids[$$i]}"; then rc=1; echo "--- FAILED: $${names[$$i]} ---" >&2; fi; \
+		cat "$$logdir/$${names[$$i]}.log"; \
+	done; exit $$rc
 
 .PHONY: smoke-pad-live
 smoke-pad-live: ## Exercise the live Go learning tests with disposable PostgreSQL and a local Pad gateway
@@ -62,14 +76,23 @@ smoke-pad-live: ## Exercise the live Go learning tests with disposable PostgreSQ
 
 PYTHON_COMPONENTS := core gateway hub news pad resume voice
 
+TYPECHECK_CACHE := .local/typecheck-cache
+
 .PHONY: typecheck
-typecheck: ## Typecheck the Python modules shipped in the wheels
-	@typecheck_dir=$$(mktemp -d "$${TMPDIR:-/tmp}/linearbits-typecheck.XXXXXXXX") || exit 1; \
-	trap 'rm -rf -- "$$typecheck_dir"' EXIT; \
-	UV_PROJECT_ENVIRONMENT="$$typecheck_dir/venv" $(UV) run --locked --all-packages --no-editable \
-		$(foreach component,$(PYTHON_COMPONENTS),--reinstall-package linearml-$(component)) \
-		--with mypy mypy --config-file=pyproject.toml \
-		--cache-dir "$$typecheck_dir/mypy-cache" --follow-untyped-imports \
+typecheck: ## Typecheck the Python modules shipped in the wheels (cached venv + mypy cache)
+	@set -euo pipefail; \
+	mkdir -p "$(TYPECHECK_CACHE)"; \
+	stamp=$$(shasum -a 256 uv.lock pyproject.toml packages/*/pyproject.toml services/*/pyproject.toml | shasum -a 256 | awk '{print $$1}'); \
+	venv_dir="$(TYPECHECK_CACHE)/venv"; \
+	mypy_cache="$(TYPECHECK_CACHE)/mypy-cache"; \
+	if [ ! -f "$(TYPECHECK_CACHE)/stamp" ] || [ "$$(cat "$(TYPECHECK_CACHE)/stamp")" != "$$stamp" ]; then \
+		UV_PROJECT_ENVIRONMENT="$$venv_dir" $(UV) sync --locked --all-packages --no-editable \
+			$(foreach component,$(PYTHON_COMPONENTS),--reinstall-package linearml-$(component)) \
+			--group dev >/dev/null; \
+		printf '%s\n' "$$stamp" > "$(TYPECHECK_CACHE)/stamp"; \
+	fi; \
+	UV_PROJECT_ENVIRONMENT="$$venv_dir" $(UV) run --no-sync --with mypy mypy --config-file=pyproject.toml \
+		--cache-dir "$$mypy_cache" --follow-untyped-imports \
 		$(foreach component,$(PYTHON_COMPONENTS),-p linearml_$(component))
 
 .PHONY: ci

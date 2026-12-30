@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"io/fs"
 
-	"github.com/LinearBits/linear-bits/shared/config"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/shared/config"
 )
 
 const (
