@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTestRuntime } from '@/lib/runtime/createAppRuntime';
 import { RuntimeProvider } from '@/lib/runtime/RuntimeContext';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { blocksFromJson } from '@linearbits/block-editor/serialize';
+import { blocksFromJson } from '@/components/shared/tiptapBlockCompat';
 import { IDEA_PAGE_LIMIT, type IdeaNote } from './ideaBoardDocument';
 import type { IdeaNodeBodyProps, IdeaNodeEnv } from './ideaNodeTypes';
 import type { IdeaBoardApi } from './useIdeaBoardDocument';
@@ -11,8 +11,8 @@ import type { IdeaBoardApi } from './useIdeaBoardDocument';
 /** Every value the inline editor was rendered with. */
 const editorValues = vi.hoisted(() => [] as string[]);
 
-vi.mock('@linearbits/block-editor', () => ({
-  BlockNotesEditor: ({
+vi.mock('@/components/shared/TiptapBlockEditor', () => ({
+  TiptapBlockNotesEditor: ({
     value,
     onChange,
     readOnly,

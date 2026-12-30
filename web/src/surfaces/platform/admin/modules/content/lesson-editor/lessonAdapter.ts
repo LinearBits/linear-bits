@@ -10,10 +10,10 @@ import {
   plainTextToHtml,
   toPlainText,
 } from './inlineMarkdown';
-import { BLOCK_TYPES } from '@linearbits/block-editor/constants';
-import { blocksFromJson } from '@linearbits/block-editor/serialize';
-import type { Block } from '@linearbits/block-editor/types';
-import { createBlock } from '@linearbits/block-editor/utils';
+import { BLOCK_TYPES } from '@/components/shared/tiptapBlockCompat';
+import { blocksFromJson } from '@/components/shared/tiptapBlockCompat';
+import type { Block } from '@/components/shared/tiptapBlockCompat';
+import { createBlock } from '@/components/shared/tiptapBlockCompat';
 import { bool, codeRun, coerceLessonBlock, parseLessonBlocks, str } from './lessonAdapterCommon';
 
 export { parseLessonBlocks };

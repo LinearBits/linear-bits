@@ -23,7 +23,7 @@ import {
   blocksFromJson,
   blocksJsonFromPlain,
   plainTextFromBlocks,
-} from '@linearbits/block-editor/serialize';
+} from '@/components/shared/tiptapBlockCompat';
 import {
   draftRawFromPlainText,
   draftRawPlainText,

@@ -794,6 +794,9 @@ export default defineConfig(({ command, mode }): UserConfig => {
             // (~7 MB of PDFs) and the résumé PDF fallback font (~1.6 MB).
             'assets/**/*.pdf',
             'assets/**/unifont-*.woff2',
+            // DuckDB-Wasm bundles (~30+ MB) are fetched lazily inside the SQL Sandbox worker.
+            'assets/**/*.wasm',
+            'assets/**/duckdb-*',
           ],
           maximumFileSizeToCacheInBytes: 8_000_000,
           manifestTransforms: [
@@ -1072,6 +1075,13 @@ export default defineConfig(({ command, mode }): UserConfig => {
         '@linearbits/shared/api/walletAuthApi',
         '@linearbits/sdk/ui',
         '@replit/codemirror-vim',
+        '@duckdb/duckdb-wasm',
+        'echarts/core',
+        'echarts/charts',
+        'echarts/components',
+        'echarts/renderers',
+        'exceljs',
+        'uplot',
       ],
     },
     ssr: {

@@ -29,7 +29,7 @@ import {
   ScissorsIcon,
   SquarePenIcon,
 } from 'lucide-react';
-import type { Block } from '@linearbits/block-editor/types';
+import type { Block } from '@/components/shared/tiptapBlockCompat';
 import { copyTextToClipboard } from '../interviewControls';
 import { IDEA_PAGE_LIMIT, type IdeaNote, type IdeaNotePreset } from './ideaBoardDocument';
 import { blurLeavesCard, focusCard } from './ideaCardBodyKit';
@@ -65,13 +65,9 @@ export {
 };
 
 const BlockNotesEditor = lazy(() =>
-  Promise.all([
-    import('@linearbits/block-editor'),
-    import('@/surfaces/learning/article-studio/articleBlockPlugins'),
-  ]).then(([m, plugins]) => {
-    plugins.registerArticleBlocks();
-    return { default: m.BlockNotesEditor };
-  }),
+  import('@/components/shared/TiptapBlockEditor').then((m) => ({
+    default: m.TiptapBlockNotesEditor,
+  })),
 );
 
 const prop = docBlockProp;

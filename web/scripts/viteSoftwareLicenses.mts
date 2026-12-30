@@ -28,6 +28,7 @@ const application = ['LICENSE-CANVAS.md', 'ATTRIBUTIONS.md'];
 const supplementalMIT: Record<string, string> = {
   '@draft-js-plugins/divider - 4.1.3': 'draft-js-plugins',
   '@draft-js-plugins/static-toolbar - 4.1.4': 'draft-js-plugins',
+  '@duckdb/duckdb-wasm - 1.32.0': 'duckdb-wasm-1.32.0',
   '@hocuspocus/common - 3.4.4': 'hocuspocus',
   '@hocuspocus/provider - 3.4.4': 'hocuspocus',
   '@pdf-lib/fontkit - 1.1.1': 'fontkit-upstream',

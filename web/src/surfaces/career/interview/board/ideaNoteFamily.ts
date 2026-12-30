@@ -15,13 +15,14 @@ import {
   ScaleIcon,
   type LucideIcon,
 } from 'lucide-react';
-import { BLOCK_TYPES, TEXT_BLOCK_TYPES } from '@linearbits/block-editor/constants';
 import {
+  BLOCK_TYPES,
+  TEXT_BLOCK_TYPES,
   blocksFromJson,
   blocksJsonFromPlain,
+  createBlock,
   plainTextFromBlocks,
-} from '@linearbits/block-editor/serialize';
-import { createBlock } from '@linearbits/block-editor/utils';
+} from '@/components/shared/tiptapBlockCompat';
 import {
   draftRawFromPlainText,
   draftRawPlainText,

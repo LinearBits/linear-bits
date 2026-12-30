@@ -96,6 +96,7 @@ COPY extensions/study-journal/package.json extensions/study-journal/
 COPY scripts/postinstall.mjs scripts/build-workspaces.mjs scripts/run-workspaces.mjs scripts/ensure-content-sync.mjs scripts/sync-installed-packs.mjs scripts/add-import-extensions.mjs scripts/
 COPY scripts/lib/siblingCourses.mjs scripts/lib/
 ARG TARGETARCH
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
     LINEARBITS_DEFER_CONTENT_SYNC=1 npm ci --no-audit --no-fund \
  && case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
@@ -119,6 +120,7 @@ COPY .release-deps/linear-browser-extension/package.json .release-deps/linear-br
 COPY .release-deps/linear-browser-extension/extensions/creators/package.json extensions/creators/
 COPY .release-deps/linear-browser-extension/extensions/leetcode/package.json extensions/leetcode/
 ARG TARGETARCH
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
     npm ci --no-audit --no-fund \
  && case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
@@ -271,10 +273,22 @@ RUN release_id="${SHIP_BUILD_ID:-${RAILWAY_GIT_COMMIT_SHA:-${VITE_BUILD_ID:-$BUI
 
 # --- Stage 5: Unified Single-Unit Runtime ---
 FROM node:24.19.0-bookworm-slim
+ARG TARGETARCH
 ARG LINEARBITS_REQUIRE_JUDGE_HIDDEN=false
+ARG TYPST_VERSION=0.15.1
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates wget \
- && rm -rf /var/lib/apt/lists/*
+ && apt-get install -y --no-install-recommends ca-certificates fonts-noto-core wget xz-utils \
+ && rm -rf /var/lib/apt/lists/* \
+ && case "${TARGETARCH:-$(dpkg --print-architecture)}" in \
+      amd64) typst_arch=x86_64-unknown-linux-musl ;; \
+      arm64) typst_arch=aarch64-unknown-linux-musl ;; \
+      *) echo "Unsupported Typst architecture: ${TARGETARCH:-unknown}" >&2; exit 1 ;; \
+    esac \
+ && wget -qO /tmp/typst.tar.xz "https://github.com/typst/typst/releases/download/v${TYPST_VERSION}/typst-${typst_arch}.tar.xz" \
+ && tar -xf /tmp/typst.tar.xz -C /tmp \
+ && mv "/tmp/typst-${typst_arch}/typst" /usr/local/bin/typst \
+ && rm -rf /tmp/typst.tar.xz "/tmp/typst-${typst_arch}" \
+ && typst --version
 COPY web/scripts/static-server/package.json web/scripts/static-server/package-lock.json /opt/static-server/
 RUN --mount=type=cache,id=s/f131a7b0-23c0-4091-97e8-509f6bee1343-/root/.npm,target=/root/.npm,sharing=locked \
     npm ci --prefix /opt/static-server --omit=dev --no-audit --no-fund \

@@ -42,6 +42,13 @@ export const LABS = [
     meta: '5 motion studies',
   },
   {
+    id: 'sql-sandbox',
+    title: 'SQL Analytics Sandbox',
+    subtitle: 'Query columnar tables and window functions locally with DuckDB-Wasm.',
+    icon: 'Database',
+    meta: 'DuckDB-Wasm worker',
+  },
+  {
     id: 'design',
     title: 'Design Problem Atlas',
     subtitle: 'Thirty compact design studies with dual motion lanes and visual models.',
@@ -331,6 +338,38 @@ export const LAB_PREVIEWS: Record<(typeof LABS)[number]['id'], MiniFlowSpec> = {
     edges: [
       ['scan', 'compare'],
       ['compare', 'ship'],
+    ],
+  },
+  'sql-sandbox': {
+    nodes: [
+      {
+        id: 'schema',
+        label: 'SQLite / DuckDB',
+        meta: 'in-browser Wasm',
+        accent: 'blue',
+        x: 0,
+        y: 22,
+      },
+      {
+        id: 'query',
+        label: 'SELECT / JOIN',
+        meta: 'columnar engine',
+        accent: 'violet',
+        x: 177,
+        y: 78,
+      },
+      {
+        id: 'result',
+        label: 'Result table',
+        meta: 'instant output',
+        accent: 'mint',
+        x: 355,
+        y: 22,
+      },
+    ],
+    edges: [
+      ['schema', 'query'],
+      ['query', 'result'],
     ],
   },
 };
