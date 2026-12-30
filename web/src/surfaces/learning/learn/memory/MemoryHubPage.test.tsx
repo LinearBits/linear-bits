@@ -8,6 +8,10 @@ import { DEFAULT_FEATURE_FLAGS, type FeatureFlagKey } from '@/lib/siteConfig';
 const flags = vi.hoisted(() => ({}) as Partial<Record<FeatureFlagKey, boolean>>);
 const pageSeoSpy = vi.hoisted(() => vi.fn());
 const appHeaderSpy = vi.hoisted(() => vi.fn());
+const palaceSnapshot = vi.hoisted(() => ({
+  lastPalaceId: null as string | null,
+  remembered: {} as Record<string, number>,
+}));
 
 vi.mock('@/platform/config/useSiteConfigFeatures', () => ({
   useFeatureFlag: (key: FeatureFlagKey) => flags[key] ?? DEFAULT_FEATURE_FLAGS[key] ?? false,
@@ -123,7 +127,7 @@ vi.mock('@/lib/memory/memoryHubHosts', () => ({
         roomCount: 4,
       },
     ],
-    readPalaceWorldSnapshot: () => ({ lastPalaceId: null, remembered: {} }),
+    readPalaceWorldSnapshot: () => palaceSnapshot,
     completedScenesForPalace: () => 1,
     PalaceWorldStage: ({ worldId, onExit }: { worldId: string; onExit: () => void }) => (
       <div data-testid="hub-palace-stage" data-world={worldId}>
@@ -165,6 +169,8 @@ import { MemoryHubPage } from './MemoryHubPage';
 
 describe('MemoryHubPage', () => {
   beforeEach(() => {
+    palaceSnapshot.lastPalaceId = null;
+    palaceSnapshot.remembered = {};
     for (const key of Object.keys(flags)) delete flags[key as FeatureFlagKey];
     pageSeoSpy.mockClear();
     appHeaderSpy.mockClear();
@@ -284,6 +290,25 @@ describe('MemoryHubPage', () => {
         title: 'World not found · LinearBits',
         robots: 'noindex,nofollow',
       }),
+    );
+  });
+
+  it('searches worlds, filters palace progress and resumes the last visit', async () => {
+    palaceSnapshot.lastPalaceId = 'array-city';
+    palaceSnapshot.remembered = { 'array-city': 1 };
+    window.history.replaceState(null, '', '/learn/memory/worlds?kind=2d');
+    render(<MemoryHubPage />);
+    const search = await screen.findByRole('searchbox', { name: 'Search worlds' });
+    fireEvent.change(search, { target: { value: 'sliding windows' } });
+    expect(screen.getByText('Array City')).toBeTruthy();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Palace progress' }), {
+      target: { value: 'complete' },
+    });
+    expect(screen.getByText('No worlds match these filters.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Reset filters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Resume Array City' }));
+    expect((await screen.findByTestId('hub-palace-stage')).getAttribute('data-world')).toBe(
+      'array-city',
     );
   });
 

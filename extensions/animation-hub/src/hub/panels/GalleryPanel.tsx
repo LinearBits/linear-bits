@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FilmIcon, LayoutGridIcon, ListIcon, RotateCcwIcon, SlidersHorizontalIcon } from 'lucide-react';
+import { INPUT_CLS } from '@linearbits/sdk/ui';
+import {
+  FilmIcon,
+  LayoutGridIcon,
+  ListIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
+} from 'lucide-react';
 import { useHubBrowse } from '../model/HubProvider';
 import { useHubPref } from '../model/useHubPref';
 import { formatCount } from '../model/format';
@@ -24,6 +31,7 @@ const SORTS: SegmentedOption<SortKey>[] = [
   { value: 'tier', label: 'Tier' },
   { value: 'title', label: 'A–Z' },
   { value: 'difficulty', label: 'Difficulty' },
+  { value: 'id', label: 'ID' },
 ];
 
 const VIEWS = ['grid', 'list'] as const;
@@ -115,13 +123,14 @@ export function GalleryPanel() {
   // Follow the selection once per change. Re-running on every new `visible`
   // array pulled the author back to the selected card's page after each reload.
   const followed = useRef<string | null>(null);
+  const selectedIndex = visible.findIndex((animation) => animation.id === selectedId);
+  const selectedPage = Math.floor(selectedIndex / PAGE);
   useEffect(() => {
     if (!selectedId || followed.current === selectedId) return;
-    const selectedIndex = visible.findIndex((animation) => animation.id === selectedId);
     if (selectedIndex < 0) return;
     followed.current = selectedId;
-    setPage(Math.floor(selectedIndex / PAGE));
-  }, [selectedId, visible]);
+    setPage(selectedPage);
+  }, [selectedId, selectedIndex, selectedPage]);
 
   const pageCount = Math.ceil(visible.length / PAGE);
   const currentPage = Math.min(page, Math.max(0, pageCount - 1));
@@ -250,13 +259,30 @@ export function GalleryPanel() {
       {pageCount > 1 && (
         <nav
           aria-label="Gallery pages"
-          className="flex items-center justify-between gap-3 border-t border-edge px-(--hub-pad) py-2"
+          className="flex flex-wrap items-center justify-between gap-2 border-t border-edge px-(--hub-pad) py-2"
         >
           <Button size="sm" onClick={() => setPage(currentPage - 1)} disabled={currentPage === 0}>
             Previous
           </Button>
           <span className="text-xs tabular-nums text-ink3">{pageRange}</span>
           <SettledStatus text={pageRange} />
+          <select
+            aria-label="Gallery page"
+            value={currentPage}
+            onChange={(event) => setPage(Number(event.target.value))}
+            className={cn(INPUT_CLS, 'w-auto')}
+          >
+            {Array.from({ length: pageCount }, (_, index) => (
+              <option key={index} value={index}>
+                Page {formatCount(index + 1)}
+              </option>
+            ))}
+          </select>
+          {selectedPage >= 0 && selectedPage !== currentPage && (
+            <Button size="sm" onClick={() => setPage(selectedPage)}>
+              Show selection
+            </Button>
+          )}
           <Button
             size="sm"
             onClick={() => setPage(currentPage + 1)}

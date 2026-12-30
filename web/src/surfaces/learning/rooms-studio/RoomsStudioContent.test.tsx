@@ -216,6 +216,22 @@ it('routes a locked Quest deep link to the first unopened room', () => {
   expect(screen.queryByText('Divide and Conquer')).toBeNull();
 });
 
+it('limits the catalog to one floor and navigates the filtered results', () => {
+  window.history.replaceState(null, '', '/learn/rooms-studio?palace=algorithms-house');
+  render(<RoomsStudioContent />);
+  const list = screen.getByRole('group', { name: 'Rooms in route order' });
+  const palace = PALACES.find((entry) => entry.id === 'algorithms-house')!;
+  const floor = palace.rooms.filter((entry) => entry.floorId === palace.rooms[0]!.floorId);
+  fireEvent.click(screen.getByRole('button', { name: 'This floor only' }));
+  const buttons = list.querySelectorAll('button');
+  expect(buttons).toHaveLength(floor.length);
+  fireEvent.keyDown(buttons[0]!, { key: 'End' });
+  expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+  fireEvent.click(screen.getByRole('button', { name: 'Random room' }));
+  const room = new URLSearchParams(window.location.search).get('chamber');
+  expect(floor.slice(1).map((entry) => entry.id)).toContain(room);
+});
+
 it('walks the route with the arrow keys, the route strip, and the walk-on card', () => {
   window.history.replaceState(null, '', '/learn/rooms-studio?palace=algorithms-house');
   render(<RoomsStudioContent />);

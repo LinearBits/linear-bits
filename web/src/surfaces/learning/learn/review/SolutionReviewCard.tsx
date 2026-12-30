@@ -1,5 +1,6 @@
 import { CheckCircle2Icon, MicroscopeIcon, TriangleAlertIcon } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { useCopyFeedback } from '@/hooks/useCopyFeedback';
 import type { SolutionReview } from '@/lib/codeanalysis';
 import { approachesDiffer } from '@/lib/codeanalysis';
 import {
@@ -41,6 +42,27 @@ export interface SolutionReviewCardProps {
   /** Whether the canonical suite passed against the source being reviewed. */
   runPassed: boolean;
   onRefresh?: (() => void) | undefined;
+  onShowAccepted?: (() => void) | undefined;
+}
+
+const TARGET_NOTES = {
+  matches: 'The estimate matches the target.',
+  above: 'The estimate grows faster than the target.',
+  below: 'The estimate grows more slowly than the target.',
+  unknown: 'No estimate available for comparison.',
+};
+
+function reviewSummary(review: SolutionReview): string {
+  const lines = [
+    `Estimated time: ${review.complexity.label ?? 'Not estimated'}`,
+    `Approach: ${review.approach.label}`,
+  ];
+  if (review.target) lines.push(`Published target: ${review.target.raw}`);
+  for (const note of review.observations) {
+    const location = note.line === undefined ? '' : `Line ${note.line} · `;
+    lines.push(`${location}${note.title} — ${note.detail}`);
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -51,10 +73,21 @@ export interface SolutionReviewCardProps {
  * honest — the estimate is labelled an estimate, a refusal explains itself, and
  * an empty note list is rendered as a real answer rather than padded out.
  */
-export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionReviewCardProps) {
+export function SolutionReviewCard({
+  review,
+  runPassed,
+  onRefresh,
+  onShowAccepted,
+}: SolutionReviewCardProps) {
   // The card is mountable more than once per page (Reflect stage and the run
   // results pane), so the heading it is labelled by cannot own a fixed DOM id.
   const titleId = useId();
+  const { copied, copy, reset } = useCopyFeedback();
+  const [copyFailed, setCopyFailed] = useState(false);
+  const copyReview = async () => {
+    reset();
+    setCopyFailed(!(await copy(reviewSummary(review))));
+  };
   const { complexity, approach, referenceApproach, referenceApproachLabel, target } = review;
   const differs = approachesDiffer(approach, referenceApproach);
   // "Same family as yours" is a claim, so it needs both sides classified. An
@@ -96,7 +129,9 @@ export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionRev
                 : undefined
           }
         />
-        {target ? <Read term="Published target" value={target.raw} /> : null}
+        {target ? (
+          <Read term="Published target" value={target.raw} note={TARGET_NOTES[target.verdict]} />
+        ) : null}
         <Read
           term="Your approach"
           value={approach.label}
@@ -137,7 +172,17 @@ export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionRev
       )}
 
       <div className="solution-review__footer">
-        {runPassed ? null : <small>{UNVERIFIED_RUN_NOTE}</small>}
+        <small>{runPassed ? 'This source passed the full test suite.' : UNVERIFIED_RUN_NOTE}</small>
+        {onShowAccepted ? (
+          <button
+            tabIndex={0}
+            type="button"
+            className="solution-review__refresh"
+            onClick={onShowAccepted}
+          >
+            Review accepted code
+          </button>
+        ) : null}
         {onRefresh ? (
           <button
             tabIndex={0}
@@ -148,6 +193,15 @@ export function SolutionReviewCard({ review, runPassed, onRefresh }: SolutionRev
             Re-read my code
           </button>
         ) : null}
+        <button
+          tabIndex={0}
+          type="button"
+          className="solution-review__refresh"
+          onClick={() => void copyReview()}
+        >
+          {copied ? 'Copied' : 'Copy review'}
+        </button>
+        {copyFailed ? <small role="alert">Could not copy the review.</small> : null}
       </div>
     </section>
   );

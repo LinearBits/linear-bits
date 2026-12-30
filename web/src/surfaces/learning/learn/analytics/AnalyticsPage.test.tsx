@@ -157,7 +157,10 @@ vi.mock('@/store/persistence/assessments', () => ({
 vi.mock('@/store/persistence/activity', () => ({
   useActivity: () => ({ days: { '2026-10-21': 3 } }),
   computeDayStreak: () => 5,
-  dayKey: () => '2026-10-21',
+  dayKey: (date: Date) =>
+    [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map((part) => String(part).padStart(2, '0'))
+      .join('-'),
 }));
 
 const learnProfile = vi.hoisted(() => ({ weeklyGoal: 10 }));
@@ -309,6 +312,15 @@ describe('AnalyticsPage', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const chart = screen.getByRole('list', { name: 'Activity by day' });
     expect(within(chart).getAllByRole('listitem')).toHaveLength(7);
+    const current = chart.querySelector('time')?.dateTime;
+    fireEvent.click(screen.getByRole('button', { name: 'Previous week' }));
+    expect(
+      screen.getByRole('list', { name: 'Activity by day' }).querySelector('time')?.dateTime,
+    ).not.toEqual(current);
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    expect(
+      screen.getByRole('list', { name: 'Activity by day' }).querySelector('time')?.dateTime,
+    ).toEqual(current);
     expect(document.getElementById(toggle.getAttribute('aria-controls')!)?.contains(chart)).toBe(
       true,
     );

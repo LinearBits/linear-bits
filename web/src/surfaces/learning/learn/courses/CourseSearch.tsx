@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { ArrowDownIcon, SearchIcon, XIcon } from 'lucide-react';
 import { countLabel } from '@/lib/utils/plural';
 
@@ -123,6 +123,7 @@ export function CourseSearch({
 }
 
 export function CourseMatches({
+  action,
   filtered,
   count,
   item,
@@ -134,6 +135,7 @@ export function CourseMatches({
   item: 'course' | 'topic' | 'item';
   controls: SearchControls;
   onReset: () => void;
+  action?: ReactNode;
 }) {
   return (
     <div className={filtered ? 'courses-matches' : 'sr-only'}>
@@ -152,6 +154,7 @@ export function CourseMatches({
       >
         {filtered ? `${countLabel(count, item)} found` : ''}
       </span>
+      {filtered ? action : null}
       {filtered ? (
         <button
           tabIndex={0}

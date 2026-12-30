@@ -21,6 +21,7 @@ const items = vi.hoisted(() => {
   };
   const freeItem = {
     id: 'two-sum',
+    difficulty: 'Easy',
     kind: 'problem',
     title: 'Two Sum',
     pluginId: 'two-sum',
@@ -58,7 +59,10 @@ vi.mock('@/content/catalogStore', async (importOriginal) => ({
 }));
 
 vi.mock('@/store/study', () => ({
-  useLearningStateResolver: () => () => ({ mastered: false }),
+  useLearningStateResolver: () => (item: Item) => ({
+    completed: item.id === 'two-sum',
+    mastered: false,
+  }),
 }));
 
 vi.mock('@/store/persistence', () => ({
@@ -80,6 +84,27 @@ describe('CourseTree lock indicator', () => {
     access.signedIn = false;
   });
   afterEach(cleanup);
+
+  it('combines completion and difficulty and restores the original tree on clear', () => {
+    render(
+      <CourseTree
+        showBulkToggle
+        initialOpen={{ trackId: 'algos', categoryId: 'arrays' }}
+        onProblem={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByRole('combobox', { name: 'Course difficulty' }), {
+      target: { value: 'Easy' },
+    });
+    expect(screen.getByText('Two Sum')).toBeTruthy();
+    expect(screen.queryByText('Three Sum')).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Course progress' }), {
+      target: { value: 'todo' },
+    });
+    expect(screen.getByRole('status').textContent).toContain('No lessons or problems');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(screen.getByText('Three Sum')).toBeTruthy();
+  });
 
   it('marks anonymous problem restrictions as sign-in requirements', () => {
     render(

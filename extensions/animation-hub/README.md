@@ -43,6 +43,8 @@ The package is private and ships as TypeScript source, so it has no build step.
 
 ## Layout
 
+The gallery can sort by ID, jump to a page and return to the selected animation. Editor options remember wrapping, line numbers and fold controls. The frame inspector can compare the previous frame, compact the JSON and copy the current frame state.
+
 | Path in `src/hub/` | Contents |
 | --- | --- |
 | `chrome/`, `dock/`, `panels/` | Toolbar, resizable layout, and side panels |

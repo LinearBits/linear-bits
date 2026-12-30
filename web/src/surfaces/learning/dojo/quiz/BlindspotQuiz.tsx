@@ -149,13 +149,14 @@ export const BLINDSPOT_QUESTIONS: readonly QuizQuestion[] = BLINDSPOT_QUESTION_D
 }));
 
 export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolean } = {}) {
+  const [questions, setQuestions] = useState(BLINDSPOT_QUESTIONS);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [hasAnswered, setHasAnswered] = useState(false);
   const [answers, setAnswers] = useState<boolean[]>([]);
   const [quizFinished, setQuizFinished] = useState(false);
 
-  const question = BLINDSPOT_QUESTIONS[currentIndex] ?? BLINDSPOT_QUESTIONS[0]!;
+  const question = questions[currentIndex] ?? BLINDSPOT_QUESTIONS[0]!;
 
   // Answering disables the option that held focus, and Next unmounts itself:
   // without moving focus on, a keyboard user is dropped on <body> each step.
@@ -189,7 +190,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
 
   const handleNext = useCallback(() => {
     stepped.current = true;
-    if (currentIndex + 1 < BLINDSPOT_QUESTIONS.length) {
+    if (currentIndex + 1 < questions.length) {
       setCurrentIndex((prev) => prev + 1);
       setSelectedOption(null);
       setHasAnswered(false);
@@ -197,9 +198,10 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
       setQuizFinished(true);
       track('blindspot_quiz_complete', { score: String(answers.filter(Boolean).length) });
     }
-  }, [currentIndex, answers]);
+  }, [currentIndex, answers, questions.length]);
 
-  const handleRestart = () => {
+  const handleRestart = (nextQuestions: readonly QuizQuestion[]) => {
+    setQuestions(nextQuestions);
     stepped.current = true;
     setCurrentIndex(0);
     setSelectedOption(null);
@@ -209,7 +211,8 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
   };
 
   const correctCount = answers.filter(Boolean).length;
-  const scorePercent = Math.round((correctCount / BLINDSPOT_QUESTIONS.length) * 100);
+  const missed = questions.filter((_, index) => !answers[index]);
+  const scorePercent = Math.round((correctCount / questions.length) * 100);
 
   return (
     <div className="blindspot-page">
@@ -230,6 +233,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
           <div
             className="blindspot-card"
             onKeyDown={(e) => {
+              if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
               if (!hasAnswered) {
                 const key = e.key.toUpperCase();
                 const letterIdx = ['A', 'B', 'C', 'D'].indexOf(key);
@@ -249,23 +253,24 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
               className="blindspot-progress-bar"
               role="progressbar"
               aria-label="Quiz progress"
-              aria-valuenow={Math.round(((currentIndex + 1) / BLINDSPOT_QUESTIONS.length) * 100)}
+              aria-valuenow={Math.round(((currentIndex + 1) / questions.length) * 100)}
               aria-valuemin={0}
               aria-valuemax={100}
             >
               <div
                 className="blindspot-progress-fill"
-                style={{ width: `${((currentIndex + 1) / BLINDSPOT_QUESTIONS.length) * 100}%` }}
+                style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
               />
             </div>
 
             <div className="blindspot-card__meta">
               <span className="blindspot-card__step">
-                Question {currentIndex + 1} of {BLINDSPOT_QUESTIONS.length}
+                Question {currentIndex + 1} of {questions.length}
               </span>
               <span className="blindspot-card__category">{question.category}</span>
             </div>
 
+            <p className="text-xs text-ink2">Choose with A–D or 1–4. Press Enter to continue.</p>
             <h2 id="blindspot-question" className="blindspot-card__q">
               {question.question}
             </h2>
@@ -281,6 +286,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                 return (
                   <button
                     tabIndex={hasAnswered ? -1 : 0}
+                    aria-keyshortcuts={`${opt.label} ${idx + 1}`}
                     key={opt.label}
                     ref={idx === 0 ? firstOptionRef : undefined}
                     type="button"
@@ -323,9 +329,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                   onClick={handleNext}
                 >
                   <span>
-                    {currentIndex + 1 < BLINDSPOT_QUESTIONS.length
-                      ? 'Next Question'
-                      : 'View results'}
+                    {currentIndex + 1 < questions.length ? 'Next Question' : 'View results'}
                   </span>
                   <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
                 </button>
@@ -340,10 +344,10 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                 <span className="blindspot-score-lbl">Quiz score</span>
               </div>
               <h2 ref={reportTitleRef} tabIndex={-1} className="blindspot-report__title">
-                You got {correctCount} of {BLINDSPOT_QUESTIONS.length} right
+                You got {correctCount} of {questions.length} right
               </h2>
               <p className="blindspot-report__summary">
-                {correctCount === BLINDSPOT_QUESTIONS.length
+                {correctCount === questions.length
                   ? 'Try explaining each step without looking at the choices.'
                   : 'Start with the topics marked for review. Trace each example by hand, then try the quiz again.'}
               </p>
@@ -352,7 +356,7 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
             <div className="blindspot-breakdown">
               <h3 className="blindspot-breakdown__heading">Results by topic</h3>
               <div className="blindspot-breakdown__grid">
-                {BLINDSPOT_QUESTIONS.map((q, idx) => (
+                {questions.map((q, idx) => (
                   <div
                     key={q.id}
                     className={`blindspot-item ${answers[idx] ? 'is-pass' : 'is-fail'}`}
@@ -364,6 +368,14 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                       <span className="blindspot-item__cat">{q.category}</span>
                     </div>
                     <div className="blindspot-item__room">{q.roomName}</div>
+                    <details className="mt-2 text-start text-sm">
+                      <summary className="cursor-pointer text-accent">Review answer</summary>
+                      <p className="mt-2 text-ink">{q.question}</p>
+                      <p className="my-2 font-medium text-ink">
+                        {q.options.find((option) => option.correct)?.text}
+                      </p>
+                      <p className="text-ink2">{q.explanation}</p>
+                    </details>
                   </div>
                 ))}
               </div>
@@ -384,13 +396,25 @@ export function BlindspotQuiz({ embedded = false }: { readonly embedded?: boolea
                   <span>Try the Two Sum room</span>
                   <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
                 </CtaLink>
+                {missed.length > 0 && missed.length < questions.length ? (
+                  <button
+                    tabIndex={0}
+                    type="button"
+                    className="blindspot-cta-restart"
+                    onClick={() => handleRestart(missed)}
+                  >
+                    Retry missed ({missed.length})
+                  </button>
+                ) : null}
                 <button
                   tabIndex={0}
                   type="button"
                   className="blindspot-cta-restart"
-                  onClick={handleRestart}
+                  onClick={() => handleRestart(BLINDSPOT_QUESTIONS)}
                 >
-                  Retake quiz
+                  {questions.length === BLINDSPOT_QUESTIONS.length
+                    ? 'Retake quiz'
+                    : 'Retake full quiz'}
                 </button>
               </div>
             </div>

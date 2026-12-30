@@ -450,6 +450,29 @@
 
 /* ---------- Filter ---------- */
 
+.cert-track-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 1 1 24rem;
+}
+
+.cert-track-controls :is(input, select) {
+  min-height: 2.25rem;
+  max-width: 100%;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius, 0.5rem);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+
+.cert-track-controls input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 .cert-filter {
   display: inline-flex;
   flex-wrap: wrap;

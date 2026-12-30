@@ -79,8 +79,21 @@ export function CompanyLoopPlaybookView({
   );
   const savedProgress = controller.progressFor(companyId);
   const [notesDraft, setNotesDraft] = useState<{ text: string; base: string } | null>(null);
+  const [roundFilter, setRoundFilter] = useState<'all' | 'remaining' | 'high-cut'>('all');
+  const scope = `${controller.viewerScope}:${companyId}`;
+  const [previousScope, setPreviousScope] = useState(scope);
+  if (previousScope !== scope) {
+    setPreviousScope(scope);
+    setRoundFilter('all');
+    setNotesDraft(null);
+  }
   const savedNotes = savedProgress?.notes ?? '';
   const notesValue = notesDraft?.text ?? savedNotes;
+  const saveNotes = () => {
+    if (!notesDraft) return;
+    controller.saveNotes(companyId, notesDraft.text, initialLevel, notesDraft.base);
+    setNotesDraft(null);
+  };
   const levelTabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const handleLevelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -115,14 +128,22 @@ export function CompanyLoopPlaybookView({
 
   const completedInLevel = levelRounds.filter((r) => completedSet.has(r.id)).length;
   const totalMinutes = levelRounds.reduce((acc, r) => acc + r.durationMinutes, 0);
+  const remainingRounds = levelRounds.filter((r) => !completedSet.has(r.id));
+  const remainingMinutes = remainingRounds.reduce((acc, r) => acc + r.durationMinutes, 0);
   const highCutCount = levelRounds.filter((r) => r.highCut).length;
   const levelLocked = levelRounds.length > 0 && levelRounds.every((r) => r.locked);
+  const visibleRounds = levelRounds.filter((round) => {
+    if (roundFilter === 'remaining') return !completedSet.has(round.id);
+    if (roundFilter === 'high-cut') return round.highCut;
+    return true;
+  });
   const levelSkillIds = useMemo(
     () => [...new Set(levelRounds.filter((r) => !r.locked).flatMap((r) => r.skillIds))],
     [levelRounds],
   );
 
   const handleLevelChange = (level: CompanyLoopLevel) => {
+    if (level !== initialLevel) setRoundFilter('all');
     onSelectLevel(level);
     if (level === 'junior' || controller.hasProLoops) {
       controller.setTargetLevel(companyId, level);
@@ -316,7 +337,8 @@ export function CompanyLoopPlaybookView({
                 </button>
               ) : null}
               <span className="font-mono text-ink3">
-                ~{totalMinutes} min loop · {highCutCount} high-cut round
+                ~{totalMinutes} min loop · {remainingMinutes} min left · {highCutCount} high-cut
+                round
                 {highCutCount === 1 ? '' : 's'}
               </span>
             </div>
@@ -341,13 +363,41 @@ export function CompanyLoopPlaybookView({
           />
         ) : null}
 
-        {/* Round-by-round timeline */}
+        {levelRounds.length > 0 && !levelLocked ? (
+          <div role="group" aria-label="Filter rounds" className="flex flex-wrap gap-2">
+            {(
+              [
+                ['all', 'All rounds', levelRounds.length],
+                ['remaining', 'To prepare', remainingRounds.length],
+                ['high-cut', 'High-cut', highCutCount],
+              ] as const
+            ).map(([value, label, count]) => (
+              <button
+                tabIndex={0}
+                type="button"
+                key={value}
+                aria-pressed={roundFilter === value}
+                onClick={() => setRoundFilter(value)}
+                className="company-loop-btn aria-pressed:border-accent aria-pressed:bg-accent/10"
+              >
+                {label} ({count})
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {visibleRounds.length === 0 ? (
+          <p role="status" className="py-3 text-sm text-ink2">
+            {roundFilter === 'remaining'
+              ? 'All rounds prepared.'
+              : 'No rounds match this selection.'}
+          </p>
+        ) : null}
         <ol className="company-loop-rounds">
-          {levelRounds.map((round, index) => (
+          {visibleRounds.map((round) => (
             <CompanyLoopRoundCard
               key={round.id}
               round={round}
-              stepNumber={index + 1}
+              stepNumber={levelRounds.indexOf(round) + 1}
               completed={completedSet.has(round.id)}
               onNavigateUrl={navigateTo}
               onToggleComplete={() =>
@@ -377,14 +427,18 @@ export function CompanyLoopPlaybookView({
               const text = e.target.value;
               setNotesDraft((draft) => ({ text, base: draft?.base ?? savedNotes }));
             }}
-            onBlur={() => {
-              if (notesDraft !== null) {
-                controller.saveNotes(companyId, notesDraft.text, initialLevel, notesDraft.base);
-                setNotesDraft(null);
-              }
+            onBlur={saveNotes}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' || !(event.metaKey || event.ctrlKey)) return;
+              event.preventDefault();
+              saveNotes();
             }}
             placeholder={`Track your recruiter dates, weak patterns, and STAR stories for ${company.name}…`}
           />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink2">
+            <span className="tabular-nums">{notesValue.length} / 4000</span>
+            {notesDraft ? <span>Save with Ctrl or ⌘ + Enter</span> : null}
+          </div>
         </section>
 
         {prepPatterns ? (

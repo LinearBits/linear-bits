@@ -5,23 +5,24 @@
   flex: 1 1 auto;
   overflow-y: auto;
   overscroll-behavior: contain;
-  color-scheme: dark;
-  background: #09090b;
-  color: var(--dojo-skin-zinc-bright, #f4f4f5);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--studio, var(--bg));
+  color: var(--text);
+  font-family: var(--sans);
   display: flex;
   flex-direction: column;
 }
 
 .duel-header {
   padding: 1.5rem 2rem;
-  background: #111218;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
 
 .duel-header__inner {
   max-width: 800px;
   margin: 0 auto 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -33,7 +34,7 @@
   gap: 0.5rem;
   font-weight: 700;
   font-size: 1.1rem;
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
 }
 
 .duel-timer {
@@ -45,14 +46,14 @@
 .duel-timer__lbl {
   font-size: 0.7rem;
   text-transform: uppercase;
-  color: var(--dojo-skin-zinc-muted, #a1a1aa);
+  color: var(--text-2);
 }
 
 .duel-timer__val {
   font-size: 1.5rem;
   font-weight: 800;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  color: var(--dojo-skin-ice, #38bdf8);
+  color: var(--accent-text);
 }
 
 .duel-timer__val.is-danger {
@@ -73,11 +74,11 @@
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.3);
+  background: var(--accent-bg);
+  border: 1px solid var(--border-brand);
   padding: 0.35rem 0.75rem;
   border-radius: 9999px;
-  color: var(--dojo-skin-amber-bright, #fbbf24);
+  color: var(--text);
   font-weight: 700;
   font-size: 0.85rem;
 }
@@ -106,13 +107,13 @@
 
 .duel-fighter__name {
   font-size: 0.8rem;
-  color: var(--dojo-skin-zinc-muted, #a1a1aa);
+  color: var(--text-2);
 }
 
 .duel-fighter__score {
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
 }
 
 .duel-score-bar-track {
@@ -125,7 +126,7 @@
 
 .duel-score-bar-fill {
   height: 100%;
-  background: #38bdf8;
+  background: var(--accent);
   border-radius: 9999px;
   transition: width 0.25s ease;
 }
@@ -135,7 +136,7 @@
   margin: 1rem auto 0;
   text-align: center;
   font-size: 0.85rem;
-  color: var(--dojo-skin-amber-bright, #fbbf24);
+  color: var(--text);
 }
 
 .duel-arena {
@@ -148,11 +149,10 @@
 }
 
 .duel-card {
-  background: rgba(24, 24, 27, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 2.25rem;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -168,33 +168,33 @@
   font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--dojo-skin-ice, #38bdf8);
-  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent-text);
+  background: var(--accent-bg);
   padding: 0.25rem 0.65rem;
   border-radius: 9999px;
 }
 
 .duel-room-badge {
   font-size: 0.85rem;
-  color: var(--dojo-skin-zinc-muted, #a1a1aa);
+  color: var(--text-2);
 }
 
 .duel-prompt {
   font-size: 1.35rem;
   font-weight: 700;
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
   margin: 0;
   line-height: 1.4;
 }
 
 .duel-code-box {
-  background: #000000;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--studio, var(--bg));
+  border: 1px solid var(--border);
   border-radius: 0.5rem;
   padding: 1.25rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 1rem;
-  color: var(--dojo-skin-yellow, #facc15);
+  color: var(--text);
 }
 
 .duel-verdict-flash {
@@ -230,8 +230,8 @@
   gap: 0.5rem;
   padding: 1.75rem 1rem;
   border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.05);
-  border: 2px solid rgba(255, 255, 255, 0.15);
+  background: var(--studio, var(--bg));
+  border: 2px solid var(--border);
   cursor: pointer;
   transition: all 0.15s ease;
   color: inherit;
@@ -239,22 +239,14 @@
 
 .duel-choice-btn:hover {
   transform: translateY(-2px);
-}
-
-.duel-choice-btn--a:hover {
-  border-color: var(--dojo-skin-ice, #38bdf8);
-  background: rgba(56, 189, 248, 0.15);
-}
-
-.duel-choice-btn--b:hover {
-  border-color: var(--dojo-skin-violet-deep, #a855f7);
-  background: rgba(168, 85, 247, 0.15);
+  border-color: var(--accent-text);
+  background: var(--accent-bg);
 }
 
 .duel-choice-tag {
   font-size: 0.75rem;
   text-transform: uppercase;
-  color: var(--dojo-skin-zinc-muted, #a1a1aa);
+  color: var(--text-2);
   font-weight: 600;
 }
 
@@ -262,7 +254,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 1.25rem;
   font-weight: 700;
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
 }
 
 /* Results View */
@@ -274,8 +266,8 @@
 }
 
 .duel-results__hero {
-  background: rgba(24, 24, 27, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 1rem;
   padding: 2.5rem;
   display: flex;
@@ -287,19 +279,19 @@
 .duel-results__title {
   font-size: 1.85rem;
   font-weight: 800;
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
   margin: 0;
 }
 
 .duel-results__subtitle {
   font-size: 1.1rem;
-  color: var(--dojo-skin-zinc-muted, #a1a1aa);
+  color: var(--text-2);
   margin: 0;
 }
 
 .duel-results__cta-card {
-  background: rgba(24, 24, 27, 0.75);
-  border: 1px solid rgba(56, 189, 248, 0.3);
+  background: var(--surface);
+  border: 1px solid var(--border-brand);
   border-radius: 1rem;
   padding: 2rem;
   display: flex;
@@ -311,12 +303,12 @@
 .duel-results__cta-card h3 {
   font-size: 1.35rem;
   font-weight: 800;
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
   margin: 0;
 }
 
 .duel-results__cta-card p {
-  color: var(--dojo-skin-slate-light, #cbd5e1);
+  color: var(--text-2);
   font-size: 0.95rem;
   line-height: 1.5;
   max-width: 550px;
@@ -345,24 +337,24 @@
 }
 
 .duel-action-btn--primary {
-  background: #38bdf8;
-  color: var(--dojo-skin-black, #000000);
+  background: var(--accent);
+  color: var(--accent-contrast);
   border: none;
 }
 
 .duel-action-btn--primary:hover {
-  background: #7dd3fc;
+  opacity: 0.9;
   transform: translateY(-1px);
 }
 
 .duel-action-btn--restart {
   background: transparent;
   border: none;
-  color: var(--dojo-skin-zinc-muted, #a1a1aa);
+  color: var(--text-2);
 }
 
 .duel-action-btn--restart:hover {
-  color: var(--dojo-skin-white, #ffffff);
+  color: var(--text);
 }
 
 /* Phones: the header row, the two 140px fighters and the two-column choices

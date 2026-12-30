@@ -17,6 +17,9 @@ published articles and gate review/unpublished drafts. `/learn/articles` is the 
 `/learn/articles/library` the filterable library, and every article body is a block-editor document
 (see `web/content/articles/README.md`).
 
+The library remembers the selected order in the URL. Choose reading order, newest first, title,
+or reading time in either direction. Filtered results show the total reading time for that list.
+
 Article Markdown and public art live under `web/content/articles/` and `web/public/articles/`.
 
 ## Article templates

@@ -77,6 +77,7 @@
 /* ---------- room search: stays reachable while the room list scrolls ---------- */
 .rooms-studio__find {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
@@ -89,9 +90,8 @@
     padding: 6px var(--rs-pad);
     background: var(--rs-surface);
   }
-  /* The stuck search bar's height (field, 1px borders, 6px padding), so a focused or revealed room is not hidden under it. */
   .rooms-studio__catalog:has(> .rooms-studio__find) {
-    scroll-padding-top: calc(var(--rs-search-field) + 14px);
+    scroll-padding-top: calc(var(--rs-search-field) + 54px);
   }
 }
 .rooms-studio__find-count {

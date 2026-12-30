@@ -1,4 +1,4 @@
-import { chordHint } from '@/lib/utils/keyboard';
+import { chordHint, isImeComposing } from '@/lib/utils/keyboard';
 import { countLabel } from '@/lib/utils/plural';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useToast } from '@linearbits/shared/ui/toast';
@@ -300,10 +300,18 @@ export function ScratchNavigator({
             type="search"
             aria-label="Filter scratches"
             placeholder="Filter pads"
+            title="Search by title, language, tag or topic. Enter opens the first match. Shift+Enter opens it beside this pane."
             data-scratch-search="nav"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'Enter' && needle && ordered[0]) {
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.shiftKey) openToSide(ordered[0].id);
+                else open(ordered[0].id);
+              }
               if (event.key === 'Escape' && query) {
                 event.stopPropagation();
                 setQuery('');

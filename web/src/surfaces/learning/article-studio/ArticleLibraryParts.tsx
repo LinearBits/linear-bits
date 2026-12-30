@@ -9,7 +9,7 @@ import {
   seriesFor,
   seriesReadingMinutes,
 } from './catalog';
-import { countOf, formatCount } from './format';
+import { countOf, formatCount, formatDuration } from './format';
 import { ArticleCard, Emblem, articleHref, categoryStyle, safeArticleAssetSrc } from './shared';
 import type { ArticleShelfSeries, ArticleSummary } from './types';
 
@@ -228,7 +228,11 @@ export function LibraryResults({
         <>
           <div className="article-studio__results-head">
             <h2>{heading}</h2>
-            <span aria-live="polite">{countOf(results.length, 'article')}</span>
+            <span aria-live="polite">
+              {countOf(results.length, 'article')}
+              {results.length > 0 &&
+                ` · ${formatDuration(results.reduce((sum, article) => sum + article.readingMinutes, 0))}`}
+            </span>
           </div>
           {results.length ? (
             months.length ? (

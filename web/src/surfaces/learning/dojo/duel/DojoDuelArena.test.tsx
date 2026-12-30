@@ -48,6 +48,24 @@ describe('DojoDuelArena', () => {
     random.mockRestore();
   });
 
+  it('freezes answers and the clock while paused, then reviews each missed pattern once', () => {
+    render(<DojoDuelArena />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pause' }));
+    fireEvent.keyDown(window, { key: 'b' });
+    act(() => vi.advanceTimersByTime(30000));
+    expect(screen.getByText('30s')).toBeTruthy();
+    expect(screen.queryByText(DUEL_ROUNDS[0]!.prompt)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Resume' }));
+    fireEvent.keyDown(window, { key: 'a' });
+    fireEvent.keyDown(window, { key: 'a' });
+    act(() => vi.advanceTimersByTime(30000));
+    expect(screen.getByText('2 answered · 50% correct')).toBeTruthy();
+    expect(screen.getByText('Two Pointers')).toBeTruthy();
+    expect(screen.getByText('right--')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Rematch/ }));
+    expect(screen.queryByText('Review missed questions')).toBeNull();
+  });
+
   it('answers from the keyboard without a focused choice button', () => {
     render(<DojoDuelArena />);
     const round = DUEL_ROUNDS[0]!;

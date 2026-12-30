@@ -122,7 +122,7 @@ export type LibraryView = Readonly<{
   tag?: string;
   query?: string;
   /** Absent means the default: series shelves in reading order. */
-  sort?: 'newest';
+  sort?: 'newest' | 'shortest' | 'longest' | 'title';
 }>;
 
 const LIBRARY_QUERY_MAX = 80;
@@ -155,7 +155,12 @@ export function cleanLibraryView(raw: {
     ...(raw.seriesId && SERIES_IDS.has(raw.seriesId) ? { seriesId: raw.seriesId } : {}),
     ...(hasTag && raw.tag ? { tag: raw.tag } : {}),
     ...(query ? { query } : {}),
-    ...(raw.sort === 'newest' ? { sort: 'newest' as const } : {}),
+    ...(raw.sort === 'newest' ||
+    raw.sort === 'shortest' ||
+    raw.sort === 'longest' ||
+    raw.sort === 'title'
+      ? { sort: raw.sort }
+      : {}),
   };
 }
 
@@ -199,12 +204,16 @@ export function filterArticles(
 ): readonly ArticleSummary[] {
   const query = view.query?.trim().toLowerCase() ?? '';
   const terms = query ? query.split(/\s+/).filter(Boolean) : null;
-  return articles.filter((article) => {
+  const matches = articles.filter((article) => {
     if (view.category && article.category !== view.category) return false;
     if (view.seriesId && article.seriesId !== view.seriesId) return false;
     if (view.tag && !article.tags.includes(view.tag)) return false;
     return !terms || matchesSearchTerms(article, terms);
   });
+  if (view.sort === 'title') matches.sort((a, b) => a.title.localeCompare(b.title));
+  if (view.sort === 'shortest') matches.sort((a, b) => a.readingMinutes - b.readingMinutes);
+  if (view.sort === 'longest') matches.sort((a, b) => b.readingMinutes - a.readingMinutes);
+  return matches;
 }
 
 export type FacetGroupId = 'category' | 'seriesId' | 'tag';

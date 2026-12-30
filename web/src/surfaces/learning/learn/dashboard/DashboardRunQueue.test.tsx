@@ -225,6 +225,18 @@ describe('DashboardRunQueue', () => {
     expect(screen.getByText('Heap sort')).toBeTruthy();
   });
 
+  it('shows time for actionable steps and filters out completed and locked work', () => {
+    render(<DashboardRunQueue {...baseProps()} steps={steps} compact />);
+    expect(screen.getByText('25 min left')).toBeTruthy();
+    const ready = screen.getByRole('button', { name: 'Ready now (2)' });
+    fireEvent.click(ready);
+    expect(screen.queryByText('Heap sort')).toBeNull();
+    expect(screen.queryByText('Nothing to repair')).toBeNull();
+    expect(screen.getByText('Two sum II')).toBeTruthy();
+    fireEvent.click(ready);
+    expect(screen.getByText('Heap sort')).toBeTruthy();
+  });
+
   it('keeps the active work visible and reveals the complete plan on request', () => {
     const leg: RunQueueLeg = {
       id: 'arrays',

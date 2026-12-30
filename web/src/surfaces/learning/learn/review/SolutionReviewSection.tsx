@@ -39,11 +39,18 @@ export function SolutionReviewSection({
 }: SolutionReviewSectionProps) {
   const [reread, setReread] = useState<{
     itemId: string;
+    language: string | undefined;
     verifiedCode: string | undefined;
     draft: Pick<LearnerDraft, 'code' | 'language'> | null;
   } | null>(null);
   const draft = useMemo(() => {
-    if (reread?.itemId === itemId && reread.verifiedCode === verifiedCode) return reread.draft;
+    if (
+      reread?.itemId === itemId &&
+      reread.verifiedCode === verifiedCode &&
+      reread.language === language
+    ) {
+      return reread.draft;
+    }
     return verifiedCode === undefined
       ? latestRunDraft(itemId)
       : { code: verifiedCode, language: normalizeProgrammingLanguage(language) };
@@ -69,11 +76,18 @@ export function SolutionReviewSection({
   if (!review) return null;
   return (
     <SolutionReviewCard
+      key={`${itemId}:${language ?? ''}`}
       review={review}
       runPassed={verifiedCode !== undefined && verifiedCode === draft?.code}
+      onShowAccepted={
+        verifiedCode !== undefined && draft?.code !== verifiedCode
+          ? () => setReread(null)
+          : undefined
+      }
       onRefresh={() =>
         setReread({
           itemId,
+          language,
           verifiedCode,
           draft: readCurrentDraft
             ? { code: readCurrentDraft(), language: normalizeProgrammingLanguage(language) }

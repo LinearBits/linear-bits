@@ -39,7 +39,7 @@ function topic(id: string, title: string, extra: Partial<CourseSummary> = {}): C
 }
 
 const ARRAYS = topic('arrays', 'Arrays', { state: 'in-progress', progress: 0.5, requiredDone: 2 });
-const TREES = topic('trees', 'Trees');
+const TREES = topic('trees', 'Trees', { format: 'guided', minutesLeft: 15 });
 const COURSE: CourseSummary = {
   ...topic('data-structures', 'Data Structures', {
     state: 'in-progress',
@@ -81,6 +81,21 @@ afterEach(() => {
 });
 
 describe('CourseTopicsPage', () => {
+  it('starts the first matching topic in time order and clears the format filter', () => {
+    const { onOpenItem } = renderPage();
+    fireEvent.change(screen.getByLabelText('Sort topics'), { target: { value: 'shortest' } });
+    fireEvent.change(screen.getByLabelText('Topic format'), { target: { value: 'guided' } });
+    expect(screen.getByText('1 topic found')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Study Trees' }));
+    expect(onOpenItem).toHaveBeenCalledWith('trees-1', 'trees');
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    const section = screen.getByRole('region', { name: 'Topics in this course' });
+    expect(
+      within(section)
+        .getAllByText(/Topic 0/)
+        .map((label) => label.textContent),
+    ).toEqual(['Topic 02', 'Topic 01']);
+  });
   it('leads with the course and resumes inside the right topic', () => {
     const { onOpenItem } = renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Data Structures' })).toBeTruthy();

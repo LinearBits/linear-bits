@@ -130,9 +130,14 @@ export function PlanProblemsFiltersBar({
           type="search"
           value={filters.query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Search problems"
+          placeholder="Search title or #"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !filters.query) return;
+            event.stopPropagation();
+            onQueryChange('');
+          }}
           className={cn(
-            'w-full rounded-lg border border-edge bg-panel py-1 pl-6 pr-2 text-ink placeholder:text-ink3 focus:border-accent focus:outline-none',
+            'w-full rounded-lg border border-edge bg-panel py-1 pl-6 pr-2 text-ink placeholder:text-ink3 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20',
             chromeText.xs,
           )}
         />

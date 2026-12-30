@@ -328,6 +328,18 @@ describe('CertificationsPage redesign', () => {
     expect(screen.getByRole('heading', { name: 'DSA Master' })).toBeTruthy();
   });
 
+  it('searches tracks, writes the selected status and restores hidden results on reset', async () => {
+    render(<CertificationsPage />);
+    await screen.findByRole('button', { name: /Claim award/i });
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Foundations' } });
+    expect(screen.queryByRole('heading', { name: 'DSA Master' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /^Claimed/ }));
+    expect(new URLSearchParams(location.search).get('trackStatus')).toBe('claimed');
+    fireEvent.click(screen.getByRole('button', { name: /Show all tracks/ }));
+    expect(screen.getByRole('heading', { name: 'DSA Master' })).toBeTruthy();
+    expect(new URLSearchParams(location.search).has('trackStatus')).toBe(false);
+  });
+
   it('shows every track again when the spotlight jumps to a card the filter hides', async () => {
     const scrolled: string[] = [];
     const scrollIntoView = vi

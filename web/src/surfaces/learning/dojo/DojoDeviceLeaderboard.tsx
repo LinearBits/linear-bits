@@ -17,9 +17,11 @@ function readDojoLeaderboardOpen(): boolean {
 export function DojoDeviceLeaderboard({
   byGame,
   games,
+  onPlay,
 }: {
   byGame: Record<string, DojoGameStats>;
   games: readonly DojoGameMeta[];
+  onPlay: (gameId: string) => void;
 }) {
   const listId = useId();
   const ranked = useMemo(() => rankDeviceLeaderboard(games, byGame), [byGame, games]);
@@ -75,7 +77,15 @@ export function DojoDeviceLeaderboard({
               className="flex items-center gap-2 rounded-lg px-2 py-1 text-[length:var(--fs-2xs)] tabular-nums"
             >
               <span className="w-4 shrink-0 font-semibold text-ink3">{i + 1}</span>
-              <span className="min-w-0 flex-1 truncate font-medium text-ink">{row.title}</span>
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => onPlay(row.id)}
+                className="min-w-0 flex-1 truncate text-start font-medium text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-11"
+                aria-label={`Play ${row.title}`}
+              >
+                {row.title}
+              </button>
               <ProgressRingSvg
                 value={row.pct}
                 max={100}

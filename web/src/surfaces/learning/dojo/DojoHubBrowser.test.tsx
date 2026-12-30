@@ -46,7 +46,8 @@ describe('Dojo device leaderboard', () => {
     const byGame = {
       [game.id]: { completed: 1, total: 2, stars: 2, maxStars: 4, mastered: false },
     };
-    const leaderboard = <DojoDeviceLeaderboard byGame={byGame} games={[game]} />;
+    const onPlay = vi.fn();
+    const leaderboard = <DojoDeviceLeaderboard byGame={byGame} games={[game]} onPlay={onPlay} />;
     const firstRender = render(leaderboard);
     const heading = screen.getByRole('heading', { name: /This device/ });
     const toggle = within(heading).getByRole('button');
@@ -56,6 +57,8 @@ describe('Dojo device leaderboard', () => {
     fireEvent.click(toggle);
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(within(screen.getByRole('list')).getByText(game.title)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: `Play ${game.title}` }));
+    expect(onPlay).toHaveBeenCalledExactlyOnceWith(game.id);
 
     firstRender.unmount();
     render(leaderboard);
@@ -70,6 +73,24 @@ describe('DojoHubBrowser filter radio groups', () => {
     cleanup();
     vi.clearAllMocks();
     mocks.mobile = false;
+    localStorage.removeItem('lb:dojo-layout');
+  });
+
+  it('keeps the layout on return and sorts without changing the recommendation', () => {
+    const view = render(<DojoHubBrowser />);
+    fireEvent.click(screen.getByRole('button', { name: 'List' }));
+    view.unmount();
+    render(<DojoHubBrowser />);
+    expect(screen.getByRole('button', { name: 'List' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Sort dojos' }), {
+      target: { value: 'title' },
+    });
+    const titles = screen
+      .getAllByRole('button', { name: /^Open / })
+      .map((button) => button.getAttribute('aria-label'));
+    expect(titles).toEqual([...titles].sort((a, b) => a!.localeCompare(b!)));
+    fireEvent.change(screen.getAllByRole('searchbox')[0]!, { target: { value: 'Pincer' } });
+    expect(screen.getByRole('heading', { level: 2, name: 'Pincer' })).toBeTruthy();
   });
 
   it('uses roving tabindex — only the checked radio is tabbable', () => {

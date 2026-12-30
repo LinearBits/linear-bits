@@ -255,24 +255,18 @@ export function Library() {
               )}
             </div>
             <div className="article-studio__controls-row">
-              <div className="article-studio__segment" role="group" aria-label="Order">
-                <button
-                  tabIndex={0}
-                  type="button"
-                  aria-pressed={view.sort !== 'newest'}
-                  onClick={() => update({ sort: undefined })}
-                >
-                  Reading order
-                </button>
-                <button
-                  tabIndex={0}
-                  type="button"
-                  aria-pressed={view.sort === 'newest'}
-                  onClick={() => update({ sort: 'newest' })}
-                >
-                  Newest
-                </button>
-              </div>
+              <select
+                className="article-studio__order"
+                aria-label="Article order"
+                value={view.sort ?? ''}
+                onChange={(event) => update({ sort: event.target.value || undefined })}
+              >
+                <option value="">Reading order</option>
+                <option value="newest">Newest</option>
+                <option value="shortest">Shortest first</option>
+                <option value="longest">Longest first</option>
+                <option value="title">Title A–Z</option>
+              </select>
               <div className="article-studio__segment" role="group" aria-label="Layout">
                 <button
                   tabIndex={0}

@@ -56,6 +56,8 @@ export function MobileBrowse({
   const { activeTrackId, activeCategoryId, openProblem } = useWorkspaceNavigation();
   const catalog = useLiveCatalog();
   const [query, setQuery] = useState('');
+  const [limit, setLimit] = useState(MOBILE_SEARCH_ITEM_LIMIT);
+  const [readyOnly, setReadyOnly] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const resume = useMobileSession();
@@ -95,8 +97,10 @@ export function MobileBrowse({
   const deferredQ = useDeferredValue(q);
   const searchResults = useMemo(
     () =>
-      deferredQ ? searchBrowse(deferredQ, catalog, { itemLimit: MOBILE_SEARCH_ITEM_LIMIT }) : null,
-    [deferredQ, catalog],
+      deferredQ
+        ? searchBrowse(deferredQ, catalog, readyOnly ? {} : { itemLimit: limit + 1 })
+        : null,
+    [deferredQ, catalog, limit, readyOnly],
   );
   const initialOpen = {
     ...(activeTrackId ? { trackId: activeTrackId } : {}),
@@ -104,6 +108,28 @@ export function MobileBrowse({
   };
 
   const isPracticeBlocked = useIsPracticeBlocked();
+  const canDeal = (item: Item) => isMobileDealableItem(item) && !isPracticeBlocked(item.id);
+  const matchingItems = (searchResults?.items ?? [])
+    .map((item) => ({
+      item,
+      categoryId: categoryIdForItem(item.id, catalog),
+    }))
+    .filter(({ item, categoryId }) => !readyOnly || (categoryId && canDeal(item)));
+  const matchingTopics = (searchResults?.categories ?? [])
+    .map((category) => {
+      const items = getBrowseItemsForCategory(category.id, catalog);
+      return { category, count: items.length, playable: items.filter(canDeal).length };
+    })
+    .filter(({ count }) => count > 0);
+  const visibleItems = matchingItems.slice(0, limit);
+  const visibleTopics = readyOnly
+    ? matchingTopics.filter(({ playable }) => playable > 0)
+    : matchingTopics;
+  const updateQuery = (value: string) => {
+    setQuery(value);
+    setLimit(MOBILE_SEARCH_ITEM_LIMIT);
+    setReadyOnly(false);
+  };
   const startDeck = (categoryId: string, startItemId?: string) => {
     const topic = topicForCategory(categoryId, catalog);
     if (!topic) return;
@@ -114,7 +140,7 @@ export function MobileBrowse({
     // The deck never deals a practice-locked problem: starting it on one
     // silently opened a different problem with no word about the lock. The
     // problem page carries the standard wall and its unlock ask.
-    if (!isMobileDealableItem(item) || isPracticeBlocked(item.id)) {
+    if (!canDeal(item)) {
       openProblem(item.id);
       return;
     }
@@ -125,7 +151,7 @@ export function MobileBrowse({
     const items = getBrowseItemsForCategory(categoryId, catalog);
     const first = items[0];
     if (!first) return;
-    const dealable = items.find(isMobileDealableItem);
+    const dealable = items.find(canDeal);
     if (!dealable) {
       openProblem(first.id);
       return;
@@ -140,7 +166,7 @@ export function MobileBrowse({
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const renderProblemRow = (it: Item, categoryId: string) => {
+  const renderProblemRow = (it: Item, categoryId: string | undefined) => {
     const done = learningStateFor(it).mastered;
     return (
       <li
@@ -150,7 +176,7 @@ export function MobileBrowse({
         <button
           tabIndex={0}
           type="button"
-          onClick={() => openBrowseItem(it, categoryId)}
+          onClick={() => (categoryId ? openBrowseItem(it, categoryId) : openProblem(it.id))}
           className="flex min-h-11 min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left transition-colors hover:bg-panel2 active:bg-panel2"
         >
           {isLessonKind(it.kind) ? (
@@ -350,11 +376,11 @@ export function MobileBrowse({
             type="search"
             enterKeyHint="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => updateQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Escape' && query) {
                 e.stopPropagation();
-                setQuery('');
+                updateQuery('');
               }
             }}
             placeholder="Find a lesson, problem, or topic"
@@ -365,7 +391,7 @@ export function MobileBrowse({
               tabIndex={0}
               type="button"
               onClick={() => {
-                setQuery('');
+                updateQuery('');
                 searchRef.current?.focus();
               }}
               aria-label="Clear search"
@@ -376,17 +402,36 @@ export function MobileBrowse({
           ) : null}
         </div>
 
-        {q && searchResults ? (
+        {q && q !== deferredQ ? (
+          <p role="status" className="mt-4 text-sm text-ink2">
+            Searching…
+          </p>
+        ) : q && searchResults ? (
           <div className="mt-4 flex flex-col gap-4">
-            {searchResults.categories.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span role="status" className="text-xs tabular-nums text-ink2">
+                {visibleTopics.length} topics · {visibleItems.length} lessons and problems
+              </span>
+              <button
+                tabIndex={0}
+                type="button"
+                aria-pressed={readyOnly}
+                onClick={() => {
+                  setReadyOnly(!readyOnly);
+                  setLimit(MOBILE_SEARCH_ITEM_LIMIT);
+                }}
+                className="min-h-11 rounded-lg border border-edge bg-panel px-3 text-xs font-medium text-ink aria-pressed:border-accent aria-pressed:bg-accent/10"
+              >
+                Swipe ready
+              </button>
+            </div>
+            {visibleTopics.length > 0 && (
               <section>
                 <h2 className="mb-2 px-1 text-[length:var(--fs-xs)] font-semibold uppercase tracking-wide text-ink3">
                   Topics
                 </h2>
                 <div className="flex flex-col gap-2">
-                  {searchResults.categories.map((cat) => {
-                    const count = getBrowseItemsForCategory(cat.id, catalog).length;
-                    if (count === 0) return null;
+                  {visibleTopics.map(({ category: cat, count, playable }) => {
                     return (
                       <button
                         tabIndex={0}
@@ -397,7 +442,7 @@ export function MobileBrowse({
                       >
                         <span className="min-w-0 wrap-anywhere">{cat.title}</span>
                         <span className="shrink-0 text-[length:var(--fs-xs)] tabular-nums text-ink3">
-                          {count}
+                          {playable}/{count} ready
                         </span>
                       </button>
                     );
@@ -405,26 +450,37 @@ export function MobileBrowse({
                 </div>
               </section>
             )}
-            {searchResults.items.length > 0 && (
+            {visibleItems.length > 0 && (
               <section>
                 <h2 className="mb-2 px-1 text-[length:var(--fs-xs)] font-semibold uppercase tracking-wide text-ink3">
                   Lessons &amp; problems
                 </h2>
                 <ul className="overflow-hidden rounded-xl border border-edge bg-panel shadow-theme-sm">
-                  {searchResults.items.map((it) => {
-                    const catId = categoryIdForItem(it.id, catalog);
-                    return catId ? renderProblemRow(it, catId) : null;
-                  })}
+                  {visibleItems.map(({ item, categoryId }) => renderProblemRow(item, categoryId))}
                 </ul>
               </section>
             )}
-            {searchResults.categories.length === 0 && searchResults.items.length === 0 && (
+            {matchingItems.length > limit ? (
+              <button
+                tabIndex={0}
+                type="button"
+                onClick={() => setLimit((current) => current + MOBILE_SEARCH_ITEM_LIMIT)}
+                className="min-h-11 rounded-lg border border-edge bg-panel text-sm text-ink hover:bg-panel2"
+              >
+                Show more results
+              </button>
+            ) : null}
+            {visibleTopics.length === 0 && visibleItems.length === 0 && (
               <div
                 role="status"
                 className="space-y-1 px-1 py-8 text-center text-[length:var(--fs)]"
               >
                 <p className="wrap-anywhere font-semibold text-ink">No matches for “{query}”.</p>
-                <p className="text-ink3">Try a different lesson, problem, or topic.</p>
+                <p className="text-ink3">
+                  {readyOnly
+                    ? 'Turn off Swipe ready to see all results.'
+                    : 'Try a different lesson, problem, or topic.'}
+                </p>
               </div>
             )}
           </div>

@@ -24,6 +24,32 @@ on the Learning Command Center with the interactive warm-up lab tucked in a
 disclosure drawer below; everyone else opens on the interactive binary search
 lab with a save strip.
 
+The dashboard's **Ready now** filter shows unfinished, unlocked steps with an action.
+The time estimate totals their known durations. A plus sign means some durations are missing.
+
+## Courses and certifications
+
+Course topics can be filtered by format and sorted by remaining study time. Start the first
+matching topic from the search results. In a syllabus, choose required work or due reviews
+and expand long chapters together.
+
+Certifications search matches track titles, descriptions and requirements. Sort by progress
+or ladder order. The standalone page keeps the selected status in `?trackStatus=` so links
+open with that filter. Embedded views keep the selection local.
+
+## Solution review
+
+After a passing run, compare the estimated time complexity with the published target and
+copy the review notes. Re-read the current editor buffer to review edits, or choose
+**Review accepted code** to return to the source that passed the suite.
+
+## Mobile Swipe
+
+The library filters courses by completion and difficulty. Select an individual row to
+practice while filters are active. Search shows the number of swipe-ready items in each
+topic. Use **Swipe ready** to restrict results to accessible deck items and **Show more results**
+to see the next 20. A topic with no playable items opens its first problem page.
+
 ## Tech Encyclopedia
 
 `tech/` is the encyclopedia at `/learn/tech` and `/learn/tech/:skillId`: study guides, interview
@@ -31,6 +57,8 @@ practice and reference data for each topic.
 
 - **Home** lists due reviews, the study guides, then every topic by category. The mode bar opens
   Interview prep, the question bank, comparisons, stacks, roadmaps and the ADR generator.
+  The topic grid respects index filters and can narrow the results to topics with due reviews,
+  guides or questions that have never been practiced.
 - **A topic** has four tabs. `Learn` shows the guide concept by concept, with its recall questions
   beside the text, or the reference guide when no study guide exists. `Interview` lists every
   question, `Practice` holds the quiz, flashcards, snippets and incidents, and `Reference` holds the
@@ -63,6 +91,8 @@ résumé explanations and skill interview preparation, so question order matters
 the first question supplies the preparation flow's concept prompt and guidance.
 
 ## Memory room vs Memory rooms
+
+The Memory Worlds picker searches names and descriptions across 2D and 3D worlds. Palace progress filters apply to the 2D list. Resume opens the last visited palace when it matches the current filters.
 
 `memory-room/` here is one problem's room: the plate, its preview and dialog shell (`MemoryRoomDialogShell`), and the
 catalog of rooms the viewer may open (`problemMemoryRooms`). `memory-rooms/` holds the house's index and walk order. The

@@ -1,21 +1,17 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import CodeMirror, { type EditorView } from '@uiw/react-codemirror';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import CodeMirror, { EditorView } from '@uiw/react-codemirror';
 import { javascript } from '@codemirror/lang-javascript';
-import { FileCode2Icon, SaveIcon } from 'lucide-react';
+import { FileCode2Icon, SaveIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { ConfirmDialog } from '@linearbits/sdk/ui';
 import { useHub } from '../model/HubProvider';
 import { useTheme } from '../model/useTheme';
+import { useHubPref } from '../model/useHubPref';
+import { Menu, MenuToggle } from '../ui/Menu';
 import { focusLost } from '../ui/focus';
 import { Button, Dot, EmptyState, PanelToolbar, Spinner } from '../ui/primitives';
 
 const EDITOR_EXTENSIONS = [javascript({ jsx: true, typescript: true })];
-const EDITOR_BASIC_SETUP = {
-  lineNumbers: true,
-  foldGutter: true,
-  highlightActiveLine: true,
-  highlightActiveLineGutter: true,
-  bracketMatching: true,
-};
+const WRAPPED_EXTENSIONS = [...EDITOR_EXTENSIONS, EditorView.lineWrapping];
 
 function refocusIfLost(target: HTMLElement | null) {
   if (focusLost() && target?.isConnected) target.focus({ preventScroll: true });
@@ -37,6 +33,19 @@ export function EditorPanel() {
     resolveConflict,
   } = useHub();
   const { theme } = useTheme();
+  const [wrap, setWrap] = useHubPref('editor.wrap', false);
+  const [lineNumbers, setLineNumbers] = useHubPref('editor.lineNumbers', true);
+  const [foldGutter, setFoldGutter] = useHubPref('editor.foldGutter', true);
+  const basicSetup = useMemo(
+    () => ({
+      lineNumbers,
+      foldGutter,
+      highlightActiveLine: true,
+      highlightActiveLineGutter: lineNumbers,
+      bracketMatching: true,
+    }),
+    [lineNumbers, foldGutter],
+  );
   const [confirmTheirs, setConfirmTheirs] = useState(false);
   const editorRef = useRef<HTMLElement | null>(null);
   const keptMine = useRef(false);
@@ -95,9 +104,17 @@ export function EditorPanel() {
                 read-only
               </span>
             ) : null}
-            <span className="rounded border border-edge px-1.5 py-px font-mono text-[10px] uppercase text-ink3">
-              tsx
-            </span>
+            <Menu icon={SlidersHorizontalIcon} label="Editor options" align="end" width={200}>
+              <MenuToggle checked={wrap} onChange={setWrap}>
+                Wrap long lines
+              </MenuToggle>
+              <MenuToggle checked={lineNumbers} onChange={setLineNumbers}>
+                Line numbers
+              </MenuToggle>
+              <MenuToggle checked={foldGutter} onChange={setFoldGutter}>
+                Fold controls
+              </MenuToggle>
+            </Menu>
             <Button
               size="xs"
               variant="primary"
@@ -161,11 +178,11 @@ export function EditorPanel() {
             value={source}
             height="100%"
             theme={theme}
-            extensions={EDITOR_EXTENSIONS}
+            extensions={wrap ? WRAPPED_EXTENSIONS : EDITOR_EXTENSIONS}
             onChange={setSource}
             readOnly={sourceReadOnly}
             className="h-full text-[12.5px]"
-            basicSetup={EDITOR_BASIC_SETUP}
+            basicSetup={basicSetup}
             onCreateEditor={trackEditor}
           />
         )}

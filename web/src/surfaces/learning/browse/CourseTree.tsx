@@ -121,7 +121,7 @@ export function CourseTree({
   }, []);
 
   /** Category → items, built once per catalog/tracks. */
-  const itemsByCategory = useMemo(() => {
+  const allItemsByCategory = useMemo(() => {
     const map = new Map<string, Item[]>();
     for (const track of tracks) {
       for (const cat of getCategoriesForTrack(track.id)) {
@@ -131,6 +131,21 @@ export function CourseTree({
     }
     return map;
   }, [tracks, catalog]);
+  const [progress, setProgress] = useState('all');
+  const [difficulty, setDifficulty] = useState('all');
+  const filtering = progress !== 'all' || difficulty !== 'all';
+  const itemsByCategory = useMemo(() => {
+    if (!filtering) return allItemsByCategory;
+    const matches = new Map<string, Item[]>();
+    for (const [categoryId, items] of allItemsByCategory) {
+      const filtered = items.filter((item) => {
+        if (difficulty !== 'all' && item.difficulty !== difficulty) return false;
+        return progress === 'all' || learningStateFor(item).completed === (progress === 'done');
+      });
+      if (filtered.length > 0) matches.set(categoryId, filtered);
+    }
+    return matches;
+  }, [allItemsByCategory, difficulty, filtering, learningStateFor, progress]);
 
   const visibleTracks = useMemo(
     () =>
@@ -176,7 +191,8 @@ export function CourseTree({
   const allOpen =
     visibleTracks.length > 0 &&
     visibleTracks.every((t) => open.tracks.includes(t.id)) &&
-    allCatIds.every((id) => open.cats.includes(id));
+    allCatIds.every((id) => open.cats.includes(id)) &&
+    allGroupKeys.every((key) => expandedGroups.has(key));
 
   const toggleAll = useCallback(() => {
     if (allOpen) {
@@ -191,13 +207,47 @@ export function CourseTree({
   return (
     <div className={cn('course-tree flex flex-col gap-2', className)}>
       {showBulkToggle && (
-        <div className="course-tree__toolbar flex justify-end">
+        <div className="course-tree__toolbar flex flex-wrap items-center justify-end gap-2">
+          <select
+            aria-label="Course progress"
+            className="min-h-11 rounded-lg border border-edge bg-panel px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            value={progress}
+            onChange={(event) => setProgress(event.target.value)}
+          >
+            <option value="all">Any progress</option>
+            <option value="todo">Incomplete</option>
+            <option value="done">Completed</option>
+          </select>
+          <select
+            aria-label="Course difficulty"
+            className="min-h-11 rounded-lg border border-edge bg-panel px-2 text-xs text-ink focus-visible:outline-2 focus-visible:outline-accent"
+            value={difficulty}
+            onChange={(event) => setDifficulty(event.target.value)}
+          >
+            <option value="all">Any difficulty</option>
+            <option value="Easy">Easy</option>
+            <option value="Medium">Medium</option>
+            <option value="Hard">Hard</option>
+          </select>
+          {filtering ? (
+            <button
+              tabIndex={0}
+              type="button"
+              className="min-h-11 px-2 text-xs text-accent hover:underline"
+              onClick={() => {
+                setProgress('all');
+                setDifficulty('all');
+              }}
+            >
+              Clear filters
+            </button>
+          ) : null}
           <button
             tabIndex={0}
             type="button"
             onClick={toggleAll}
             className={cn(
-              'course-tree__bulk-toggle inline-flex items-center gap-1.5 rounded-md border border-edge bg-panel/60 px-2 py-1 text-ink3 transition-colors hover:bg-panel2 hover:text-ink',
+              'course-tree__bulk-toggle inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-edge bg-panel px-2 py-1 text-ink2 transition-colors hover:bg-panel2 hover:text-ink',
               chromeText.xs,
             )}
           >
@@ -211,6 +261,11 @@ export function CourseTree({
         </div>
       )}
 
+      {filtering && visibleTracks.length === 0 ? (
+        <p role="status" className="py-4 text-center text-sm text-ink2">
+          No lessons or problems match these filters.
+        </p>
+      ) : null}
       <Accordion.Root
         type="multiple"
         value={open.tracks}
@@ -292,7 +347,7 @@ export function CourseTree({
                     {trackMastered}/{trackTotal}
                   </span>
                 </Accordion.Trigger>
-                {trackAccessory && (
+                {trackAccessory && !filtering && (
                   <span
                     className="course-tree__track-accessory shrink-0 pr-2"
                     onClick={(e) => e.stopPropagation()}
@@ -340,7 +395,7 @@ export function CourseTree({
                                 {mastered}/{items.length}
                               </span>
                             </Accordion.Trigger>
-                            {subtopicAccessory && (
+                            {subtopicAccessory && !filtering && (
                               <span className="course-tree__category-accessory shrink-0 pr-2">
                                 {subtopicAccessory(cat.id)}
                               </span>

@@ -16,13 +16,17 @@ export const TYPE_FILTERS: readonly { key: TypeFilter; label: string; none: stri
 
 export function matchesQuery(scratch: ScratchItem, needle: string): boolean {
   if (!needle) return true;
-  return (
-    scratch.title.toLowerCase().includes(needle) ||
-    scratch.type.includes(needle) ||
-    scratch.tags.some((tag) => tag.toLowerCase().includes(needle)) ||
-    Boolean(scratch.problemTitle?.toLowerCase().includes(needle)) ||
-    Boolean(scratch.lesson?.lessonTitle?.toLowerCase().includes(needle))
-  );
+  const fields = [
+    scratch.title,
+    scratch.type,
+    scratch.type === 'code' ? scratch.codeLang : '',
+    scratch.problemTitle,
+    scratch.lesson?.lessonTitle,
+    ...scratch.tags,
+  ]
+    .join(' ')
+    .toLowerCase();
+  return needle.split(/\s+/).every((term) => fields.includes(term));
 }
 
 /** Roving focus across every row in the navigator, library and pads alike. */

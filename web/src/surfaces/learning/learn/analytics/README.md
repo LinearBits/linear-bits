@@ -12,3 +12,5 @@ For a signed-in learner the Analytics streak, active days and study export are t
 habit strip share): every learning write on any device records the day, and freezes are applied.
 A guest, or an account whose read has not answered, sees the local activity calendar, which
 applies freeze dates and advances when the page stays open overnight.
+Expand Week Activity to move through seven-day windows, see active days and compare each
+window with its predecessor. The weekly goal and exported metrics always use the latest week.

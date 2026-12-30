@@ -15,7 +15,7 @@ import type {
 
 export type TrackState = 'claimed' | 'ready' | 'in_progress' | 'locked' | 'revoked';
 
-export type TrackFilter = 'all' | 'in_progress' | 'not_started' | 'ready' | 'claimed';
+export type TrackFilter = 'all' | 'in_progress' | 'not_started' | 'ready' | 'claimed' | 'revoked';
 
 export const TRACK_FILTERS: readonly { id: TrackFilter; label: string }[] = [
   { id: 'all', label: 'All tracks' },
@@ -23,6 +23,7 @@ export const TRACK_FILTERS: readonly { id: TrackFilter; label: string }[] = [
   { id: 'not_started', label: 'Not started' },
   { id: 'ready', label: 'Ready to claim' },
   { id: 'claimed', label: 'Claimed' },
+  { id: 'revoked', label: 'Revoked' },
 ];
 
 export function trackState(
@@ -48,6 +49,8 @@ export function matchesFilter(state: TrackState, filter: TrackFilter): boolean {
       return state === 'ready';
     case 'claimed':
       return state === 'claimed';
+    case 'revoked':
+      return state === 'revoked';
   }
 }
 
@@ -61,6 +64,7 @@ export function filterCounts(
     not_started: 0,
     ready: 0,
     claimed: 0,
+    revoked: 0,
   };
   for (const status of statuses) {
     const state = trackState(status, claimedById);
