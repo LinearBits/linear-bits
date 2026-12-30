@@ -13,6 +13,7 @@ export interface LearningStudioShellProps {
   onBack?: (() => void) | undefined;
   backTitle?: string;
   actions?: ReactNode;
+  coursePath?: ReactNode;
   /** Hide the studio chrome in present / focus modes. */
   hideChrome?: boolean;
   problemFocused?: boolean;
@@ -25,6 +26,7 @@ export function LearningStudioShell({
   onBack,
   backTitle,
   actions,
+  coursePath,
   hideChrome = false,
   problemFocused: problemFocusedProp,
   children,
@@ -68,6 +70,7 @@ export function LearningStudioShell({
       {/* Keys stay live in present / focus even when the top bar is hidden. */}
       {problemFocused ? <ProblemPagerKeys /> : null}
       {problemFocused ? <StudioStageKeys /> : null}
+      {!topBarHidden && coursePath}
       <div className="relative flex min-h-0 flex-1">
         <div className="relative flex min-h-0 min-w-0 flex-1">
           <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">

@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { Course, Item } from '@/content/types';
 import type { MapCardData } from '@/domain/learn/mapTypes';
 import type { CourseSummary } from './coursesDashboardModel';
@@ -141,6 +141,35 @@ function renderSyllabus(
   );
   return { onOpenCard, onBack, onSelectChapter };
 }
+
+it('keeps the selected section and a link to its course in the syllabus header', () => {
+  renderSyllabus({ chapterId: 'search' });
+  const nav = screen.getByRole('navigation', { name: 'Course location' });
+  expect(within(nav).getByRole('link', { name: 'Arrays' }).getAttribute('href')).toBe(
+    '/learn/map/arrays',
+  );
+  expect(within(nav).getByText('Searching').getAttribute('aria-current')).toBe('location');
+});
+
+it('updates the course path while scrolling into and out of long chapters', async () => {
+  renderSyllabus();
+  const root = screen.getByTestId('course-syllabus');
+  const nav = within(screen.getByRole('navigation', { name: 'Course location' }));
+  const sections = root.querySelectorAll('[data-section-id]');
+  Object.defineProperty(root, 'clientHeight', { value: 600 });
+  sections.forEach((section, index) => {
+    vi.spyOn(section, 'getBoundingClientRect').mockImplementation(() =>
+      DOMRect.fromRect({ y: 650 + index * 990 - root.scrollTop, height: 990 }),
+    );
+  });
+
+  fireEvent.scroll(root, { target: { scrollTop: 600 } });
+  await waitFor(() => expect(nav.getByText('Searching')).toBeTruthy());
+  fireEvent.scroll(root, { target: { scrollTop: 1700 } });
+  await waitFor(() => expect(nav.getByText('Problem bank')).toBeTruthy());
+  fireEvent.scroll(root, { target: { scrollTop: 0 } });
+  await waitFor(() => expect(nav.getByText('Arrays').getAttribute('aria-current')).toBe('page'));
+});
 
 it('finds lessons with slash and resets an empty search in place', () => {
   renderSyllabus();

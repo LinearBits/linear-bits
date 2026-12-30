@@ -46,8 +46,7 @@ requested sidebar entry, `⌘K` command, `⌘K` search provider, Studio masthead
 drawer, global keyboard shortcut, sandboxed scratch language, panel, settings
 tab, owner-only admin view, and `@linearbits/sdk/testing` unit test (pass
 `--erp <suite>` to scope it to an ERP domain suite inside the same `module.ts`).
-Learners can browse installed
-packs at `/ext`, and platform owners inspect core modules, in-tree platform
+Learners can search installed packs and filter by active or inactive status at `/ext`. Each status uses the same module switches and dependency checks as the admin workbench. Platform owners inspect core modules, in-tree platform
 modules, external course packs, all embedded ERP domain suites, mounted
 `/api/ext/*` Go modules, GDPR tables, and `ext_*` switches in one unified
 control plane at `Admin → Platform → Modules` (`/admin/extensions`, backed by

@@ -177,6 +177,24 @@ describe('ExtensionsCatalogView modules', () => {
     expect(screen.getByRole('heading', { name: 'Contacts' })).toBeTruthy();
   });
 
+  it('combines pack availability with search and counts only visible modules', () => {
+    viewerState.staff = false;
+    flagState.on = new Set();
+    render(<ExtensionsCatalogView />);
+    const availability = screen.getByRole('combobox', { name: 'Pack availability' });
+    expect(within(availability).getByRole('option', { name: 'Inactive (3)' })).toBeTruthy();
+    expect(within(availability).getByRole('option', { name: 'All statuses (5)' })).toBeTruthy();
+    fireEvent.change(availability, { target: { value: 'inactive' } });
+    expect(screen.getByRole('status').textContent).toBe('3 matching packs');
+    expect(screen.queryByRole('heading', { name: 'Calculus' })).toBeNull();
+    expect(within(card('Payouts')).getByText('Needs Billing')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Calculus' } });
+    expect(screen.getByRole('status').textContent).toContain('No inactive packs match');
+    fireEvent.change(availability, { target: { value: 'active' } });
+    expect(screen.getByRole('status').textContent).toBe('1 matching pack');
+    expect(within(card('Calculus')).getByRole('button', { name: /Open Course/ })).toBeTruthy();
+  });
+
   it('names a required core module by its title and follows its switch', () => {
     viewerState.staff = false;
     flagState.on = new Set();
