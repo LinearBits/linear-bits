@@ -4,9 +4,9 @@
  *
  * script-src has to keep 'unsafe-inline' — index.html boots the persisted theme
  * and Google Tag Manager from inline scripts, and this server cannot mint a
- * nonce without rewriting the HTML it proxies — and 'unsafe-eval' for the
- * in-browser JS worker runner (can tighten to 'wasm-unsafe-eval' once
- * `quickJsRunner.ts` replaces `AsyncFunction`). The load-bearing directives here are
+ * nonce without rewriting the HTML it proxies — and `'wasm-unsafe-eval'`
+ * for the QuickJS WebAssembly JS runner (`quickJsRunner.ts`), eliminating
+ * `'unsafe-eval'` from CSP. The load-bearing directives here are
  * therefore frame-ancestors, base-uri, form-action and object-src.
  *
  * connect-src falls back to `https:` rather than a host list when
@@ -178,7 +178,7 @@ export function contentSecurityPolicy(env = runtimeEnv()) {
   ].filter(Boolean);
   const scriptSrc =
     env.CSP_SCRIPT_SRC?.trim() ||
-    `'self' 'unsafe-inline' 'unsafe-eval' blob: ${knownScriptHosts.join(' ')}`;
+    `'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: ${knownScriptHosts.join(' ')}`;
 
   const sameOriginApi = env.VITE_API_SERVER_URL?.trim() === '/';
   const knownConnectHosts = [

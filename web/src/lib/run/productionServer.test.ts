@@ -117,6 +117,10 @@ describe('static response headers', () => {
     expect(policy).toMatch(/frame-ancestors 'none'/);
     expect(policy).toMatch(/base-uri 'self'/);
     expect(policy).toMatch(/object-src 'none'/);
+    // QuickJS WASM sandbox replaces AsyncFunction, so script-src requires only
+    // 'wasm-unsafe-eval' and never permits 'unsafe-eval'.
+    expect(policy).toMatch(/script-src [^;]*'wasm-unsafe-eval'/);
+    expect(policy).not.toMatch(/'unsafe-eval'/);
     // index.html boots the theme and Google Tag Manager from inline scripts;
     // dropping 'unsafe-inline' would blank the page instead of hardening it.
     expect(policy).toMatch(/script-src [^;]*'unsafe-inline'/);
