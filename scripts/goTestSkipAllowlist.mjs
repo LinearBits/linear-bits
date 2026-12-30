@@ -1176,6 +1176,22 @@ register(
   ['TestERPBaselineObjectsParseFromTheBaseline'],
 );
 
+// Typst binary is installed in the production container image and developer
+// workstations; minimal Go test runners without `typst` on PATH skip the
+// live PDF compilation checks while still testing Typst markup escaping.
+register(
+  both,
+  'github.com/LinearBits/linear-erp/internal/platform/documents',
+  'typst CLI not installed on PATH',
+  ['TestPDFWithTypstCompilesUnicodeAndArabicInvoice'],
+);
+register(
+  both,
+  'github.com/LinearBits/linear-job/resume',
+  'typst CLI not installed on PATH',
+  ['TestBuildResumePDFTypstCompilesUnicode'],
+);
+
 export function isAllowedGoSkip(mode, packageName, testName, reason) {
   const allowlist = allowlists[mode];
   if (!allowlist) throw new Error(`unknown Go test audit mode ${mode}`);
