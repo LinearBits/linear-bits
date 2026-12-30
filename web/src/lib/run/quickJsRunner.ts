@@ -7,7 +7,12 @@
  * zero host globals, a hard heap ceiling, and deterministic interrupt-based
  * timeout/cancellation.
  */
-import { getQuickJS, type QuickJSContext, type QuickJSWASMModule } from 'quickjs-emscripten';
+import {
+  newQuickJSWASMModuleFromVariant,
+  type QuickJSContext,
+  type QuickJSWASMModule,
+} from 'quickjs-emscripten-core';
+import releaseSyncVariant from '@jitl/quickjs-wasmfile-release-sync';
 import { createRuntimeToken, type AppRuntime } from '@/lib/runtime/appRuntimeTypes';
 import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import { WORKER_OUTPUT_LIMIT } from './jsWorkerRunner';
@@ -26,7 +31,7 @@ const QUICKJS_MODULE_TOKEN = createRuntimeToken<QuickJsModuleState>('lib/run/qui
 function loadQuickJS(runtime: AppRuntime): Promise<QuickJSWASMModule> {
   const state = runtime.get(QUICKJS_MODULE_TOKEN, () => ({ promise: null }));
   if (!state.promise) {
-    state.promise = getQuickJS().catch((err) => {
+    state.promise = newQuickJSWASMModuleFromVariant(releaseSyncVariant).catch((err) => {
       state.promise = null;
       throw err;
     });
