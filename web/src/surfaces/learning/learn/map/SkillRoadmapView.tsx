@@ -1,10 +1,13 @@
 import { rovingKeyDown } from '@/lib/utils/rovingFocus';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CheckCircle2Icon, CircleIcon, CircleDotIcon, ZoomInIcon, ZoomOutIcon } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { MarkerType, Panel, type Edge } from '@xyflow/react';
+import { CheckCircle2Icon, CircleDotIcon } from 'lucide-react';
+import { CourseCanvasGraph, type CourseFlowNode } from './CourseCanvas';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { getBrowseItemsForCategory } from '@/content/browse';
 import { FLAGSHIP_SHEETS, flagshipSheetById } from '@/content/flagshipSheets';
 import type { Item } from '@/content/types';
+import { useLiveTaxonomy } from '@/content/taxonomyLive';
 import {
   buildSkillRoadmap,
   relatedRoadmapNodeIds,
@@ -25,6 +28,7 @@ export interface SkillRoadmapViewProps {
   embedded?: boolean;
   /** Optional set of topic IDs to highlight in context (e.g. Data Structures or Algorithms). */
   focusNodeIds?: ReadonlySet<string> | null;
+  companions?: readonly CourseFlowNode[];
   /** Label for the focused subset toggle, e.g. "Data Structures". */
   focusLabel?: string;
   /** Optional topic ID requested externally (e.g. jumping from Pattern Flowchart). */
@@ -32,6 +36,8 @@ export interface SkillRoadmapViewProps {
   /** Called when the externally requested selection has been consumed or cleared. */
   onSelectedNodeChange?: (nodeId: string | null) => void;
 }
+
+const ROADMAP_IDS = new Set(ROADMAP_NODE_SPECS.map((spec) => spec.id));
 
 const SHEET_OPTIONS = [
   { id: 'all', label: 'Full catalog' },
@@ -43,11 +49,13 @@ export function SkillRoadmapView({
   onOpenCourse,
   embedded = false,
   focusNodeIds = null,
+  companions,
   focusLabel,
   initialSelectedNodeId = null,
   onSelectedNodeChange,
 }: SkillRoadmapViewProps) {
   const catalog = useLiveCatalog();
+  const { categories } = useLiveTaxonomy();
   const learningStateFor = useLearningStateResolver();
   const verdictFor = useCatalogItemVerdict();
   const { lists } = useSyncedStudyLists();
@@ -56,9 +64,6 @@ export function SkillRoadmapView({
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(initialSelectedNodeId);
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null);
   const [highlightFocusOnly, setHighlightFocusOnly] = useState(true);
-  const [zoom, setZoom] = useState(1);
-  const canvasScrollRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
     if (initialSelectedNodeId) {
       setSelectedNodeId(initialSelectedNodeId);
@@ -77,11 +82,12 @@ export function SkillRoadmapView({
     const map = new Map<string, Item[]>();
     const solved = new Set<string>();
     const attempted = new Set<string>();
-    for (const spec of ROADMAP_NODE_SPECS) {
-      const problems = getBrowseItemsForCategory(spec.id, catalog).filter(
+    for (const { id } of categories) {
+      if (!ROADMAP_IDS.has(id)) continue;
+      const problems = getBrowseItemsForCategory(id, catalog).filter(
         (item) => item.kind === 'problem',
       );
-      map.set(spec.id, problems);
+      map.set(id, problems);
       for (const item of problems) {
         const st = learningStateFor(item);
         if (st.completed || st.mastered) solved.add(item.id);
@@ -89,7 +95,7 @@ export function SkillRoadmapView({
       }
     }
     return { itemsByCategory: map, solvedIds: solved, attemptedIds: attempted };
-  }, [catalog, learningStateFor]);
+  }, [catalog, categories, learningStateFor]);
 
   // A custom list is chosen in the select, so no tab matches it.
   const sheetTabSelected = SHEET_OPTIONS.some((opt) => opt.id === sheetFilter);
@@ -108,20 +114,15 @@ export function SkillRoadmapView({
     [attemptedIds, itemsByCategory, sheetItemIds, solvedIds],
   );
 
-  // Center the horizontally scrollable DAG when narrower than the graph (e.g. mobile),
-  // so the root node ("Arrays & Two Pointers") starts in view instead of blank left margin.
-  useEffect(() => {
-    const el = canvasScrollRef.current;
-    if (!el) return;
-    const overflow = el.scrollWidth - el.clientWidth;
-    if (overflow > 0) el.scrollLeft = Math.round(overflow / 2);
-  }, [graph.width, zoom, sheetFilter]);
-
   const selectedNode = useMemo(
     () => graph.nodes.find((n) => n.id === selectedNodeId) ?? null,
     [graph.nodes, selectedNodeId],
   );
 
+  const selectedSyllabus =
+    selectedNode &&
+    (catalog.getCourse(selectedNode.id)?.id ??
+      selectedNode.items.find((item) => catalog.getCourse(item.courseId))?.courseId);
   const activeFocusId = hoveredNodeId ?? selectedNodeId;
   const related = useMemo(
     () => (activeFocusId ? relatedRoadmapNodeIds(activeFocusId, graph.nodes) : null),
@@ -153,58 +154,151 @@ export function SkillRoadmapView({
     [openFromNode, solvedIds, verdictFor],
   );
 
-  const pct =
-    graph.totalProblems > 0 ? Math.round((graph.solvedProblems / graph.totalProblems) * 100) : 0;
-  const recommendedNode = graph.recommendedNodeId
-    ? (graph.nodes.find((n) => n.id === graph.recommendedNodeId) ?? null)
-    : null;
-
-  return (
-    <div
-      data-testid="skill-roadmap-view"
-      className={cn(
-        'mx-auto w-full space-y-3',
-        embedded ? 'max-w-[1200px] px-4 py-4 sm:px-6' : 'max-w-7xl px-4 py-5 sm:px-6',
-      )}
-    >
-      {!embedded ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-border-default bg-surface-100 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="space-y-0.5">
-            <h2 className="m-0 text-base font-semibold tracking-tight text-ink">DSA Skill Map</h2>
-            <p className="m-0 text-xs text-ink2">
-              Hover any topic to trace prerequisites. Select a node to inspect lessons and problems.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="min-w-[150px] space-y-1">
-              <div className="flex items-baseline justify-between gap-2 text-xs">
-                <span className="text-ink3">Mastery</span>
-                <span className="font-mono font-semibold tabular-nums text-ink">
-                  {graph.solvedProblems}/{graph.totalProblems} ({pct}%)
+  const skillNodes = useMemo<CourseFlowNode[]>(
+    () =>
+      graph.nodes.map((node) => {
+        const dimmed = Boolean(
+          (trackScoped && !focusNodeIds?.has(node.id)) ||
+          (activeFocusId &&
+            activeFocusId !== node.id &&
+            !related?.ancestors.has(node.id) &&
+            !related?.descendants.has(node.id)),
+        );
+        return {
+          id: node.id,
+          type: 'courseNode',
+          position: { x: node.x, y: node.y },
+          style: { width: node.width },
+          data: {
+            ariaLabel: `${node.label}, ${node.solved} of ${node.total} problems solved`,
+            testId: `roadmap-node-${node.id}`,
+            variant: 'topic',
+            tone:
+              node.status === 'mastered' ? 'good' : node.status === 'todo' ? 'neutral' : 'accent',
+            active: node.id === selectedNodeId,
+            dimmed,
+            onActivate: () => selectNode(node.id),
+            onHover: (hovered) =>
+              setHoveredNodeId((current) =>
+                hovered ? node.id : current === node.id ? null : current,
+              ),
+            label: (
+              <span className="grid w-full gap-2">
+                <span className="flex items-start justify-between gap-1.5 text-xs font-semibold leading-tight text-ink">
+                  {node.label}
+                  {node.status === 'mastered' ? (
+                    <CheckCircle2Icon
+                      size={14}
+                      className="shrink-0 text-good"
+                      aria-label="Mastered"
+                    />
+                  ) : node.status === 'recommended' ? (
+                    <span className="rounded bg-accentbg px-1 text-[12px] uppercase text-accent">
+                      Next
+                    </span>
+                  ) : node.status === 'in-progress' ? (
+                    <CircleDotIcon
+                      size={14}
+                      className="shrink-0 text-accent"
+                      aria-label="In progress"
+                    />
+                  ) : null}
                 </span>
-              </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-surface-200" aria-hidden="true">
-                <div
-                  className="h-full rounded-full bg-accent transition-all"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-            </div>
-            {recommendedNode ? (
-              <button
-                tabIndex={0}
-                type="button"
-                onClick={() => selectNode(recommendedNode.id)}
-                className="atlas-btn atlas-btn--primary"
-              >
-                Next: {recommendedNode.label}
-              </button>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
+                <span className="flex items-center justify-between gap-1 font-mono text-[12px] tabular-nums text-ink3">
+                  <span className="flex gap-1.5">
+                    {(['Easy', 'Medium', 'Hard'] as const)
+                      .filter((d) => node.difficulty[d].total)
+                      .map((d) => (
+                        <span key={d} title={d}>
+                          {d[0]} {node.difficulty[d].solved}/{node.difficulty[d].total}
+                        </span>
+                      ))}
+                  </span>
+                  <strong className="text-ink2">
+                    {node.solved}/{node.total}
+                  </strong>
+                </span>
+                <span
+                  className="h-1 overflow-hidden rounded-full bg-surface-200"
+                  aria-hidden="true"
+                >
+                  <span
+                    className={cn(
+                      'block h-full',
+                      node.status === 'mastered' ? 'bg-good' : 'bg-accent',
+                    )}
+                    style={{ width: `${(100 * node.solved) / node.total}%` }}
+                  />
+                </span>
+              </span>
+            ),
+          },
+        };
+      }),
+    [graph.nodes, trackScoped, focusNodeIds, activeFocusId, related, selectedNodeId, selectNode],
+  );
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
+  const nodes = useMemo(() => {
+    if (!companions?.length || sheetFilter !== 'all') return skillNodes;
+    const columnWidth =
+      Math.max(...companions.map((node) => Number(node.style?.width ?? 240))) + 28;
+    const columns = Math.min(
+      3,
+      Math.max(1, Math.floor((graph.width + 28) / columnWidth)),
+      companions.length,
+    );
+    const startX = (graph.width - (columns * columnWidth - 28)) / 2;
+    return [
+      ...skillNodes,
+      ...companions.map((node, i) => ({
+        ...node,
+        position: {
+          x: startX + (i % columns) * columnWidth,
+          y: graph.height + 38 + Math.floor(i / columns) * 150,
+        },
+      })),
+    ];
+  }, [companions, graph.height, graph.width, sheetFilter, skillNodes]);
+
+  const edges = useMemo<Edge[]>(
+    () =>
+      graph.edges.map((edge) => {
+        const highlighted = Boolean(
+          activeFocusId &&
+          (edge.to === activeFocusId ||
+            edge.from === activeFocusId ||
+            (related?.ancestors.has(edge.from) && related.ancestors.has(edge.to))),
+        );
+        const dimmed =
+          (activeFocusId && !highlighted) ||
+          (trackScoped && (!focusNodeIds?.has(edge.from) || !focusNodeIds.has(edge.to)));
+        const stroke = highlighted ? 'var(--accent)' : 'var(--border-stronger)';
+        return {
+          id: edge.id,
+          source: edge.from,
+          target: edge.to,
+          style: { stroke, opacity: dimmed ? 0.2 : 1, strokeWidth: highlighted ? 2.5 : 1.5 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: stroke },
+        };
+      }),
+    [graph.edges, activeFocusId, related, trackScoped, focusNodeIds],
+  );
+
+  const firstNode = graph.nodes.find((node) => !trackScoped || focusNodeIds?.has(node.id));
+  return (
+    <>
+      <CourseCanvasGraph
+        nodes={nodes}
+        edges={edges}
+        viewKey={`roadmap:${focusLabel ?? 'all'}:${sheetFilter}:${trackScoped}`}
+        {...(firstNode ? { focusId: firstNode.id } : {})}
+      />
+      <Panel
+        position="top-left"
+        className="course-canvas__map-tools"
+        data-testid="skill-roadmap-view"
+      >
+        {!embedded ? <h2 className="text-sm font-semibold text-ink">DSA Skill Map</h2> : null}
         <div className="flex flex-wrap items-center gap-1.5">
           {focusNodeIds && focusNodeIds.size > 0 && focusLabel ? (
             <div
@@ -291,230 +385,12 @@ export function SkillRoadmapView({
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <div className="hidden items-center gap-3 pr-2 text-[11px] text-ink3 md:flex">
-            <span className="inline-flex items-center gap-1">
-              <CheckCircle2Icon className="h-3 w-3 text-good" aria-hidden="true" />
-              Mastered
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CircleDotIcon className="h-3 w-3 text-accent" aria-hidden="true" />
-              Next / Active
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <CircleIcon className="h-3 w-3 text-ink3" aria-hidden="true" />
-              To do
-            </span>
-          </div>
-          <div className="inline-flex items-center rounded-md border border-border-default bg-surface-100">
-            <button
-              tabIndex={0}
-              type="button"
-              aria-label="Zoom out roadmap"
-              onClick={() => setZoom((z) => Math.max(0.7, Number((z - 0.1).toFixed(2))))}
-              className="p-1.5 text-ink2 transition hover:bg-surface-200 hover:text-ink"
-            >
-              <ZoomOutIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              onClick={() => setZoom(1)}
-              className="border-x border-border-muted px-2 py-1 font-mono text-[11px] tabular-nums text-ink2 transition hover:bg-surface-200 hover:text-ink"
-            >
-              {Math.round(zoom * 100)}%
-            </button>
-            <button
-              tabIndex={0}
-              type="button"
-              aria-label="Zoom in roadmap"
-              onClick={() => setZoom((z) => Math.min(1.2, Number((z + 0.1).toFixed(2))))}
-              className="p-1.5 text-ink2 transition hover:bg-surface-200 hover:text-ink"
-            >
-              <ZoomInIcon className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {graph.nodes.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border-default bg-surface-100 p-10 text-center text-xs text-ink3">
-          No roadmap problems match this filter yet. Try switching to Full catalog.
-        </div>
-      ) : (
-        <div
-          ref={canvasScrollRef}
-          className="overflow-x-auto rounded-lg border border-border-default bg-surface-75 p-3"
-        >
-          <div
-            className="relative mx-auto origin-top"
-            style={{ width: graph.width * zoom, height: graph.height * zoom }}
-          >
-            <div
-              className="relative origin-top-left"
-              style={{ width: graph.width, height: graph.height, transform: `scale(${zoom})` }}
-            >
-              <svg
-                width={graph.width}
-                height={graph.height}
-                className="pointer-events-none absolute inset-0"
-                aria-hidden="true"
-              >
-                <defs>
-                  <marker
-                    id="roadmap-arrow-muted"
-                    viewBox="0 0 10 10"
-                    refX="8"
-                    refY="5"
-                    markerWidth="5.5"
-                    markerHeight="5.5"
-                    orient="auto-start-reverse"
-                  >
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--border-stronger)" />
-                  </marker>
-                  <marker
-                    id="roadmap-arrow-accent"
-                    viewBox="0 0 10 10"
-                    refX="8"
-                    refY="5"
-                    markerWidth="5.5"
-                    markerHeight="5.5"
-                    orient="auto-start-reverse"
-                  >
-                    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--accent)" />
-                  </marker>
-                </defs>
-                {graph.edges.map((edge) => {
-                  const isFocusHighlighted =
-                    Boolean(activeFocusId) &&
-                    (edge.from === activeFocusId ||
-                      edge.to === activeFocusId ||
-                      (related?.ancestors.has(edge.from) &&
-                        (related.ancestors.has(edge.to) || edge.to === activeFocusId)));
-                  const touchesTrack =
-                    !trackScoped ||
-                    (Boolean(focusNodeIds?.has(edge.from)) && Boolean(focusNodeIds?.has(edge.to)));
-                  const isDimmed = activeFocusId
-                    ? !isFocusHighlighted
-                    : trackScoped && !touchesTrack;
-                  return (
-                    <path
-                      key={edge.id}
-                      d={edge.path}
-                      fill="none"
-                      stroke={isFocusHighlighted ? 'var(--accent)' : 'var(--border-stronger)'}
-                      strokeWidth={isFocusHighlighted ? 2 : 1.25}
-                      markerEnd={
-                        isFocusHighlighted
-                          ? 'url(#roadmap-arrow-accent)'
-                          : 'url(#roadmap-arrow-muted)'
-                      }
-                      className={cn('transition-all duration-150', isDimmed && 'opacity-20')}
-                    />
-                  );
-                })}
-              </svg>
-
-              {graph.nodes.map((node) => {
-                const isSelected = node.id === selectedNodeId;
-                const isInFocusedTrack = !trackScoped || Boolean(focusNodeIds?.has(node.id));
-                const isRelated = activeFocusId
-                  ? node.id === activeFocusId ||
-                    Boolean(related?.ancestors.has(node.id)) ||
-                    Boolean(related?.descendants.has(node.id))
-                  : isInFocusedTrack;
-                const nodePct = node.total > 0 ? Math.round((node.solved / node.total) * 100) : 0;
-
-                return (
-                  <button
-                    tabIndex={0}
-                    key={node.id}
-                    type="button"
-                    data-testid={`roadmap-node-${node.id}`}
-                    aria-pressed={isSelected}
-                    onMouseEnter={() => setHoveredNodeId(node.id)}
-                    onMouseLeave={() => setHoveredNodeId((cur) => (cur === node.id ? null : cur))}
-                    onFocus={() => setHoveredNodeId(node.id)}
-                    onBlur={() => setHoveredNodeId((cur) => (cur === node.id ? null : cur))}
-                    onClick={() => selectNode(node.id)}
-                    style={{ left: node.x, top: node.y, width: node.width, height: node.height }}
-                    className={cn(
-                      'group absolute flex flex-col justify-between overflow-hidden rounded-lg border p-2.5 text-left transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                      !isRelated
-                        ? 'border-border-muted bg-studio [&>*]:opacity-35'
-                        : isSelected
-                          ? 'border-accent bg-surface-100 ring-1 ring-accent'
-                          : node.status === 'mastered'
-                            ? 'border-good/50 bg-surface-100 hover:border-good'
-                            : node.status === 'recommended'
-                              ? 'border-accent/60 bg-surface-100 hover:border-accent'
-                              : 'border-border-default bg-surface-100 hover:border-border-control-hover',
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-1.5">
-                      <span className="truncate text-xs font-semibold text-ink group-hover:text-accent">
-                        {node.label}
-                      </span>
-                      {node.status === 'mastered' ? (
-                        <CheckCircle2Icon
-                          className="h-3.5 w-3.5 shrink-0 text-good"
-                          aria-label="Mastered"
-                        />
-                      ) : node.status === 'recommended' ? (
-                        <span className="shrink-0 rounded bg-accentbg px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wide text-accent">
-                          Next
-                        </span>
-                      ) : node.status === 'in-progress' ? (
-                        <CircleDotIcon
-                          className="h-3.5 w-3.5 shrink-0 text-accent"
-                          aria-label="In progress"
-                        />
-                      ) : null}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 text-[10px]">
-                      <div className="flex items-center gap-1.5 font-mono tabular-nums text-ink3">
-                        {node.difficulty.Easy.total > 0 ? (
-                          <span>
-                            E {node.difficulty.Easy.solved}/{node.difficulty.Easy.total}
-                          </span>
-                        ) : null}
-                        {node.difficulty.Medium.total > 0 ? (
-                          <span>
-                            M {node.difficulty.Medium.solved}/{node.difficulty.Medium.total}
-                          </span>
-                        ) : null}
-                        {node.difficulty.Hard.total > 0 ? (
-                          <span>
-                            H {node.difficulty.Hard.solved}/{node.difficulty.Hard.total}
-                          </span>
-                        ) : null}
-                      </div>
-                      <span className="font-mono font-semibold tabular-nums text-ink2">
-                        {node.solved}/{node.total}
-                      </span>
-                    </div>
-
-                    <div
-                      className="h-1 w-full overflow-hidden rounded-full bg-surface-200"
-                      aria-hidden="true"
-                    >
-                      <div
-                        className={cn(
-                          'h-full rounded-full transition-all',
-                          node.status === 'mastered' ? 'bg-good' : 'bg-accent',
-                        )}
-                        style={{ width: `${nodePct}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
+        {nodes.length === 0 ? (
+          <p role="status" className="m-0 p-2 text-xs text-ink2">
+            No topics match this study list.
+          </p>
+        ) : null}
+      </Panel>
       {selectedNode ? (
         <RoadmapTopicDrawer
           key={selectedNode.id}
@@ -526,9 +402,11 @@ export function SkillRoadmapView({
           onSelectNode={selectNode}
           onOpenProblem={openFromNode}
           onStartTopic={startTopic}
-          {...(onOpenCourse ? { onOpenCourse } : {})}
+          {...(onOpenCourse && selectedSyllabus
+            ? { onOpenCourse: () => onOpenCourse(selectedSyllabus) }
+            : {})}
         />
       ) : null}
-    </div>
+    </>
   );
 }

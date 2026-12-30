@@ -33,7 +33,9 @@ vi.mock('@linearbits/shared/billing/EntitlementsProvider', async () => {
   };
 });
 const requestDataStructureTopicIntro = vi.hoisted(() => vi.fn());
-const atlasProps = vi.hoisted(() => vi.fn((_props: { labs?: unknown }) => undefined));
+const atlasProps = vi.hoisted(() =>
+  vi.fn((_props: { labs?: unknown; accessLine?: string }) => undefined),
+);
 
 const catalogCourses = vi.hoisted(() => ({ withGreedy: false, withPatterns: false }));
 vi.mock('@/content/catalogLive', () => ({
@@ -253,8 +255,7 @@ describe('LearnMapPage routing', () => {
     billingHold.unread = true;
     window.history.replaceState(null, '', '/learn/map');
     render(<LearnMapPage />);
-    expect(screen.getByText('Checking your plan…')).toBeTruthy();
-    expect(screen.queryByText(/token opens|Pro uses no tokens/)).toBeNull();
+    expect(atlasProps.mock.lastCall?.[0].accessLine).toBe('Checking your plan…');
   });
 
   it('tolerates malformed encoded course ids', () => {

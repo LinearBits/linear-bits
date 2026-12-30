@@ -143,6 +143,7 @@ export function RoadmapTopicDrawer({
           <button
             tabIndex={0}
             type="button"
+            disabled={!node.items.length}
             onClick={() => {
               onClose();
               onStartTopic(node);
