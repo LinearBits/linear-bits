@@ -35,6 +35,7 @@ export function LearnPageFinder({
   const [query, setQuery] = useState('');
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const resultsId = useId();
   const lastActive = useRef<string | undefined>(undefined);
   const pages = useMemo(() => {
@@ -131,7 +132,7 @@ export function LearnPageFinder({
         Find a page
         {open && <XIcon aria-hidden size={14} className="ms-auto" />}
       </button>
-      <div id={resultsId}>
+      <div ref={results} id={resultsId}>
         {open && (
           <TextInput
             ref={input}
@@ -143,9 +144,7 @@ export function LearnPageFinder({
             onKeyDown={(event) => {
               if (event.key === 'Enter' && matches.length === 1 && !event.nativeEvent.isComposing) {
                 event.preventDefault();
-                const match = matches[0];
-                if (match?.href) window.location.assign(match.href);
-                else if (match) navigate(match);
+                results.current?.querySelector<HTMLElement>('[data-sidebar-destination]')?.click();
               }
             }}
           />

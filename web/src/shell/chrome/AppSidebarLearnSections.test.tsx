@@ -102,6 +102,23 @@ describe('AppSidebarLearnSections', () => {
     expect(onNavigate).toHaveBeenCalledOnce();
   });
 
+  it('selects a page before closing the drawer for pointer and keyboard navigation', () => {
+    const selected = registry.groups[0]!.items[0]!.onSelect;
+    const onNavigate = vi.fn();
+    render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    const input = screen.getByRole('searchbox', { name: 'Search Learn pages' });
+    fireEvent.change(input, { target: { value: 'dojo' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(selected).toHaveBeenCalledBefore(onNavigate);
+    expect(onNavigate).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Game Dojos' }));
+    expect(vi.mocked(selected).mock.invocationCallOrder.at(-1)).toBeLessThan(
+      onNavigate.mock.invocationCallOrder.at(-1)!,
+    );
+    expect(onNavigate).toHaveBeenCalledTimes(2);
+  });
+
   it('keeps a section heading a disclosure, not a destination', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);

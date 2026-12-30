@@ -346,7 +346,7 @@ export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => voi
       aria-label="Learn"
       data-app-sidebar-embedded=""
       data-density={density}
-      onClickCapture={closeOnDestination}
+      onClick={closeOnDestination}
       className="app-sidebar app-sidebar__nav app-sidebar--embedded flex flex-col"
     >
       <LearnSidebarSections rail={false} showExpanded jumpBack={Boolean(onNavigate)} />
