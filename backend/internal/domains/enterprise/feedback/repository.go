@@ -9,9 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
-	"github.com/jackc/pgx/v5"
 )
 
 // Repository is the Postgres access layer for product feedback. Queries are

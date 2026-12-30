@@ -9,8 +9,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // The refund path is the one place in this service where a bad request moves

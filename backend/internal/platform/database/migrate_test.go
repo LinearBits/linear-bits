@@ -12,11 +12,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/db"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/migrate"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type migrationQueryTracer struct {

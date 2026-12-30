@@ -9,9 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 )
 
 // PGKVResourceStore stores generic JSON entity records inside the shared

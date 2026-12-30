@@ -10,9 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"golang.org/x/crypto/bcrypt"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 type conflictSignupStore struct{ *mockAuthStore }

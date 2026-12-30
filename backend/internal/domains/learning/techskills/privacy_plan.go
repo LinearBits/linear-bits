@@ -3,8 +3,9 @@ package techskills
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // EraseQuestionInvitationsByEmail handles invitations created before a

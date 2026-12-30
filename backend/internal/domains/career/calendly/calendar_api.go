@@ -10,12 +10,13 @@ import (
 	"time"
 	"unicode"
 
+	"golang.org/x/oauth2"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/connectkit"
 	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/oauth2"
 )
 
 const (

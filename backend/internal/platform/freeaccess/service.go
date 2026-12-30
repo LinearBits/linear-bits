@@ -10,9 +10,10 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // DefaultTemplateID is the plan template migration 164 marks as the free set.

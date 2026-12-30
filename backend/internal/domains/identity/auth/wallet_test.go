@@ -11,11 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"github.com/decred/dcrd/dcrec/secp256k1/v4"
 	"github.com/decred/dcrd/dcrec/secp256k1/v4/ecdsa"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func signEthMessage(key *secp256k1.PrivateKey, message string) []byte {

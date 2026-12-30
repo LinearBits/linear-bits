@@ -9,10 +9,11 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // A lost response followed by a second confirm must be one grant: one grant

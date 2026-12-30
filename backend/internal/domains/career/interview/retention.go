@@ -5,10 +5,11 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Idle-close policy for collab.interview_sessions.

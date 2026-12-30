@@ -10,12 +10,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // noopBillingStore satisfies Store with no-ops; applyCreditPackCheckoutSession

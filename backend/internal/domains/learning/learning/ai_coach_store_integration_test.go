@@ -8,9 +8,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestAICoachRepositoryPostgresRoundtrip(t *testing.T) {

@@ -15,12 +15,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/oauth2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 type fakeOTPProvider struct {

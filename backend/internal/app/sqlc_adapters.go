@@ -3,6 +3,8 @@ package app
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	contentsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
@@ -10,7 +12,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	learningsqlc "github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/prep"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type prepTemplateItemAdapter struct{ content *content.Repository }

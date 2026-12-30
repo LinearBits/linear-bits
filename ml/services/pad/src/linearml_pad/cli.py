@@ -1,11 +1,20 @@
 """Run the Pad Python utility service or list its deterministic capabilities."""
 
+from __future__ import annotations
+
 import argparse
+import sys
 
 from linearml_core.config import get_settings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from linearml_pad.serving.app import create_app
 from linearml_pad.serving.deterministic import PREDICTORS
+
+
+class _LogSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+    log_level: str = "info"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -18,10 +27,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "modules":
-        print("\n".join(sorted(PREDICTORS)))
+        sys.stdout.write("\n".join(sorted(PREDICTORS)) + "\n")
         return 0
-
-    import os
 
     import uvicorn
     from linearml_core.auth import is_production
@@ -31,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     uvicorn_kwargs: UvicornOptions = {
         "host": args.host or settings.host,
         "port": args.port or settings.port,
-        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "log_level": _LogSettings().log_level.lower(),
         "timeout_graceful_shutdown": 20,
     }
     if is_production(settings.environment):

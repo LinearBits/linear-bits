@@ -7,9 +7,10 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
 
 var externalPhonePattern = regexp.MustCompile(`^\+[1-9][0-9]{7,14}$`)

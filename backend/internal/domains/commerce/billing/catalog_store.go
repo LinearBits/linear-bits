@@ -9,11 +9,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 // pgErrUndefinedTable is SQLSTATE 42P01 — relation does not exist.

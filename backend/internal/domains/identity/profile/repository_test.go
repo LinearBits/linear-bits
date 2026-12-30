@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/identity/profile/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func TestPersistedAdminIdentityRequiresCompanyEmail(t *testing.T) {

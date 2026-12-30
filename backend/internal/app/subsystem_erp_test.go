@@ -6,11 +6,12 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestOpenERPSubsystemWithoutRegisteredProvider(t *testing.T) {

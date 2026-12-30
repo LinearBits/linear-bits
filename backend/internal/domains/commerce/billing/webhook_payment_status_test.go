@@ -11,8 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 func checkoutEvent(t *testing.T, eventType stripe.EventType, sess *stripe.CheckoutSession) stripe.Event {

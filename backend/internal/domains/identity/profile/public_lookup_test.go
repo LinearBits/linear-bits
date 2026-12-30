@@ -9,8 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"golang.org/x/time/rate"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 type lookupAuth struct{ caller *identitykit.Profile }

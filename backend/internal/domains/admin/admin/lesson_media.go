@@ -13,12 +13,13 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	mediaconfig "github.com/LinearBits/linear-bits/internal/platform/media/config"
 	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/google/uuid"
 )
 
 const maxLessonMediaBytes int64 = 50 << 20

@@ -8,11 +8,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/planaccess"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/textutil"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // normalizeCheckoutUIMode returns "hosted" or "embedded". Empty defaults to hosted.

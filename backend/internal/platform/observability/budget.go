@@ -6,8 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	sentry "github.com/getsentry/sentry-go"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // Sentry's plan meters errors per month for the whole org: every replica, the

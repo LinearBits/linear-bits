@@ -202,3 +202,40 @@ def test_file_size_ratchet() -> None:
             violations.append(f"{grandfathered}: missing (remove from FILE_SIZE_RATCHETS)")
 
     assert not violations, "File size ratchet violations:\n  " + "\n  ".join(violations)
+
+
+def test_no_structlog_print_or_legacy_error_envelopes_in_src() -> None:
+    """Service and core src code must avoid structlog, bare print(), and legacy ok:False errors."""
+    violations: list[str] = []
+    for path in _iter_workspace_python_files():
+        rel = path.relative_to(ROOT)
+        if "src" not in rel.parts or "tests" in rel.parts:
+            continue
+        source = path.read_text(encoding="utf-8")
+        tree = ast.parse(source, filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name == "structlog" or alias.name.startswith("structlog."):
+                        violations.append(f"{rel.as_posix()}: imports structlog")
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                if node.module == "structlog" or node.module.startswith("structlog."):
+                    violations.append(f"{rel.as_posix()}: imports from {node.module}")
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "print"
+            ):
+                violations.append(f"{rel.as_posix()}:{node.lineno}: bare print() call")
+            elif isinstance(node, ast.Dict):
+                keys = {
+                    k.value: v
+                    for k, v in zip(node.keys, node.values, strict=False)
+                    if isinstance(k, ast.Constant) and isinstance(k.value, str)
+                }
+                ok_val = keys.get("ok")
+                if "error" in keys and isinstance(ok_val, ast.Constant) and ok_val.value is False:
+                    violations.append(
+                        f"{rel.as_posix()}:{node.lineno}: legacy {{'ok': False, 'error': ...}}"
+                    )
+    assert not violations, "Python standard violations:\n  " + "\n  ".join(violations)

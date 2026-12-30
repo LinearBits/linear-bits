@@ -4,9 +4,10 @@ import (
 	"context"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/learning/problemcanvas/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // Summary is a study canvas without its document.

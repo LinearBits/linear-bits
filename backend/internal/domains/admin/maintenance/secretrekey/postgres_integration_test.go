@@ -19,14 +19,15 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/app/privacyplan"
 	profilepkg "github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	appdatabase "github.com/LinearBits/linear-bits/internal/platform/database"
 	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
 	jobs "github.com/LinearBits/linear-bits/shared/jobcontract"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func TestMigratedPostgresProfileFirstLockOrder(t *testing.T) {

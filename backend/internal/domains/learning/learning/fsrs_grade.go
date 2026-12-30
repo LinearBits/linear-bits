@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	fsrs "github.com/open-spaced-repetition/go-fsrs/v4"
 )
 
 type fsrsGradeBody struct {

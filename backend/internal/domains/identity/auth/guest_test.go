@@ -7,8 +7,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 type guestTrackingStore struct {

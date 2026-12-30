@@ -6,9 +6,10 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // deadlineRecordingBackend notes every Stripe call made without a deadline.

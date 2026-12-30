@@ -1,10 +1,11 @@
 package entitlement
 
 import (
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // newOwnedEngine is an engine on the owner ports internal/app gives the server's.

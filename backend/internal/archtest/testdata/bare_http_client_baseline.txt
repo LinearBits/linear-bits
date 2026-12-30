@@ -1,19 +1,1 @@
 # Shrink-only: see internal/archtest/bare_http_client_ratchet_test.go. <kind> <file> <count>
-bare-http-client internal/domains/collab/collab/api.go 1
-bare-http-client internal/domains/collab/collabrelay/relay_health.go 1
-bare-http-client internal/domains/identity/auth/github.go 1
-bare-http-client internal/domains/identity/auth/google.go 1
-bare-http-client internal/domains/identity/auth/otp.go 1
-bare-http-client internal/domains/identity/profile/storage_oauth.go 2
-bare-http-client internal/domains/identity/profile/storage_probe.go 1
-bare-http-client internal/domains/identity/profile/storage_s3.go 1
-bare-http-client internal/domains/identity/profile/storage_upload.go 1
-bare-http-client internal/platform/connectkit/connectkit.go 1
-bare-http-client shared/erpcontract/httpport/client.go 1
-bare-http-client shared/jobcontract/httpport/client.go 1
-bare-http-client shared/llm/client.go 2
-bare-http-client shared/llm/endpoint_policy.go 2
-bare-http-client shared/llm/transport.go 1
-bare-http-client shared/mcp/client_transport.go 1
-bare-http-client shared/mlgateway/config.go 1
-bare-http-client shared/padml/slots.go 1

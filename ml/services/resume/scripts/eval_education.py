@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 from linearml_resume.evaluation import load_fixtures, score_fixtures
@@ -29,7 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     registry = default_parsers()
     engine = registry.get(args.parser)
     report = score_fixtures(engine, load_fixtures(args.fixtures))
-    print(json.dumps(report, indent=2))
+    sys.stdout.write(json.dumps(report, indent=2) + "\n")
     return 0
 
 

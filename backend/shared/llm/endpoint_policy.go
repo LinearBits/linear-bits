@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/netguard"
 )
 
@@ -178,7 +179,7 @@ func checkEndpointIP(ip netip.Addr, allowLocal bool) error {
 	return nil
 }
 
-func newSafeCustomHTTPClient(allowLocal bool) *http.Client {
+func newSafeCustomTransport(allowLocal bool) *http.Transport {
 	dialer := &net.Dialer{
 		Timeout:   10 * time.Second,
 		KeepAlive: 30 * time.Second,
@@ -212,24 +213,62 @@ func newSafeCustomHTTPClient(allowLocal bool) *http.Client {
 		}
 		return nil, lastErr
 	}
-	return &http.Client{
-		Timeout:       clientTimeout,
-		Transport:     tr,
-		CheckRedirect: noRedirect,
-	}
+	return tr
 }
 
 var (
-	safePublicHTTPClient = newSafeCustomHTTPClient(false)
-	safeLocalHTTPClient  = newSafeCustomHTTPClient(true)
+	safePublicTransport  = newSafeCustomTransport(false)
+	safeLocalTransport   = newSafeCustomTransport(true)
+	safePublicHTTPClient = egress.NewClient(egress.Options{
+		Name:       "llm_custom",
+		Timeout:    clientTimeout,
+		NoRedirect: true,
+		Transport:  safePublicTransport,
+	})
+	safeLocalHTTPClient = egress.NewClient(egress.Options{
+		Name:       "llm_custom",
+		Timeout:    clientTimeout,
+		NoRedirect: true,
+		Transport:  safeLocalTransport,
+	})
+	safePublicStreamHTTPClient = egress.NewClient(egress.Options{
+		Name:       "llm_custom_stream",
+		Timeout:    streamClientTimeout,
+		NoRedirect: true,
+		Transport:  safePublicTransport,
+	})
+	safeLocalStreamHTTPClient = egress.NewClient(egress.Options{
+		Name:       "llm_custom_stream",
+		Timeout:    streamClientTimeout,
+		NoRedirect: true,
+		Transport:  safeLocalTransport,
+	})
 )
 
 func customLLMHTTPClient(allowLocal bool) *http.Client {
 	if http.DefaultTransport != initialDefaultTransport {
-		return &http.Client{Timeout: clientTimeout, CheckRedirect: noRedirect}
+		return egress.NewClient(egress.Options{
+			Name:       "llm_custom",
+			Timeout:    clientTimeout,
+			NoRedirect: true,
+		})
 	}
 	if allowLocal {
 		return safeLocalHTTPClient
 	}
 	return safePublicHTTPClient
+}
+
+func customLLMStreamHTTPClient(allowLocal bool) *http.Client {
+	if http.DefaultTransport != initialDefaultTransport {
+		return egress.NewClient(egress.Options{
+			Name:       "llm_custom_stream",
+			Timeout:    streamClientTimeout,
+			NoRedirect: true,
+		})
+	}
+	if allowLocal {
+		return safeLocalStreamHTTPClient
+	}
+	return safePublicStreamHTTPClient
 }

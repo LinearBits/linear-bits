@@ -4,8 +4,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"golang.org/x/time/rate"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // Rationing attached captures.

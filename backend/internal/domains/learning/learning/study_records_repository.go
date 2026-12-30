@@ -10,10 +10,11 @@ import (
 	"sort"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // activityDayUUID returns a deterministic UUID v5-shaped id for (profile, day)

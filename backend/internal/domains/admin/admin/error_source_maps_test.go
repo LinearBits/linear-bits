@@ -12,11 +12,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/go-sourcemap/sourcemap"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 func TestSourceMapUploadRequiresConfigManage(t *testing.T) {

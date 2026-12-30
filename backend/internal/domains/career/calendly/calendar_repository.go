@@ -6,8 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 )
 
 const (

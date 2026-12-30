@@ -6,10 +6,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	content "github.com/LinearBits/linear-bits/internal/platform/contentmodel"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/google/uuid"
 )
 
 type learningAIHistoryEntry struct {

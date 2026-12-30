@@ -3,8 +3,9 @@ package audit
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // Execer is the slice of pgxpool.Pool / pgx.Tx needed to write a closure audit row.

@@ -5,9 +5,10 @@ import (
 	"encoding/json"
 	"log/slog"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/mcp"
-	"github.com/jackc/pgx/v5"
 )
 
 // CreateExternalServer saves a user-configured external MCP server.

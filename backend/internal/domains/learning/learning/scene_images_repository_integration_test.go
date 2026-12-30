@@ -10,8 +10,9 @@ import (
 	"os"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 func TestMemorySceneImagesObjectStoragePostgres(t *testing.T) {

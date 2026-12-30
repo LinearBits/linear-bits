@@ -3,8 +3,9 @@
 package secretrekey
 
 import (
-	"github.com/LinearBits/linear-bits/shared/migrate"
 	jobsmigrations "github.com/LinearBits/linear-job/db/migrations"
+
+	"github.com/LinearBits/linear-bits/shared/migrate"
 )
 
 func init() {

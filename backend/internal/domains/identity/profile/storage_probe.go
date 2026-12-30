@@ -30,13 +30,7 @@ func bearerRequestWithHeaders(ctx context.Context, method, target, token, conten
 	for name, value := range headers {
 		request.Header.Set(name, value)
 	}
-	client := &http.Client{
-		Timeout: storageHTTPTimeout,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-	return client.Do(request)
+	return storageOAuthHTTPClient.Do(request)
 }
 
 func expectStorageResponse(response *http.Response, result any) error {

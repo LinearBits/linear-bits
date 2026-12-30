@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	billing "github.com/LinearBits/linear-bits/internal/platform/billingkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/jackc/pgx/v5"
 )
 
 func (h *Handler) recordBillingOverrideTransition(ctx context.Context, tx pgx.Tx, profileID string, before, after json.RawMessage) error {

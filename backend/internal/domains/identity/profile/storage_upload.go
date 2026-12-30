@@ -271,13 +271,7 @@ var defaultOAuthStorageUploadEndpoints = oauthStorageUploadEndpoints{
 }
 
 func uploadOAuthStorageObject(ctx context.Context, provider, token, filename, contentType string, data []byte) (storageRemoteObject, error) {
-	client := &http.Client{
-		Timeout: storageHTTPTimeout,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
-	return uploadOAuthStorageObjectWithClient(ctx, client, defaultOAuthStorageUploadEndpoints, provider, token, filename, contentType, data)
+	return uploadOAuthStorageObjectWithClient(ctx, storageOAuthHTTPClient, defaultOAuthStorageUploadEndpoints, provider, token, filename, contentType, data)
 }
 
 func uploadOAuthStorageObjectWithClient(ctx context.Context, client *http.Client, endpoints oauthStorageUploadEndpoints, provider, token, filename, contentType string, data []byte) (storageRemoteObject, error) {

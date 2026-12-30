@@ -3,8 +3,9 @@ package calendly
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // SearchHitRow is one scheduled appointment search hit returned to enterprise/search.

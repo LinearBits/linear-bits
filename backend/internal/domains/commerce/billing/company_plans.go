@@ -12,10 +12,11 @@ import (
 	"sync"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/LinearBits/linear-bits/shared/textutil"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // CompanyPlans runs the Enterprise plan on top of the billing handler: it

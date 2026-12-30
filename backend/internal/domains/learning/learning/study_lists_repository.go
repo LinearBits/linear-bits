@@ -5,9 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 func (r *Repository) ListStudyLists(ctx context.Context, ownerID string) ([]StudyListDTO, error) {

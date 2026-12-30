@@ -6,9 +6,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // learningAchievementScope is the scope column value 135 gives the Learn badge

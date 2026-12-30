@@ -1,6 +1,6 @@
 module github.com/LinearBits/linear-extensions/modules/study-journal/backend
 
-go 1.26.0
+go 1.26.11
 
 require (
 	github.com/LinearBits/linear-bits/shared v0.0.0

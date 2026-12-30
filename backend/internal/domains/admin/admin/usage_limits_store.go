@@ -6,8 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 var errUsageLimitNotFound = errors.New("unknown meter entitlement")

@@ -5,8 +5,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/metrics"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/shared/metrics"
 )
 
 type queryStartKey struct{}

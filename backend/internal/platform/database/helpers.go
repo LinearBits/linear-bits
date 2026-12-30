@@ -3,8 +3,9 @@ package database
 import (
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 )
 
 func NewSessionToken() (string, error)                 { return pgkit.NewSessionToken() }

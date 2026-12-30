@@ -3,8 +3,9 @@ package feedback
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // The model suggestions' reads (ml.go). Text columns only: no reporter contact,

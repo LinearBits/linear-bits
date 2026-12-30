@@ -12,11 +12,12 @@ import (
 	"sync"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
 	"github.com/LinearBits/linear-bits/shared/safe"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Counter is the slice of observability.StatusCounter the worker reads.

@@ -6,10 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/sqlcgen"
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing/sqlcgen"
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // WebhookEventProcessed reports whether a Stripe event id was already recorded

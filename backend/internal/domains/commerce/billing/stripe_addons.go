@@ -9,9 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/stripe/stripe-go/v82"
 )
 
 // addonIdempotencyKey keys one direct subscription-item create attempt. A

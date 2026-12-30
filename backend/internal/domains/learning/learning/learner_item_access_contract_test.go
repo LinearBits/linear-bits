@@ -15,7 +15,6 @@ type itemAccessCaptureStore struct {
 	Store
 	notes             []NoteDTO
 	drafts            []CodeDraftDTO
-	problemTags       []ProblemTagDTO
 	existingBookmarks []string
 	existingTags      []ProblemTagDTO
 	enrollments       []EnrollmentDTO

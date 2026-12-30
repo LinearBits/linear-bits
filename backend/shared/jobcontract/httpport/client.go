@@ -16,6 +16,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/LinearBits/linear-bits/shared/logging"
@@ -58,7 +59,7 @@ func NewClient(cfg Config) (*Client, error) {
 	}
 	hc := cfg.HTTPClient
 	if hc == nil {
-		hc = &http.Client{Timeout: 10 * time.Second}
+		hc = egress.NewClient(egress.Options{Name: "job_httpport", Timeout: 10 * time.Second})
 	}
 	return &Client{
 		baseURL:    base,

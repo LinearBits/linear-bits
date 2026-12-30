@@ -9,10 +9,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/shared/pgkit"
-	"github.com/LinearBits/linear-bits/shared/textutil"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/pgkit"
+	"github.com/LinearBits/linear-bits/shared/textutil"
 )
 
 const MaxEntriesPerAccount = 500

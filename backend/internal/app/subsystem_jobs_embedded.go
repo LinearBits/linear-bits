@@ -7,11 +7,12 @@ package app
 // Default builds omit `jobs_embedded` so open-source Pad builds require no
 // linear-job checkout; build with `-tags jobs_embedded` to embed Jobs.
 import (
-	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	_ "github.com/LinearBits/linear-job"
 	"github.com/LinearBits/linear-job/access"
 	"github.com/LinearBits/linear-job/siteconfig"
+
+	"github.com/LinearBits/linear-bits/internal/domains/admin/admin"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 func init() {

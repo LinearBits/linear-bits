@@ -9,10 +9,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
-	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 )
 
 type recordCall struct {

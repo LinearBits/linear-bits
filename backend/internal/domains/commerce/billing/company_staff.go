@@ -4,8 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // PublishSeatPrice saves a seat price and, when it is put on sale, creates the

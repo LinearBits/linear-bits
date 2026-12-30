@@ -9,8 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // resolvingBillingStore answers GetByStripeCustomerID with a fixed profile so

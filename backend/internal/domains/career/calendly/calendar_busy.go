@@ -12,9 +12,10 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/sync/singleflight"
+
 	"github.com/LinearBits/linear-bits/internal/platform/connectkit"
 	"github.com/LinearBits/linear-bits/shared/safe"
-	"golang.org/x/sync/singleflight"
 )
 
 const (

@@ -3,8 +3,9 @@
 package database
 
 import (
-	"github.com/LinearBits/linear-bits/shared/migrate"
 	erpmigrations "github.com/LinearBits/linear-erp/db/migrations"
+
+	"github.com/LinearBits/linear-bits/shared/migrate"
 )
 
 func init() {

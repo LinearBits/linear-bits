@@ -12,8 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 func authProviderTestRepos(t *testing.T) (context.Context, *testAccounts, *testAccounts, *pgxpool.Pool) {

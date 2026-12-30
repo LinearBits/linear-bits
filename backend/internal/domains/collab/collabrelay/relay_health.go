@@ -17,6 +17,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/clientip"
+	"github.com/LinearBits/linear-bits/shared/egress"
 	sharedhttputil "github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/netguard"
 	"github.com/LinearBits/linear-bits/shared/safe"
@@ -196,18 +197,17 @@ func waitUntilListening(ctx context.Context, c *child, limit time.Duration) erro
 	}
 }
 
-var probeHTTPClient = &http.Client{
-	Timeout: healthTimeout,
+var probeHTTPClient = egress.NewClient(egress.Options{
+	Name:       "collab_relay_health",
+	Timeout:    healthTimeout,
+	NoRedirect: true,
 	Transport: &http.Transport{
 		DialContext:           (&net.Dialer{Timeout: 2 * time.Second}).DialContext,
 		ResponseHeaderTimeout: healthTimeout,
 		IdleConnTimeout:       30 * time.Second,
 		MaxIdleConnsPerHost:   4,
 	},
-	CheckRedirect: func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	},
-}
+})
 
 func probe(ctx context.Context, upstream string) error {
 	if upstream == "" {

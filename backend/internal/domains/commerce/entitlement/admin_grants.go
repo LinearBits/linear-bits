@@ -7,11 +7,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/shared/pgtext"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var (
@@ -298,11 +299,13 @@ func (e *Engine) AdminCreateGrantWithAudit(
 		}
 		mutation.ReversedMeterAmount += reversed
 		mutation.ReplacedGrantIDs = append(mutation.ReplacedGrantIDs, prior.ID)
+	}
+	if len(mutation.ReplacedGrantIDs) > 0 {
 		if _, err := tx.Exec(ctx, `
 update billing.grants
 set revoked_at = now(), revocation_reason = $2,
     revoked_by_profile_id = nullif($3, '')::uuid
-where id = $1::uuid and revoked_at is null`, prior.ID, "Replaced by admin grant "+id, p.ActorProfileID); err != nil {
+where id = any($1::uuid[]) and revoked_at is null`, mutation.ReplacedGrantIDs, "Replaced by admin grant "+id, p.ActorProfileID); err != nil {
 			return AdminGrantMutation{}, err
 		}
 	}

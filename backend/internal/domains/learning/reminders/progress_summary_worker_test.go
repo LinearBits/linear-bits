@@ -7,9 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
 )
 
 func TestProgressSummarySubjectCountsDaysGrammatically(t *testing.T) {

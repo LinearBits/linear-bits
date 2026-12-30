@@ -14,6 +14,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )
@@ -65,7 +66,7 @@ func NewHandler(auth identitykit.Authenticator, interviews InterviewDocs, opts .
 		auth:         auth,
 		interviews:   interviews,
 		closedCh:     make(chan struct{}),
-		revokeClient: &http.Client{Timeout: relayRevokeTimeout},
+		revokeClient: egress.NewClient(egress.Options{Name: "collab_relay_revoke", Timeout: relayRevokeTimeout}),
 	}
 	for _, opt := range opts {
 		if opt != nil {

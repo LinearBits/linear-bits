@@ -7,9 +7,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning/sqlcgen"
 )
 
 /* --------------------------------------------------------------------------
@@ -199,33 +200,6 @@ func mergeBookmarkRows(
 		}
 	}
 	return len(unique), nil
-}
-
-func replaceProblemTagRows(
-	ctx context.Context,
-	conn sqlcgen.BatchSender,
-	q *sqlcgen.Queries,
-	uid pgtype.UUID,
-	items []ProblemTagDTO,
-) (int, error) {
-	if err := q.DeleteProblemTagsForOwner(ctx, uid); err != nil {
-		return 0, err
-	}
-	args := make([]sqlcgen.UpsertProblemTagParams, 0, len(items))
-	for _, item := range items {
-		args = append(args, sqlcgen.UpsertProblemTagParams{
-			ProfileID: uid,
-			ItemID:    item.ItemID,
-			Tags:      item.Tags,
-		})
-	}
-	slices.SortStableFunc(args, func(a, b sqlcgen.UpsertProblemTagParams) int {
-		return cmp.Compare(a.ItemID, b.ItemID)
-	})
-	if err := sqlcgen.UpsertProblemTagBatch(ctx, conn, args); err != nil {
-		return 0, err
-	}
-	return len(args), nil
 }
 
 func mergeProblemTagRows(

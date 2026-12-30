@@ -4,8 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/google/uuid"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // Repository reads ERP bridge state and delegates cross-owner reads through

@@ -2,7 +2,6 @@
 
 import json
 import logging
-import os
 from collections.abc import Callable, Sequence
 from typing import Any, TypedDict
 
@@ -10,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from linearml_core.auth import is_production, require_production_api_key
 from linearml_core.contracts import ServiceManifest, add_manifest_route
@@ -42,6 +42,14 @@ class UvicornOptions(TypedDict, total=False):
     timeout_graceful_shutdown: int
 
 
+class _SentrySettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+
+    sentry_dsn: str = ""
+    sentry_environment: str = ""
+    sentry_release: str = ""
+
+
 def configure_error_monitoring(*, service: str, environment: str) -> bool:
     """Start Sentry from ``SENTRY_DSN``. Returns whether reporting is on.
 
@@ -52,7 +60,8 @@ def configure_error_monitoring(*, service: str, environment: str) -> bool:
     global _error_monitoring_started
     if _error_monitoring_started:
         return True
-    dsn = os.environ.get("SENTRY_DSN", "").strip()
+    sentry_cfg = _SentrySettings()
+    dsn = sentry_cfg.sentry_dsn.strip()
     if not dsn:
         return False
     try:
@@ -66,8 +75,8 @@ def configure_error_monitoring(*, service: str, environment: str) -> bool:
     try:
         sentry_sdk.init(
             dsn=dsn,
-            environment=os.environ.get("SENTRY_ENVIRONMENT", "").strip() or environment,
-            release=os.environ.get("SENTRY_RELEASE", "").strip() or None,
+            environment=sentry_cfg.sentry_environment.strip() or environment,
+            release=sentry_cfg.sentry_release.strip() or None,
             # Predict payloads are learner content and the API key travels in a
             # header, so neither request bodies nor PII may leave the process.
             send_default_pii=False,
@@ -206,7 +215,7 @@ def create_service_app(
         raw_key = api_key() if callable(api_key) else api_key
         require_production_api_key(environment, raw_key, env_name=api_key_env_name)
     if configure_logging and is_production(environment):
-        configure_json_logging()
+        configure_json_logging(service=service, env=environment)
     if configure_monitoring:
         configure_error_monitoring(service=service, environment=environment)
 
