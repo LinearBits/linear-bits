@@ -5,11 +5,16 @@ import (
 	"encoding/json"
 	"log/slog"
 	"time"
-
-	"github.com/LinearBits/linear-bits/internal/platform/garnet"
 )
 
 const hubRelayChannel = "lb:hub:broadcast"
+
+// RelayBus is the minimal pub/sub transport required by GarnetRelay so the
+// standalone realtime module does not import internal/platform/garnet.
+type RelayBus interface {
+	Publish(ctx context.Context, channel string, payload []byte) error
+	Subscribe(ctx context.Context, channel string, onMessage func([]byte)) error
+}
 
 type hubRelayEnvelope struct {
 	Origin  string `json:"origin"`
@@ -20,13 +25,13 @@ type hubRelayEnvelope struct {
 // GarnetRelay broadcasts encoded room messages across hub replicas using
 // Microsoft Garnet pub/sub while ignoring messages originating from this replica.
 type GarnetRelay struct {
-	client   *garnet.Client
+	client   RelayBus
 	originID string
 	onRemote func(roomID string, payload []byte)
 }
 
 // NewGarnetRelay constructs a cross-replica relay helper. Returns nil when client is nil.
-func NewGarnetRelay(client *garnet.Client, originID string, onRemote func(roomID string, payload []byte)) *GarnetRelay {
+func NewGarnetRelay(client RelayBus, originID string, onRemote func(roomID string, payload []byte)) *GarnetRelay {
 	if client == nil {
 		return nil
 	}
