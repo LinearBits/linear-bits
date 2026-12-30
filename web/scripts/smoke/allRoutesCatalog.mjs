@@ -263,6 +263,18 @@ export function buildAllSmokeRoutes({
     { id: 'tech', path: 'learn/tech', ...techRouteContract(techEnabled) },
     { id: 'tech-typescript', path: 'learn/tech/typescript', ...techRouteContract(techEnabled) },
     {
+      id: 'page-question-sets',
+      path: 'learn/questions',
+      ...(techEnabled
+        ? {
+            expectedSelector:
+              'main[data-route="question-sets"] [aria-label="Shared interview questions"] [role="alert"]',
+            expectedAnyText: ['Open the full link from your interviewer.'],
+            expectedStateMode: 'all',
+          }
+        : techRouteContract(techEnabled)),
+    },
+    {
       id: 'admin',
       path: 'admin',
       allowStateFailure: true,
@@ -389,9 +401,22 @@ export function buildAllSmokeRoutes({
       : semanticRoute('jobs-home', 'jobs', 'jobs', 'Jobs'),
     // The `erp` flag ships off, so the page is either the ERP app or its gate.
     featureGatedRoute('erp-home', 'erp', 'main[data-route="erp"][aria-label="Linear ERP"]', false),
+    {
+      ...semanticRoute('jobs-companies', 'jobs/companies', 'jobs', 'Jobs'),
+      ...(jobsOpen ? { expectedPath: 'jobs/search?view=companies' } : {}),
+    },
+    jobsOpen && !authenticated
+      ? {
+          ...selectorRoute(
+            'jobs-get-started',
+            'jobs/get-started',
+            '[data-testid="jobs-overview-page"] #jobs-hero-title',
+          ),
+          expectedPath: 'jobs/overview',
+        }
+      : semanticRoute('jobs-get-started', 'jobs/get-started', 'jobs', 'Jobs'),
     ...[
       'search',
-      'companies',
       'pipeline',
       'pipeline/inbox',
       'pipeline/interviews',
@@ -406,7 +431,6 @@ export function buildAllSmokeRoutes({
       'market',
       'market/salaries',
       'settings',
-      'get-started',
       'connect',
       'employer',
       'employer/jobs',
@@ -529,10 +553,12 @@ export function buildAllSmokeRoutes({
     {
       ...legalRoute('legal-terms-alias', 'pages/terms', 'Terms of service'),
       expectedPath: 'terms',
+      ...(isLocalBase ? { alternatePath: '/pages/terms' } : {}),
     },
     {
       ...legalRoute('legal-privacy-alias', 'pages/privacy', 'Privacy policy'),
       expectedPath: 'privacy',
+      ...(isLocalBase ? { alternatePath: '/pages/privacy' } : {}),
     },
     legalRoute('legal-refunds', 'pages/refunds', 'Refund and cancellation policy'),
     legalRoute('legal-cookies', 'pages/cookies', 'Cookie policy'),

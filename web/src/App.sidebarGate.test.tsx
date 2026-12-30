@@ -307,6 +307,7 @@ describe('AppFrame sidebar gate', () => {
       expect(erpRailMounted()).toBe(false);
       expect(isUnifiedRailVisible()).toBe(false);
       expect(isHeaderNavHidden()).toBe(false);
+      expect(screen.getByRole('main').id).toBe('main-content');
       view.unmount();
     }
   });

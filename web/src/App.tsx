@@ -231,7 +231,7 @@ export function AppFrame() {
     !isSidebarFreeSurface(route, canvasVariant);
   // LandingShell routes render their own <header>, <nav>, <main id="main-content">, and <footer>.
   const usesLandingShell =
-    route === 'home' || route === 'company' || erpPublicPage || jobsPublicPage;
+    route === 'home' || route === 'company' || erpPublicPage || jobsLandingPage;
   const MainRegion = usesLandingShell ? 'div' : 'main';
   const hiddenSidebarSurface = useHiddenSidebarSurface(route, problemFocused);
   const showUnifiedErpRail =
