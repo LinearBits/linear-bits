@@ -16,6 +16,15 @@ import type { AppRoute, HubPage } from '@/store/workspace';
 
 export type TourSurface = AppRoute | 'library' | 'problem';
 
+/** The routes the walkthrough visits, in the order it visits them. */
+export const TOUR_ROUTES = ['learn', 'learn-memory'] as const;
+
+type TourRoute = (typeof TOUR_ROUTES)[number];
+
+export function isTourRoute(route: TourSurface): route is TourRoute {
+  return (TOUR_ROUTES as readonly string[]).includes(route);
+}
+
 export interface TourSurfaceInput {
   readonly route: AppRoute;
   readonly hubPage: HubPage;
