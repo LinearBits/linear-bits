@@ -111,6 +111,39 @@ describe('AppSidebarLearnSections', () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  it('finds a page, pins it across remounts and keeps pin actions inside the drawer', () => {
+    const onNavigate = vi.fn();
+    const view = render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    const input = screen.getByRole('searchbox', { name: 'Search Learn pages' });
+    fireEvent.change(input, { target: { value: '  DOJO ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Game Dojos' }));
+    expect(onNavigate).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    view.unmount();
+    render(<AppSidebarLearnSections onNavigate={onNavigate} />);
+    const pinned = screen.getByRole('group', { name: 'Pinned pages' });
+    fireEvent.click(within(pinned).getByRole('button', { name: 'Game Dojos' }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+    fireEvent.click(within(pinned).getByRole('button', { name: 'Unpin Game Dojos' }));
+    expect(screen.queryByRole('group', { name: 'Pinned pages' })).toBeNull();
+  });
+
+  it('keeps recent pages available only while their registry entries are visible', () => {
+    const scratch = registry.sidebar[0]!;
+    scratch.active = true;
+    const view = render(<AppSidebarLearnSections />);
+    scratch.active = false;
+    view.unmount();
+    render(<AppSidebarLearnSections />);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    expect(
+      within(screen.getByRole('group', { name: 'Recent pages' })).getByText('My Scratch'),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Profile' } });
+    expect(screen.getByText('No matching pages')).toBeTruthy();
+  });
+
   it('keeps Courses & tracks collapsed by default and expands on click', () => {
     tracksMock.tracks = [{ id: 'algorithms', title: 'Algorithms' }];
     render(<AppSidebarLearnSections />);

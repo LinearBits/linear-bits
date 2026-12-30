@@ -135,6 +135,53 @@
   background: var(--tint-violet);
 }
 
+.learn-page-finder {
+  margin-block: 0.25rem;
+  padding-block-end: 0.375rem;
+  border-block-end: 1px solid var(--border);
+  font-size: var(--studio-nav-font);
+}
+
+.learn-page-finder__toggle,
+.learn-page-finder__action {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--sb-row-h);
+  border-radius: var(--sb-radius);
+  color: var(--text-2);
+}
+
+.learn-page-finder__toggle {
+  inline-size: 100%;
+  padding-inline: 0.5rem;
+  gap: var(--sb-gap);
+}
+
+.learn-page-finder__action {
+  justify-content: center;
+  inline-size: var(--sb-row-h);
+  flex-shrink: 0;
+}
+
+.learn-page-finder__toggle:hover,
+.learn-page-finder__action:hover,
+.learn-page-finder__toggle[aria-expanded='true'] {
+  background: var(--accent-bg);
+  color: var(--accent);
+}
+
+.learn-page-finder input {
+  margin-block: 0.25rem;
+  font-size: inherit;
+}
+
+.learn-page-finder p {
+  padding: 0.5rem;
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 @media (max-width: 767px), (pointer: coarse) {
   .app-sidebar.app-sidebar--embedded,
   .app-sidebar.app-sidebar--embedded[data-density] {

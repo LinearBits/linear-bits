@@ -27,6 +27,8 @@ export interface AppSidebarPrefs {
    * newly shipped group starts expanded instead of hidden behind stale prefs.
    */
   closedGroups: string[];
+  pinnedPages: string[];
+  recentPages: string[];
 }
 
 const DEFAULTS: AppSidebarPrefs = {
@@ -34,7 +36,17 @@ const DEFAULTS: AppSidebarPrefs = {
   tracksExpanded: false,
   openCourses: [],
   closedGroups: [],
+  pinnedPages: [],
+  recentPages: [],
 };
+
+function pageIds(value: unknown, limit: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(value.filter((id): id is string => typeof id === 'string' && !!id))].slice(
+    0,
+    limit,
+  );
+}
 
 function clampPrefs(value: unknown): AppSidebarPrefs {
   const raw = (value && typeof value === 'object' ? value : {}) as Partial<AppSidebarPrefs>;
@@ -42,6 +54,8 @@ function clampPrefs(value: unknown): AppSidebarPrefs {
   return {
     behavior,
     tracksExpanded: raw.tracksExpanded === true,
+    pinnedPages: pageIds(raw.pinnedPages, 32),
+    recentPages: pageIds(raw.recentPages, 6),
     openCourses: Array.isArray(raw.openCourses)
       ? // Keep the most recently opened when capped — slicing from the front
         // would discard the course the learner just expanded.

@@ -95,6 +95,11 @@ disclosure collapsed by default, and Help & Support tucked into the bottom `?` f
 phones, the same workspace navigation opens from the header. Every rail row answers a two-key shortcut,
 `g` then its letter, shown in the row's tooltip and in the floating hint that `g` opens.
 
+On the Learn rail, **Find a page** searches the available destinations by name, description and
+group. Enter opens a single match. Escape closes the finder. Pin a page to keep it visible in the
+rail. The finder lists up to six recent destinations and hides entries that the viewer cannot access.
+Pins and recent pages follow the sidebar's personalization settings.
+
 ## Workspace layouts
 
 Use the shared Studio tokens in `src/styles/tokens.css` for rails, selected rows, dividers, focus

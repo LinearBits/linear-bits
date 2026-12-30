@@ -35,6 +35,7 @@ import { GROUP_LABEL } from './appSidebarRow';
 import { NavRow, TreeNode } from './appSidebarTree';
 import { buildToolSections, splitTrackSections } from './sidebarSections';
 import { useLearnMapPresence } from '@/shell/learnMapPresence';
+import { LearnPageFinder } from './LearnPageFinder';
 
 import './appSidebar.css';
 import './appSidebarLearnSections.css';
@@ -238,6 +239,7 @@ function LearnSidebarSections({
           visible={showExpanded}
         />
       ) : null}
+      <LearnPageFinder prefs={prefs} patchPrefs={patchPrefs} />
       {jumpBack || quickItems.length > 0 ? (
         <div className="app-sidebar__quick" role="group" aria-label="Jump back in">
           {jumpBack ? (
