@@ -1,5 +1,12 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { ArchiveIcon, ArchiveRestoreIcon, NotebookPenIcon, Trash2Icon } from 'lucide-react';
+import {
+  ArchiveIcon,
+  ArchiveRestoreIcon,
+  DownloadIcon,
+  NotebookPenIcon,
+  Trash2Icon,
+} from 'lucide-react';
+import { downloadText } from '@/lib/utils/downloadBlob';
 import { EmptyStatePresentational, TimestampInfo } from '@linearbits/design';
 import { useLiveCatalog } from '@/content/catalogStore';
 import { CompanyInterviewTags } from '@/surfaces/learning/learn/problems/company-tags';
@@ -38,7 +45,7 @@ function DeviceOnlyNote({ itemId }: { itemId: string }) {
 }
 
 /**
- * Every note the learner has written, newest first.
+ * Every note the learner has written, newest first by default.
  *
  * Reads the same `store/persistence/notes` blob the problem-side editors write —
  * there is deliberately no second store, so a note edited here is the same row
@@ -76,6 +83,8 @@ export function NotesLibraryPanel({
   const [conflictId, setConflictId] = useState<string | null>(null);
   // Archived notes leave the working list but stay readable under Archived.
   const [showArchived, setShowArchived] = useState(false);
+  const [sort, setSort] = useState('newest');
+  const [exportFailed, setExportFailed] = useState(false);
   const [archivingId, setArchivingId] = useState<string | null>(null);
   const [archiveError, setArchiveError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -149,10 +158,12 @@ export function NotesLibraryPanel({
   }, [catalog, notes]);
 
   const archivedCount = useMemo(() => rows.filter((row) => row.archived).length, [rows]);
-  const listRows = useMemo(
-    () => rows.filter((row) => row.archived === showArchived),
-    [rows, showArchived],
-  );
+  const listRows = useMemo(() => {
+    const list = rows.filter((row) => row.archived === showArchived);
+    if (sort === 'oldest') list.reverse();
+    if (sort === 'title') list.sort((a, b) => a.title.localeCompare(b.title));
+    return list;
+  }, [rows, showArchived, sort]);
 
   const needle = query.trim().toLowerCase();
   const searching = needle.length > 0;
@@ -168,16 +179,26 @@ export function NotesLibraryPanel({
         : null,
     [listRows, searching],
   );
-  const visible = useMemo(
-    () =>
-      lowered
-        ? listRows.filter((_, index) => {
-            const text = lowered[index]!;
-            return text.title.includes(needle) || text.body.includes(needle);
-          })
-        : listRows,
-    [listRows, lowered, needle],
-  );
+  const visible = useMemo(() => {
+    if (!lowered) return listRows;
+    const terms = needle.split(/\s+/);
+    return listRows.filter((_, index) => {
+      const text = lowered[index]!;
+      return terms.every((term) => text.title.includes(term) || text.body.includes(term));
+    });
+  }, [listRows, lowered, needle]);
+
+  const exportNotes = () => {
+    const content = visible
+      .map((row) => `${row.title}\n${row.updatedLabel}\n\n${row.body}`)
+      .join('\n\n---\n\n');
+    try {
+      downloadText(showArchived ? 'archived-notes.txt' : 'problem-notes.txt', content);
+      setExportFailed(false);
+    } catch {
+      setExportFailed(true);
+    }
+  };
 
   const toggleArchived = async (row: NoteRowView) => {
     if (archivingId) return;
@@ -265,9 +286,7 @@ export function NotesLibraryPanel({
           <p>
             {rows.length === 0
               ? 'Notes you write on a problem collect here.'
-              : showArchived
-                ? `${countLabel(listRows.length, 'archived note')}, newest first.`
-                : `${countLabel(listRows.length, 'note')}, newest first.`}
+              : `${countLabel(listRows.length, showArchived ? 'archived note' : 'note')}, ${sort === 'title' ? 'by title' : `${sort} first`}.`}
           </p>
         </div>
       )}
@@ -283,6 +302,27 @@ export function NotesLibraryPanel({
             placeholder="Problem title or note text"
             onChange={(event) => setQuery(event.target.value)}
           />
+          <select
+            aria-label="Sort notes"
+            className="learning-notes__filter"
+            value={sort}
+            onChange={(event) => setSort(event.target.value)}
+          >
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title">Title A–Z</option>
+          </select>
+          <button
+            tabIndex={0}
+            type="button"
+            className="learning-notes__filter"
+            onClick={exportNotes}
+            disabled={!visible.length || editingId !== null}
+            title="Download the displayed notes as text"
+          >
+            <DownloadIcon aria-hidden />
+            Export {visible.length}
+          </button>
           {archivedCount > 0 || showArchived ? (
             <button
               tabIndex={0}
@@ -303,6 +343,11 @@ export function NotesLibraryPanel({
         </div>
       ) : null}
 
+      {exportFailed && (
+        <p role="alert" className="learning-notes__error">
+          Could not download the notes. Try again.
+        </p>
+      )}
       {archiveError ? (
         <p className="learning-notes__error" role="alert">
           {archiveError}

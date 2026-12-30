@@ -45,6 +45,10 @@ the server has acknowledged the save. Opening Quick Scratch starts learner sync 
 page behind the drawer does not use it. Closing the drawer lets the note editor flush its final
 change before sync pauses.
 
+In Problem notes, search across titles and bodies, then sort by newest, oldest or title. Export
+downloads the displayed notes as a text file in that order. Open Archived to search or export
+archived notes separately. Finish the current edit before exporting.
+
 ## Pad templates
 
 The six templates in [scratchTemplates](../../../../store/persistence/scratchTemplates.ts) load with

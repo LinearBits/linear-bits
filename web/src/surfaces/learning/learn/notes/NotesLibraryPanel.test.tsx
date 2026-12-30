@@ -14,6 +14,7 @@ import {
   setItemNote,
 } from '@/store/persistence/notes';
 import { NotesLibraryPanel } from './NotesLibraryPanel';
+import * as downloads from '@/lib/utils/downloadBlob';
 
 const itemId = 'binary-search';
 const otherId = 'two-sum-sorted';
@@ -107,6 +108,27 @@ describe('NotesLibraryPanel', () => {
 
     fireEvent.change(screen.getByLabelText('Search notes'), { target: { value: 'zzz' } });
     expect(screen.getByText(/No note matches/i)).toBeTruthy();
+  });
+
+  it('sorts notes and exports only the matches across titles and bodies', () => {
+    const download = vi.spyOn(downloads, 'downloadText').mockImplementation(() => {});
+    setItemNote(otherId, 'older note');
+    vi.advanceTimersByTime(1000);
+    setItemNote(itemId, 'newer note');
+    render(<NotesLibraryPanel onOpenProblem={vi.fn()} />);
+    fireEvent.change(screen.getByLabelText('Sort notes'), { target: { value: 'oldest' } });
+    expect(screen.getAllByText(/note$/).map((node) => node.textContent)).toEqual([
+      'older note',
+      'newer note',
+    ]);
+    fireEvent.change(screen.getByLabelText('Search notes'), { target: { value: 'newer binary' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Export 1' }));
+    expect(download).toHaveBeenCalledWith(
+      'problem-notes.txt',
+      expect.stringContaining('newer note'),
+    );
+    expect(download.mock.calls[0]?.[1]).not.toContain('older note');
+    download.mockRestore();
   });
 
   it('edits a note through the existing notes store', () => {
