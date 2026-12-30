@@ -7,6 +7,7 @@
  * render standalone SVG for exports. Pure: no DOM, no document access.
  */
 import { escapeAttr } from './ideaHtmlEscape';
+import { createStrokeSpatialIndex } from './ideaSketchEngines';
 import { SKETCH_WIDTH, type SketchBox } from '@/lib/canvas/ideaSketchBasics';
 import { type SystemDesignElement, renderSystemElementSvg } from './ideaSystemPrimitives';
 import {
@@ -363,6 +364,9 @@ export function strokeSelectHit(stroke: SketchStroke, point: SketchPoint, tolera
 
 /** Indexes of strokes whose bounding box intersects the marquee selection `box`. */
 export function strokesInBox(strokes: readonly (SketchStroke | null)[], box: SketchBox): number[] {
+  if (strokes.length >= 64) {
+    return createStrokeSpatialIndex(strokes).queryBox(box);
+  }
   const bx0 = Math.min(box.x, box.x + box.width);
   const by0 = Math.min(box.y, box.y + box.height);
   const bx1 = Math.max(box.x, box.x + box.width);

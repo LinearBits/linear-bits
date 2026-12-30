@@ -135,8 +135,9 @@ type Service struct {
 	moduleGates     map[string]func(context.Context) bool
 	routes          *httproute.Registry
 	skippedModules  []skippedModule
-	events          *domainevents.Bus
-	eventOutbox     *domainevents.Outbox
+	events           *domainevents.Bus
+	eventOutbox      *domainevents.Outbox
+	eventOutboxStore *outboxpg.Store
 	extStorage      *extstorage.Handler
 	roomHub         *lateRoomHub
 	adminInspectors *lateAdminInspectors
@@ -221,7 +222,12 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 	// and relayed from there (domainevents.PublishDurable), so a full queue or a
 	// crash delays them instead of losing them. The relay is started with the
 	// other background workers.
-	eventOutbox := outboxpg.NewOutbox(db.Pool(), domainevents.OutboxOptions{})
+	eventOutboxStore := outboxpg.New(db.Pool())
+	var eventOutbox *domainevents.Outbox
+	if eventOutboxStore != nil {
+		eventOutbox = domainevents.NewOutbox(eventOutboxStore, domainevents.OutboxOptions{})
+		domainevents.DurableTopics(eventOutbox)
+	}
 	eventOutbox.Attach(events)
 
 	privacyPlan, err := newPrivacyRegistry()
@@ -469,8 +475,9 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		stopBackground:  stopBackground,
 		backgroundCtx:   backgroundCtx,
 		callbacks:       callbacks,
-		events:          events,
-		eventOutbox:     eventOutbox,
+		events:           events,
+		eventOutbox:      eventOutbox,
+		eventOutboxStore: eventOutboxStore,
 		catalogWG:       identity.catalogWG,
 		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
 		roomHub:         lateHub,

@@ -53,9 +53,15 @@ func NewOutbox(pool *pgxpool.Pool, opts domainevents.OutboxOptions) *domainevent
 	return outbox
 }
 
+// NotifyChannel is the Postgres LISTEN/NOTIFY channel fired atomically when
+// EnqueueTx inserts a durable outbox event.
+const NotifyChannel = "platform_event_outbox"
+
 const insertSQL = `
 INSERT INTO platform.event_outbox (topic, profile_id, payload, occurred_at)
 VALUES ($1, $2, $3::jsonb, $4)`
+
+const notifySQL = `SELECT pg_notify($1, '')`
 
 // Enqueue stores r on its own connection.
 func (s *Store) Enqueue(ctx context.Context, r domainevents.Record) error {
@@ -63,15 +69,14 @@ func (s *Store) Enqueue(ctx context.Context, r domainevents.Record) error {
 }
 
 // EnqueueTx stores r on q, normally the caller's open transaction, so the
-// event commits or rolls back with the business change that produced it:
-//
-//	rec, _ := domainevents.EncodeRecord(domainevents.CredentialIssued, id, payload, time.Now())
-//	err := outboxpg.EnqueueTx(ctx, tx, rec)
-//
-// The relay is woken by its poll interval, not by the commit.
+// event (and its LISTEN/NOTIFY wakeup) commits or rolls back atomically with
+// the business change that produced it.
 func EnqueueTx(ctx context.Context, q Execer, r domainevents.Record) error {
 	if _, err := q.Exec(ctx, insertSQL, r.Topic, r.ProfileID, string(r.Payload), r.OccurredAt); err != nil {
 		return fmt.Errorf("outboxpg: enqueue %s: %w", r.Topic, err)
+	}
+	if _, err := q.Exec(ctx, notifySQL, NotifyChannel); err != nil {
+		return fmt.Errorf("outboxpg: notify %s: %w", r.Topic, err)
 	}
 	return nil
 }

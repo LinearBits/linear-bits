@@ -212,6 +212,15 @@ func PublishDurable[T any](ctx context.Context, b *Bus, topic Topic[T], profileI
 	return nil
 }
 
+// Wake nudges the relay loop immediately (for example from a Postgres
+// LISTEN/NOTIFY subscriber) without waiting for the next poll interval.
+func (o *Outbox) Wake() {
+	if o == nil {
+		return
+	}
+	o.nudge()
+}
+
 func (o *Outbox) nudge() {
 	select {
 	case o.wake <- struct{}{}:

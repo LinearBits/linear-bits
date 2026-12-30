@@ -979,12 +979,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
     ]),
     optimizeDeps: {
       exclude: ['@linearbits/sdk', '@linearbits/design'],
-      // Mermaid code-splits every diagram type (flowchart, sequence, class, …)
-      // into lazy chunks it dynamically imports at render time. If Vite discovers
-      // them mid-session it re-optimizes and the already-loaded page 504s with
-      // "Outdated Optimize Dep". Pre-bundling mermaid at cold start optimizes all
-      // its diagram chunks in one consistent pass so the design-blueprint node can
-      // switch tabs (flowchart / sequence) without a stale-dep fetch failure.
       include: [
         // Keep the React family in one optimize pass. A mid-session re-optimize
         // that rewrites only `react-dom/client` (or only `react`) leaves the tab
@@ -1000,7 +994,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
         // previous one, so HandleConfigProvider throws
         // `Cannot read properties of null (reading 'useRef')`.
         '@xyflow/react',
-        'mermaid',
         // First imported from a lazy studio/admin/billing/collab surface. If Vite
         // discovers these after first paint (or after a mid-session npm install)
         // import-analysis 500s the route with "Failed to resolve import".
@@ -1717,7 +1710,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
                     // is imported only when a board goes live: a solo board
                     // needs the document, not the socket.
                     if (has('/node_modules/@hocuspocus/')) return 'hocuspocus';
-                    if (has('/mermaid/node_modules/elkjs/')) return 'mermaid-elkjs';
                     if (has('/elkjs/')) return 'elkjs';
                     // One chunk per editor grammar. languageExtension.ts loads each
                     // pack with its own dynamic import; folding the packs (and their

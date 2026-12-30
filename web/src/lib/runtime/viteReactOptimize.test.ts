@@ -13,7 +13,6 @@ const includeBlock = config.match(/optimizeDeps:\s*\{[\s\S]*?include:\s*\[([\s\S
 
 /** Packages first imported from a lazy studio/admin/billing surface. */
 const LAZY_SURFACE_DEPS = [
-  'mermaid',
   '@tanstack/react-virtual',
   '@radix-ui/react-accordion',
   '@stripe/stripe-js',
