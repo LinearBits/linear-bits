@@ -14,7 +14,7 @@ function foldTerm(value: string): string {
   return NON_ASCII.test(lower) ? lower.normalize('NFD').replace(/\p{M}/gu, '') : lower;
 }
 
-export interface FuzzySearchOptions {
+interface FuzzySearchOptions {
   limit?: number;
   facets?: SearchFacets;
   fuzzy?: number | boolean;

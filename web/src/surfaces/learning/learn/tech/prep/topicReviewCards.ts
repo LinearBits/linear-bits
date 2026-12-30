@@ -1,7 +1,6 @@
 export {
   type TopicReviewCard,
   type TopicReviewCards,
-  type RecallStrength,
   TOPIC_RATINGS,
   gradeTopicCard,
   previewTopicGrades,

@@ -1,30 +1,30 @@
 import type { JSONContent } from '@tiptap/core';
 
-export interface DraftRawStyleRangeLike {
+interface DraftRawStyleRangeLike {
   offset: number;
   length: number;
   style: string;
 }
 
-export interface DraftRawEntityRangeLike {
+interface DraftRawEntityRangeLike {
   offset: number;
   length: number;
   key: number | string;
 }
 
-export interface DraftRawBlockLike {
+interface DraftRawBlockLike {
   type: string;
   text: string;
   inlineStyleRanges?: DraftRawStyleRangeLike[];
   entityRanges?: DraftRawEntityRangeLike[];
 }
 
-export interface DraftRawEntityLike {
+interface DraftRawEntityLike {
   type: string;
   data?: Record<string, unknown>;
 }
 
-export interface DraftRawLike {
+interface DraftRawLike {
   blocks: DraftRawBlockLike[];
   entityMap?: Record<string, DraftRawEntityLike>;
 }
