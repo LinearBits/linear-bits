@@ -28,6 +28,20 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	if err := database.Migrate(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
+	return pool
+}
+
+func cleanTopic(t *testing.T, pool *pgxpool.Pool, topic string) {
+	t.Helper()
+	ctx := context.Background()
+	del := func() {
+		if _, err := pool.Exec(ctx, `DELETE FROM platform.event_outbox WHERE topic = $1`, topic); err != nil {
+			t.Fatal(err)
+		}
+	}
+	del()
+	t.Cleanup(del)
+
 	// Other integration packages enqueue events in the same database. Hold
 	// their pending rows so Lease's SKIP LOCKED sees only this test's events.
 	tx, err := pool.Begin(ctx)
@@ -41,16 +55,6 @@ WHERE delivered_at IS NULL AND dead_lettered_at IS NULL AND attempts < 2
 FOR UPDATE`); err != nil {
 		t.Fatal(err)
 	}
-	return pool
-}
-
-func cleanTopic(t *testing.T, pool *pgxpool.Pool, topic string) {
-	t.Helper()
-	del := func() {
-		_, _ = pool.Exec(context.Background(), `DELETE FROM platform.event_outbox WHERE topic = $1`, topic)
-	}
-	del()
-	t.Cleanup(del)
 }
 
 func record(topic, profile string) domainevents.Record {

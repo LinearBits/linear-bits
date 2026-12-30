@@ -3,6 +3,8 @@
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { resetBackendStatus } from '@/lib/network/backendStatus';
+import { currentAppRuntime } from '@/lib/runtime/currentAppRuntime';
 import {
   CUSTOM_ARTICLES_EVENT,
   applyServerArticlesHydration,
@@ -46,6 +48,7 @@ vi.mock('@/surfaces/learning/article-studio/catalog', async (importOriginal) => 
 
 describe('Studio articles tab', () => {
   afterEach(() => {
+    resetBackendStatus(currentAppRuntime(), true);
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     window.localStorage.clear();
