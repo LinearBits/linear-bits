@@ -1044,6 +1044,7 @@ describe('IllustrationPhotoGallery', () => {
       expect(readSceneReaction('heap-sort', 'heap-sort-three-doors')).toBe('over-the-top');
     });
 
+    await waitFor(() => expect(locksIn.hasAttribute('disabled')).toBe(false));
     fireEvent.click(locksIn);
     expect(locksIn.getAttribute('aria-pressed')).toBe('true');
     expect(locksIn.getAttribute('aria-label')).toContain('1 person');
@@ -1053,6 +1054,7 @@ describe('IllustrationPhotoGallery', () => {
       expect(readSceneReaction('heap-sort', 'heap-sort-three-doors')).toBe('locks-in');
     });
 
+    await waitFor(() => expect(locksIn.hasAttribute('disabled')).toBe(false));
     fireEvent.click(locksIn);
     expect(locksIn.getAttribute('aria-pressed')).toBe('false');
     expect(locksIn.getAttribute('aria-label')).toContain('0 people');
