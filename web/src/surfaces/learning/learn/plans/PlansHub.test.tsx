@@ -158,6 +158,15 @@ function renderHub(overrides: Partial<Parameters<typeof PlansHub>[0]> = {}) {
   return props;
 }
 
+function openCompany(name = 'Google') {
+  fireEvent.click(screen.getByRole('button', { name }));
+  return within(screen.getByRole('dialog', { name: 'Company problem set' }));
+}
+
+function closeSheet() {
+  fireEvent.click(screen.getByRole('button', { name: 'Close practice details' }));
+}
+
 function selectView(name: 'Companies' | 'Problem sets' | 'Sessions') {
   fireEvent.click(screen.getByRole('button', { name, pressed: false }));
   expect(screen.getByRole('button', { name, pressed: true })).toBeTruthy();
@@ -177,6 +186,7 @@ describe('PlansHub', () => {
   it('opens the free plan overview for a mock without starting a practice run', () => {
     window.history.replaceState(null, '', '/learn/plans?practiceView=sets&mock=1');
     const props = renderHub();
+    fireEvent.click(screen.getByRole('button', { name: 'Preview this mock interview set' }));
     fireEvent.click(screen.getByRole('button', { name: 'Use this set for a mock interview' }));
     expect(props.onUseTemplate).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'free-practice' }),
@@ -188,31 +198,33 @@ describe('PlansHub', () => {
   it('opens on company problems and exposes only the selected view', () => {
     const props = renderHub();
 
-    expect(screen.getByRole('heading', { name: 'Practice', level: 1 })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /Interview practice/i, level: 1 })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Companies', pressed: true })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Practice by company' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Google', pressed: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open Binary search' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Google' }).getAttribute('aria-haspopup')).toBe(
+      'dialog',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('region', { name: 'Start practicing' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Your practice' })).toBeNull();
-    const builder = screen.getByTestId('session-builder');
-    expect(builder.closest('[hidden]')).toBeTruthy();
+    expect(screen.queryByTestId('session-builder')).toBeNull();
 
     selectView('Problem sets');
     expect(screen.getByRole('region', { name: 'Start practicing' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Practice by company' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Your practice' })).toBeNull();
-    expect(screen.getByRole('heading', { name: 'Default sets' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'LinearBits problem sets' })).toBeTruthy();
     expect(screen.getByText('Graphs Deep Dive')).toBeTruthy();
 
     selectView('Sessions');
-    expect(screen.getByRole('region', { name: 'Your practice' }).contains(builder)).toBe(true);
+    expect(screen.getByRole('button', { name: /Build a drill/ })).toBeTruthy();
     expect(screen.queryByRole('region', { name: 'Practice by company' })).toBeNull();
     expect(screen.queryByRole('region', { name: 'Start practicing' })).toBeNull();
     expect(screen.getByText('No sessions yet')).toBeTruthy();
     expect(screen.getByText(/Build a session, or start a curated set/i)).toBeTruthy();
     // The empty queue offers the free set straight away, not just a sentence about it.
-    fireEvent.click(screen.getByRole('button', { name: 'Start with the free set' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Explore the free set' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start practice' }));
     expect(props.onUseTemplate).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'free-practice' }),
     );
@@ -229,15 +241,21 @@ describe('PlansHub', () => {
     expect(screen.queryByText(/Pro never counts|token opens/)).toBeNull();
   });
 
-  it('keeps the session builder ahead of the queue in Sessions', () => {
+  it('keeps saved sessions first and opens the drill builder on demand', () => {
     renderHub();
     selectView('Sessions');
-    const builder = screen.getByTestId('session-builder');
-    const yours = screen.getByRole('region', { name: 'Your practice' });
-    expect(yours.contains(builder)).toBe(true);
+    const build = screen.getByRole('button', { name: /Build a drill/ });
+    const queue = screen.getByRole('heading', { name: 'Your sessions' });
+    expect(queue.compareDocumentPosition(build) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(build);
     expect(
-      builder.compareDocumentPosition(screen.getByRole('heading', { name: 'Your sessions' })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      within(screen.getByRole('dialog', { name: 'Build a drill' })).getByTestId('session-builder'),
+    ).toBeTruthy();
+    closeSheet();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /Plan a schedule/ }));
+    expect(
+      within(screen.getByRole('dialog')).getByTestId('multi-week-schedule-builder'),
     ).toBeTruthy();
   });
 
@@ -263,7 +281,9 @@ describe('PlansHub', () => {
     expect(screen.getByRole('button', { name: /Resume My graphs, updated/ })).toBeTruthy();
 
     selectView('Problem sets');
-    const starters = screen.getByRole('heading', { name: 'Default sets' }).closest('section');
+    const starters = screen
+      .getByRole('heading', { name: 'LinearBits problem sets' })
+      .closest('section');
     expect(starters?.textContent).not.toMatch(/My graphs/);
   });
 
@@ -331,8 +351,8 @@ describe('PlansHub', () => {
   it('offers company practices once and creates the selected sourced template', () => {
     const props = renderHub();
     const shelf = screen.getByRole('region', { name: 'Practice by company' });
-    const button = screen.getByRole('button', { name: /Use plan: Google Interview Practice/ });
-    expect(shelf.contains(button)).toBe(true);
+    const sheet = openCompany();
+    const button = sheet.getByRole('button', { name: /Use plan: Google Interview Practice/ });
     expect(
       screen.getAllByRole('button', { name: /Use plan: Google Interview Practice/ }),
     ).toHaveLength(1);
@@ -359,28 +379,38 @@ describe('PlansHub', () => {
       'oracle',
     ];
     const props = renderHub();
-    const shelf = within(screen.getByRole('region', { name: 'Practice by company' }));
-    expect(shelf.getAllByRole('button', { pressed: false })).toHaveLength(11);
-    expect(shelf.getByRole('button', { name: 'Meta', pressed: true })).toBeTruthy();
-    expect(shelf.getByRole('button', { name: 'Open Two Sum Sorted' })).toBeTruthy();
-    expect(shelf.queryByRole('button', { name: 'Open Binary search' })).toBeNull();
-
-    fireEvent.click(shelf.getByRole('button', { name: 'Google', pressed: false }));
-    expect(shelf.getByRole('button', { name: 'Google', pressed: true })).toBeTruthy();
-    expect(shelf.getByRole('button', { name: 'Meta', pressed: false })).toBeTruthy();
-    expect(shelf.queryByRole('button', { name: 'Open Two Sum Sorted' })).toBeNull();
-    fireEvent.click(shelf.getByRole('button', { name: 'Open Binary search' }));
+    const directory = within(screen.getByRole('group', { name: 'Choose a company' }));
+    expect(directory.getByRole('button', { name: 'Meta' })).toBeTruthy();
+    expect(openCompany('Meta').getByRole('button', { name: 'Open Two Sum Sorted' })).toBeTruthy();
+    closeSheet();
+    const sheet = openCompany();
+    expect(sheet.queryByRole('button', { name: 'Open Two Sum Sorted' })).toBeNull();
+    fireEvent.click(sheet.getByRole('button', { name: 'Open Binary search' }));
     expect(props.onOpenProblem).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'company-google' }),
       'binary-search',
     );
-    fireEvent.click(shelf.getByRole('button', { name: 'Explore Google interview loop playbook' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Explore Google interview loop playbook' }));
     expect(props.onOpenCompanyLoop).toHaveBeenCalledWith('google');
     expect(props.onUseTemplate).not.toHaveBeenCalled();
   });
 
-  it('restores the selected view and company on return without using playbook parameters', () => {
-    extraCompanies.ids = ['meta'];
+  it('restores a direct collection link and clears only its selection when closed', () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/learn/plans?practiceSet=company-google&practiceView=companies',
+    );
+    renderHub();
+    expect(screen.getByRole('dialog', { name: 'Company problem set' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open Binary search' })).toBeTruthy();
+    closeSheet();
+    expect(new URLSearchParams(location.search).get('practiceSet')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Companies', pressed: true })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('restores the sessions view without displaying an unrelated company sheet', () => {
     window.history.replaceState(
       null,
       '',
@@ -388,29 +418,16 @@ describe('PlansHub', () => {
     );
     renderHub();
     expect(screen.getByRole('button', { name: 'Sessions', pressed: true })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
     selectView('Companies');
-    expect(screen.getByRole('button', { name: 'Google', pressed: true })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Meta' }));
-    expect(window.location.search).toBe('?practiceSet=company-meta');
-  });
-
-  it('keeps the compact company picker in sync across views', () => {
-    extraCompanies.ids = ['meta'];
-    renderHub();
-    const picker = screen.getByRole('combobox', { name: 'Choose a company' });
-    fireEvent.change(picker, { target: { value: 'company-google' } });
-    selectView('Problem sets');
-    selectView('Companies');
-    expect(screen.getByRole('button', { name: 'Google', pressed: true })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Open Binary search' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Meta' }));
-    expect((picker as HTMLSelectElement).value).toBe('company-meta');
+    openCompany();
+    expect(new URLSearchParams(location.search).get('practiceSet')).toBe('company-google');
   });
 
   it('sends locked problems through the access check without creating a plan', () => {
     lockedItems.ids = { 'binary-search': 'plan' };
     const props = renderHub();
-    fireEvent.click(screen.getByRole('button', { name: 'Open Binary search, locked' }));
+    fireEvent.click(openCompany().getByRole('button', { name: 'Open Binary search, locked' }));
     expect(props.onOpenProblem).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'company-google' }),
       'binary-search',
@@ -458,12 +475,11 @@ describe('PlansHub', () => {
   it('keeps company access requirements visible and prevents duplicate creation while busy', () => {
     lockedItems.ids = { 'binary-search': 'plan' };
     const props = renderHub({ creatingTemplate: 'company-google' });
-    const button = screen.getByRole('button', {
+    const sheet = openCompany();
+    const button = sheet.getByRole('button', {
       name: /Use plan: Google Interview Practice.*1 locked/,
     });
-    expect(screen.getByRole('region', { name: 'Practice by company' }).textContent).toMatch(
-      /1 problem · 1 locked/,
-    );
+    expect(screen.getByRole('dialog').textContent).toMatch(/1 problem · 1 locked/);
     expect(button.hasAttribute('disabled')).toBe(true);
     fireEvent.click(button);
     expect(props.onUseTemplate).not.toHaveBeenCalled();
@@ -478,24 +494,29 @@ describe('PlansHub', () => {
     const start = screen.getByRole('region', { name: 'Start practicing' });
     expect(start.contains(hero)).toBe(true);
     expect(
-      hero.compareDocumentPosition(screen.getByRole('heading', { name: 'Default sets' })) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      hero.compareDocumentPosition(
+        screen.getByRole('heading', { name: 'LinearBits problem sets' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(hero.className).toMatch(/plans-hub__free-hero/);
     // Landscape scene stays whole — the old 7.25rem rail sliced SceneBg.
     expect(hero.querySelector('.plans-hub__hero-art')).toBeTruthy();
     expect(hero.querySelector('svg')?.getAttribute('preserveAspectRatio')).toBe('xMidYMid meet');
     // One card only — a second grid tile would read as a second plan.
-    expect(screen.getAllByText('Free Practice Plan')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: /Use plan: Free Practice Plan/ })).toBeNull();
-    const startFree = screen.getByRole('button', { name: 'Start the free Practice set' });
+    expect(screen.getAllByRole('region', { name: 'Free Practice Plan' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /Explore set: Free Practice Plan/ })).toBeNull();
+    const startFree = screen.getByRole('button', { name: 'Explore the free plan' });
     expect(hero.contains(startFree)).toBe(true);
     expect(startFree.className).toMatch(/plans-hub__free-hero-cta/);
 
-    const starterGrid = screen.getByRole('heading', { name: 'Default sets' }).closest('section');
+    const starterGrid = screen
+      .getByRole('heading', { name: 'LinearBits problem sets' })
+      .closest('section');
     expect(starterGrid?.contains(hero)).toBe(false);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Start the free Practice set' }));
+    fireEvent.click(startFree);
+    expect(props.onUseTemplate).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Start practice' }));
     expect(props.onUseTemplate).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'free-practice' }),
     );
@@ -560,8 +581,8 @@ describe('PlansHub', () => {
 
     expect(screen.getByTestId('plan-template-locked').textContent).toMatch(/1/);
     expect(
-      screen.getAllByRole('button', { name: /Use plan: .* Interview Practice.*1 locked/ }),
-    ).toHaveLength(1);
+      within(screen.getByRole('group', { name: 'Choose a company' })).getAllByRole('button').length,
+    ).toBeGreaterThan(7);
     expect(useCatalogItemVerdict).toHaveBeenCalledTimes(1);
   });
 
@@ -574,7 +595,7 @@ describe('PlansHub', () => {
     expect(chip.textContent).toMatch(/1/);
     expect(chip.getAttribute('title')).toBe('1 problem needs Pro');
     expect(
-      screen.getByRole('button', { name: /Use plan: Graphs Deep Dive.*1 locked/ }),
+      screen.getByRole('button', { name: /Explore set: Graphs Deep Dive.*1 locked/ }),
     ).toBeTruthy();
   });
 
@@ -706,31 +727,33 @@ describe('PlansHub', () => {
     const group = within(screen.getByRole('group', { name: 'Choose a company' }));
     expect(group.getByRole('button', { name: 'Apple' })).toBeTruthy();
     expect(group.queryByRole('button', { name: 'Google' })).toBeNull();
-    expect(screen.getByText('1/14')).toBeTruthy();
+    expect(screen.getByText('1 match')).toBeTruthy();
 
     fireEvent.change(search, { target: { value: 'net' } });
-    expect(screen.getByText('1/14')).toBeTruthy();
+    expect(screen.getByText('1 match')).toBeTruthy();
     fireEvent.click(group.getByRole('button', { name: 'Explore Netflix interview loop playbook' }));
     expect(props.onOpenCompanyLoop).toHaveBeenCalledWith('netflix');
 
     fireEvent.change(search, { target: { value: 'zzzz' } });
-    expect(screen.getByText('0/14')).toBeTruthy();
+    expect(screen.getByText('0 matches')).toBeTruthy();
     expect(screen.getByText(/No companies match/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show all companies' }));
     expect(group.getByRole('button', { name: 'Google' })).toBeTruthy();
   });
 
-  it('assigns an id and name to the compact company picker', () => {
-    extraCompanies.ids = ['meta'];
+  it('opens the same real set from the keyboard-accessible free plan shortcut', () => {
     renderHub();
-    const picker = screen.getByRole('combobox', { name: 'Choose a company' });
-    expect(picker.getAttribute('id')).toBeTruthy();
-    expect(picker.getAttribute('name')).toBe('company-practice-select');
+    const shortcut = screen.getByRole('button', { name: 'Free Practice Plan' });
+    expect(shortcut.tabIndex).toBe(0);
+    fireEvent.click(shortcut);
+    const sheet = within(screen.getByRole('dialog', { name: 'LinearBits problem set' }));
+    expect(sheet.getByRole('button', { name: 'Open Two Sum Sorted' })).toBeTruthy();
+    expect(sheet.getByRole('button', { name: 'Open Binary search' })).toBeTruthy();
   });
 
   it('shows the company tagline and study-order playbook bridge', () => {
     const props = renderHub();
-    const shelf = within(screen.getByRole('region', { name: 'Practice by company' }));
+    const shelf = openCompany();
     expect(
       shelf.getByText('Reported interview problems, from warm-ups to deeper challenges.'),
     ).toBeTruthy();

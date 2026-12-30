@@ -113,9 +113,9 @@ describe('useSessionBuilder', () => {
     catalogMock.getItem.mockImplementation((id: string) => ({ id, title: id }));
   });
 
-  it('runs the happy path: generate → preview with an api draft', async () => {
+  it('generates an API draft on the first click with the default budget in Strict Mode', async () => {
     mockRepo.generate.mockResolvedValue({ draft });
-    const { result } = renderHook(() => useSessionBuilder());
+    const { result } = renderHook(() => useSessionBuilder(), { reactStrictMode: true });
     expect(result.current.phase).toBe('idle');
     expect(result.current.budget).toBe(30);
 

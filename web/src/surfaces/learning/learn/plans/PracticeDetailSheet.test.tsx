@@ -48,3 +48,23 @@ it('opens on the current problem, traps Tab, and returns focus to the opening co
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(document.activeElement).toBe(trigger);
 });
+
+it('sets the return focus target before a nested access action opens', () => {
+  let opener: Element | null = null;
+  render(
+    <PracticeDetailSheet title="Problem set" onClose={() => {}}>
+      <button
+        tabIndex={0}
+        type="button"
+        onClick={() => {
+          opener = document.activeElement;
+        }}
+      >
+        Unlock with Pro
+      </button>
+    </PracticeDetailSheet>,
+  );
+  const button = screen.getByRole('button', { name: 'Unlock with Pro' });
+  fireEvent.click(button);
+  expect(opener).toBe(button);
+});

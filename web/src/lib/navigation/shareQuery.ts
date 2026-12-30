@@ -87,12 +87,14 @@ const PAGE_OVERLAY_KEYS = [
 /** Overlays the app chrome hosts (Quick Scratch, Game Dojo, settings); they follow every page. */
 export const GLOBAL_OVERLAY_KEYS = ['scratch', 'game', 'level', 'settings'] as const;
 
-export type OverlayKey = (typeof PAGE_OVERLAY_KEYS)[number] | (typeof GLOBAL_OVERLAY_KEYS)[number];
-
-export const OVERLAY_QUERY_KEYS: readonly OverlayKey[] = [
+// Practice's sheet is also a page-owned deep link (PAGE_STATE_KEYS).
+export const OVERLAY_QUERY_KEYS = [
+  'practiceSet',
   ...PAGE_OVERLAY_KEYS,
   ...GLOBAL_OVERLAY_KEYS,
-];
+] as const;
+
+export type OverlayKey = (typeof OVERLAY_QUERY_KEYS)[number];
 
 const PAGE_OVERLAY_KEY_SET = new Set<string>(PAGE_OVERLAY_KEYS);
 const GLOBAL_OVERLAY_KEY_SET = new Set<string>(GLOBAL_OVERLAY_KEYS);

@@ -5,6 +5,7 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
   CircleIcon,
+  ListOrderedIcon,
   ShuffleIcon,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
@@ -159,13 +160,12 @@ export function ProblemPager({
   const fill = pagerFillPercent(pager.index, pager.total);
   const folioText = `${pager.index} of ${pager.total}`;
   const practiceTitle = practice?.filterDescription || 'Practice set';
-  const folioTitle =
-    problemTitle ??
-    (practice
-      ? `Practice · ${practiceTitle} · ${folioText}${skipsDone ? ' to do' : ''} · Press ←/→ to step`
-      : library
+  const folioTitle = practice
+    ? `Open problem queue · ${practiceTitle} · ${folioText}${skipsDone ? ' to do' : ''}`
+    : (problemTitle ??
+      (library
         ? `Library ${folioText}${library.filterDescription ? ` (${library.filterDescription})` : ''} · Press ←/→ to step`
-        : folioText);
+        : folioText));
   const folioLabel = (
     <>
       <span className={cn('studio-command__pager-label', chromeText.xs)}>
@@ -173,7 +173,9 @@ export function ProblemPager({
           <span className="studio-command__pager-badge is-practice" title={practiceTitle}>
             {practice.shuffled ? (
               <ShuffleIcon className="studio-command__pager-badge-icon" aria-hidden />
-            ) : null}
+            ) : (
+              <ListOrderedIcon className="studio-command__pager-badge-icon" aria-hidden />
+            )}
             Practice
           </span>
         ) : library ? (
@@ -287,13 +289,12 @@ export function ProblemPager({
           <ChevronsRightIcon className="hub-spine-bar__icon" aria-hidden />
         </button>
       </Tooltip>
-      {practice && activeItemId ? (
+      {practice?.planId && activeItemId ? (
         <PracticeDoneToggle itemId={activeItemId} session={practice} />
       ) : null}
       {practice && navigatorOpen && folioRef.current ? (
         <Suspense fallback={null}>
           <PracticeSetNavigator
-            anchor={folioRef.current}
             session={practice}
             activeItemId={activeItemId}
             onOpen={openFromNavigator}

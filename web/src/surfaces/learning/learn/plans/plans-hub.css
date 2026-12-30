@@ -16,10 +16,10 @@
   container: plans-hub / inline-size;
   display: flex;
   width: 100%;
-  max-width: 82rem;
+  max-width: 78rem;
   margin-inline: auto;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1.5rem;
   /* When a plan is open its tray pill docks over the bottom edge, and when
      cookie consent is visible it docks over the bottom center, so pad past both. */
   padding: 1.5rem 1rem
@@ -44,126 +44,8 @@ html[data-consent-due]:not([data-consent-visible='false'])
   }
 }
 
-/* ── Masthead ─────────────────────────────────────────────────────────────── */
-
-.plans-hub__masthead-bar {
-  padding-inline: 0;
-  background: var(--surface-100, var(--panel));
-}
-
-.plans-hub__masthead-inner {
-  width: 100%;
-  max-width: 82rem;
-  margin-inline: auto;
-  padding-inline: 1rem;
-}
-
-@media (min-width: 640px) {
-  .plans-hub__masthead-inner {
-    padding-inline: 1.5rem;
-  }
-}
-
 .plans-hub__frame > [hidden] {
   display: none;
-}
-
-.plans-hub__masthead {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.75rem;
-}
-
-.plans-hub__masthead h1 {
-  margin: 0;
-  color: var(--ink);
-  font-size: clamp(1.35rem, 2.6vw, 1.75rem);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-
-.plans-hub__views {
-  display: flex;
-  gap: 0.125rem;
-  border: 1px solid var(--border-default, var(--edge));
-  border-radius: 0.55rem;
-  background: var(--surface-2, var(--panel2));
-  padding: 0.1875rem;
-}
-
-.plans-hub__views button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 1.875rem;
-  padding-inline: 0.8rem;
-  color: var(--ink2);
-  font-size: 0.8125rem;
-  font-weight: 550;
-  border-radius: 0.4rem;
-  transition:
-    color 140ms var(--ease-out),
-    background-color 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out),
-    transform 120ms var(--ease-out);
-}
-
-.plans-hub__views button:hover {
-  color: var(--ink);
-}
-
-.plans-hub__views button:active {
-  transform: scale(0.97);
-}
-
-.plans-hub__views button[aria-pressed='true'] {
-  background: var(--surface-100, var(--panel));
-  box-shadow:
-    0 1px 2px hsl(0 0% 0% / 0.06),
-    0 0 0 1px color-mix(in srgb, var(--border-default, var(--edge)) 55%, transparent);
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.plans-hub__views button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
-
-.plans-hub__views button span {
-  display: inline-grid;
-  min-width: 1.125rem;
-  height: 1.125rem;
-  padding-inline: 0.3rem;
-  place-items: center;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.6875rem;
-  font-weight: 600;
-}
-
-@media (max-width: 639px) {
-  .plans-hub__masthead-inner > .ms-auto {
-    margin-inline-start: 0;
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .plans-hub__views {
-    flex: 1 1 100%;
-    width: 100%;
-  }
-
-  .plans-hub__views button {
-    flex: 1 0 auto;
-    padding-inline: 0.4rem;
-    min-height: 2.25rem;
-  }
 }
 
 /* ── Desk: the things you act on ──────────────────────────────────────────── */
@@ -175,25 +57,17 @@ html[data-consent-due]:not([data-consent-visible='false'])
   gap: 1rem;
 }
 
-@container plans-hub (min-width: 760px) {
+@container plans-hub (min-width: 740px) {
   .plans-hub__desk {
-    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  }
-
-  /* Two-up: practice tools take the full row under the builder and queue. */
-  .plans-hub__tools {
-    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
   }
 }
-
-@container plans-hub (min-width: 1080px) {
-  .plans-hub__desk {
-    grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr) minmax(0, 0.94fr);
-  }
-
-  .plans-hub__tools {
-    grid-column: auto;
-  }
+.plans-hub__desk > .plans-hub__shelf-head,
+.plans-hub__desk > .plans-hub__tools,
+.plans-hub__desk > :only-child,
+.plans-hub__desk > .plans-session-gate {
+  grid-column: 1 / -1;
 }
 
 .plans-hub__desk > * {
@@ -328,26 +202,25 @@ html[data-consent-due]:not([data-consent-visible='false'])
 
 .plans-hub__shelf-head {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 0.9rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--edge, var(--border)) 75%, transparent);
 }
 
 .plans-hub__shelf-head h2 {
   margin: 0.15rem 0 0;
   color: var(--ink);
-  font-size: 1.05rem;
+  font-size: clamp(1.45rem, 2.7cqi, 2.05rem);
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.02em;
 }
 
 .plans-hub__starters .plan-art-grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.75rem), 1fr));
-  gap: 0.85rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
 }
 
 /* Compact saved-plan rows for the session queue. */
@@ -358,7 +231,7 @@ html[data-consent-due]:not([data-consent-visible='false'])
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--border-default, var(--edge));
-  border-radius: var(--radius, 0.375rem);
+  border-radius: 1rem;
   background: var(--surface-100, var(--panel));
   animation: browse-rail-rise 260ms ease backwards;
   animation-delay: calc(var(--stagger, 0) * 40ms);
@@ -563,7 +436,7 @@ html[data-consent-due]:not([data-consent-visible='false'])
 /* Free Practice banner — art · copy · CTA in one row, stacked on phones. */
 .plans-hub__free-hero {
   display: grid;
-  grid-template-columns: 5.5rem minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 0.9rem 1.1rem;
   padding: 0.9rem;
@@ -582,8 +455,8 @@ html[data-consent-due]:not([data-consent-visible='false'])
 
 .plans-hub__free-hero .plans-hub__hero-art {
   align-self: start;
-  aspect-ratio: 1;
-  max-height: none;
+  aspect-ratio: 2.9;
+  max-height: 10rem;
   border: 1px solid color-mix(in srgb, var(--edge, var(--border)) 70%, var(--accent) 20%);
   border-radius: 0.6rem;
 }
@@ -598,7 +471,7 @@ html[data-consent-due]:not([data-consent-visible='false'])
 .plans-hub__free-hero-copy h2 {
   margin: 0;
   color: var(--ink);
-  font-size: 1.05rem;
+  font-size: clamp(1.3rem, 2.5cqi, 1.8rem);
   font-weight: 650;
   line-height: 1.25;
   letter-spacing: -0.02em;
@@ -646,7 +519,7 @@ html[data-consent-due]:not([data-consent-visible='false'])
 
 @container plans-hub (min-width: 760px) {
   .plans-hub__free-hero {
-    grid-template-columns: 11rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(10rem, 0.45fr) minmax(0, 1fr) auto;
     padding: 0.85rem 1.25rem 0.85rem 0.85rem;
   }
 
@@ -674,7 +547,7 @@ html[data-consent-due]:not([data-consent-visible='false'])
   overflow: hidden;
   isolation: isolate;
   border: 1px solid var(--border-default, var(--border));
-  border-radius: var(--radius, 0.375rem);
+  border-radius: 1rem;
   background: var(--surface-100, var(--surface));
   box-shadow: var(--shadow-sm);
   transition:

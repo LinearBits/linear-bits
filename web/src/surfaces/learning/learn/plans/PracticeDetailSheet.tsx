@@ -40,6 +40,14 @@ export function PracticeDetailSheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        onClickCapture={(event) => {
+          const button = event.target instanceof Element ? event.target.closest('button') : null;
+          if (button && event.currentTarget.contains(button) && document.activeElement !== button) {
+            // Touch browsers may activate a button without focusing it. Nested dialogs
+            // capture the active element as their return target in the click handler.
+            button.focus({ preventScroll: true });
+          }
+        }}
       >
         <header className="practice-detail-sheet__bar">
           <h2 id={titleId}>{title}</h2>

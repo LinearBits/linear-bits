@@ -1,11 +1,22 @@
-import { BookMarkedIcon } from 'lucide-react';
-import { WorkspacePageHeader } from '@linearbits/design';
+import {
+  ArrowDownRightIcon,
+  ArrowRightIcon,
+  Building2Icon,
+  LayersIcon,
+  TimerIcon,
+} from 'lucide-react';
 import { TOUR_ANCHORS, tourAnchor } from '@/surfaces/learning/learn/tour';
+import { PracticeIllustration } from './PracticeIllustration';
 
 const views = [
-  { id: 'companies', label: 'Companies', anchor: TOUR_ANCHORS.practiceCompanies },
-  { id: 'sets', label: 'Problem sets', anchor: TOUR_ANCHORS.practiceSets },
-  { id: 'sessions', label: 'Sessions', anchor: TOUR_ANCHORS.practiceSession },
+  {
+    id: 'companies',
+    label: 'Companies',
+    icon: Building2Icon,
+    anchor: TOUR_ANCHORS.practiceCompanies,
+  },
+  { id: 'sets', label: 'Problem sets', icon: LayersIcon, anchor: TOUR_ANCHORS.practiceSets },
+  { id: 'sessions', label: 'Sessions', icon: TimerIcon, anchor: TOUR_ANCHORS.practiceSession },
 ] as const;
 
 export type PracticeView = (typeof views)[number]['id'];
@@ -15,42 +26,74 @@ export function PlansHubMasthead({
   onChange,
   hasCompanies,
   sessionCount,
+  onOpenFree,
+  onExplore,
 }: {
   view: PracticeView;
   onChange: (view: PracticeView) => void;
   hasCompanies: boolean;
   sessionCount: number;
+  onOpenFree?: (() => void) | undefined;
+  onExplore: () => void;
 }) {
   return (
-    <div className="shrink-0" {...tourAnchor(TOUR_ANCHORS.practiceHeader)}>
-      <WorkspacePageHeader
-        className="plans-hub__masthead-bar"
-        innerClassName="plans-hub__masthead-inner"
-        icon={<BookMarkedIcon className="h-4 w-4" aria-hidden />}
-        title="Practice"
-        subtitle="Company playbooks, curated problem sets, and custom drill sessions"
-        tabsLabel="Practice views"
-        actions={
-          <div className="plans-hub__views" role="group" aria-label="Practice views">
-            {views.map(({ id, label, anchor }) =>
-              id === 'companies' && !hasCompanies ? null : (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={view === id}
-                  aria-controls={`practice-${id}`}
-                  onClick={() => onChange(id)}
-                  tabIndex={0}
-                  {...tourAnchor(anchor)}
-                >
-                  {label}
-                  {id === 'sessions' && sessionCount > 0 && <span aria-hidden>{sessionCount}</span>}
-                </button>
-              ),
+    <>
+      <header className="practice-intro" {...tourAnchor(TOUR_ANCHORS.practiceHeader)}>
+        <div className="practice-intro__copy">
+          <h1>
+            Interview <em>practice</em>
+          </h1>
+          <p>
+            Prepare for your target company, work through a LinearBits problem set, or build a drill
+            for the time you have.
+          </p>
+          <div className="practice-intro__actions">
+            {hasCompanies && (
+              <button type="button" tabIndex={0} onClick={onExplore}>
+                Explore companies <ArrowDownRightIcon aria-hidden />
+              </button>
+            )}
+            {onOpenFree && (
+              <button type="button" tabIndex={0} aria-haspopup="dialog" onClick={onOpenFree}>
+                Free Practice Plan <ArrowRightIcon aria-hidden />
+              </button>
             )}
           </div>
-        }
-      />
-    </div>
+        </div>
+        <PracticeIllustration />
+      </header>
+      <nav className="plans-hub__views" aria-label="Practice views">
+        {views.map(({ id, label, icon: Icon, anchor }) =>
+          id === 'companies' && !hasCompanies ? null : (
+            <button
+              key={id}
+              type="button"
+              tabIndex={0}
+              aria-pressed={view === id}
+              aria-controls={`practice-${id}`}
+              onClick={(event) => {
+                const nav = event.currentTarget.parentElement;
+                const scroller = nav?.closest('.plans-hub__scroll');
+                const docked =
+                  nav &&
+                  scroller &&
+                  scroller.scrollTop > 0 &&
+                  nav.getBoundingClientRect().top <= scroller.getBoundingClientRect().top + 1;
+                onChange(id);
+                if (docked)
+                  requestAnimationFrame(() =>
+                    document.getElementById(`practice-${id}`)?.scrollIntoView({ block: 'start' }),
+                  );
+              }}
+              {...tourAnchor(anchor)}
+            >
+              <Icon aria-hidden />
+              {label}
+              {id === 'sessions' && sessionCount > 0 && <span aria-hidden>{sessionCount}</span>}
+            </button>
+          ),
+        )}
+      </nav>
+    </>
   );
 }

@@ -360,6 +360,24 @@ describe('PlanRunner', () => {
     expect(live?.textContent).toContain('1 of 3 done');
   });
 
+  it('opens the ordered queue on demand and jumps without marking skipped problems done', () => {
+    render(<PlanRunner />);
+    const trigger = screen.getByRole('button', { name: 'Show problem queue for Graphs Deep Dive' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(trigger);
+    expect(screen.getByRole('dialog', { name: 'Graphs Deep Dive' })).toBeTruthy();
+    const current = screen.getByRole('menuitem', {
+      name: /2. Find Shortest Path with BFS, open now/,
+    });
+    expect(document.activeElement).toBe(current);
+    fireEvent.keyDown(window, { key: 'd' });
+    expect(planActions.toggleComplete).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('menuitem', { name: '3. c' }));
+    expect(planActions.goToItem).toHaveBeenCalledWith(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('jumps to the first and last problem from controls and keyboard', () => {
     render(<PlanRunner />);
 

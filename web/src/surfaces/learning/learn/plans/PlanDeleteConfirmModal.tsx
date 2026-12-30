@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import type { RefObject } from 'react';
 import { Trash2Icon } from 'lucide-react';
 import { cn } from '@/lib/utils/cn';
@@ -12,7 +13,7 @@ export function PlanDeleteConfirmModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  return (
+  return createPortal(
     <div
       className="product-confirm-backdrop fixed inset-0 z-[var(--z-modal)] flex items-center justify-center bg-bg/75 p-4"
       onClick={onCancel}
@@ -56,6 +57,7 @@ export function PlanDeleteConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.getElementById('root') ?? document.body,
   );
 }
