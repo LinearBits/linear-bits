@@ -1,5 +1,5 @@
 /**
- * Bridges Editor.js contenteditable HTML and the lesson prose "safe subset"
+ * Bridges lesson contenteditable HTML and the lesson prose "safe subset"
  * (**bold**, _em_, `code`, ==highlight==, [label](url)) that LessonSurface renders.
  *
  * The grammar itself is NOT redefined here. Both directions read
@@ -44,7 +44,7 @@ function encodeEntities(input: string): string {
     .replace(/"/g, '&quot;');
 }
 
-/** Editor.js HTML (paragraph / list / inline tools) -> lesson markdown subset. */
+/** Lesson HTML (paragraph / list / inline tools) -> lesson markdown subset. */
 export function htmlToMarkdown(html: string): string {
   if (!html) return '';
   let s = html;
@@ -108,7 +108,7 @@ export function htmlToMarkdown(html: string): string {
 }
 
 /**
- * Lesson markdown subset -> HTML for an Editor.js contenteditable field.
+ * Lesson markdown subset -> HTML for a lesson contenteditable field.
  *
  * Walks the SHARED tokenizer rather than a private stack of regex passes, so the
  * editor shows exactly what LessonSurface will render: same precedence (a code span

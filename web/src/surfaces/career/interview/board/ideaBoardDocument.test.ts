@@ -454,7 +454,7 @@ describe('per-row flags', () => {
 
 describe('rich text cards', () => {
   it('stores Draft.js content, mirrors its plain text, and clears it on a blocks write', async () => {
-    const { draftRawFromPlainText } = await import('@linearbits/draft-editor/raw');
+    const { draftRawFromPlainText } = await import('@/components/shared/draftRaw');
     const doc = new Y.Doc();
     const id = addIdeaNote(doc, { x: 0, y: 0 }, 'me', null, { kind: 'idea', title: 'Note' })!;
     updateIdeaNoteRich(doc, id, draftRawFromPlainText('first line\nsecond'));

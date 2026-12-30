@@ -209,7 +209,6 @@
     "web/src/surfaces/learning/panels/problem/run-studio/useRunSavedCases.ts": 1,
     "web/src/surfaces/learning/panels/problem/run-studio/useRunStudioEditorPrefs.ts": 1,
     "web/src/surfaces/platform/admin/lib/launcherPreferences.ts": 1,
-    "web/src/surfaces/platform/admin/modules/content/lesson-editor/LessonEditor.tsx": 1,
     "web/src/surfaces/platform/admin/shell/useAdminSidebarBehavior.ts": 2
   }
 }

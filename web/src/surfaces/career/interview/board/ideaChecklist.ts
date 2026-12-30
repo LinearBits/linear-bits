@@ -10,7 +10,7 @@ import {
   parseDraftRaw,
   replaceDraftBlockText,
   type DraftRawBlock,
-} from '@linearbits/draft-editor/raw';
+} from '@/components/shared/draftRaw';
 import type { IdeaNote } from './ideaBoardDocument';
 
 export interface ChecklistItem {

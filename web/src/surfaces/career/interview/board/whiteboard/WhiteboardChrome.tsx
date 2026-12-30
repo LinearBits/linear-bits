@@ -23,7 +23,7 @@ import { SettingsRow, SettingsSegmented, SettingsSwitch } from '../IdeaSettingsC
 import {
   HIGHLIGHT_OPACITY,
   SKETCH_INK,
-  strokePath,
+  sketchStrokeRenderSpec,
   type SketchMode,
   type SketchStroke,
 } from '../ideaSketchStrokes';
@@ -45,26 +45,41 @@ export const StrokeShape = memo(function StrokeShape({
   erasing,
   selected = false,
   selectable = false,
+  roughShapes = false,
 }: {
   stroke: SketchStroke;
   erasing: boolean;
   selected?: boolean;
   selectable?: boolean;
+  roughShapes?: boolean;
 }) {
   const ink = stroke.color.toLowerCase() === SKETCH_INK;
+  const spec = sketchStrokeRenderSpec(stroke, { roughShapes });
   const className = [
     'idea-sketch__path',
     ink ? 'idea-sketch__path--ink' : '',
+    spec.filled ? 'idea-sketch__path--filled' : '',
     erasing ? 'idea-sketch__path--erasing' : '',
     selected ? 'idea-sketch__path--selected' : '',
     selectable ? 'idea-sketch__path--selectable' : '',
   ]
     .filter(Boolean)
     .join(' ');
+  if (spec.filled) {
+    return (
+      <path
+        className={className}
+        d={spec.d}
+        fill={ink ? undefined : stroke.color}
+        stroke="none"
+        data-mode={stroke.mode}
+      />
+    );
+  }
   return (
     <path
       className={className}
-      d={strokePath(stroke.points)}
+      d={spec.d}
       fill="none"
       stroke={ink ? undefined : stroke.color}
       strokeWidth={stroke.size}
@@ -84,11 +99,13 @@ export const StrokeLayer = memo(function StrokeLayer({
   erasing,
   selectedIndices = EMPTY_SET,
   selectable = false,
+  roughShapes = false,
 }: {
   strokes: readonly (SketchStroke | null)[];
   erasing: ReadonlySet<number>;
   selectedIndices?: ReadonlySet<number>;
   selectable?: boolean;
+  roughShapes?: boolean;
 }) {
   return (
     <g>
@@ -100,6 +117,7 @@ export const StrokeLayer = memo(function StrokeLayer({
             erasing={erasing.has(index)}
             selected={selectedIndices.has(index)}
             selectable={selectable}
+            roughShapes={roughShapes}
           />
         ) : null,
       )}
@@ -345,6 +363,17 @@ export function SketchSettings({ note, board }: IdeaNodeBodyProps) {
           checked={note.meta.grid !== false}
           disabled={disabled}
           onChange={(on) => write({ grid: on })}
+        />
+      </SettingsRow>
+      <SettingsRow
+        label="Hand-drawn shapes"
+        hint="Sketch rectangles, circles, and lines with rough edges"
+      >
+        <SettingsSwitch
+          label="Hand-drawn shapes"
+          checked={note.meta.roughShapes === true}
+          disabled={disabled}
+          onChange={(on) => write({ roughShapes: on })}
         />
       </SettingsRow>
       <SettingsRow label="Pen colour" hint="Starts the pen here; Mine keeps each person's own">

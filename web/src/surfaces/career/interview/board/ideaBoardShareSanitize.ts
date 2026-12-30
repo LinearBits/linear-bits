@@ -1,5 +1,5 @@
 import { isRecord } from '@/lib/utils/isRecord';
-import { isDraftRaw } from '@linearbits/draft-editor/raw';
+import { isDraftRaw } from '@/components/shared/draftRaw';
 import {
   IDEA_LINK_RELATIONS,
   IDEA_MEDIA_LIMIT,

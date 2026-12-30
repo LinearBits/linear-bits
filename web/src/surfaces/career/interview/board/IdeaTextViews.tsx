@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { DraftRawView } from '@linearbits/draft-editor/DraftRawView';
+import { DraftRawView } from '@/components/shared/DraftRawView';
 import type { IdeaNote } from './ideaBoardDocument';
 import { textAlignOf, textSizeOf } from './ideaTextHelpers';
 

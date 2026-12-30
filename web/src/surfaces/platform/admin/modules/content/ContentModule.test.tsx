@@ -111,7 +111,7 @@ vi.mock('./QuizEditor', () => ({
 }));
 vi.mock('./StudentItemPreview', () => ({ StudentItemPreview: () => null }));
 vi.mock('./lesson-editor', () => ({
-  // Seeds from `value` exactly once per mount, like the real Editor.js wrapper —
+  // Seeds from `value` exactly once per mount, like the real LessonEditor wrapper —
   // so a restore that fails to remount the editor is visible in the test.
   LessonEditor: ({
     value,

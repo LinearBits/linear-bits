@@ -3,15 +3,10 @@ import type { LessonBlock } from './lessonBlocks';
 import {
   blockEditorJsonToLessonBody,
   blockEditorToLessonBlocks,
-  editorDataToLessonBlocks,
-  editorDataToLessonBodyString,
   lessonBlocksToBlockEditor,
-  lessonBlocksToEditorData,
-  lessonBodyStringToEditorData,
   lessonBodyToBlockEditorJson,
   normalizeLessonBodyPayload,
   parseLessonBlocks,
-  type EditorData,
 } from './lessonAdapter';
 
 const sample: LessonBlock[] = [
@@ -64,202 +59,6 @@ const sample: LessonBlock[] = [
   },
 ];
 
-describe('lessonBlocks <-> editor data round-trip', () => {
-  it('preserves every block kind losslessly', () => {
-    const editorData = lessonBlocksToEditorData(sample);
-    expect(editorDataToLessonBlocks(editorData)).toEqual(sample);
-  });
-
-  it('maps kinds to the expected Editor.js block types', () => {
-    const types = lessonBlocksToEditorData(sample).blocks.map((b) => b.type);
-    expect(types).toEqual([
-      'header',
-      'paragraph',
-      'callout',
-      'code',
-      'list',
-      'steps',
-      'keyPoints',
-      'problemRef',
-      'delimiter',
-      'image',
-      'media',
-      'table',
-      'embed',
-    ]);
-  });
-});
-
-describe('official plugin mappings', () => {
-  it('maps quote → callout (note) and checklist → list', () => {
-    const data: EditorData = {
-      blocks: [
-        {
-          type: 'quote',
-          data: { text: 'Stay curious.', caption: 'Ada', alignment: 'left' },
-        },
-        {
-          type: 'checklist',
-          data: {
-            items: [
-              { text: 'Done item', checked: true },
-              { text: '<b>Todo</b>', checked: false },
-            ],
-          },
-        },
-        { type: 'delimiter', data: {} },
-      ],
-    };
-    expect(editorDataToLessonBlocks(data)).toEqual([
-      { kind: 'callout', tone: 'note', title: 'Ada', text: 'Stay curious.' },
-      { kind: 'list', ordered: false, items: ['[x] Done item', '[ ] **Todo**'] },
-      { kind: 'divider' },
-    ]);
-  });
-
-  it('maps image / table / embed / raw with safety gates', () => {
-    const data: EditorData = {
-      blocks: [
-        {
-          type: 'image',
-          data: {
-            url: 'https://cdn.example.com/a.png',
-            caption: 'Fig',
-            withBorder: true,
-            withBackground: false,
-            stretched: false,
-          },
-        },
-        { type: 'image', data: { url: 'http://insecure.example/a.png', caption: 'nope' } },
-        {
-          type: 'table',
-          data: {
-            withHeadings: true,
-            content: [
-              ['A', 'B'],
-              ['1', '<b>2</b>'],
-            ],
-          },
-        },
-        {
-          type: 'embed',
-          data: {
-            service: 'youtube',
-            source: 'https://www.youtube.com/watch?v=xyz',
-            embed: 'https://www.youtube.com/embed/xyz',
-            caption: 'Demo',
-            width: 560,
-            height: 315,
-          },
-        },
-        {
-          type: 'embed',
-          data: {
-            service: 'youtube',
-            source: 'https://www.youtube.com/watch?v=evil',
-            embed: 'https://evil.com/embed/xyz',
-          },
-        },
-        { type: 'raw', data: { html: '<p onclick="x()">Hi<script>alert(1)</script></p>' } },
-      ],
-    };
-    const blocks = editorDataToLessonBlocks(data);
-    expect(blocks.map((b) => b.kind)).toEqual(['image', 'table', 'embed', 'html']);
-    expect(blocks[0]).toEqual({
-      kind: 'image',
-      src: 'https://cdn.example.com/a.png',
-      alt: 'Fig',
-      caption: 'Fig',
-      withBorder: true,
-    });
-    expect(blocks[1]).toEqual({
-      kind: 'table',
-      withHeadings: true,
-      rows: [
-        ['A', 'B'],
-        ['1', '**2**'],
-      ],
-    });
-    expect(blocks[2]).toEqual({
-      kind: 'embed',
-      provider: 'youtube',
-      source: 'https://www.youtube.com/watch?v=xyz',
-      embedUrl: 'https://www.youtube.com/embed/xyz',
-      caption: 'Demo',
-      width: 560,
-      height: 315,
-    });
-    const htmlBlock = blocks[3];
-    expect(htmlBlock?.kind).toBe('html');
-    if (htmlBlock?.kind === 'html') {
-      expect(htmlBlock.html).toMatch(/Hi/);
-      expect(htmlBlock.html).not.toMatch(/script|onclick/i);
-    }
-  });
-
-  it('keeps an uploaded image URL through editor save and normalization', () => {
-    const src = `/api/learn/scene-images/${'a'.repeat(64)}.webp`;
-    const blocks = editorDataToLessonBlocks({
-      blocks: [{ type: 'image', data: { url: src, caption: 'Diagram' } }],
-    });
-    expect(blocks).toEqual([{ kind: 'image', src, alt: 'Diagram', caption: 'Diagram' }]);
-    expect(normalizeLessonBodyPayload({ blocks })).toEqual({ blocks });
-    expect(
-      editorDataToLessonBlocks({
-        blocks: [{ type: 'image', data: { url: '/api/learn/scene-images/../secret' } }],
-      }),
-    ).toEqual([]);
-  });
-});
-
-describe('editorDataToLessonBlocks hardening', () => {
-  it('drops empty blocks and requires a problemRef id', () => {
-    const data: EditorData = {
-      blocks: [
-        { type: 'paragraph', data: { text: '' } },
-        { type: 'header', data: { text: '   ', level: 2 } },
-        { type: 'problemRef', data: { itemId: '', note: 'orphan' } },
-        { type: 'keyPoints', data: { points: ['', '  '] } },
-      ],
-    };
-    expect(editorDataToLessonBlocks(data)).toEqual([]);
-  });
-
-  it('clamps heading levels and defaults callout tone', () => {
-    const data: EditorData = {
-      blocks: [
-        { type: 'header', data: { text: 'H', level: 5 } },
-        { type: 'callout', data: { tone: 'bogus', text: 'hi' } },
-      ],
-    };
-    expect(editorDataToLessonBlocks(data)).toEqual([
-      { kind: 'heading', level: 2, text: 'H' },
-      { kind: 'callout', tone: 'note', text: 'hi' },
-    ]);
-  });
-
-  it('tolerates nested @editorjs/list v2 item objects', () => {
-    const data: EditorData = {
-      blocks: [
-        { type: 'list', data: { style: 'unordered', items: [{ content: '<b>x</b>', items: [] }] } },
-      ],
-    };
-    expect(editorDataToLessonBlocks(data)).toEqual([
-      { kind: 'list', ordered: false, items: ['**x**'] },
-    ]);
-  });
-
-  it('ignores unknown block types and non-https images', () => {
-    const data: EditorData = {
-      blocks: [
-        { type: 'mystery', data: { url: 'x' } },
-        { type: 'image', data: { url: 'not-a-url' } },
-      ],
-    };
-    expect(editorDataToLessonBlocks(data)).toEqual([]);
-  });
-});
-
 describe('parseLessonBlocks', () => {
   it('accepts { blocks } and bare arrays, skipping unknown kinds', () => {
     expect(parseLessonBlocks({ blocks: [{ kind: 'prose', text: 'a' }] })).toHaveLength(1);
@@ -269,69 +68,80 @@ describe('parseLessonBlocks', () => {
     expect(parseLessonBlocks('nope')).toEqual([]);
   });
 
-  it('drops malformed list/steps/keyPoints instead of crashing', () => {
+  it('drops malformed blocks and enforces defaults/safety bounds', () => {
     expect(
       parseLessonBlocks({
         blocks: [
+          { kind: 'prose', text: '' },
+          { kind: 'heading', level: 5, text: '  H  ' },
+          { kind: 'callout', tone: 'bogus', text: 'hi' },
+          { kind: 'problemRef', itemId: '', note: 'orphan' },
+          { kind: 'keyPoints', points: ['', '  '] },
+          { kind: 'image', src: 'not-a-url' },
           { kind: 'list' },
           { kind: 'steps' },
           { kind: 'keyPoints' },
-          { kind: 'prose', text: 'ok' },
         ],
       }),
-    ).toEqual([{ kind: 'prose', text: 'ok' }]);
-  });
-});
-
-describe('lesson_body string bridge', () => {
-  it('round-trips through the stored JSON string', () => {
-    const json = JSON.stringify({ blocks: sample });
-    const editorData = lessonBodyStringToEditorData(json);
-    const backToString = editorDataToLessonBodyString(editorData);
-    expect(JSON.parse(backToString)).toEqual({ blocks: sample });
+    ).toEqual([
+      { kind: 'heading', level: 2, text: 'H' },
+      { kind: 'callout', tone: 'note', text: 'hi' },
+    ]);
   });
 
-  it('returns empty string when the editor has no usable content', () => {
-    const empty: EditorData = { blocks: [{ type: 'paragraph', data: { text: '' } }] };
-    expect(editorDataToLessonBodyString(empty)).toBe('');
-  });
-
-  it('treats blank / invalid JSON as an empty document', () => {
-    expect(lessonBodyStringToEditorData('')).toEqual({ blocks: [] });
-    expect(lessonBodyStringToEditorData('not json')).toEqual({ blocks: [] });
+  it('keeps an uploaded image API URL and rejects traversal paths', () => {
+    const src = `/api/learn/scene-images/${'a'.repeat(64)}.webp`;
+    expect(parseLessonBlocks({ blocks: [{ kind: 'image', src, caption: 'Diagram' }] })).toEqual([
+      { kind: 'image', src, alt: 'Diagram', caption: 'Diagram' },
+    ]);
+    expect(
+      parseLessonBlocks({ blocks: [{ kind: 'image', src: '/api/learn/scene-images/../secret' }] }),
+    ).toEqual([]);
   });
 });
 
 describe('normalizeLessonBodyPayload', () => {
-  it('scrubs unsafe media/html while keeping valid blocks', () => {
+  it('scrubs unsafe media/embed/html while preserving valid blocks', () => {
     const out = normalizeLessonBodyPayload({
       blocks: [
-        { kind: 'prose', text: 'ok' },
+        { kind: 'prose', text: 'See [bad](javascript:alert(1)) and [ok](https://x.dev)' },
         { kind: 'image', src: 'http://bad.example/x.png' },
-        { kind: 'html', html: '<p>Hi<script>x</script></p>' },
+        {
+          kind: 'embed',
+          provider: 'youtube',
+          source: 'https://www.youtube.com/watch?v=evil',
+          embedUrl: 'https://evil.com/embed/xyz',
+        },
+        {
+          kind: 'table',
+          withHeadings: true,
+          rows: [
+            ['', ''],
+            ['A', '**B**'],
+          ],
+        },
+        { kind: 'html', html: '<p onclick="x()">Hi<script>alert(1)</script></p>' },
       ],
     });
-    expect(out?.blocks.map((b) => b.kind)).toEqual(['prose', 'html']);
+    expect(out?.blocks.map((b) => b.kind)).toEqual(['prose', 'table', 'html']);
+    expect(out?.blocks[0]).toEqual({
+      kind: 'prose',
+      text: 'See [bad](javascript:alert(1)) and [ok](https://x.dev)',
+    });
+    expect(out?.blocks[1]).toEqual({
+      kind: 'table',
+      withHeadings: true,
+      rows: [['A', '**B**']],
+    });
     const html = out?.blocks.find((b) => b.kind === 'html');
-    expect(html && html.kind === 'html' ? html.html : '').not.toMatch(/script/i);
+    expect(html && html.kind === 'html' ? html.html : '').not.toMatch(/script|onclick/i);
   });
 
-  it('keeps a code block runnable challenge through a save', () => {
-    // Every save (even a title-only edit) routes through this function; dropping
-    // `id`/`run` here flips the course to missing_core_practice.
-    const code = {
-      kind: 'code',
-      id: 'bfs-warmup',
-      lang: 'python',
-      code: 'print(1)',
-      run: { stdin: '3\n', expectedStdout: '1', challenge: 'Return 2 instead.' },
-    };
-    expect(normalizeLessonBodyPayload({ blocks: [code] })).toEqual({ blocks: [code] });
+  it('preserves full sample blocks including runnable challenge metadata', () => {
+    expect(normalizeLessonBodyPayload({ blocks: sample })).toEqual({ blocks: sample });
   });
 
-  it('keeps angle brackets in plain fields through a save', () => {
-    // Every save normalizes the body; the plain fields used to go through the
-    // HTML stripper, so a generic in a heading or caption lost its `<...>`.
+  it('keeps angle brackets in plain fields through normalization', () => {
     const blocks: LessonBlock[] = [
       { kind: 'heading', level: 2, text: 'Map<K, V> basics' },
       { kind: 'prose', text: 'Use `List<Integer>` when 1 < 2.' },
@@ -356,24 +166,14 @@ describe('normalizeLessonBodyPayload', () => {
     expect(normalizeLessonBodyPayload({ blocks })).toEqual({ blocks });
   });
 
-  it('seeds contenteditable plain fields as escaped markup', () => {
-    const [header] = lessonBlocksToEditorData([
-      { kind: 'heading', level: 2, text: 'Map<K, V>' },
-    ]).blocks;
-    expect(header?.data.text).toBe('Map&lt;K, V&gt;');
-    // What the browser hands back for that field decodes to the same text.
-    expect(
-      editorDataToLessonBlocks({ blocks: [{ type: 'header', data: { text: 'Map&lt;K, V&gt;' } }] }),
-    ).toEqual([{ kind: 'heading', level: 2, text: 'Map<K, V>' }]);
-  });
-
-  it('keeps prose-only payloads and returns null when nothing survives', () => {
-    expect(normalizeLessonBodyPayload({ blocks: [{ kind: 'prose', text: 'hello' }] })).toEqual({
-      blocks: [{ kind: 'prose', text: 'hello' }],
-    });
+  it('returns null when nothing usable survives', () => {
     expect(
       normalizeLessonBodyPayload({
-        blocks: [{ kind: 'list' }, { kind: 'image', src: 'http://x' }],
+        blocks: [
+          { kind: 'list' },
+          { kind: 'image', src: 'http://x' },
+          { kind: 'table', rows: [['', '  ']] },
+        ],
       }),
     ).toBeNull();
   });
@@ -393,28 +193,7 @@ describe('BlockEditor <-> LessonBlock bridge', () => {
     expect(editorBlocks.length).toBeGreaterThanOrEqual(6);
 
     const roundTripped = blockEditorToLessonBlocks(editorBlocks);
-    expect(roundTripped[0]).toEqual({ kind: 'heading', level: 2, text: 'Two Pointers' });
-    expect(roundTripped[1]).toEqual({
-      kind: 'prose',
-      text: 'Move **left** and `right` pointers inward.',
-    });
-    expect(roundTripped[2]).toEqual({
-      kind: 'list',
-      ordered: false,
-      items: ['Sorted array', 'O(1) extra space'],
-    });
-    expect(roundTripped[3]).toEqual({
-      kind: 'callout',
-      tone: 'remember',
-      title: 'Invariant',
-      text: 'Keep left < right',
-    });
-    expect(roundTripped[4]).toEqual({
-      kind: 'code',
-      lang: 'python',
-      code: 'while l < r:\n    l += 1',
-    });
-    expect(roundTripped[5]).toEqual({ kind: 'divider' });
+    expect(roundTripped).toEqual(lessonBlocks);
   });
 
   it('round-trips lessonBody JSON string through BlockEditor JSON', () => {

@@ -604,18 +604,20 @@ describe('Sketch card settings', () => {
     render(<Settings {...props} />);
     fireEvent.click(screen.getByRole('switch', { name: 'Dot grid' }));
     expect(board.setNoteMeta).toHaveBeenCalledWith(props.note.id, { grid: false });
+    fireEvent.click(screen.getByRole('switch', { name: 'Hand-drawn shapes' }));
+    expect(board.setNoteMeta).toHaveBeenCalledWith(props.note.id, { roughShapes: true });
     fireEvent.click(screen.getByRole('button', { name: 'Default pen colour: Blue' }));
     expect(board.setNoteMeta).toHaveBeenCalledWith(props.note.id, { penColor: '#2563eb' });
     fireEvent.click(screen.getByRole('button', { name: 'L' }));
     expect(board.setNoteMeta).toHaveBeenCalledWith(props.note.id, { penSize: 2 });
     fireEvent.click(screen.getByRole('button', { name: 'Mine' }));
     expect(board.setNoteMeta).toHaveBeenCalledWith(props.note.id, { penSize: null });
-    expect(board.checkpoint).toHaveBeenCalledTimes(4);
+    expect(board.checkpoint).toHaveBeenCalledTimes(5);
     cleanup();
 
     const viewer = makeBoard({ canEdit: false });
     render(<Settings {...props} board={viewer} />);
-    for (const control of [...screen.getAllByRole('button'), screen.getByRole('switch')])
+    for (const control of [...screen.getAllByRole('button'), ...screen.getAllByRole('switch')])
       expect(control).toHaveProperty('disabled', true);
   });
 });

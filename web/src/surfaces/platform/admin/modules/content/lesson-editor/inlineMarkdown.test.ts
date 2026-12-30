@@ -70,7 +70,7 @@ describe('round-trip', () => {
   const samples = [
     'Plain sentence.',
     'A **bold** and _em_ and `code` mix.',
-    'Read the [official docs](https://editorjs.io/) today.',
+    'Read the [official docs](https://tiptap.dev/) today.',
     'Read the [old docs](http://example.org/guide) too.',
     'Mail [us](mailto:hi@x.dev) about it.',
     'Edge: `a_b` stays literal while _this_ is italic.',

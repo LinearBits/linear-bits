@@ -51,6 +51,12 @@
 .idea-sketch__path--ink {
   stroke: var(--idea-sketch-ink);
 }
+.idea-sketch__path--filled {
+  stroke: none;
+}
+.idea-sketch__path--ink.idea-sketch__path--filled {
+  fill: var(--idea-sketch-ink);
+}
 .idea-sketch__path--erasing {
   opacity: 0.18;
 }

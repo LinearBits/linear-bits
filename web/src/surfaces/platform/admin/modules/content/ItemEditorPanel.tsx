@@ -18,8 +18,7 @@ import { LessonBlockBodyEditor, legacyOnlyLessonBlockKinds } from './LessonBlock
 import { validateCheckpointBody } from './contentSelection';
 import type { ContentAdminModel } from './useContentAdminModel';
 
-// Editor.js and its tools are most of the content chunk, and only a lesson in
-// visual mode renders it.
+// Rich lesson editor (Tiptap + React node views) is lazy-loaded only in Visual mode.
 const LessonEditor = lazy(() =>
   import('./lesson-editor').then((module) => ({ default: module.LessonEditor })),
 );
@@ -419,7 +418,7 @@ export function ItemEditorPanel({ model }: { model: ContentAdminModel }) {
                         [
                           'visual',
                           'Visual',
-                          'Legacy Editor.js editor (supports table, media, embed, steps, problemRef, HTML)',
+                          'Visual Tiptap editor (supports table, media, embed, steps, problemRef, HTML)',
                         ],
                         ['json', 'JSON', 'Raw lesson body JSON'],
                       ] as const)

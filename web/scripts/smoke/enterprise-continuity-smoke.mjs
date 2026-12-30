@@ -43,6 +43,25 @@ const MOUNTED_EXPR = `(() => {
 
 const uncaught = [];
 const serverErrors = [];
+async function checkNotificationTabs(browser, current, other) {
+  const bell = 'button[aria-label*="Notification" i]';
+  await waitFor(browser, `Boolean(document.querySelector('${bell}'))`, {
+    label: 'notification bell',
+  });
+  await browser.evaluate(`document.querySelector('${bell}').click()`);
+  const state = await waitFor(
+    browser,
+    `(() => {
+      const list = document.querySelector('[role="dialog"] [role="tablist"][aria-label="Filter notifications by module"]');
+      const tabs = [...(list?.querySelectorAll('[role="tab"]') ?? [])].map(tab => tab.textContent.trim());
+      return { ok: tabs.includes('All') && tabs.includes(${JSON.stringify(current)}) && !tabs.includes(${JSON.stringify(other)}), tabs };
+    })()`,
+    { label: current + ' notification filters' },
+  );
+  report.push(`${current} Notification Center: ${state.tabs.join(', ')}`);
+  await browser.evaluate(`document.querySelector('${bell}').click()`);
+}
+
 const report = [];
 
 await withBrowser(async (browser) => {
@@ -140,32 +159,7 @@ await withBrowser(async (browser) => {
   await browser.navigate(`${BASE_URL}/learn`);
   await waitFor(browser, MOUNTED_EXPR, { label: 'signed-in /learn' });
 
-  const bellOpened = await waitFor(
-    browser,
-    `(() => {
-      const btn = document.querySelector('button[aria-label*="Notification" i]');
-      if (!btn) return { ok: false, reason: 'bell not rendered yet' };
-      return { ok: true, label: btn.getAttribute('aria-label') };
-    })()`,
-    { label: 'Notification Center bell in AppHeader' },
-  );
-  await browser.evaluate(`document.querySelector('button[aria-label*="Notification" i]')?.click()`);
-  const notifPopover = await waitFor(
-    browser,
-    `(() => {
-      const dialog = document.querySelector('[role="dialog"][aria-label*="Notification" i], [aria-label="Notification Center"]');
-      const text = (dialog?.innerText || document.body.innerText || '');
-      const hasTabs = text.includes('All') && text.includes('Learn') && text.includes('ERP');
-      return { ok: Boolean(dialog && hasTabs), hasDialog: Boolean(dialog), hasTabs };
-    })()`,
-    { label: 'Notification Center popover & module filter tabs' },
-  );
-  report.push(
-    `Notification Center: bell="${bellOpened.label}", dialog=${notifPopover.hasDialog}, tabs=${notifPopover.hasTabs}`,
-  );
-  // Close Notification Center cleanly by toggling the bell button
-  await browser.evaluate(`document.querySelector('button[aria-label*="Notification" i]')?.click()`);
-  await delay(150);
+  await checkNotificationTabs(browser, 'Learn', 'ERP');
 
   // Open Global Search (⌘K / SearchTrigger) and query "Two Sum"
   const searchReady = await waitFor(
@@ -226,6 +220,7 @@ await withBrowser(async (browser) => {
     { label: '/erp workspace' },
   );
   report.push(`route /erp: mounted at ${erpState.path} (erpContent=${erpState.hasLinearBits})`);
+  await checkNotificationTabs(browser, 'ERP', 'Learn');
 
   // 6. Jobs surface (/jobs)
   await browser.navigate(`${BASE_URL}/jobs`);

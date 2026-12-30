@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
-import { draftRawFromPlainText } from '@linearbits/draft-editor/raw';
+import { draftRawFromPlainText } from '@/components/shared/draftRaw';
 import {
   IDEA_PAGE_BLOCK_LIMIT,
   addIdeaNote,

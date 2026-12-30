@@ -27,7 +27,7 @@ import {
   draftRawPlainText,
   parseDraftRaw,
   type DraftRawBlock,
-} from '@linearbits/draft-editor/raw';
+} from '@/components/shared/draftRaw';
 import {
   IDEA_PAGE_BLOCK_LIMIT,
   IDEA_RICH_LIMIT,

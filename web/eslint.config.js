@@ -493,7 +493,7 @@ export default tseslint.config(
     // One-way boundary for every sealed app under `src/apps`: an app may import
     // the learner app's seams, the learner app may not import an app. The only
     // edges the other way are the lazy `import()`s in the route table below —
-    // those dynamic edges are what keep each app's dependency tree (Editor.js,
+    // those dynamic edges are what keep each app's dependency tree (Tiptap,
     // pdf-lib, the résumé studio, every workbench) out of a learner's bundle. A
     // static import anywhere else would silently pull it back in.
     files: ['src/**/*.{ts,tsx}'],

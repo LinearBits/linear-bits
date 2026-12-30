@@ -1,5 +1,5 @@
 import { countLabel } from '@/lib/utils/plural';
-import { draftRawFromPlainText } from '@linearbits/draft-editor/raw';
+import { draftRawFromPlainText } from '@/components/shared/draftRaw';
 import { PanelRightIcon, PinIcon, PinOffIcon, SquareDashedMousePointerIcon } from 'lucide-react';
 import { useAppRuntime } from '@/lib/runtime/RuntimeContext';
 import { TOOLKIT_CATALOG, type ToolkitToolId } from '../../toolkit/toolkitCatalog';

@@ -14,11 +14,7 @@ import {
   LESSON_BLOCK_KINDS,
   isCalloutTone,
 } from './lessonBlocks';
-import { htmlToMarkdown, markdownToHtml, plainFieldText } from './inlineMarkdown';
-
-/** A structural subset of Editor.js OutputData — enough to map without importing it. */
-export type EditorBlock = { type: string; data: Record<string, unknown> };
-export type EditorData = { blocks: EditorBlock[] };
+import { plainFieldText } from './inlineMarkdown';
 
 export function str(value: unknown): string {
   if (typeof value === 'string') return value;
@@ -30,7 +26,7 @@ export function bool(value: unknown): boolean {
   return value === true;
 }
 
-export function positiveInt(value: unknown): number | undefined {
+function positiveInt(value: unknown): number | undefined {
   const n = Number(value);
   if (!Number.isFinite(n) || n <= 0) return undefined;
   return Math.round(n);
@@ -44,38 +40,6 @@ export function codeRun(value: unknown): LessonCodeRun | undefined {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
   const run = value as LessonCodeRun;
   return Object.keys(run).length ? run : undefined;
-}
-
-export function tableRowsFromEditor(content: unknown): string[][] {
-  if (!Array.isArray(content)) return [];
-  return content
-    .map((row) => {
-      if (!Array.isArray(row)) return [];
-      return row.map((cell) => htmlToMarkdown(str(cell)));
-    })
-    .filter((row) => row.some((cell) => cell.length > 0));
-}
-
-export function tableContentToEditor(rows: string[][]): string[][] {
-  return rows.map((row) => row.map((cell) => markdownToHtml(cell)));
-}
-
-// ---------------------------------------------------------------------------
-// LessonBlock[] -> Editor.js data (for seeding the editor)
-// ---------------------------------------------------------------------------
-
-export function listItemsToStrings(items: unknown): string[] {
-  if (!Array.isArray(items)) return [];
-  return items
-    .map((item) => {
-      if (typeof item === 'string') return htmlToMarkdown(item);
-      // Defensive: @editorjs/list v2 nests items as { content, items }.
-      if (item && typeof item === 'object' && 'content' in item) {
-        return htmlToMarkdown(str((item as { content: unknown }).content));
-      }
-      return '';
-    })
-    .filter((text) => text.length > 0);
 }
 
 function asStringList(value: unknown): string[] {

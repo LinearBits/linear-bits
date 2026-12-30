@@ -28,7 +28,7 @@ import {
   draftRawFromPlainText,
   draftRawPlainText,
   parseDraftRaw,
-} from '@linearbits/draft-editor/raw';
+} from '@/components/shared/draftRaw';
 import { RichNoteDialogSlot } from '@/components/shared/surfaceSlots';
 
 const DraftNotesEditor = lazy(() =>

@@ -1,5 +1,5 @@
 import * as Y from 'yjs';
-import { draftRawPlainText } from '@linearbits/draft-editor/raw';
+import { draftRawPlainText } from '@/components/shared/draftRaw';
 import {
   cardSize,
   color,
