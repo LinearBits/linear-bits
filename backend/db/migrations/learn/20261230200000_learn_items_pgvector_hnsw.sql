@@ -15,6 +15,39 @@ CREATE INDEX IF NOT EXISTS items_search_vector_gin_idx
   ON learn.items USING gin (search_vector)
   WHERE archived_at IS NULL AND published_at IS NOT NULL;
 
+-- Ensure derived vector/search columns do not generate spurious content revisions
+-- during embedding worker updates (extends 001_learn_schema.sql).
+CREATE OR REPLACE FUNCTION learn.record_content_item_revision() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+declare
+  derived constant text[] := array[
+    'updated_at', 'embedding', 'embedding_model', 'embedding_dimensions', 'embedding_skipped_at',
+    'embedding_vec', 'search_vector'
+  ];
+  revision_action text;
+begin
+  if tg_op = 'UPDATE' and (to_jsonb(new) - derived) = (to_jsonb(old) - derived) then
+    return new;
+  end if;
+  if tg_op = 'INSERT' then
+    revision_action := 'created';
+  elsif coalesce(current_setting('linearbits.content_writer', true), '') = 'source' then
+    revision_action := 'source-sync';
+  elsif old.published_at is null and new.published_at is not null then
+    revision_action := 'published';
+  elsif old.published_at is not null and new.published_at is null then
+    revision_action := 'unpublished';
+  else
+    revision_action := 'updated';
+  end if;
+
+  insert into learn.content_item_revisions (item_id, content_version, action, snapshot)
+  values (new.id, new.content_version, revision_action, to_jsonb(new));
+  return new;
+end
+$$;
+
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'vector') THEN
