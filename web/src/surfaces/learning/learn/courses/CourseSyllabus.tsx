@@ -14,6 +14,9 @@ import type { MapCardData } from '@/domain/learn/mapTypes';
 import { MATERIAL_META, ProgressBar } from './courseVisuals';
 import { MATERIAL_ORDER, primaryStep, type CourseSummary } from './coursesDashboardModel';
 import { CourseMatches, CourseSearch, useCourseSearch } from './CourseSearch';
+import { readReducedMotion } from '@/lib/utils/useReducedMotion';
+import { useAppLink } from '@/hooks/useAppLink';
+import { CourseSectionPath } from '@/components/shared/CourseSectionPath';
 import { CourseSyllabusHero } from './CourseSyllabusHero';
 import {
   COLLAPSE_AT,
@@ -82,8 +85,10 @@ export function CourseSyllabus({
   const [layout, setLayout] = useSyllabusLayout();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const searchControls = useCourseSearch();
+  const appLink = useAppLink();
   const scrollRef = useRef<HTMLDivElement>(null);
   const lastChapterJump = useRef<string | null>(null);
+  const [visibleSectionId, setVisibleSectionId] = useState<string | null | undefined>();
   // A new topic starts with clean filters and at the top, without remounting:
   // the topic chip that was just pressed keeps keyboard focus.
   const [shownCourseId, setShownCourseId] = useState(course.id);
@@ -95,10 +100,8 @@ export function CourseSyllabus({
     setFocus('all');
     setQuery('');
     setExpanded(new Set());
+    setVisibleSectionId(undefined);
   }
-  useEffect(() => {
-    scrollRef.current?.scrollTo?.({ top: 0 });
-  }, [course.id]);
 
   const sections = useMemo<SyllabusSection[]>(() => {
     const byRef = new Map(cards.map((card) => [card.refId, card]));
@@ -185,23 +188,27 @@ export function CourseSyllabus({
     setQuery('');
   };
 
-  const scrollToChapter = useCallback((sectionId: string) => {
+  const scrollToChapter = useCallback((sectionId: string, behavior: ScrollBehavior = 'smooth') => {
     const container = scrollRef.current;
     const target = container?.ownerDocument.getElementById(`section-${sectionId}`);
     if (!target || !container?.contains(target)) return;
-    target.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    target.scrollIntoView?.({
+      behavior: readReducedMotion() ? 'instant' : behavior,
+      block: 'start',
+    });
     target.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
     if (!chapterId) {
-      lastChapterJump.current = null;
+      if (lastChapterJump.current !== course.id) scrollRef.current?.scrollTo?.({ top: 0 });
+      lastChapterJump.current = course.id;
       return;
     }
     const key = `${course.id}/${chapterId}`;
     if (lastChapterJump.current === key || !sections.some(({ id }) => id === chapterId)) return;
     lastChapterJump.current = key;
-    scrollToChapter(chapterId);
+    scrollToChapter(chapterId, 'instant');
   }, [course.id, chapterId, sections, scrollToChapter]);
 
   const jumpTo = (sectionId: string) => {
@@ -227,6 +234,34 @@ export function CourseSyllabus({
     );
   }, [matchesByChapter, material]);
   const visibleCards = (section: SyllabusSection) => visibleByChapter.get(section.id) ?? [];
+
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]'));
+    if (!targets.length) {
+      setVisibleSectionId(null);
+      return;
+    }
+    // Read below the sticky path and chapter jump margin, even when the last
+    // few pixels of the previous section are still on screen.
+    const readingInset = Math.min(120, Math.round(root.clientHeight / 3));
+    const observer = new IntersectionObserver(
+      () => {
+        const top = root.getBoundingClientRect().top + readingInset;
+        const first = targets.find((target) => target.getBoundingClientRect().bottom > top);
+        setVisibleSectionId(
+          first && first.getBoundingClientRect().top < top + root.clientHeight / 2
+            ? first.dataset.sectionId
+            : null,
+        );
+      },
+      { root, rootMargin: `-${readingInset}px 0px 0px 0px` },
+    );
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
+  }, [visibleByChapter]);
+  const currentSectionId = visibleSectionId === undefined ? chapterId : visibleSectionId;
   const longSections = sections.filter((section) => visibleCards(section).length > COLLAPSE_AT);
   const allExpanded = longSections.every((section) => expanded.has(section.id));
 
@@ -248,6 +283,13 @@ export function CourseSyllabus({
       data-testid="course-syllabus"
       onKeyDown={onKeyDown}
     >
+      <CourseSectionPath
+        appLink={appLink}
+        course={course}
+        section={sections.find((section) => section.id === currentSectionId)}
+        inSyllabus
+        onCourse={() => scrollRef.current?.scrollTo({ top: 0 })}
+      />
       <div className="course-syllabus__inner">
         <CourseSyllabusHero
           course={course}

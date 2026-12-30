@@ -70,6 +70,24 @@ describe('LearningStudioShell', () => {
     expect(html).toContain('data-plan-running="true"');
   });
 
+  it('keeps course context above focused work and out of the hub, presentation and plan runner', () => {
+    const shell = (problemFocused: boolean, hideChrome = false) =>
+      renderShell(
+        <LearningStudioShell
+          problemFocused={problemFocused}
+          hideChrome={hideChrome}
+          coursePath={<nav>Course path</nav>}
+        >
+          <main>My lesson</main>
+        </LearningStudioShell>,
+      );
+    expect(shell(true)).toMatch(/Course path.*My lesson/);
+    expect(shell(false)).not.toContain('Course path');
+    expect(shell(true, true)).not.toContain('Course path');
+    planState.isRunning = true;
+    expect(shell(true)).not.toContain('Course path');
+  });
+
   it('does not mount a nested library dialog or rail', () => {
     const html = renderShell(
       <LearningStudioShell problemFocused>

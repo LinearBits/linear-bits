@@ -29,6 +29,8 @@ The time estimate totals their known durations. A plus sign means some durations
 
 ## Courses and certifications
 
+The syllabus keeps the course and selected section visible while scrolling. In a focused Studio lesson, checkpoint, or problem, use the course or section link above the workspace to return to its syllabus.
+
 Course topics can be filtered by format and sorted by remaining study time. Start the first
 matching topic from the search results. In a syllabus, choose required work or due reviews
 and expand long chapters together.

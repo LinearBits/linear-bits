@@ -142,6 +142,15 @@ function renderSyllabus(
   return { onOpenCard, onBack, onSelectChapter };
 }
 
+it('keeps the selected section and a link to its course in the syllabus header', () => {
+  renderSyllabus({ chapterId: 'search' });
+  const nav = screen.getByRole('navigation', { name: 'Course location' });
+  expect(within(nav).getByRole('link', { name: 'Arrays' }).getAttribute('href')).toBe(
+    '/learn/map/arrays',
+  );
+  expect(within(nav).getByText('Searching').getAttribute('aria-current')).toBe('location');
+});
+
 it('finds lessons with slash and resets an empty search in place', () => {
   renderSyllabus();
   const input = screen.getByRole<HTMLInputElement>('searchbox');
