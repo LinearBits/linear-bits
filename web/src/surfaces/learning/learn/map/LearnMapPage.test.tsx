@@ -205,10 +205,10 @@ afterEach(() => {
 });
 
 describe('LearnMapPage routing', () => {
-  it('pops back to the atlas from a course entry restored by Forward or a remount', () => {
+  it('pops back to the atlas from a course entry restored by Forward or a remount', async () => {
     window.history.replaceState(null, '', '/learn/map');
     const page = render(<LearnMapPage />);
-    fireEvent.click(screen.getByTestId('reopen-course'));
+    fireEvent.click(await screen.findByTestId('reopen-course'));
     expect(location.pathname).toBe('/learn/map/graphs');
     const courseEntry = history.state;
     act(() => {

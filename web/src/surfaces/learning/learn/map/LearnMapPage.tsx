@@ -51,9 +51,10 @@ import {
 } from '@/surfaces/learning/learn/courses/coursesDashboardModel';
 import { CompassIcon } from 'lucide-react';
 import { WorkspacePageHeader } from '@linearbits/design';
-import { CourseAtlas } from './CourseAtlas';
 
 void ensureLearnStudioCssLoaded();
+
+const CourseAtlas = lazy(async () => ({ default: (await import('./CourseAtlas')).CourseAtlas }));
 
 const CourseTopicsPage = lazy(async () => ({
   default: (await import('@/surfaces/learning/learn/courses/CourseTopicsPage')).CourseTopicsPage,
@@ -503,17 +504,19 @@ export function LearnMapPage() {
           subtitle={atlasSubtitle}
         />
         <div className="min-h-0 flex-1 overflow-hidden">
-          <CourseAtlas
-            courses={catalog.courses}
-            inputs={inputs}
-            labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
-            onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
-            onOpenItem={onOpenItem}
-            onOpenProblem={(itemId, stage) =>
-              openProblem(itemId, { returnToLibrary: false, ...(stage ? { stage } : {}) })
-            }
-            onOpenLab={enterExperiments}
-          />
+          <Suspense fallback={<p role="status">Loading courses…</p>}>
+            <CourseAtlas
+              courses={catalog.courses}
+              inputs={inputs}
+              labs={import.meta.env.DEV && isExperimentsEnabled(runtime) ? labs : NO_LABS}
+              onOpenCourse={(id, targetChapter) => navigate(id, undefined, targetChapter)}
+              onOpenItem={onOpenItem}
+              onOpenProblem={(itemId, stage) =>
+                openProblem(itemId, { returnToLibrary: false, ...(stage ? { stage } : {}) })
+              }
+              onOpenLab={enterExperiments}
+            />
+          </Suspense>
         </div>
       </div>
     );
