@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useRef, useState } from 'react';
+import { countLabel } from '@/lib/utils/plural';
 import {
   ArrowRightIcon,
   BrainCircuitIcon,
@@ -410,7 +411,8 @@ export function MobileBrowse({
           <div className="mt-4 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span role="status" className="text-xs tabular-nums text-ink2">
-                {visibleTopics.length} topics · {visibleItems.length} lessons and problems
+                {countLabel(visibleTopics.length, 'topic')} ·{' '}
+                {countLabel(visibleItems.length, 'lesson or problem', 'lessons and problems')}
               </span>
               <button
                 tabIndex={0}

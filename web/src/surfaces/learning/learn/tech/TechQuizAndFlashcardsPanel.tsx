@@ -475,7 +475,7 @@ export function TechQuizAndFlashcardsPanel({
                     aria-keyshortcuts="1"
                     onClick={() => rateFlashcard('again')}
                   >
-                    Again <kbd>1</kbd>
+                    Again <kbd aria-hidden="true">1</kbd>
                   </button>
                   <button
                     tabIndex={0}
@@ -484,7 +484,7 @@ export function TechQuizAndFlashcardsPanel({
                     aria-keyshortcuts="2"
                     onClick={() => rateFlashcard('good')}
                   >
-                    Good <kbd>2</kbd>
+                    Good <kbd aria-hidden="true">2</kbd>
                   </button>
                   <button
                     tabIndex={0}
@@ -493,7 +493,7 @@ export function TechQuizAndFlashcardsPanel({
                     aria-keyshortcuts="3"
                     onClick={() => rateFlashcard('easy')}
                   >
-                    Mastered <kbd>3</kbd>
+                    Mastered <kbd aria-hidden="true">3</kbd>
                   </button>
                 </div>
               ) : null}
