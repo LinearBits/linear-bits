@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // TableAuditLogs is the canonical schema-qualified audit table name.

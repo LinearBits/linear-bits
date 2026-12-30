@@ -7,8 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/google/uuid"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 func TestMistakeJournalConcurrentEditsPreserveReviews(t *testing.T) {

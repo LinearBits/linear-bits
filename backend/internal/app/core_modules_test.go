@@ -1,12 +1,13 @@
 package app
 
 import (
-	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 	"net/http"
 	"reflect"
 	"strings"
 	"testing"
 	"unsafe"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/reminders"
 )
 
 var routeRegistrarType = reflect.TypeOf((*routeRegistrar)(nil)).Elem()

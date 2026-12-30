@@ -4,8 +4,9 @@ import (
 	"context"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // on is where a catalog read runs: the caller's batch or transaction, or the

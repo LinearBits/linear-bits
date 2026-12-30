@@ -7,10 +7,11 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
 	"github.com/LinearBits/linear-bits/shared/safe"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // BackendReporter keeps database writes and collector failures off request and log paths.

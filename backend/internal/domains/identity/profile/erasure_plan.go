@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // The identity domain's part of the account-data plan (internal/platform/

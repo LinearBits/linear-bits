@@ -9,8 +9,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/safe"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/shared/safe"
 )
 
 // Telemetry log rows (the Admin Integrations & Logging panel) are written off

@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 // maxUpstreamResponse bounds one provider response body.
@@ -239,13 +241,16 @@ func (c *Client) doStreamPost(ctx context.Context, url string, body []byte) (*ht
 	if err := c.allow(ctx); err != nil {
 		return nil, nil, err
 	}
-	// Derive a dedicated streaming client sharing the transport pool with an
-	// explicit ceiling well above route deadlines so arch invariants stay met.
-	const streamClientTimeout = 90 * time.Second
-	streamClient := &http.Client{
-		Timeout:       streamClientTimeout,
-		Transport:     c.http.Transport,
-		CheckRedirect: noRedirect,
+	// Reuse the pooled streaming client (already wrapped with egress) when set;
+	// fallback keeps test-constructed Clients working without double-wrapping.
+	streamClient := c.streamHTTP
+	if streamClient == nil {
+		streamClient = egress.NewClient(egress.Options{
+			Name:       "llm_stream",
+			Timeout:    streamClientTimeout,
+			NoRedirect: true,
+			Transport:  c.http.Transport,
+		})
 	}
 	// Retrying is safe here: no part of an answer has reached the caller yet.
 	var lastErr error

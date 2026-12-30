@@ -24,6 +24,7 @@ import (
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 
+	"github.com/LinearBits/linear-bits/shared/egress"
 	"github.com/LinearBits/linear-bits/shared/netguard"
 )
 
@@ -185,13 +186,12 @@ func newSafeS3HTTPClient(expectedHost string, allowPrivate bool) *http.Client {
 			return nil, errors.New("S3 endpoint resolves to a blocked address")
 		},
 	}
-	return &http.Client{
-		Transport: transport,
-		Timeout:   storageHTTPTimeout,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
+	return egress.NewClient(egress.Options{
+		Name:       "storage_s3",
+		Timeout:    storageHTTPTimeout,
+		NoRedirect: true,
+		Transport:  transport,
+	})
 }
 
 func hmacSHA256(key []byte, value string) []byte {

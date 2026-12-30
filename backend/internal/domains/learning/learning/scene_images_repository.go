@@ -12,8 +12,9 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/media/storage"
 )
 
 const (

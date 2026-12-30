@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import * as Y from 'yjs';
+import { createRelayLogger } from './logger.mjs';
 import { withTimeout } from './timeout.mjs';
 
 const ABSENT = 'absent';
@@ -76,7 +77,7 @@ export function createDocumentPersistence({
   queryTimeoutMs,
   maxDocumentBytes = Infinity,
   merge = mergeState,
-  log = console,
+  log = createRelayLogger(),
 }) {
   /** @type {Map<string, string>} */
   const observed = new Map();
@@ -101,9 +102,11 @@ export function createDocumentPersistence({
       if (unwritten) {
         const merged = data ? merge(data, unwritten) : unwritten;
         if (Number.isFinite(maxDocumentBytes) && merged.byteLength > maxDocumentBytes) {
-          log.warn(
-            `[hocuspocus] fetched merged document doc:${docLogTag(documentName)} (${merged.byteLength} bytes) exceeds ${maxDocumentBytes}`,
-          );
+          log.warn('fetched merged document exceeds ceiling', {
+            doc_tag: docLogTag(documentName),
+            bytes: merged.byteLength,
+            max_bytes: maxDocumentBytes,
+          });
         }
         return merged;
       }
@@ -229,7 +232,11 @@ export function createDocumentPersistence({
       const ms = Math.round(performance.now() - started);
       // Alert ops when row-lock merge + write gets expensive (multi-writer rooms).
       if (ms >= 250 || state.byteLength >= 1_048_576) {
-        log.warn(`[hocuspocus] persist doc:${docLogTag(documentName)}: ${state.byteLength} bytes in ${ms}ms`);
+        log.warn('slow or large document persist', {
+          doc_tag: docLogTag(documentName),
+          bytes: state.byteLength,
+          duration_ms: ms,
+        });
       }
     } catch (err) {
       releaseError = err;

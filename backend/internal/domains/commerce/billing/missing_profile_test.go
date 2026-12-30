@@ -10,9 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/jackc/pgx/v5"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 type snapshotErrStore struct {

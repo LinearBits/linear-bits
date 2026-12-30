@@ -1,13 +1,18 @@
 from __future__ import annotations
 
-import os
 from typing import Any
 
 import uvicorn
 from linearml_core.auth import is_production
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from linearml_voice.api import create_app
 from linearml_voice.config import VoiceSettings
+
+
+class _LogSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+    log_level: str = "info"
 
 
 def __getattr__(name: str) -> Any:
@@ -23,7 +28,7 @@ def run() -> None:
     uvicorn_kwargs: dict[str, Any] = {
         "host": settings.host,
         "port": settings.port,
-        "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+        "log_level": _LogSettings().log_level.lower(),
         "timeout_graceful_shutdown": 20,
     }
     if is_production(settings.environment):

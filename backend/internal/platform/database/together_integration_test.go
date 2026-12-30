@@ -8,9 +8,10 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
 )
 
 func TestTogetherRunsReadsInOrderInOneRoundTrip(t *testing.T) {

@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/career/voiceclone/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Store interface {

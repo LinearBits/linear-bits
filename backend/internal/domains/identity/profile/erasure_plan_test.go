@@ -12,10 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/db"
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/db"
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // These tests are the reason the erasure plan exists. The two hand-maintained

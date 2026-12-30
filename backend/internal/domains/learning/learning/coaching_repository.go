@@ -6,8 +6,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 const maxEducatorEvidencePerSource = 100

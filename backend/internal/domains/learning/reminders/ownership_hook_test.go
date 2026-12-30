@@ -5,11 +5,12 @@ package reminders
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/app/mailrecipients"
 	"github.com/LinearBits/linear-bits/internal/domains/learning/content"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // testOwners are the server's owner ports. internal/app owns them and imports

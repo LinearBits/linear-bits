@@ -6,9 +6,10 @@ import (
 	"sync"
 	"time"
 
+	"golang.org/x/time/rate"
+
 	"github.com/LinearBits/linear-bits/shared/clientip"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"golang.org/x/time/rate"
 )
 
 // Public profile lookups (single + bulk) share one per-IP bucket so an

@@ -7,9 +7,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/jackc/pgx/v5"
 )
 
 // Store abstracts persistence for handler unit testing.

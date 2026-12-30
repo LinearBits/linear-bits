@@ -7,8 +7,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // AdminAccountBillingSummary carries billing columns for one user in admin views.

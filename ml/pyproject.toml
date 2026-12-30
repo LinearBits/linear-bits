@@ -53,6 +53,8 @@ select = [
   "UP",
   "B",
   "SIM",
+  "C4",
+  "PTH",
   "RUF",
   "S108",
   "S110",
@@ -88,6 +90,7 @@ exclude_lines = [
 python_version = "3.12"
 ignore_missing_imports = true
 warn_unused_ignores = true
+warn_redundant_casts = true
 check_untyped_defs = true
 disallow_untyped_defs = false
 

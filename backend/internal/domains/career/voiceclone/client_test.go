@@ -58,7 +58,7 @@ func TestMLClientPostsAPIKeyHeader(t *testing.T) {
 
 func TestMLClientMapsUnavailableServiceToModelNotReady(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		http.Error(w, `{"ok":false,"error":"model not ready"}`, http.StatusServiceUnavailable)
+		http.Error(w, `{"error":{"code":"model_not_ready","message":"model not ready"}}`, http.StatusServiceUnavailable)
 	}))
 	defer server.Close()
 	_, err := newMLClient(server.URL, "", server.Client()).Dub(context.Background(), DubRequest{})

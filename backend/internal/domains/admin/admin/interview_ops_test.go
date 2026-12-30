@@ -7,8 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // captureQuery records the SQL a single-row read would run and finds nothing.

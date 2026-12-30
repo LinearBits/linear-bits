@@ -11,10 +11,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stripe/stripe-go/v82/form"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/stripe/stripe-go/v82/form"
 )
 
 // cancelIntentFake is portalCustomerStore plus the two optional seams.

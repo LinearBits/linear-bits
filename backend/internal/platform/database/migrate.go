@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/db"
 	"github.com/LinearBits/linear-bits/shared/migrate"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // MigrationStatus is the database's ledger compared with the embedded tree.

@@ -6,9 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // claimOwed claims each meter in a transaction of its own, so a claim never

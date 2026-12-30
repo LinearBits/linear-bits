@@ -100,10 +100,27 @@ func (t *roundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 	t.duration.Observe(time.Since(start).Seconds(), t.name)
 	class := "error"
 	if err == nil {
-		class = fmt.Sprintf("%dxx", resp.StatusCode/100)
+		class = statusClass(resp.StatusCode)
 	}
 	t.total.Inc(t.name, req.Method, class)
 	return resp, err
+}
+
+func statusClass(code int) string {
+	switch code / 100 {
+	case 1:
+		return "1xx"
+	case 2:
+		return "2xx"
+	case 3:
+		return "3xx"
+	case 4:
+		return "4xx"
+	case 5:
+		return "5xx"
+	default:
+		return fmt.Sprintf("%dxx", code/100)
+	}
 }
 
 // propagate returns req carrying the context's request id and trace id,

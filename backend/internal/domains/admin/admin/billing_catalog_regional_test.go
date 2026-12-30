@@ -6,9 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 )
 
 type planPriceLockTx struct {

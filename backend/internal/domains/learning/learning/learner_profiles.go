@@ -3,9 +3,10 @@ package learning
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // LearnerScore holds a learner's ranked XP and derived level.

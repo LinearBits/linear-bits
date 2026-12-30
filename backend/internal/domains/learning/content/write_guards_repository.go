@@ -5,9 +5,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/content/sqlcgen"
 )
 
 // foreignKeyViolation reports a write that named a parent row (courseId,

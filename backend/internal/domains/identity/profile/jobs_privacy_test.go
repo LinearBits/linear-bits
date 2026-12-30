@@ -9,8 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/shared/jobcontract"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/jobcontract"
 )
 
 func TestLegacyJobsPrivacyConfiguration(t *testing.T) {

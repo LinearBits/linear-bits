@@ -10,9 +10,10 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
-	"github.com/stripe/stripe-go/v82"
 )
 
 func (h *Handler) recordSupportAudit(r *http.Request, actor *identitykit.Profile, e SupportAuditEntry) {

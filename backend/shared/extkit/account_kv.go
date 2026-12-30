@@ -8,10 +8,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 )
 
 // AccountKVStore provides direct per-(profile_id, extension_id, key) access to

@@ -5,8 +5,9 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 var errPersonalRoomCodeExhausted = errors.New("collab: exhausted personal room code retries")

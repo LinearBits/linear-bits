@@ -1,8 +1,12 @@
 """Run deterministic News services and smoke checks."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from linearml_news.config import get_settings
 
@@ -16,6 +20,11 @@ _SMOKE_TEXTS = [
     "The outage left thousands of customers without power overnight.",
     "La croissance economique reste stable ce trimestre.",
 ]
+
+
+class _LogSettings(BaseSettings):
+    model_config = SettingsConfigDict(extra="ignore")
+    log_level: str = "info"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -34,7 +43,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "modules":
         for name in sorted(MODULES):
-            print(name)
+            sys.stdout.write(f"{name}\n")
         return 0
 
     if args.command == "smoke":
@@ -42,7 +51,7 @@ def main(argv: list[str] | None = None) -> int:
 
         vectors = embed.embed_texts(_SMOKE_TEXTS, engine="hash")
         results = sentiment.score_texts(_SMOKE_TEXTS, engine="hash")
-        print(
+        sys.stdout.write(
             json.dumps(
                 {
                     "embed": {
@@ -59,12 +68,11 @@ def main(argv: list[str] | None = None) -> int:
                 },
                 indent=2,
             )
+            + "\n"
         )
         return 0
 
     if args.command == "serve":
-        import os
-
         import uvicorn
         from linearml_core.auth import is_production
         from linearml_core.serving import UvicornOptions
@@ -74,7 +82,7 @@ def main(argv: list[str] | None = None) -> int:
         uvicorn_kwargs: UvicornOptions = {
             "host": args.host or settings.host,
             "port": args.port or settings.port,
-            "log_level": os.environ.get("LOG_LEVEL", "info").lower(),
+            "log_level": _LogSettings().log_level.lower(),
             "timeout_graceful_shutdown": 20,
         }
         if is_production(settings.environment):

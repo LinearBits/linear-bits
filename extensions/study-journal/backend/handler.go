@@ -15,10 +15,11 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
+
 	"github.com/LinearBits/linear-bits/shared/extcontract"
 	"github.com/LinearBits/linear-bits/shared/extkit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	sjmigrations "github.com/LinearBits/linear-extensions/modules/study-journal/backend/migrations"
 )
 
 const (

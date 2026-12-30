@@ -6,8 +6,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 
 	"github.com/LinearBits/linear-bits/internal/platform/domainevents"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"

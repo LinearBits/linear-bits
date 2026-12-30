@@ -116,11 +116,13 @@ def test_stub_health_manifest_clone_and_text_dub(tmp_path: Path) -> None:
         }
         method_error = client.post("/manifest")
         assert method_error.status_code == 405
-        assert method_error.json() == {"ok": False, "error": "Method Not Allowed"}
+        assert method_error.json() == {
+            "error": {"code": "method_not_allowed", "message": "Method Not Allowed"}
+        }
         assert method_error.headers["allow"] == "GET"
         missing = client.get("/missing")
         assert missing.status_code == 404
-        assert missing.json() == {"ok": False, "error": "Not Found"}
+        assert missing.json() == {"error": {"code": "not_found", "message": "Not Found"}}
         assert client.get("/models").json()[0]["id"] == "voice-stub"
 
         clone = _clone(client, tmp_path, sample)
@@ -169,8 +171,8 @@ def test_audio_mode_requires_text_and_matches_source_duration(tmp_path: Path) ->
             },
         )
         assert invalid.status_code == 422
-        assert invalid.json()["ok"] is False
-        assert "text" in invalid.json()["error"]
+        assert invalid.json()["error"]["code"] == "validation_error"
+        assert "text" in invalid.json()["error"]["message"]
 
         output = tmp_path / "jobs" / "audio-dub.wav"
         response = client.post(
@@ -212,14 +214,14 @@ def test_dub_validates_output_limits_collisions_and_provenance(tmp_path: Path) -
 
         wrong_suffix = client.post("/dub", json={**base, "output_path": str(tmp_path / "x.mp3")})
         assert wrong_suffix.status_code == 422
-        assert wrong_suffix.json()["error"] == "output_path must end in .wav"
+        assert wrong_suffix.json()["error"]["message"] == "output_path must end in .wav"
 
         artifact_collision = client.post(
             "/dub",
             json={**base, "output_path": clone["artifact_path"]},
         )
         assert artifact_collision.status_code == 422
-        assert "must not overwrite" in artifact_collision.json()["error"]
+        assert "must not overwrite" in artifact_collision.json()["error"]["message"]
 
         source_collision = client.post(
             "/dub",
@@ -231,16 +233,16 @@ def test_dub_validates_output_limits_collisions_and_provenance(tmp_path: Path) -
             },
         )
         assert source_collision.status_code == 422
-        assert "must not overwrite" in source_collision.json()["error"]
+        assert "must not overwrite" in source_collision.json()["error"]["message"]
 
         too_long = client.post("/dub", json={**base, "text": "x" * 13})
         assert too_long.status_code == 422
-        assert "12 character limit" in too_long.json()["error"]
+        assert "12 character limit" in too_long.json()["error"]["message"]
 
         Path(clone["artifact_path"]).write_text("tampered", encoding="utf-8")
         tampered = client.post("/dub", json=base)
         assert tampered.status_code == 422
-        assert tampered.json()["error"] == "voice artifact failed its integrity check"
+        assert tampered.json()["error"]["message"] == "voice artifact failed its integrity check"
 
 
 def test_clone_io_failure_uses_error_envelope(tmp_path: Path) -> None:
@@ -259,7 +261,7 @@ def test_clone_io_failure_uses_error_envelope(tmp_path: Path) -> None:
         )
 
     assert response.status_code == 500
-    assert response.json() == {"ok": False, "error": "voice clone failed"}
+    assert response.json() == {"error": {"code": "service_error", "message": "voice clone failed"}}
 
 
 def test_failed_voice_profile_refresh_preserves_published_artifact(tmp_path: Path) -> None:
@@ -372,7 +374,7 @@ def test_clone_validates_duration_and_root_containment(tmp_path: Path) -> None:
             },
         )
         assert short_response.status_code == 422
-        assert "6-30 seconds" in short_response.json()["error"]
+        assert "6-30 seconds" in short_response.json()["error"]["message"]
 
         outside_response = client.post(
             "/clone",
@@ -383,7 +385,7 @@ def test_clone_validates_duration_and_root_containment(tmp_path: Path) -> None:
             },
         )
         assert outside_response.status_code == 422
-        assert "outside VOICE_ML_DATA_DIR" in outside_response.json()["error"]
+        assert "outside VOICE_ML_DATA_DIR" in outside_response.json()["error"]["message"]
     outside.unlink()
 
 
@@ -408,7 +410,9 @@ def test_unready_model_returns_503_without_running_operation(tmp_path: Path) -> 
             },
         )
         assert response.status_code == 503
-        assert response.json() == {"ok": False, "error": "model not ready"}
+        assert response.json() == {
+            "error": {"code": "model_not_ready", "message": "model not ready"}
+        }
 
 
 @pytest.mark.skipif(
@@ -491,7 +495,7 @@ def test_dub_rejects_existing_file_artifact_dir_output_escape_and_long_source(
         # Existing file must not be overwritten.
         overwrite = client.post("/dub", json={**base, "output_path": str(existing_out)})
         assert overwrite.status_code == 422
-        assert "must not overwrite" in overwrite.json()["error"]
+        assert "must not overwrite" in overwrite.json()["error"]["message"]
         assert existing_out.read_bytes() == b"keep-me"
 
         # Writing outside configured output_root must be rejected.
@@ -509,7 +513,7 @@ def test_dub_rejects_existing_file_artifact_dir_output_escape_and_long_source(
                 json={**base, "output_path": str(artifact_path.parent / "injected.wav")},
             )
             assert in_artifact.status_code == 422
-            assert "artifact directory" in in_artifact.json()["error"]
+            assert "artifact directory" in in_artifact.json()["error"]["message"]
 
             too_long_source = open_client.post(
                 "/dub",
@@ -521,7 +525,7 @@ def test_dub_rejects_existing_file_artifact_dir_output_escape_and_long_source(
                 },
             )
             assert too_long_source.status_code == 422
-            assert "at most 2 seconds" in too_long_source.json()["error"]
+            assert "at most 2 seconds" in too_long_source.json()["error"]["message"]
 
 
 def test_clone_and_dub_return_504_on_inference_timeout(tmp_path: Path) -> None:
@@ -557,7 +561,9 @@ def test_clone_and_dub_return_504_on_inference_timeout(tmp_path: Path) -> None:
             )
             assert started.wait(timeout=2)
             assert response.status_code == 504
-            assert response.json() == {"ok": False, "error": "voice dub timed out"}
+            assert response.json() == {
+                "error": {"code": "request_timeout", "message": "voice dub timed out"}
+            }
         finally:
             release.set()
 

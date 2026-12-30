@@ -11,9 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
-	"github.com/alexedwards/scs/v2"
 )
 
 func closeTestSessionManager(sm *scs.SessionManager, db *sql.DB) {

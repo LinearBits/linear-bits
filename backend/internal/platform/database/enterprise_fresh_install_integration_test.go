@@ -5,9 +5,10 @@ import (
 	"os"
 	"testing"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/internal/platform/database/dbtest"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func scratchDatabase(t *testing.T, prefix string) *pgxpool.Pool {

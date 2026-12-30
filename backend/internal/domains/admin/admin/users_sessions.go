@@ -8,10 +8,11 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/alexedwards/scs/v2"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/alexedwards/scs/v2"
 )
 
 // sessionLifetime mirrors the absolute lifetime auth's session manager sets

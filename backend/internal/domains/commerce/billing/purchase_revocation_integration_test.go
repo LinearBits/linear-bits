@@ -8,10 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 // seedRefundableOffer adds a one-time offer that credits two private meters.

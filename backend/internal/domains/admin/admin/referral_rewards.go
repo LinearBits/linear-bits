@@ -8,9 +8,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/mail"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/mail"
 )
 
 // The referrer's half of "give a week, get a week".

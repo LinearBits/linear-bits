@@ -6,8 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/shared/metrics"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/shared/metrics"
 )
 
 func TestMetricsQueryTracerRecordsOutcomeAndLatency(t *testing.T) {

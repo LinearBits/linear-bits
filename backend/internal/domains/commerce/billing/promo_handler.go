@@ -8,10 +8,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httproute"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/stripe/stripe-go/v82"
 )
 
 func (h *Handler) registerPromoRoutes(mux httproute.Router) {

@@ -15,9 +15,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/clientip"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // Canonical audit action verbs shared across admin domains.

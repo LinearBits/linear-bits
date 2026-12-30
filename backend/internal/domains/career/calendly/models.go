@@ -3,9 +3,10 @@ package calendly
 import (
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/domains/career/calendly/sqlcgen"
 	"github.com/LinearBits/linear-bits/internal/platform/database"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 // EventType is a shareable booking link with its own duration, buffers, and

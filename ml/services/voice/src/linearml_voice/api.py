@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import shutil
 import tempfile
+import threading
 import time
 import uuid
 from collections.abc import AsyncIterator
@@ -15,6 +16,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from linearml_core.auth import is_production, make_api_key_dependency
 from linearml_core.contracts import ServiceEndpoint, ServiceManifest
+from linearml_core.errors import error_body
 from linearml_core.predict_workers import PredictWorkers
 from linearml_core.serving import create_service_app
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -47,6 +49,8 @@ def _sweep_stale_temp_dirs(root: Path, *, max_age_seconds: int) -> None:
                 if resolved.stat().st_mtime > cutoff:
                     continue
                 shutil.rmtree(resolved)
+            except FileNotFoundError:
+                continue
             except (OSError, ValueError):
                 log.warning("could not remove stale voice temporary directory", exc_info=True)
     except OSError:
@@ -138,10 +142,14 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         resolved.data_root.mkdir(parents=True, exist_ok=True)
-        _sweep_stale_temp_dirs(
-            resolved.data_root,
-            max_age_seconds=resolved.temp_max_age_seconds,
+        sweeper = threading.Thread(
+            target=_sweep_stale_temp_dirs,
+            args=(resolved.data_root,),
+            kwargs={"max_age_seconds": resolved.temp_max_age_seconds},
+            name="voice-temp-sweep",
+            daemon=True,
         )
+        sweeper.start()
         if fixture_enabled and backend.mode == "stub":
             backend.load()
         try:
@@ -188,24 +196,46 @@ def create_app(
 
     @app.exception_handler(VoiceServiceError)
     async def voice_error_handler(_: Request, error: VoiceServiceError) -> JSONResponse:
+        code = (
+            "model_not_ready"
+            if error.status_code == 503
+            else "request_timeout"
+            if error.status_code == 504
+            else "service_error"
+            if error.status_code >= 500
+            else "validation_error"
+            if error.status_code == 422
+            else "gone"
+            if error.status_code == 410
+            else "request_error"
+        )
         return JSONResponse(
             status_code=error.status_code,
-            content={"ok": False, "error": error.message},
+            content=error_body(code, error.message),
         )
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(_: Request, error: RequestValidationError) -> JSONResponse:
         return JSONResponse(
             status_code=422,
-            content={"ok": False, "error": _validation_message(error)},
+            content=error_body("validation_error", _validation_message(error)),
         )
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error_handler(_: Request, error: StarletteHTTPException) -> JSONResponse:
         message = error.detail if isinstance(error.detail, str) else "request failed"
+        code = {
+            401: "unauthorized",
+            403: "forbidden",
+            404: "not_found",
+            405: "method_not_allowed",
+            413: "request_too_large",
+            422: "validation_error",
+            503: "service_unavailable",
+        }.get(error.status_code, "http_error")
         return JSONResponse(
             status_code=error.status_code,
-            content={"ok": False, "error": message},
+            content=error_body(code, message),
             headers=error.headers,
         )
 
@@ -217,7 +247,7 @@ def create_app(
         )
         return JSONResponse(
             status_code=500,
-            content={"ok": False, "error": "internal server error"},
+            content=error_body("internal_error", "internal server error"),
         )
 
     @app.get("/models", dependencies=[Depends(require_api_key)])

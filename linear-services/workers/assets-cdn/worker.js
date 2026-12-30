@@ -10,12 +10,33 @@ const CATALOG_PREFIX = 'catalog/';
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const PORTRAIT_KEY = /^catalog\/pattern-verse\/(?:city-cast\/portraits|characters)\/[^/]+\.webp$/;
 const PORTRAIT_WIDTHS = new Set([512, 768]);
+const REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,128}$/;
+
+function resolveRequestId(request) {
+  const incoming = (request.headers.get('X-Request-ID') || '').trim();
+  if (REQUEST_ID_RE.test(incoming)) return incoming;
+  return crypto.randomUUID().replaceAll('-', '').slice(0, 24);
+}
+
+function withResponseMeta(response, requestId) {
+  const headers = new Headers(response.headers);
+  headers.set('X-Request-ID', requestId);
+  if (!headers.has('Cross-Origin-Resource-Policy')) {
+    headers.set('Cross-Origin-Resource-Policy', 'cross-origin');
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+}
 
 function corsHeaders() {
   return {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Methods': 'GET, HEAD, OPTIONS',
     'Access-Control-Max-Age': '86400',
+    'Cross-Origin-Resource-Policy': 'cross-origin',
   };
 }
 
@@ -200,32 +221,34 @@ export default {
    * @param {{ waitUntil?: (promise: Promise<unknown>) => void }} [ctx]
    */
   async fetch(request, env, ctx) {
+    const requestId = resolveRequestId(request);
+    const finish = (response) => withResponseMeta(response, requestId);
     const url = new URL(request.url);
 
     if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: corsHeaders() });
+      return finish(new Response(null, { status: 204, headers: corsHeaders() }));
     }
 
     if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return new Response('Method Not Allowed', {
+      return finish(new Response('Method Not Allowed', {
         status: 405,
         headers: { Allow: 'GET, HEAD, OPTIONS', ...corsHeaders() },
-      });
+      }));
     }
 
     if (url.pathname === '/health' || url.pathname === '/healthz') {
-      return new Response(JSON.stringify({ ok: true, service: 'assets-cdn' }), {
+      return finish(new Response(JSON.stringify({ ok: true, service: 'assets-cdn' }), {
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': 'no-store',
           ...corsHeaders(),
         },
-      });
+      }));
     }
 
     const key = objectKeyFromPath(url.pathname);
     if (!key) {
-      return new Response('Not Found', { status: 404, headers: corsHeaders() });
+      return finish(new Response('Not Found', { status: 404, headers: corsHeaders() }));
     }
 
     const ifNoneMatch = request.headers.get('If-None-Match');
@@ -240,43 +263,43 @@ export default {
     if (cached) {
       if (etagMatches(ifNoneMatch, cached.headers.get('ETag'))) {
         discardBody(cached);
-        return notModified(cached.headers);
+        return finish(notModified(cached.headers));
       }
       if (request.method === 'HEAD') {
         discardBody(cached);
-        return new Response(null, { status: 200, headers: cached.headers });
+        return finish(new Response(null, { status: 200, headers: cached.headers }));
       }
-      if (!range || !ifRangeAllows(ifRange, cached.headers.get('ETag'))) return cached;
+      if (!range || !ifRangeAllows(ifRange, cached.headers.get('ETag'))) return finish(cached);
 
       discardBody(cached);
       const size = cached.headers.get('Content-Length');
       if (size !== null) {
         const total = Number(size);
         const span = resolveRange(range, total);
-        if (!span) return unsatisfiableRange(total);
+        if (!span) return finish(unsatisfiableRange(total));
         // Cloudflare can slice a cached full object without reading it from R2.
         const end = span.offset + span.length - 1;
         const partial = await matchCache(
           cache,
           new Request(cacheKey, { headers: { Range: `bytes=${span.offset}-${end}` } }),
         );
-        if (partial?.status === 206) return partial;
+        if (partial?.status === 206) return finish(partial);
         discardBody(partial);
       }
     }
 
     if (request.method === 'HEAD') {
       const object = await env.ASSETS.head(key);
-      if (!object) return new Response('Not Found', { status: 404, headers: corsHeaders() });
+      if (!object) return finish(new Response('Not Found', { status: 404, headers: corsHeaders() }));
       const headers = objectHeaders(key, object);
       if (width) {
         headers.delete('Content-Length');
         headers.delete('ETag');
         headers.delete('Accept-Ranges');
-        return new Response(null, { status: 200, headers });
+        return finish(new Response(null, { status: 200, headers }));
       }
-      if (etagMatches(ifNoneMatch, object.httpEtag)) return notModified(headers);
-      return new Response(null, { status: 200, headers });
+      if (etagMatches(ifNoneMatch, object.httpEtag)) return finish(notModified(headers));
+      return finish(new Response(null, { status: 200, headers }));
     }
 
     // A <video> element asks for byte ranges, and Safari will not play a source
@@ -286,12 +309,12 @@ export default {
       // The size decides whether the range can be satisfied, and the tag
       // whether an If-Range still describes this object.
       const meta = await env.ASSETS.head(key);
-      if (!meta) return new Response('Not Found', { status: 404, headers: corsHeaders() });
+      if (!meta) return finish(new Response('Not Found', { status: 404, headers: corsHeaders() }));
       if (ifRangeAllows(ifRange, meta.httpEtag)) {
         const partial = await rangeResponse(env, key, range, meta, ifNoneMatch);
         // null: the object changed between the two reads. Fall through and
         // serve whatever is there now, whole.
-        if (partial) return partial;
+        if (partial) return finish(partial);
       }
     }
 
@@ -304,10 +327,10 @@ export default {
       !width && ifNoneMatch ? { onlyIf: new Headers({ 'If-None-Match': ifNoneMatch }) } : undefined,
     );
     if (!object) {
-      return new Response('Not Found', { status: 404, headers: corsHeaders() });
+      return finish(new Response('Not Found', { status: 404, headers: corsHeaders() }));
     }
     const headers = objectHeaders(key, object);
-    if (!('body' in object) || !object.body) return notModified(headers);
+    if (!('body' in object) || !object.body) return finish(notModified(headers));
 
     if (width) {
       try {
@@ -325,20 +348,28 @@ export default {
           throw new Error(`Image transform failed: ${resized.status}`);
         }
         await saveCache(cache, cacheKey, resized, ctx);
-        return resized;
-      } catch {
+        return finish(resized);
+      } catch (err) {
+        console.warn(JSON.stringify({
+          ts: new Date().toISOString(),
+          level: 'warn',
+          service: 'assets-cdn',
+          request_id: requestId,
+          msg: 'image transform unavailable; serving original object',
+          error: err instanceof Error ? err.message : String(err),
+        }));
         // Keep the cast usable when image transforms are temporarily unavailable.
         discardBody(object);
         const original = await env.ASSETS.get(key);
-        if (!original?.body) return new Response('Not Found', { status: 404, headers: corsHeaders() });
+        if (!original?.body) return finish(new Response('Not Found', { status: 404, headers: corsHeaders() }));
         const fallbackHeaders = objectHeaders(key, original);
         fallbackHeaders.set('Cache-Control', 'no-store');
-        return new Response(original.body, { status: 200, headers: fallbackHeaders });
+        return finish(new Response(original.body, { status: 200, headers: fallbackHeaders }));
       }
     }
 
     const response = new Response(object.body, { status: 200, headers });
     await saveCache(cache, cacheKey, response, ctx);
-    return response;
+    return finish(response);
   },
 };

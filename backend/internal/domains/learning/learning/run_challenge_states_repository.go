@@ -6,8 +6,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // learning_run_challenge_states (migration 20261215060935): the source a

@@ -11,8 +11,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/alexedwards/scs/v2"
+
+	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 )
 
 // signupRecorder creates the account it is asked for and remembers the name.

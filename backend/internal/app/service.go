@@ -123,24 +123,24 @@ type Service struct {
 	referralRewards *admin.ReferralRewardWorker
 	dripUnsubscribe *reminders.DripUnsubscribeHandler
 
-	stopBackground  context.CancelFunc
-	backgroundCtx   context.Context
-	callbacks       *callbackGroup
-	workers         sync.WaitGroup
-	catalogWG       *sync.WaitGroup
-	telemetryUnwind func()
-	healthMu        sync.Mutex
-	healthInFlight  map[int]bool
-	modules         []Module
-	moduleGates     map[string]func(context.Context) bool
-	routes          *httproute.Registry
-	skippedModules  []skippedModule
+	stopBackground   context.CancelFunc
+	backgroundCtx    context.Context
+	callbacks        *callbackGroup
+	workers          sync.WaitGroup
+	catalogWG        *sync.WaitGroup
+	telemetryUnwind  func()
+	healthMu         sync.Mutex
+	healthInFlight   map[int]bool
+	modules          []Module
+	moduleGates      map[string]func(context.Context) bool
+	routes           *httproute.Registry
+	skippedModules   []skippedModule
 	events           *domainevents.Bus
 	eventOutbox      *domainevents.Outbox
 	eventOutboxStore *outboxpg.Store
-	extStorage      *extstorage.Handler
-	roomHub         *lateRoomHub
-	adminInspectors *lateAdminInspectors
+	extStorage       *extstorage.Handler
+	roomHub          *lateRoomHub
+	adminInspectors  *lateAdminInspectors
 }
 
 // WorkerDrainTimeout bounds how long Close waits for background workers to
@@ -472,18 +472,18 @@ func Open(ctx context.Context, cfg config.Config, opts ...OpenOption) (*Service,
 		referralRewards: engageBundle.referralRewardWorker,
 		dripUnsubscribe: engageBundle.dripUnsubscribeHandler,
 
-		stopBackground:  stopBackground,
-		backgroundCtx:   backgroundCtx,
-		callbacks:       callbacks,
+		stopBackground:   stopBackground,
+		backgroundCtx:    backgroundCtx,
+		callbacks:        callbacks,
 		events:           events,
 		eventOutbox:      eventOutbox,
 		eventOutboxStore: eventOutboxStore,
-		catalogWG:       identity.catalogWG,
-		extStorage:      extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
-		roomHub:         lateHub,
-		adminInspectors: adminInspectors,
-		telemetryUnwind: engageBundle.unwind,
-		healthInFlight:  map[int]bool{},
+		catalogWG:        identity.catalogWG,
+		extStorage:       extstorage.NewHandler(extstorage.NewRepository(db), identity.authSvc),
+		roomHub:          lateHub,
+		adminInspectors:  adminInspectors,
+		telemetryUnwind:  engageBundle.unwind,
+		healthInFlight:   map[int]bool{},
 	}
 
 	builtModules, err := buildModules(ModuleDeps{

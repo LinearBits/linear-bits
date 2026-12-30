@@ -6,8 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/realtime/ws"
 	"github.com/coder/websocket"
+
+	"github.com/LinearBits/linear-bits/realtime/ws"
 )
 
 // dialRealPeer performs a real RFC 6455 handshake using the actual

@@ -3,8 +3,9 @@ package app
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/learning"
 )
 
 type courseProgressMigratorAdapter struct{}

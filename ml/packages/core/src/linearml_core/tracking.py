@@ -20,12 +20,13 @@ local artifact directory, then registers that run as a version of a named model
 from __future__ import annotations
 
 import logging
-import os
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from linearml_core.config import get_settings
 
@@ -37,12 +38,18 @@ _INIT_LOCK = threading.Lock()
 CHAMPION_ALIAS = "champion"
 
 
+class _TrackingSettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="LINEAR_ML_MLFLOW_", extra="ignore")
+    tracking_uri: str = "http://localhost:5001"
+    experiment: str = "linear-ml"
+
+
 def _tracking_uri() -> str:
-    return os.getenv("LINEAR_ML_MLFLOW_TRACKING_URI", "http://localhost:5001")
+    return _TrackingSettings().tracking_uri
 
 
 def _experiment() -> str:
-    return os.getenv("LINEAR_ML_MLFLOW_EXPERIMENT", "linear-ml")
+    return _TrackingSettings().experiment
 
 
 def _scalarize(d: dict[str, Any]) -> dict[str, Any]:

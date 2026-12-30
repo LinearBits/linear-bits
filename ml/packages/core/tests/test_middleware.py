@@ -24,7 +24,7 @@ def test_request_id_middleware_sanitizes_untrusted_values() -> None:
         assert valid.headers["X-Request-Id"] == "req-123.abc_9"
         assert valid.json()["request_id"] == "req-123.abc_9"
 
-        for bad in ["bad value with spaces", "x" * 65, "../evil"]:
+        for bad in ["bad value with spaces", "x" * 129, "../evil"]:
             resp = client.get("/echo", headers={"X-Request-Id": bad})
             assert resp.status_code == 200
             assigned = resp.headers["X-Request-Id"]

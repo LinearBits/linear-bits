@@ -7,9 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	resumeopenai "github.com/LinearBits/linear-bits/shared/llm"
-	"github.com/jackc/pgx/v5"
 )
 
 // AICoachThread is a persisted conversational AI Coach thread.

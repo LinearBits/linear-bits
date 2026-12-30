@@ -9,10 +9,11 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
+
 	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
-	"github.com/jackc/pgx/v5/pgconn"
 )
 
 const (

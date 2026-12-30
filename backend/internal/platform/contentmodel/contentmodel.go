@@ -4,8 +4,9 @@ package contentmodel
 
 import (
 	"encoding/json"
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"time"
+
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 // ContentItem is a catalog spine entry (problem / reading / quiz placement).

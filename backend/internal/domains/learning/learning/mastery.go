@@ -6,8 +6,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/httputil"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 // MLMasteryPolicyVersion identifies the mastery estimation policy.

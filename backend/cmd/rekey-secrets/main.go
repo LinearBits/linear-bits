@@ -10,10 +10,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/LinearBits/linear-bits/internal/domains/admin/maintenance/secretrekey"
 	appconfig "github.com/LinearBits/linear-bits/internal/platform/config"
 	sharedcrypto "github.com/LinearBits/linear-bits/shared/crypto"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 const advisoryLockKey int64 = 0x4c42534b4559524f

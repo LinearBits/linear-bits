@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import importlib
 import logging
-import os
 import time
 from collections.abc import AsyncIterator
 from contextlib import AsyncExitStack, asynccontextmanager
@@ -15,6 +14,7 @@ from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from linearml_core.config import resolve_environment
 from linearml_core.serving import create_service_app
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from linearml_gateway import __version__
 
@@ -39,11 +39,14 @@ def _effective_environment() -> str:
     return resolve_environment()
 
 
+class _GatewaySettings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="LINEAR_ML_GATEWAY_", extra="ignore")
+    services: str = "pad,resume"
+
+
 def create_app() -> FastAPI:
     service_names = [
-        name.strip()
-        for name in os.environ.get("LINEAR_ML_GATEWAY_SERVICES", "pad,resume").split(",")
-        if name.strip()
+        name.strip() for name in _GatewaySettings().services.split(",") if name.strip()
     ]
     if (
         not service_names

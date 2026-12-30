@@ -148,17 +148,32 @@ func (c *MLClient) post(ctx context.Context, path string, payload, out any) erro
 
 func decodeServiceError(status int, raw []byte) error {
 	var envelope struct {
-		Error  string `json:"error"`
-		Detail any    `json:"detail"`
+		Error  json.RawMessage `json:"error"`
+		Detail any             `json:"detail"`
 	}
 	_ = json.Unmarshal(raw, &envelope)
-	message := strings.TrimSpace(envelope.Error)
+	message := ""
+	if len(envelope.Error) > 0 {
+		var nested struct {
+			Message string `json:"message"`
+		}
+		if json.Unmarshal(envelope.Error, &nested) == nil && strings.TrimSpace(nested.Message) != "" {
+			message = strings.TrimSpace(nested.Message)
+		} else {
+			var str string
+			if json.Unmarshal(envelope.Error, &str) == nil {
+				message = strings.TrimSpace(str)
+			}
+		}
+	}
 	if message == "" {
 		switch detail := envelope.Detail.(type) {
 		case string:
 			message = strings.TrimSpace(detail)
 		case map[string]any:
 			if value, ok := detail["error"].(string); ok {
+				message = strings.TrimSpace(value)
+			} else if value, ok := detail["message"].(string); ok {
 				message = strings.TrimSpace(value)
 			}
 		}

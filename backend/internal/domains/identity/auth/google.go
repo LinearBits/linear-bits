@@ -18,10 +18,12 @@ import (
 	"time"
 	"unicode"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"golang.org/x/oauth2"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/shared/egress"
 )
 
 const googleIssuer = "https://accounts.google.com"
@@ -59,6 +61,12 @@ type googleOIDCProvider struct {
 	loadVerifier func(context.Context) (*oidc.IDTokenVerifier, error)
 }
 
+var googleHTTPClient = egress.NewClient(egress.Options{
+	Name:       "oauth_google",
+	Timeout:    12 * time.Second,
+	NoRedirect: true,
+})
+
 func newGoogleProviderFromEnv() (GoogleProvider, *oauthStateCipher) {
 	oauth := config.LoadOAuth()
 	clientID, clientSecret, explicitRedirect := oauth.GoogleClientID, oauth.GoogleClientSecret, oauth.GoogleRedirectURL
@@ -71,14 +79,8 @@ func newGoogleProviderFromEnv() (GoogleProvider, *oauthStateCipher) {
 		}
 		return nil, nil
 	}
-	client := &http.Client{
-		Timeout: 12 * time.Second,
-		CheckRedirect: func(_ *http.Request, _ []*http.Request) error {
-			return http.ErrUseLastResponse
-		},
-	}
 	provider := &googleOIDCProvider{
-		clientID: clientID, redirectURL: redirectURL, httpClient: client,
+		clientID: clientID, redirectURL: redirectURL, httpClient: googleHTTPClient,
 		oauth: oauth2.Config{
 			ClientID: clientID, ClientSecret: clientSecret, RedirectURL: redirectURL,
 			//nolint:gosec // G101: public Google OAuth endpoints, not credentials.

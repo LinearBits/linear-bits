@@ -9,8 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/shared/migrate"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/shared/migrate"
 )
 
 // TestMigrateRefusesAnotherTreesLedger moves the real ledger aside, stands in

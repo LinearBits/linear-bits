@@ -10,8 +10,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/stripe/stripe-go/v82"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 // adminResyncRequest optionally names the Stripe object to pull when the

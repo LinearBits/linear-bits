@@ -6,9 +6,10 @@ import (
 	"errors"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills/sqlcgen"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/domains/learning/techskills/sqlcgen"
 )
 
 type setID = pgtype.UUID

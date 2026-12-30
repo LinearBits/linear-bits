@@ -10,11 +10,12 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/stripe/stripe-go/v82"
+
 	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/textutil"
-	"github.com/stripe/stripe-go/v82"
 )
 
 func (h *Handler) createOfferCheckoutSession(r *http.Request, p *identitykit.Profile, offerID string, quantity int, successURL, cancelURL string) (string, string, error) {

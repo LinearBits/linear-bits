@@ -5,8 +5,9 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // AdminQueryer is satisfied by *pgxpool.Pool and pgx.Tx.

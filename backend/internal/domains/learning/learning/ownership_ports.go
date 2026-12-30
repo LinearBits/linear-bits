@@ -5,8 +5,9 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // ProblemEvidenceRow holds the strict issuance-gate subset from problem_progress.

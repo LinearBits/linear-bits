@@ -10,8 +10,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // The cap has to hold in the database, where concurrent requests meet: a count

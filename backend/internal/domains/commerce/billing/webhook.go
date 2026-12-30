@@ -13,10 +13,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/LinearBits/linear-bits/shared/telemetry"
 	"github.com/stripe/stripe-go/v82"
 	"github.com/stripe/stripe-go/v82/webhook"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
+	"github.com/LinearBits/linear-bits/shared/telemetry"
 )
 
 // detachedWriteTimeout bounds a write that must land after the request that

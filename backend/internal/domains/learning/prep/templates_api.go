@@ -9,8 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/shared/httputil"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/shared/httputil"
 )
 
 // PlanTemplate is one curated starter plan served at /api/prep-plans/templates.

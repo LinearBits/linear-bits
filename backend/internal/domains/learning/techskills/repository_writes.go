@@ -7,8 +7,9 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 const techSkillsSeedName = "tech_skills"

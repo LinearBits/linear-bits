@@ -3,19 +3,13 @@
 import re
 import uuid
 from collections.abc import Callable
-from contextlib import suppress
 from typing import Any
 
 from linearml_core.errors import error_detail
 from linearml_core.logging import bind_request_id, reset_request_id
 
-try:
-    import structlog as _structlog
-except ImportError:  # pragma: no cover - optional dependency
-    _structlog = None
-
 DEFAULT_MAX_REQUEST_BYTES = 1 * 1024 * 1024
-_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
+_REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
 class _BodyTooLarge(BaseException):
@@ -31,8 +25,7 @@ class RequestIdMiddleware:
     """Attach ``X-Request-Id`` to every request/response and logging context.
 
     Implemented as pure ASGI middleware (avoiding Starlette's BaseHTTPMiddleware
-    per-request anyio task-group overhead) and resolving optional ``structlog``
-    once at import time instead of twice per request.
+    per-request anyio task-group overhead).
     """
 
     def __init__(self, app: Any) -> None:
@@ -56,9 +49,6 @@ class RequestIdMiddleware:
         state = scope.setdefault("state", {})
         state["request_id"] = request_id
         token = bind_request_id(request_id)
-        if _structlog is not None:
-            with suppress(Exception):
-                _structlog.contextvars.bind_contextvars(request_id=request_id)
 
         request_id_bytes = request_id.encode("latin-1")
 
@@ -74,9 +64,6 @@ class RequestIdMiddleware:
             await self.app(scope, receive, send_with_request_id)
         finally:
             reset_request_id(token)
-            if _structlog is not None:
-                with suppress(Exception):
-                    _structlog.contextvars.unbind_contextvars("request_id")
 
 
 class BodySizeLimitMiddleware:

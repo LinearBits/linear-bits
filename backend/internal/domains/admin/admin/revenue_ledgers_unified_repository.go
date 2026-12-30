@@ -3,9 +3,10 @@ package admin
 import (
 	"context"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/shared/erpcontract"
-	"github.com/jackc/pgx/v5"
 )
 
 func (h *Handler) queryPadRevenueLedger(

@@ -10,8 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/config"
 	stripewebhook "github.com/stripe/stripe-go/v82/webhook"
+
+	"github.com/LinearBits/linear-bits/internal/platform/config"
 )
 
 type webhookClaimStore struct {

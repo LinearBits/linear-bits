@@ -43,7 +43,9 @@ func TestCounterAndHistogramRenderPrometheusText(t *testing.T) {
 func TestRegisteringTwiceReturnsTheSameMetric(t *testing.T) {
 	t.Parallel()
 	r := NewRegistry()
-	if r.Counter("x_total", "x", "a") != r.Counter("x_total", "x", "a") {
+	first := r.Counter("x_total", "x", "a")
+	second := r.Counter("x_total", "x", "a")
+	if first != second {
 		t.Fatal("second registration made a new counter")
 	}
 	defer func() {

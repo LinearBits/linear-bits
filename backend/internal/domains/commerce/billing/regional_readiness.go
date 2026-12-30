@@ -11,10 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
-	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 	"github.com/stripe/stripe-go/v82"
 	"golang.org/x/sync/singleflight"
+
+	"github.com/LinearBits/linear-bits/internal/platform/billingkit"
+	"github.com/LinearBits/linear-bits/internal/platform/entitlementkit"
 )
 
 type RegionalPriceCandidate = billingkit.RegionalPriceCandidate

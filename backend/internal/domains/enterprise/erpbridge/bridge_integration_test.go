@@ -19,6 +19,8 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	erp "github.com/LinearBits/linear-erp/erp"
+
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/billing"
 	"github.com/LinearBits/linear-bits/internal/domains/commerce/entitlement"
 	"github.com/LinearBits/linear-bits/internal/domains/identity/profile"
@@ -29,7 +31,6 @@ import (
 	"github.com/LinearBits/linear-bits/internal/platform/featureflags"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	erpcontract "github.com/LinearBits/linear-bits/shared/erpcontract"
-	erp "github.com/LinearBits/linear-erp/erp"
 )
 
 // These tests run the bridge against the embedded ERP on TEST_DATABASE_URL: a

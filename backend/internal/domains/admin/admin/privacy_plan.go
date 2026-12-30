@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 	"github.com/jackc/pgx/v5/pgconn"
+
+	"github.com/LinearBits/linear-bits/internal/platform/privacy"
 )
 
 // PrivacyPlan declares erasure and export rules for the account-data tables

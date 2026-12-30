@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	_ "golang.org/x/image/webp" // registers the WebP header decoder for image.DecodeConfig
 	"image"
 	_ "image/jpeg" // registers the JPEG header decoder for image.DecodeConfig
 	_ "image/png"  // registers the PNG header decoder for image.DecodeConfig
@@ -20,6 +19,8 @@ import (
 	"time"
 	"unicode"
 	"unicode/utf8"
+
+	_ "golang.org/x/image/webp" // registers the WebP header decoder for image.DecodeConfig
 
 	"github.com/LinearBits/linear-bits/shared/httputil"
 )

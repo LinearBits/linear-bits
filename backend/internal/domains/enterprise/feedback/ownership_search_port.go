@@ -3,8 +3,9 @@ package feedback
 import (
 	"context"
 
-	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/jackc/pgx/v5/pgtype"
+
+	"github.com/LinearBits/linear-bits/internal/platform/database"
 )
 
 // SearchHitRow is one product feedback ticket search hit returned to enterprise/search.

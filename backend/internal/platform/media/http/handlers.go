@@ -69,11 +69,12 @@ func NewHandler(cfg config.Config, store storage.Storage) *Handler {
 	return &Handler{cfg: cfg, storage: store}
 }
 
-func (h *Handler) Health(w http.ResponseWriter, _ *http.Request) {
+func (h *Handler) Health(w http.ResponseWriter, r *http.Request) {
 	if !h.cfg.SecretsConfigured() {
-		httputil.WriteJSON(w, http.StatusServiceUnavailable, map[string]string{
-			"status": "misconfigured",
-			"error":  "media auth/signing configuration invalid",
+		httputil.WriteProblem(w, r, httputil.Problem{
+			Status: http.StatusServiceUnavailable,
+			Code:   "service_unavailable",
+			Detail: "media auth/signing configuration invalid",
 		})
 		return
 	}

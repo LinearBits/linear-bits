@@ -249,7 +249,12 @@ func writeBookingNotConfirmed(w http.ResponseWriter, status string) {
 	if status == "canceled" {
 		msg = "booking is already canceled"
 	}
-	httputil.WriteJSON(w, http.StatusConflict, map[string]string{"error": msg, "status": status})
+	httputil.WriteProblem(w, nil, httputil.Problem{
+		Status: http.StatusConflict,
+		Code:   "booking_not_confirmed",
+		Detail: msg,
+		Fields: map[string]any{"status": status},
+	})
 }
 
 func bookingHasEnded(booking *Booking, now time.Time) bool {

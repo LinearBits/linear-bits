@@ -5,8 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
-	"github.com/LinearBits/linear-bits/shared/pgkit"
 	"github.com/jackc/pgx/v5"
+
+	"github.com/LinearBits/linear-bits/shared/pgkit"
 )
 
 // Queryer is satisfied by *pgxpool.Pool and pgx.Tx.

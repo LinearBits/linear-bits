@@ -5,10 +5,11 @@ import (
 	"errors"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
+
 	"github.com/LinearBits/linear-bits/internal/platform/database"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/internal/platform/notificationemail"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 var errUserLearningNotFound = errors.New("user not found")

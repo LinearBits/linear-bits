@@ -11,10 +11,11 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/go-sourcemap/sourcemap"
+
 	"github.com/LinearBits/linear-bits/internal/platform/audit"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
-	"github.com/go-sourcemap/sourcemap"
 )
 
 var errorArtifactID = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,179}$`)
