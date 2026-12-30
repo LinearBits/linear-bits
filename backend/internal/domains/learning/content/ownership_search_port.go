@@ -65,7 +65,8 @@ limit $3`, query, likePattern, limit, titlesOnly)
 	return out, rows.Err()
 }
 
-// SearchCatalogItems searches live published items in learn.items.
+// SearchCatalogItems searches live published items in learn.items using hybrid
+// PG18 tsvector full-text + trigram/ILIKE ranking fused with Reciprocal Rank Fusion (RRF).
 func SearchCatalogItems(
 	ctx context.Context,
 	q database.DBTX,
@@ -74,20 +75,50 @@ func SearchCatalogItems(
 	titlesOnly bool,
 ) ([]SearchHitRow, error) {
 	rows, err := q.Query(ctx, `
-select case when kind = 'lesson' then 'lesson' else 'problem' end as kind,
+with fts as (
+  select id,
+         row_number() over (order by ts_rank_cd(search_vector, websearch_to_tsquery('english', $1::text)) desc, title asc) as rank
+  from learn.items
+  where archived_at is null
+    and published_at is not null
+    and $1::text <> ''
+    and search_vector @@ websearch_to_tsquery('english', $1::text)
+  limit $3 * 3
+),
+trgm as (
+  select id,
+         greatest(
+           similarity(coalesce(title, ''), $1::text),
+           case when lower(title) = lower($1::text) then 0.94 when title ilike $2 escape '\' then 0.64 else 0.40 end
+         )::float8 as trgm_score,
+         row_number() over (
+           order by greatest(
+             similarity(coalesce(title, ''), $1::text),
+             case when lower(title) = lower($1::text) then 0.94 when title ilike $2 escape '\' then 0.64 else 0.40 end
+           ) desc, title asc
+         ) as rank
+  from learn.items
+  where archived_at is null
+    and published_at is not null
+    and (title ilike $2 escape '\' or summary ilike $2 escape '\')
+  limit $3 * 3
+),
+fused as (
+  select coalesce(fts.id, trgm.id) as id,
+         (coalesce(1.0 / (60.0 + fts.rank), 0.0) + coalesce(1.0 / (60.0 + trgm.rank), 0.0))::float8 as rrf_score,
+         coalesce(trgm.trgm_score, 0.0)::float8 as trgm_score
+  from fts
+  full outer join trgm on trgm.id = fts.id
+)
+select case when i.kind = 'lesson' then 'lesson' else 'problem' end as kind,
        'learn'::text as category,
-       id,
-       coalesce(nullif(title, ''), id) as title,
-       case when $4::bool then '' else concat_ws(' · ', nullif(course_id, ''), nullif(difficulty, '')) end as subtitle,
-       greatest(
-         similarity(coalesce(title, ''), $1::text),
-         case when lower(title) = lower($1::text) then 0.94 when title ilike $2 escape '\' then 0.64 else 0.40 end
-       )::float8 as score
-from learn.items
-where archived_at is null
-  and published_at is not null
-  and (title ilike $2 escape '\' or summary ilike $2 escape '\')
-order by score desc, title asc
+       i.id,
+       coalesce(nullif(i.title, ''), i.id) as title,
+       case when $4::bool then '' else concat_ws(' · ', nullif(i.course_id, ''), nullif(i.difficulty, '')) end as subtitle,
+       greatest(fused.trgm_score, (fused.rrf_score * 30.0))::float8 as score
+from fused
+join learn.items i on i.id = fused.id
+order by fused.rrf_score desc, fused.trgm_score desc, i.title asc
 limit $3`, query, likePattern, limit, titlesOnly)
 	if err != nil {
 		return nil, err

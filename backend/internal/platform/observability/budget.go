@@ -48,6 +48,9 @@ func newEventBudget(name string, perDay int) *eventBudget {
 }
 
 func budgetFromEnv(name, key string, fallback int) *eventBudget {
+	if config.Bool("SENTRY_BUDGET_UNLIMITED", false) {
+		return newEventBudget(name, 0)
+	}
 	if raw := config.String(key); raw != "" {
 		if n, err := strconv.Atoi(raw); err == nil && n >= 0 {
 			return newEventBudget(name, n)

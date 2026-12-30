@@ -42,6 +42,7 @@ import {
 } from './server-http.mjs';
 import { completeShutdown, installShutdownSignals } from './shutdown.mjs';
 import { createStoreScheduler } from './store-scheduler.mjs';
+import { RedisSyncExtension } from './redis-sync.mjs';
 
 let log = createRelayLogger({ service: 'hocuspocus' });
 
@@ -76,6 +77,7 @@ const {
   authzIntervalMs,
   authzConcurrency,
   requireDurableStore,
+  redisUrl,
 } = config;
 
 const originGuard = createOriginGuard(allowedOrigins, {
@@ -348,12 +350,28 @@ function evictDocument(documentName) {
   lifecycle.cleanupEvictedIfIdle(documentName);
 }
 
+const redisSync = redisUrl
+  ? new RedisSyncExtension({
+      redisUrl,
+      onEvict: (documentName) => evictDocument(documentName, { remote: true }),
+      onRecheck: (documentName) => revocation.recheckDocument(documentName, { remote: true }),
+      log,
+    })
+  : null;
+
 const routeRequest = createRelayHttpRouter({
   checkPersistence,
   authSecret,
   authz,
-  onEvict: evictDocument,
-  onRecheck: revocation.recheckDocument,
+  onEvict: (documentName) => {
+    evictDocument(documentName);
+    void redisSync?.publishControl('evict', documentName);
+  },
+  onRecheck: (documentName) => {
+    const res = revocation.recheckDocument(documentName);
+    void redisSync?.publishControl('recheck', documentName);
+    return res;
+  },
   log,
 });
 
@@ -376,6 +394,7 @@ const serverConfiguration = {
       },
     },
     new Logger({ onChange: false, onStoreDocument: false, onRequest: false, onUpgrade: false }),
+    ...(redisSync ? [redisSync] : []),
     ...(pool
       ? [
           new Database({

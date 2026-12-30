@@ -41,6 +41,7 @@ export const RELAY_SETTINGS = Object.freeze([
   'HOCUSPOCUS_PORT',
   'HOCUSPOCUS_BIND',
   'DATABASE_URL',
+  'REDIS_URL',
   'HOCUSPOCUS_PG_POOL_MAX',
   'HOCUSPOCUS_AUTH_SECRET',
   'HOCUSPOCUS_ALLOW_INSECURE',
@@ -179,6 +180,7 @@ export function readRelayConfig(env) {
     ),
     authsPerSecPerIp: resolveIntSetting(env.HOCUSPOCUS_AUTHS_PER_SEC_PER_IP, AUTHS_PER_SEC_PER_IP),
     storeDebounceMs: resolveIntSetting(env.HOCUSPOCUS_STORE_DEBOUNCE_MS, STORE_DEBOUNCE),
+    redisUrl: trimmed(env.REDIS_URL),
   };
 }
 

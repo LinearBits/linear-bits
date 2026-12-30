@@ -1,9 +1,24 @@
 # Off-platform Postgres backup cron (see backup.sh and railway-settings.toml).
-# postgres:18 so pg_dump matches the Railway Postgres 18 server; a client older
-# than the server refuses to dump it.
-FROM postgres:18-alpine
+# Multi-stage builds pure-Go WAL-G (PITR base backups + WAL archiving) and bundles
+# Kopia (deduplicated encrypted snapshots) alongside postgres:18-alpine.
+FROM golang:1.26.11-alpine AS walg-builder
+ARG WALG_VERSION=v3.0.10
+RUN apk add --no-cache git
+RUN git clone --depth 1 --branch "${WALG_VERSION}" https://github.com/wal-g/wal-g.git /src/wal-g
+WORKDIR /src/wal-g
+RUN CGO_ENABLED=0 go build -ldflags "-s -w" -o /out/wal-g ./main/pg
 
-RUN apk add --no-cache bash curl age aws-cli python3
+FROM postgres:18-alpine
+ARG TARGETARCH
+ARG KOPIA_VERSION=0.23.1
+RUN apk add --no-cache bash curl age aws-cli python3 tar \
+  && ARCH="$(case "${TARGETARCH:-amd64}" in arm64) echo arm64 ;; *) echo x64 ;; esac)" \
+  && curl -fsSL "https://github.com/kopia/kopia/releases/download/v${KOPIA_VERSION}/kopia-${KOPIA_VERSION}-linux-${ARCH}.tar.gz" \
+     | tar -xz -C /usr/local/bin --strip-components=1 "kopia-${KOPIA_VERSION}-linux-${ARCH}/kopia" \
+  && chmod 0755 /usr/local/bin/kopia
+
+COPY --from=walg-builder /out/wal-g /usr/local/bin/wal-g
+RUN chmod 0755 /usr/local/bin/wal-g
 
 WORKDIR /app
 COPY backup.sh /app/backup.sh
