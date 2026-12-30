@@ -423,6 +423,22 @@ describe('PlansSurface', () => {
     expect(screen.getByTestId('plan-ids').textContent).toBe('plan-b');
   });
 
+  it('opens a saved session over its originating shelf and restores keyboard focus', async () => {
+    planApi.activePlan = { id: 'plan-1', title: 'Evening drill', items: [] };
+    planApi.loadPlan.mockResolvedValue({ id: 'plan-1', items: [] });
+    render(<PlansSurface />);
+    const opener = screen.getByRole('button', { name: 'Open saved session' });
+    opener.focus();
+    fireEvent.click(opener);
+    const sheet = await screen.findByRole('dialog', { name: 'Saved practice session' });
+    await screen.findByTestId('plan-detail');
+    expect(sheet.contains(screen.getByTestId('plan-detail'))).toBe(true);
+    expect(screen.getByTestId('plans-hub').contains(opener)).toBe(true);
+    fireEvent.keyDown(sheet, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('drops a delete confirmation when the account changes', async () => {
     mockAuth.isAnonymous = false;
     mockAuth.userId = 'viewer-a';

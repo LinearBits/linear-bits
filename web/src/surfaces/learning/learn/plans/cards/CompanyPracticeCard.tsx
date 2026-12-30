@@ -26,7 +26,7 @@ import {
   useLockHold,
 } from '@/surfaces/commerce/billing/cards/ContentLockChip';
 import { getCompanyPrepPatterns } from '../companyLoops/companyPrepPatterns';
-import type { PlanTemplateView } from '../data/planTemplatesApi';
+import { isFreePracticeTemplate, type PlanTemplateView } from '../data/planTemplatesApi';
 import { planItemFallbackTitle } from '../planItemLabel';
 import type { PlanItemsAccess } from '../planState/usePlanItemsAccess';
 import { usePlanTemplateImpression } from '../usePlanTemplateImpression';
@@ -39,7 +39,7 @@ const EMPTY_PROGRESS: Readonly<Record<string, ProblemStat>> = {};
 
 type RowProgress = 'solved' | 'attempted' | 'todo';
 
-function resolveRowProgress(
+export function resolveRowProgress(
   id: string,
   progressStats: Readonly<Record<string, ProblemStat>>,
 ): RowProgress {
@@ -97,7 +97,7 @@ export function CompanyPracticeCard({
   plansLocked = false,
 }: {
   template: PlanTemplateView;
-  company: InterviewCompany;
+  company: InterviewCompany | undefined;
   existing: boolean;
   busy: boolean;
   disabled: boolean;
@@ -130,7 +130,16 @@ export function CompanyPracticeCard({
       : existing
         ? ArrowRightIcon
         : PlusIcon;
-  const prepPatterns = useMemo(() => getCompanyPrepPatterns(company.id), [company.id]);
+  const prepPatterns = useMemo(() => company && getCompanyPrepPatterns(company.id), [company]);
+  const name = company?.name ?? template.title;
+  const free = isFreePracticeTemplate(template);
+  const canSave = !free && !plansLocked;
+  const tagline =
+    free && signInUnlocks && lockedCount > 0
+      ? openCount > 0
+        ? `Try ${countLabel(openCount, 'problem')} as a guest. Sign in with a free account to open the rest of this set.`
+        : 'Sign in with a free account to open this set.'
+      : template.tagline;
 
   const rows = useMemo(
     () =>
@@ -193,15 +202,19 @@ export function CompanyPracticeCard({
   return (
     <div
       className="company-practice__dossier"
-      style={{ '--company-color': company.color } as CSSProperties}
+      style={
+        { '--company-color': company?.color ?? template.accent ?? 'var(--accent)' } as CSSProperties
+      }
     >
       <div className="company-practice__hero">
         <div className="company-practice__header">
           <div className="company-practice__title" aria-live="polite">
-            <CompanyAvatar company={company} size="lg" className="company-practice__avatar" />
+            {company && (
+              <CompanyAvatar company={company} size="lg" className="company-practice__avatar" />
+            )}
             <div className="min-w-0">
               <div className="company-practice__heading-row">
-                <h2>{company.name}</h2>
+                <h2>{name}</h2>
                 {solvedCount > 0 && (
                   <span className="company-practice__progress-pill">
                     <CheckCircle2Icon aria-hidden className="size-3.5" />
@@ -209,7 +222,7 @@ export function CompanyPracticeCard({
                   </span>
                 )}
               </div>
-              {template.tagline && <p className="company-practice__tagline">{template.tagline}</p>}
+              {tagline && <p className="company-practice__tagline">{tagline}</p>}
               <p className="company-practice__summary-line">
                 <span>
                   {count}
@@ -236,7 +249,7 @@ export function CompanyPracticeCard({
           </div>
 
           <div className="company-practice__actions">
-            {onOpenPlaybook && (
+            {company && onOpenPlaybook && (
               <button
                 tabIndex={0}
                 type="button"
@@ -248,19 +261,21 @@ export function CompanyPracticeCard({
                 Playbook
               </button>
             )}
-            <button
-              tabIndex={0}
-              ref={impressionRef}
-              type="button"
-              className="company-practice__create"
-              disabled={disabled || busy || template.problemCount === 0}
-              aria-busy={busy}
-              onClick={() => onUse(template)}
-              aria-label={`Use plan: ${template.title} — ${count}${plansLocked ? ', Pro' : lockedCount ? `, ${lockedCount} locked` : ''}`}
-            >
-              <ActionIcon aria-hidden className={busy ? 'size-4 animate-spin' : 'size-4'} />
-              {plansLocked ? 'Pro plan' : existing ? 'Open plan' : 'Create plan'}
-            </button>
+            {canSave && (
+              <button
+                tabIndex={0}
+                ref={impressionRef}
+                type="button"
+                className="company-practice__create"
+                disabled={disabled || busy || template.problemCount === 0}
+                aria-busy={busy}
+                onClick={() => onUse(template)}
+                aria-label={`Use plan: ${template.title} — ${count}${plansLocked ? ', Pro' : lockedCount ? `, ${lockedCount} locked` : ''}`}
+              >
+                <ActionIcon aria-hidden className={busy ? 'size-4 animate-spin' : 'size-4'} />
+                {existing ? 'Open plan' : 'Create plan'}
+              </button>
+            )}
           </div>
         </div>
 
@@ -366,7 +381,7 @@ export function CompanyPracticeCard({
             </button>
           </div>
         ) : (
-          <ol className="company-practice__problems" aria-label={`${company.name} problems`}>
+          <ol className="company-practice__problems" aria-label={`${name} problems`}>
             {filteredRows.map((row, idx) => {
               const prevRow = filteredRows[idx - 1];
               const insertGate = showGateDivider && row.locked && prevRow && !prevRow.locked;
@@ -452,7 +467,7 @@ export function CompanyPracticeCard({
         )}
       </div>
 
-      {onOpenPlaybook && (
+      {company && onOpenPlaybook && (
         <div className="company-practice__guide">
           <div className="company-practice__guide-main">
             <span className="company-practice__guide-icon" aria-hidden>

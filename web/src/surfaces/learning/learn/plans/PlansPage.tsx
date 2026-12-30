@@ -24,6 +24,7 @@ import { subscribePlanOpenRequest } from './planOpenRequest';
 import { subscribeAppUrl } from '@/lib/navigation/appRoute';
 import { readPlanTarget, writePlansHash } from '@/lib/navigation/plansRoute';
 import { PlansHub } from './PlansHub';
+import { PracticeDetailSheet } from './PracticeDetailSheet';
 import { PlanDeleteConfirmModal } from './PlanDeleteConfirmModal';
 import {
   isFreePracticePlan,
@@ -397,6 +398,7 @@ export function PlansSurface() {
         const verdict = lockVerdictFor(itemId);
         recordGalleryPagerSession({
           source: 'practice',
+          scope: location.pathname + location.search,
           filterDescription: template.title,
           itemIds: resolvableTemplateItemIds(template.itemIds, catalog),
         });
@@ -432,59 +434,66 @@ export function PlansSurface() {
       aria-label="Practice"
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-clip">
-        {readyDetailId && (plan.activePlan?.id ?? readyDetailId) === readyDetailId ? (
-          <PlanDetailHost
-            locked={plansLocked && !isFreePracticePlan(plan.activePlan)}
-            onBack={handleBackToHub}
-          >
-            <PlanDetailView
-              onBack={handleBackToHub}
-              onStart={() => void handleDetailStart()}
-              onDelete={handleDetailDelete}
-              onOpenCompanyLoop={companyLoop.openCompanyLoop}
-            />
-          </PlanDetailHost>
-        ) : visibleDetail ? (
-          <PlanDetailLoadingFallback
-            failed={visibleDetail.status === 'failed' && !loading}
-            onRetry={() => void handleView(visibleDetail.id, { fromUrl: true, retry: true })}
-            onBack={handleBackToHub}
-          />
-        ) : companyLoop.route ? (
-          <CompanyLoopRouteHost
-            route={companyLoop.route}
-            creatingTemplate={creatingTemplate}
-            onBack={companyLoop.closeCompanyLoop}
-            onSelectCompany={companyLoop.selectCompany}
-            onSelectLevel={companyLoop.selectLevel}
-            onNavigateUrl={navigateToAppUrl}
-            onUseTemplate={(template) => {
-              // Prompt before clearing the route, so a declined upsell leaves the playbook open.
-              if (plansLocked && !isFreePracticeTemplate(template)) return promptPlansUpgrade();
-              companyLoop.clearRouteOnly();
-              void handleUseTemplate(template);
-            }}
-          />
-        ) : (
-          <PlansHub
-            loading={loading}
-            plans={visiblePlans}
-            loadFailed={!loading && plansFailureAudience === audience}
-            onRetryLoad={() => void fetchPlans()}
-            fetching={fetching}
-            creatingTemplate={creatingTemplate}
-            plansLocked={plansLocked}
-            {...hubHandlers}
-            studyTools={
-              <Suspense fallback={<p role="status">Loading study tools…</p>}>
-                <PlanStudyTools
-                  plans={activePlans}
-                  loading={loading || settledAudience !== audience}
+        <PlansHub
+          detailOpen={Boolean(visibleDetail || companyLoop.route)}
+          loading={loading}
+          plans={visiblePlans}
+          loadFailed={!loading && plansFailureAudience === audience}
+          onRetryLoad={() => void fetchPlans()}
+          fetching={fetching}
+          creatingTemplate={creatingTemplate}
+          plansLocked={plansLocked}
+          {...hubHandlers}
+          studyTools={
+            <Suspense fallback={<p role="status">Loading study tools…</p>}>
+              <PlanStudyTools
+                plans={activePlans}
+                loading={loading || settledAudience !== audience}
+              />
+            </Suspense>
+          }
+        />
+        {visibleDetail ? (
+          <PracticeDetailSheet title="Saved practice session" onClose={handleBackToHub}>
+            {readyDetailId && (plan.activePlan?.id ?? readyDetailId) === readyDetailId ? (
+              <PlanDetailHost
+                locked={plansLocked && !isFreePracticePlan(plan.activePlan)}
+                onBack={handleBackToHub}
+              >
+                <PlanDetailView
+                  inSheet
+                  onBack={handleBackToHub}
+                  onStart={() => void handleDetailStart()}
+                  onDelete={handleDetailDelete}
+                  onOpenCompanyLoop={companyLoop.openCompanyLoop}
                 />
-              </Suspense>
-            }
-          />
-        )}
+              </PlanDetailHost>
+            ) : (
+              <PlanDetailLoadingFallback
+                failed={visibleDetail.status === 'failed' && !loading}
+                onRetry={() => void handleView(visibleDetail.id, { fromUrl: true, retry: true })}
+                onBack={handleBackToHub}
+              />
+            )}
+          </PracticeDetailSheet>
+        ) : companyLoop.route ? (
+          <PracticeDetailSheet title="Interview playbook" onClose={companyLoop.closeCompanyLoop}>
+            <CompanyLoopRouteHost
+              route={companyLoop.route}
+              creatingTemplate={creatingTemplate}
+              onBack={companyLoop.closeCompanyLoop}
+              onSelectCompany={companyLoop.selectCompany}
+              onSelectLevel={companyLoop.selectLevel}
+              onNavigateUrl={navigateToAppUrl}
+              onUseTemplate={(template) => {
+                // Prompt before clearing the route, so a declined upsell leaves the playbook open.
+                if (plansLocked && !isFreePracticeTemplate(template)) return promptPlansUpgrade();
+                companyLoop.clearRouteOnly();
+                void handleUseTemplate(template);
+              }}
+            />
+          </PracticeDetailSheet>
+        ) : null}
       </div>
 
       {/* Delete confirmation overlay */}
