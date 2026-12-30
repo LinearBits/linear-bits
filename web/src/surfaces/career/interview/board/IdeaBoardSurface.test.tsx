@@ -232,7 +232,7 @@ describe('ideas board controls', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Open in editor' }));
     const dialog = await screen.findByRole('dialog', { name: 'Idea A' });
     // The editor bundle loads lazily; a busy parallel run needs the headroom.
-    await within(dialog).findByRole('group', { name: 'Rich text editor' }, { timeout: 30_000 });
+    await within(dialog).findByRole('textbox', { name: 'Rich notes editor' }, { timeout: 30_000 });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close Idea A' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Idea A' })).toBeNull());
     addNoteFromShortcut();
