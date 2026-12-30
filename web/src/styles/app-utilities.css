@@ -33,6 +33,7 @@
 @source '../../../../linear-erp/web/modules';
 @source '../../../../linear-job/web/apps/jobs';
 @source '../../../../linear-job/web/jobsPlatform';
+@source '../../../../linear-job/web/host-contracts';
 @source '../../../../linear-job/web/modules';
 @source '../../../../linear-memory-language/web/apps/memory-language';
 @source '../../../../linear-memory-language/web/memoryPlatform';
