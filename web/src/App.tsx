@@ -27,6 +27,7 @@ import { cmsSlugTitle, useCmsPageSlug } from './surfaces/marketing/pages/useCmsP
 import { AccountStateBanners } from './shell/chrome/AccountStateBanners';
 import { AppHeaderProvider, useAppHeaderState } from '@/shell/AppHeaderContext';
 import { NavRegistryHost } from './shell/chrome/NavRegistryHost';
+import { LearnPageHistory } from './shell/chrome/useLearnPages';
 import { RootCollabBridgeProvider } from './surfaces/collaboration/collab/RootCollabBridgeProvider';
 const loadToolkitHub = () => import('./surfaces/career/interview/toolkit/CollabToolkitHubPanel');
 import { UnifiedRailPlaceholder } from './shell/chrome/WorkspaceNavigation';
@@ -244,12 +245,13 @@ export function AppFrame() {
   const sidebarHidden = showUnifiedErpRail && hiddenSidebarSurface;
   const drawerOnlyRail = mobile || sidebarHidden;
   // Learn routes keep Learn's own sidebar, now inside the single persistent platform rail.
-  const showLearnRailSection = showUnifiedErpRail && sidebarRoute && sidebarViewer;
-  const mountLearnRailSection = showLearnRailSection && (!drawerOnlyRail || menuOpen);
+  const showLearnFinder = showUnifiedErpRail && sidebarViewer && productMode === 'learn';
+  const showLearnRailSection = showLearnFinder && sidebarRoute;
+  const mountLearnRailSection = showLearnFinder && (!drawerOnlyRail || menuOpen);
   // Closed overlays every page carries; mounted at boot, their chunks delay the route's own.
   const routePainted = useRoutePainted();
   const drawerClosed = showUnifiedErpRail && drawerOnlyRail && !menuOpen;
-  useSidebarDrawerPreload(drawerClosed, showLearnRailSection);
+  useSidebarDrawerPreload(drawerClosed, showLearnFinder);
   const railStartsCollapsed = showUnifiedErpRail && !sidebarHidden && isImmersiveRailSurface(route);
   const railPlaceholder = <UnifiedRailPlaceholder collapsed={railStartsCollapsed} />;
   const hideHeaderNavPills = showUnifiedErpRail;
@@ -369,6 +371,7 @@ export function AppFrame() {
           </ErrorBoundary>
         ) : null}
         <div className="flex min-h-0 w-full flex-1 overflow-clip">
+          {showLearnFinder ? <LearnPageHistory /> : null}
           {showUnifiedErpRail && (!drawerOnlyRail || menuOpen) ? (
             <Suspense fallback={drawerOnlyRail ? <SidebarDrawerSkeleton /> : railPlaceholder}>
               <ErrorBoundary label="erp-rail" fallback={railPlaceholder}>
@@ -395,6 +398,7 @@ export function AppFrame() {
                       <ErrorBoundary label="learn-rail-section" fallback={null}>
                         <Suspense fallback={null}>
                           <AppSidebarLearnSections
+                            finderOnly={!showLearnRailSection}
                             {...(drawerOnlyRail ? { onNavigate: () => setMenuOpen(false) } : {})}
                           />
                         </Suspense>

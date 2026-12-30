@@ -151,7 +151,12 @@ export function RoomShareTab({ onCloseHub }: { onCloseHub: () => void }) {
     const value = joinCode.trim();
     let code = value;
     if (value.includes('/') || value.includes('?') || value.includes('#')) {
-      const invite = URL.parse(value, window.location.origin);
+      let invite: URL | undefined;
+      try {
+        invite = new URL(value, window.location.origin);
+      } catch {
+        invite = undefined;
+      }
       if (!invite || invite.origin !== window.location.origin) {
         setError('Use an invite link from this site or enter the room code.');
         return;

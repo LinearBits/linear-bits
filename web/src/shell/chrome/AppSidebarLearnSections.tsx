@@ -327,7 +327,18 @@ function LearnSidebarSections({
  * so this section stays focused on the active problem context and the
  * collapsed-by-default Courses & tracks disclosure. `onNavigate` marks the drawer.
  */
-export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => void }) {
+function FinderOnly() {
+  const [prefs, patchPrefs] = useAppSidebarPrefs();
+  return <LearnPageFinder prefs={prefs} patchPrefs={patchPrefs} />;
+}
+
+export function AppSidebarLearnSections({
+  onNavigate,
+  finderOnly = false,
+}: {
+  onNavigate?: () => void;
+  finderOnly?: boolean;
+}) {
   const { density } = useWorkspaceAppearance();
   const closeOnDestination = onNavigate
     ? (event: MouseEvent<HTMLDivElement>) => {
@@ -349,7 +360,11 @@ export function AppSidebarLearnSections({ onNavigate }: { onNavigate?: () => voi
       onClick={closeOnDestination}
       className="app-sidebar app-sidebar__nav app-sidebar--embedded flex flex-col"
     >
-      <LearnSidebarSections rail={false} showExpanded jumpBack={Boolean(onNavigate)} />
+      {finderOnly ? (
+        <FinderOnly />
+      ) : (
+        <LearnSidebarSections rail={false} showExpanded jumpBack={Boolean(onNavigate)} />
+      )}
     </div>
   );
 }

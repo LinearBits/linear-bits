@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { ScanSearchIcon } from 'lucide-react';
 import { Tooltip } from '@linearbits/design/components';
@@ -440,14 +440,18 @@ export function SnippetAnalyzePopover({
   itemId?: string | undefined;
   className?: string | undefined;
 }) {
-  const [open, setOpen] = useState(false);
+  const [requested, setOpen] = useState(false);
   const panelId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const codeInsights = useProCodeInsights();
   const { canSave: savePersonalization } = usePersonalizationAccess();
   const locked = !codeInsights.allowed;
+  const open = requested && !locked;
 
   const close = useCallback(() => setOpen(false), []);
+  useEffect(() => {
+    if (locked && requested) close();
+  }, [locked, requested, close]);
   const { panelRef, pos, panelStyle } = useAnchoredPopover({
     open,
     onClose: close,

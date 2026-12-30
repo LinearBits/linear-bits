@@ -287,17 +287,35 @@ describe('CollabHubModal', () => {
     expect(presence.setFollowId).toHaveBeenCalledWith(null);
   });
 
-  it('extracts the room code from an invite but refuses to discard interview credentials', () => {
+  it('validates pasted invites without URL.parse and refuses to discard interview credentials', () => {
     const collab = makeCollab({ isCollaborating: false, room: null });
     renderHub(collab);
     const input = screen.getByLabelText('Room code');
     const join = screen.getByRole('button', { name: 'Join room' });
-    fireEvent.change(input, { target: { value: '/learn?room=ABCD#guestToken=sample' } });
-    fireEvent.click(join);
-    expect(collab.joinSession).not.toHaveBeenCalled();
-    fireEvent.change(input, { target: { value: '/learn?room=ABCD' } });
-    fireEvent.click(join);
-    expect(collab.joinSession).toHaveBeenCalledWith('ABCD');
+    const submit = (value: string) => {
+      fireEvent.change(input, { target: { value } });
+      fireEvent.click(join);
+    };
+    const LegacyURL = class extends URL {};
+    Object.defineProperty(LegacyURL, 'parse', { value: undefined });
+    vi.stubGlobal('URL', LegacyURL);
+    try {
+      for (const value of ['https://[invalid/?room=ABCD', 'https://example.org/?room=ABCD']) {
+        submit(value);
+        expect(
+          screen.getByText('Use an invite link from this site or enter the room code.'),
+        ).toBeTruthy();
+      }
+      submit('/learn?room=ABCD#guestToken=sample');
+      expect(
+        screen.getByText('Open the interview invite in your browser to join with its guest token.'),
+      ).toBeTruthy();
+      expect(collab.joinSession).not.toHaveBeenCalled();
+      submit('/learn?room=ABCD');
+      expect(collab.joinSession).toHaveBeenCalledWith('ABCD');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows the last minute and starts a validated custom session timer', () => {

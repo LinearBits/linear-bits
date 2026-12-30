@@ -58,7 +58,9 @@ vi.mock('./shell/chrome/AppHeader', () => ({
   ),
 }));
 vi.mock('./shell/chrome/AppSidebarLearnSections', () => ({
-  AppSidebarLearnSections: () => <div data-testid="learn-rail-section" />,
+  AppSidebarLearnSections: ({ finderOnly }: { finderOnly?: boolean }) => (
+    <div data-testid={finderOnly ? 'learn-page-finder' : 'learn-rail-section'} />
+  ),
 }));
 vi.mock('./shell/config/SiteConfigProvider', () => ({
   SiteConfigProvider: ({ children }: { children: ReactNode }) => children,
@@ -245,6 +247,7 @@ describe('AppFrame sidebar gate', () => {
     expect(erpRailMounted()).toBe(true);
     expect(railStartsCollapsed()).toBe(true);
     expect(learnSectionMounted()).toBe(false);
+    expect(screen.getByTestId('learn-page-finder')).toBeTruthy();
     expect(tabsMounted()).toBe(false);
   });
 
@@ -259,6 +262,7 @@ describe('AppFrame sidebar gate', () => {
     chromeState.menuOpen = true;
     await renderFrame();
     expect(screen.getByTestId('erp-rail').getAttribute('data-mobile-open')).toBe('true');
+    expect(screen.getByTestId('learn-page-finder')).toBeTruthy();
   });
 
   it('mounts the unified rail on ERP phones only while its overlay is open', async () => {
@@ -287,6 +291,7 @@ describe('AppFrame sidebar gate', () => {
     expect(erpRailMounted()).toBe(true);
     expect(learnSectionMounted()).toBe(false);
     expect(railStartsCollapsed()).toBe(false);
+    expect(screen.queryByTestId('learn-page-finder')).toBeNull();
   });
 
   it('keeps the rail off the public Jobs pages', async () => {

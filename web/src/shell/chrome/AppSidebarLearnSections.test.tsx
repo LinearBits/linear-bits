@@ -4,6 +4,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { Gamepad2Icon } from 'lucide-react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetAppSidebarPrefsForTests } from '@/store/user-prefs/appSidebarPrefs';
+import { STORAGE_KEYS } from '@/store/storageKeys';
+import { LearnPageHistory } from './useLearnPages';
 import type { NavItem } from './navItems';
 
 const tracksMock = vi.hoisted(() => ({
@@ -93,6 +95,23 @@ describe('AppSidebarLearnSections', () => {
     expect(presence.calls).toBeGreaterThan(0);
   });
 
+  it('shows only the finder on immersive routes and keeps the drawer navigation contract', () => {
+    const onNavigate = vi.fn();
+    render(<AppSidebarLearnSections finderOnly onNavigate={onNavigate} />);
+    const learn = screen.getByRole('group', { name: 'Learn' });
+    expect(within(learn).queryByTestId('continue-row')).toBeNull();
+    expect(within(learn).queryByRole('group', { name: 'Explore' })).toBeNull();
+    const trigger = within(learn).getByRole('button', { name: 'Find a page' });
+    fireEvent.click(trigger);
+    const input = screen.getByRole('searchbox', { name: 'Search Learn pages' });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
+    fireEvent.click(trigger);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'dojo' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Game Dojos' }));
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+
   it('closes the overlay drawer once a destination is chosen', () => {
     const onNavigate = vi.fn();
     render(<AppSidebarLearnSections onNavigate={onNavigate} />);
@@ -146,19 +165,57 @@ describe('AppSidebarLearnSections', () => {
     expect(screen.queryByRole('group', { name: 'Pinned pages' })).toBeNull();
   });
 
-  it('keeps recent pages available only while their registry entries are visible', () => {
+  it('records navigation while the drawer is unmounted and excludes the current page', () => {
     const scratch = registry.sidebar[0]!;
+    const courses = registry.primary[0]!;
     scratch.active = true;
-    const view = render(<AppSidebarLearnSections />);
+    const view = render(<LearnPageHistory />);
     scratch.active = false;
+    courses.active = true;
+    view.rerender(<LearnPageHistory />);
     view.unmount();
     render(<AppSidebarLearnSections />);
     fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
-    expect(
-      within(screen.getByRole('group', { name: 'Recent pages' })).getByText('My Scratch'),
-    ).toBeTruthy();
+    const recent = within(screen.getByRole('group', { name: 'Recent pages' }));
+    expect(recent.getByText('My Scratch')).toBeTruthy();
+    expect(recent.queryByText('Courses')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Courses' }).getAttribute('aria-current')).toBe(
+      'page',
+    );
+    courses.active = false;
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Profile' } });
     expect(screen.getByText('No matching pages')).toBeTruthy();
+  });
+
+  it('filters operator and other product destinations without deleting stored pins', () => {
+    const mastery = item('mastery', 'Mastery');
+    mastery.menu = [
+      item('admin', 'Admin Panel'),
+      { ...item('ext-career-nav', 'Career'), productMode: 'jobs' },
+      { ...item('ext-ops-nav', 'Operations'), productMode: 'erp' },
+      { ...item('ext-company-nav', 'Company'), productMode: null },
+      { ...item('ext-study-nav', 'Study tools'), productMode: 'learn' },
+    ];
+    registry.primary.push(mastery);
+    const pinnedPages = mastery.menu.map(({ id }) => id);
+    localStorage.setItem(STORAGE_KEYS.APP_SIDEBAR, JSON.stringify({ pinnedPages }));
+    resetAppSidebarPrefsForTests();
+    const view = render(<AppSidebarLearnSections />);
+    registry.primary.pop();
+    const pinned = within(screen.getByRole('group', { name: 'Pinned pages' }));
+    expect(pinned.getByText('Study tools')).toBeTruthy();
+    expect(pinned.getAllByRole('button')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Find a page' }));
+    expect(screen.queryByText('Admin Panel')).toBeNull();
+    expect(screen.queryByText('Career')).toBeNull();
+    expect(screen.queryByText('Operations')).toBeNull();
+    expect(screen.queryByText('Company')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Pin Courses' }));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.APP_SIDEBAR)!).pinnedPages).toEqual([
+      'courses',
+      ...pinnedPages,
+    ]);
+    view.unmount();
   });
 
   it('keeps Courses & tracks collapsed by default and expands on click', () => {

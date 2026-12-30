@@ -13,6 +13,7 @@ import type {
 } from '@linearbits/sdk';
 import { inTreePlatformModules, isInstalledPackActive } from './installedPacks';
 import type { LoadedExtensionNavItem } from './navStore';
+import { productModeForModule } from '@/lib/navigation/productMode';
 
 export interface ExtensionFlagReader {
   isFlagEnabled(key: string): boolean;
@@ -246,6 +247,9 @@ export function matchExtensionPage(pages: readonly OwnedPage[], rest: string): O
 const PAGES = collectPages(inTreePlatformModules);
 const HOOKS = collectHooks(inTreePlatformModules);
 const NAV_ITEMS = collectNavItems(inTreePlatformModules);
+const MODULE_PRODUCTS = new Map(
+  inTreePlatformModules.map((mod) => [mod.id, productModeForModule(mod)]),
+);
 const COMMANDS = collectCommands(inTreePlatformModules);
 const SEARCH_PROVIDERS = collectSearchProviders(inTreePlatformModules);
 const STUDIO_ACTIONS = collectStudioActions(inTreePlatformModules);
@@ -338,6 +342,7 @@ export function getGatedExtensionNavItems(): LoadedExtensionNavItem[] {
     const moduleAccess = MODULE_ACCESS.get(entry.owner);
     return {
       ...entry,
+      productMode: MODULE_PRODUCTS.get(entry.owner) ?? null,
       ...(moduleAccess ? { moduleAccess } : {}),
       isEnabled: (flags) => isExtensionEnabled(entry.owner, entry.navItem.flag, flags),
     };

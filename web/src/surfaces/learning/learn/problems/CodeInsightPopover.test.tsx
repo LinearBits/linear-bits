@@ -242,6 +242,30 @@ describe('SnippetAnalyzePopover', () => {
     expect(screen.getByText('hash map')).toBeTruthy();
   });
 
+  it('closes the snippet panel when access changes and requires a fresh click to analyze again', () => {
+    const view = render(<SnippetAnalyzePopover code="def old(): pass" lang="python" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze code' }));
+    expect(screen.getByRole('dialog', { name: 'Analyze code' })).toBeTruthy();
+    const next = <SnippetAnalyzePopover code="def fresh(): pass" lang="python" />;
+    view.rerender(next);
+    expect(screen.getByRole('button', { name: 'Analyze current code' })).toBeTruthy();
+    calls.length = 0;
+    insights.allowed = false;
+    view.rerender(<SnippetAnalyzePopover code="def fresh(): pass" lang="python" />);
+    expect(screen.queryByRole('dialog', { name: 'Analyze code' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Analyze current code' })).toBeNull();
+    const locked = screen.getByRole('button', { name: 'Analyze code (locked)' });
+    expect(locked.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(locked);
+    expect(insights.request).toHaveBeenCalledTimes(1);
+    insights.allowed = true;
+    view.rerender(<SnippetAnalyzePopover code="def fresh(): pass" lang="python" />);
+    expect(screen.queryByRole('dialog', { name: 'Analyze code' })).toBeNull();
+    expect(calls).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze code' }));
+    expect(calls).toContainEqual(['codelang', { code: 'def fresh(): pass' }]);
+  });
+
   it('routes locked clicks through useProCodeInsights', () => {
     insights.allowed = false;
     render(<SnippetAnalyzePopover code="func main() {}" lang="go" itemId="snip-locked" />);

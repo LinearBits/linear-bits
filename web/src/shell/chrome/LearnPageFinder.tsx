@@ -1,26 +1,10 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { PinIcon, PinOffIcon, SearchIcon, XIcon } from 'lucide-react';
 import { TextInput } from '@linearbits/design/ui/formControls';
-import { useNavRegistry } from '@/shell/navRegistryContext';
 import type { AppSidebarPrefs } from '@/store/user-prefs/appSidebarPrefs';
-import { pushRecentCommandId } from '@/shell/workspace/commandPaletteHistory';
 import { NavRow, TreeNode } from './appSidebarTree';
 import type { NavItem } from './navItems';
-
-function pageIndex(items: NavItem[]) {
-  const pages = new Map<string, NavItem>();
-  for (const item of items) {
-    const children = item.menu ?? [];
-    if (
-      !children.length ||
-      (item.id !== 'mastery' && !children.some((child) => child.sameAsParent))
-    ) {
-      pages.set(item.id, item);
-    }
-    for (const child of children) pages.set(child.id, child);
-  }
-  return pages;
-}
+import { useLearnPages } from './useLearnPages';
 
 export function LearnPageFinder({
   prefs,
@@ -29,7 +13,7 @@ export function LearnPageFinder({
   prefs: AppSidebarPrefs;
   patchPrefs: (patch: Partial<AppSidebarPrefs>) => void;
 }) {
-  const { primary, sidebar, groups } = useNavRegistry();
+  const pages = useLearnPages();
   const { pinnedPages, recentPages } = prefs;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -37,22 +21,7 @@ export function LearnPageFinder({
   const input = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
   const resultsId = useId();
-  const lastActive = useRef<string | undefined>(undefined);
-  const pages = useMemo(() => {
-    const grouped = groups
-      .filter(({ id }) => id !== 'account' && id !== 'support')
-      .flatMap(({ items }) => items);
-    return pageIndex([...grouped, ...sidebar, ...primary]);
-  }, [groups, primary, sidebar]);
   const activeId = [...pages.values()].find((page) => page.active)?.id;
-
-  useEffect(() => {
-    if (activeId === lastActive.current) return;
-    lastActive.current = activeId;
-    if (activeId && recentPages[0] !== activeId) {
-      patchPrefs({ recentPages: pushRecentCommandId(recentPages, activeId) });
-    }
-  }, [activeId, recentPages, patchPrefs]);
 
   useEffect(() => {
     if (open) input.current?.focus();
