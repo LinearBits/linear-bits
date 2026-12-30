@@ -237,29 +237,39 @@ export function CourseSyllabus({
 
   useEffect(() => {
     const root = scrollRef.current;
-    if (!root || typeof IntersectionObserver === 'undefined') return;
+    if (!root) return;
     const targets = Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]'));
     if (!targets.length) {
       setVisibleSectionId(null);
       return;
     }
-    // Read below the sticky path and chapter jump margin, even when the last
-    // few pixels of the previous section are still on screen.
-    const readingInset = Math.min(120, Math.round(root.clientHeight / 3));
-    const observer = new IntersectionObserver(
-      () => {
-        const top = root.getBoundingClientRect().top + readingInset;
-        const first = targets.find((target) => target.getBoundingClientRect().bottom > top);
-        setVisibleSectionId(
-          first && first.getBoundingClientRect().top < top + root.clientHeight / 2
-            ? first.dataset.sectionId
-            : null,
-        );
-      },
-      { root, rootMargin: `-${readingInset}px 0px 0px 0px` },
-    );
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
+    let frame: number | undefined;
+    const updateLocation = () => {
+      frame = undefined;
+      const height = root.clientHeight;
+      if (!height) return;
+      const top = root.getBoundingClientRect().top + Math.min(120, Math.round(height / 3));
+      const first = targets.find((target) => target.getBoundingClientRect().bottom > top);
+      setVisibleSectionId(
+        first && first.getBoundingClientRect().top < top + height / 2
+          ? first.dataset.sectionId
+          : null,
+      );
+    };
+    function scheduleUpdate() {
+      frame ??= requestAnimationFrame(updateLocation);
+    }
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(scheduleUpdate) : null;
+    observer?.observe(root);
+    if (root.lastElementChild) observer?.observe(root.lastElementChild);
+    root.addEventListener('scroll', scheduleUpdate, { passive: true });
+    updateLocation();
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      root.removeEventListener('scroll', scheduleUpdate);
+      observer?.disconnect();
+    };
   }, [visibleByChapter]);
   const currentSectionId = visibleSectionId === undefined ? chapterId : visibleSectionId;
   const longSections = sections.filter((section) => visibleCards(section).length > COLLAPSE_AT);
