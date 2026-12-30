@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collabrelay"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/garnet"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	mediahttp "github.com/LinearBits/linear-bits/internal/platform/media/http"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
@@ -196,6 +197,18 @@ func run() error {
 	}
 
 	wsHub := hub.NewWithMaxRooms(cfg.MaxRooms)
+	if cfg.Cache.RedisURL != "" {
+		if hubGarnet, gErr := garnet.New(cfg.Cache.RedisURL); gErr != nil {
+			slog.Warn("garnet hub relay disabled; invalid REDIS_URL", "error", gErr)
+		} else if hubGarnet != nil {
+			defer func() { _ = hubGarnet.Close() }()
+			hostname, _ := os.Hostname()
+			originID := fmt.Sprintf("%s-%d", hostname, os.Getpid())
+			relay := hub.NewGarnetRelay(hubGarnet, originID, wsHub.BroadcastRemote)
+			wsHub.AttachRelay(relay)
+			safe.Go(rootCtx, "hub-garnet-relay", relay.Run)
+		}
+	}
 	// Outermost, so the RED metrics time the whole stack and see the responses
 	// the inner middlewares answer themselves. /metrics is served by the ops
 	// listener below, never by this handler.

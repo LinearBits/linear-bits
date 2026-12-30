@@ -68,3 +68,9 @@ func (s *garnetSessionStore) DeleteCtx(ctx context.Context, token string) error 
 	}
 	return err
 }
+
+func (s *garnetSessionStore) Close() {
+	if c, ok := s.fallback.(interface{ Close() }); ok {
+		c.Close()
+	}
+}

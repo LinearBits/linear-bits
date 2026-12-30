@@ -1,7 +1,7 @@
 # Off-platform Postgres backup cron (see backup.sh and railway-settings.toml).
 # Multi-stage builds pure-Go WAL-G (PITR base backups + WAL archiving) and bundles
 # Kopia (deduplicated encrypted snapshots) alongside postgres:18-alpine.
-FROM golang:1.26.11-alpine AS walg-builder
+FROM golang:1.27-alpine AS walg-builder
 ARG WALG_VERSION=v3.0.10
 RUN apk add --no-cache git
 RUN git clone --depth 1 --branch "${WALG_VERSION}" https://github.com/wal-g/wal-g.git /src/wal-g
