@@ -31,6 +31,8 @@ type Config struct {
 	RunCeiling    RunCeiling
 	Origins       Origins
 	Ops           Ops
+	Cache         Cache
+	OTel          OTel
 
 	// SeedTestUserPasswordSet reports SEED_TEST_USER_PASSWORD, which a named
 	// production environment refuses.
@@ -146,6 +148,8 @@ func LoadFrom(get Lookup) Config {
 	cfg.RunCeiling = loadRunCeiling(get)
 	cfg.Origins = loadOrigins(get)
 	cfg.Ops = loadOps(get)
+	cfg.Cache = loadCache(get)
+	cfg.OTel = loadOTel(get, cfg.Env)
 	cfg.SeedTestUserPasswordSet = strings.TrimSpace(get("SEED_TEST_USER_PASSWORD")) != ""
 
 	if p := get("PORT"); p != "" {

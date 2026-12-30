@@ -19,6 +19,7 @@ import (
 	"github.com/LinearBits/linear-bits/internal/app"
 	"github.com/LinearBits/linear-bits/internal/domains/collab/collabrelay"
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/garnet"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	mediahttp "github.com/LinearBits/linear-bits/internal/platform/media/http"
 	"github.com/LinearBits/linear-bits/internal/platform/observability"
@@ -62,7 +63,24 @@ func run() error {
 	// workers started below are capturable, and the unset-DSN production
 	// warning fires at boot. Init is Once-guarded; the later call is a no-op.
 	observability.Init()
-	slog.SetDefault(slog.New(logging.NewRedactingHandler(logging.NewContextAttrsHandler(observability.NewSentryHandler(jsonHandler)))))
+	var baseLogHandler slog.Handler = jsonHandler
+	// The one read of the environment this process acts on: everything below
+	// takes its settings from cfg.
+	cfg, err := bootConfig()
+	if err != nil {
+		slog.Error("invalid configuration", "error", err)
+		return err
+	}
+	otelRT, otelErr := observability.InitOTel(context.Background(), cfg.OTel)
+	if otelErr != nil {
+		slog.Warn("otel exporter initialization failed; continuing with stdout logs only", "error", otelErr)
+	} else {
+		defer otelRT.Shutdown(context.Background())
+		if otelRT.LogHandler != nil {
+			baseLogHandler = slog.NewMultiHandler(jsonHandler, otelRT.LogHandler)
+		}
+	}
+	slog.SetDefault(slog.New(logging.NewRedactingHandler(logging.NewContextAttrsHandler(observability.NewSentryHandler(baseLogHandler)))))
 	safe.SetPanicHandler(func(ctx context.Context, name string, recovered any, stack []byte) {
 		observability.CapturePanic(recovered, map[string]string{"goroutine": name})
 		slog.ErrorContext(ctx, "recovered goroutine panic",
@@ -78,14 +96,6 @@ func run() error {
 
 	if loaded := config.LoadLocalAIKeys(); len(loaded) > 0 {
 		slog.Info("local AI keys loaded from secrets dir", "dir", config.LocalSecretsDir(), "vars", loaded)
-	}
-
-	// The one read of the environment this process acts on: everything below
-	// takes its settings from cfg.
-	cfg, err := bootConfig()
-	if err != nil {
-		slog.Error("invalid configuration", "error", err)
-		return err
 	}
 	if err := cfg.Ops.Validate(); err != nil {
 		slog.Error("invalid configuration", "error", err)
@@ -187,6 +197,18 @@ func run() error {
 	}
 
 	wsHub := hub.NewWithMaxRooms(cfg.MaxRooms)
+	if cfg.Cache.RedisURL != "" {
+		if hubGarnet, gErr := garnet.New(cfg.Cache.RedisURL); gErr != nil {
+			slog.Warn("garnet hub relay disabled; invalid REDIS_URL", "error", gErr)
+		} else if hubGarnet != nil {
+			defer func() { _ = hubGarnet.Close() }()
+			hostname, _ := os.Hostname()
+			originID := fmt.Sprintf("%s-%d", hostname, os.Getpid())
+			relay := hub.NewGarnetRelay(hubGarnet, originID, wsHub.BroadcastRemote)
+			wsHub.AttachRelay(relay)
+			safe.Go(rootCtx, "hub-garnet-relay", relay.Run)
+		}
+	}
 	// Outermost, so the RED metrics time the whole stack and see the responses
 	// the inner middlewares answer themselves. /metrics is served by the ops
 	// listener below, never by this handler.

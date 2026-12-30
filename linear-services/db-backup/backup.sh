@@ -13,11 +13,12 @@
 #   BACKUP_AGE_RECIPIENT  age public key; the private key lives in a password manager
 #   AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY   read/write on the bucket
 # Optional:
+#   BACKUP_MODE                    default dump (pg_dump | age | S3); set walg for WAL-G PITR base backup + retain
 #   BACKUP_AGE_RECOVERY_RECIPIENT  second age public key for the same archive
-#   BACKUP_KEEP_LAST       default 7; prune only after a successful replacement
-#   BACKUP_HEARTBEAT_URL   Better Stack heartbeat; <url>/fail is pinged on error
-#   BACKUP_PREFIX          default postgres
-#   BACKUP_ARCHIVE_PREFIX  default linear-pad (slug for archive filenames/pruning)
+#   BACKUP_KEEP_LAST               default 7; prune only after a successful replacement
+#   BACKUP_HEARTBEAT_URL           Better Stack heartbeat; <url>/fail is pinged on error
+#   BACKUP_PREFIX                  default postgres
+#   BACKUP_ARCHIVE_PREFIX          default linear-pad (slug for archive filenames/pruning)
 # -E: the ERR trap must also fire for a failure inside a function (aws_s3,
 # heartbeat), or that failure exits through set -e without the /fail ping.
 set -Eeuo pipefail
@@ -207,9 +208,35 @@ backup_database() {
   log "pruned ${pruned} older dump(s); keeping latest ${KEEP_LAST} successful backup(s)"
 }
 
-backup_database "$DATABASE_URL" "$PREFIX"
-if [[ -n "${BACKUP_LEGACY_JOBS_DATABASE_URL:-}" ]]; then
-  backup_database "$BACKUP_LEGACY_JOBS_DATABASE_URL" "${PREFIX%/}-legacy-jobs"
+BACKUP_MODE="${BACKUP_MODE:-dump}"
+if [[ "$BACKUP_MODE" != "dump" && "$BACKUP_MODE" != "walg" ]]; then
+  echo "BACKUP_MODE must be 'dump' or 'walg'" >&2
+  exit 1
+fi
+
+run_walg_backup() {
+  local walg_prefix="s3://${BACKUP_S3_BUCKET}/${PREFIX}/walg"
+  log "running WAL-G base backup to ${walg_prefix}"
+  with_database "$DATABASE_URL" env \
+    WALG_S3_PREFIX="$walg_prefix" \
+    AWS_ENDPOINT="$BACKUP_S3_ENDPOINT" \
+    AWS_S3_FORCE_PATH_STYLE="${AWS_S3_FORCE_PATH_STYLE:-true}" \
+    WALG_COMPRESSION_METHOD="${WALG_COMPRESSION_METHOD:-zstd}" \
+    wal-g backup-push "${PGDATA:-/var/lib/postgresql/data}"
+  with_database "$DATABASE_URL" env \
+    WALG_S3_PREFIX="$walg_prefix" \
+    AWS_ENDPOINT="$BACKUP_S3_ENDPOINT" \
+    AWS_S3_FORCE_PATH_STYLE="${AWS_S3_FORCE_PATH_STYLE:-true}" \
+    wal-g delete retain FULL "$KEEP_LAST" --confirm
+}
+
+if [[ "$BACKUP_MODE" == "walg" ]]; then
+  run_walg_backup
+else
+  backup_database "$DATABASE_URL" "$PREFIX"
+  if [[ -n "${BACKUP_LEGACY_JOBS_DATABASE_URL:-}" ]]; then
+    backup_database "$BACKUP_LEGACY_JOBS_DATABASE_URL" "${PREFIX%/}-legacy-jobs"
+  fi
 fi
 
 heartbeat

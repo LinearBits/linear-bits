@@ -11,6 +11,7 @@ import {
   sandboxConcurrency,
 } from './sandboxPolicy.mjs';
 import { sendText } from './http.mjs';
+import { createRedisClient } from './redisClient.mjs';
 import { staticSecurityHeaders } from './securityHeaders.mjs';
 import {
   boundedInteger,
@@ -520,13 +521,83 @@ export function relayableRetryAfter(value) {
   return '';
 }
 
+export function createSharedRunTokenConsumer({
+  redisClient = null,
+  fallback = createRunTokenConsumer(),
+  ttlMs = RUNNER_TOKEN_TTL_MS,
+} = {}) {
+  if (!redisClient) return fallback;
+  const consume = async function consumeShared(nonce, expiresAtMs) {
+    const remaining = Math.max(1000, Math.min(ttlMs, expiresAtMs - Date.now() + 1000));
+    try {
+      const reply = await redisClient.command(
+        'SET',
+        `lb:run-tok:${nonce}`,
+        '1',
+        'NX',
+        'PX',
+        String(remaining),
+      );
+      return reply === 'OK';
+    } catch {
+      return fallback(nonce, expiresAtMs);
+    }
+  };
+  consume.release = (nonce) => {
+    fallback.release?.(nonce);
+    void redisClient.command('DEL', `lb:run-tok:${nonce}`).catch(() => {});
+  };
+  return consume;
+}
+
+export function createSharedDailyRunCounter({
+  redisClient = null,
+  max,
+  now = () => Date.now(),
+  fallback = createDailyRunCounter({ max, now }),
+} = {}) {
+  if (!redisClient) return fallback;
+  const limit = boundedInteger(max, 5000, 0, 10_000_000);
+  const currentDay = () => new Date(now()).toISOString().slice(0, 10);
+  const dayKey = (d) => `lb:run-daily:${d}`;
+  return {
+    async take() {
+      const day = currentDay();
+      try {
+        const count = Number(await redisClient.command('INCR', dayKey(day)));
+        if (count === 1) {
+          void redisClient.command('PEXPIRE', dayKey(day), String(48 * 3_600_000)).catch(() => {});
+        }
+        if (limit > 0 && count > limit) {
+          const resetsAt = new Date(`${day}T00:00:00.000Z`);
+          resetsAt.setUTCDate(resetsAt.getUTCDate() + 1);
+          void redisClient.command('DECR', dayKey(day)).catch(() => {});
+          return { allowed: false, count: count - 1, limit, resetsAt: resetsAt.toISOString() };
+        }
+        return { allowed: true, count, limit, resetsAt: '' };
+      } catch {
+        return fallback.take();
+      }
+    },
+    release() {
+      fallback.release();
+      const day = currentDay();
+      void redisClient.command('DECR', dayKey(day)).catch(() => {});
+    },
+    snapshot() {
+      return fallback.snapshot();
+    },
+  };
+}
+
 export function createCodeRunnerHandler({
   env = runtimeEnv(),
   fetchImpl = globalThis.fetch,
   policy = RUNNER_POLICY,
   concurrencyGate,
-  consumeRunToken = createRunTokenConsumer(),
-  dailyRuns = createDailyRunCounter({ max: env.CODE_RUNNER_DAILY_MAX }),
+  redisClient = env.REDIS_URL ? createRedisClient(env.REDIS_URL) : null,
+  consumeRunToken = createSharedRunTokenConsumer({ redisClient }),
+  dailyRuns = createSharedDailyRunCounter({ redisClient, max: env.CODE_RUNNER_DAILY_MAX }),
 } = {}) {
   const maxConcurrent = sandboxConcurrency(env);
   const queueWaitMs = boundedInteger(env.CODE_RUNNER_QUEUE_WAIT_MS, 3_000, 0, 30_000);
@@ -666,7 +737,7 @@ export function createCodeRunnerHandler({
     // Before the upstream call rather than after, because two requests holding
     // one token must not both reach the sandbox — that is the burst the single
     // -use rule exists to stop.
-    if (tokenParts && !consumeRunToken(tokenParts.nonce, tokenParts.exp)) {
+    if (tokenParts && !(await consumeRunToken(tokenParts.nonce, tokenParts.exp))) {
       releaseShared();
       // The signature was good, so this is a replay of a token already spent.
       // 409 rather than 401: nothing is wrong with the caller's credentials,
@@ -677,7 +748,7 @@ export function createCodeRunnerHandler({
     // The day's ceiling, checked last so a refused run costs nothing: the
     // token above is handed back, and the API's own ceiling (which answered
     // first) is the one the learner normally meets.
-    const admission = dailyRuns.take();
+    const admission = await dailyRuns.take();
     if (!admission.allowed) {
       if (tokenParts) consumeRunToken.release?.(tokenParts.nonce);
       releaseShared();

@@ -13,6 +13,7 @@ import (
 	"github.com/alexedwards/scs/v2"
 
 	"github.com/LinearBits/linear-bits/internal/platform/config"
+	"github.com/LinearBits/linear-bits/internal/platform/garnet"
 	"github.com/LinearBits/linear-bits/internal/platform/identitykit"
 	"github.com/LinearBits/linear-bits/shared/httputil"
 	"github.com/LinearBits/linear-bits/shared/telemetry"
@@ -381,13 +382,17 @@ func (s *Handler) SessionContextMiddleware(next http.Handler) http.Handler {
 }
 
 func newSessionManager(databaseURL string, origins config.Origins) (*scs.SessionManager, *sql.DB, error) {
-	db, err := openSessionDB(databaseURL)
+	return newSessionManagerWithOptions(databaseURL, origins, 0, nil)
+}
+
+func newSessionManagerWithOptions(databaseURL string, origins config.Origins, maxOpen int, cache *garnet.Client) (*scs.SessionManager, *sql.DB, error) {
+	db, err := openSessionDB(databaseURL, maxOpen)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	sm := scs.New()
-	sm.Store = newCtxSessionStore(db)
+	sm.Store = wrapSessionStoreWithGarnet(cache, newCtxSessionStore(db))
 	sm.Lifetime = 30 * 24 * time.Hour
 	sm.IdleTimeout = 0
 	sm.Cookie.Name = SessionCookieName
