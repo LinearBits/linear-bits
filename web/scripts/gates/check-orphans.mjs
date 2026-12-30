@@ -223,7 +223,13 @@ function isScribbleSpecSource(path) {
  * remove an entry the moment its module is imported from the live tree, so this
  * list stays a short to-do rather than a graveyard.
  */
-const PENDING_WIRE_UP_MODULES = new Set([]);
+const PENDING_WIRE_UP_MODULES = new Set([
+  // MIT Tiptap block editor + Draft.js compatibility converter staged for Draft.js cutover.
+  'src/components/shared/TiptapBlockEditor.tsx',
+  'src/components/shared/tiptapDraftCompat.ts',
+  // MIT single-WASM QuickJS sandbox staged to replace AsyncFunction in jsWorkerRunner.ts.
+  'src/lib/run/quickJsRunner.ts',
+]);
 
 /**
  * Host modules only a sibling suite's own source imports. While that suite is
